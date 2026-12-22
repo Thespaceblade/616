@@ -287,18 +287,34 @@
     }
     return Math.hypot(...poly[poly.length - 1]);
   }
-  // The prow in plan: its outer edge (out to the sharp corner, straight down to the keel's point, back along the
-  // bottom to the ring), the ridge its plates rise to, and its inner edge inside the hole.
+  // The prow in plan: its outer edge (out to the sharp corner, straight down the stem to the keel's point, back
+  // along the bottom to the ring), the ridge its armour rises to, and its inner edge inside the hole. It is slim
+  // where it leaves the tube at the top and deepest along the stem, the face the street sees.
+  const PK = [136, -150], PC = [207, -14];
   const PROW = (() => {
-    const { Rc, H } = QS, Ro = Rc + H, Ri = Rc - H;
-    const out = [polar(38, Ro - 4), polar(27, Ro + 17), polar(14, Ro + 46), [228, -16], [138, -151], polar(-60, Ro + 16), polar(-72, Ro + 4), polar(-80, Ro - 3)];
-    const rid = [polar(38, Rc + 8), polar(27, Rc + 21), polar(14, Rc + 40), [192, -18], [128, -129], polar(-62, Rc + 17), polar(-72, Rc + 8), polar(-80, Rc + 1)];
+    const { Rc, H } = QS, Ro = Rc + H, Ri = Rc - H, aC = Math.atan2(PC[1], PC[0]) / deg, aK = Math.atan2(PK[1], PK[0]) / deg;
+    const out = [polar(38, Ro - 4), polar(27, Ro + 9), polar(14, Ro + 30), PC, PK, polar(-60, Ro + 16), polar(-72, Ro + 4), polar(-80, Ro - 3)];
+    const rid = [polar(38, Rc + 8), polar(27, Rc + 16), polar(14, Rc + 30), [180, -16], [124, -128], polar(-62, Rc + 17), polar(-72, Rc + 8), polar(-80, Rc + 1)];
     const inn = [polar(38, Ri + 6), polar(27, Ri - 5), polar(14, Ri - 13), polar(-4, Ri - 21), polar(-26, Ri - 29), polar(-48, Ri - 27), polar(-62, Ri - 18), polar(-72, Ri - 8), polar(-80, Ri)];
-    return [38, 32, 27, 20, 14, 5, -4, -15, -26, -37, -48, -56, -64, -72, -80].map(a => {
-      const bump = Math.sin(PI * (38 - a) / 118) ** .6, tip = Math.exp(-(((a + 48) / 9) ** 2));
-      return { a, o: rayHit(a, out), r: rayHit(a, rid), i: rayHit(a, inn), zo: 9 - 6.5 * tip, zr: 24.5 + 13 * bump - 16 * tip, zi: 22.6 + 3.4 * bump };
+    const ZO = [[38, 5], [27, 7], [14, 10], [aC, 13.5], [-15, 15], [-26, 15], [-37, 12], [aK, 6.5], [-56, 8], [-64, 8], [-72, 7], [-80, 6]];
+    const zo = a => { for (let i = 1; i < ZO.length; i++) if (a >= ZO[i][0]) return lerp(ZO[i - 1][1], ZO[i][1], (ZO[i - 1][0] - a) / (ZO[i - 1][0] - ZO[i][0])); return 6; };
+    return [38, 32, 27, 20, 14, 5, aC, -15, -26, -37, aK, -56, -64, -72, -80].map(a => {
+      const bump = Math.sin(PI * (38 - a) / 118) ** .6, tip = Math.exp(-(((a - aK) / 9) ** 2));
+      return { a, o: rayHit(a, out), r: rayHit(a, rid), i: rayHit(a, inn), zo: zo(a), zr: 24.5 + 9 * bump - 13 * tip, zi: 22.6 + 3 * bump };
     });
   })();
+  // the prow's section at angle a: [outer, ridge, inner radius, their heights]
+  function prowSt(a) {
+    const n = PROW.length; let k = 0; while (k < n - 2 && a < PROW[k + 1].a) k++;
+    const A = PROW[k], B = PROW[k + 1], t = clamp((A.a - a) / (A.a - B.a), 0, 1);
+    return [lerp(A.o, B.o, t), lerp(A.r, B.r, t), lerp(A.i, B.i, t), lerp(A.zo, B.zo, t), lerp(A.zr, B.zr, t), lerp(A.zi, B.zi, t)];
+  }
+  // the height of the prow's face over the ring's plane at (x, y), and whether the point is on the prow at all
+  function prowAt(x, y) {
+    const a = Math.atan2(y, x) / deg, r = Math.hypot(x, y), [o, rr, i, zo, zr, zi] = prowSt(a);
+    const z = r >= rr ? lerp(zr, zo, clamp((r - rr) / (o - rr), 0, 1)) : lerp(zr, zi, clamp((rr - r) / (rr - i), 0, 1));
+    return [z, a <= PROW[0].a && a >= PROW[PROW.length - 1].a && r <= o && r >= i];
+  }
 
   function qship(S) {
     const { Rc, H, N } = QS, Ro = Rc + H, Ri = Rc - H, g = new T.Group(); g.name = 'Q-ship';
@@ -312,47 +328,133 @@
 
     ringSkin(F);
 
-    // ---- on both faces: the housings on their band, and the teeth in the channel
+    // ---- on both faces: machinery blocks of uneven length on the housing band, plates on the band outside it, and
+    // the comb of teeth in the channel
     for (const s of sides) {
-      for (let k = 0; k < 48; k++) { const a = (k + .5) / 48 * 360; if (underProw(a)) continue; const f = fr(a), wide = k % 6 === 5;
-        F.box(f.at(Rc - 2, 0, s * 20.5), sc(f.er, 4.6), sc(f.et, wide ? 6.6 : 5.3), sc(EZ, 1.8), tone(k % 7 === 3 ? HC.bronze : HC.steel), uvR, s > 0 ? 'z-' : 'z+');
-        F.box(f.at(Rc - 2, 0, s * 20.6), sc(f.er, 3), sc(f.et, wide ? 5.2 : 3.9), sc(EZ, 1.82), tone(HC.glass, .1), uvR, s > 0 ? 'z-' : 'z+');
-        if (k % 4 === 1) F.box(f.at(Rc + 10.2, 0, s * 20.9), sc(f.er, 2.6), sc(f.et, 7), sc(EZ, .9), tone(HC.gun), uvR, s > 0 ? 'z-' : 'z+'); }
-      const NT = 270;
-      for (let k = 0; k < NT; k++) { const a = (k + .5) / NT * 360; if (underProw(a)) continue; const f = fr(a), tall = k % 9 === 0 ? 1 : 0;
-        F.box(f.at(Rc - 15.3, 0, s * (15.1 + tall * .5)), sc(f.er, 7.4), sc(f.et, .62), sc(EZ, 2.4 + tall * .5), tall ? HC.gun : HC.tooth, null, 'x+x-' + (s > 0 ? 'z-' : 'z+')); }
+      const Rh = rng(1890), top = 19.3;
+      for (let a = 0; a < 360;) {
+        const L = 2.6 + Rh() * Rh() * 14, da = L / (Rc - 2) / deg, gap = (.5 + Rh() * 2.2) / (Rc - 2) / deg, hz = .45 + Rh() * Rh() * 2.3, hr = 2.3 + Rh() * 2.3, rc = Rc - 2.2 + (Rh() - .5) * 1.4;
+        const k = Rh(), k2 = Rh(), k3 = Rh(), k4 = Rh(), k5 = Rh(), f = fr(a + da / 2), col = k < .1 ? HC.bronze : k < .2 ? HC.red : k < .5 ? HC.gun : k < .8 ? HC.steel : HC.pale, bot = s > 0 ? 'z-' : 'z+';
+        if (!underProw(a) && !underProw(a + da)) {
+          F.box(f.at(rc, 0, s * (top + hz)), sc(f.er, hr), sc(f.et, L / 2), sc(EZ, hz), mulc(col, .88 + .24 * k2), uvR, bot);
+          if (L > 6) F.box(f.at(rc + (k3 - .5) * 2, (k4 - .5) * L * .4, s * (top + 2 * hz + .45)), sc(f.er, hr * (.35 + .3 * k5)), sc(f.et, L * (.14 + .22 * k2)), sc(EZ, .45), mulc(k5 < .3 ? HC.dark : HC.gun, .9 + .2 * k4), uvR, bot);
+          for (let e = 0, n = Math.floor(L / 2.6); e < n; e++) F.box(f.at(rc, (e + .5) / n * L - L / 2, s * (top + 2 * hz + .04)), sc(f.er, hr * .82), sc(f.et, .14), sc(EZ, .05), HC.dark, null, bot + 'x+x-y+y-');
+          if (k3 < .35) F.rod(f.at(rc + hr + .5, -L / 2, s * (top + .5)), f.at(rc + hr + .5, L / 2, s * (top + .5)), .32, .32, 5, mulc(HC.gun, .8 + .3 * k4));
+          if (k4 < .22) LT.box(f.at(rc + (k5 - .5) * hr, (k2 - .5) * L * .6, s * (top + 2 * hz + .08)), sc(f.er, .35), sc(f.et, .9), sc(EZ, .02), lin('#dfeaff', .9), null, bot + 'x+x-y+y-');
+        }
+        a += da + gap;
+      }
+      for (let k = 0; k < 40; k++) { const a = (k + hash(k, 41) * .7) * 9, f = fr(a); if (underProw(a - 4) || underProw(a + 4)) continue;
+        F.box(f.at(Rc + 10.2, 0, s * 20.9), sc(f.er, 1.6 + 1.4 * hash(k, 42)), sc(f.et, 3 + 6 * hash(k, 43)), sc(EZ, .5 + .6 * hash(k, 44)), tone(hash(k, 45) < .25 ? HC.redD : HC.gun), uvR, s > 0 ? 'z-' : 'z+'); }
+      const NT = 660;
+      for (let k = 0; k < NT; k++) { const a = (k + .5) / NT * 360; if (underProw(a)) continue; const f = fr(a), tall = k % 11 === 0 ? 1 : 0, sh = hash(k, 46) < .12 ? 1.4 : 0;
+        F.box(f.at(Rc - 15.3 - sh, 0, s * (15.1 + tall * .5)), sc(f.er, 7.4 - sh), sc(f.et, .27), sc(EZ, 2.4 + tall * .5), tall ? HC.gun : HC.tooth, null, 'x+x-' + (s > 0 ? 'z-' : 'z+')); }
     }
 
-    // ---- the prow: plates between stations, flat-shaded so each catches the light on its own
+    // ---- the prow. A dark backstop under the armour, the wall facing the hole, and the two ends
     const P3 = (st, r, z) => [Math.cos(st.a * deg) * r, Math.sin(st.a * deg) * r, z];
-    const bandsOR = [[0, .1, 'gun'], [.1, .25, 'pale'], [.25, .31, 'red'], [.31, .6, 'light'], [.6, .66, 'redD'], [.66, 1, 'pale']];
-    const bandsRI = [[0, .42, 'pale'], [.42, .52, 'red'], [.52, 1, 'steel']];
+    const lowCast = (c, y) => { const low = clamp((-y - 30) / 110, 0, 1); return [c[0] * (1 - .22 * low), c[1] * (1 - .2 * low), c[2] * (1 + .04 * low)]; };
     for (let k = 0; k + 1 < PROW.length; k++) {
-      const A = PROW[k], B = PROW[k + 1], am = (A.a + B.a) / 2, fm = fr(am);
-      for (const s of sides) {
-        const O0 = P3(A, A.o, s * A.zo), O1 = P3(B, B.o, s * B.zo), R0 = P3(A, A.r, s * A.zr), R1 = P3(B, B.r, s * B.zr), I0 = P3(A, A.i, s * A.zi), I1 = P3(B, B.i, s * B.zi);
-        const strip = (p0, p1, q0, q1, f0, f1, c) => { const a = lerp3(p0, q0, f0), b = lerp3(p1, q1, f0), cc = lerp3(p1, q1, f1), d = lerp3(p0, q0, f1); F.quad(a, b, cc, d, c, [uvP(a), uvP(b), uvP(cc), uvP(d)], [0, 0, s]); };
-        const low = clamp((-am - 12) / 40, 0, 1), cast = c => [c[0] * (1 - .22 * low), c[1] * (1 - .2 * low), c[2] * (1 + .04 * low)];
-        for (const [f0, f1, c] of bandsOR) strip(O0, O1, R0, R1, f0, f1, cast(mulc(HC[c], .9 + .16 * hash(k + (s > 0 ? 0 : 40), f0 * 10))));
-        for (const [f0, f1, c] of bandsRI) strip(R0, R1, I0, I1, f0, f1, cast(mulc(HC[c], .9 + .16 * hash(k + (s > 0 ? 9 : 50), f0 * 10 + 3))));
-        // a raised slab of armour between the two red lines, and smaller plates and boxes on the inner slope
-        if (k >= 1 && k <= 10) {
-          const c4 = [lerp3(lerp3(O0, R0, .34), lerp3(O1, R1, .34), .07), lerp3(lerp3(O0, R0, .34), lerp3(O1, R1, .34), .93), lerp3(lerp3(O0, R0, .57), lerp3(O1, R1, .57), .93), lerp3(lerp3(O0, R0, .57), lerp3(O1, R1, .57), .07)];
-          const n = V(c4[1][0] - c4[0][0], c4[1][1] - c4[0][1], c4[1][2] - c4[0][2]).cross(V(c4[3][0] - c4[0][0], c4[3][1] - c4[0][1], c4[3][2] - c4[0][2])).normalize(); if (n.z * s < 0) n.negate();
-          const up = c4.map(p => [p[0] + n.x * 1.5, p[1] + n.y * 1.5, p[2] + n.z * 1.5]), col = tone(k % 4 === 2 ? HC.bronze : HC.light, .08);
-          F.quad(up[0], up[1], up[2], up[3], col, up.map(uvP), n.toArray());
-          for (let e = 0; e < 4; e++) { const a = c4[e], b = c4[(e + 1) % 4], a2 = up[e], b2 = up[(e + 1) % 4], mid = [(a[0] + b[0]) / 2 - (c4[0][0] + c4[2][0]) / 2, (a[1] + b[1]) / 2 - (c4[0][1] + c4[2][1]) / 2, (a[2] + b[2]) / 2 - (c4[0][2] + c4[2][2]) / 2]; F.quad(a, b, b2, a2, mulc(col, .6), Z4, mid); }
-        }
-        for (let e = 0; e < 1; e++) { const u = .2 + R() * .6, v = .15 + R() * .7, p = lerp3(lerp3(R0, I0, v), lerp3(R1, I1, v), u), w = 2 + R() * 4.5, l = 3 + R() * 7;
-          F.box([p[0], p[1], p[2] + s * .3], sc(fm.er, l), sc(fm.et, w), sc(EZ, .7 + R() * .9), tone(R() < .5 ? HC.light : R() < .3 ? HC.redD : HC.steel), uvR, s > 0 ? 'z-' : 'z+'); }
-      }
-      // the outer edge (a wall as thick as the plate is there) and the wall facing the hole
-      { const a = P3(A, A.o, A.zo), b = P3(B, B.o, B.zo), c = P3(B, B.o, -B.zo), d = P3(A, A.o, -A.zo); F.quad(a, b, c, d, mulc(HC.gun, .8 + .3 * hash(k, 77)), [uvP(a), uvP(b), [uvP(c)[0], uvP(c)[1] + .6], [uvP(d)[0], uvP(d)[1] + .6]], fm.er);
-        const e = P3(A, A.o, 2.2), f = P3(B, B.o, 2.2), h = P3(B, B.o, -2.2), i = P3(A, A.o, -2.2), o = sc(fm.er, .35); F.quad(e.map((v, q) => v + o[q]), f.map((v, q) => v + o[q]), h.map((v, q) => v + o[q]), i.map((v, q) => v + o[q]), HC.redD, Z4, fm.er); }
+      const A = PROW[k], B = PROW[k + 1], fm = fr((A.a + B.a) / 2), dn = 1.4;
+      for (const s of sides) { const O0 = P3(A, A.o, s * (A.zo - dn)), O1 = P3(B, B.o, s * (B.zo - dn)), R0 = P3(A, A.r, s * (A.zr - dn)), R1 = P3(B, B.r, s * (B.zr - dn)), I0 = P3(A, A.i, s * (A.zi - dn)), I1 = P3(B, B.i, s * (B.zi - dn));
+        F.quad(O0, O1, R1, R0, HC.dark, Z4, [0, 0, s]); F.quad(R0, R1, I1, I0, HC.dark, Z4, [0, 0, s]); }
       { const a = P3(A, A.i, A.zi), b = P3(B, B.i, B.zi), c = P3(B, B.i, -B.zi), d = P3(A, A.i, -A.zi); F.quad(a, b, c, d, mulc(HC.gun, .7 + .3 * hash(k, 78)), [[k * .4, 0], [k * .4 + .4, 0], [k * .4 + .4, 1.6], [k * .4, 1.6]], sc(fm.er, -1)); }
     }
     for (const st of [PROW[0], PROW[PROW.length - 1]]) { const f = fr(st.a), h = sc(f.et, st === PROW[0] ? 1 : -1), pts = [P3(st, st.o, st.zo), P3(st, st.r, st.zr), P3(st, st.i, st.zi), P3(st, st.i, -st.zi), P3(st, st.r, -st.zr), P3(st, st.o, -st.zo)];
       for (let i = 1; i + 1 < pts.length; i++) F.tri(pts[0], pts[i], pts[i + 1], HC.gun, HC.gun, HC.gun, Z2, Z2, Z2, h); }
+
+    // ---- its armour: long plates fanned from the keel's point, so every seam rakes down to the keel. Each facet
+    // of the fan stands at its own height and tilts across its width, so it laps the next like a scale; along its
+    // length it is two or three plates, the one nearer the keel uppermost. Thin red blades run between facets.
+    // Plates carry raised panels and slatted vents sunk to the under-skin. The same on both faces.
+    {
+      const fan = (ph, d) => [PK[0] + Math.cos(ph * deg) * d, PK[1] + Math.sin(ph * deg) * d], uvF = (ph, d) => [d / 60, ph / 22];
+      const DM = new Map(), dmax = ph => { const key = Math.round(ph * 100); if (!DM.has(key)) { let d = 6; if (!prowAt(...fan(ph, d))[1]) d = 0; else while (d < 330 && prowAt(...fan(ph, d + 1))[1]) d += 1; DM.set(key, Math.max(0, d - .5)); } return DM.get(key); };
+      // one run of a strip between rays pa and pb (lengths da, db), from t0 to t1 along each, at lifts la and lb over the face
+      const piece = (pa, pb, da, db, ta0, tb0, ta1, tb1, la, lb, col) => {
+        const n = Math.max(1, Math.ceil(Math.max((ta1 - ta0) * da, (tb1 - tb0) * db) / 11)), pm = (pa + pb) / 2 * deg, ca = Math.cos(pa * deg), sa = Math.sin(pa * deg), cb = Math.cos(pb * deg), sb = Math.sin(pb * deg);
+        for (const s of sides) {
+          const P = (ph, d, l) => { const [x, y] = fan(ph, d); return [x, y, s * (prowAt(x, y)[0] + l)]; };
+          for (let q = 0; q < n; q++) {
+            const dA0 = lerp(ta0, ta1, q / n) * da, dA1 = lerp(ta0, ta1, (q + 1) / n) * da, dB0 = lerp(tb0, tb1, q / n) * db, dB1 = lerp(tb0, tb1, (q + 1) / n) * db;
+            const A0 = P(pa, dA0, la), A1 = P(pa, dA1, la), B0 = P(pb, dB0, lb), B1 = P(pb, dB1, lb), A0d = P(pa, dA0, -1.3), A1d = P(pa, dA1, -1.3), B0d = P(pb, dB0, -1.3), B1d = P(pb, dB1, -1.3);
+            const nn = V(B1[0] - A0[0], B1[1] - A0[1], B1[2] - A0[2]).cross(V(A1[0] - B0[0], A1[1] - B0[1], A1[2] - B0[2])).normalize(); if (nn.z * s < 0) nn.negate();
+            const c = lowCast(col, A0[1]), wc = mulc(c, .5);
+            F.quad(A0, B0, B1, A1, c, [uvF(pa, dA0), uvF(pb, dB0), uvF(pb, dB1), uvF(pa, dA1)], [0, 0, s], nn.toArray());
+            F.quad(A0, A1, A1d, A0d, wc, Z4, [sa, -ca, 0]); F.quad(B0, B1, B1d, B0d, wc, Z4, [-sb, cb, 0]);
+            if (q === 0) F.quad(A0, B0, B0d, A0d, wc, Z4, [-Math.cos(pm), -Math.sin(pm), 0]);
+            if (q === n - 1) F.quad(A1, B1, B1d, A1d, wc, Z4, [Math.cos(pm), Math.sin(pm), 0]);
+          }
+        }
+      };
+      // [from, to (degrees round the keel, 63 along the stem to 180 along the bottom), height, tilt, colour]
+      const FAC = [[63.6, 70.4, 3, -.9, 'gun'], [70.4, 72, 3.7, 0, 'red'], [72, 85, 2, 1.3, 'steel'], [85, 97.4, .9, 1.1, 'pale'], [97.4, 99.2, 2.5, 0, 'redD'], [99.2, 112, 1.7, 1, 'steel'],
+        [112, 127, .7, 1.2, 'gun'], [127, 128.8, 2.3, 0, 'red'], [128.8, 146, 1.5, 1, 'steel'], [146, 162, .6, 1.3, 'pale'], [162, 179.4, 1.9, .8, 'gun']];
+      FAC.forEach(([p0, p1, h, tilt, ck], fi) => {
+        const thin = p1 - p0 < 3, ns = Math.max(1, Math.round((p1 - p0) / 2.3)), nb = thin ? 0 : 1 + (hash(fi, 1) > .45 ? 1 : 0), sk = thin ? 0 : (hash(fi, 5) - .5) * .14;
+        const bt = nb === 0 ? [] : nb === 1 ? [.36 + .24 * hash(fi, 2)] : [.26 + .1 * hash(fi, 2), .58 + .16 * hash(fi, 3)];
+        const cut = (j, w) => j < 0 ? .03 : j >= nb ? 1 : bt[j] + sk * (w - .5);
+        for (let si = 0; si < ns; si++) {
+          const wa = si / ns, wb = (si + 1) / ns, pa = lerp(p0, p1, wa), pb = lerp(p0, p1, wb), da = dmax(pa), db = dmax(pb); if (da < 12 || db < 12) continue;
+          for (let j = 0; j <= nb; j++) {
+            const ta0 = cut(j - 1, wa), ta1 = cut(j, wa), tb0 = cut(j - 1, wb), tb1 = cut(j, wb), up = .75 * (nb - j), la = h + tilt * wa + up, lb = h + tilt * wb + up, len = (ta1 - ta0) * da;
+            const base = mulc(HC[ck], (.9 + .14 * hash(fi * 7 + j, 3)) * (.97 + .06 * hash(fi * 31 + si, j))), hs = hash(fi * 131 + si * 17 + j, 9), u0 = .14 + .5 * hash(fi * 131 + si * 17 + j, 10);
+            const run = (a, b, da_, col) => { if (b - a > 1e-4) piece(pa, pb, da, db, lerp(ta0, ta1, a), lerp(tb0, tb1, a), lerp(ta0, ta1, b), lerp(tb0, tb1, b), la + da_, lb + da_, col); };
+            if ((fi === 2 || fi === 3) && j === nb) { run(0, .5, 0, base); run(.5, .56, .35, HC.red); run(.56, 1, 0, base); }      // a red band across the two main faces
+            else if (!thin && len > 26 && la > 1.3 && hs < .3) {                                                               // a slatted vent
+              const lv = 7.2 / len, nsl = 6; run(0, u0, 0, base);
+              for (let e = 0; e < nsl; e++) { const a = u0 + lv * e / nsl, b = u0 + lv * (e + .62) / nsl, c = u0 + lv * (e + 1) / nsl; run(a, b, .15 - la, mulc(HC.dark, .6)); run(b, c, -.3, HC.gun); }
+              run(u0 + lv, 1, 0, base);
+            } else if (!thin && len > 30 && hs < .66) { const lu = (9 + 16 * hash(fi + si, 12)) / len; run(0, u0, 0, base); run(u0, u0 + lu, .4, mulc(hs < .5 ? HC.light : HC.gun, .92 + .1 * hs)); run(u0 + lu, 1, 0, base); }   // a raised panel
+            else run(0, 1, 0, base);
+          }
+        }
+      });
+    }
+
+    // ---- the stem: the prow's outer edge, the face the street looks up at. Its section is a blade down the middle
+    // with a sharp keel line, a dark groove each side with lights sunk in it, and two lapped bands of armour out to
+    // the shoulder where the faces begin. It is cut into plates along its length; some are red.
+    {
+      const n = PROW.length, OP = PROW.map(st => P3(st, st.o, 0)), gn = [], mt = [], cum = [0];
+      for (let k = 0; k + 1 < n; k++) { const dx = OP[k + 1][0] - OP[k][0], dy = OP[k + 1][1] - OP[k][1], l = Math.hypot(dx, dy), f = fr((PROW[k].a + PROW[k + 1].a) / 2); let nx = dy / l, ny = -dx / l; if (nx * f.er[0] + ny * f.er[1] < 0) { nx = -nx; ny = -ny; } gn.push([nx, ny]); cum.push(cum[k] + l); }
+      for (let k = 0; k < n; k++) { const a = gn[Math.max(0, k - 1)], b = gn[Math.min(n - 2, k)], x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1, c = Math.max(.6, (x * b[0] + y * b[1]) / l); mt.push([x / l / c, y / l / c]); }
+      const ps = a => clamp(Math.min((38 - a) / 20, (a + 80) / 14), .25, 1);
+      const SEC = [[0, 1], [2.2, .8], [1.2, .74], [3.6, .5], [2.4, .46], [2.4, .3], [4.4, .26], [8, 0]];
+      for (let k = 0; k + 1 < n; k++) {
+        const A = PROW[k], B = PROW[k + 1], len = cum[k + 1] - cum[k], m = Math.max(1, Math.round(len / 10)), g = .3 / len;
+        const at = (u, i, s, es) => { const a = lerp(A.a, B.a, u), e = SEC[i][0] * ps(a) * es, mx = lerp(mt[k][0], mt[k + 1][0], u), my = lerp(mt[k][1], mt[k + 1][1], u);
+          return [lerp(OP[k][0], OP[k + 1][0], u) + mx * e, lerp(OP[k][1], OP[k + 1][1], u) + my * e, s * SEC[i][1] * lerp(A.zo, B.zo, u)]; };
+        for (let j = 0; j < m; j++) {
+          const id = k * 16 + j, u0 = j / m, u1 = (j + 1) / m, h1 = hash(id, 1), h2 = hash(id, 2), h3 = hash(id, 3), tn = .9 + .2 * hash(id, 4);
+          const cols = [mulc(h1 < .2 ? HC.red : h1 < .62 ? HC.steel : HC.pale, tn), HC.dark, mulc(h2 < .3 ? HC.redD : HC.gun, tn), HC.dark, mulc(HC.dark, .6), mulc(HC.steel, tn), mulc(h3 < .16 ? HC.red : HC.light, tn)];
+          for (const [a, b, es, joint] of [[u0, u0 + g, .88, 1], [u0 + g, u1 - g, 1, 0], [u1 - g, u1, .88, 1]]) for (const s of sides) for (let i = 0; i < 7; i++) {
+            const um = (a + b) / 2, mx = lerp(mt[k][0], mt[k + 1][0], um), my = lerp(mt[k][1], mt[k + 1][1], um), de = SEC[i + 1][0] - SEC[i][0], dz = (SEC[i + 1][1] - SEC[i][1]) * lerp(A.zo, B.zo, um);
+            const U0 = (cum[k] + a * len) / 40, U1 = (cum[k] + b * len) / 40, p = at(a, i, s, es);
+            F.quad(p, at(a, i + 1, s, es), at(b, i + 1, s, es), at(b, i, s, es), lowCast(joint ? mulc(HC.dark, .7) : cols[i], p[1]), [[U0, i * .12], [U0, i * .12 + .12], [U1, i * .12 + .12], [U1, i * .12]], [-mx * dz, -my * dz, s * de]);
+          }
+          // lights sunk in the groove, cold white, violet toward the keel
+          if (A.a <= 14 && j % 2 === 0) for (const s of sides) { const L = (u, f) => { const a = lerp(A.a, B.a, u), mx = lerp(mt[k][0], mt[k + 1][0], u), my = lerp(mt[k][1], mt[k + 1][1], u), e = 2.4 * ps(a) + .08; return [lerp(OP[k][0], OP[k + 1][0], u) + mx * e, lerp(OP[k][1], OP[k + 1][1], u) + my * e, s * f * lerp(A.zo, B.zo, u)]; };
+            const ua = lerp(u0, u1, .3), ub = lerp(u0, u1, .7), low = clamp((-OP[k][1] - 70) / 60, 0, 1), c = lerp3(lin('#cfe0ff', .75), lin('#8f7dff', .95), low);
+            LT.quad(L(ua, .33), L(ub, .33), L(ub, .43), L(ua, .43), c, Z4, mt[k]); }
+        }
+      }
+    }
+
+    // ---- machinery at the hole's edge: tiers of thin decks standing into the hole, each over a darker block set
+    // back under it, with posts between them and a few masts
+    {
+      const Rd = rng(1893), edge = []; for (let a = 36; a >= -60; a -= .5) { const [, , i] = prowSt(a); edge.push([Math.cos(a * deg) * i, Math.sin(a * deg) * i]); }
+      const xiAt = y => { let b = edge[0]; for (const e of edge) if (Math.abs(e[1] - y) < Math.abs(b[1] - y)) b = e; return b[0]; };
+      for (let y = 55, idx = 0; y > -58; idx++) {
+        const gap = 2.3 + Rd() * 2, tier = Math.floor(idx / 3), xi = xiAt(y), L = 5 + 15 * hash(tier, 61) + 2 * Rd(), zh = 11 + 10 * hash(tier, 62) - Rd() * 1.5, th = .22 + Rd() * .3;
+        F.box([xi - L / 2 + 3, y, 0], [L / 2 + 3, 0, 0], [0, th, 0], [0, 0, zh], tone(idx % 3 === 0 ? HC.pale : idx % 3 === 1 ? HC.steel : HC.gun, .08), uvR);
+        F.box([xi - L * .35 + 3, y - gap / 2, 0], [L * .35 + 3, 0, 0], [0, gap / 2, 0], [0, 0, zh - 1.6 - Rd() * 2], tone(HC.dark, .12), uvR, 'y+y-');
+        for (let e = 0; e < 6; e++) { const z = (Rd() - .5) * 2 * (zh - .5), x = xi - L + .5 + Rd() * L * .3; F.box([x, y - gap / 2, z], [.22 + Rd() * .5, 0, 0], [0, gap / 2, 0], [0, 0, .22 + Rd() * .6], tone(Rd() < .2 ? HC.red : HC.steel), null, 'y+y-'); }
+        if (Rd() < .3) { const z = (Rd() - .5) * 2 * zh; F.rod([xi - L, y + .4, z], [xi - L - 4 - Rd() * 9, y + .4, z], .22, .1, 4, HC.gun); }
+        y -= gap + th;
+      }
+    }
 
     // ---- machinery standing into the hole at 2 and 3 o'clock: stepped decks, each a block and a wider thin shelf
     const works = (a, r0, steps, dr, ht, hz, barrels) => {
@@ -397,14 +499,11 @@
     // ---- the emitter in the rim at the bottom: a collar and the lens
     { const f = fr(-90); F.rod(f.at(Ro - 2, 0, 0), f.at(Ro + 2.2, 0, 0), 10.5, 9.6, 24, HC.gun, HC.dark); F.rod(f.at(Ro + 2.2, 0, 0), f.at(Ro + 2.9, 0, 0), 7.2, 7.2, 20, HC.dark);
       LT.rod(f.at(Ro + 2.3, 0, 0), f.at(Ro + 2.45, 0, 0), 6.2, 6.2, 20, lin('#c9fff0', 1.3), lin('#c9fff0', 1.3)); }
-    // a few lit windows among the housings
-    for (const s of sides) for (let k = 0; k < 48; k++) { const a = (k + .5) / 48 * 360; if (underProw(a) || hash(k, s) > .3) continue; const f = fr(a); LT.box(f.at(Rc - 2, (hash(k, 3) - .5) * 5, s * 22.46), sc(f.er, .5), sc(f.et, 1.1), sc(EZ, .02), lin('#dfeaff', .9), null, s > 0 ? 'z-' : 'z+'); }
-
     const hull = F.mesh(hullMat(turn)); hull.castShadow = hull.receiveShadow = true; hull.name = 'Q-ship hull';
     const lamps = LT.mesh(new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, fog: false }));
     g.add(hull, lamps);
     S.up(t => { turn.value.x = t; });
-    g.userData = { bottom: -(Ro + 2.9), outer: Ro, R: Rc, inner: Ri, keel: [138, -151, 0], tris: F.tris + LT.tris };
+    g.userData = { bottom: -(Ro + 2.9), outer: Ro, R: Rc, inner: Ri, keel: [PK[0], PK[1], 0], tris: F.tris + LT.tris };
     return g;
   }
 
