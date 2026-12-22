@@ -135,14 +135,14 @@
     }
   }
 
-  const QS = { Rc: 124, H: 31, D: 24, N: 240 };
+  const QS = { Rc: 126.4, H: 28.6, D: 24, N: 240 }, SR = QS.H / 31;   // the hole is .63 of the outer radius; SR scales the face's bands to the tube
   // Half the section, (rho, z), from the rim round the front face to the wall of the hole; mirrored for the back.
   // The shell is a rounded superellipse as far as the shoulder; then a step, a flat band, a raised rib, the band the
   // housings stand on, the channel (wall, floor, wall), the inner lip, and the rounded edge of the hole.
   const HALF = (() => {
     const { H, D } = QS, n = 2.5, p = [];
     for (let i = 0; i <= 10; i++) { const t = i / 10 * 1.152, c = Math.cos(t), s = Math.sin(t); p.push([H * c ** (2 / n), D * s ** (2 / n)]); }
-    p.push([14.2, 20.6], [6, 20.2], [5.5, 21.6], [3.4, 21.6], [2.9, 19.6], [-7, 19], [-7.5, 12.9], [-23, 12.6], [-23.6, 16.6], [-26.5, 16.3], [-29.4, 13.2], [-31, 7.5], [-31.4, 0]);
+    for (const [r, z] of [[14.2, 20.6], [6, 20.2], [5.5, 21.6], [3.4, 21.6], [2.9, 19.6], [-7, 19], [-7.5, 12.9], [-23, 12.6], [-23.6, 16.6], [-26.5, 16.3], [-29.4, 13.2], [-31, 7.5], [-31, 0]]) p.push([r * SR, z]);
     return p;
   })();
   const PROF = HALF.concat(HALF.slice(1, -1).reverse().map(([r, z]) => [r, -z]));
@@ -152,7 +152,7 @@
   // where the worn red paint mostly is: the left and lower-left of the ring, as in the painting
   const redZone = a => { const d = nearDeg(a); return d > 165 || d < -95; };
   // under the prow (degrees): the ring's face is covered there
-  const PROW_A = [38, -80], underProw = a => { const d = nearDeg(a); return d < PROW_A[0] + 2 && d > PROW_A[1] - 2; };
+  const PROW_A = [38, -82], underProw = a => { const d = nearDeg(a); return d < PROW_A[0] + 2 && d > PROW_A[1] - 2; };
 
   // Sweep the closed section round the axis into F. Normals are smooth round the ring and along the section except
   // at corners sharper than about 35 degrees. Metre UVs, 30 m to the sheet.
@@ -202,7 +202,7 @@
   // The sheet: hull plate 30 m to the tile. Long panels in rows about 2 m high, each its own tone, hairline seams
   // with a lit lower edge, louvres, hatches, rivet rows and small boxes, then rain streaks, chips and scratches.
   // It is light grey: the hull's colours multiply it. It also serves as the bump map.
-  let plateT = null;
+  let plateT = null; const REP = 2.5;   // the sheet repeats every 12 m of hull: plates a storey high at the ship's size
   function hullTex() {
     if (plateT) return plateT;
     const R = rng(1801), N = 1024;
@@ -211,17 +211,16 @@
       for (let y = 0; y < N; y += 128) {
         let x = -R() * 300;
         while (x < N) {
-          const quiet = y < 256, w = quiet ? 420 + R() * 700 : 120 + R() * R() * 520, v = quiet ? 209 + R() * 7 : 204 + R() * 18;
+          const quiet = y < 256, w = quiet ? 200 + R() * 420 : 120 + R() * R() * 520, v = quiet ? 209 + R() * 7 : 204 + R() * 18;
           g.fillStyle = rgba(v, v, v + 2); g.fillRect(x, y, w, 128);
           if (R() < .08) { g.fillStyle = 'rgba(70,56,46,.12)'; g.fillRect(x, y, w, 128); }
           g.strokeStyle = 'rgba(18,20,24,.42)'; g.lineWidth = 1.1; g.strokeRect(x + .5, y + .5, w, 128);
           g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x + 2, y + 2, w - 3, 1);
           // lighter seams inside the plate, then what is fixed to it
           g.fillStyle = 'rgba(18,20,24,.2)';
-          for (const sy of [32, 64, 96]) if (R() < (quiet ? .25 : .55)) g.fillRect(x, y + sy, w, 1);
-          if (quiet) { x += w; continue; }
+          for (const sy of [32, 64, 96]) if (R() < (quiet ? .8 : .55)) g.fillRect(x, y + sy, w, 1);
           for (let sx = 40 + R() * 60; sx < w; sx += 50 + R() * 120) g.fillRect(x + sx, y + (R() < .5 ? 0 : 64), 1, 64);
-          for (let d = 0, nd = 1 + w / 110 | 0; d < nd; d++) {
+          for (let d = 0, nd = quiet ? 0 : 1 + w / 110 | 0; d < nd; d++) {
             const k = R(), dx = x + 8 + R() * Math.max(1, w - 60), dy = y + 8 + R() * 90;
             if (k < .22) { const n = 4 + R() * 5 | 0; g.fillStyle = 'rgba(14,15,18,.7)'; for (let i = 0; i < n; i++) g.fillRect(dx, dy + i * 4, 22 + R() * 12, 1.6); }
             else if (k < .42) { const hw = 14 + R() * 26, hh = 10 + R() * 22; g.fillStyle = 'rgba(20,22,26,.16)'; g.fillRect(dx, dy, hw, hh); g.strokeStyle = 'rgba(14,15,18,.5)'; g.lineWidth = 1; g.strokeRect(dx + .5, dy + .5, hw, hh); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(dx + 1, dy + hh, hw, 1); }
@@ -237,7 +236,7 @@
       for (let i = 0; i < 500; i++) { g.fillStyle = R() < .5 ? 'rgba(240,240,240,.3)' : 'rgba(30,26,24,.3)'; g.fillRect(R() * N, R() * N, 1 + R() * 3, 1 + R() * 2); }
       g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1; for (let i = 0; i < 260; i++) { const x = R() * N, y = R() * N; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - .5) * 46, y + (R() - .5) * 7); g.stroke(); }
     }));
-    plateT.wrapS = plateT.wrapT = T.RepeatWrapping; plateT.anisotropy = 8;
+    plateT.wrapS = plateT.wrapT = T.RepeatWrapping; plateT.anisotropy = 8; plateT.repeat.set(REP, REP);
     return plateT;
   }
   // The hull's material. Its shader adds wide slow stains over the plate, a blue-violet cast on faces turned to the
@@ -261,21 +260,28 @@
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .8, .84, 1.2 ) + vec3( .004, .003, .012 ), smoothstep( .1, .9, - vQn.y ) * .7 );`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
-          float inCh = smoothstep( ${(Rc - 24.2).toFixed(1)}, ${(Rc - 23).toFixed(1)}, qR ) * ( 1. - smoothstep( ${(Rc - 7.6).toFixed(1)}, ${(Rc - 6.6).toFixed(1)}, qR ) ) * ( 1. - smoothstep( 18.6, 19.6, qZ ) ) * step( 11.5, qZ );
+          float inCh = smoothstep( ${(Rc - 24.2 * SR).toFixed(1)}, ${(Rc - 23 * SR).toFixed(1)}, qR ) * ( 1. - smoothstep( ${(Rc - 7.6 * SR).toFixed(1)}, ${(Rc - 6.6 * SR).toFixed(1)}, qR ) ) * ( 1. - smoothstep( 18.6, 19.6, qZ ) ) * step( 11.5, qZ );
           float turn = qA * .1591549;
           float h1 = fract( turn * 5. - uQ.x * .36 ), h2 = fract( - turn * 8. - uQ.x * .2 + .37 );
           float head = pow( h1, 9. ) * ( 1. - smoothstep( .9, 1., h1 ) ) * 2.2 + .3 * pow( h2, 12. ) * ( 1. - smoothstep( .92, 1., h2 ) ) * 2.;
           float run = head * 3.4 + .06 + .03 * sin( qA * 40. + uQ.x * 2.3 );
           float deep = 1. - smoothstep( 12.9, 17.8, qZ );
           totalEmissiveRadiance += vec3( .74, .88, 1. ) * run * inCh * ( .25 + 1.6 * deep * deep );
-          float by = max( ${(Rc - 23.6).toFixed(1)} - qR, qR - ${(Rc - 7).toFixed(1)} );
+          float by = max( ${(Rc - 23.6 * SR).toFixed(1)} - qR, qR - ${(Rc - 7 * SR).toFixed(1)} );
           float spill = exp( - max( by, 0. ) / 6. ) * ( 1. - inCh ) * smoothstep( 9., 13., qZ ) * ( 1. - smoothstep( 22.6, 25., qZ ) );
           totalEmissiveRadiance += vec3( .7, .86, 1. ) * diffuseColor.rgb * run * spill * .55;
           // the violet glow low on the keel, streaked along the fan of its plates
           vec2 kq = vQp.xy - vec2( ${PK[0].toFixed(1)}, ${PK[1].toFixed(1)} ); float kd = length( kq );
           float ks = .55 + .45 * qV( vec2( atan( kq.y, kq.x ) * 26., kd * .05 - uQ.x * .25 ) );
-          totalEmissiveRadiance += vec3( .3, .24, 1. ) * ( .25 + diffuseColor.g ) * exp( - kd / 46. ) * smoothstep( 20., 70., vQp.x ) * ks * 1.1;
-        }`);
+          totalEmissiveRadiance += vec3( .3, .24, 1. ) * ( .25 + diffuseColor.g ) * exp( - kd / 24. ) * smoothstep( 20., 60., vQp.x ) * ks * .6;
+          // ports: small lit windows in clusters over the whole hull
+          vec2 pc = vUv * vec2( 14., 30. ), pi = floor( pc ), pf = fract( pc );
+          float port = step( .9, qH( pi ) ) * step( .6, qV( pi * vec2( .13, .09 ) ) ) * step( .25, pf.x ) * step( pf.x, .75 ) * step( .3, pf.y ) * step( pf.y, .7 );
+          totalEmissiveRadiance += vec3( 1., .93, .78 ) * port * ( 1. - inCh ) * 1.6;
+        }`)
+        // the air between: the city's haze takes the far side of the ring behind the prow, but less of it than it
+        // takes of a building at that distance, so a hull this size still reads from across town
+        .replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace('vec3 skyFogCol = fogColor;', 'fogFactor *= .62; vec3 skyFogCol = fogColor;'));
     };
     m.customProgramCacheKey = () => 'qship-hull';
     return m;
@@ -295,16 +301,16 @@
   // The prow in plan: its outer edge (out to the sharp corner, straight down the stem to the keel's point, back
   // along the bottom to the ring), the ridge its armour rises to, and its inner edge inside the hole. It is slim
   // where it leaves the tube at the top and deepest along the stem, the face the street sees.
-  const PK = [136, -150], PC = [207, -14];
+  const PK = [99, -155], PC = [173, -19];   // the keel's point and the sharp corner: (.64, -1) and (1.12, -.12) outer radii from the centre
   const PROW = (() => {
     const { Rc, H } = QS, Ro = Rc + H, Ri = Rc - H, aC = Math.atan2(PC[1], PC[0]) / deg, aK = Math.atan2(PK[1], PK[0]) / deg;
-    const out = [polar(38, Ro - 4), polar(27, Ro + 9), polar(14, Ro + 30), PC, PK, polar(-60, Ro + 16), polar(-72, Ro + 4), polar(-80, Ro - 3)];
-    const rid = [polar(38, Rc + 8), polar(27, Rc + 16), polar(14, Rc + 30), [180, -16], [124, -128], polar(-62, Rc + 17), polar(-72, Rc + 8), polar(-80, Rc + 1)];
-    const inn = [polar(38, Ri + 6), polar(27, Ri - 5), polar(14, Ri - 13), polar(-4, Ri - 21), polar(-26, Ri - 29), polar(-48, Ri - 27), polar(-62, Ri - 18), polar(-72, Ri - 8), polar(-80, Ri)];
-    const ZO = [[38, 5], [27, 7], [14, 10], [aC, 13.5], [-15, 15], [-26, 15], [-37, 12], [aK, 6.5], [-56, 8], [-64, 8], [-72, 7], [-80, 6]];
+    const out = [polar(38, Ro - 4), polar(27, Ro + 5), polar(14, Ro + 15), PC, PK, polar(-68, Ro + 9), polar(-76, Ro + 2), polar(-82, Ro - 3)];
+    const rid = [polar(38, Rc + 8), polar(27, Rc + 13), polar(14, Rc + 20), [152, -20], [93, -134], polar(-68, Rc + 13), polar(-76, Rc + 6), polar(-82, Rc + 1)];
+    const inn = [polar(38, Ri + 6), polar(27, Ri - 5), polar(14, Ri - 13), polar(-4, Ri - 21), polar(-26, Ri - 29), polar(-48, Ri - 27), polar(-62, Ri - 18), polar(-72, Ri - 8), polar(-82, Ri)];
+    const ZO = [[38, 5], [27, 7], [14, 10], [aC, 13.5], [-17, 15], [-28, 15], [-39, 14], [-49, 11], [aK, 6.5], [-64, 8], [-70, 8], [-76, 7], [-82, 6]];
     const zo = a => { for (let i = 1; i < ZO.length; i++) if (a >= ZO[i][0]) return lerp(ZO[i - 1][1], ZO[i][1], (ZO[i - 1][0] - a) / (ZO[i - 1][0] - ZO[i][0])); return 6; };
-    return [38, 32, 27, 20, 14, 5, aC, -15, -26, -37, aK, -56, -64, -72, -80].map(a => {
-      const bump = Math.sin(PI * (38 - a) / 118) ** .6, tip = Math.exp(-(((a - aK) / 9) ** 2));
+    return [38, 32, 27, 20, 14, 5, aC, -17, -28, -39, -49, aK, -64, -70, -76, -82].map(a => {
+      const bump = Math.sin(PI * (38 - a) / 124) ** .6, tip = Math.exp(-(((a - aK) / 9) ** 2));
       return { a, o: rayHit(a, out), r: rayHit(a, rid), i: rayHit(a, inn), zo: zo(a), zr: 24.5 + 9 * bump - 13 * tip, zi: 22.6 + 3 * bump };
     });
   })();
@@ -338,7 +344,7 @@
     for (const s of sides) {
       const Rh = rng(1890), top = 19.3;
       for (let a = 0; a < 360;) {
-        const L = 2.6 + Rh() * Rh() * 14, da = L / (Rc - 2) / deg, gap = (.5 + Rh() * 2.2) / (Rc - 2) / deg, hz = .45 + Rh() * Rh() * 2.3, hr = 2.3 + Rh() * 2.3, rc = Rc - 2.2 + (Rh() - .5) * 1.4;
+        const L = 2.6 + Rh() * Rh() * 14, da = L / (Rc - 2) / deg, gap = (.5 + Rh() * 2.2) / (Rc - 2) / deg, hz = .45 + Rh() * Rh() * 2.3, hr = (2.3 + Rh() * 2.3) * SR, rc = Rc - 2.2 * SR + (Rh() - .5) * 1.4;
         const k = Rh(), k2 = Rh(), k3 = Rh(), k4 = Rh(), k5 = Rh(), f = fr(a + da / 2), col = k < .1 ? HC.bronze : k < .2 ? HC.red : k < .5 ? HC.gun : k < .8 ? HC.steel : HC.pale, bot = s > 0 ? 'z-' : 'z+';
         if (!underProw(a) && !underProw(a + da)) {
           F.box(f.at(rc, 0, s * (top + hz)), sc(f.er, hr), sc(f.et, L / 2), sc(EZ, hz), mulc(col, .88 + .24 * k2), uvR, bot);
@@ -350,10 +356,10 @@
         a += da + gap;
       }
       for (let k = 0; k < 40; k++) { const a = (k + hash(k, 41) * .7) * 9, f = fr(a); if (underProw(a - 4) || underProw(a + 4)) continue;
-        F.box(f.at(Rc + 10.2, 0, s * 20.9), sc(f.er, 1.6 + 1.4 * hash(k, 42)), sc(f.et, 3 + 6 * hash(k, 43)), sc(EZ, .5 + .6 * hash(k, 44)), tone(hash(k, 45) < .25 ? HC.redD : HC.gun), uvR, s > 0 ? 'z-' : 'z+'); }
+        F.box(f.at(Rc + 10.2 * SR, 0, s * 20.9), sc(f.er, 1.6 + 1.4 * hash(k, 42)), sc(f.et, 3 + 6 * hash(k, 43)), sc(EZ, .5 + .6 * hash(k, 44)), tone(hash(k, 45) < .25 ? HC.redD : HC.gun), uvR, s > 0 ? 'z-' : 'z+'); }
       const NT = 660;
       for (let k = 0; k < NT; k++) { const a = (k + .5) / NT * 360; if (underProw(a)) continue; const f = fr(a), tall = k % 11 === 0 ? 1 : 0, sh = hash(k, 46) < .12 ? 1.4 : 0;
-        F.box(f.at(Rc - 15.3 - sh, 0, s * (15.1 + tall * .5)), sc(f.er, 7.4 - sh), sc(f.et, .27), sc(EZ, 2.4 + tall * .5), tall ? HC.gun : HC.tooth, null, 'x+x-' + (s > 0 ? 'z-' : 'z+')); }
+        F.box(f.at(Rc - (15.3 + sh) * SR, 0, s * (15.1 + tall * .5)), sc(f.er, (7.4 - sh) * SR), sc(f.et, .27), sc(EZ, 2.4 + tall * .5), tall ? HC.gun : HC.tooth, null, 'x+x-' + (s > 0 ? 'z-' : 'z+')); }
     }
 
     // ---- the prow. A dark backstop under the armour, the wall facing the hole, and the two ends
@@ -377,7 +383,7 @@
       const DM = new Map(), dmax = ph => { const key = Math.round(ph * 100); if (!DM.has(key)) { let d = 6; if (!prowAt(...fan(ph, d))[1]) d = 0; else while (d < 330 && prowAt(...fan(ph, d + 1))[1]) d += 1; DM.set(key, Math.max(0, d - .5)); } return DM.get(key); };
       // one run of a strip between rays pa and pb (lengths da, db), from t0 to t1 along each, at lifts la and lb over the face
       const piece = (pa, pb, da, db, ta0, tb0, ta1, tb1, la, lb, col, sid) => {
-        const uo = sid * .37, va = .012 + (sid % 2) * .115, uvF = (ph, d) => [d / 90 + uo, ph === pa ? va : va + .11];
+        const uo = sid * .37, va = .012 + (sid % 2) * .115, uvF = (ph, d) => [(d / 11 + uo) / REP, (ph === pa ? va : va + .11) / REP];
         const n = Math.max(1, Math.ceil(Math.max((ta1 - ta0) * da, (tb1 - tb0) * db) / 11)), pm = (pa + pb) / 2 * deg, ca = Math.cos(pa * deg), sa = Math.sin(pa * deg), cb = Math.cos(pb * deg), sb = Math.sin(pb * deg);
         for (const s of sides) {
           const P = (ph, d, l) => { const [x, y] = fan(ph, d); return [x, y, s * (prowAt(x, y)[0] + l)]; };
@@ -394,7 +400,7 @@
         }
       };
       // [from, to (degrees round the keel, 63 along the stem to 180 along the bottom), height, tilt, colour]
-      const FAC = [[63.6, 70.4, 3, -.9, 'gun'], [70.4, 72, 3.7, 0, 'red'], [72, 85, 2, 1.3, 'steel'], [85, 97.4, .9, 1.1, 'pale'], [97.4, 99.2, 2.5, 0, 'redD'], [99.2, 112, 1.7, 1, 'steel'],
+      const FAC = [[62.4, 70.4, 3, -.9, 'gun'], [70.4, 72, 3.7, 0, 'red'], [72, 85, 2, 1.3, 'steel'], [85, 97.4, .9, 1.1, 'pale'], [97.4, 99.2, 2.5, 0, 'redD'], [99.2, 112, 1.7, 1, 'steel'],
         [112, 127, .7, 1.2, 'gun'], [127, 128.8, 2.3, 0, 'red'], [128.8, 146, 1.5, 1, 'steel'], [146, 162, .6, 1.3, 'pale'], [162, 179.4, 1.9, .8, 'gun']];
       FAC.forEach(([p0, p1, h, tilt, ck], fi) => {
         const thin = p1 - p0 < 3, ns = Math.max(1, Math.round((p1 - p0) / 2.3)), nb = thin ? 0 : 1 + (hash(fi, 1) > .45 ? 1 : 0), sk = thin ? 0 : (hash(fi, 5) - .5) * .14;
@@ -433,21 +439,24 @@
       const plates = [0, 1, 2, 3].map(b => { const out = []; let i = 0, id = 0; while (i < subs.length) { const len = b === 2 ? subs.length : b === 3 ? 4 + Math.floor(hash(id, 20 + b) * 5) : 2 + Math.floor(hash(id, 20 + b) * (b ? 4 : 3)); for (let j = 0; j < len && i < subs.length; j++, i++) out.push([id, j / len, (j + 1) / len]); id++; } return out; });
       const at = (k, u, i, s, es) => { const A = PROW[k], B = PROW[k + 1], a = lerp(A.a, B.a, u), e = SEC[i][0] * ps(a) * es, mx = lerp(mt[k][0], mt[k + 1][0], u), my = lerp(mt[k][1], mt[k + 1][1], u);
         return [lerp(OP[k][0], OP[k + 1][0], u) + mx * e, lerp(OP[k][1], OP[k + 1][1], u) + my * e, s * SEC[i][1] * lerp(A.zo, B.zo, u)]; };
+      // how far out a band stands at the start (end = 0) or the end of sub-length g; a few are heavy collars right across the stem
+      const collar = g => g % 6 === 2 && hash(Math.floor(g / 6), 77) < .7;
+      const esAt = (g, b, end) => { const [, q0, q1] = plates[b][g], lap = b === 2 ? 0 : b === 3 ? .08 : .2; return (1 - lap + 2 * lap * (end ? q1 : q0)) * (collar(g) ? 1.24 : 1); };
       subs.forEach(([k, u0, u1], g) => {
         const A = PROW[k], B = PROW[k + 1], len = cum[k + 1] - cum[k], um = (u0 + u1) / 2, mx = lerp(mt[k][0], mt[k + 1][0], um), my = lerp(mt[k][1], mt[k + 1][1], um), zs = lerp(A.zo, B.zo, um);
         for (const s of sides) for (let i = 0; i < 7; i++) {
-          const b = BAND[i], [id, q0, q1] = plates[b][g], lap = b === 2 ? 0 : b === 3 ? .08 : .2, e0 = 1 - lap + 2 * lap * q0, e1 = 1 - lap + 2 * lap * q1, h = hash(id, 30 + b), tn = .88 + .22 * hash(id, 40 + b);
+          const b = BAND[i], [id] = plates[b][g], e0 = esAt(g, b, 0), e1 = esAt(g, b, 1), en = g + 1 < subs.length ? esAt(g + 1, b, 0) : e1, h = hash(id, 30 + b), tn = (.88 + .22 * hash(id, 40 + b)) * (collar(g) ? .62 : 1);
           const col = i === 0 ? mulc(h < .18 ? HC.red : h < .6 ? HC.steel : HC.pale, tn) : i === 1 ? HC.dark : i === 2 ? mulc(h < .28 ? HC.redD : HC.gun, tn) : i === 3 ? HC.dark : i === 4 ? mulc(HC.dark, .55) : i === 5 ? mulc(HC.gun, tn) : mulc(h < .12 ? HC.red : h < .4 ? HC.light : HC.steel, tn);
-          const de = SEC[i + 1][0] - SEC[i][0], dz = (SEC[i + 1][1] - SEC[i][1]) * zs, U0 = (cum[k] + u0 * len) / 40, U1 = (cum[k] + u1 * len) / 40, p = at(k, u0, i, s, e0), v0 = .01 + i * .032;
-          F.quad(p, at(k, u0, i + 1, s, e0), at(k, u1, i + 1, s, e1), at(k, u1, i, s, e1), lowCast(col, p[1]), [[U0, v0], [U0, v0 + .032], [U1, v0 + .032], [U1, v0]], [-mx * dz, -my * dz, s * de]);
+          const de = SEC[i + 1][0] - SEC[i][0], dz = (SEC[i + 1][1] - SEC[i][1]) * zs, U0 = (cum[k] + u0 * len) / 12 / REP, U1 = (cum[k] + u1 * len) / 12 / REP, p = at(k, u0, i, s, e0), v0 = (.01 + i * .032) / REP;
+          F.quad(p, at(k, u0, i + 1, s, e0), at(k, u1, i + 1, s, e1), at(k, u1, i, s, e1), lowCast(col, p[1]), [[U0, v0], [U0, v0 + .032 / REP], [U1, v0 + .032 / REP], [U1, v0]], [-mx * dz, -my * dz, s * de]);
           // the plate's lower end, standing proud of the next
-          if (lap && q1 > .999 && g + 1 < subs.length) { const tx = OP[k + 1][0] - OP[k][0], ty = OP[k + 1][1] - OP[k][1]; F.quad(at(k, u1, i, s, e1), at(k, u1, i + 1, s, e1), at(k, u1, i + 1, s, 1 - lap), at(k, u1, i, s, 1 - lap), lowCast(mulc(col, .5), p[1]), Z4, [tx, ty, 0]); }
+          if (Math.abs(e1 - en) > 1e-3) { const sg = e1 > en ? 1 : -1, tx = (OP[k + 1][0] - OP[k][0]) * sg, ty = (OP[k + 1][1] - OP[k][1]) * sg; F.quad(at(k, u1, i, s, e1), at(k, u1, i + 1, s, e1), at(k, u1, i + 1, s, en), at(k, u1, i, s, en), lowCast(mulc(col, .5), p[1]), Z4, [tx, ty, 0]); }
         }
         // slatted vents let into some shoulder plates, and lights sunk in the groove: cold white, violet toward the keel
         const L = (i, f, u, lift) => { const a = at(k, u, i, 1, 1), b = at(k, u, i + 1, 1, 1); return s => [lerp(a[0], b[0], f) + mx * lift, lerp(a[1], b[1], f) + my * lift, s * (lerp(a[2], b[2], f) + lift * .6)]; };
         const [pid, pq0] = plates[0][g];
         if (hash(pid, 51) < .4 && pq0 > .2 && pq0 < .7) for (const s of sides) for (let e = 0; e < 4; e++) { const ua = lerp(u0, u1, .12 + e * .2), ub = lerp(u0, u1, .24 + e * .2); F.quad(L(0, .2, ua, .12)(s), L(0, .2, ub, .12)(s), L(0, .8, ub, .12)(s), L(0, .8, ua, .12)(s), mulc(HC.dark, .5), Z4, [mx, my, s]); }
-        if (A.a <= 14) for (const s of sides) { const ua = lerp(u0, u1, .4), ub = lerp(u0, u1, .6), low = clamp((-OP[k][1] - 70) / 60, 0, 1), c = lerp3(lin('#cfe0ff', .7), lin('#8f7dff', .95), low);
+        if (A.a <= 14 && hash(g, 71) < .45 && !collar(g)) for (const s of sides) { const ua = lerp(u0, u1, .44), ub = lerp(u0, u1, .56), low = clamp((-OP[k][1] - 70) / 60, 0, 1), c = lerp3(lin('#cfe0ff', .7), lin('#8f7dff', .95), low);
           LT.quad(L(4, .3, ua, .1)(s), L(4, .3, ub, .1)(s), L(4, .7, ub, .1)(s), L(4, .7, ua, .1)(s), c, Z4, [mx, my, 0]); }
       });
     }
@@ -497,8 +506,8 @@
       F.box(f.at(Rc + 2, 0, 0), sc(f.er, 34.5), sc(f.et, 12), sc(EZ, 26.5), tone(HC.gun, .05), uvR);
       F.box(f.at(Rc + 2, 0, 0), sc(f.er, 36.5), sc(f.et, 6), sc(EZ, 28.5), tone(HC.steel, .05), uvR);
       F.box(f.at(Rc + 2, 0, 0), sc(f.er, 28), sc(f.et, 15), sc(EZ, 22), tone(HC.redD, .05), uvR);
-      for (const s of sides) for (const dr of [-11, 11]) { F.rod(f.at(Rc + 2 + dr, 0, s * 26), f.at(Rc + 2 + dr, 0, s * 41), 7.4, 6.6, 18, tone(HC.steel, .05), false, uvR); F.rod(f.at(Rc + 2 + dr, 0, s * 38), f.at(Rc + 2 + dr, 0, s * 41.2), 5.4, 5.4, 16, HC.dark, HC.dark); F.rod(f.at(Rc + 2 + dr, 0, s * 31), f.at(Rc + 2 + dr, 0, s * 33.4), 8.1, 8.1, 18, HC.gun);
-        LT.rod(f.at(Rc + 2 + dr, 0, s * 40.2), f.at(Rc + 2 + dr, 0, s * 40.6), 3.6, 3.6, 14, glow, glow); }
+      for (const s of sides) for (const dr of [-11, 11]) { F.rod(f.at(Rc + 2 + dr, 0, s * 26), f.at(Rc + 2 + dr, 0, s * 36), 7.4, 6.6, 18, tone(HC.steel, .05), false, uvR); F.rod(f.at(Rc + 2 + dr, 0, s * 33), f.at(Rc + 2 + dr, 0, s * 36.2), 5.4, 5.4, 16, HC.dark, HC.dark); F.rod(f.at(Rc + 2 + dr, 0, s * 31), f.at(Rc + 2 + dr, 0, s * 33.4), 8.1, 8.1, 18, HC.gun);
+        LT.rod(f.at(Rc + 2 + dr, 0, s * 35.2), f.at(Rc + 2 + dr, 0, s * 35.6), 3.6, 3.6, 14, glow, glow); }
       for (const s of sides) { F.rod(f.at(Ro + 4, 6, s * 9.5), f.at(Ro + 4, -30, s * 9.5), 6.4, 5.6, 16, tone(HC.steel, .05), false, uvR); F.rod(f.at(Ro + 4, -27, s * 9.5), f.at(Ro + 4, -30.2, s * 9.5), 4.5, 4.5, 14, HC.dark, HC.dark); F.rod(f.at(Ro + 4, -14, s * 9.5), f.at(Ro + 4, -16.4, s * 9.5), 7, 7, 16, HC.gun);
         LT.rod(f.at(Ro + 4, -29.2, s * 9.5), f.at(Ro + 4, -29.6, s * 9.5), 3, 3, 12, glow, glow); }
       F.box(f.at(Ro + 4, -2, 0), sc(f.er, 7), sc(f.et, 9), sc(EZ, 17.5), tone(HC.gun, .05), uvR); }
@@ -507,16 +516,22 @@
       F.box(f.at(Ro + 1.5, 0, 0), sc(f.er, 2.6), sc(f.et, 9.5), sc(EZ, 12), tone(HC.steel, .05), uvR);
       for (const s of sides) { F.rod(f.at(Ro + 3, 0, s * 5.4), f.at(Ro + 10, 0, s * 5.4), 3.4, 3, 14, tone(HC.pale, .05), HC.dark, uvR); F.rod(f.at(Rc + 10, 0, s * 25), f.at(Rc + 10, 0, s * 31), 3.8, 3.4, 14, tone(HC.pale, .05), HC.dark, uvR); } }
 
-    // ---- the emitter in the rim at the bottom: a collar and the lens
-    { const f = fr(-90); F.rod(f.at(Ro - 2, 0, 0), f.at(Ro + 2.2, 0, 0), 10.5, 9.6, 24, HC.gun, HC.dark); F.rod(f.at(Ro + 2.2, 0, 0), f.at(Ro + 2.9, 0, 0), 7.2, 7.2, 20, HC.dark);
-      LT.rod(f.at(Ro + 2.3, 0, 0), f.at(Ro + 2.45, 0, 0), 6.2, 6.2, 20, lin('#c9fff0', 1.3), lin('#c9fff0', 1.3)); }
-    const hull = F.mesh(hullMat(turn)); hull.castShadow = hull.receiveShadow = true; hull.name = 'Q-ship hull';
+    // ---- the emitter, let into the prow's bottom edge just behind the keel's point: a collar and the lens
+    const EM = [94, -154.6];
+    F.rod([EM[0], EM[1] + 3, 0], [EM[0], EM[1] - 2.2, 0], 5.6, 5, 20, HC.gun, HC.dark); F.rod([EM[0], EM[1] - 2.2, 0], [EM[0], EM[1] - 2.8, 0], 3.8, 3.8, 16, HC.dark);
+    LT.rod([EM[0], EM[1] - 2.3, 0], [EM[0], EM[1] - 2.45, 0], 3.2, 3.2, 16, lin('#c9fff0', 1.3), lin('#c9fff0', 1.3));
+
+    const hull = F.mesh(hullMat(turn)); hull.receiveShadow = true; hull.name = 'Q-ship hull';   // its own shadow falls far outside the lit street: the scene lays the shade under it
     const lamps = LT.mesh(new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, fog: false }));
     g.add(hull, lamps);
     S.up(t => { turn.value.x = t; });
-    g.userData = { bottom: -(Ro + 2.9), outer: Ro, R: Rc, inner: Ri, keel: [PK[0], PK[1], 0], tris: F.tris + LT.tris };
+    g.userData = { bottom: -(Ro + 7), emit: [EM[0], EM[1] - 2.8, 0], outer: Ro, R: Rc, inner: Ri, keel: [PK[0], PK[1], 0], tris: F.tris + LT.tris };
     return g;
   }
+
+  // a soft round sprite with its shape in its alpha, for dust and cloud drawn over the picture (not added to it)
+  let softT = null;
+  const softTex = () => softT || (softT = K.tex(K.cv(64, 64, g => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); })));
 
   // ---------------------------------------------------------------- lightning under the ship
   // Pale arcs crackle from the keel and the lower rim toward the roofs. Each is a jagged path with a few forks, drawn
@@ -526,7 +541,7 @@
   function arcs(S, q, pairs) {
     const R = rng(1881), ax = V(1, 0, 0), NS = 8, sets = Array.from({ length: NS }, () => []), ends = [];
     const seg = (P, a, b, w, k) => { const d = b.clone().sub(a), s = V().crossVectors(d, ax); if (s.lengthSq() < 1e-6) s.set(0, 0, 1); s.normalize().multiplyScalar(w); const u = V().crossVectors(d, s).normalize().multiplyScalar(w);
-      for (const e of [s, u]) { const p = [a.clone().sub(e), a.clone().add(e), b.clone().add(e), b.clone().sub(e)]; for (const i of [0, 1, 2, 0, 2, 3]) P.push(p[i].x, p[i].y, p[i].z, k); } };
+      for (const e of k < 1 ? [s] : [s, u]) { const p = [a.clone().sub(e), a.clone().add(e), b.clone().add(e), b.clone().sub(e)]; for (const i of [0, 1, 2, 0, 2, 3]) P.push(p[i].x, p[i].y, p[i].z, k); } };
     // a jagged path from a to b; depth: how many more times it may fork
     const bolt = (P, a, b, n, amp, w, k, depth) => {
       const dir = b.clone().sub(a), L = dir.length(); dir.normalize();
@@ -534,48 +549,51 @@
       let pts = [a, b];
       for (let l = 0; l < n; l++) { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const d = pts[i - 1].distanceTo(pts[i]), m = pts[i - 1].clone().lerp(pts[i], .35 + R() * .3); m.addScaledVector(e1, (R() - .5) * d * amp).addScaledVector(e2, (R() - .5) * d * amp); o.push(m, pts[i]); } pts = o; }
       for (let i = 1; i < pts.length; i++) { seg(P, pts[i - 1], pts[i], w * (1 - .6 * i / pts.length), k);
-        if (depth > 0 && i > 1 && R() < .3) { const fl = L * (.16 + R() * .3), end = pts[i].clone().addScaledVector(dir, fl * .75).addScaledVector(e1, (R() - .5) * fl * 1.5).addScaledVector(e2, (R() - .5) * fl * 1.5); bolt(P, pts[i], end, 3, .5, w * .55, k * .6, depth - 1); } }
+        if (depth > 0 && i > 1 && R() < .3) { const fl = L * (.16 + R() * .3), end = pts[i].clone().addScaledVector(dir, fl * .75).addScaledVector(e1, (R() - .5) * fl * 1.5).addScaledVector(e2, (R() - .5) * fl * 1.5); bolt(P, pts[i], end, depth > 1 ? 3 : 2, .5, w * .55, k * .6, depth - 1); } }
     };
-    pairs.forEach(([a, b], i) => { ends.push(b.x, b.y, b.z); bolt(sets[i % NS], a, b, 4, .42, .2, 1, 2); });
-    const mat = new T.MeshBasicMaterial({ color: '#c4ecf8', vertexColors: true, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
-    const meshes = sets.map(P => { const g = new T.BufferGeometry(), n = P.length / 4, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { pos[i * 3] = P[i * 4]; pos[i * 3 + 1] = P[i * 4 + 1]; pos[i * 3 + 2] = P[i * 4 + 2]; col.fill(P[i * 4 + 3], i * 3, i * 3 + 3); }
-      g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
-      const m = new T.Mesh(g, mat); m.userData.dynamic = true; m.visible = false; m.renderOrder = 3; q.add(m); return m; });
+    pairs.forEach(([a, b], i) => { ends.push(b.x, b.y, b.z); bolt(sets[i % NS], a, b, 4, .42, .1, 1, 2); });
+    // all the sets in one mesh; each vertex knows its set, and the shader throws away the sets that are dark
+    const lit = { value: new Float32Array(NS) }, pos = [], col = [], sid = [];
+    sets.forEach((P, k) => { for (let i = 0; i < P.length; i += 4) { pos.push(P[i], P[i + 1], P[i + 2]); col.push(P[i + 3], P[i + 3], P[i + 3]); sid.push(k); } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('sid', new T.Float32BufferAttribute(sid, 1));
+    const mat = new T.MeshBasicMaterial({ color: '#c4ecf8', vertexColors: true, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+    mat.onBeforeCompile = sh => { sh.uniforms.uLit = lit; sh.vertexShader = `attribute float sid; uniform float uLit[ ${NS} ];\n` + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n if ( uLit[ int( sid + .5 ) ] < .5 ) gl_Position = vec4( 2., 2., 2., 1. );'); };
+    mat.customProgramCacheKey = () => 'village-arcs';
+    const mesh = new T.Mesh(g, mat); mesh.userData.dynamic = true; mesh.renderOrder = 3; mesh.frustumCulled = false; q.add(mesh);
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(ends, 3)); gg.computeBoundingSphere();
     const gm = new T.PointsMaterial({ map: K.dotTex, color: '#8ff2e6', size: 46, transparent: true, opacity: .06, blending: T.AdditiveBlending, depthWrite: false, fog: false });
     const glow = new T.Points(gg, gm); glow.userData.dynamic = true; q.add(glow);
     const lamp = new T.PointLight('#a9fff0', 1, 70, 1.6); lamp.position.copy(pairs[0][0]).lerp(pairs[0][1], .8); q.add(lamp);
     let last = -1;
     S.up(t => {
-      const k = Math.floor(t * 12); if (k === last) return; last = k;
-      let lit = 0;
-      meshes.forEach((m, i) => { m.visible = hash(k, i * 3.1) > .55 && lit < 4; if (m.visible) lit++; });
-      gm.opacity = .03 + .03 * lit * (.6 + .4 * hash(k, 9)); lamp.intensity = .4 + .7 * lit;
+      const k = Math.floor(t * 6); if (k === last) return; last = k;
+      let n = 0;
+      for (let i = 0; i < NS; i++) { const on = hash(k, i * 3.1) > .6 && n < 3; lit.value[i] = on ? 1 : 0; if (on) n++; }
+      gm.opacity = .03 + .03 * n * (.6 + .4 * hash(k, 9)); lamp.intensity = .4 + .7 * n;
     });
-    return meshes;
+    return mesh;
   }
 
   // Where the arcs strike, the roofs come apart: dark grit and scraps lift off them and drift up toward the hull,
-  // through slow puffs of dust. The points stand still; the shader carries each one up its own path.
-  function roofDebris(S, pts) {
-    const R = rng(1883), tm = { value: 0 }, grit = [[], []], puff = [[], []];
+  // through slow puffs of dust; and a flock wheels far under the ship, for its size. One cloud of points that stand
+  // still: the shader carries each one up its own path, or round the flock's centre. birds: [x, y, z] of that centre.
+  function roofDebris(S, pts, birds) {
+    const R = rng(1883), tm = { value: 0 }, pos = [], seed = [], col = [], grit = lin('#1f1c1a'), dust = lin('#7f7c77'), wing = lin('#15171a');
     for (const p of pts) {
-      for (let i = 0; i < 22; i++) { const a = R() * 6.283, r = R() * 8; grit[0].push(p.x + Math.cos(a) * r, p.y + .3, p.z + Math.sin(a) * r); grit[1].push(R(), R(), .4 + R()); }
-      for (let i = 0; i < 3; i++) { const a = R() * 6.283, r = R() * 6; puff[0].push(p.x + Math.cos(a) * r, p.y + 1, p.z + Math.sin(a) * r); puff[1].push(R(), R(), .5 + R() * .6); }
+      for (let i = 0; i < 22; i++) { const a = R() * 6.283, r = R() * 8; pos.push(p.x + Math.cos(a) * r, p.y + .3, p.z + Math.sin(a) * r); seed.push(R(), R(), .4 + R(), 0); col.push(...grit); }
+      for (let i = 0; i < 3; i++) { const a = R() * 6.283, r = R() * 6; pos.push(p.x + Math.cos(a) * r, p.y + 1, p.z + Math.sin(a) * r); seed.push(R(), R(), .3 + R() * .35, 1); col.push(...dust); }
     }
-    const mk = ([pos, seed], o, rise, key) => {
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('seed', new T.Float32BufferAttribute(seed, 3)); g.computeBoundingSphere(); g.boundingSphere.radius += rise;
-      const m = new T.PointsMaterial({ transparent: true, depthWrite: false, ...o });
-      m.onBeforeCompile = sh => { sh.uniforms.uT = tm;
-        sh.vertexShader = 'attribute vec3 seed; uniform float uT; varying float vF;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; float ph = fract( uT * ( .03 + .05 * seed.x ) + seed.y );
-          transformed.y += ph * ${rise.toFixed(1)} * seed.z; transformed.xz += vec2( sin( seed.y * 40. + ph * 3. ), cos( seed.x * 40. + ph * 2. ) ) * ph * ${(rise * .22).toFixed(1)}; vF = sin( ph * 3.1416 );`);
-        sh.fragmentShader = 'varying float vF;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vF;'); };
-      m.customProgramCacheKey = () => 'village-roof-' + key;
-      const pt = new T.Points(g, m); pt.userData.dynamic = true; S.add(pt);
-    };
-    mk(grit, { map: K.dotTex, color: '#1f1c1a', size: .6, opacity: .95 }, 36, 'grit');
-    mk(puff, { map: K.smokeTex || K.dotTex, color: '#7f7c77', size: 17, opacity: .2 }, 20, 'puff');
+    for (let i = 0; i < 46; i++) { const a = R() * 6.283, r = 14 + R() * 44; pos.push(birds[0] + Math.cos(a) * r, birds[1] + (R() - .5) * 16, birds[2] + Math.sin(a) * r); seed.push(R(), R(), 1, 2); col.push(...wing); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('seed', new T.Float32BufferAttribute(seed, 4)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeBoundingSphere(); g.boundingSphere.radius += 60;
+    const m = new T.PointsMaterial({ map: softTex(), size: .7, vertexColors: true, transparent: true, depthWrite: false, fog: false });
+    m.onBeforeCompile = sh => { sh.uniforms.uT = tm; sh.uniforms.uC = { value: V(...birds) };
+      sh.vertexShader = 'attribute vec4 seed; uniform float uT; uniform vec3 uC; varying float vF;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; float ph = fract( uT * ( .03 + .05 * seed.x ) + seed.y ), vS = 1.; vF = 1.;
+        if ( seed.w < 1.5 ) { transformed.y += ph * 36. * seed.z; transformed.xz += vec2( sin( seed.y * 40. + ph * 3. ), cos( seed.x * 40. + ph * 2. ) ) * ph * 8.; vF = sin( ph * 3.1416 ) * mix( 1., .2, seed.w ); vS = mix( 1., 24., seed.w ); }
+        else { float a = uT * .11, c = cos( a ), s = sin( a ); vec2 d = transformed.xz - uC.xz; transformed.xz = uC.xz + vec2( c * d.x - s * d.y, s * d.x + c * d.y ); transformed.y += sin( uT * .7 + seed.x * 30. ) * 1.5; vS = 1.4; }`)
+        .replace('#include <fog_vertex>', 'gl_PointSize *= vS;\n#include <fog_vertex>');
+      sh.fragmentShader = 'varying float vF;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vF;'); };
+    m.customProgramCacheKey = () => 'village-roof-debris';
+    const pt = new T.Points(g, m); pt.userData.dynamic = true; pt.name = 'Roof debris'; S.add(pt);
     S.up(t => { tm.value = t; });
   }
 
@@ -645,9 +663,10 @@
     // haze against the lower rim and the keel (in the ship's own frame), dust banks in the street below
     const haze = [], bank = [], Ro = q.userData.outer / q.scale.x;
     for (let i = 0; i < 16; i++) { const a = (-165 + R() * 85) * deg, r = Ro - 40 + R() * 70; haze.push(Math.cos(a) * r, Math.sin(a) * r, (R() - .5) * 70); }
-    cloud(q, haze, { map: smoke, color: '#6f767c', size: 120, opacity: .04 });
+    for (let i = 0; i < 14; i++) haze.push((R() - .4) * Ro * 2, Ro * (.25 + R() * .7), (i % 2 ? 1 : -1) * (34 + R() * 40));   // and thin cloud across the upper hull
+    cloud(q, haze, { map: softTex(), color: '#8b939c', size: 300, opacity: .08, fog: false });
     for (let i = 0; i < 26; i++) bank.push(...at(F[0] + (R() - .5) * 12, 3 + R() * 10, F[1] - 90 + R() * 150));
-    cloud(S, bank, { map: smoke, color: '#bdbab0', size: 48, opacity: .08 });
+    cloud(S, bank, { map: smoke, color: '#8f8c86', size: 48, opacity: .04 });
     S.up(t => { const s = (t * 1.6) % H; lifts[0].position.y = s; lifts[1].position.y = s - H; col.rotation.y = t * .22; litter.position.y = 1.2 * Math.sin(t * .4); });
   }
 
@@ -722,7 +741,7 @@
     const eye0 = st(TU, 0, 13), ownTrees = [];
     { const cuts = S.streetCut.slice(), tr = D.tr || [];
       for (let i = 0; i < tr.length; i += 4) { const x = tr[i] / 10, z = tr[i + 1] / 10, d = Math.hypot(x - eye0[0], z - eye0[2]);
-        if (d < 210 && !cuts.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) { S.streetCut.push([x, z, 2.2]); ownTrees.push([x, z, clamp(tr[i + 2] || 5, 1, 72), (D.trg?.[tr[i + 3]] || '').toLowerCase(), d]); } } }
+        if (d < 300 && !cuts.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) { S.streetCut.push([x, z, 2.2]); ownTrees.push([x, z, clamp(tr[i + 2] || 5, 1, 72), (D.trg?.[tr[i + 3]] || '').toLowerCase(), d]); } } }
     const B = await SC._h.baseA(S, D, 'village18', { filter: (x, z) => Sx.keepStreet(x, z), shadow: 330, at: st(150, 0, 0) });
     await SC._h.pause();
     // Bleecker Street and Washington Square are the city's own (districts/greenwich.js); the stretch under the ship is left
@@ -731,30 +750,50 @@
     K.districts.use(S, D, 'greenwich', { without: ['traffic', 'crowd'], clear: [[under[0], under[2], 60], [thom[0], thom[2], 50], [low[0], low[2], 45]] });
     Sx.windowDisc = (MCU.sanctum.place(S, D, { glow: .15 }) || {}).windowDisc;
     const A = SANCTUM.kit(S), R = rng(2018);
+    // The city's block model leaves one bare party wall facing the opening view (a plain red plane above its lower
+    // neighbour, 30 m long and 16 m high): it gets brick courses, four rows of windows and a coping, a hand's width in front.
+    { const n = V(.84, 0, .54).normalize(), tt = V(-.54, 0, .84).normalize(), o = V(72.3, 0, 46.5).addScaledVector(n, .14), a0 = -21.3, a1 = 8.3, hh = 16.4;
+      const wt = K.tex(K.cv(1024, 512, g => { const Rb = rng(77); g.fillStyle = '#8c4034'; g.fillRect(0, 0, 1024, 512);
+        for (let y = 0; y < 512; y += 5) for (let x = (y / 5 % 2) * 8 - 8; x < 1024; x += 16) { const v = .86 + Rb() * .28; g.fillStyle = rgba(140 * v, 64 * v, 52 * v); g.fillRect(x + .5, y + .5, 15, 4); }
+        for (let i = 0; i < 40; i++) { const x = Rb() * 1024, w = 4 + Rb() * 14, gr = g.createLinearGradient(0, 0, 0, 200 + Rb() * 300); gr.addColorStop(0, 'rgba(30,22,20,.28)'); gr.addColorStop(1, 'rgba(30,22,20,0)'); g.fillStyle = gr; g.fillRect(x, 0, w, 512); }
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { if ((r * 9 + c) % 7 === 3) continue; const x = 60 + c * 106, y = 52 + r * 112;
+          g.fillStyle = '#d9d0bd'; g.fillRect(x - 5, y - 9, 50, 8); g.fillRect(x - 6, y + 62, 52, 6); g.fillStyle = '#e4dccb'; g.fillRect(x - 2, y - 2, 44, 66);
+          g.fillStyle = Rb() < .2 ? '#6b6250' : '#1c2229'; g.fillRect(x + 1, y + 1, 38, 29); g.fillRect(x + 1, y + 33, 38, 28); g.fillStyle = 'rgba(160,180,200,.12)'; g.fillRect(x + 1, y + 1, 38, 10); }
+        g.fillStyle = '#cfc6b3'; g.fillRect(0, 0, 1024, 12); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 12, 1024, 3); }));
+      const wf = new Faces(), P = (a, y) => [o.x + tt.x * a, y, o.z + tt.z * a];
+      wf.quad(P(a0, 0), P(a1, 0), P(a1, hh), P(a0, hh), [1, 1, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], n.toArray());
+      const wm = wf.mesh(std('#ffffff', .9, 0, { map: wt, vertexColors: true })); wm.receiveShadow = true; wm.name = 'Party wall'; S.add(wm); }
 
     await SC._h.pause();
-    // --- the ship: upright over the middle of the roadway, turned so the prow (its front) points down the street,
-    // straight at the corner where Strange and Tony come round and look up; the ring runs back along the street behind it. The emitter at the bottom of the ring is over
-    // the centreline; CLEAR is the height of that lowest point.
-    const CLEAR = 47, SCALE = .8;
+    // --- the ship: 590 m across, upright over the middle of the roadway, turned so the prow (its front) points down
+    // the street, straight at the corner where Strange and Tony come round and look up; the ring runs back up the
+    // street behind it. The emitter, in the prow's bottom edge behind the keel's point, is over the centreline at
+    // v = RV, so the ring's centre is far up the street at SV. CLEAR is the height of the hull's lowest point.
+    const CLEAR = 85, SCALE = 1.9;
     hullTex(); await SC._h.pause();
-    const q = qship(S); q.scale.setScalar(SCALE); for (const k of ['bottom', 'outer', 'R', 'inner']) q.userData[k] *= SCALE;
-    const qc = st(TU, CLEAR - q.userData.bottom, RV);
+    const q = qship(S), EM = q.userData.emit, SV = RV + EM[0] * SCALE; q.scale.setScalar(SCALE); for (const k of ['bottom', 'outer', 'R', 'inner']) q.userData[k] *= SCALE;
+    const qc = st(TU, CLEAR - q.userData.bottom, SV), emitY = qc[1] + EM[1] * SCALE;
     q.position.set(...qc); q.rotation.set(0, ry - half, 0, 'YXZ'); S.add(q); q.updateMatrixWorld(true);
     S.up(t => { q.position.y = qc[1] + Math.sin(t * .21) * .5; });
-    const bp = st(TU, 0, RV), bm = beam(S, bp[0], 0, bp[2], qc[1] + q.userData.bottom + .3);
-    shipDust(S, q, st, [TU, RV], CLEAR);
-    // arcs from the lower rim, the prow's bottom edge and the foot of the stem, each to a roof it can reach
+    const bp = st(TU, 0, RV), bm = beam(S, bp[0], 0, bp[2], emitY + .3);
+    shipDust(S, q, st, [TU, RV], emitY);
+    // arcs from the lowest of the rim, the prow's bottom edge and the foot of the stem, each to a roof it can reach
     { const Ro = q.userData.outer / SCALE, k = q.userData.keel, Rl = rng(1882), src = [], pairs = [], roofs = [], w = V();
-      for (let i = 0; i < 26; i++) { const a = (-160 + 78 * (i + Rl()) / 26) * deg; src.push(V(Math.cos(a) * (Ro + 1), Math.sin(a) * (Ro + 1), (Rl() - .5) * 30)); }
-      for (let i = 0; i < 10; i++) { const f = (i + Rl()) / 10; src.push(V(lerp(Math.cos(-80 * deg) * Ro, k[0], f), lerp(Math.sin(-80 * deg) * Ro, k[1], f) - 1, (Rl() - .5) * 12)); }
-      for (let i = 0; i < 6; i++) { const f = Rl() * .34; src.push(V(lerp(k[0], PC[0], f) + 3, lerp(k[1], PC[1], f) - 2, (Rl() - .5) * 10)); }
+      for (let i = 0; i < 18; i++) { const a = (-122 + 38 * (i + Rl()) / 18) * deg; src.push(V(Math.cos(a) * (Ro + 1), Math.sin(a) * (Ro + 1), (Rl() - .5) * 30)); }
+      for (let i = 0; i < 12; i++) { const f = (i + Rl()) / 12; src.push(V(lerp(Math.cos(-82 * deg) * Ro, k[0], f), lerp(Math.sin(-82 * deg) * Ro, k[1], f) - 1, (Rl() - .5) * 12)); }
+      for (let i = 0; i < 8; i++) { const f = Rl() * .25; src.push(V(lerp(k[0], PC[0], f) + 3, lerp(k[1], PC[1], f) - 2, (Rl() - .5) * 10)); }
       for (const a of src) { w.copy(a); q.localToWorld(w);
-        for (let e = 0; e < 10; e++) { const tx = w.x + (Rl() - .5) * 96, tz = w.z + (Rl() - .5) * 96, l = B.ix.inside(tx, tz); if (!l || !(l.h > 9) || l.h > w.y - 6) continue;
+        for (let e = 0; e < 12; e++) { const tx = w.x + (Rl() - .5) * 150, tz = w.z + (Rl() - .5) * 150, l = B.ix.inside(tx, tz); if (!l || !(l.h > 9) || l.h > w.y - 10) continue;
           const b = V(tx, l.h, tz); roofs.push(b.clone()); pairs.push([a, q.worldToLocal(b)]); break; } }
-      if (pairs.length) { arcs(S, q, pairs); roofDebris(S, roofs); } }
+      if (pairs.length) { arcs(S, q, pairs); roofDebris(S, roofs, st(TU - 30, 78, 118)); } }
+    // the shade under it: one soft dark sheet on the roadway, the length and width of the hull
+    { const Ro = q.userData.outer, v0 = SV - PC[0] * SCALE - 30, v1 = SV + Ro + 30, len = v1 - v0, wid = 190, c = st(TU, 0, (v0 + v1) / 2);
+      const tx = K.tex(K.cv(128, 128, g => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
+      const sh = new Faces(), cy = Math.cos(ry), sy = Math.sin(ry), P = (a, b, y) => [c[0] + a * cy + b * sy, y, c[2] - a * sy + b * cy];
+      for (const [y, k] of [[.22, .46]]) sh.quad(P(-len / 2, -wid / 2, y), P(len / 2, -wid / 2, y), P(len / 2, wid / 2, y), P(-len / 2, wid / 2, y), [k, k, k], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 1, 0]);
+      const m = sh.mesh(new T.MeshBasicMaterial({ color: '#04060a', alphaMap: tx, transparent: true, depthWrite: false, vertexColors: false, opacity: .42, fog: false })); m.renderOrder = 1; m.userData.dynamic = true; m.name = 'Ship shade'; S.add(m); }
     await SC._h.pause();
-    const b4 = st(TU, 0, RV - 38), inBeat4 = (x, z) => Math.hypot(x - b4[0], z - b4[2]) < 32; // keeps beats 1 and 4, under the ship, open
+    const b4 = st(TU, 0, RV - 30), b4b = st(TU, 0, 114), inBeat4 = (x, z) => Math.hypot(x - b4[0], z - b4[2]) < 32 || Math.hypot(x - b4b[0], z - b4b[2]) < 14; // keeps beats 1 and 4, under the ship, open
     q.userData.trees = streetTrees(S, ownTrees.filter(([x, z]) => !B.ix.inside(x, z, .3) && !inBeat4(x, z)));
     for (const [x, z] of ownTrees) if (!B.ix.inside(x, z, .3) && !inBeat4(x, z)) A.cyl('#3b3228', x, .1, z, .85, .2, 'matte', 0, 0, 6);
 
@@ -799,7 +838,7 @@
     const bn = 40, bk = new Float32Array(bn * 3), bd = [];
     for (let i = 0; i < bn; i++) bd.push([TU + (R() - .5) * 12, R() * 170, 2 + R() * 14, R()]);
     const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(bk, 3));
-    S.add(new T.Points(bg, new T.PointsMaterial({ color: '#a9a49b', map: K.smokeTex || K.dotTex, size: 26, transparent: true, opacity: .2, depthWrite: false })));
+    S.add(new T.Points(bg, new T.PointsMaterial({ color: '#a9a49b', map: K.smokeTex || K.dotTex, size: 26, transparent: true, opacity: .1, depthWrite: false })));
     // nothing blows across the lens of the opening camera: paper shrinks away and grit drops out within a few metres of it
     const near = (x, z) => T.MathUtils.smoothstep(Math.hypot(x - eye0[0], z - eye0[2]), 4, 10);
     { const pm = new T.Matrix4(), pq = new T.Quaternion(), pe = new T.Euler(), one = V(1, 1, 1);
@@ -844,7 +883,7 @@
       const u = clock(t), hold = ss(u, 46, 50) * (1 - ss(u, LOOP - 4, LOOP - .5));
       const fall = 1 - ss(u, 3, 23), walk = ss(u, 23, 46), shown = Math.max(.001, ss(u, 0, 2.5) * (1 - ss(u, LOOP - 2.5, LOOP - .2)));
       bm.userData.level(Math.max(.35, 1 - ss(u, 22, 28), ss(u, LOOP - 3.5, LOOP - 1)));
-      const yTop = qc[1] + q.userData.bottom - 4.5;
+      const yTop = emitY - 4.5;
       if (order.maw) { const [g, path] = order.maw, p = along(path, walk); g.position.set(p[0], mix(.4, yTop, fall) * (1 - walk) + .4 * walk, p[2]); g.scale.set(.86 * shown, 1.1 * shown, .86 * shown); }
       if (order.cullDown) { const [g, s0] = order.cullDown; g.visible = u < 23; g.position.set(s0[0], mix(0, yTop - 1, fall), s0[2]); g.scale.setScalar(.99 * shown); }
       if (order.cull) { const [g, path] = order.cull, p = along(path, walk); g.visible = u >= 23; g.position.set(p[0], 0, p[2]); g.scale.setScalar(.99 * shown); }
@@ -892,28 +931,29 @@
     const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dpos, 3));
     S.add(new T.Points(dg, new T.PointsMaterial({ color: '#e9e3d4', map: K.dotTex, size: .07, transparent: true, opacity: .8, depthWrite: false })));
     S.up(t => { for (let i = 0; i < n; i++) { const [u0, v, y, p] = dd[i], u = 230 - ((u0 + t * (6 + p * 6)) % 140), [x, , z] = st(u, 0, v + Math.sin(t + p * 9) * .5); dpos[i * 3] = x; dpos[i * 3 + 1] = (y + Math.sin(t * 2 + p * 7)) * (u > 150 ? 1 : .6) + .2; dpos[i * 3 + 2] = z; } dg.attributes.position.needsUpdate = true; });
-    K.haze(S, [st(TU, 6, 46), st(TU, 5, 30), st(TU, 8, 75), st(TU + 2, 7, 110), st(TU - 2, 10, 150), st(TU, 9, 200), st(140, 3, 1)], '#b8b3a9', 52, .2);
+    K.haze(S, [st(TU, 6, 46), st(TU, 5, 30), st(TU, 8, 75), st(TU + 2, 7, 110), st(TU - 2, 10, 150), st(TU, 9, 200), st(140, 3, 1)], '#8d8a85', 52, .08);
 
     S.label('177A Bleecker Street', ...Sx.at(0, 22, 0));
-    S.label('Q-ship', ...st(TU, qc[1] + q.userData.outer + 14, RV));
+    S.label('Q-ship', ...st(TU, emitY + 60, RV - 70));
     S.label('Thompson Street', ...st(151, 14, -12));
 
     await SC._h.pause();
     // --- camera. The opening stands behind Strange and Wong as they come round the Bleecker corner, and looks up
     // Thompson Street with them at the ring facing them. The orbit pivots on a point 30 m down the line of sight, so the viewer's swing stays
     // in the street.
-    const eye = V(...st(148, 1.5, -10)), look = V(...st(TU, 30, 62)).sub(eye).normalize();
+    const eye = V(...st(148, 1.5, -10)), look = V(...st(TU, 33, 62)).sub(eye).normalize();
     S.cam = cam(eye.toArray(), eye.clone().addScaledVector(look, 30).toArray(), 76); S.swing = .06;
     // Beats framed on the ship itself were composed with the ring turned .62 rad; turn them with it.
-    const hub = V(...st(TU, 0, RV)), rs = (u, y, v) => V(...st(u, y, v)).sub(hub).applyAxisAngle(V(0, 1, 0), -half - .62).add(hub).toArray();
+    // Beats on the ship are given in its own frame (x toward the prow, y up, z out of the ring's face, in hull metres).
+    const sp = (x, y, z) => q.localToWorld(V(x, y, z)).toArray();
     SANCTUM.loop(S, [
-      { p: st(TU + 2.4, 4, RV - 36), t: st(TU, 15, RV), fov: 52 },            // 1 Maw and Cull coming down the beam
-      { p: rs(TU - 20, 100, RV - 92), t: rs(TU - 72, 152, RV + 30), fov: 46 }, // 2 the inner ring: light running round the teeth
-      { p: st(TU, 1.8, 13), t: st(TU, 100, RV), fov: 66 },                    // 3 past the corner, up the street at the ring
-      { p: st(TU - .75, 1.8, RV - 62), t: st(TU - 8, 170, RV), fov: 82 },    // 4 from the roadway under it, up through the ring
+      { p: st(TU - 2.6, 3, RV - 30), t: st(TU, 20, RV), fov: 52 },            // 1 Maw and Cull coming down the beam
+      { p: sp(-20, -30, 70), t: sp(-112, 40, 12), fov: 46 },                  // 2 the inner ring: light running round the teeth
+      { p: st(TU, 1.8, 13), t: sp(150, -75, 0), fov: 66 },                    // 3 past the corner, up the street at the prow
+      { p: st(TU - .75, 1.8, 108), t: sp(70, -125, 0), fov: 80 },             // 4 from the roadway under the stem, up at the keel and the ring behind it
       { p: st(TU + 2.5, 2.1, 40), t: st(150.5, 5.2, 18), fov: 54 },           // 5 Maw holding the cars
-      { p: rs(TU + 190, 120, RV - 170), t: rs(TU + 78, 132, RV + 30), fov: 44 }, // 6 the prow: plates, the corner and the keel
-      { p: rs(TU - 40, 72, RV - 620), t: rs(TU + 145, 170, RV), fov: 27 },    // 7 the wide, composed as the painting is
+      { p: sp(255, -70, 120), t: sp(110, -70, 8), fov: 44 },                  // 6 the prow: armour, the corner and the keel
+      { p: sp(-200, -158, 660), t: sp(290, 12, 0), fov: 38 },                   // 7 the wide, composed as the painting is
     ]);
     S.near = .3;
     await SC._h.pause();

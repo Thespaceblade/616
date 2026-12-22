@@ -140,7 +140,7 @@ window.LOOK = (() => {
   const NUM = { hemi: [.3, .6, .8, .95], exp: [1.1, 1, 1, 1], key: [0, 1.7, 2.4, 2.9] };
   const GREY = { top: '#7c858c', mid: '#b9bec1', bot: '#7e8488', fog: '#b0b5b8', sky: '#c2cfde', ground: '#57534c', sun: '#f3f0e8' };
   // Colours are made on first use: lib.js switches three's colour management on after this file has loaded.
-  const BROOD = { top: '#161c26', mid: '#5c646d', bot: '#262b33', fog: '#70757a', sky: '#8796ad', ground: '#3a3531', sun: '#ffc581' };
+  const BROOD = { top: '#283140', mid: '#5c646d', bot: '#262b33', fog: '#70757a', sky: '#8796ad', ground: '#3a3531', sun: '#ffc581' };
   const tc = {}; let SMOKE, SNOWSKY, SNOWFOG, RAINFOG, BLACK;
   function colours() {
     for (const k in TABLE) tc[k] = TABLE[k].map(h => new T.Color(h)); for (const k in GREY) GREY[k] = new T.Color(GREY[k]);
