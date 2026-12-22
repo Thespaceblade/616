@@ -147,7 +147,7 @@
   })();
   const PROF = HALF.concat(HALF.slice(1, -1).reverse().map(([r, z]) => [r, -z]));
   // the hull's colours (albedo; the sheet's panel lines and wear multiply them)
-  const HC = { steel: lin('#9da1a3'), pale: lin('#b7b9b6'), light: lin('#cacbc6'), gun: lin('#6a6f76'), dark: lin('#2f3238'), tread: lin('#7f8387'), red: lin('#844238'), redD: lin('#6f3a33'), bronze: lin('#96805e'), glass: lin('#3c4650'), tooth: lin('#454a52') };
+  const HC = { steel: lin('#878c90'), pale: lin('#a3a7a6'), light: lin('#bbbdb9'), gun: lin('#5a6068'), dark: lin('#24272c'), tread: lin('#70757a'), red: lin('#844238'), redD: lin('#6f3a33'), bronze: lin('#96805e'), glass: lin('#3c4650'), tooth: lin('#454a52') };
   const nearDeg = a => ((a % 360) + 540) % 360 - 180;
   // where the worn red paint mostly is: the left and lower-left of the ring, as in the painting
   const redZone = a => { const d = nearDeg(a); return d > 165 || d < -95; };
@@ -211,14 +211,15 @@
       for (let y = 0; y < N; y += 128) {
         let x = -R() * 300;
         while (x < N) {
-          const w = 120 + R() * R() * 520, v = 204 + R() * 18;
+          const quiet = y < 256, w = quiet ? 420 + R() * 700 : 120 + R() * R() * 520, v = quiet ? 209 + R() * 7 : 204 + R() * 18;
           g.fillStyle = rgba(v, v, v + 2); g.fillRect(x, y, w, 128);
           if (R() < .08) { g.fillStyle = 'rgba(70,56,46,.12)'; g.fillRect(x, y, w, 128); }
           g.strokeStyle = 'rgba(18,20,24,.42)'; g.lineWidth = 1.1; g.strokeRect(x + .5, y + .5, w, 128);
           g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x + 2, y + 2, w - 3, 1);
           // lighter seams inside the plate, then what is fixed to it
           g.fillStyle = 'rgba(18,20,24,.2)';
-          for (const sy of [32, 64, 96]) if (R() < .55) g.fillRect(x, y + sy, w, 1);
+          for (const sy of [32, 64, 96]) if (R() < (quiet ? .25 : .55)) g.fillRect(x, y + sy, w, 1);
+          if (quiet) { x += w; continue; }
           for (let sx = 40 + R() * 60; sx < w; sx += 50 + R() * 120) g.fillRect(x + sx, y + (R() < .5 ? 0 : 64), 1, 64);
           for (let d = 0, nd = 1 + w / 110 | 0; d < nd; d++) {
             const k = R(), dx = x + 8 + R() * Math.max(1, w - 60), dy = y + 8 + R() * 90;
@@ -270,6 +271,10 @@
           float by = max( ${(Rc - 23.6).toFixed(1)} - qR, qR - ${(Rc - 7).toFixed(1)} );
           float spill = exp( - max( by, 0. ) / 6. ) * ( 1. - inCh ) * smoothstep( 9., 13., qZ ) * ( 1. - smoothstep( 22.6, 25., qZ ) );
           totalEmissiveRadiance += vec3( .7, .86, 1. ) * diffuseColor.rgb * run * spill * .55;
+          // the violet glow low on the keel, streaked along the fan of its plates
+          vec2 kq = vQp.xy - vec2( ${PK[0].toFixed(1)}, ${PK[1].toFixed(1)} ); float kd = length( kq );
+          float ks = .55 + .45 * qV( vec2( atan( kq.y, kq.x ) * 26., kd * .05 - uQ.x * .25 ) );
+          totalEmissiveRadiance += vec3( .3, .24, 1. ) * ( .25 + diffuseColor.g ) * exp( - kd / 46. ) * smoothstep( 20., 70., vQp.x ) * ks * 1.1;
         }`);
     };
     m.customProgramCacheKey = () => 'qship-hull';
@@ -368,10 +373,11 @@
     // length it is two or three plates, the one nearer the keel uppermost. Thin red blades run between facets.
     // Plates carry raised panels and slatted vents sunk to the under-skin. The same on both faces.
     {
-      const fan = (ph, d) => [PK[0] + Math.cos(ph * deg) * d, PK[1] + Math.sin(ph * deg) * d], uvF = (ph, d) => [d / 60, ph / 22];
+      const fan = (ph, d) => [PK[0] + Math.cos(ph * deg) * d, PK[1] + Math.sin(ph * deg) * d];
       const DM = new Map(), dmax = ph => { const key = Math.round(ph * 100); if (!DM.has(key)) { let d = 6; if (!prowAt(...fan(ph, d))[1]) d = 0; else while (d < 330 && prowAt(...fan(ph, d + 1))[1]) d += 1; DM.set(key, Math.max(0, d - .5)); } return DM.get(key); };
       // one run of a strip between rays pa and pb (lengths da, db), from t0 to t1 along each, at lifts la and lb over the face
-      const piece = (pa, pb, da, db, ta0, tb0, ta1, tb1, la, lb, col) => {
+      const piece = (pa, pb, da, db, ta0, tb0, ta1, tb1, la, lb, col, sid) => {
+        const uo = sid * .37, va = .012 + (sid % 2) * .115, uvF = (ph, d) => [d / 90 + uo, ph === pa ? va : va + .11];
         const n = Math.max(1, Math.ceil(Math.max((ta1 - ta0) * da, (tb1 - tb0) * db) / 11)), pm = (pa + pb) / 2 * deg, ca = Math.cos(pa * deg), sa = Math.sin(pa * deg), cb = Math.cos(pb * deg), sb = Math.sin(pb * deg);
         for (const s of sides) {
           const P = (ph, d, l) => { const [x, y] = fan(ph, d); return [x, y, s * (prowAt(x, y)[0] + l)]; };
@@ -399,7 +405,7 @@
           for (let j = 0; j <= nb; j++) {
             const ta0 = cut(j - 1, wa), ta1 = cut(j, wa), tb0 = cut(j - 1, wb), tb1 = cut(j, wb), up = .75 * (nb - j), la = h + tilt * wa + up, lb = h + tilt * wb + up, len = (ta1 - ta0) * da;
             const base = mulc(HC[ck], (.9 + .14 * hash(fi * 7 + j, 3)) * (.97 + .06 * hash(fi * 31 + si, j))), hs = hash(fi * 131 + si * 17 + j, 9), u0 = .14 + .5 * hash(fi * 131 + si * 17 + j, 10);
-            const run = (a, b, da_, col) => { if (b - a > 1e-4) piece(pa, pb, da, db, lerp(ta0, ta1, a), lerp(tb0, tb1, a), lerp(ta0, ta1, b), lerp(tb0, tb1, b), la + da_, lb + da_, col); };
+            const run = (a, b, da_, col) => { if (b - a > 1e-4) piece(pa, pb, da, db, lerp(ta0, ta1, a), lerp(tb0, tb1, a), lerp(ta0, ta1, b), lerp(tb0, tb1, b), la + da_, lb + da_, col, fi * 9 + si); };
             if ((fi === 2 || fi === 3) && j === nb) { run(0, .5, 0, base); run(.5, .56, .35, HC.red); run(.56, 1, 0, base); }      // a red band across the two main faces
             else if (!thin && len > 26 && la > 1.3 && hs < .3) {                                                               // a slatted vent
               const lv = 7.2 / len, nsl = 6; run(0, u0, 0, base);
@@ -413,32 +419,37 @@
     }
 
     // ---- the stem: the prow's outer edge, the face the street looks up at. Its section is a blade down the middle
-    // with a sharp keel line, a dark groove each side with lights sunk in it, and two lapped bands of armour out to
-    // the shoulder where the faces begin. It is cut into plates along its length; some are red.
+    // with a sharp keel line, a dark groove each side with lights sunk in it, and two bands of armour out to the
+    // shoulder where the faces begin. Each band is cut into plates of its own lengths, and every plate stands
+    // further out at its lower end than the next one's upper end, so they lap like scales. Some are red.
     {
       const n = PROW.length, OP = PROW.map(st => P3(st, st.o, 0)), gn = [], mt = [], cum = [0];
       for (let k = 0; k + 1 < n; k++) { const dx = OP[k + 1][0] - OP[k][0], dy = OP[k + 1][1] - OP[k][1], l = Math.hypot(dx, dy), f = fr((PROW[k].a + PROW[k + 1].a) / 2); let nx = dy / l, ny = -dx / l; if (nx * f.er[0] + ny * f.er[1] < 0) { nx = -nx; ny = -ny; } gn.push([nx, ny]); cum.push(cum[k] + l); }
       for (let k = 0; k < n; k++) { const a = gn[Math.max(0, k - 1)], b = gn[Math.min(n - 2, k)], x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1, c = Math.max(.6, (x * b[0] + y * b[1]) / l); mt.push([x / l / c, y / l / c]); }
       const ps = a => clamp(Math.min((38 - a) / 20, (a + 80) / 14), .25, 1);
-      const SEC = [[0, 1], [2.2, .8], [1.2, .74], [3.6, .5], [2.4, .46], [2.4, .3], [4.4, .26], [8, 0]];
-      for (let k = 0; k + 1 < n; k++) {
-        const A = PROW[k], B = PROW[k + 1], len = cum[k + 1] - cum[k], m = Math.max(1, Math.round(len / 10)), g = .3 / len;
-        const at = (u, i, s, es) => { const a = lerp(A.a, B.a, u), e = SEC[i][0] * ps(a) * es, mx = lerp(mt[k][0], mt[k + 1][0], u), my = lerp(mt[k][1], mt[k + 1][1], u);
-          return [lerp(OP[k][0], OP[k + 1][0], u) + mx * e, lerp(OP[k][1], OP[k + 1][1], u) + my * e, s * SEC[i][1] * lerp(A.zo, B.zo, u)]; };
-        for (let j = 0; j < m; j++) {
-          const id = k * 16 + j, u0 = j / m, u1 = (j + 1) / m, h1 = hash(id, 1), h2 = hash(id, 2), h3 = hash(id, 3), tn = .9 + .2 * hash(id, 4);
-          const cols = [mulc(h1 < .2 ? HC.red : h1 < .62 ? HC.steel : HC.pale, tn), HC.dark, mulc(h2 < .3 ? HC.redD : HC.gun, tn), HC.dark, mulc(HC.dark, .6), mulc(HC.steel, tn), mulc(h3 < .16 ? HC.red : HC.light, tn)];
-          for (const [a, b, es, joint] of [[u0, u0 + g, .88, 1], [u0 + g, u1 - g, 1, 0], [u1 - g, u1, .88, 1]]) for (const s of sides) for (let i = 0; i < 7; i++) {
-            const um = (a + b) / 2, mx = lerp(mt[k][0], mt[k + 1][0], um), my = lerp(mt[k][1], mt[k + 1][1], um), de = SEC[i + 1][0] - SEC[i][0], dz = (SEC[i + 1][1] - SEC[i][1]) * lerp(A.zo, B.zo, um);
-            const U0 = (cum[k] + a * len) / 40, U1 = (cum[k] + b * len) / 40, p = at(a, i, s, es);
-            F.quad(p, at(a, i + 1, s, es), at(b, i + 1, s, es), at(b, i, s, es), lowCast(joint ? mulc(HC.dark, .7) : cols[i], p[1]), [[U0, i * .12], [U0, i * .12 + .12], [U1, i * .12 + .12], [U1, i * .12]], [-mx * dz, -my * dz, s * de]);
-          }
-          // lights sunk in the groove, cold white, violet toward the keel
-          if (A.a <= 14 && j % 2 === 0) for (const s of sides) { const L = (u, f) => { const a = lerp(A.a, B.a, u), mx = lerp(mt[k][0], mt[k + 1][0], u), my = lerp(mt[k][1], mt[k + 1][1], u), e = 2.4 * ps(a) + .08; return [lerp(OP[k][0], OP[k + 1][0], u) + mx * e, lerp(OP[k][1], OP[k + 1][1], u) + my * e, s * f * lerp(A.zo, B.zo, u)]; };
-            const ua = lerp(u0, u1, .3), ub = lerp(u0, u1, .7), low = clamp((-OP[k][1] - 70) / 60, 0, 1), c = lerp3(lin('#cfe0ff', .75), lin('#8f7dff', .95), low);
-            LT.quad(L(ua, .33), L(ub, .33), L(ub, .43), L(ua, .43), c, Z4, mt[k]); }
+      const SEC = [[0, 1], [3, .8], [1.8, .74], [5, .5], [3.4, .46], [3.4, .3], [5.6, .23], [9.5, 0]], BAND = [0, 0, 1, 1, 2, 3, 3];
+      // sub-lengths of about 8 m along the whole edge, then each band's plates as runs of them
+      const subs = []; for (let k = 0; k + 1 < n; k++) { const m = Math.max(1, Math.round((cum[k + 1] - cum[k]) / 8)); for (let j = 0; j < m; j++) subs.push([k, j / m, (j + 1) / m]); }
+      const plates = [0, 1, 2, 3].map(b => { const out = []; let i = 0, id = 0; while (i < subs.length) { const len = b === 2 ? subs.length : b === 3 ? 4 + Math.floor(hash(id, 20 + b) * 5) : 2 + Math.floor(hash(id, 20 + b) * (b ? 4 : 3)); for (let j = 0; j < len && i < subs.length; j++, i++) out.push([id, j / len, (j + 1) / len]); id++; } return out; });
+      const at = (k, u, i, s, es) => { const A = PROW[k], B = PROW[k + 1], a = lerp(A.a, B.a, u), e = SEC[i][0] * ps(a) * es, mx = lerp(mt[k][0], mt[k + 1][0], u), my = lerp(mt[k][1], mt[k + 1][1], u);
+        return [lerp(OP[k][0], OP[k + 1][0], u) + mx * e, lerp(OP[k][1], OP[k + 1][1], u) + my * e, s * SEC[i][1] * lerp(A.zo, B.zo, u)]; };
+      subs.forEach(([k, u0, u1], g) => {
+        const A = PROW[k], B = PROW[k + 1], len = cum[k + 1] - cum[k], um = (u0 + u1) / 2, mx = lerp(mt[k][0], mt[k + 1][0], um), my = lerp(mt[k][1], mt[k + 1][1], um), zs = lerp(A.zo, B.zo, um);
+        for (const s of sides) for (let i = 0; i < 7; i++) {
+          const b = BAND[i], [id, q0, q1] = plates[b][g], lap = b === 2 ? 0 : b === 3 ? .08 : .2, e0 = 1 - lap + 2 * lap * q0, e1 = 1 - lap + 2 * lap * q1, h = hash(id, 30 + b), tn = .88 + .22 * hash(id, 40 + b);
+          const col = i === 0 ? mulc(h < .18 ? HC.red : h < .6 ? HC.steel : HC.pale, tn) : i === 1 ? HC.dark : i === 2 ? mulc(h < .28 ? HC.redD : HC.gun, tn) : i === 3 ? HC.dark : i === 4 ? mulc(HC.dark, .55) : i === 5 ? mulc(HC.gun, tn) : mulc(h < .12 ? HC.red : h < .4 ? HC.light : HC.steel, tn);
+          const de = SEC[i + 1][0] - SEC[i][0], dz = (SEC[i + 1][1] - SEC[i][1]) * zs, U0 = (cum[k] + u0 * len) / 40, U1 = (cum[k] + u1 * len) / 40, p = at(k, u0, i, s, e0), v0 = .01 + i * .032;
+          F.quad(p, at(k, u0, i + 1, s, e0), at(k, u1, i + 1, s, e1), at(k, u1, i, s, e1), lowCast(col, p[1]), [[U0, v0], [U0, v0 + .032], [U1, v0 + .032], [U1, v0]], [-mx * dz, -my * dz, s * de]);
+          // the plate's lower end, standing proud of the next
+          if (lap && q1 > .999 && g + 1 < subs.length) { const tx = OP[k + 1][0] - OP[k][0], ty = OP[k + 1][1] - OP[k][1]; F.quad(at(k, u1, i, s, e1), at(k, u1, i + 1, s, e1), at(k, u1, i + 1, s, 1 - lap), at(k, u1, i, s, 1 - lap), lowCast(mulc(col, .5), p[1]), Z4, [tx, ty, 0]); }
         }
-      }
+        // slatted vents let into some shoulder plates, and lights sunk in the groove: cold white, violet toward the keel
+        const L = (i, f, u, lift) => { const a = at(k, u, i, 1, 1), b = at(k, u, i + 1, 1, 1); return s => [lerp(a[0], b[0], f) + mx * lift, lerp(a[1], b[1], f) + my * lift, s * (lerp(a[2], b[2], f) + lift * .6)]; };
+        const [pid, pq0] = plates[0][g];
+        if (hash(pid, 51) < .4 && pq0 > .2 && pq0 < .7) for (const s of sides) for (let e = 0; e < 4; e++) { const ua = lerp(u0, u1, .12 + e * .2), ub = lerp(u0, u1, .24 + e * .2); F.quad(L(0, .2, ua, .12)(s), L(0, .2, ub, .12)(s), L(0, .8, ub, .12)(s), L(0, .8, ua, .12)(s), mulc(HC.dark, .5), Z4, [mx, my, s]); }
+        if (A.a <= 14) for (const s of sides) { const ua = lerp(u0, u1, .4), ub = lerp(u0, u1, .6), low = clamp((-OP[k][1] - 70) / 60, 0, 1), c = lerp3(lin('#cfe0ff', .7), lin('#8f7dff', .95), low);
+          LT.quad(L(4, .3, ua, .1)(s), L(4, .3, ub, .1)(s), L(4, .7, ub, .1)(s), L(4, .7, ua, .1)(s), c, Z4, [mx, my, 0]); }
+      });
     }
 
     // ---- machinery at the hole's edge: tiers of thin decks standing into the hole, each over a darker block set
@@ -512,35 +523,60 @@
   // once as crossed ribbons; they are sorted into six sets and each tick of a twelfth of a second shows at most
   // three of them, so nothing is rebuilt. A turquoise-white glow hangs where they strike. from: [x, y, z, length] in
   // the ship's own frame.
-  function arcs(S, q, from) {
-    const R = rng(1881), inv = q.quaternion.clone().invert(), down = V(0, -1, 0).applyQuaternion(inv), px = V(1, 0, 0).applyQuaternion(inv), pz = V(0, 0, 1).applyQuaternion(inv);
-    const NS = 6, sets = Array.from({ length: NS }, () => []), ends = [];
-    const seg = (P, a, b, w, k) => { const d = b.clone().sub(a), s = V().crossVectors(d, px).normalize().multiplyScalar(w), u = V().crossVectors(d, s).normalize().multiplyScalar(w);
+  function arcs(S, q, pairs) {
+    const R = rng(1881), ax = V(1, 0, 0), NS = 8, sets = Array.from({ length: NS }, () => []), ends = [];
+    const seg = (P, a, b, w, k) => { const d = b.clone().sub(a), s = V().crossVectors(d, ax); if (s.lengthSq() < 1e-6) s.set(0, 0, 1); s.normalize().multiplyScalar(w); const u = V().crossVectors(d, s).normalize().multiplyScalar(w);
       for (const e of [s, u]) { const p = [a.clone().sub(e), a.clone().add(e), b.clone().add(e), b.clone().sub(e)]; for (const i of [0, 1, 2, 0, 2, 3]) P.push(p[i].x, p[i].y, p[i].z, k); } };
-    const bolt = (P, a, b, n, amp, w, k, fork) => {
+    // a jagged path from a to b; depth: how many more times it may fork
+    const bolt = (P, a, b, n, amp, w, k, depth) => {
+      const dir = b.clone().sub(a), L = dir.length(); dir.normalize();
+      const e1 = V().crossVectors(dir, Math.abs(dir.x) > .9 ? V(0, 1, 0) : ax).normalize(), e2 = V().crossVectors(dir, e1);
       let pts = [a, b];
-      for (let l = 0; l < n; l++) { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const L = pts[i - 1].distanceTo(pts[i]), m = pts[i - 1].clone().lerp(pts[i], .35 + R() * .3); m.addScaledVector(px, (R() - .5) * L * amp).addScaledVector(pz, (R() - .5) * L * amp).addScaledVector(down, (R() - .5) * L * amp * .4); o.push(m, pts[i]); } pts = o; }
-      for (let i = 1; i < pts.length; i++) { seg(P, pts[i - 1], pts[i], w * (1 - .55 * i / pts.length), k);
-        if (fork && R() < .24) bolt(P, pts[i], pts[i].clone().addScaledVector(down, 5 + R() * 13).addScaledVector(px, (R() - .5) * 24).addScaledVector(pz, (R() - .5) * 24), 2, .5, w * .5, k * .55, false); }
+      for (let l = 0; l < n; l++) { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const d = pts[i - 1].distanceTo(pts[i]), m = pts[i - 1].clone().lerp(pts[i], .35 + R() * .3); m.addScaledVector(e1, (R() - .5) * d * amp).addScaledVector(e2, (R() - .5) * d * amp); o.push(m, pts[i]); } pts = o; }
+      for (let i = 1; i < pts.length; i++) { seg(P, pts[i - 1], pts[i], w * (1 - .6 * i / pts.length), k);
+        if (depth > 0 && i > 1 && R() < .3) { const fl = L * (.16 + R() * .3), end = pts[i].clone().addScaledVector(dir, fl * .75).addScaledVector(e1, (R() - .5) * fl * 1.5).addScaledVector(e2, (R() - .5) * fl * 1.5); bolt(P, pts[i], end, 3, .5, w * .55, k * .6, depth - 1); } }
     };
-    from.forEach((f, i) => { const a = V(f[0], f[1], f[2]), b = a.clone().addScaledVector(down, f[3]).addScaledVector(px, (R() - .5) * f[3] * .8).addScaledVector(pz, (R() - .5) * f[3] * .6); ends.push(b.x, b.y, b.z); bolt(sets[i % NS], a, b, 4, .4, .36, 1, true); });
-    const mat = new T.MeshBasicMaterial({ color: '#c4ecf8', vertexColors: true, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+    pairs.forEach(([a, b], i) => { ends.push(b.x, b.y, b.z); bolt(sets[i % NS], a, b, 4, .42, .2, 1, 2); });
+    const mat = new T.MeshBasicMaterial({ color: '#c4ecf8', vertexColors: true, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
     const meshes = sets.map(P => { const g = new T.BufferGeometry(), n = P.length / 4, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { pos.set(P.slice(i * 4, i * 4 + 3), i * 3); col.fill(P[i * 4 + 3], i * 3, i * 3 + 3); }
+      for (let i = 0; i < n; i++) { pos[i * 3] = P[i * 4]; pos[i * 3 + 1] = P[i * 4 + 1]; pos[i * 3 + 2] = P[i * 4 + 2]; col.fill(P[i * 4 + 3], i * 3, i * 3 + 3); }
       g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
       const m = new T.Mesh(g, mat); m.userData.dynamic = true; m.visible = false; m.renderOrder = 3; q.add(m); return m; });
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(ends, 3)); gg.computeBoundingSphere();
-    const gm = new T.PointsMaterial({ map: K.dotTex, color: '#8ff2e6', size: 95, transparent: true, opacity: .1, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+    const gm = new T.PointsMaterial({ map: K.dotTex, color: '#8ff2e6', size: 46, transparent: true, opacity: .06, blending: T.AdditiveBlending, depthWrite: false, fog: false });
     const glow = new T.Points(gg, gm); glow.userData.dynamic = true; q.add(glow);
-    const lamp = new T.PointLight('#a9fff0', 1, 70, 1.6); lamp.position.set(from[0][0], from[0][1], from[0][2]).addScaledVector(down, from[0][3] * .8); q.add(lamp);
+    const lamp = new T.PointLight('#a9fff0', 1, 70, 1.6); lamp.position.copy(pairs[0][0]).lerp(pairs[0][1], .8); q.add(lamp);
     let last = -1;
     S.up(t => {
       const k = Math.floor(t * 12); if (k === last) return; last = k;
       let lit = 0;
-      meshes.forEach((m, i) => { m.visible = hash(k, i * 3.1) > .58 && lit < 3; if (m.visible) lit++; });
-      gm.opacity = .05 + .05 * lit * (.6 + .4 * hash(k, 9)); lamp.intensity = .4 + .9 * lit;
+      meshes.forEach((m, i) => { m.visible = hash(k, i * 3.1) > .55 && lit < 4; if (m.visible) lit++; });
+      gm.opacity = .03 + .03 * lit * (.6 + .4 * hash(k, 9)); lamp.intensity = .4 + .7 * lit;
     });
     return meshes;
+  }
+
+  // Where the arcs strike, the roofs come apart: dark grit and scraps lift off them and drift up toward the hull,
+  // through slow puffs of dust. The points stand still; the shader carries each one up its own path.
+  function roofDebris(S, pts) {
+    const R = rng(1883), tm = { value: 0 }, grit = [[], []], puff = [[], []];
+    for (const p of pts) {
+      for (let i = 0; i < 22; i++) { const a = R() * 6.283, r = R() * 8; grit[0].push(p.x + Math.cos(a) * r, p.y + .3, p.z + Math.sin(a) * r); grit[1].push(R(), R(), .4 + R()); }
+      for (let i = 0; i < 3; i++) { const a = R() * 6.283, r = R() * 6; puff[0].push(p.x + Math.cos(a) * r, p.y + 1, p.z + Math.sin(a) * r); puff[1].push(R(), R(), .5 + R() * .6); }
+    }
+    const mk = ([pos, seed], o, rise, key) => {
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('seed', new T.Float32BufferAttribute(seed, 3)); g.computeBoundingSphere(); g.boundingSphere.radius += rise;
+      const m = new T.PointsMaterial({ transparent: true, depthWrite: false, ...o });
+      m.onBeforeCompile = sh => { sh.uniforms.uT = tm;
+        sh.vertexShader = 'attribute vec3 seed; uniform float uT; varying float vF;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; float ph = fract( uT * ( .03 + .05 * seed.x ) + seed.y );
+          transformed.y += ph * ${rise.toFixed(1)} * seed.z; transformed.xz += vec2( sin( seed.y * 40. + ph * 3. ), cos( seed.x * 40. + ph * 2. ) ) * ph * ${(rise * .22).toFixed(1)}; vF = sin( ph * 3.1416 );`);
+        sh.fragmentShader = 'varying float vF;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vF;'); };
+      m.customProgramCacheKey = () => 'village-roof-' + key;
+      const pt = new T.Points(g, m); pt.userData.dynamic = true; S.add(pt);
+    };
+    mk(grit, { map: K.dotTex, color: '#1f1c1a', size: .6, opacity: .95 }, 36, 'grit');
+    mk(puff, { map: K.smokeTex || K.dotTex, color: '#7f7c77', size: 17, opacity: .2 }, 20, 'puff');
+    S.up(t => { tm.value = t; });
   }
 
   // a blue street banner (blank event-style lettering, no real artwork), and a ONE WAY sign
@@ -608,8 +644,8 @@
     const litter = bits.mesh(std('#ffffff', .9, 0, { vertexColors: true })); col.add(litter);
     // haze against the lower rim and the keel (in the ship's own frame), dust banks in the street below
     const haze = [], bank = [], Ro = q.userData.outer / q.scale.x;
-    for (let i = 0; i < 20; i++) { const a = (-150 + R() * 125) * deg, r = Ro - 40 + R() * 95; haze.push(Math.cos(a) * r, Math.sin(a) * r, (R() - .5) * 70); }
-    cloud(q, haze, { map: smoke, color: '#b9bfbc', size: 120, opacity: .045 });
+    for (let i = 0; i < 16; i++) { const a = (-165 + R() * 85) * deg, r = Ro - 40 + R() * 70; haze.push(Math.cos(a) * r, Math.sin(a) * r, (R() - .5) * 70); }
+    cloud(q, haze, { map: smoke, color: '#6f767c', size: 120, opacity: .04 });
     for (let i = 0; i < 26; i++) bank.push(...at(F[0] + (R() - .5) * 12, 3 + R() * 10, F[1] - 90 + R() * 150));
     cloud(S, bank, { map: smoke, color: '#bdbab0', size: 48, opacity: .08 });
     S.up(t => { const s = (t * 1.6) % H; lifts[0].position.y = s; lifts[1].position.y = s - H; col.rotation.y = t * .22; litter.position.y = 1.2 * Math.sin(t * .4); });
@@ -708,9 +744,15 @@
     S.up(t => { q.position.y = qc[1] + Math.sin(t * .21) * .5; });
     const bp = st(TU, 0, RV), bm = beam(S, bp[0], 0, bp[2], qc[1] + q.userData.bottom + .3);
     shipDust(S, q, st, [TU, RV], CLEAR);
-    { const Ro = q.userData.outer / SCALE, at = (a, r, z, l) => [Math.cos(a * deg) * r, Math.sin(a * deg) * r, z, l], k = q.userData.keel;
-      arcs(S, q, [[k[0], k[1], 1, 34], [k[0] - 5, k[1] - .5, -2, 28], [k[0] + 4, k[1] + 5, 0, 40], at(-54, Ro + 22, 4, 30), at(-58, Ro + 15, -4, 32), at(-66, Ro + 9, -5, 26), at(-70, Ro + 5, 6, 30), at(-76, Ro + 1, 6, 24), at(-84, Ro + 1, -9, 22), at(-96, Ro + 1, 10, 22),
-        at(-100, Ro + 1, -10, 26), at(-112, Ro + 8, -6, 26), at(-116, Ro + 6, 7, 30), at(-124, Ro, 8, 48), at(-133, Ro, -6, 60), at(-140, Ro, 5, 70), at(-40, Ro + 44, 3, 50), at(-30, Ro + 50, -3, 66)]); }
+    // arcs from the lower rim, the prow's bottom edge and the foot of the stem, each to a roof it can reach
+    { const Ro = q.userData.outer / SCALE, k = q.userData.keel, Rl = rng(1882), src = [], pairs = [], roofs = [], w = V();
+      for (let i = 0; i < 26; i++) { const a = (-160 + 78 * (i + Rl()) / 26) * deg; src.push(V(Math.cos(a) * (Ro + 1), Math.sin(a) * (Ro + 1), (Rl() - .5) * 30)); }
+      for (let i = 0; i < 10; i++) { const f = (i + Rl()) / 10; src.push(V(lerp(Math.cos(-80 * deg) * Ro, k[0], f), lerp(Math.sin(-80 * deg) * Ro, k[1], f) - 1, (Rl() - .5) * 12)); }
+      for (let i = 0; i < 6; i++) { const f = Rl() * .34; src.push(V(lerp(k[0], PC[0], f) + 3, lerp(k[1], PC[1], f) - 2, (Rl() - .5) * 10)); }
+      for (const a of src) { w.copy(a); q.localToWorld(w);
+        for (let e = 0; e < 10; e++) { const tx = w.x + (Rl() - .5) * 96, tz = w.z + (Rl() - .5) * 96, l = B.ix.inside(tx, tz); if (!l || !(l.h > 9) || l.h > w.y - 6) continue;
+          const b = V(tx, l.h, tz); roofs.push(b.clone()); pairs.push([a, q.worldToLocal(b)]); break; } }
+      if (pairs.length) { arcs(S, q, pairs); roofDebris(S, roofs); } }
     await SC._h.pause();
     const b4 = st(TU, 0, RV - 38), inBeat4 = (x, z) => Math.hypot(x - b4[0], z - b4[2]) < 32; // keeps beats 1 and 4, under the ship, open
     q.userData.trees = streetTrees(S, ownTrees.filter(([x, z]) => !B.ix.inside(x, z, .3) && !inBeat4(x, z)));
@@ -763,7 +805,7 @@
     { const pm = new T.Matrix4(), pq = new T.Quaternion(), pe = new T.Euler(), one = V(1, 1, 1);
       S.up(t => {
         for (let i = 0; i < pn; i++) { const [u, v0, y, p, s] = pd[i], v = 150 - ((150 - v0 + t * (5 + p * 7)) % 160), [x, , z] = st(u + Math.sin(t * .7 + p * 20) * 2, 0, v);
-          pe.set(t * (2 + p * 3) + p * 9, t * 1.3 + p * 4, t * (1.5 + p) + p); pq.setFromEuler(pe); const k = s * near(x, z); paper.setMatrixAt(i, pm.compose(V(x, .1 + y * (.6 + .4 * Math.sin(t * 1.1 + p * 7) ** 2), z), pq, one.set(k, k, k))); }
+          pe.set(t * (2 + p * 3) + p * 9, t * 1.3 + p * 4, t * (1.5 + p) + p); pq.setFromEuler(pe); const k = s * near(x, z) * T.MathUtils.smoothstep(v, 16, 28); paper.setMatrixAt(i, pm.compose(V(x, .1 + y * (.6 + .4 * Math.sin(t * 1.1 + p * 7) ** 2), z), pq, one.set(k, k, k))); }
         paper.instanceMatrix.needsUpdate = true;
         for (let i = 0; i < gn; i++) { const [u, v0, y, p] = gd[i], v = 160 - ((160 - v0 + t * (9 + p * 9)) % 170), [x, , z] = st(u + Math.sin(t + p * 30) * 1.5, 0, v); gp[i * 3] = x; gp[i * 3 + 1] = near(x, z) < .5 ? -4 : .2 + y + Math.sin(t * 1.7 + p * 11) * .8; gp[i * 3 + 2] = z; }
         gg.attributes.position.needsUpdate = true;
