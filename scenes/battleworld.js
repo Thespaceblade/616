@@ -27,7 +27,7 @@
   const WORLD_V = 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
   const WORLD_F = `
     precision highp float; uniform vec3 sun; varying vec3 vP;
-    uniform sampler2D light, tint; uniform vec3 eye, ex, ey, look; uniform vec4 frame; uniform float far, texel, reach;   // the drawing, and the camera it is thrown from
+    uniform sampler2D light, tint, flow; uniform vec3 eye, ex, ey, look; uniform vec4 frame; uniform float far, texel, reach;   // the drawing, and the camera it is thrown from
     ${NOISE}
     #define NC 72
     uniform vec4 cell[NC];
@@ -91,12 +91,46 @@
       return c / (1. + c * .35);
     }
     // the drawing at one point of the picture plane, -1..1 across the globe
-    vec4 drawn(vec2 q, vec3 p){
-      // its edges are frayed a little, so they stay sharp and uneven when seen close
-      vec2 w = vec2(fb(p * 95., 4), fb(p * 95. + 17., 4)) - .5, w2 = vec2(vn(p * 420.), vn(p * 420. + 9.)) - .5; q += w * .0032 + w2 * .0012;
-      vec2 u = vec2(q.x, q.y) / (2. * reach) + .5; float t = texel * 1.1;
-      float l = texture2D(light, u).r * .28 + (texture2D(light, u + vec2(t, t * .5)).r + texture2D(light, u + vec2(-t * .5, t)).r + texture2D(light, u + vec2(-t, -t * .5)).r + texture2D(light, u + vec2(t * .5, -t)).r) * .18;
-      return vec4(texture2D(tint, u).rgb, l);
+    vec2 onto(vec2 q){ return q / (2. * reach) + .5; }
+    float lum(vec2 u){ float t = texel * .8; return texture2D(light, u).r * .4 + (texture2D(light, u + vec2(t, t * .5)).r + texture2D(light, u + vec2(-t * .5, t)).r + texture2D(light, u + vec2(-t, -t * .5)).r + texture2D(light, u + vec2(t * .5, -t)).r) * .15; }
+    // Strands: noise smeared along the way the drawing runs at each point, coarse and fine. About -1..1.
+    vec2 strands(vec2 q, vec3 p){
+      vec2 s = vec2(0.), a = q, b = q, da = vec2(0.), db = vec2(0.); vec3 pa = p, pb = p; float n = 0.;
+      for (int i = 0; i < 9; i++) {
+        float w = 1. - float(i) / 10.; s += w * (vec2(vn(pa * 118.), vn(pa * 330. + 7.)) + vec2(vn(pb * 118.), vn(pb * 330. + 7.))); n += 2. * w;
+        vec2 fa = texture2D(flow, onto(a)).rg * 2. - 1., fb_ = texture2D(flow, onto(b)).rg * 2. - 1.;
+        fa = normalize(vec2(sqrt(max(0., .5 + .5 * fa.x / max(length(fa), .01))), sign(fa.y + 1e-4) * sqrt(max(0., .5 - .5 * fa.x / max(length(fa), .01)))) + 1e-4);
+        fb_ = normalize(vec2(sqrt(max(0., .5 + .5 * fb_.x / max(length(fb_), .01))), sign(fb_.y + 1e-4) * sqrt(max(0., .5 - .5 * fb_.x / max(length(fb_), .01)))) + 1e-4);
+        if (i > 0) { if (dot(fa, da) < 0.) fa = -fa; if (dot(fb_, db) < 0.) fb_ = -fb_; } else fb_ = -fb_;
+        da = fa; db = fb_; a += fa * .0029; b += fb_ * .0029; pa = normalize(pa + (ex * fa.x + ey * fa.y) * .0029); pb = normalize(pb + (ex * fb_.x + ey * fb_.y) * .0029);
+      }
+      return (s / n - .5) * vec2(5.2, 6.6);
+    }
+    float hills(vec3 p){ return fb(p * 44., 7); }
+    vec3 drawn(vec2 q, vec3 p, float r){
+      // its edges are frayed, finer than it was drawn, so they stay sharp and uneven when seen close
+      vec2 w = vec2(fb(p * 130., 4), fb(p * 130. + 17., 4)) - .5, w2 = vec2(fb(p * 480., 3), fb(p * 480. + 9., 3)) - .5; q += w * .0052 + w2 * .0026;
+      vec2 u = onto(q); vec3 c = texture2D(tint, u).rgb; vec4 f = texture2D(flow, u); float l = lum(u), mean = f.a, along = f.b;
+      float limb = 1. - smoothstep(.88, .985, r), hue = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+      float hot = smoothstep(.12, .3, c.g * l - max(c.r * .92, c.b) * l) * smoothstep(.22, .5, l), land = smoothstep(.16, .42, hue) * (1. - hot) * (1. - .85 * smoothstep(.02, .2, c.b - c.r));
+      // cloud: strands combed along it. They bite at its soft edges first, which breaks them up into fine wisps, then
+      // the edges are drawn tighter about the brightness round them.
+      vec2 st = strands(q, p); float wisp = st.x * .38 + st.y * .5, soft = smoothstep(.02, .16, mean) * (1. - smoothstep(.62, .95, mean));
+      float billow = fb(p * 120. + 40., 6) - .5;
+      float d = l - mean + (wisp * mix(.1, .025, max(land, hot)) * (.6 + .4 * along) + billow * .34 * (1. - .6 * hot)) * soft * limb;
+      l = max(l * .25, mean + d * mix(1., 1.3, limb));
+      l *= 1. + wisp * smoothstep(.05, .3, l) * limb * mix(.13, .03, max(land, hot));
+      // land: low hills lit from the sun's side
+      float e = .0022; vec3 sd = normalize(sun - p * dot(sun, p)); float slope = (hills(p) - hills(normalize(p + sd * e))) / e;
+      l *= 1. + slope * .021 / (1. + abs(slope) * .03) * mix(.14, 1., land) * smoothstep(.04, .2, l) * limb * (1. - .6 * hot);
+      vec3 a = lin(clamp(c * l, 0., 1.));
+      // the gash: threads of light, finer than the drawing holds, brightest where it is bright
+      if (hot > .01) {
+        vec3 s = p * 23. + (vec3(fb(p * 26., 4), fb(p * 26. + 7., 4), fb(p * 26. + 13., 4)) - .5) * 2.6; float n1 = abs(vn(s) - .5), n2 = abs(vn(s * 2.3 + 7.) - .5), n3 = abs(vn(s * 5.1 + 3.) - .5);
+        float net = smoothstep(.028, .002, n1) + .7 * smoothstep(.036, .003, n2) + .4 * smoothstep(.05, .004, n3), halo = .012 / (n1 + .03) + .008 / (n2 + .035);
+        a *= 1. + hot * (halo * .9 - .34 + (fb(p * 210., 4) - .5) * .5); a += vec3(.42, .78, .16) * hot * net * (.03 + .5 * l * l);
+      }
+      return a;
     }
     void main(){
       vec3 p = normalize(vP), V = normalize(cameraPosition - vP);
@@ -108,12 +142,7 @@
       vec3 c = vec3(0.);
       if (front < .999) c = beyond(p, V);
       if (front > .001) {
-        vec4 d = drawn(q, p); float l = d.a, grain = fb(p * 150. + 5., 5) - .5, fine = rg(p * 60. + 2., 5) - .4;
-        // in the gash: threads of light finer than the drawing holds
-        float hot = smoothstep(.12, .3, d.g - max(d.r * .92, d.b)) * smoothstep(.22, .5, l);
-        l *= 1. + (grain * .3 + fine * .1) * (1. - .75 * hot) * smoothstep(.03, .3, l) * (1. - .7 * smoothstep(.75, 1., l)) * (1. - smoothstep(.9, .99, r));
-        vec3 s = p * 34. + (vec3(fb(p * 24., 3), fb(p * 24. + 7., 3), fb(p * 24. + 13., 3)) - .5) * 2.4; float net = .016 / (abs(vn(s) - .5) + .02) + .011 / (abs(vn(s * 2.1 + 7.) - .5) + .022);
-        vec3 a = lin(clamp(d.rgb * l, 0., 1.)); a *= 1. + hot * (net - .42) * .32; a += vec3(.32, .5, .12) * hot * smoothstep(.75, 1.3, net) * .2 * l;
+        vec3 a = drawn(q, p, r);
         c = mix(c, a, front);
       }
       // air, thickening toward the limb; the drawing already has its own from where it was drawn
@@ -141,11 +170,26 @@
     }
     fill(); return c;
   }
+  // Which way the drawing runs at each point, read off its own brightness: r, g the direction (as twice its angle), b how
+  // sure that is, a the brightness round about.
+  function currents(pic) {
+    const n = 384, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n;
+    // halved step by step, so nothing is skipped on the way down
+    let src = pic; for (let w = pic.width / 2; w > n * 1.5; w = w / 2) { const h = document.createElement('canvas'); h.width = h.height = Math.round(w); h.getContext('2d').drawImage(src, 0, 0, h.width, h.width); src = h; }
+    x.drawImage(src, 0, 0, n, n); const px = x.getImageData(0, 0, n, n).data, N = n * n, l = new Float32Array(N), t = new Float32Array(N);
+    for (let i = 0; i < N; i++) l[i] = px[i * 4] / 255;
+    const blur = (a, r, times) => { for (let k = 0; k < times; k++) for (const [s, o] of [[1, n], [n, 1]]) for (let j = 0; j < n; j++) { let sum = 0; const at = i => a[j * o + Math.min(n - 1, Math.max(0, i)) * s]; for (let i = -r; i <= r; i++) sum += at(i); for (let i = 0; i < n; i++) { t[i] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); } for (let i = 0; i < n; i++) a[j * o + i * s] = t[i]; } return a; };
+    const g = blur(l.slice(), 1, 1), A = new Float32Array(N), B = new Float32Array(N), E = new Float32Array(N);
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i, gx = g[q + 1] - g[q - 1], gy = g[q - n] - g[q + n]; A[q] = gx * gx - gy * gy; B[q] = 2 * gx * gy; E[q] = gx * gx + gy * gy; }
+    blur(A, 3, 2); blur(B, 3, 2); blur(E, 3, 2); const mean = blur(l, 4, 2), out = new Uint8Array(N * 4);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, o = ((n - 1 - j) * n + i) * 4, m = Math.hypot(A[q], B[q]) || 1e-9; out[o] = 127.5 - 127 * A[q] / m; out[o + 1] = 127.5 - 127 * B[q] / m; out[o + 2] = 255 * Math.min(1, m / (E[q] + 1e-6)); out[o + 3] = 255 * mean[q]; }
+    const f = new T.DataTexture(out, n, n, T.RGBAFormat); f.minFilter = f.magFilter = T.LinearFilter; f.needsUpdate = true; return f;
+  }
   const picture = (src, mips) => { const t = new T.Texture(src); t.minFilter = mips ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = mips; t.anisotropy = mips ? 8 : 1; t.needsUpdate = true; return t; };
 
   async function world(S, d, view, small) {
     const pic = await paint(d, small);
-    const m = new T.Mesh(new T.SphereGeometry(R, small ? 128 : 224, small ? 80 : 144), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, lattice: { value: LATTICE }, cell: { value: CELLS }, light: { value: picture(pic, true) }, tint: { value: picture(d.img, false) },
+    const m = new T.Mesh(new T.SphereGeometry(R, small ? 128 : 224, small ? 80 : 144), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, lattice: { value: LATTICE }, cell: { value: CELLS }, light: { value: picture(pic, true) }, tint: { value: picture(d.img, false) }, flow: { value: currents(pic) },
       eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, texel: { value: 1 / pic.width }, reach: { value: d.e } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
     m.name = 'The world'; m.frustumCulled = false; m.userData.keep = true; S.add(m);
   }
@@ -202,7 +246,7 @@
     S.year = 2027; S.key = 'battleworld'; S.anchors = S.anchors || {};
     const small = innerWidth < 760, tall = innerWidth < innerHeight * .8, black = new T.Color(.0009, .0012, .0022);
     K.sky(S, { top: black, mid: black, bot: black, fog: black, near: 60000, far: 90000 });
-    S.exposure = 1; S.near = 20; S.far = 64000; S.lookOwn = true; S.skyOwn = true; S.lookAs = 'incursionOwn';
+    S.exposure = 1; S.near = 20; S.far = 64000; S.lookOwn = true; S.skyOwn = true; S.lookAs = 'incursionOwn'; S.crisp = 1;
     // drawn as for the screen, with only the brightest of the energy able to bloom
     S._look = { name: 'incursionOwn', screen: 1, soft: 0, blob: 0, glow: 0, env: 1, air: 0, ao: 0, bloom: [.18, .9], grade: { sat: 1, con: 1, gain: [1, 1, 1], lift: [0, 0, 0] }, vig: 0 };
     S.cam = tall ? { p: [1080, 487, 6197], t: [0, -70, 0], fov: 36 } : { p: [732, 330, 4200], t: [-320, -30, 82], fov: 36 };
