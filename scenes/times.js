@@ -47,81 +47,19 @@
       }
       groups.clear();
     }
-    return { at, box, cyl, whl, ball, rod, finish, M };
+    return { S, here: () => parent.clone(), at, box, cyl, whl, ball, rod, finish, M };
   }
 
   // ------------------------------------------------------------------ 2011 vehicles (local +z forward)
   function vehicle(A, kind, x, z, ry, o = {}) {
-    const M = A.M, glass = '#151c23', tyre = '#151516', black = '#0b0c0e';
+    const [type, len, col, x2] = {
+      suv: ['suv', 5.4, '#30343a'], van: ['minivan', 5.08, '#f2be0b', { taxi: 1, ad: 1 }], taxi: ['taxi', 5.2, '#f2be0b', { ad: 1 }], nypd: ['police', 5.2, '#f2f3f4', { lit: 1 }],
+      bus: ['bus', 12.1, '#eceeed'], truck: ['truck', 8, o.cab || '#d9dadb', { col2: o.col || '#f1f1ee' }],
+    }[kind] || ['sedan', 5.1, '#30343a'];
     A.at(x, 0, z, ry, () => {
-      if (kind === 'bus') return bus(A, o);
-      if (kind === 'truck') return truck(A, o);
-      const suv = kind === 'suv', van = kind === 'van';
-      const L = suv ? 5.65 : van ? 5.08 : 5.38, W = suv ? 2.0 : 1.96, r = suv ? .41 : .35, ax = suv ? 1.72 : van ? 1.5 : 1.45;
-      const col = o.col || (kind === 'nypd' ? '#f2f3f4' : kind === 'taxi' || van ? '#f2be0b' : '#30343a');
-      const low = suv ? .95 : van ? .78 : .62, y0 = suv ? .42 : van ? .32 : .32, top = y0 + low;
-      for (const sx of [-1, 1]) for (const sz of [ax + (suv ? .1 : .05), -ax]) {
-        A.whl(tyre, sx * (W / 2 - .13), r, sz, r, .25);
-        A.whl(suv ? '#202226' : '#a4a8ad', sx * (W / 2 - .07), r, sz, r * .58, .12, M.metal);
-      }
-      A.box(col, 0, y0 + low / 2, 0, W, low, L - .1, M.paint);
-      A.box(black, 0, y0 + .1, 0, W + .02, .2, L - 1.6, M.matte);                 // sills / lower cladding
-      // greenhouse: glass block, roof, slanted screens
-      const gl = suv ? 3.75 : van ? 3.45 : 2.25, gz = suv ? -.55 : van ? -.35 : -.35, gh = suv ? .58 : van ? .62 : .48;
-      A.box(suv ? '#07090c' : glass, 0, top + gh / 2, gz, W - .16, gh, gl, M.glass);
-      A.box(col, 0, top + gh + .035, gz - (suv ? 0 : .05), W - .2, .07, gl - (suv ? .05 : .45), M.paint);
-      A.box(suv ? '#07090c' : glass, 0, top + gh * .5, gz + gl / 2 + .27, W - .2, .05, gh * 1.35, M.glass, suv ? .75 : van ? .62 : .95);
-      if (!suv && !van) A.box(glass, 0, top + gh * .5, gz - gl / 2 - .3, W - .24, .05, gh * 1.35, M.glass, -.95);
-      for (const sx of [-1, 1]) {
-        A.box(col, sx * (W / 2 - .07), top + gh / 2, gz + .2, .05, gh + .02, .09, M.paint);   // B-pillar
-        A.box(black, sx * (W / 2 + .1), top + .05, gz + gl / 2 - .1, .2, .12, .09);          // mirror
-        A.box(suv ? '#101214' : '#d8dadd', sx * (W / 2 - .3), y0 + low * .72, L / 2 - .03, .38, .14, .05, M.lit);   // headlamp
-        A.box('#b0141b', sx * (W / 2 - .2), y0 + low * .75, -L / 2 + .03, .3, .18, .05, M.lit);                    // tail lamp
-      }
-      A.box(suv ? '#3a3d42' : black, 0, y0 + low * .62, L / 2 - .01, W * .55, low * .35, .06, suv ? M.metal : M.matte);   // grille
-      A.box(black, 0, y0 + .12, L / 2 - .02, W, .22, .14); A.box(black, 0, y0 + .12, -L / 2 + .02, W, .22, .14);
-      if (kind === 'taxi' || van) {   // roof advertising topper and medallion light
-        A.box('#f4f3ee', 0, top + gh + .25, gz + .1, .25, .34, 1.1);
-        A.box(o.ad || '#c3242b', .135, top + gh + .25, gz + .1, .01, .26, 1.0, M.lit); A.box(o.ad2 || '#1d55b8', -.135, top + gh + .25, gz + .1, .01, .26, 1.0, M.lit);
-        A.box('#fff5c8', 0, top + gh + .47, gz + .58, .2, .1, .12, M.lit);
-        for (const sx of [-1, 1]) A.box('#141414', sx * (W / 2 + .003), y0 + low * .55, .3, .01, .2, 1.3);   // door legend band
-      }
-      if (kind === 'nypd') {
-        for (const sx of [-1, 1]) A.box('#1f47a0', sx * (W / 2 + .004), y0 + low * .62, 0, .01, .14, L - .4);
-        A.box('#e01822', .32, top + gh + .14, gz + .15, .55, .11, .28, M.lit); A.box('#1f4dff', -.32, top + gh + .14, gz + .15, .55, .11, .28, M.lit);
-      }
-      if (suv) {
-        for (const sx of [-1, 1]) A.box('#111', sx * .72, top + gh + .1, gz, .05, .05, gl - .3, M.metal);   // roof rails
-        if (o.doors) for (const [sx, dz, len] of [[1, 1.32, 1.15], [-1, 1.32, 1.15], [1, .1, 1.05]]) {
-          if (!o.doors.includes(sx * 10 + (dz > 1 ? 1 : 2))) continue;
-          A.at(sx * W / 2, 0, dz, -sx * 1.05, () => {
-            A.box(col, sx * .04, y0 + low / 2 + .05, -len / 2, .07, low - .1, len, M.paint);
-            A.box('#07090c', sx * .04, top + gh / 2 - .02, -len / 2 + .05, .04, gh - .06, len - .15, M.glass);
-          });
-        }
-      }
+      CARS.of(A.S).add(type, { m: A.here(), len, col: kind === 'truck' ? col : o.col || col, doors: o.doors && o.doors.map(d => ({ 11: 'FL', '-11': 'FR', 12: 'RL' })[d]).join(' '), wreck: o.wreck, burnt: o.burnt, lit: o.lit ?? 0, ...x2 });
+      if (kind === 'truck' && o.band) for (const sx of [-1, 1]) A.box(o.band, sx * 1.218, 2.25, -1.08, .01, .9, 5.2, A.M.matte);
     });
-  }
-  function bus(A, o) {   // 40 ft MTA bus of the period: white, blue skirt band, dark window band
-    const M = A.M;
-    for (const sx of [-1, 1]) for (const z of [3.6, -2.6]) { A.whl('#151516', sx * 1.12, .5, z, .5, .3); A.whl('#9aa0a6', sx * 1.27, .5, z, .27, .04, M.metal); }
-    A.box('#eceeed', 0, 1.75, 0, 2.59, 2.7, 12.1, M.paint);
-    A.box('#1d4ea0', 0, 1.0, 0, 2.6, .34, 12.11, M.paint);
-    A.box('#1a2027', 0, 2.25, -.4, 2.61, .98, 10.6, M.glass);
-    A.box('#1a2027', 0, 2.05, 6.06, 2.3, 1.6, .05, M.glass);
-    A.box('#ffb21c', 0, 2.88, 6.08, 1.8, .26, .03, M.lit);
-    A.box('#d9dbdc', 0, 3.25, -1, 2.0, .35, 3.4, M.matte);
-    A.box('#202225', 0, .62, 6.05, 2.5, .3, .1); A.box('#202225', 0, .62, -6.05, 2.5, .3, .1);
-    for (const sx of [-1, 1]) A.box('#e9e9e2', sx * .85, .95, 6.07, .32, .14, .03, M.lit);
-  }
-  function truck(A, o) {
-    const M = A.M, col = o.col || '#f1f1ee';
-    for (const sx of [-1, 1]) for (const z of [2.6, -1.9, -2.9]) A.whl('#151516', sx * 1.02, .45, z, .45, .3);
-    A.box(o.cab || '#d9dadb', 0, 1.35, 2.9, 2.3, 1.9, 1.9, M.paint);
-    A.box('#1a2027', 0, 1.85, 3.86, 2.1, .8, .04, M.glass);
-    A.box(col, 0, 2.05, -1.15, 2.45, 2.7, 5.6, M.matte);
-    A.box('#2a2b2d', 0, .6, .5, 1.2, .3, 8.2);
-    if (o.band) for (const sx of [-1, 1]) A.box(o.band, sx * 1.232, 2.25, -1.15, .01, .9, 5.2, M.matte);
   }
 
   // ------------------------------------------------------------------ figures

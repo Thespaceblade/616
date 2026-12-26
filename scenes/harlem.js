@@ -141,33 +141,17 @@
   }
   // A Crown Victoria half in the 2008 NYPD livery, crushed shut round a fist: torn open end at local z = 0, extending +z.
   function crushedHalf(front, seed) {
-    const R = rng(seed), g = new T.Group(), put = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+    const R = rng(seed), g = new T.Group();
     const L = 1.08, W = .94, H = .74;   // a Crown Vic half crushed down to a gauntlet round the fist, as in the film
-    const livery = tex(cv(512, 256, c => {
-      c.fillStyle = '#eef0f1'; c.fillRect(0, 0, 512, 256);
-      c.fillStyle = '#1f47a0'; c.fillRect(0, 128, 512, 34); c.fillStyle = '#e8ecf4'; c.fillRect(0, 164, 512, 4);
-      c.fillStyle = '#1f47a0'; c.font = '900 54px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('POLICE', 256, 112);
-      c.fillStyle = 'rgba(40,40,40,.35)'; for (let i = 0; i < 40; i++) c.fillRect(R() * 512, R() * 256, 4 + R() * 40, 1 + R() * 3);   // scrapes
-    }));
-    const white = std('#eef0f1', .38, .35), side = std('#fff', .4, .3, { map: livery }), torn = std('#1d1d1e', .85, .4), glass = std('#0f1418', .1, .6), tyre = std('#141415', .9);
-    const body = new T.BoxGeometry(W, H * .62, L, 6, 3, 8), P = body.attributes.position;
-    for (let i = 0; i < P.count; i++) {   // crumple: squeeze and buckle the torn end, dent the rest
-      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 - (z + L / 2) / L;   // k = 1 at the torn end
-      const squeeze = 1 - .32 * k * k;
-      P.setXYZ(i, x * squeeze + (R() - .5) * .14 * k, y * (1 - .2 * k * k) + (R() - .5) * .12 * k + (R() - .5) * .03, z + (R() - .5) * .22 * k * k);
+    const white = std('#eef0f1', .38, .35), torn = std('#1d1d1e', .85, .4);
+    // half a squad car (core/cars.js), squeezed to that size and buckled toward the torn end
+    const shell = CARS.cut('police', 'z', front ? 1 : -1, { col: '#eef0f1', wreck: .5, seed: seed * .37, lit: front ? 1 : .6 }), P = shell.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = Math.abs(P.getZ(i)), k = Math.max(0, 1 - z / 2.42), n = Math.sin(x * 9 + seed) * Math.sin(y * 11 + z * 7) + Math.sin(z * 13 + y * 5 + seed) * .6;
+      P.setXYZ(i, x * (1 - .3 * k * k) * (1 + .06 * n * k), y * (1 - .12 * k * k) + .05 * n * k, P.getZ(i) + (front ? 1 : -1) * .16 * n * k * k);
     }
-    body.computeVertexNormals(); body.translate(0, 0, L / 2);
-    const bm = new T.Mesh(body, [side, side, white, white, front ? std('#1b1c1e', .5, .5) : std('#d8dadc', .4, .4), torn]); bm.castShadow = true; g.add(bm);
-    const cab = new T.BoxGeometry(W * .82, H * .36, L * .5, 4, 2, 4), Q = cab.attributes.position;
-    for (let i = 0; i < Q.count; i++) Q.setXYZ(i, Q.getX(i) * (1 - .15 * (Q.getZ(i) < 0 ? 1 : 0)) + (R() - .5) * .06, Q.getY(i) + (R() - .5) * .07, Q.getZ(i) + (R() - .5) * .06);
-    cab.computeVertexNormals(); cab.translate(0, H * .49, L * .3);
-    const cm = new T.Mesh(cab, [glass, glass, white, white, glass, torn]); cm.castShadow = true; g.add(cm);
-    if (front) {   // light bar and headlamps
-      put(new T.Mesh(new T.BoxGeometry(.34, .08, .18), std('#e01822', .3, 0, { emissive: '#e01822', emissiveIntensity: 1.4 })), .18, H * .72, .25);
-      put(new T.Mesh(new T.BoxGeometry(.34, .08, .18), std('#1f4dff', .3, 0, { emissive: '#1f4dff', emissiveIntensity: 1.4 })), -.18, H * .72, .25);
-      for (const sx of [-1, 1]) put(new T.Mesh(new T.BoxGeometry(.22, .09, .03), new T.MeshBasicMaterial({ color: '#fff6dd' })), sx * W * .32, .05, L + .01);
-    } else for (const sx of [-1, 1]) put(new T.Mesh(new T.BoxGeometry(.2, .11, .03), new T.MeshBasicMaterial({ color: '#c0141c' })), sx * W * .34, .08, L + .01);
-    for (const sx of [-1, 1]) { const w = new T.Mesh(new T.CylinderGeometry(.22, .22, .17, 16), tyre); w.rotation.z = PI / 2; w.position.set(sx * W * .46, -H * .25, L - .34); g.add(w); }
+    const hold = new T.Group(); hold.add(shell); hold.scale.set(W / 1.86, H / 1.05, L / 2.42); hold.position.y = -H * .62; if (!front) hold.rotation.y = PI; g.add(hold);
+    const maw = new T.Mesh(new T.CircleGeometry(.3, 14), std('#0b0b0c', 1, 0, { side: T.DoubleSide })); maw.position.set(0, -.04, .06); g.add(maw);
     for (let i = 0; i < 9; i++) {   // torn sheet metal round the opening
       const sh = new T.Mesh(new T.BoxGeometry(.03 + R() * .04, .16 + R() * .24, .14 + R() * .2), R() < .6 ? white : torn);
       const a = R() * PI * 2; sh.position.set(Math.cos(a) * W * .36, Math.sin(a) * H * .26, .02); sh.rotation.set((R() - .5) * 1.4, (R() - .5) * 1.4, a); g.add(sh);
@@ -320,6 +304,7 @@
     const charred = '#211d1a';
     const wreck = (kind, e, u, ry, o = {}) => {
       const [x, z] = at2(e, u), W = Math.abs(e - FE) < 60 ? A : Far;
+      o = { wreck: .35 + (Math.abs(e * 7 | 0) % 5) * .13, burnt: o.fire ? .9 : 0, ...o };
       if (o.flip) W.at(x, kind === 'bus' ? 1.3 : o.flip === 2 ? 1.0 : 1.62, z, ry, () => vehicle(W, kind, 0, 0, 0, o), o.flip === 2 ? 0 : PI, o.flip === 2 ? PI / 2 : .12);
       else vehicle(W, kind, x, z, ry, o);
       if (o.fire) fires.push([x, z, o.fire]);

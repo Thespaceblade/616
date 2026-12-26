@@ -32,7 +32,7 @@
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;
   function kit() {
-    const groups = new Map(); let M = new T.Matrix4();
+    const groups = new Map(); let M = new T.Matrix4(), fleet = null;
     const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
     function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = M; M = M.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); M = prev; }
     function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([M.clone().multiply(tr), new T.Color(col)]); }
@@ -41,6 +41,7 @@
     const ball = (m, col, x, y, z, w, h, d) => part(egg, m, col, mat(x, y, z, w, h, d));
     function rod(m, col, a, b, r, g = drum) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(r, L, r))); }
     const geo = (g, m, col) => part(g, m, col, new T.Matrix4());
+    const car = (type, o) => (fleet || (fleet = new CARS.Fleet())).add(type, { m: M, ...o });
     function finish(parent, shadow = true) {
       for (const { g, m, list } of groups.values()) {
         const im = new T.InstancedMesh(g, m, list.length);
@@ -48,9 +49,9 @@
         im.castShadow = shadow && !m.userData.noShadow; im.receiveShadow = !m.userData.noShadow; im.frustumCulled = false;
         parent.add(im);
       }
-      groups.clear();
+      groups.clear(); if (fleet) { parent.add(fleet); fleet = null; }
     }
-    return { at, box, cyl, ball, rod, geo, finish };
+    return { at, car, box, cyl, ball, rod, geo, finish };
   }
   // Wall panels, rails and lamps follow the curving plan: f(x, z, ry, len) at points spaced ~step along it.
   function along(a, b, z0, z1, s, step, f) {
@@ -100,19 +101,9 @@
   }
 
   // ------------------------------------------------------------------ the ferry, one half at a time
-  // A family car of the 2010s: body, glasshouse, wheels, lamps.
+  // A family car of the 2010s (core/cars.js).
   function car(k, x, y, z, ry, col, o = {}) {
-    k.at(x, y, z, ry, () => {
-      const suv = o.suv, H = suv ? .22 : 0;
-      k.box(Mt.paint, col, 0, .58 + H / 2, 0, 1.82, .56 + H, 4.55);
-      k.box(Mt.paint, col, 0, .92 + H, .1, 1.8, .14, 4.2);
-      k.box(Mt.paint, col, 0, 1.2 + H, suv ? -.3 : -.15, 1.6, .42 + H * .4, suv ? 3 : 2.35);
-      k.box(Mt.glass, '#141a21', 0, 1.18 + H, suv ? -.3 : -.15, 1.64, .36 + H * .4, suv ? 2.8 : 2.15);
-      k.box(Mt.glass, '#141a21', 0, 1.18 + H, suv ? -.3 : -.15, 1.46, .34 + H * .4, suv ? 3.06 : 2.42);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { k.cyl(Mt.matte, '#141414', sx * .84, .34, sz * 1.43, .34, .24, 0, 0, pi / 2); k.cyl(Mt.metal, '#9da3a8', sx * .97, .34, sz * 1.43, .17, .02, 0, 0, pi / 2); }
-      for (const sx of [-1, 1]) { k.box(Mt.lit, '#fff2d2', sx * .66, .76 + H, 2.28, .36, .12, .04); k.box(Mt.lit, '#d01a12', sx * .7, .8 + H, -2.28, .3, .14, .04); }
-      if (o.taxi) { k.box(Mt.lit, '#fff6dc', 0, 1.48 + H, -.1, .6, .14, .22); k.box(Mt.paint, '#111', 0, .62, 0, 1.84, .05, 4.56); }
-    }, o.rx || 0, o.rz || 0);
+    k.at(x, y, z, ry, () => k.car(o.taxi ? 'taxi' : o.suv ? 'suv' : 'sedan', { col, len: 4.7, lit: 1 }), o.rx || 0, o.rz || 0);
   }
 
   function half(S, s, R, parts) {

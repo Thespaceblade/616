@@ -214,7 +214,8 @@ window.SANCTUM = (() => {
       groups.clear(); walls.clear();
       return out;
     }
-    return { at, atM, box, wedgeBox, cyl, tyre, cap, oval, rod, frustum, hipped, sign, slab, prism, finish, M, matrix };
+    const car = (type, o) => CARS.of(S).add(type, { m: parent, axis: 'x', ...o });
+    return { at, atM, car, box, wedgeBox, cyl, tyre, cap, oval, rod, frustum, hipped, sign, slab, prism, finish, M, matrix };
   }
   function roofTex() {
     return once('roofTex', () => { const R = rng(5); const t = tex(cv(256, 256, g => { g.fillStyle = '#9a9a96'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 9000; i++) { const v = 100 + R() * 80 | 0; g.fillStyle = `rgba(${v},${v},${v - 4},.35)`; g.fillRect(R() * 256, R() * 256, 2, 2); } g.strokeStyle = 'rgba(40,40,40,.25)'; for (let k = 0; k < 256; k += 43) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 8, 256); g.stroke(); } })); return t; });
@@ -715,27 +716,7 @@ window.SANCTUM = (() => {
   // kind: sedan | suv | taxi | van | nv200 (NYC 'Taxi of Tomorrow') | police; x,z local to the kit frame.
   const CAR = ['#1d1f23', '#c9ccd1', '#e8e6e0', '#22344f', '#6b0f14', '#3d4246', '#8b8f94', '#2e4a3a', '#5a5048', '#101215', '#a8acb0'];
   function car(A, kind, x, z, ry, col, o = {}) {
-    const glass = '#1a2026', rubber = '#151515', rim = '#9a9ea2';
-    A.at(x, o.y || 0, z, ry, () => {
-      const L = kind === 'van' ? 5.4 : kind === 'suv' ? 4.8 : kind === 'nv200' ? 4.4 : 4.75, W = kind === 'suv' || kind === 'van' ? 1.95 : 1.82;
-      const hb = kind === 'van' ? 2.05 : kind === 'suv' ? 1.25 : kind === 'nv200' ? 1.1 : 1.02;
-      const c = kind === 'taxi' || kind === 'nv200' ? '#f2b705' : kind === 'police' ? '#f2f2f0' : col;
-      A.box(c, 0, .42 + (hb - .42) / 2 + .02, 0, L, hb - .42, W, 'gloss');
-      A.box('#222', 0, .32, 0, L - .1, .22, W - .05);
-      if (kind === 'van') { A.box(glass, L / 2 - .9, 1.5, 0, .05, .7, W - .2, 'glass'); A.box(glass, L / 2 - .3, 1.45, 0, .55, .55, W - .1, 'glass', 0, 0, .5); }
-      else {
-        const cl = kind === 'suv' || kind === 'nv200' ? L * .62 : L * .48, ch = kind === 'nv200' ? .85 : kind === 'suv' ? .72 : .58, cx = kind === 'nv200' ? -.25 : -.15;
-        A.box(glass, cx, hb + ch / 2 - .02, 0, cl, ch, W - .16, 'glass');
-        A.box(c, cx, hb + ch - .01, 0, cl - .35, .06, W - .2, 'gloss');
-        for (const s of sides) A.box(c, cx + s * (cl / 2 - .05), hb + ch / 2, 0, .1, ch, W - .2, 'gloss', 0, 0, s * .35);
-        for (const s of sides) A.box(c, cx, hb + ch / 2, s * (W / 2 - .1), .07, ch, .05, 'gloss');
-      }
-      for (const s of sides) { A.box('#fff4d6', L / 2 - .02, hb - .15, s * (W / 2 - .3), .04, .14, .35, 'lit'); A.box('#b0141c', -L / 2 + .02, hb - .12, s * (W / 2 - .25), .04, .14, .3, 'gloss'); }
-      A.box('#111', L / 2 + .01, .55, 0, .04, .22, W - .6); A.box('#d9dadc', -L / 2 - .01, .6, 0, .04, .14, .5, 'paint');
-      for (const s of sides) for (const k of [-1, 1]) { const wx = k * (L / 2 - (kind === 'van' ? .85 : .78)); A.tyre(rubber, wx, .33, s * (W / 2 - .12), .33, .24); A.tyre(rim, wx, .33, s * (W / 2 - .0), .19, .02, 'metal'); }
-      if (kind === 'taxi' || kind === 'nv200') { A.box('#f4f4f0', kind === 'nv200' ? -.1 : -.2, hb + (kind === 'nv200' ? .85 : .58) + .12, 0, .55, .18, .2, 'lit'); for (const s of sides) A.box('#111', 0, .78, s * (W / 2 + .005), 1.6, .1, .01); }
-      if (kind === 'police') { for (const s of sides) { A.box('#1b3a8a', 0, .75, s * (W / 2 + .005), L * .7, .16, .01); } A.box('#c41e2a', -.2, hb + .66, -.35, .4, .1, .3, 'lit'); A.box('#1d4fd8', -.2, hb + .66, .35, .4, .1, .3, 'lit'); }
-    }, o.rx || 0, o.rz || 0);
+    A.at(x, o.y || 0, z, ry, () => A.car(kind, { len: { van: 5.4, suv: 4.8, nv200: 4.4 }[kind] || 4.75, col: kind === 'taxi' || kind === 'nv200' ? '#f2b705' : kind === 'police' ? '#f2f2f0' : col, lit: o.lit ?? .5, wreck: o.wreck }), o.rx || 0, o.rz || 0);
   }
 
   // ---------------------------------------------------------------- street dressing for the block

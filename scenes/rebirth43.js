@@ -101,7 +101,8 @@
         S.add(mesh);
       }
     }
-    return {at,box,cyl,rod,oval,hull,sign,finish,metal,glass,enamel,lit,cone};
+    const car = (type, o) => CARS.of(S).add(type, { m: parent, ...o });
+    return {at,car,box,cyl,rod,oval,hull,sign,finish,metal,glass,enamel,lit,cone};
   }
 
   // Tileable fired brick and worn Belgian blocks with recessed mortar.
@@ -719,46 +720,10 @@
       cyl(iron,x,y,z,.238,.28,metal,0,half);
       oval(zinc,x,y,z,.173,.186,.186,metal);
     }
+    // A 1941 saloon (core/cars.js); the cab that chased Kruger ends the street bent, one wheel off.
     function sedan(x,z,angle,col,taxi=false,whole=false) {
-      at(x,.086,z,angle,()=>{
-        // Separate pontoon fenders, high hood, split windshield and chrome.
-        box(iron,0,.44,0,1.68,.24,4.58);
-        box(col,0,.79,0,1.72,.57,4.18,enamel);
-        oval(col,0,.91,-1.55,.92,.44,.83,enamel);
-        oval(col,0,1,1.37,.72,.39,1.06,enamel);
-        box('#22373b',0,1.38,-.36,1.59,.66,2.08,glass);
-        box('#506269',0,1.42,.77,1.55,.59,.1,glass,-.39);
-        box(zinc,0,1.42,.831,.048,.62,.065,metal,-.39);
-        oval(col,0,1.73,-.37,.922,.244,1.37,enamel);
-        box(col,0,1.709,-.41,1.68,.12,2.05,enamel);
-        box(col,0,1.37,-1.52,1.55,.66,.24,enamel,.51);
-        for(const s of sides){
-          box(zinc,0,.47,s*2.39,2.056,.147,.154,metal);
-          box(iron,s*.92,.46,0,.31,.099,2.46);
-          for(const dz of [-1.31,-.33,.623])box(col,s*.798,1.39,dz,.098,.707,.11,enamel);
-          for(const a of sides) {
-            const bent=taxi&&!whole&&a>0&&s<0;
-            oval(col,s*.835,bent?.81:.76,a*1.52,.351,.384,bent?.545:.863,enamel);
-            if(!bent)wheel(s*.96,.42,a*1.51);
-          }
-          box(zinc,s*.894,1.13,-.1,.055,.052,3.05,metal);
-          for(const dz of [-1.05,-.11])box(zinc,s*.895,1.01,dz,.078,.05,.24,metal);
-          cyl(zinc,s*.82,.848,2.23,.197,.17,metal,half);
-          cyl(bone,s*.82,.848,2.325,.156,.04,enamel,half);
-          oval(red,s*.79,.78,-2.228,.097,.116,.056);
-          if(taxi)for(let j=0;j<18;j++)for(let a=0;a<2;a++)
-            box((j+a)%2?iron:bone,s*.869,.866+a*.1,j*.105-.91,.021,.104,.106);
-        }
-        box(iron,0,.875,2.346,.89,.71,.093);
-        for(let j=-5;j<=5;j++)box(zinc,j*.078,.875,2.421,.038,.682,.066,metal);
-        if(taxi) {
-          sign('TAXI',0,2.08,-.21,.85,.305,'#ffbd32',iron,'Arial',false);
-          if(!whole){
-            box(col,.09,1.56,1.79,1.34,.11,1.58,enamel,-.57,.1,-.15);
-            box(zinc,-.58,.4,2.54,1.36,.16,.19,metal,0,.31,-.17);
-          }
-        }
-      },taxi&&!whole?.087:0,taxi&&!whole?.098:0);
+      const bent=taxi&&!whole;
+      at(x,.086,z,angle,()=>A.car(taxi?'oldtaxi':'old',{col,wreck:bent?.55:0,seed:.7,lit:0,dirt:.35}),bent?.087:0,bent?.098:0);
     }
     // The still is the start of the chase: the cab is whole and pulling away from the shop, rubber laid from the kerb.
     if(K.still){
