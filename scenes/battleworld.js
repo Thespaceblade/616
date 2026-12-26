@@ -92,7 +92,7 @@
     }
     // the drawing at one point of the picture plane, -1..1 across the globe
     vec2 onto(vec2 q){ return q / (2. * reach) + .5; }
-    float lum(vec2 u){ float t = texel * .8; return texture2D(light, u).r * .4 + (texture2D(light, u + vec2(t, t * .5)).r + texture2D(light, u + vec2(-t * .5, t)).r + texture2D(light, u + vec2(-t, -t * .5)).r + texture2D(light, u + vec2(t * .5, -t)).r) * .15; }
+    float lum(vec2 u){ float t = texel * .6; return texture2D(light, u).r * .4 + (texture2D(light, u + vec2(t, t * .5)).r + texture2D(light, u + vec2(-t * .5, t)).r + texture2D(light, u + vec2(-t, -t * .5)).r + texture2D(light, u + vec2(t * .5, -t)).r) * .15; }
     // Strands: noise smeared along the way the drawing runs at each point, coarse and fine. About -1..1.
     vec2 strands(vec2 q, vec3 p){
       vec2 s = vec2(0.), a = q, b = q, da = vec2(0.), db = vec2(0.); vec3 pa = p, pb = p; float n = 0.;
@@ -109,7 +109,7 @@
     float hills(vec3 p){ return fb(p * 44., 7); }
     vec3 drawn(vec2 q, vec3 p, float r){
       // its edges are frayed, finer than it was drawn, so they stay sharp and uneven when seen close
-      vec2 w = vec2(fb(p * 130., 4), fb(p * 130. + 17., 4)) - .5, w2 = vec2(fb(p * 480., 3), fb(p * 480. + 9., 3)) - .5; q += w * .0052 + w2 * .0026;
+      vec2 w = vec2(fb(p * 130., 4), fb(p * 130. + 17., 4)) - .5, w2 = vec2(fb(p * 480., 3), fb(p * 480. + 9., 3)) - .5; q += w * .0044 + w2 * .0024;
       vec2 u = onto(q); vec3 c = texture2D(tint, u).rgb; vec4 f = texture2D(flow, u); float l = lum(u), mean = f.a, along = f.b;
       float limb = 1. - smoothstep(.88, .985, r), hue = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
       float hot = smoothstep(.12, .3, c.g * l - max(c.r * .92, c.b) * l) * smoothstep(.22, .5, l), land = smoothstep(.16, .42, hue) * (1. - hot) * (1. - .85 * smoothstep(.02, .2, c.b - c.r));
@@ -118,7 +118,7 @@
       vec2 st = strands(q, p); float wisp = st.x * .38 + st.y * .5, soft = smoothstep(.02, .16, mean) * (1. - smoothstep(.62, .95, mean));
       float billow = fb(p * 120. + 40., 6) - .5;
       float d = l - mean + (wisp * mix(.1, .025, max(land, hot)) * (.6 + .4 * along) + billow * .34 * (1. - .6 * hot)) * soft * limb;
-      l = max(l * .25, mean + d * mix(1., 1.3, limb));
+      l = max(l * .25, mean + d * mix(1., 1.16, limb));
       l *= 1. + wisp * smoothstep(.05, .3, l) * limb * mix(.13, .03, max(land, hot));
       // land: low hills lit from the sun's side
       float e = .0022; vec3 sd = normalize(sun - p * dot(sun, p)); float slope = (hills(p) - hills(normalize(p + sd * e))) / e;
