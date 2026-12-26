@@ -47,7 +47,6 @@
   const fenceTex = canvasTex(256, 128, g => { g.fillStyle = '#25456b'; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 2, 128); g.fillStyle = '#e8e4da'; g.font = '700 18px Roboto Condensed, Arial'; g.fillText('POST NO BILLS', 70, 70); });
   const bannerTex = canvasTex(128, 256, g => { g.fillStyle = '#1f4f8f'; g.fillRect(0, 0, 128, 256); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 96, 34, 0, tau); g.stroke(); g.lineWidth = 3; g.beginPath(); g.ellipse(64, 96, 14, 34, 0, 0, tau); g.stroke(); g.beginPath(); g.moveTo(30, 96); g.lineTo(98, 96); g.stroke(); g.fillStyle = '#ffffff'; g.font = '700 30px Roboto Condensed, Arial'; g.textAlign = 'center'; g.fillText('GRC', 64, 178); });
   const lineTex = canvasTex(256, 32, g => { g.fillStyle = '#f2d21b'; g.fillRect(0, 0, 256, 32); g.fillStyle = '#111'; g.font = '700 20px Arial'; g.fillText('POLICE LINE  DO NOT CROSS', 6, 23); });
-  const nypdTex = canvasTex(256, 64, g => { g.fillStyle = '#f4f5f6'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#1d3f8e'; g.fillRect(0, 34, 256, 10); g.fillStyle = '#1d3f8e'; g.font = '700 22px Arial'; g.fillText('NYPD', 150, 28); });
   // One soldier-pile bay of the pit wall, 2.4 m wide by 14 m deep: concrete cap beam, timber lagging between the
   // piles, a band of exposed soil (fill, sand, clay, gravel) and then the Manhattan schist the footings sit on.
   const wallTex = canvasTex(256, 1536, g => {
@@ -83,7 +82,7 @@
     puddle: std('#56616a', .08, .4), rebar: std('#6b3e26', .7, .4), plywood: std('#b48a5a', .8), fence: std('#ffffff', .8, 0, { map: fenceTex }), scaffold: std('#9aa2a8', .45, .7), plank: std('#7a6347', .9),
     yellow: std('#e5b31c', .5, .3), cab: std('#26313b', .3, .5), steelBeam: std('#4d555c', .55, .6), crane: std('#d9a21f', .5, .3),
     armour: std('#2b2f33', .5, .55), armourDk: std('#171a1d', .55, .5), tyre: std('#141414', .9), rim: std('#5b6168', .4, .7), winGlass: std('#0e151b', .08, .9),
-    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeW: std('#ffffff', .4, 0, { map: nypdTex }), policeBlue: std('#1d3f8e', .45, .2), white: std('#eef0f2', .45, .1),
+    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeBlue: std('#1d3f8e', .45, .2), white: std('#eef0f2', .45, .1),
     lightR: emis('#ff2030', 5), lightB: emis('#2050ff', 5), van: std('#f1f1ef', .45, .1), dish: std('#d8dadc', .4, .5), mast: std('#a3a8ad', .35, .8),
     barrier: std('#1f4fa8', .6, .1), barrierW: std('#ffffff', .6, .1, { map: lineTex }), tape: std('#ffffff', .5, 0, { map: lineTex, side: T.DoubleSide }),
     scorch: std('#1a1714', .95), smoke: std('#3b3836', 1), heliBody: std('#3a4048', .45, .5), heliW: std('#eef0f2', .4, .3), heliB: std('#1d3f8e', .45, .3), rotor: std('#151515', .5, .5),
@@ -154,7 +153,7 @@
   }
   function esu(k, x, z, ry) {   // the Emergency Service Unit's heavy truck
     k.push(frame(x, 0, z, ry)); k.car('truck', { len: 8.5, col: '#eef0f2', col2: '#eef0f2', lit: 1 });
-    for (const s of [-1, 1]) k.box(M.policeBlue, [-1.16, 1.75, s * 1.236], [6, .5, .012]);
+    for (const s of [-1, 1]) k.box(M.policeBlue, [-1.16, 1.75, s * 1.252], [6, .5, .012]);
     k.box(M.cab, [2.1, 2.55, 0], [.4, .1, 1.7]); k.box(M.lightR, [2.1, 2.66, .5], [.36, .14, .7]); k.box(M.lightB, [2.1, 2.66, -.5], [.36, .14, .7]);
     k.pop();
   }

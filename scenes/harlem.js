@@ -305,7 +305,7 @@
     const wreck = (kind, e, u, ry, o = {}) => {
       const [x, z] = at2(e, u), W = Math.abs(e - FE) < 60 ? A : Far;
       o = { wreck: .35 + (Math.abs(e * 7 | 0) % 5) * .13, burnt: o.fire ? .9 : 0, ...o };
-      if (o.flip) W.at(x, kind === 'bus' ? 1.3 : o.flip === 2 ? 1.0 : 1.62, z, ry, () => vehicle(W, kind, 0, 0, 0, o), o.flip === 2 ? 0 : PI, o.flip === 2 ? PI / 2 : .12);
+      if (o.flip) W.at(x, kind === 'bus' ? 1.28 : o.flip === 2 ? .96 : 1.34, z, ry, () => vehicle(W, kind, 0, 0, 0, o), o.flip === 2 ? 0 : PI, o.flip === 2 ? PI / 2 : .12);
       else vehicle(W, kind, x, z, ry, o);
       if (o.fire) fires.push([x, z, o.fire]);
     };

@@ -328,7 +328,7 @@
     const lit = new T.MeshBasicMaterial({ color: '#ffffff' }); lit.userData.noShadow = true;
     const glass = std('#ffffff', .1, .6, { transparent: true, opacity: .42, envMapIntensity: 1.2 }); glass.userData.noShadow = true;
     const snow = std('#ffffff', .9, 0, { emissive: '#1a1e26', emissiveIntensity: .4 });
-    const mats = { paint: std('#ffffff', .32, .35), glass: std('#ffffff', .08, .6), tyre: std('#ffffff', .9), lamp: lit, red: lit, snow };
+    const mats = { glass: std('#ffffff', .08, .6) };
 
     await SC._h.pause();
     // ---------------- the upper plaza deck around the rink (snowy granite), and Rockefeller Plaza

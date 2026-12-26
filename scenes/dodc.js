@@ -407,43 +407,8 @@
   }
 
   // ------------------------------------------------------------------ vehicles
-  // Side profile extruded across the width, glass band, wheels, light bar, livery.
-  function profileBody(pts, width, m, bevel = .05) {
-    const s = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)));
-    const g = new T.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
-    g.translate(0, 0, -(width - bevel * 2) / 2);
-    const me = new T.Mesh(g, m); me.castShadow = true; return me;
-  }
-  const liveryCache = {};
-  function livery(kind) {
-    if (liveryCache[kind]) return liveryCache[kind];
-    const m = tex(cv(512, 128, g => {
-      if (kind === 'nypd') {
-        g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, 512, 128);
-        g.fillStyle = '#16348a'; g.fillRect(0, 70, 512, 16); g.fillStyle = '#7fa6d9'; g.fillRect(0, 88, 512, 5);
-        g.fillStyle = '#16348a'; g.font = 'bold 34px Arial, sans-serif'; g.fillText('NYPD', 300, 60);
-        g.font = 'bold 12px Arial, sans-serif'; g.fillText('COURTESY  PROFESSIONALISM  RESPECT', 250, 110);
-      } else if (kind === 'ems') {
-        g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 512, 128);
-        g.fillStyle = '#c4161c'; g.fillRect(0, 74, 512, 20); g.fillStyle = '#f08a1c'; g.fillRect(0, 96, 512, 6);
-        g.fillStyle = '#c4161c'; g.font = 'bold 30px Arial, sans-serif'; g.fillText('FDNY EMS', 180, 56);
-      } else {
-        g.fillStyle = '#b3141b'; g.fillRect(0, 0, 512, 128);
-        g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 512, 10);
-        g.fillStyle = '#d9b44a'; g.font = 'bold 28px Georgia, serif'; g.fillText('F.D.N.Y.', 200, 70);
-      }
-    }));
-    return (liveryCache[kind] = m);
-  }
-  function wheel(g, x, z, r = .38, w = .27) {
-    const t = new T.Mesh(new T.CylinderGeometry(r, r, w, 18), std('#171717', .85)); t.rotation.x = PI / 2; t.position.set(x, r, z); g.add(t);
-    const rim = new T.Mesh(new T.CylinderGeometry(r * .62, r * .62, w + .02, 12), std('#b8bcc0', .3, .8)); rim.rotation.x = PI / 2; rim.position.set(x, r, z); g.add(rim);
-  }
+  // core/cars.js; `bars` are the light bars to flash.
   const bars = [];
-  function lightBar(g, x, y, z, L = 1.3) {
-    const base = new T.Mesh(new T.BoxGeometry(.35, .1, L), std('#151515', .5)); base.position.set(x, y, z); g.add(base);
-    for (let i = 0; i < 4; i++) { const red = i % 2 === 0, m = new T.MeshBasicMaterial({ color: red ? '#ff2a2a' : '#2a5bff' }); const l = new T.Mesh(new T.BoxGeometry(.3, .1, L / 4 - .02), m); l.position.set(x, y + .1, z - L / 2 + L / 8 + i * L / 4); g.add(l); bars.push([m, m.color.clone(), i, Math.random() * 6]); }
-  }
   function vehicle(parent, kind, x, z, ry) {   // (core/cars.js; forward along +x)
     const f = CARS.of(parent); bars.push([f, f.add(kind, { axis: 'x', len: { nypd: 5.05, ems: 6.8, fire: 10.4 }[kind], x, z, ry, lit: 1 }), Math.random() * 6]);
   }

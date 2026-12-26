@@ -150,7 +150,7 @@ window.STK = (() => {
         const c = o.col || (type === 'taxi' ? '#e9b616' : type === 'police' ? '#eef0f1' : type === 'fire' ? '#b01e1a' : type === 'ambulance' ? '#eceeee' : type === 'bus' ? '#dfe3e6' : pick(['#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246', '#7a8087', '#2f4a3a', '#8a2f1c']));
         k.push(x, y, z, ry, 1, wr ? rnd(-.06, .06) * wr : 0, o.roll ?? (wr ? rnd(-.08, .08) * wr : 0));
         (fleet || (fleet = new CARS.Fleet())).add(type, { m: stack[stack.length - 1], col: c, col2: '#d8d6cf', wreck: wr, lit, burnt: o.burnt, len: { sedan: 4.7, taxi: 4.7, police: 4.7, suv: 4.9, truck: 7.4, ambulance: 6.2, fire: 9.4 }[type] });
-        if (wr > .3) { for (let i = 0; i < 10 * wr; i++) k.add('matte', 'rock', pick(['#8a8680', '#9b968c', '#6f6b66']), rnd(-.8, .8), (['sedan', 'taxi', 'police'].includes(type) ? 1.42 - .5 * wr : type === 'suv' ? 1.7 - .6 * wr : 2.2) + rnd(.12), rnd(-1.6, 1.6), rnd(.15, .5), rnd(.1, .3), rnd(.15, .5), rnd(1), rnd(6), rnd(1)); }
+        if (wr > .3) { for (let i = 0; i < 10 * wr; i++) k.add('matte', 'rock', pick(['#8a8680', '#9b968c', '#6f6b66']), rnd(-.6, .6), (['sedan', 'taxi', 'police'].includes(type) ? 1.42 - .5 * wr : type === 'suv' ? 1.7 - .6 * wr : 2.2) + rnd(.06), rnd(-1.6, 1.6) * (/^(sedan|taxi|police|suv)$/.test(type) ? .45 : 1) - .3, rnd(.15, .5), rnd(.1, .3), rnd(.15, .5), rnd(1), rnd(6), rnd(1)); }
         k.pop();
       },
 
