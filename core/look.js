@@ -593,6 +593,7 @@ window.LOOK = (() => {
     };
     const walk = o => {
       const b = boxes.get(o); if (!b) return;
+      if (o.userData.feet) { for (const box of o.userData.feet) items.push({ o, box }); return; }   // a still's people, drawn as one mesh (stillkit bake)
       const w = b.max.x - b.min.x, d = b.max.z - b.min.z, h = b.max.y - b.min.y;
       if (o !== scene && prop(w, d, h, b.min.y)) { items.push({ o, box: local(o) }); return; }
       for (const c of o.children) walk(c);

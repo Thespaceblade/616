@@ -27,7 +27,7 @@
     let late = false;
     const patch = m => {
       if (!m || seen.has(m)) return; seen.add(m); if (late) m.needsUpdate = true;
-      if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial) || m.userData.noVoid) return;
+      if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial) || m.userData.noVoid || m.onBeforeCompile.batchSafe) return;
       const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '', rim = !!m.userData.voidRim && m.isMeshStandardMaterial, rk = (+m.userData.voidRim || 1).toFixed(2);
       m.onBeforeCompile = (sh, r) => {
         if (prev) prev.call(m, sh, r);
@@ -182,7 +182,7 @@
         vfig.position.y = F.y - 1.02 + Math.sin(t * .7) * .12;
         wave(t);
       };
-      pose(0); S.up(pose);
+      pose(0); if (!K.still) S.up(pose);   // a still holds the pose his suit was fitted to
     }
     const vy = () => vfig ? vfig.position.y + 1.02 : F.y;
 
@@ -424,7 +424,7 @@
     }
     team.forEach(m => { m.pose(0); S.up(m.pose); });
     // inside the dark they keep a faint edge, like the tower, so the team still reads when it reaches them
-    team.forEach(m => { const own = new Map(); m.g.traverse(o => { if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return; let c = own.get(o.material); if (!c) { c = o.material.clone(); c.userData.voidRim = 2.4; own.set(o.material, c); } o.material = c; }); });
+    team.forEach(m => { const own = new Map(); m.g.traverse(o => { if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return; let c = own.get(o.material); if (!c) { c = o.material.clone(); c.defines = { ...o.material.defines }; c.userData.voidRim = 2.4; own.set(o.material, c); } o.material = c; }); });
     // the people they cover: crouched under the shield and the slab, hands over their heads
     const cower = (e, u, ry, o = {}) => {
       const g = fig('civilian', e, u, ry, { pose: 'crouch', outfit: o.outfit, scale: o.scale || 1 }); if (!g) return;

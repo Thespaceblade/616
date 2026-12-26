@@ -283,32 +283,74 @@ window.STK = (() => {
   };
   function bake(S) {
     S.scene.updateMatrixWorld(true);
+    // Skin and clothes are laid on the pose each figure ended in, as finely as this still will show it.
+    if (CH.settleAll) CH.settleAll(S, S.scene, o => o.userData.still);
     const buckets = new Map(), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color();
     const shown = x => { for (let p = x; p; p = p.parent) if (!p.visible) return false; return true; };
+    // Finishes a tenth apart look the same on a figure, and people too far off to show a weave, a pore or a strand
+    // are all drawn as one matt finish, with what those sheets would have shown put in the vertices.
+    let far = false;
+    // A buckle or a pouch is too small for its weave to show.
+    const reach = x => { const g = x.geometry, e = x.matrixWorld.elements; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * Math.hypot(e[0], e[1], e[2]); };
+    const FAR = new T.MeshStandardMaterial({ roughness: .8, side: T.DoubleSide });
     const take = x => {
-      const m = x.material, g = x.geometry;
+      const m0 = x.material, g = x.geometry;
       if (!plain(x) || x.layers.mask === 0 || !shown(x)) return;
-      const key = [m.roughness.toFixed(3), m.metalness.toFixed(3), m.emissive.getHexString(), m.emissiveIntensity, m.side, +m.flatShading, +x.castShadow, +x.receiveShadow, m.envMapIntensity, m.bumpScale, m.normalScale.x, ...PLAIN.map(k => m[k] ? m[k].uuid : '')].join('|');
-      let b = buckets.get(key); if (!b) buckets.set(key, b = { m, x, p: [], n: [], c: [], u: [], uv: PLAIN.some(k => m[k]) });
-      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = m.vertexColors && g.attributes.color, I = g.index, E = x.matrixWorld, flip = E.determinant() < 0, cnt = I ? I.count : P.count;
+      const dull = far && m0.metalness < .5 && !m0.emissive.getHex(), small = !dull && m0.bumpMap && !m0.map && !m0.normalMap && reach(x) < .11, m = dull ? FAR : m0, paint = dull && CH.shade && CH.shade(m0, g);
+      const key = [Math.round(m.roughness * 10), Math.round(m.metalness * 5), m.emissive.getHexString(), m.emissiveIntensity, m.side, +m.flatShading, +x.castShadow, +x.receiveShadow, m.envMapIntensity, small ? 0 : m.bumpScale, Math.round(m.normalScale.x * 4), m.alphaTest, m.shadowSide, JSON.stringify(m.defines), ...PLAIN.map(k => m[k] && !(small && k === 'bumpMap') ? m[k].uuid : '')].join('|');
+      if (!(g.index || g.attributes.position).count) { x.visible = false; return; }   // nothing left of it in this pose
+      let b = buckets.get(key); if (!b) buckets.set(key, b = { m, x, small, p: [], n: [], c: [], u: [], uv: PLAIN.some(k => m[k]) });
+      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = m0.vertexColors && !paint && g.attributes.color, I = g.index, E = x.matrixWorld, flip = E.determinant() < 0, cnt = I ? I.count : P.count, tint = x.userData.tintOf === m0 && x.userData.tint;
       n3.getNormalMatrix(E);
       for (let i = 0; i < cnt; i++) {
         let j = i; if (flip) { const r = i % 3; j = r === 1 ? i + 1 : r === 2 ? i - 1 : i; }
         const a = I ? I.getX(j) : j;
         v.fromBufferAttribute(P, a).applyMatrix4(E); b.p.push(v.x, v.y, v.z);
         v.fromBufferAttribute(N, a).applyMatrix3(n3).normalize(); b.n.push(v.x, v.y, v.z);
-        c.copy(m.color); if (C) { c.r *= C.getX(a); c.g *= C.getY(a); c.b *= C.getZ(a); } b.c.push(c.r, c.g, c.b);
+        c.copy(m0.color); if (paint) paint(a, c); else if (C) { c.r *= C.getX(a); c.g *= C.getY(a); c.b *= C.getZ(a); } if (tint) { c.r *= tint[0]; c.g *= tint[1]; c.b *= tint[2]; } b.c.push(c.r, c.g, c.b);
         if (b.uv) b.u.push(U ? U.getX(a) : 0, U ? U.getY(a) : 0);
       }
       x.visible = false; x.userData.baked = true;
     };
-    S.scene.traverse(o => { if (o.rig && o.userData.still) o.traverse(take); });
+    // Each one's footprint, for the shadow where they touch the ground (look.js contacts): the feet of anyone upright,
+    // the whole body of anyone lying or sitting down.
+    const feet = [], stands = o => {
+      const box = new T.Box3(), all = new T.Box3().setFromObject(o), H = v.setFromMatrixPosition(o.rig.head.matrixWorld).y;
+      (o.rig.feet || []).forEach(f => box.expandByObject(f));
+      if (box.isEmpty() || H - box.min.y < 1.1) return all;
+      box.expandByVector(new T.Vector3(.06, 0, .06)); box.max.y = H; return box;
+    };
+    S.scene.traverse(o => { if (o.rig && o.userData.still) { far = o.rig.lod === 2; if (shown(o)) feet.push(stands(o)); o.traverse(take); } });
     if (!buckets.size) return null;
-    const G0 = new T.Group(); G0.name = 'Figures (still)'; G0.userData.keep = true;
-    for (const b of buckets.values()) {
+    // A handful of triangles is not worth a draw call (three, with the shadow and depth passes): a small bucket joins
+    // the largest one of nearly its finish. A weave on so little is not missed, nor is a crease.
+    const list = [...buckets.values()].sort((a, b) => a.p.length - b.p.length), tris = b => b.p.length / 9, same = (a, b, k) => (a.m[k] || null) === (b.m[k] || null);
+    const lit = b => b.m.emissive.getHex(), feel = b => b.m.map || b.m.alphaTest || (b.m.defines && (b.m.defines.NYC_SKIN || b.m.defines.NYC_HAIR)) || lit(b), glow = b => b.m.emissive.getHexString() + b.m.emissiveIntensity + PLAIN.some(k => b.m[k]) + b.m.side;
+    const join = (a, host) => {
+      if (a.m.side === T.DoubleSide && host.m.side !== T.DoubleSide) for (let i = 0, n = a.p.length; i < n; i += 9) for (const j of [0, 6, 3]) {   // its backs become faces of their own
+        const o = i + j; a.p.push(a.p[o], a.p[o + 1], a.p[o + 2]); a.n.push(-a.n[o], -a.n[o + 1], -a.n[o + 2]); a.c.push(a.c[o], a.c[o + 1], a.c[o + 2]); if (a.uv) { const u = o / 3 * 2; a.u.push(a.u[u], a.u[u + 1]); }
+      }
+      a.into = host; for (const k of ['p', 'n', 'c']) for (const q of a[k]) host[k].push(q);
+      if (host.uv) { if (a.uv) for (const q of a.u) host.u.push(q); else for (let i = 0; i < a.p.length / 3; i++) host.u.push(0, 0); }
+    };
+    for (const a of list) {
+      if (lit(a) && tris(a) < 1000) { const host = list.find(b => b !== a && !b.into && lit(b) && glow(a) === glow(b)); if (host) join(a, host); continue; }
+      if (feel(a)) continue;
+      const bare = b => !PLAIN.some(k => b.m[k]) && b.m.roughness > .6 && b.m.metalness < .1;   // two matt, plain finishes are one
+      if (tris(a) > 9000 && !bare(a)) continue;
+      const host = list.filter(b => b !== a && (tris(a) <= 9000 || bare(b)) && !b.into && !feel(b) && b.p.length >= a.p.length && b.x.castShadow === a.x.castShadow && (tris(a) < 1700 || b.x.receiveShadow === a.x.receiveShadow) && (b.m.side === a.m.side || b.m.side === T.DoubleSide || a.m.side === T.DoubleSide) && b.m.flatShading === a.m.flatShading
+        && Math.abs(b.m.roughness - a.m.roughness) <= (a.m.roughness < .45 && tris(a) > 400 ? .15 : .36) && Math.abs(b.m.metalness - a.m.metalness) <= .3
+        && (!a.m.normalMap === !b.m.normalMap && (same(a, b, 'bumpMap') || a.small || b.small || tris(a) < 900) || tris(a) < 1700 && !b.m.normalMap && !(b.m.bumpMap && !b.small)))
+        .sort((x, y) => y.p.length - x.p.length)[0];
+      if (host) join(a, host);
+    }
+    const G0 = new T.Group(); G0.name = 'Figures (still)'; G0.userData.keep = true; G0.userData.feet = feet;
+    for (const b of list) {
+      if (b.into) continue;
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); if (b.uv) geo.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2));
-      const m = b.m.clone(); m.color.set('#ffffff'); m.vertexColors = true;
-      const me = new T.Mesh(geo, m); me.castShadow = b.x.castShadow; me.receiveShadow = b.x.receiveShadow; G0.add(me);
+      const m = b.m.clone(); if (b.m.defines) m.defines = { ...b.m.defines }; m.color.set('#ffffff'); m.vertexColors = true; if (b.small) { m.bumpMap = null; m.bumpScale = 1; }
+      const me = new T.Mesh(geo, m); me.castShadow = b.x.castShadow && !(lit(b) && tris(b) < 1000);   // a small light sits on a body that casts already
+      me.receiveShadow = b.x.receiveShadow; G0.add(me);
     }
     S.add(G0); return G0;
   }

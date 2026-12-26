@@ -328,7 +328,10 @@ window.K = (() => {
   function batch(S, root = S.scene) {
     if (S.noBatch) return;
     const B = S._bt || (S._bt = { roots: [], batches: [], queue: [], stats: { merged: 0, into: 0, ejected: 0 } });
-    try { rigs(S, root); } catch (e) { console.warn('batch rigs', e); }
+    const figures = () => { try { rigs(S, root); } catch (e) { console.warn('batch rigs', e); } };
+    // A still runs on for some seconds before it is frozen (engine.js freeze): its figures are merged in the pose they end in.
+    if (K.still && S.key !== 'today' && (S.still ?? ((window.SC || {})[S.key] || {}).still) != null) { const prev = S.onStill; S.onStill = t => { if (prev) prev(t); figures(); }; }
+    else figures();
     B.roots.push({ root, t0: null, n: 0 });
     S.batchStats = B.stats;
     if (!S._watch) {
@@ -356,6 +359,8 @@ window.K = (() => {
     if (!SKIN_OK) return;
     const scene = S.scene, groups = new Map();
     root.updateMatrixWorld(true);
+    // In a still, a figure drawn from here is laid on the pose it stands in (stillkit bakes the others).
+    if (K.still && window.CH && CH.settleAll) CH.settleAll(S, root, o => !o.userData.still, true);
     const walk = (x, inRig) => {
       if (stop(x)) return;
       if (x.rig) inRig = true;
