@@ -1,4 +1,4 @@
-// 616 NYC — the seventeen event scenes, each built on its real neighborhood
+// 616 — the seventeen event scenes, each built on its real neighborhood
 window.SC = (() => {
   const { T, ll, mg, GRID, UP, EAST, std, emis, box, cyl, glow, fire, haze, spell, heli, lines, streak, sign, panel, rng, cars, crowd, precip, rain, curve, C } = K;
   const { V3, rod } = L;

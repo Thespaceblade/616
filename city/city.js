@@ -1,4 +1,4 @@
-// 616 NYC — the shared city. One New York, cut into tiles, that every event sits in.
+// 616 — the shared city. One New York, cut into tiles, that every event sits in.
 //
 //   data/t/d/<i>_<j>.bin  500 m detail tiles: surveyed buildings, land, parks, roadbeds, sidewalks, trees
 //   data/t/f/<i>_<j>.bin  2 km footprint tiles: outline + height of every building (the medium ring)

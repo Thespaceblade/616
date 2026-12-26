@@ -1,4 +1,4 @@
-// 616 NYC • Red Hook, 1943. A sectional model, in metres.
+// 616 • Red Hook, 1943. A sectional model, in metres.
 // Wharf coordinates: +x inland, +z along the bulkhead, y=0 at street level.
 // The film puts the antique shop on an ordinary Brooklyn shopping street and
 // ends the chase at Pier 13 after a ride through several blocks. Here the shop

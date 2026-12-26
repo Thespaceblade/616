@@ -1,4 +1,4 @@
-// 616 NYC | district life: the ordinary traffic and passers-by a district puts on its own streets.
+// 616 | district life: the ordinary traffic and passers-by a district puts on its own streets.
 // Cheap on purpose: every car is one instance of a shared model (core/cars.js), every walker five instances, and all of
 // them move from one per-frame update. A scene that stages its own traffic or crowd asks its district to leave
 // these out (K.districts.use(S, D, id, { without: ['traffic', 'crowd'] })).

@@ -1,4 +1,4 @@
-// 616 NYC | district: Midtown East round Grand Central. Grand Central Terminal with its 42nd Street front (the
+// 616 | district: Midtown East round Grand Central. Grand Central Terminal with its 42nd Street front (the
 // three great windows between paired columns, the cornice, the clock under Mercury, Hercules and Minerva, the
 // copper roof), the Park Avenue Viaduct that climbs from 40th Street, bridges 42nd at Pershing Square, wraps the
 // terminal on three sides and leaves through the arches of the Helmsley Building, the Chrysler Building to its

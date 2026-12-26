@@ -1,4 +1,4 @@
-// 616 NYC | district: Flushing Meadows-Corona Park, Queens. The heart of the 1939 and 1964 World's Fair grounds as
+// 616 | district: Flushing Meadows-Corona Park, Queens. The heart of the 1939 and 1964 World's Fair grounds as
 // they stand: the Unisphere in its pool, the avenues and paths that fan out from it, the Fountains of the Fairs
 // down the main mall to the Pool of Industry and the Fountain of the Planets, the New York State Pavilion (the Tent
 // of Tomorrow's sixteen columns and cable roof, the three observation towers, the round Theaterama), the Queens

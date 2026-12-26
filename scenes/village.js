@@ -1,4 +1,4 @@
-// 616 NYC • Avengers: Infinity War (2018). Ebony Maw and Cull Obsidian come down onto Greenwich Village for the
+// 616 • Avengers: Infinity War (2018). Ebony Maw and Cull Obsidian come down onto Greenwich Village for the
 // Time Stone out of the Q-ship, a hand-built model after the owner's references (qship below): a great upright ring
 // over the roadway of Thompson Street, north of Bleecker, its front face down the street, with the armoured prow
 // and keel that make it a Q, cool white light running round its toothed inner channel, lightning from its keel and

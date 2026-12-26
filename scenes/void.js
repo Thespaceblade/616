@@ -1,4 +1,4 @@
-// 616 NYC: the Void over Midtown (Thunderbolts*, 2025), centred on the Watchtower at 200 Park Avenue.
+// 616: the Void over Midtown (Thunderbolts*, 2025), centred on the Watchtower at 200 Park Avenue.
 // The Void (Bob's dark self: an all-black caped silhouette) floats upright above the tower; the darkness
 // starts at him and spreads as an expanding front down the tower, over the facades and streets; people it
 // reaches are left as shadow imprints. The strike helicopters around him fall first: one brings a tower crane

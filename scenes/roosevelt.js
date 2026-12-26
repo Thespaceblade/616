@@ -1,4 +1,4 @@
-// 616 NYC | Roosevelt Island, 2028. Spider-Man: Brand New Day, the Mindwave.
+// 616 | Roosevelt Island, 2028. Spider-Man: Brand New Day, the Mindwave.
 // Metres. World: x east, z south. The campus works in a local frame turned to the Manhattan grid
 // (the island runs with it): local +x toward Queens, local -z up the island toward the lighthouse.
 //

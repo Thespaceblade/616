@@ -1,4 +1,4 @@
-// 616 NYC | Department of Damage Control headquarters, 2027-28. Spider-Man: Brand New Day, the Savage Hulk.
+// 616 | Department of Damage Control headquarters, 2027-28. Spider-Man: Brand New Day, the Savage Hulk.
 // Metres. World: x east, z south. The tower works in a local frame turned to the lot: local +x is the sheer
 // east front over the street, local -z runs up the block (NNE).
 //

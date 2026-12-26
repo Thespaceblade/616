@@ -1,4 +1,4 @@
-// 616 NYC • the still kit: the ordinary city that fills a frozen frame.
+// 616 • the still kit: the ordinary city that fills a frozen frame.
 // Every event is one still (engine.js freeze), so what stands near the hero camera can be drawn in detail:
 // street furniture, parked and wrecked vehicles, rubble, glass, leaves, puddles, smoke and dust, and ordinary
 // New Yorkers, police and firefighters. Everything a kit makes is merged by finish, one mesh per surface (and

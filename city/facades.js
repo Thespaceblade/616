@@ -1,4 +1,4 @@
-// 616 NYC — facade materials (window.K.facades). Everything is drawn in code: no photographs.
+// 616 — facade materials (window.K.facades). Everything is drawn in code: no photographs.
 //
 // Two shared atlases serve every building in every scene:
 //   albedo  rgb = colour, a = tint mask (1: takes the building's colour, .5: fixed colour, 0: shop accent)

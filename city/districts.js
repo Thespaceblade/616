@@ -1,4 +1,4 @@
-// 616 NYC | districts: the hot areas of the shared city, built once and used by the map and by every scene.
+// 616 | districts: the hot areas of the shared city, built once and used by the map and by every scene.
 //
 // A district is a hand-built piece of New York (Coney Island's beach, boardwalk and amusement parks, say) that
 // belongs to the city, not to a scene. The whole-city map shows it; a scene set there sits inside it and adds only

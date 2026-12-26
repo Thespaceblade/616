@@ -1,4 +1,4 @@
-// 616 NYC — procedural toolkit. Units are metres; +x east, +z south, +y up.
+// 616 — procedural toolkit. Units are metres; +x east, +z south, +y up.
 window.K = (() => {
   const T = THREE;
   T.ColorManagement.legacyMode = false;

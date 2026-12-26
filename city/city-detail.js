@@ -1,4 +1,4 @@
-// 616 NYC | Street and roof details for the measured neighbourhoods.
+// 616 | Street and roof details for the measured neighbourhoods.
 // Coordinates in metres. Each edge gets a local frame, +X along, +Z out.
 (() => {
   'use strict';

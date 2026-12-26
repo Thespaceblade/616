@@ -1,4 +1,4 @@
-// 616 NYC | Doctor Octopus on the bridge (Spider-Man: No Way Home; 2024 in story). A grey autumn afternoon on the
+// 616 | Doctor Octopus on the bridge (Spider-Man: No Way Home; 2024 in story). A grey autumn afternoon on the
 // Alexander Hamilton Bridge, I-95 over the Harlem River, the Cross Bronx traffic at a dead stop. Otto Octavius has
 // come up through the deck on his four arms; he stands over the eastbound lanes, two claws planted, throwing cars.
 // Peter, in the Iron Spider suit with its four waldoes out, holds the administrator's car as it hangs over the south
