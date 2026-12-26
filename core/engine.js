@@ -25,9 +25,10 @@
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'],
+    leipzig: ['scenes/leipzig.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld'];
-  if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...(k === 'battleworld' ? { at: [40.7095, -74.0112], r: 600, sky: 0 } : null), build() { throw new Error(k + ' is not loaded'); } };
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'leipzig'];
+  if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...(k === 'battleworld' ? { at: [40.7095, -74.0112], r: 600, sky: 0 } : k === 'leipzig' ? { at: [51.41856, 12.22113], r: 3000, bare: true, away: true } : null), build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
   const ver = p => { const h = window.V616 && V616.f && V616.f[p]; return h ? p + '?v=' + h : p; };
   const scripts = new Map();
