@@ -29,14 +29,14 @@
         const a = g.attributes[k]; if (!a) continue; const s = a.itemSize, arr = a.array;
         for (let i = 0; i < a.count; i += 3) for (let j = 0; j < s; j++) { const t = arr[(i + 1) * s + j]; arr[(i + 1) * s + j] = arr[(i + 2) * s + j]; arr[(i + 2) * s + j] = t; }
       }
-      items.push([g, p.c]); n += g.attributes.position.count;
+      items.push([g, p.c, p.mat && CH.shade ? CH.shade(p.mat, g) : null]); n += g.attributes.position.count;
     }
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = colors ? new Float32Array(n * 3) : null;
     let o = 0;
-    for (const [g, c] of items) {
+    for (const [g, c0, paint] of items) {
       const Pa = g.attributes.position, Na = g.attributes.normal, Ua = g.attributes.uv;
       pos.set(Pa.array, o * 3); if (Na) nor.set(Na.array, o * 3); if (Ua) uv.set(Ua.array, o * 2);
-      if (col) for (let i = 0; i < Pa.count; i++) { col[(o + i) * 3] = c.r; col[(o + i) * 3 + 1] = c.g; col[(o + i) * 3 + 2] = c.b; }
+      if (col) for (let i = 0; i < Pa.count; i++) { const c = paint ? paint(i, c0.clone()) : c0; col[(o + i) * 3] = c.r; col[(o + i) * 3 + 1] = c.g; col[(o + i) * 3 + 2] = c.b; }
       o += Pa.count; g.dispose();
     }
     const out = new T.BufferGeometry();
@@ -254,9 +254,9 @@
   function bakeFig(kind, x, z, o, t, remap = {}) {
     const ups = [], Sx = { add() {}, up(f) { ups.push(f); }, label() {}, labelObj() {} };
     const root = CH.figure(Sx, kind, x, z, o); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
-    ups.forEach(f => f(t, 0)); root.updateMatrixWorld(true);
+    ups.forEach(f => f(t, 0)); if (CH.settle) CH.settle(root, o.lod ? 2 : 1); root.updateMatrixWorld(true);
     const parts = [];
-    root.traverse(m => { if (m.isMesh && m.visible && !m.isInstancedMesh) { const c = m.material.color ? m.material.color.clone() : WHITE.clone(); const rm = remap[c.getHexString()]; if (rm) c.set(rm); if (m.material.emissive && m.material.emissive.getHex() && m.material.emissiveIntensity > .5) c.lerp(m.material.emissive, .5); parts.push({ geo: m.geometry, m: m.matrixWorld.clone(), c }); } });
+    root.traverse(m => { if (m.isMesh && m.visible && !m.isInstancedMesh) { const c = m.material.color ? m.material.color.clone() : WHITE.clone(); const rm = remap[c.getHexString()]; if (rm) c.set(rm); if (m.material.emissive && m.material.emissive.getHex() && m.material.emissiveIntensity > .5) c.lerp(m.material.emissive, .5); parts.push({ geo: m.geometry, m: m.matrixWorld.clone(), c, mat: m.material }); } });
     return merge(parts);
   }
   // Vertex clustering: snap to a grid of `cell` metres, drop collapsed triangles, keep the original normals.

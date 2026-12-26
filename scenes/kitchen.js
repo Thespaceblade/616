@@ -742,6 +742,8 @@
       fl.position.set(px + (px < 0 ? 1 : -1) * (fw / 2 + .02), 2.3, -.6); mini.add(fl);
     }
     const back = new T.Mesh(new T.PlaneGeometry(9, 5), std('#16264a', .9)); back.position.set(0, 2, -1.2); mini.add(back);
+    // In a still he is baked like the figures on the street (cam: his size on this 360 line picture).
+    if (K.still && window.STK) { mini.traverse(o => { if (o.rig) o.userData.still = true; }); const was = S.onStill, set = { scene: mini, add: o => mini.add(o), cam: { p: mcam.position, t: new T.Vector3(0, 1.35, 0), fov: 73 } }; S.onStill = t => { was && was(t); STK.bake(set); }; }
     // the screen
     const mat = new T.MeshBasicMaterial({ map: rt.texture, toneMapped: true });
     const scr = new T.Mesh(new T.PlaneGeometry(w, h), mat);
