@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset=".github/images/cover.jpg">
     <source type="image/avif" srcset=".github/images/cover.avif">
-    <img src=".github/images/cover.webp" width="100%" alt="616 NYC: every MCU moment in New York, rebuilt in 3D on the real city">
+    <img src=".github/images/cover.webp" width="100%" alt="616: every MCU moment in New York, rebuilt in 3D on the real city">
   </picture>
 </a>
 
@@ -101,7 +101,7 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the timeline, and the fullscreen city map where picking an event flies to its scene |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |

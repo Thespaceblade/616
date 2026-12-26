@@ -65,7 +65,7 @@ window.STK = (() => {
     const R = K.rng(opt.seed || 616), rnd = (a = 1, b) => b == null ? R() * a : a + R() * (b - a), pick = a => a[Math.floor(R() * a.length)];
     const layers = new Map(), stack = [new T.Matrix4()], col = new T.Color(), m4 = new T.Matrix4(), full = new T.Matrix4(), n3 = new T.Matrix3();
     const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
-    let cast = true, puffs = [];
+    let cast = true, puffs = [], fleet = null;
     const lay = sf => { const key = sf + (cast && sf !== 'decal' && sf !== 'wet' && sf !== 'lit' ? '' : '!'); let l = layers.get(key); if (!l) layers.set(key, l = { sf, cast: !key.endsWith('!'), p: [], n: [], c: [] }); return l; };
     function add(sf, shape, c, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, k = 1, tp) {
       const u = unit(shape), l = lay(sf); col.set(c); const cr = col.r * k, cg = col.g * k, cb = col.b * k;
@@ -144,56 +144,13 @@ window.STK = (() => {
       watertank(x, y, z, s = 1, lite = 0) { k.push(x, y, z, 0, s); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box('metal', '#3a3c3e', a * 1.1, 0, b * 1.1, .12, 2.6, .12); if (!lite) k.box('metal', '#3a3c3e', 0, 2.5, 0, 2.8, .12, 2.8); k.cyl('matte', '#6b4e36', 0, 2.6, 0, 1.45, 3, lite ? 8 : 12); if (!lite) for (const y2 of [2.9, 3.9, 4.9]) k.cyl('metal', '#2b2b2b', 0, y2, 0, 1.47, .05, 12); k.cone('matte', '#4a4640', 0, 5.6, 0, 1.6, 1, lite ? 8 : 12); k.pop(); },
 
       // ---------------------------------------------------------------- vehicles (forward is +z)
-      // type: sedan | taxi | suv | police | van | truck | fire | ambulance | bus.  wreck: 0..1 crushes the roof, kills the lamps, tilts and dusts it.
+      // type: any name in core/cars.js (sedan taxi suv police van truck fire ambulance bus ...).  wreck: 0..1 crushes it, kills the lamps, tilts and dusts it.
       car(x, z, ry = 0, o = {}) {
         const type = o.type || 'sedan', wr = o.wreck || 0, lit = o.lit ?? (wr ? 0 : 1), y = o.y || 0;
         const c = o.col || (type === 'taxi' ? '#e9b616' : type === 'police' ? '#eef0f1' : type === 'fire' ? '#b01e1a' : type === 'ambulance' ? '#eceeee' : type === 'bus' ? '#dfe3e6' : pick(['#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246', '#7a8087', '#2f4a3a', '#8a2f1c']));
-        const dust = wr ? new T.Color(c).lerp(new T.Color('#8f8a80'), .35 * wr).getStyle() : c;
         k.push(x, y, z, ry, 1, wr ? rnd(-.06, .06) * wr : 0, o.roll ?? (wr ? rnd(-.08, .08) * wr : 0));
-        const wheel = (wx, wz, r = .34, w = .24) => { k.cyl('matte', '#131416', wx - Math.sign(wx) * w / 2, r, wz, r, w, 12, 0, PI / 2 * Math.sign(wx) * -1); k.cyl('metal', '#9da2a6', wx + Math.sign(wx) * .005, r, wz, r * .55, .02, 8, 0, -PI / 2 * Math.sign(wx)); };
-        const lamps = (w, yy, zf, zb) => { for (const s of [-1, 1]) { k.glow(lit ? '#fff3d6' : '#a8a8a0', s * (w / 2 - .22), yy, zf, .3, .12, .04, lit ? 3 : .6); k.glow('#c8261c', s * (w / 2 - .2), yy + .02, zb, .28, .1, .04, lit ? 1.6 : .5); } };
-        if (type === 'sedan' || type === 'taxi' || type === 'police' || type === 'suv') {
-          const suv = type === 'suv', W = suv ? 1.95 : 1.82, Lc = suv ? 4.9 : 4.6, hb = suv ? .78 : .6, y0 = suv ? .36 : .28, hc = (suv ? .7 : .52) * (1 - wr * .45);
-          k.box('paint', dust, 0, y0, 0, W, hb, Lc);
-          k.box('matte', '#17181a', 0, y0 - .04, Lc / 2 - .04, W + .02, .2, .14); k.box('matte', '#17181a', 0, y0 - .04, -Lc / 2 + .04, W + .02, .2, .14);
-          k.box('paint', dust, 0, y0 + hb, Lc / 2 - .75, W * .96, .05, 1.4, 0, .04); k.box('paint', dust, 0, y0 + hb, -Lc / 2 + .55, W * .96, .05, 1.0, 0, -.03);
-          const cz = suv ? -.35 : -.2, cl = suv ? 2.9 : 2.25;
-          k.box('glass', '#10161c', 0, y0 + hb, cz, W * .93, hc, cl, 0, 0, 0, [.84, suv ? .86 : .7]);
-          k.box('paint', dust, 0, y0 + hb + hc, cz, W * .93 * .84, .035, cl * (suv ? .86 : .7));
-          for (const s of [-1, 1]) { k.box('paint', dust, s * W * .465, y0 + hb, cz + cl * .02, .035, hc * .98, .09, 0, 0, s * .16); k.box('paint', dust, s * (W / 2 + .07), y0 + hb - .02, cz + cl * .36, .14, .1, .07); k.box('matte', '#1b1c1e', s * W / 2, y0 + hb * .45, 0, .012, .02, Lc * .5); }
-          const wz = Lc / 2 - .85; for (const s of [-1, 1]) { wheel(s * W / 2, wz, suv ? .38 : .33); wheel(s * W / 2, -wz, suv ? .38 : .33); }
-          lamps(W, y0 + hb - .2, Lc / 2 + .005, -Lc / 2 - .005);
-          k.box('matte', '#0f1011', 0, y0 + .18, Lc / 2 + .006, W * .5, .16, .02); k.box('paint', '#e8e6da', 0, y0 + .1, -Lc / 2 - .01, .3, .12, .01);
-          if (type === 'taxi') { k.box('paint', '#16181a', 0, y0 + hb * .4, 0, W + .012, .09, Lc * .62); k.glow('#fff1c2', 0, y0 + hb + hc + .03, cz + .1, .5, .13, .2, lit ? 2.2 : .7); }
-          if (type === 'police') { k.box('paint', '#2b4c8c', 0, y0 + hb * .38, 0, W + .012, .16, Lc * .9); k.box('matte', '#15171a', 0, y0 + hb + hc + .03, cz + .1, 1.2, .07, .26); for (const s of [-1, 1]) k.glow(s < 0 ? '#ff2a2a' : '#2a5cff', s * .36, y0 + hb + hc + .09, cz + .1, .46, .09, .2, lit ? 4 : .6); k.rod('metal', '#1a1b1d', [-.6, y0 + .05, Lc / 2 + .12], [-.6, y0 + .62, Lc / 2 + .12], .025, 4); k.rod('metal', '#1a1b1d', [.6, y0 + .05, Lc / 2 + .12], [.6, y0 + .62, Lc / 2 + .12], .025, 4); k.rod('metal', '#1a1b1d', [-.6, y0 + .5, Lc / 2 + .12], [.6, y0 + .5, Lc / 2 + .12], .025, 4); }
-        } else {
-          const bus = type === 'bus', fire = type === 'fire', W = bus ? 2.55 : fire ? 2.5 : 2.1, Lc = bus ? 12 : fire ? 9.4 : type === 'truck' ? 7.2 : 5.6, H = bus ? 2.9 : fire ? 2.3 : type === 'van' ? 2.0 : 2.7;
-          const cabL = bus ? 0 : fire ? 2.6 : 1.9, y0 = .45;
-          if (bus) {
-            k.box('paint', dust, 0, y0, 0, W, H, Lc); k.box('glass', '#111920', 0, y0 + 1.15, 0, W + .02, .95, Lc - 1.2); k.box('glass', '#111920', 0, y0 + 1.0, Lc / 2 - .02, W - .3, 1.3, .06);
-            k.box('paint', '#2c5ea8', 0, y0 + .55, 0, W + .024, .28, Lc - .1); k.glow('#ffb347', 0, y0 + H - .42, Lc / 2 + .01, 1.5, .26, .02, lit ? 2 : .5);
-            for (let i = 0; i < 9; i++) k.box('paint', dust, 0, y0 + 1.15, -Lc / 2 + 1.2 + i * 1.2, W + .03, .95, .07);
-          } else {
-            const box = type === 'van' ? dust : fire ? dust : type === 'ambulance' ? dust : '#d8d6cf';
-            k.box('paint', dust, 0, y0, Lc / 2 - cabL / 2, W * .96, fire ? 1.9 : 1.7, cabL, 0, 0, 0, [1, type === 'van' ? .8 : .92, -.06]);
-            k.box('glass', '#10171d', 0, y0 + (fire ? 1.0 : .9), Lc / 2 - .01, W * .86, .7, .05, 0, type === 'van' ? -.22 : -.06); for (const s of [-1, 1]) k.box('glass', '#10171d', s * W * .482, y0 + .95, Lc / 2 - cabL * .5, .03, .6, cabL * .55);
-            k.box(type === 'van' ? 'paint' : 'paint', box, 0, y0 + (type === 'van' ? 0 : .12), -cabL / 2, W, H - (type === 'van' ? 0 : .12), Lc - cabL);
-            if (type === 'truck') { k.box('metal', '#8d9195', 0, y0 + .1, -Lc / 2 + .02, W - .1, H - .3, .04); k.box('matte', '#202224', 0, y0 - .1, -cabL / 2, W * .8, .22, Lc - cabL - .6); }
-            if (type === 'ambulance') { k.box('paint', '#d9551c', 0, y0 + .95, -cabL / 2, W + .02, .22, Lc - cabL - .02); k.box('paint', '#d9551c', 0, y0 + .55, Lc / 2 - cabL / 2, W * .97, .16, cabL); for (const s of [-1, 1]) k.glow(s < 0 ? '#ff2a2a' : '#ffffff', s * .5, y0 + H + .02, Lc / 2 - cabL - .2, .5, .12, .22, lit ? 4 : .6); }
-            if (fire) {
-              k.box('paint', '#f1efe6', 0, y0 + .85, 0, W + .02, .16, Lc - .1); k.box('metal', '#c9cdd0', 0, y0 + .2, -cabL / 2, W + .03, .5, Lc - cabL - .4);
-              for (let i = 0; i < 4; i++) k.box('metal', '#aeb3b7', 0, y0 + .75, -Lc / 2 + .9 + i * 1.5, W + .04, .9, 1.2);
-              for (const s of [-1, 1]) { k.rod('metal', '#d8dadc', [s * .35, y0 + H + .3, -Lc / 2 + .3], [s * .35, y0 + H + .45, Lc / 2 - cabL - .2], .04, 4); } for (let i = 0; i < 16; i++) k.rod('metal', '#d8dadc', [-.35, y0 + H + .31 + i * .009, -Lc / 2 + .5 + i * .4], [.35, y0 + H + .31 + i * .009, -Lc / 2 + .5 + i * .4], .025, 4);
-              k.box('matte', '#15171a', 0, y0 + 1.9, Lc / 2 - cabL / 2, 1.7, .1, .3); for (const s of [-1, 1]) k.glow(s < 0 ? '#ff2a2a' : '#ff2a2a', s * .5, y0 + 2.0, Lc / 2 - cabL / 2, .6, .12, .24, lit ? 4 : .6);
-              k.box('metal', '#c9cdd0', 0, y0 - .05, Lc / 2 + .12, W, .3, .25); k.cyl('matte', '#c9b23a', W * .3, y0 + .3, -Lc / 2 - .02, .32, .3, 10, PI / 2);
-            }
-          }
-          k.box('matte', '#17181a', 0, y0 - .12, Lc / 2 + .02, W, .3, .12);
-          const r = bus || fire ? .5 : .42, zs = bus ? [Lc / 2 - 2.2, -Lc / 2 + 2.6] : fire ? [Lc / 2 - 1.4, -Lc / 2 + 1.6, -Lc / 2 + 2.8] : [Lc / 2 - 1.1, -Lc / 2 + 1.5];
-          for (const s of [-1, 1]) for (const zz of zs) wheel(s * W / 2, zz, r, .32);
-          lamps(W, y0 + .3, Lc / 2 + (bus ? .005 : .03), -Lc / 2 - .005);
-        }
-        if (wr > .3) { for (let i = 0; i < 10 * wr; i++) k.add('matte', 'rock', pick(['#8a8680', '#9b968c', '#6f6b66']), rnd(-.8, .8), 1.25 + rnd(.2), rnd(-1.6, 1.6), rnd(.15, .5), rnd(.1, .3), rnd(.15, .5), rnd(1), rnd(6), rnd(1)); }
+        (fleet || (fleet = new CARS.Fleet())).add(type, { m: stack[stack.length - 1], col: c, col2: '#d8d6cf', wreck: wr, lit, burnt: o.burnt, len: { sedan: 4.7, taxi: 4.7, police: 4.7, suv: 4.9, truck: 7.4, ambulance: 6.2, fire: 9.4 }[type] });
+        if (wr > .3) { for (let i = 0; i < 10 * wr; i++) k.add('matte', 'rock', pick(['#8a8680', '#9b968c', '#6f6b66']), rnd(-.6, .6), (['sedan', 'taxi', 'police'].includes(type) ? 1.42 - .5 * wr : type === 'suv' ? 1.7 - .6 * wr : 2.2) + rnd(.06), rnd(-1.6, 1.6) * (/^(sedan|taxi|police|suv)$/.test(type) ? .45 : 1) - .3, rnd(.15, .5), rnd(.1, .3), rnd(.15, .5), rnd(1), rnd(6), rnd(1)); }
         k.pop();
       },
 
@@ -238,7 +195,7 @@ window.STK = (() => {
           const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(l.p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(l.n, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(l.c, 3));
           const m = new T.Mesh(geo, mat(l.sf)); m.castShadow = l.cast; m.receiveShadow = l.sf !== 'lit'; m.name = name + ' ' + l.sf; if (l.sf === 'wet') m.renderOrder = 2; g.add(m);
         }
-        layers.clear();
+        layers.clear(); if (fleet) { g.add(fleet); fleet = null; }
         if (puffs.length) {
           // by size, shade and density class: a Points material has one size, colour and opacity (and the look
           // finishes such veils by their uniform opacity, so nothing is kept in the vertices)

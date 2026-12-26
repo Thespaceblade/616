@@ -812,23 +812,15 @@ window.K = (() => {
     s.scale.set(size, size, 1); s.position.set(x, y, z); S.add(s); return s;
   }
 
-  // cars: list of [x,z,rot,(chaos)]
+  // cars: list of [x,z,rot,(chaos)], facing +x at rot 0 (the models: core/cars.js). chaos leaves some of them wrecked, slewed, on their roofs.
   function cars(S, list, o = {}) {
-    const n = list.length; if (!n) return;
-    const R = rng(o.seed || 3);
-    const body = new T.BoxGeometry(4.6, 1.05, 1.95); body.translate(0, .75, 0);
-    const cab = new T.BoxGeometry(2.5, .85, 1.75); cab.translate(-.2, 1.7, 0);
-    const pal = o.pal || ['#f2c318', '#f2c318', '#f2c318', '#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246'];
-    const mb = new T.InstancedMesh(body, std('#fff', .35, .5), n), mc = new T.InstancedMesh(cab, std('#0f1419', .1, .8), n);
-    const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), Sc = new T.Vector3(1, 1, 1);
-    list.forEach(([x, z, r, ch], i) => {
-      E.set(ch ? (R() - .5) * ch : 0, r, ch ? (R() < ch * .3 ? Math.PI : (R() - .5) * ch) : 0); Q.setFromEuler(E);
-      P.set(x, ch && E.z > 2 ? 2.2 : 0, z); M.compose(P, Q, Sc); mb.setMatrixAt(i, M); mc.setMatrixAt(i, M);
-      mb.setColorAt(i, C(o.color || pal[(R() * pal.length) | 0]));
+    if (!list.length) return;
+    const R = rng(o.seed || 3), f = CARS.of(S), pal = o.pal || ['#f2c318', '#f2c318', '#f2c318', '#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246'];
+    list.forEach(([x, z, r, ch]) => {
+      const rx = ch ? (R() - .5) * ch : 0, a = ch ? R() < ch * .3 ? Math.PI : (R() - .5) * ch : 0, col = o.color || pal[(R() * pal.length) | 0], type = o.type || (o.color ? 'suv' : CARS.any(col, x, z)), over = a > 2, y = o.y || 0;
+      f.add(type, { x, y: over ? y + CARS.SHAPE[CARS.kind(type)].H * .8 : y + Math.abs(a) * .14, z, ry: r, rx: over ? rx * .2 : a * .15, rz: over ? a : rx * .1, axis: 'x', col, wreck: ch ? over ? .8 : .35 + Math.abs(a) * .6 : 0, burnt: ch && Math.abs(rx) > .52 ? 1 : 0 });
     });
-    mb.castShadow = mc.castShadow = mb.receiveShadow = true;
-    S.add(mb, mc);
-    return mb;
+    return f;
   }
   // scatter cars along avenue / street lines
   function traffic(S, o) {

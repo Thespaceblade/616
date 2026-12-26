@@ -665,28 +665,7 @@ window.L = (() => {
   // ---------------- vintage car (1940s)
   function oldCar(col, x, z, ry = 0) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
-    const paint = std(col, .25, .4), chrome = std('#ddd', .15, 1), tire = std('#111', .9);
-    const b = new T.Mesh(new T.CapsuleGeometry(.85, 3.4, 6, 12), paint); b.rotation.z = Math.PI / 2; b.scale.set(1, 1.15, .62); b.position.y = 1; b.castShadow = true; g.add(b);
-    const cab = new T.Mesh(new T.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), paint); cab.scale.set(1.6, .9, .85); cab.position.set(-.3, 1.5, 0); g.add(cab);
-    for (const [wx, wz] of [[1.5, .85], [1.5, -.85], [-1.5, .85], [-1.5, -.85]]) { const w = cyl(.45, .45, .3, tire, 14); w.rotation.x = Math.PI / 2; w.position.set(wx, .45, wz); g.add(w); }
-    g.add(box(.1, .4, 1, chrome, 2.6, .8, 0));
-    const glass=std('#223643',.14,.38);
-    for(const s of sides){
-      for(const wx of [-1.5,1.5]){
-        put(g,new T.CylinderGeometry(.26,.26,.08,24),chrome,wx,.45,s*1.024).rotation.x=pi/2;
-        oval(g,paint,wx,.91,s*.8,.82,.27,.28);
-      }
-      for(const wx of [-.84,.21]){
-        const pane=oval(g,glass,wx,1.46,s*.71,.5,.395,.116);
-        pane.rotation.x=-s*.46;
-      }
-      g.add(box(3.54,.058,.072,chrome,0,1.034,s*.919));
-      oval(g,chrome,2.5,1.08,s*.54,.14,.187,.187);
-      oval(g,emis('#ffebb0',1.28),2.61,1.08,s*.54,.068,.144,.144);
-      g.add(box(.16,.17,1.97,chrome,s*2.67,.53,0));
-    }
-    for(let i=-5;i<=5;i++)g.add(box(.028,.42,.034,tire,2.66,.8,i*.076));
-    return finish(g);
+    CARS.of(g).add('old', { axis: 'x', col, lit: 1 }); return g;
   }
 
   // ---------------- Black Hawk-style chopper is K.heli. Hammer drone:
@@ -855,28 +834,9 @@ window.L = (() => {
   }
 
   // ---------------- NYC bus
-  let busT;
   function bus(x, y, z, ry = 0, rx = 0, rz = 0) {
-    busT = busT || tex(cv(256, 64, gg => { gg.fillStyle = '#f1f1ee'; gg.fillRect(0, 0, 256, 64); gg.fillStyle = '#1b2733'; gg.fillRect(6, 10, 244, 24); gg.fillStyle = '#1f5fae'; gg.fillRect(0, 44, 256, 8); }));
-    const t = busT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
-    const m=box(12.2,3.2,2.6,std('#eef1ee',.4,.17,{map:t}),x,y,z);m.rotation.set(rx,ry,rz);
-    const glass=std('#1b303e',.2,.32), rubber=std('#1e2225',.86), metal=std('#afb9bc',.37,.42);
-    const lamps=emis('#ffe9ae',1.6);
-    for(const s of sides){
-      for(const dx of [-3.98,3.69]){
-        put(m,new T.CylinderGeometry(.55,.55,.34,24),rubber,dx,-1.37,s*1.24).rotation.x=pi/2;
-        put(m,new T.CylinderGeometry(.31,.31,.06,18),metal,dx,-1.37,s*1.43).rotation.x=pi/2;
-      }
-      for(let i=-5;i<=5;i++)m.add(box(.073,1.24,.06,metal,i,.50,s*1.313));
-      for(const dx of [1.75,4.98]){
-        m.add(box(1.19,2.63,.07,glass,dx,-.196,s*1.339),box(.076,2.63,.09,metal,dx,-.196,s*1.358));
-      }
-      m.add(box(.12,.22,2.66,rubber,s*6.12,-1.337,0),box(.15,1.48,2.55,glass,s*6.12,.54,0));
-      m.add(box(.18,.2,.38,lamps,6.16,-.83,s*.94),box(.22,.39,.17,rubber,5.99,.67,s*1.45));
-    }
-    m.add(box(4.6,.3,2.12,metal,-1.83,1.73,0));
-    for(let i=0;i<16;i++)m.add(box(.11,.04,1.83,rubber,-3.91+i*.21,1.91,0));
-    return finish(m);
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.set(rx, ry, rz);
+    CARS.of(g).add('bus', { y: -1.92, axis: 'x', wreck: .3 }); return g;
   }
 
   // ---------------- big glass tower (generic)

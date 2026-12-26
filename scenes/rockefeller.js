@@ -67,7 +67,8 @@
       }
       groups.clear(); return out;
     }
-    return { at, box, cyl, oval, cone: cone_, rod, geo, finish, lo };
+    const car = (type, o) => CARS.of(parent).add(type, { m: frame, axis: 'x', ...o });
+    return { at, car, box, cyl, oval, cone: cone_, rod, geo, finish, lo };
   }
 
   // ------------------------------------------------------------------ canvas helpers
@@ -273,25 +274,9 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(segs, 3)); return g;
   }
 
-  // ------------------------------------------------------------------ vehicles: 2020s yellow cabs, cars and the Trust-A-Bro moving truck
-  function vehicles(A, list, mats) {
-    for (const v of list) A.at(v.x, 0, v.z, v.ry, () => {
-      const L = v.kind === 'nv' ? 4.7 : 4.9, Wd = 1.85, col = v.col;
-      if (v.kind === 'nv') {             // Nissan NV200 cab (a tall box van)
-        A.box(mats.paint, col, 0, .78, 0, L, .9, Wd); A.box(mats.paint, col, -.2, 1.55, 0, L - 1.3, .75, Wd - .1);
-        A.box(mats.glass, '#141a20', 1.05, 1.55, 0, .7, .62, Wd - .16, 0, 0, -.5); A.box(mats.glass, '#141a20', -.3, 1.6, 0, L - 2, .5, Wd - .05);
-        A.box(mats.paint, col, 1.95, .62, 0, .9, .55, Wd - .02, 0, 0, .25);
-      } else {                           // sedan (Camry-class)
-        A.box(mats.paint, col, 0, .68, 0, L, .62, Wd); A.box(mats.paint, col, -.25, 1.22, 0, 2.5, .52, Wd - .2);
-        A.box(mats.glass, '#141a20', -.25, 1.24, 0, 2.55, .44, Wd - .12); A.box(mats.paint, col, 1.65, .92, 0, 1.4, .16, Wd - .02, 0, 0, -.06);
-      }
-      if (v.taxi) { A.box(mats.lamp, '#ffe8b0', -.2, v.kind === 'nv' ? 2.02 : 1.56, 0, .55, .18, .28); A.box(mats.paint, '#151515', 0, .74, 0, L - .8, .06, Wd + .015); }
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) A.cyl(mats.tyre, '#141414', sx * (L / 2 - .9), .34, sz * (Wd / 2 - .05), .34, .24, Math.PI / 2);
-      A.box(mats.lamp, '#fff4dc', L / 2 + .01, .78, .6, .04, .12, .3); A.box(mats.lamp, '#fff4dc', L / 2 + .01, .78, -.6, .04, .12, .3);
-      A.box(mats.red, '#ff2a1a', -L / 2 - .01, .82, .62, .04, .14, .28); A.box(mats.red, '#ff2a1a', -L / 2 - .01, .82, -.62, .04, .14, .28);
-      // snow on the roof
-      A.box(mats.snow, '#f2f5fa', v.kind === 'nv' ? -.2 : -.25, v.kind === 'nv' ? 1.94 : 1.49, 0, v.kind === 'nv' ? L - 1.5 : 2.2, .04, Wd - .3);
-    });
+  // ------------------------------------------------------------------ vehicles (core/cars.js): 2020s yellow cabs, cars and the Trust-A-Bro moving truck
+  function vehicles(A, list) {
+    for (const v of list) A.at(v.x, 0, v.z, v.ry, () => A.car(v.kind === 'nv' ? 'nv200' : v.taxi ? 'taxi' : 'sedan', { col: v.col, lit: 1, snow: .8 }));
   }
   function truckSides() {
     return canvasTex(1024, 256, g => {
@@ -304,16 +289,9 @@
   }
   function truck(parent, x, z, ry, s = 1) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.scale.setScalar(s); parent.add(g);
-    const side = std('#ffffff', .5, .05, { map: truckSides() }), white = std('#eeeae2', .5, .05), dark = std('#16191d', .3, .4), tyre = std('#141414', .9);
-    const boxM = [side, side, white, white, white, white];
-    const cargo = new T.Mesh(new T.BoxGeometry(6.6, 3.1, 2.45), [white, white, white, white, side, side]); cargo.position.set(-.9, 2.25, 0); g.add(cargo);
-    const mx = cargo.material; mx[4] = side; mx[5] = side;
-    const cab = new T.Mesh(new T.BoxGeometry(1.9, 2.1, 2.35), white); cab.position.set(3.4, 1.55, 0); g.add(cab);
-    const ws = new T.Mesh(new T.BoxGeometry(.06, .9, 2.1), dark); ws.position.set(4.36, 2.05, 0); ws.rotation.z = -.15; g.add(ws);
-    for (const sx of [-2.8, -1.6, 3.3]) for (const sz of [-1, 1]) { const w = new T.Mesh(new T.CylinderGeometry(.48, .48, .32, 14), tyre); w.rotation.x = Math.PI / 2; w.position.set(sx, .48, sz * 1.08); g.add(w); }
-    const hl = emis('#fff3d2', 3); for (const sz of [-.85, .85]) { const h = new T.Mesh(new T.BoxGeometry(.05, .2, .35), hl); h.position.set(4.37, .95, sz); g.add(h); }
-    g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-    void boxM;
+    CARS.of(g).add('truck', { axis: 'x', len: 8.6, wid: 2.45, hei: 3.8, col: '#eeeae2', col2: '#eeeae2', lit: 1, snow: s === 1 ? .6 : 0 });
+    const side = new T.Mesh(new T.PlaneGeometry(5.7, 1.43), std('#ffffff', .5, .05, { map: truckSides() })); side.position.set(-1.17, 2.55, 1.235); side.receiveShadow = true; g.add(side);
+    const back = side.clone(); back.position.z *= -1; back.rotation.y = Math.PI; g.add(back);
     return g;
   }
 
@@ -350,7 +328,7 @@
     const lit = new T.MeshBasicMaterial({ color: '#ffffff' }); lit.userData.noShadow = true;
     const glass = std('#ffffff', .1, .6, { transparent: true, opacity: .42, envMapIntensity: 1.2 }); glass.userData.noShadow = true;
     const snow = std('#ffffff', .9, 0, { emissive: '#1a1e26', emissiveIntensity: .4 });
-    const mats = { paint: std('#ffffff', .32, .35), glass: std('#ffffff', .08, .6), tyre: std('#ffffff', .9), lamp: lit, red: lit, snow };
+    const mats = { glass: std('#ffffff', .08, .6) };
 
     await SC._h.pause();
     // ---------------- the upper plaza deck around the rink (snowy granite), and Rockefeller Plaza
@@ -525,7 +503,7 @@
     const cabCol = '#f7b500', carCols = ['#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246'];
     for (let z = -80; z < 80; z += 7 + R() * 9) { const lane = 112 + Math.floor(R() * 4) * 3.2; if (Math.abs(z - AX) < 6 && R() < .5) continue; const taxi = R() < .55; veh.push({ x: lane, z, ry: Math.PI / 2, kind: taxi && R() < .35 ? 'nv' : 'sedan', taxi, col: taxi ? cabCol : carCols[(R() * 6) | 0] }); }
     for (const zs of [-40, 35]) for (let x = -150; x < 100; x += 8 + R() * 14) { if (x > -14 && x < 8) continue; if (zs > 0 && x > -40 && x < -2) continue; const taxi = R() < .5; veh.push({ x, z: zs + (R() < .5 ? -1.6 : 1.6), ry: R() < .5 ? 0 : Math.PI, kind: taxi && R() < .3 ? 'nv' : 'sedan', taxi, col: taxi ? cabCol : carCols[(R() * 6) | 0] }); }
-    vehicles(A, veh, mats);
+    vehicles(A, veh);
     const bigTruck = truck(root, -6.8, 16, -Math.PI / 2 - .12);
     const truck2 = truck(root, -7, -31, Math.PI / 2 + .15);
     void bigTruck; void truck2;

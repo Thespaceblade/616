@@ -236,7 +236,8 @@
       return out;
     }
     const count = () => { let n = 0; for (const { g, list } of groups.values()) n += (g.index ? g.index.count : g.attributes.position.count) / 3 * list.length; return n; };
-    return { at, box, cyl, rod, oval, card, part, finish, count, M, G, get parent() { return parent; } };
+    const car = (type, o) => CARS.of(S).add(type, { m: parent, axis: 'x', ...o });
+    return { at, car, box, cyl, rod, oval, card, part, finish, count, M, G, get parent() { return parent; } };
   }
 
   // ---------------------------------------------------------------- buildings
@@ -426,52 +427,23 @@
     });
   }
 
-  // ---------------------------------------------------------------- vehicles (local; length along x)
+  // ---------------------------------------------------------------- vehicles (core/cars.js; local, front along +x)
   function car(A, x, z, ry, o = {}) {
-    const M = A.M, col = o.col || '#2a2d33', type = o.type || 'sedan';
-    A.at(x, 0, z, ry, () => {
-      const L = type === 'suv' ? 4.9 : 4.75, hb = type === 'suv' ? .82 : .66, cab = type === 'suv' ? .72 : .55;
-      A.box(col, 0, .3 + hb / 2, 0, L, hb, 1.86, M.enamel);
-      A.box(col, L * .32, .32 + hb + .03, 0, L * .3, .08, 1.78, M.enamel, 0, 0, -.06);
-      A.box(col, -L * .37, .32 + hb + .02, 0, L * .22, .06, 1.78, M.enamel);
-      A.box('#0f1418', -L * .03, .3 + hb + cab / 2, 0, L * (type === 'suv' ? .6 : .5), cab, 1.62, M.glass);
-      A.box(col, -L * .05, .3 + hb + cab + .03, 0, L * (type === 'suv' ? .58 : .42), .07, 1.56, M.enamel);
-      for (const s of sides) for (const t of sides) { A.cyl('#111', s * L * .3, .36, t * .86, .36, .26, M.rubber, half); A.cyl('#8b8f93', s * L * .3, .36, t * .995, .21, .02, M.metal, half); }
-      for (const t of sides) {
-        A.box(o.lights === false ? '#999' : '#fff4dc', L / 2 + .01, .3 + hb * .7, t * .62, .04, .12, .36, o.lights === false ? M.paint : M.lit);
-        A.box('#ff1d1d', -L / 2 - .01, .3 + hb * .72, t * .64, .04, .1, .34, M.lit);
-        A.box(col, L * .18, .3 + hb + .25, t * .98, .12, .1, .16, M.enamel);
-      }
-      A.box('#1a1a1a', L / 2 + .04, .45, 0, .08, .28, 1.8, M.rubber); A.box('#1a1a1a', -L / 2 - .04, .45, 0, .08, .28, 1.8, M.rubber);
-      if (type === 'taxi') { A.box('#f4f4f0', -.2, .3 + hb + cab + .2, 0, .9, .26, .3, M.lit); A.box('#111', 0, .3 + hb * .55, .935, L * .9, .06, .01, M.paint); A.box('#111', 0, .3 + hb * .55, -.935, L * .9, .06, .01, M.paint); }
-      if (type === 'nypd') {
-        for (const t of sides) { A.box('#1c3f94', 0, .3 + hb * .5, t * .935, L * .95, .1, .01, M.paint); A.card(label('NYPD', { W: 256, H: 96, ink: '#1c3f94', font: 'bold 72px Arial' }), .2, .3 + hb * .72, t * .94, .9, .32, { ry: t > 0 ? 0 : PI }); }
-        o.bar = true;
-      }
-    });
-    if (o.bar) return lightbar(A, x, z, ry, type === 'suv' ? 2.15 : 1.96);
+    const type = o.type || 'sedan', nypd = type === 'nypd', bar = nypd || o.bar;
+    A.at(x, 0, z, ry, () => A.car(nypd ? 'police' : type, { len: type === 'suv' ? 4.9 : 4.8, col: o.col || '#2a2d33', lit: o.lights === false ? 0 : 1, police: o.bar && !nypd }));
+    if (bar) return lightbar(A, x, z, ry, type === 'suv' ? 1.86 : 1.54);
   }
-  // Task Force armoured truck, after a BearCat-class rescue vehicle: boxy, high, black.
+  // Task Force armoured truck, after a BearCat-class rescue vehicle.
   function truck(A, x, z, ry, o = {}) {
-    const M = A.M, col = o.col || '#141517';
     A.at(x, 0, z, ry, () => {
-      A.box(col, -.5, 1.75, 0, 4.6, 1.9, 2.42, M.enamel);
-      A.box(col, 2.3, 1.25, 0, 1.6, 1.1, 2.3, M.enamel); A.box(col, 2.0, 1.95, 0, 1.0, .5, 2.3, M.enamel, 0, 0, -.6);
-      A.box('#0c0f12', 1.62, 2.25, 0, .06, .55, 2.0, M.glass, 0, 0, -.25);
-      for (const t of sides) { A.box('#0c0f12', .7, 2.25, t * 1.22, .9, .45, .04, M.glass); A.box('#0c0f12', -1.2, 2.25, t * 1.22, .5, .35, .04, M.glass); A.box('#2b2d30', .1, 1.75, t * 1.225, .03, 1.7, .03, M.metal); }
-      A.box(col, -2.81, 1.6, 0, .04, 1.6, 1.4, M.enamel); A.box('#2b2d30', -2.84, 1.6, 0, .03, 1.2, .9, M.metal);
-      A.box('#262729', 3.15, .75, 0, .18, .5, 2.2, M.metal); for (const t of sides) A.box('#262729', 3.25, .95, t * .7, .1, .8, .1, M.metal);
-      A.cyl(col, -.8, 2.95, 0, .55, .45, M.enamel); A.box('#222', -.8, 3.25, 0, .9, .06, .9, M.metal);
-      for (const s of [-1.6, 1.9]) for (const t of sides) { A.cyl('#0d0d0d', s, .52, t * 1.05, .52, .38, M.rubber, half); A.cyl('#5a5e62', s, .52, t * 1.25, .28, .03, M.metal, half); }
-      for (const t of sides) { A.box('#fff6e0', 3.11, 1.2, t * .85, .04, .18, .3, M.lit); A.box('#ff2020', -2.84, 1.0, t * .95, .03, .2, .2, M.lit); }
-      if (o.decal) for (const t of sides) A.card(o.decal, -.6, 1.7, t * 1.215, 2.4, .8, { ry: t > 0 ? 0 : PI });
+      A.car('armored', { col: o.col || '#141517', lit: 1 });
+      if (o.decal) for (const t of sides) A.card(o.decal, -1.1, 1.62, t * 1.235, 2.1, .7, { ry: t > 0 ? 0 : PI });
     });
     return lightbar(A, x, z, ry, 2.7, -.2);
   }
   // Light bar: returns flashers to be driven by kit.flash().
   function lightbar(A, x, z, ry, y, dx = -.2) {
     const out = [];
-    A.at(x, 0, z, ry, () => { A.box('#1a1a1a', dx, y, 0, .35, .08, 1.3, A.M.metal); });
     const p = (dz) => { const m = new T.Matrix4().makeRotationY(ry).setPosition(x, 0, z); return V(dx, y + .1, dz).applyMatrix4(m); };
     out.push({ p: p(-.38), col: '#ff1a2a' }, { p: p(.38), col: '#1f4bff' });
     return out;
