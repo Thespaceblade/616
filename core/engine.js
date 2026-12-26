@@ -1233,7 +1233,9 @@
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
-    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio, 1.75) * (window.LOOK?.state.scale || 1);
+    const W = innerWidth, H = innerHeight, crisp = overlay && views.length > 0 && views.every(v => v.on && v.S?.crisp);
+    // A light scene drawn by hand (S.crisp) gets every pixel of the screen; the others stop a little short of it.
+    const dpr = Math.min(devicePixelRatio, crisp ? 2 : 1.75) * (window.LOOK?.state.scale || 1);
     // Size the buffer and the element together, in px: 100vh is not innerHeight on mobile.
     if (W !== sizeW || H !== sizeH || dpr !== sizeDpr) { sizeW = W; sizeH = H; sizeDpr = dpr; renderer.setPixelRatio(dpr); renderer.setSize(W, H, true); redraw(); }
     if (scrolls && scrollY !== shiftY) { shiftY = scrollY; canvas.style.transform = `translate3d(0,${shiftY}px,0)`; }
