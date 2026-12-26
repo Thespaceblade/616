@@ -1,4 +1,4 @@
-// 616 NYC | Liberty Island: the whole island at true scale and real orientation, shared by every view.
+// 616 | Liberty Island: the whole island at true scale and real orientation, shared by every view.
 // Plan geometry (seawall outline, Fort Wood's star, lawns, paths, buildings, piers, every mapped tree) is
 // OpenStreetMap survey data (ODbL), in decimetres from the statue's axis, x east, z south. Heights are the
 // National Park Service figures: foundation top 19.81 m, pedestal 27.13 m, statue 46.05 m, torch 92.99 m.

@@ -1,4 +1,4 @@
-// 616 NYC | The ferry splits (Spider-Man: Homecoming, 2016 in story). Night on the Upper Bay, halfway between
+// 616 | The ferry splits (Spider-Man: Homecoming, 2016 in story). Night on the Upper Bay, halfway between
 // the Statue of Liberty and Governors Island on the Staten Island-bound run. The misfired weapon has cut the boat
 // along its centreline; the two halves swing apart from the Manhattan end like a V. Spider-Man hangs in the gap
 // in the Stark suit, a lattice of web lines strung between the cut faces, arms out and straining. At the far end

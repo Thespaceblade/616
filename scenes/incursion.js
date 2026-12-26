@@ -1,4 +1,4 @@
-// 616 NYC — The Incursion (Avengers: Doomsday, final trailer): one shot, reproduced.
+// 616 — The Incursion (Avengers: Doomsday, final trailer): one shot, reproduced.
 // Night over Lower Manhattan from the top of Midtown, a long lens looking south-south-west past
 // One World Trade Center to the harbour, and two other Earths hanging low in a black sky.
 //

@@ -1,4 +1,4 @@
-// 616 NYC — the shared look. One place for what makes a view read as finished:
+// 616 — the shared look. One place for what makes a view read as finished:
 // film-accurate light presets, a sun shadow fitted to each view, contact shadows,
 // and (on desktop) the screen passes: ambient occlusion, sun haze, bloom, grade.
 // Load after three.js and before scenes.js.

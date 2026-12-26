@@ -1,4 +1,4 @@
-// 616 NYC | Moving-day crash (Spider-Man: Homecoming, autumn 2016 in story). Night on Coney Island beach, one loop:
+// 616 | Moving-day crash (Spider-Man: Homecoming, autumn 2016 in story). Night on Coney Island beach, one loop:
 // the cloaked Stark cargo jet, Peter riding its back, comes in low over Surf Avenue past the Parachute Jump, belly-
 // lands on the sand east of the Steeplechase Pier, skids east ploughing a burning furrow, breaks its back and throws
 // its crates. The Vulture rises out of the wreck in his Mark 2 wings, slashes at Peter, takes the crate of arc

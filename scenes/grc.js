@@ -1,4 +1,4 @@
-// 616 NYC | The GRC vote, 2024 (The Falcon and the Winter Soldier, ep. 6 "One World, One People"). Night in lower
+// 616 | The GRC vote, 2024 (The Falcon and the Winter Soldier, ep. 6 "One World, One People"). Night in lower
 // Manhattan: the Global Repatriation Council's headquarters locked down, the hostage helicopter gone over the rooftops,
 // and a few blocks east the Flag Smashers' truck going over the edge of a construction pit, with Sam Wilson, flying as
 // Captain America for the first time, under it on his wings. Bucky and John Walker are down in the pit with the Flag Smashers.

@@ -1,4 +1,4 @@
-// 616 NYC — sky, clouds, atmosphere and weather.
+// 616 — sky, clouds, atmosphere and weather.
 //   const h = K.sky.apply(S, { time: 'day' | 'golden' | 'dusk' | 'overcast' | 'night', sunDir: [x, y, z],
 //                              clouds: 0..1 | { cover, kind: 'cumulus' | 'overcast' | 'storm', cirrus, base, thick, scale, wind, speed },
 //                              weather: 'none' | 'rain' | 'snow' | 'ash', fog: { color, near, far, haze, height, bank, tint } | false });

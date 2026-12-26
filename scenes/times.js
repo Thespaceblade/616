@@ -1,4 +1,4 @@
-// 616 NYC • Times Square, spring 2011. Captain America: The First Avenger, the ending:
+// 616 • Times Square, spring 2011. Captain America: The First Avenger, the ending:
 // Steve Rogers breaks out of the staged 1940s room, runs into the north end of Times Square
 // in daylight and stops dead in Seventh Avenue at 47th Street, by the red TKTS steps,
 // while black S.H.I.E.L.D. SUVs box him in and Nick Fury walks up through the stopped traffic.

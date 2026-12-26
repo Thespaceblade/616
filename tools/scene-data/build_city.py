@@ -2,14 +2,14 @@
 tools/city/build.py (see tools/city/). This script still writes data/land.json and the inputs
 build_rebirth.py uses.
 
-Builds 616 NYC's city data from NYC Open Data.
+Builds 616's city data from NYC Open Data.
 
 Inputs (downloaded into a work folder given as argv[1]):
   p0.json .. p21.json  Building Footprints (5zhs-2jue): simplified geometry, height_roof (ft), construction_year
   boro.json            Borough Boundaries, water areas excluded (gthc-hcne)
   parks.json           Parks Properties (enfh-gkve)
   roads.json, hydro.json, zones.json, open.json  optional overview layers (see overview.py)
-Outputs into 616-nyc/data/:
+Outputs into data/:
   city.bin    every building citywide as an oriented box (overview model)
   land.json   borough land and parks for the overview
   s/<id>.json exact footprints, heights, land and parks around each event

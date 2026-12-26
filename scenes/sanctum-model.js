@@ -1,4 +1,4 @@
-// 616 NYC • 177A Bleecker Street. The Sanctum Sanctorum and the block around it, hand-built on the
+// 616 • 177A Bleecker Street. The Sanctum Sanctorum and the block around it, hand-built on the
 // real lots of the measured city: the Sanctum takes the lots of 177 and 175 Bleecker (the 1887-88
 // Finkle tenements on the north side between MacDougal and Sullivan), and the street wall on both
 // sides of Bleecker is rebuilt from the same footprints, so every party wall, cornice line and

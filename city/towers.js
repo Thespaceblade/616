@@ -1,4 +1,4 @@
-// 616 NYC | 200 Park Avenue. Load after landmarks.js (three.js r147).
+// 616 | 200 Park Avenue. Load after landmarks.js (three.js r147).
 (() => {
   'use strict';
   const { THREE: T, K, L } = window;

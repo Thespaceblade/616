@@ -1,4 +1,4 @@
-// 616 NYC | district: Times Square. The bowtie where Broadway crosses Seventh Avenue, 42nd to 47th Street:
+// 616 | district: Times Square. The bowtie where Broadway crosses Seventh Avenue, 42nd to 47th Street:
 // Broadway's pedestrian plazas, Duffy Square with the red TKTS steps and its two bronzes, the signs and LED
 // screens that hang on every building face round the square, One Times Square with its news zipper and the
 // New Year's ball, theatre marquees on the side streets, subway entrances, yellow cabs and the crowd.

@@ -1,4 +1,4 @@
-// 616 NYC — landmark and vehicle builders
+// 616 — landmark and vehicle builders
 window.L = (() => {
   const { T, Batch, std, emis, box, cyl, glow, sign, facadeMat, curve, rng, C, cv, tex, OUT } = K;
   const V3 = (x, y, z) => new T.Vector3(x, y, z);

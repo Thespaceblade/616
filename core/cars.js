@@ -1,4 +1,4 @@
-// 616 NYC | the vehicle library: every road vehicle on the site is built here, once, and drawn by instancing.
+// 616 | the vehicle library: every road vehicle on the site is built here, once, and drawn by instancing.
 //
 //   const f = CARS.of(S)                      the fleet of a scene, a group or anything with add(): one per parent
 //   f.add('taxi', { x, y, z, ry, rx, rz, s }) a vehicle on the road at y, forward +z (axis: 'x' for builders whose
