@@ -22,7 +22,7 @@ const args = process.argv.slice(2), flag = n => args.includes(n), opt = n => { c
 const CI = flag('--ci') || !!process.env.CI, ENV = CI ? 'ci' : 'local';
 const budgetPath = join(root, 'tools/perf/budget.json');
 const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : { scenes: {} };
-const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
+const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
 const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out'].includes(args[i - 1]));
 const scenes = keys.length ? keys : ALL;
 

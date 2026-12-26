@@ -1,3 +1,10 @@
+// The places events happen in, in the order the filter lists them. An event says where it is with `where`; one that says
+// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world.
+window.PLACES = {
+  nyc: { name: 'New York', at: [40.7128, -74.006] },
+  leipzig: { name: 'Germany', at: [51.42, 12.24] },
+  beyond: { name: 'Beyond Earth' },
+};
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,
 // c = plate colour, k = colour of the year tag. Lettering is set in open-licence fonts (assets/fonts/LICENSES.md); nothing is copied artwork.
 window.FILMS = {
@@ -46,7 +53,7 @@ window.EVENTS = [
   { id: 'sanctum', y: 2016, year: 'c. 2016', title: 'The Sanctum holds', place: '177A Bleecker Street', boro: 'Manhattan', film: 'Doctor Strange', rel: '2016',
     text: 'After Kaecilius destroys the London Sanctum, his zealots come for the one in Greenwich Village. Stephen Strange, still a novice, defends it alone, and the Cloak of Levitation chooses him.',
     after: 'Kaecilius takes the fight into the Mirror Dimension and folds Manhattan around the sorcerers like a kaleidoscope. The Ancient One is mortally wounded there and dies at Metro-General Hospital.' },
-  { id: 'leipzig', y: 2016.2, year: '2016', title: 'The airport fight', place: 'Leipzig/Halle Airport', boro: 'Germany', film: 'Captain America: Civil War', rel: '2016',
+  { id: 'leipzig', where: 'leipzig', y: 2016.2, year: '2016', title: 'The airport fight', place: 'Leipzig/Halle Airport', boro: 'Germany', film: 'Captain America: Civil War', rel: '2016',
     text: "The Sokovia Accords have split the Avengers. Steve Rogers's side is trying to reach a quinjet and stop Helmut Zemo in Siberia, and Tony Stark's side has come to the airport to bring them in. The airport here is the real one; the two crews on the apron are this site's own characters, not the film's.",
     after: 'In the film, Scott Lang grows to giant size to buy time. Vision fires at Sam Wilson, hits James Rhodes instead, and Rhodes falls. Natasha Romanoff lets Steve and Bucky Barnes get away in the quinjet.' },
   { id: 'ferry', y: 2016.3, year: '2016', title: 'The ferry splits', place: 'Staten Island Ferry, Upper New York Bay', boro: 'The Harbor', film: 'Spider-Man: Homecoming', rel: '2017',
@@ -98,7 +105,7 @@ window.EVENTS = [
     text: 'Night over Lower Manhattan. One World Trade Center and the Financial District are lit as on any other evening, and the harbor beyond them is dark. Two other Earths hang in the sky above the skyline, one to the left and one to the right, both mostly in shadow.',
     after: 'The final trailer shows nothing more of New York, and Marvel has not said which worlds these are. Doctor Strange in the Multiverse of Madness gave the sight its name: an incursion, two universes colliding until one or both are destroyed.' },
   // The one entry that did not come from a film: a scene made for this site, modelled on a fan edit of the planet.
-  { id: 'battleworld', y: 2028, year: 'After', title: 'Battleworld', place: '???', film: 'A fan-made epilogue', rel: 'Epilogue',
+  { id: 'battleworld', where: 'beyond', y: 2028, year: 'After', title: 'Battleworld', place: '???', film: 'A fan-made epilogue', rel: 'Epilogue',
     text: 'A fan\'s Battleworld, modelled on a fan edit, not the film\'s design. After the last worlds collide, one is left: New York, Latveria and jagged pieces of every other Earth, wedged together where they do not fit.',
     after: 'A gash is torn across the middle, full of green energy. It runs on through the seams between the pieces, and on the night side it is the only light there is.' },
 ];

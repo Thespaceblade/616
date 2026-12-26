@@ -339,7 +339,7 @@
     // ---- Kilnguard
     const clay = '#a9482a', char = '#2a2523', ochre = '#cf8f2e', bone = '#ece4d6', iron = mat('#3b3a3b', .5, .6), glowM = lamp('#ff7a1c', 2.6), hot = lamp('#ffc05a', 3.2);
     { // Clinker: fired brick from collar to shin, the seams still hot
-      const f = run.clinker = who('Clinker', 4.3, 0.3, -1.15, { build: 'heavy', scale: 1.2, outfit: 'uniform', hair: 'crop', beard: 'short', hands: 'fist' }, { '#645e48': char, [LEG]: char });
+      const f = run.clinker = who('Clinker', 4.0, -.35, -1.15, { build: 'heavy', scale: 1.2, outfit: 'uniform', hair: 'crop', beard: 'short', hands: 'fist' }, { '#645e48': char, [LEG]: char });
       const R = rng(5), T0 = f.rig.trunk, bricks = ['#a9482a', '#8d3b25', '#bb5a35', '#7a3426', '#c26b41'].map(c => mat(c, .85)); CH.layer(f, glowM, .1, .5, .012);
       const lay = (parent, a, b, r, n, m, u0 = .05, u1 = .95) => { const d = V(b).sub(V(a)), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()), g = new T.Group(); g.position.copy(V(a)); g.quaternion.copy(q); parent.add(g); const L = d.length(), h = L * (u1 - u0) / m; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const t = (i + (j % 2) / 2) / n * 2 * PI, w = 2 * PI * r / n; on(g, boxG(), bricks[R() * 5 | 0], Math.sin(t) * r, L * u0 + h * (j + .5), Math.cos(t) * r, w * .93, h * .88, .055 + R() * .02, 0, t); } };
       for (let j = 0; j < 7; j++) for (let i = 0; i < 13; i++) { const t = (i + (j % 2) / 2) / 13 * 2 * PI, y = .1 + j * .062, p = CH.surface(f, t, y, .03), q = CH.surface(f, t + .1, y, .03); on(T0, boxG(), bricks[R() * 5 | 0], p[0], p[1], p[2], .105 * (1 + .1 * Math.abs(Math.cos(t))), .054, .06, 0, Math.atan2(-(q[2] - p[2]), q[0] - p[0])); }
@@ -449,7 +449,7 @@
 
     S.near = .25; S.far = 12000; S.camPlanned = true; S.swing = 0; S.still = .5; S.maxPolar = PI * .62; S.camFloor = .35; S.solid = () => 0;
     const cam = (a, b, fov) => ({ p: W(...a), t: W(...b), fov });
-    S.cam = tall ? cam([GX + .2, .85, 11.6], [GX + .25, 2.75, 0], 60) : cam([GX + .1, .6, 9.3], [GX - 1.2, 2.3, 0], 55);
+    S.cam = tall ? cam([GX + .2, .85, 11.6], [GX + .25, 2.75, 0], 60) : cam([GX + .1, .6, 9.3], [GX - .85, 2.3, 0], 56);
     if (q.get('lcam')) { const c = q.get('lcam').replace(/m/g, '-').split('_').map(Number); c[0] += GX; c[3] += GX; S.cam = cam(c.slice(0, 3), c.slice(3, 6), c[6] || 45); }
     S.orbit = { az: [-.55, .55], dist: [.55, 2], polar: [1.0, 1.68] };
     for (const n in run) S.anchors[n] = run[n];

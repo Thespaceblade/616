@@ -44,16 +44,17 @@
   UI.glass(); UI.bands();
   document.fonts?.ready.then(() => { cover._w = 0; UI.draw(cover); });
 
-  // Timeline rail and list.
+  // Timeline rail and list, all of it or one place's part.
+  const place = UI.places($('tl-places'), () => filter()), shown = () => E.filter(e => !place.get() || UI.whereOf(e) === place.get());
   // Two events sit in 1943 and the rest from 2010 on, so the rail skips the empty decades.
   const pos = y => y < 2000 ? 3 + (y - 1942) * 2 : 14 + (y - 2009) / (2028 - 2009) * 84, at = y => pos(y).toFixed(2) + '%';
   const rail = $('rail');
   rail.innerHTML = `<span class="gap" style="left:${at(1946)}"></span>` + [1943, 2010, 2015, 2020, 2025].map(y => `<span class="tick" style="left:${at(y)}">${y}</span>`).join('') +
     E.map(e => `<button class="dot" data-id="${e.id}" style="left:${at(e.y)}" aria-label="${e.year}: ${e.title}"></button>`).join('');
   // Events in the same year would sit on top of each other; push each dot clear of the one before it.
-  const dots = [...rail.querySelectorAll('.dot')].map((el, i) => ({ el, i, p: pos(E[i].y) })).sort((a, b) => a.p - b.p || a.i - b.i);
+  const all = [...rail.querySelectorAll('.dot')].map((el, i) => ({ el, i, p: pos(E[i].y) })).sort((a, b) => a.p - b.p || a.i - b.i);
   function spread() {
-    const w = rail.clientWidth; if (!w) return;
+    const w = rail.clientWidth; if (!w) return; const dots = all.filter(d => !d.el.hidden);
     const gap = 19 / w * 100; let prev = -1e9;
     for (const d of dots) { d.q = Math.max(d.p, prev + gap); prev = d.q; }
     let next = 100 - gap / 2;
@@ -72,14 +73,14 @@
     current = id;
     document.querySelectorAll('[data-id]').forEach(b => b.toggleAttribute('aria-current', b.dataset.id === id));
     out.innerHTML = copy(e);
-    $('tl-pos').textContent = `${E.indexOf(e) + 1} / ${E.length}`;
+    $('tl-pos').textContent = `${shown().indexOf(e) + 1} / ${shown().length}`;
     // An event whose scene is not built yet gets a still window in place of the stage.
     const has = UI.hasScene(id);
     stage.hidden = !has; still.hidden = has;
     if (has) N.show(view, id);
     else { still.innerHTML = `<div class="glass" data-glass="${id === 'incursion' ? 'incursion' : 'window'}"></div>`; UI.glass(still); }
     // The arrows lead to the neighbours: have their scene code in the cache.
-    const i = E.indexOf(e); [E[i + 1] || E[0], E[i - 1] || E[E.length - 1]].forEach(n => N.soon?.(n.id));
+    const L = shown(), i = L.indexOf(e); [L[i + 1] || L[0], L[i - 1] || L[L.length - 1]].forEach(n => N.soon?.(n.id));
     if (scroll) reveal(list.querySelector(`[data-id="${id}"]`), scroll === 'instant');
   }
   // Bring the item into view inside the list only. scrollIntoView would also scroll the page.
@@ -95,7 +96,13 @@
     }
   }
   document.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => pick(b.dataset.id, b.classList.contains('dot'))));
-  const step = d => { const i = E.findIndex(e => e.id === current); pick(E[(i + d + E.length) % E.length].id, true); };
+  const step = d => { const L = shown(), i = L.findIndex(e => e.id === current); pick(L[(i + d + L.length) % L.length].id, true); };
+  function filter() {
+    const L = shown(), ids = new Set(L.map(e => e.id));
+    list.querySelectorAll('[data-id]').forEach(b => { b.parentElement.hidden = !ids.has(b.dataset.id); });
+    rail.querySelectorAll('.dot').forEach(b => { b.hidden = !ids.has(b.dataset.id); });
+    spread(); pick(ids.has(current) ? current : L[0].id, 'instant');
+  }
   $('tl-prev').addEventListener('click', () => step(-1));
   $('tl-next').addEventListener('click', () => step(1));
   pick(E.find(e => e.id === 'battle') ? 'battle' : E[0].id, 'instant');
