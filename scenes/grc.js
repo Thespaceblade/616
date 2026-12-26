@@ -368,6 +368,7 @@
   function bake(S, figs) {
     const groups = new Map(), mw = new T.Matrix4(), im = new T.Matrix4();
     const visible = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    if (CH.settleAll) CH.settleAll(S, figs, null, true);   // colours in the vertices: a mesh a finish, not a mesh a colour
     S.scene.updateMatrixWorld(true);
     const push = (mat, geo, m) => {
       const key = mat; if (!groups.has(key)) groups.set(key, []);
@@ -382,10 +383,11 @@
     const nm = new T.Matrix3(), p = new T.Vector3(), q = new T.Vector3();
     for (const [mat, list] of groups) {
       let nv = 0, ni = 0; for (const [g] of list) { nv += g.attributes.position.count; ni += g.index.count; }
-      const uvs = !!mat.map && list.every(([g]) => g.attributes.uv), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = uvs ? new Float32Array(nv * 2) : null, idx = new Uint32Array(ni);
+      const uvs = !!(mat.map || mat.normalMap || mat.bumpMap) && list.every(([g]) => g.attributes.uv), cols = mat.vertexColors ? new Float32Array(nv * 3).fill(1) : null, pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = uvs ? new Float32Array(nv * 2) : null, idx = new Uint32Array(ni);
       let ov = 0, oi = 0;
       for (const [g, m] of list) {
         nm.getNormalMatrix(m); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index;
+        if (cols && g.attributes.color) cols.set(g.attributes.color.array, ov * 3);
         for (let i = 0; i < P.count; i++) {
           p.fromBufferAttribute(P, i).applyMatrix4(m); pos.set([p.x, p.y, p.z], (ov + i) * 3);
           if (N) { q.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.set([q.x, q.y, q.z], (ov + i) * 3); }
@@ -394,7 +396,7 @@
         for (let i = 0; i < I.count; i++) idx[oi + i] = I.getX(i) + ov;
         ov += P.count; oi += I.count;
       }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); if (uv) g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(idx, 1));
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); if (uv) g.setAttribute('uv', new T.BufferAttribute(uv, 2)); if (cols) g.setAttribute('color', new T.BufferAttribute(cols, 3)); g.setIndex(new T.BufferAttribute(idx, 1));
       g.computeBoundingSphere();
       const mesh = new T.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; S.scene.add(mesh);
     }

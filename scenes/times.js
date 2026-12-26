@@ -90,6 +90,7 @@
     const f = CH.figure(S0, kind, o.seed || 0, o.seed2 || 0, { pose: o.pose || 'stand', outfit: o.outfit || '', phase: o.phase || 0, lod: cell ? 1 : 0 });
     f.position.set(0, 0, 0); f.rotation.set(0, 0, 0);
     if (o.after) o.after(f);
+    if (CH.settle) CH.settle(f, cell ? 2 : 1);
     holder.updateMatrixWorld(true);
     const pos = [], col = [], tmp = new T.Color();
     f.traverse(m => {
@@ -99,8 +100,8 @@
       const mm = Array.isArray(m.material) ? m.material[0] : m.material;
       const hx = hexOf(mm), to = o.map && o.map(hx, m);
       tmp.copy(to ? C(to) : mm.color || C('#808080'));
-      const p = g0.attributes.position.array;
-      for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); col.push(tmp.r, tmp.g, tmp.b); }
+      const p = g0.attributes.position.array, paint = CH.shade && CH.shade(mm, g0), c1 = new T.Color();
+      for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); c1.copy(tmp); if (paint) paint(i / 3, c1); col.push(c1.r, c1.g, c1.b); }
       g0.dispose();
     });
     if (cell) return cluster(pos, col, cell);
