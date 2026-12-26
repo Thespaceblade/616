@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset=".github/images/cover.jpg">
     <source type="image/avif" srcset=".github/images/cover.avif">
-    <img src=".github/images/cover.webp" width="100%" alt="616 NYC: every MCU moment in New York, rebuilt in 3D on the real city">
+    <img src=".github/images/cover.webp" width="100%" alt="616: every MCU moment in New York, rebuilt in 3D on the real city">
   </picture>
 </a>
 
