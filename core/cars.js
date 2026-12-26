@@ -384,6 +384,16 @@ window.CARS = (() => {
     b.part('police', () => { for (const s of SIDES) { b.box(s * .3, c.H + .09, zm + .1, .58, .1, .24, s < 0 ? 'beaconR' : 'beaconB', 0, 1, '2'); const x = s * (hw + .004); b.quad(...(s > 0 ? [[x, .6, 1], [x, .6, -1], [x, .7, -1], [x, .7, 1]] : [[x, .6, -1], [x, .6, 1], [x, .7, 1], [x, .7, -1]]), 'blue'); } });
   }
 
+  // A crowd seen from a hill away: the outline in forty triangles.
+  function carDot(b, c) {
+    const hw = c.W / 2, hl = c.L / 2, H = c.gh, zc = H[0][0], zh = H[0][1], zt = H[H.length - 1][1], zb = Math.max(H[H.length - 1][0], -hl + .1), tp = z => curve(c.top, z), xr = hw - .09 - c.lean * (c.roof - tp(zc)), lo = c.yb + .02;
+    const R = [[-hl, c.rear - .1, .9], [zb, tp(zb), 1], [zc, tp(zc), 1], [hl, c.front - .1, .86]].map(([z, y, k]) => [[0, y + .02, z], [hw * k, y, z], [hw * k, lo, z]]);
+    b.grid(R, 'paint', 'out'); for (const r of [R[0], R[3]]) b.grid([[[0, lo, r[0][2]], r[0]], [r[2], r[1]]], 'paint', 'out');
+    b.grid([[zb, zt], [zc, zh]].map(([a, d]) => [[hw - .09, tp(a), a], [xr, c.roof, d], [0, c.H, d]]), (i, j) => j ? 'paint' : 'glass', 'out');
+    for (const [a, d] of [[zc, zh], [zb, zt]]) b.grid([[[0, tp(a), a], [0, c.H, d]], [[hw - .09, tp(a), a], [xr, c.roof, d]]], c.cargo && a === zb ? 'paint' : 'glass', 'out');
+    for (const a of [c.ax - c.wb / 2, c.ax + c.wb / 2]) for (const s of SIDES) b.quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [s * (hw - .02), c.r + v * c.r, a - s * u * c.r]), 'rubber');
+  }
+
   // ---------------------------------------------------------------- the big ones: rounded boxes with windows, doors, lamps and gear
   // helpers on a flat side: s = -1 / +1 the side, x its half width; or the front / back plane at z
   function big(b, q) {
@@ -592,18 +602,18 @@ window.CARS = (() => {
   const kind = n => NAME[n] ? NAME[n][0] : SHAPE[n] ? n : 'sedan', lenOf = n => SHAPE[kind(n)].L;
 
   const GEO = {};
-  function geo(shape, lod) {   // lod 0 close, 1 street, 2 far
+  function geo(shape, lod) {   // lod 0 close, 1 street, 2 far, 3 (cars only) one of a crowd
     const key = shape + lod; if (GEO[key]) return GEO[key];
     const s = SHAPE[shape], b = mesh(), q = 3 - lod;
-    if (s.car) { if (q > 1) carBody(b, s.car, q); else carFar(b, s.car); } else s.fn(b, q);
+    if (s.car) { if (q > 1) carBody(b, s.car, q); else if (q) carFar(b, s.car); else carDot(b, s.car); } else s.fn(b, q);
     const g = b.done(q > 2 ? 40 : q > 1 ? 48 : s.hv ? 30 : 55); g.userData.tris = g.index.count / 3; g.computeBoundingBox(); g.computeBoundingSphere(); return GEO[key] = g;
   }
   // what casts the shadow: one low shape for cars, one for boxes, a metre each way; scaled to each vehicle a little inside its skin
   let SHADE = null;
   function shades() {
     if (SHADE) return SHADE;
-    const make = (pts, wh) => { const b = mesh(), P = pts.map(([z, y, w]) => [w / 2, y, z]); for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length]; b.quad([-a[0], a[1], a[2]], [a[0], a[1], a[2]], [c[0], c[1], c[2]], [-c[0], c[1], c[2]], 'trim'); } const c = [0, .45, 0]; for (let i = 0; i < P.length; i++) { const a = P[i], d = P[(i + 1) % P.length]; b.tri([.48, c[1], c[2]], d, a, 'trim'); b.tri([-.48, c[1], c[2]], [-a[0], a[1], a[2]], [-d[0], d[1], d[2]], 'trim'); } for (const z of wh) for (const s of SIDES) b.box(s * .4, .11, z, .14, .22, .13, 'trim'); const g = b.done(1); g.computeBoundingBox(); g.boundingBox.min.y = 0; g.deleteAttribute('uv'); g.deleteAttribute('aSurf'); return g; };
-    return SHADE = { car: make([[.48, .17, .8], [.48, .45, .86], [.2, .62, .92], [.03, .96, .66], [-.23, .96, .66], [-.36, .66, .9], [-.48, .64, .84], [-.48, .17, .86]], [.29, -.29]), box: make([[.49, .13, .97], [.49, .96, .97], [-.49, .96, .97], [-.49, .13, .97]], [.33, -.3]) };
+    const make = pts => { const b = mesh(), P = pts.map(([z, y, w]) => [w / 2, y, z]); for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length]; b.quad([-a[0], a[1], a[2]], [a[0], a[1], a[2]], [c[0], c[1], c[2]], [-c[0], c[1], c[2]], 'trim'); } const c = [0, .45, 0]; for (let i = 0; i < P.length; i++) { const a = P[i], d = P[(i + 1) % P.length]; b.tri([.48, c[1], c[2]], d, a, 'trim'); b.tri([-.48, c[1], c[2]], [-a[0], a[1], a[2]], [-d[0], d[1], d[2]], 'trim'); } const g = b.done(1); g.computeBoundingBox(); g.boundingBox.min.y = 0; g.deleteAttribute('uv'); g.deleteAttribute('aSurf'); return g; };
+    return SHADE = { car: make([[.48, .04, .8], [.48, .45, .86], [.2, .62, .92], [.03, .96, .66], [-.23, .96, .66], [-.36, .66, .9], [-.48, .64, .84], [-.48, .04, .86]]), box: make([[.49, .04, .97], [.49, .96, .97], [-.49, .96, .97], [-.49, .04, .97]]) };
   }
 
   // ---------------------------------------------------------------- the one material
@@ -723,6 +733,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
   // An object three asks about the camera each time it is drawn (as it does its own LOD objects): it sorts its
   // vehicles by size on screen into the meshes of each level, leaving out those far outside the view.
   const PX = window.LOOK && LOOK.state.tier !== 'full' ? [95, 26] : [62, 15];   // pixels to a metre from which a vehicle gets level 0, 1
+  const DOT = 6;   // ... and under which a car in a crowd of its kind is drawn as an outline
   const frus = new T.Frustum(), pm = new T.Matrix4(), v3 = new T.Vector3(), sph = new T.Sphere(), mw = new T.Matrix4(), QY = new T.Matrix4().makeRotationY(PI / 2);
   function entry(type, o, i) {
     const nm = NAME[type], shape = kind(type), s = SHAPE[shape];
@@ -757,7 +768,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
     grow(e) {
       const { shape, s } = e; let S = this.sets.get(shape);
       if (!S) {
-        S = { n: 0, lv: [0, 1, 2].map(l => {
+        S = { n: 0, lv: (s.car ? [0, 1, 2, 3] : [0, 1, 2]).map(l => {
           const g0 = geo(shape, l), g = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'aSurf']) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); g.boundingBox = g0.boundingBox; g.boundingSphere = g0.boundingSphere;
           for (const [k, n] of [['aFx', 4], ['aFy', 4], ['aCab', 4], ['aCol2', 3]]) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(4 * n), n));
           const im = new T.InstancedMesh(g, material(), 4); im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(12), 3); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.name = 'Vehicles ' + shape + ' ' + l; im.userData.keep = im.userData.noContact = true; g.addEventListener('dispose', () => im.dispose()); super.add(im); return im;
@@ -774,12 +785,15 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
       const h = viewH(); for (let i = 0; i < 16; i++) { if (Math.abs(C[i] - a[i]) > 1e-5 || Math.abs(C[16 + i] - w[i]) > 1e-5) same = false; C[i] = a[i]; C[16 + i] = w[i]; } const z = p[5] * h + p[0]; if (Math.abs(C[32] - z) > 1e-3) same = false; C[32] = z;
       if (same) return; this.dirty = false;
       frus.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const persp = camera.isPerspectiveCamera, k0 = p[5] * h / 2, sc = this.matrixWorld.getMaxScaleOnAxis(); v3.setFromMatrixPosition(camera.matrixWorld); const cx = v3.x, cy = v3.y, cz = v3.z;
-      for (const S of this.sets.values()) for (const im of S.lv) im.count = 0;
+      for (const S of this.sets.values()) { for (const im of S.lv) im.count = 0; S.at = [0, 0, 0]; S.dots = 0; } const seen = [];
       for (const e of this.list) {
         if (e.hid) continue; sph.center.setFromMatrixPosition(e.m).applyMatrix4(this.matrixWorld); sph.radius = (e.r + 1) * sc * Math.max(1, e.fit.z); if (!frus.intersectsSphere(sph)) continue;
         const c = sph.center, d = Math.max(.5, Math.hypot(c.x - cx, c.y - cy, c.z - cz) - e.r * .6 * sc), px = (persp ? k0 / d : k0) * sc * e.m.getMaxScaleOnAxis(); if (px < .12) continue;
-        const hy = e.lod; let l = px > PX[0] * (hy === 0 ? .9 : 1) ? 0 : px > PX[1] * (hy === 1 || hy === 0 ? .9 : 1) ? 1 : 2; if (e.s.hv && l === 0 && px < PX[0] * 1.1) l = 1; e.lod = l;
-        const im = this.sets.get(e.shape).lv[l], n = im.count++, g = im.geometry.attributes, f = e.fx;
+        const hy = e.lod; let l = px > PX[0] * (hy === 0 ? .9 : 1) ? 0 : px > PX[1] * (hy === 1 || hy === 0 ? .9 : 1) ? 1 : 2; if (e.s.hv && l === 0 && px < PX[0] * 1.1) l = 1; e.lod = l; e.dot = px < DOT; const S = this.sets.get(e.shape); S.at[l]++; if (e.dot) S.dots++; seen.push(e);
+      }
+      for (const e of seen) {
+        const S = this.sets.get(e.shape), l = e.dot && S.dots > 60 && S.lv[3] ? 3 : e.lod === 2 && S.at[2] < 9 && S.at[1] ? 1 : e.lod;   // (a few far ones join the street level's draw)
+        const im = S.lv[l], n = im.count++, g = im.geometry.attributes, f = e.fx;
         e.m.toArray(im.instanceMatrix.array, n * 16); e.col.toArray(im.instanceColor.array, n * 3); const x = n * 4; for (let i = 0; i < 4; i++) { g.aFx.array[x + i] = f[i]; g.aFy.array[x + i] = f[4 + i]; g.aCab.array[x + i] = f[11 + i]; } for (let i = 0; i < 3; i++) g.aCol2.array[n * 3 + i] = f[8 + i];
       }
       for (const S of this.sets.values()) for (const im of S.lv) if (im.count) { im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true; for (const k of ['aFx', 'aFy', 'aCab', 'aCol2']) im.geometry.attributes[k].needsUpdate = true; }
