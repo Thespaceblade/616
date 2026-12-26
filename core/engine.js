@@ -24,9 +24,10 @@
     rockefeller: ['scenes/rockefeller.js'], gargantos: ['scenes/gargantos.js'], ultron: ['scenes/ultron.js'], void: ['scenes/void.js'],
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
+    battleworld: ['scenes/battleworld.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc'];
-  if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, build() { throw new Error(k + ' is not loaded'); } };
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld'];
+  if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...(k === 'battleworld' ? { at: [40.7095, -74.0112], r: 600, sky: 0 } : null), build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
   const ver = p => { const h = window.V616 && V616.f && V616.f[p]; return h ? p + '?v=' + h : p; };
   const scripts = new Map();
@@ -78,6 +79,7 @@
     views.push(v);
     el.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => dolly(v, +b.dataset.z)));
     const r = el.querySelector('[data-r]'); if (r) r.addEventListener('click', () => resetView(v));
+    if (!opts.passive) pointing(v);
     // Buttons inside the stage must not start an orbit drag (OrbitControls captures the pointer, which eats the click).
     el.querySelectorAll('.ctl').forEach(c => c.addEventListener('pointerdown', e => e.stopPropagation()));
     el.addEventListener('wheel', e => {
@@ -89,11 +91,56 @@
     }, { passive: false });
     return v;
   }
+  // In the scenes, labels stay out of the picture until asked for (the city map keeps its own up): rest the mouse near a spot for a moment, or tap it, and that
+  // one label shows (v.hot). The loop keeps each label's place on the stage in v.spots as it draws.
+  const DWELL = 350, REACH = 110, PIN_REACH = 44;
+  // A scene of large areas can answer for itself: S.pick(ray) returns [label, point to hang it at] or null.
+  const finger = new T.Raycaster(), ndc = new T.Vector2();
+  function nearest(v, x, y, pins) {
+    let hit = -1, best = 1;
+    if (v.S?.pick) {
+      if (pins) return -1;
+      finger.setFromCamera(ndc.set(x / v.r.width * 2 - 1, 1 - y / v.r.height * 2), v.cam);
+      const h = v.S.pick(finger.ray); v.hit = h && h[1]; return h ? h[0] : -1;
+    }
+    (v.spots || []).forEach((s, i) => {
+      if (!s || pins && !s[2]) return;
+      // a label is hung above its subject, so the ground below the spot counts as nearer than the sky over it
+      const dy = y - s[1], d = Math.hypot(x - s[0], dy > 0 && !s[2] ? dy * .55 : dy) / (s[2] ? PIN_REACH : REACH);
+      if (d < best) { best = d; hit = i; }
+    });
+    return hit;
+  }
+  function pointing(v) {
+    let timer = 0, down = null;
+    const set = i => { if (v.hot !== i) { v.hot = i; if (i < 0) v.hold = false; else if (v.S?.pick && v.hit) v.S.labels[i].p.copy(v.hit); redraw(2); } };
+    const at = e => { const r = v.el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const onUI = e => e.target.closest('.labels span, .ctl, button, a');
+    v.el.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      clearTimeout(timer);
+      if (e.buttons) return set(-1);
+      if (onUI(e)) return;
+      const [x, y] = at(e);
+      if (v.hot >= 0 && nearest(v, x, y) !== v.hot) timer = setTimeout(() => set(nearest(v, x, y)), 220);   // time to reach a pin's label and click it
+      else if (!(v.hot >= 0)) timer = setTimeout(() => set(nearest(v, x, y)), DWELL);
+    });
+    v.el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') { clearTimeout(timer); set(-1); } });
+    v.el.addEventListener('pointerdown', e => { down = onUI(e) ? null : [e.clientX, e.clientY, performance.now()]; });
+    // On the window: OrbitControls captures the pointer while it is down.
+    addEventListener('pointerup', e => {
+      const d = down; down = null; if (!d) return;
+      const tap = Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 8 && performance.now() - d[2] < 500, [x, y] = at(e);
+      if (e.pointerType === 'touch') return set(tap ? nearest(v, x, y) : -1);
+      const pin = tap ? nearest(v, x, y, true) : -1, id = pin >= 0 && v.S?.labels[pin].href;
+      if (id) v.opts.onPick ? v.opts.onPick(id) : (location.href = 'map.html#' + id);
+    });
+  }
   // Point a view at another scene. Built scenes are kept, so going back is instant.
   function show(v, key) {
     if (v.key === key && v.state !== 'error') { resetView(v); return; }
     v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.key = key; v.fly = null; v.hold = false; v.trip = null;
-    v.labels.innerHTML = ''; v.labelEls = [];
+    v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1;
     if (v.load) { v.load.hidden = false; v.load.textContent = 'Loading'; }
     if (built.has(key)) finish(v, built.get(key)); else v.state = 'idle';
   }
@@ -195,7 +242,7 @@
     v.S = S;
     // Hidden until the first frame places them, so they never flash in the corner.
     v.labels.innerHTML = S.labels.map(l => `<span style="visibility:hidden"${l.href ? ` data-href="${l.href}" class="pin"` : ''}>${l.t}</span>`).join('');
-    v.labelEls = [...v.labels.children];
+    v.labelEls = [...v.labels.children]; v.spots = []; v.hot = -1;
     v.labelEls.forEach(el => {
       if (!el.dataset.href) return;
       el.addEventListener('pointerdown', e => e.stopPropagation());
@@ -300,8 +347,9 @@
     const def = SC[key];
     if (!def) throw new Error('No scene ' + key);
     // The shared city (city.js): the detail tiles around the scene's origin, cached across scenes.
-    const D = await K.city.scene(def, key, g => progress(key, `Loading real buildings… ${fmt(Math.round(g / 1024))} KB`));
-    progress(key, `Building ${fmt(D.b.length)} real buildings`);
+    // A scene that is not in the city (def.bare) has no tiles to wait for.
+    const D = def.bare ? { b: [], c: def.at, r: def.r } : await K.city.scene(def, key, g => progress(key, `Loading real buildings… ${fmt(Math.round(g / 1024))} KB`));
+    progress(key, SC[key].building || `Building ${fmt(D.b.length)} real buildings`);
     await new Promise(r => setTimeout(r, 20));
     // A builder that does not slice (a plain function) runs in one piece: hold it until any flight on screen is
     // hovering. The sliced ones (async, scenes.js) start at once and let the flight's frames through.
@@ -378,7 +426,7 @@
     const at = v.trip ? v.trip.pose : pose(v.cam.position.clone().add(cur.org), v.controls.target.clone().add(cur.org), v.cam.fov);
     const a = ground(cur.key, cur.at), b = ground(key);
     v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.fly = null; v.swing = 0; v.hold = false; v.pin = null;
-    v.labels.innerHTML = ''; v.labelEls = []; v.key = key; v.state = 'trip';
+    v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.hold = false; v.key = key; v.state = 'trip';
     if (v.load) v.load.hidden = true;
     v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
       direct: key !== 'today' && cur.key !== 'today' && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1500, clock: cur.key === 'today' && key !== 'today' };
@@ -877,7 +925,7 @@
   }
 
   // ---------- the whole city, today
-  const EV_LL = { rebirth: [40.6765, -74.0130], expo: [40.7461, -73.84485], harlem: [40.81002, -73.95005], times: [40.758, -73.9855], battle: [40.75272, -73.97723], sanctum: [40.72906, -74.00057], ferry: [40.684, -74.026], coney: [40.5745, -73.981], village: [40.73082, -73.99754], heist: [40.7535, -73.9765], grc: [40.7115, -74.0155], reveal: [40.7505, -73.9905], liberty: [40.68925, -74.0445], rockefeller: [40.75874, -73.9787], gargantos: [40.72362, -74.0000], kitchen: [40.762, -73.9925], void: [40.7545, -73.9745], incursion: [40.7127, -74.0134], roosevelt: [40.7705, -73.9420], dodc: [40.7154, -74.0044], expo43: [40.7448, -73.8462], centralpark: [40.77404, -73.97086], damage: [40.7518, -73.9780], ultron: [40.7537, -73.9762], queens: [40.718, -73.844], bridge: [40.8466, -73.9286], josie: [40.7618, -73.9922] };
+  const EV_LL = { rebirth: [40.6765, -74.0130], expo: [40.7461, -73.84485], harlem: [40.81002, -73.95005], times: [40.758, -73.9855], battle: [40.75272, -73.97723], sanctum: [40.72906, -74.00057], ferry: [40.684, -74.026], coney: [40.5745, -73.981], village: [40.73082, -73.99754], heist: [40.7535, -73.9765], grc: [40.7115, -74.0155], reveal: [40.7505, -73.9905], liberty: [40.68925, -74.0445], rockefeller: [40.75874, -73.9787], gargantos: [40.72362, -74.0000], kitchen: [40.762, -73.9925], void: [40.7545, -73.9745], incursion: [40.7127, -74.0134], battleworld: [40.7035, -74.0165], roosevelt: [40.7705, -73.9420], dodc: [40.7154, -74.0044], expo43: [40.7448, -73.8462], centralpark: [40.77404, -73.97086], damage: [40.7518, -73.9780], ultron: [40.7537, -73.9762], queens: [40.718, -73.844], bridge: [40.8466, -73.9286], josie: [40.7618, -73.9922] };
   const pinShot = ll => { const p = K.ll(MAP0, ll[0], ll[1]); return { p: [p[0] - 900, 700, p[1] + 1100], t: [p[0], 0, p[1]], fov: 40 }; };
   function fly(v, key) {
     const S = v.S; if (!S || !S.flys || !S.flys[key]) return;
@@ -1225,7 +1273,7 @@
         const p = v.cam.position, t = v.controls.target, radius = Math.hypot(p.x - t.x, p.z - t.z);
         p.x = t.x + radius * Math.sin(a); p.z = t.z + radius * Math.cos(a);
       }
-      const spin = v.controls.autoRotate; if (v.hold) v.controls.autoRotate = false;
+      const spin = v.controls.autoRotate; if (v.hold || v.hot >= 0) v.controls.autoRotate = false;
       v.controls.update(); v.controls.autoRotate = spin;
       if (S.maxPolar && v.cam.position.y < (S.camFloor ?? .8)) { v.cam.position.y = S.camFloor ?? .8; v.cam.lookAt(v.controls.target); }
       if (S.frozen) keepOut(v, S);
@@ -1255,34 +1303,40 @@
       renderer.setViewport(r.left, y, r.width, r.height);
       renderer.setScissor(r.left, sy, r.width, Math.max(0, st));
       paint(S, v.cam, v.controls.target, r);
-      // Keep labels off the stage's own buttons. Their box only moves when the stage is resized.
+      // No label for a spot under the stage's own buttons. Their box only moves when the stage is resized.
       if (v.ctl && (v.ctlW !== r.width || v.ctlH !== r.height)) {
         v.ctlW = r.width; v.ctlH = r.height; const c = v.ctl;
         v.ctlBox = [c.offsetLeft, c.offsetTop, c.offsetLeft + c.offsetWidth, c.offsetTop + c.offsetHeight];
       }
-      const taken = v.ctlBox ? [v.ctlBox] : [];
-      // opts.avoid(): page UI drawn over the stage (viewport rects). Labels under it could not be read or clicked.
+      const taken = v.ctlBox ? [v.ctlBox] : [], laid = [];
+      // opts.avoid(): page UI drawn over the stage (viewport rects). A spot under it cannot be pointed at.
       v.opts.avoid?.().forEach(b => { if (b && b.width) taken.push([b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]); });
-      S.labels.forEach((l, i) => {
+      // Scenes show the one label being pointed at. The city map keeps its labels up: the one pointed at is placed
+      // first, then every other that fits.
+      const place = (l, i) => {
         const el = v.labelEls[i]; if (!el) return;
+        const hot = v.hot === i; if (el._hot !== hot) { el._hot = hot; el.classList.toggle('hot', hot); el._w = 0; }
         if (l.o) { l.o.getWorldPosition(l.p); l.p.y += l.dy; }
         vp.copy(l.p).project(v.cam);
         let vis = (!l.pin || S.pins?.visible) && vp.z >= -1 && vp.z < 1 && Math.abs(vp.x) < 1.02 && Math.abs(vp.y) < 1.02;
         const x = (vp.x + 1) / 2 * r.width, y = (1 - vp.y) / 2 * r.height;
+        vis = vis && x >= 0 && x <= r.width && y >= 0 && y <= r.height && !taken.some(t => x > t[0] && x < t[2] && y > t[1] && y < t[3]);
+        v.spots[i] = vis ? [x, y, !!l.pin] : null;
+        vis = vis && (hot || !!S.flys);
         if (vis) {
           const w = el._w || (el._w = el.offsetWidth), h = el._h || (el._h = el.offsetHeight);
-          const left = T.MathUtils.clamp(x - 1, 0, r.width - w);
-          const b = [left, y - h - 11, left + w, y - 11];
-          if (x < 0 || x > r.width || b[1] < 0 || y > r.height || w > r.width ||
-              taken.some(t => b[0] < t[2] + 4 && b[2] > t[0] - 4 && b[1] < t[3] + 3 && b[3] > t[1] - 3)) vis = false;
+          const left = T.MathUtils.clamp(x - 1, 0, Math.max(0, r.width - w)), up = Math.max(2, y - h - 11);
+          if (S.flys && (y - h - 11 < 0 || taken.concat(laid).some(t => left < t[2] + 4 && left + w > t[0] - 4 && up < t[3] + 3 && up + h > t[1] - 3))) vis = false;
           else {
-            taken.push(b);
+            if (S.flys) laid.push([left, up, left + w, up + h]);
             el.style.setProperty('--anchor', (x - left).toFixed(1) + 'px');
-            el.style.transform = `translate(${left.toFixed(1)}px,${b[1].toFixed(1)}px)`;
+            el.style.transform = `translate(${left.toFixed(1)}px,${up.toFixed(1)}px)`;
           }
         }
         if (el._vis !== vis) { el._vis = vis; el.style.visibility = vis ? 'visible' : 'hidden'; }
-      });
+      };
+      if (S.labels[v.hot]) place(S.labels[v.hot], v.hot);
+      S.labels.forEach((l, i) => { if (i !== v.hot) place(l, i); });
     }
   }
   requestAnimationFrame(loop);

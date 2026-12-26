@@ -2,9 +2,10 @@
   const E = window.EVENTS, N = window.NYC, UI = window.UI;
   const $ = id => document.getElementById(id);
   const copy = e => `
+    ${UI.script(e.title, 15)}
     <p class="yr">${e.year}</p>
     <h2>${e.title}</h2>
-    <p class="meta"><span>${e.place}</span><span>${e.boro}</span></p>
+    <p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>
     <p>${e.text}</p>
     <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
@@ -15,13 +16,14 @@
     const words = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
     const tens = { 2: 'twenty', 3: 'thirty', 4: 'forty' };
     const say = n => n < 20 ? words[n] : tens[Math.floor(n / 10)] + (n % 10 ? '-' + words[n % 10] : '');
-    const h = $('tl-title'), n = say(E.length);
+    const h = $('tl-title'), n = say(E.filter(e => e.id !== 'battleworld').length);
     if (h) h.textContent = h.textContent.replace(/^\S+/, n[0].toUpperCase() + n.slice(1));
   }
 
   // The cover: the featured event, seen through the window. UI.featuredScene() is its scene, or the Sanctum until that scene exists.
   const feat = E.find(e => e.id === UI.FEATURED) || E[E.length - 1];
   $('feat').innerHTML = `
+    ${UI.script(feat.title, 14)}
     <p class="yr">${feat.year}</p>
     <h2>${feat.title}</h2>
     <p class="meta"><span>${feat.place}</span></p>
@@ -39,7 +41,7 @@
     const h = document.querySelector('.cover-copy h1').getBoundingClientRect();
     return { x: W - 58, y: h.top + h.height / 2 - c.top, r: Math.min(96, h.height * 1.15) };
   };
-  UI.glass();
+  UI.glass(); UI.bands();
   document.fonts?.ready.then(() => { cover._w = 0; UI.draw(cover); });
 
   // Timeline rail and list.
