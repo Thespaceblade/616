@@ -231,10 +231,10 @@
     for (const lane of [2.8, 5.8]) for (let z = -37 + R() * 3; z < 38; z += 5.4 + R() * 1.4) {
       if (lane === 2.8 && z > 32) continue;
       const slide = lane === 2.8 && z > 8 ? (z - 8) / 30 : 0, c = pal[(R() * pal.length) | 0];
-      car(k, s * (lane - slide * 1.3), 1.48, z, (R() - .5) * .06 + s * slide * .5, c, { suv: R() < .35, taxi: c === '#f2c318' });
+      car(k, s * (lane - slide * 1.3), 1.76, z, (R() - .5) * .06 + s * slide * .5, c, { suv: R() < .35, taxi: c === '#f2c318' });
     }
-    if (s > 0) car(k, .55, 1.2, 35, .9, '#c9ccd1', { rz: -.38, rx: .1 });
-    else car(k, -1.1, 1.4, 29, -.6, '#22344f', { rz: .2 });
+    if (s > 0) car(k, .55, 1.45, 35, .9, '#c9ccd1', { rz: -.38, rx: .1 });
+    else car(k, -1.1, 1.65, 29, -.6, '#22344f', { rz: .2 });
     // Water on the vehicle deck, pouring over the cut into the gap
     const M = textures();
     const flood = new T.Mesh(new T.PlaneGeometry(4.2, 60), new T.MeshPhysicalMaterial({ color: '#2c4250', roughness: .12, metalness: .1, transparent: true, opacity: .72, clearcoat: .6 }));
