@@ -1,4 +1,4 @@
-// 616 NYC | Liberty Island, 2024. The refit scaffold at night, frozen as the sky breaks open.
+// 616 | Liberty Island, 2024. The refit scaffold at night, frozen as the sky breaks open.
 // Metres. Statue-local axes: +z is the way the statue faces, -x is the torch arm.
 (() => {
   'use strict';

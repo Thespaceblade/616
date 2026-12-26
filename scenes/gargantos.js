@@ -1,4 +1,4 @@
-// 616 NYC: Doctor Strange in the Multiverse of Madness (2022): Gargantos on Spring Street.
+// 616: Doctor Strange in the Multiverse of Madness (2022): Gargantos on Spring Street.
 // An invisible thing tears up a SoHo street under Christine's wedding reception. Strange goes over the rail
 // in his tuxedo, comes down in his robes, makes the creature visible and saws the bus it throws in half;
 // Wong arrives, they bind it with spell whips, cut off a tentacle, and Strange drives a torn-off street-lamp

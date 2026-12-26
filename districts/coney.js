@@ -1,4 +1,4 @@
-// 616 NYC | Coney Island, the district: the beach, the Riegelmann Boardwalk and Steeplechase Pier, the amusement
+// 616 | Coney Island, the district: the beach, the Riegelmann Boardwalk and Steeplechase Pier, the amusement
 // parks between the boardwalk and Surf Avenue (Luna Park, Deno's Wonder Wheel Park, the Cyclone, the Thunderbolt,
 // the Parachute Jump), the Cyclones' ballpark, the boardwalk buildings west to the old Childs Restaurant, and the
 // Stillwell Avenue terminal with its elevated lines. Built once for the whole site (districts.js): the map shows

@@ -1,4 +1,4 @@
-// 616 NYC • MCU buildings on real sites. One list, used by every scene's near and far city, the
+// 616 • MCU buildings on real sites. One list, used by every scene's near and far city, the
 // whole-city map and the front page: for a given year it says which real lots are replaced and what
 // stands there instead. Load after city.js; the models (SANCTUM.model in scenes/sanctum-model.js,
 // L.tower in towers.js) are looked up when a site is placed.

@@ -1,4 +1,4 @@
-// 616 NYC | Identity revealed (Spider-Man: Far From Home, mid-credits; summer 2024 in story). Dusk on 8th Avenue at
+// 616 | Identity revealed (Spider-Man: Far From Home, mid-credits; summer 2024 in story). Dusk on 8th Avenue at
 // West 33rd Street, by Madison Square Garden and the 34th St-Penn Station subway entrance. Spider-Man, in the red-and-black
 // suit he built on Stark's jet, swings MJ down the avenue and sets her down on the corner; he hops up onto the lamp post
 // as the Garden's big screen cuts from a breaking-news bulletin to the tabloid website's video, the doctored footage

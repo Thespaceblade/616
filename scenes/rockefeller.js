@@ -1,4 +1,4 @@
-// 616 NYC: Hawkeye (2021), "So This Is Christmas?": Christmas Eve at Rockefeller Center.
+// 616: Hawkeye (2021), "So This Is Christmas?": Christmas Eve at Rockefeller Center.
 // Clint drops into the Rockefeller Center tree, Kate brings it down onto the rink with an acid arrow,
 // and the two of them take the Tracksuit Mafia apart on the ice with every trick arrow they have left;
 // then Kate pins Wilson Fisk in the doorway of the toy store with a net arrow.

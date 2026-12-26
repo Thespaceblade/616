@@ -1,4 +1,4 @@
-// 616 NYC • The Stark Expo attack, Iron Man 2 (2010). Flushing Meadows–Corona Park, Queens, at night.
+// 616 • The Stark Expo attack, Iron Man 2 (2010). Flushing Meadows–Corona Park, Queens, at night.
 // Metres; +x east, +z south, origin at the scene centre. The Unisphere, its pool and fountains and the
 // New York State Pavilion follow the real park; the Expo pavilions around them are a stylised rebuild.
 (() => {

@@ -173,7 +173,7 @@ def main():
     js = json.dumps(out, separators=(',', ':'))
     title = getattr(prof, 'TITLE', did)
     with open(os.path.join(HERE, '..', '..', 'districts', did + '-data.js'), 'w') as f:
-        f.write(f'// 616 NYC | {title} district survey. Geometry from OpenStreetMap contributors (ODbL), extracted by\n'
+        f.write(f'// 616 | {title} district survey. Geometry from OpenStreetMap contributors (ODbL), extracted by\n'
                 f'// tools/districts/osm.py. Whole decimetres from the district origin, x east, z south.\n'
                 f'(window.K.districtData = window.K.districtData || {{}}).{did} = {js};\n')
     print({k: (len(v) if hasattr(v, '__len__') else v) for k, v in out.items()}, len(js))

@@ -1,4 +1,4 @@
-// 616 NYC | district: Greenwich Village round 177A Bleecker Street. Bleecker from Seventh Avenue South, past Father
+// 616 | district: Greenwich Village round 177A Bleecker Street. Bleecker from Seventh Avenue South, past Father
 // Demo Square and the Carmine Street corner, to LaGuardia Place, with half a block of each side street: every lot
 // is the city's own surveyed footprint, rebuilt as what stands there, a tenement or a Federal row house with its
 // shopfront and sign band (generic trades, no real names), awning, cornice, fire escape or stoop, cafe tables on

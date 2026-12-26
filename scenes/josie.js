@@ -1,4 +1,4 @@
-// 616 NYC • Daredevil: Born Again, season 1, episode 1 (2025): last call at Josie's.
+// 616 • Daredevil: Born Again, season 1, episode 1 (2025): last call at Josie's.
 // The show gives Josie's address as the corner of Eleventh Avenue and 48th Street (episode 8). The bar
 // is hand-built on the north-east corner: a four-storey brick walk-up with the bar on the ground floor,
 // seen through its windows, and two walk-ups beside it on the lot it replaces. The moment: Foggy has

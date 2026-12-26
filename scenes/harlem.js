@@ -1,4 +1,4 @@
-// 616 NYC • West 125th Street, Harlem, 2008. The Incredible Hulk, the Battle of Harlem:
+// 616 • West 125th Street, Harlem, 2008. The Incredible Hulk, the Battle of Harlem:
 // at night, in front of the Apollo Theater, the Hulk (9 ft) has torn an NYPD car in half and wears the halves
 // as fists against the Abomination (11 ft). Burning cabs and squad cars, an overturned MTA bus on fire,
 // the crater where Banner fell from General Ross's helicopter, the Army's Black Hawk circling with its searchlight,

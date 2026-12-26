@@ -1,4 +1,4 @@
-// 616 NYC • Daredevil: Born Again (2025-26). Hell's Kitchen.
+// 616 • Daredevil: Born Again (2025-26). Hell's Kitchen.
 // This file holds the Hell's Kitchen kit (window.HK: grid frame, instanced workshop, walk-ups, fire escapes,
 // street furniture, cars, Task Force officers, posed figures, planned camera loop) that scenes/josie.js
 // also uses, and the 'kitchen' scene: Mayor Fisk's curfew night at Tenth Avenue and West 47th Street.

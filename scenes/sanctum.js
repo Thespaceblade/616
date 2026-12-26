@@ -1,4 +1,4 @@
-// 616 NYC • Doctor Strange (2016). Kaecilius and his zealots come for the New York Sanctum on a grey
+// 616 • Doctor Strange (2016). Kaecilius and his zealots come for the New York Sanctum on a grey
 // autumn day. Strange, newly chosen by the Cloak, holds the stoop of 177A Bleecker Street with a
 // shield of orange sparks, and Kaecilius drags the fight into the Mirror Dimension: the Village folds
 // up and over the street into a turning hexagonal tunnel of streets, roofs and water tanks.

@@ -1,4 +1,4 @@
-// 616 NYC | Avengers Tower, 2015 (Avengers: Age of Ultron). The night of the party: the hammer game is over,
+// 616 | Avengers Tower, 2015 (Avengers: Age of Ultron). The night of the party: the hammer game is over,
 // a broken Iron Legion body has just limped into the lounge and the rest of the Legion is coming through the walls.
 // Metres. Tower-local axes (as towers.js builds it): +x is the landing-deck nose (crosstown west), +z faces uptown,
 // y is height above the street. The party floor is the glazed level over the hangar (218-232 m); this file cuts the

@@ -1,4 +1,4 @@
-"""Shared frame, tile grid and the compact varint container for 616 NYC's shared city.
+"""Shared frame, tile grid and the compact varint container for 616's shared city.
 
 Global frame: metres east (x) and south (z) of City Hall (LAT0, LON0), the frame of
 data/land.json. Building reference points P are whole metres offset by 32000 so they
