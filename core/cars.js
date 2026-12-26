@@ -732,7 +732,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
   // ---------------------------------------------------------------- a fleet
   // An object three asks about the camera each time it is drawn (as it does its own LOD objects): it sorts its
   // vehicles by size on screen into the meshes of each level, leaving out those far outside the view.
-  const PX = window.LOOK && LOOK.state.tier !== 'full' ? [95, 26] : [62, 15];   // pixels to a metre from which a vehicle gets level 0, 1
+  const PX = window.LOOK && LOOK.state.tier !== 'full' ? [95, 26] : [72, 17];   // pixels to a metre from which a vehicle gets level 0, 1
   const DOT = 6;   // ... and under which a car in a crowd of its kind is drawn as an outline
   const frus = new T.Frustum(), pm = new T.Matrix4(), v3 = new T.Vector3(), sph = new T.Sphere(), mw = new T.Matrix4(), QY = new T.Matrix4().makeRotationY(PI / 2);
   function entry(type, o, i) {
