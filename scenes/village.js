@@ -46,7 +46,7 @@
   // with bone breaking through, dark plate on the shoulders and belt, a hammer-axe on a long chain.
   function cull(S, x, z, o = {}) {
     const f = CH.figure(S, 'abomination', x, z, { ry: o.ry || 0, y: o.y || 0, pose: o.pose || 'run', scale: .99 });
-    recolor(f, { '777348': { c: '#57514b', r: .78 }, '938452': '#6d6458', 'c1ac76': '#c6bba0', '545939': '#2e2b28', '221f12': '#d07a2a' });
+    recolor(f, { '5e5d38': { c: '#4b4641', r: .7 }, 'ffffff': '#b9b2a6' });
     const plate = std('#2c2a29', .45, .55), trimM = std('#6a5634', .4, .6);
     const add = (geo, m, px, py, pz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const q = new T.Mesh(geo, m); q.position.set(px, py, pz); q.rotation.set(rx, ry, rz); q.scale.set(sx, sy, sz); q.castShadow = true; f.add(q); return q; };
     const shell = new T.SphereGeometry(1, 14, 10, 0, PI * 2, 0, PI / 2);

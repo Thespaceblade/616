@@ -11,123 +11,18 @@
   const PI = Math.PI;
   const kit = SC._kit616;
 
-  // ---------------------------------------------------------------- the two of them, closer to the 2008 film
-  // characters.js builds both as stylised figures; here their skin is replaced with textured, sheened materials and the
-  // anatomy the film shows is added onto their own rig parts (coordinates are the figures' local units).
-  const ball = new T.SphereGeometry(1, 18, 12), cone = new T.ConeGeometry(1, 1, 9); cone.translate(0, .5, 0);
-  function skinTex(kind) {
-    const R = rng(kind === 'hulk' ? 77 : 91), W = 512;
-    const col = cv(W, W, g => {
-      if (kind === 'hulk') {
-        g.fillStyle = '#5d7536'; g.fillRect(0, 0, W, W);
-        for (let i = 0; i < 900; i++) { g.fillStyle = R() < .5 ? 'rgba(40,58,22,.08)' : 'rgba(132,150,78,.07)'; g.beginPath(); g.arc(R() * W, R() * W, 4 + R() * 26, 0, 7); g.fill(); }
-        g.strokeStyle = 'rgba(38,54,24,.55)'; g.lineCap = 'round';
-        for (let v = 0; v < 26; v++) { let x = R() * W, y = R() * W; g.lineWidth = 2 + R() * 2.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (R() - .5) * 46; y += 18 + R() * 24; g.lineTo(x, y); } g.stroke(); }
-      } else {
-        g.fillStyle = '#979a6e'; g.fillRect(0, 0, W, W);   // sickly tan-green flesh
-        for (let i = 0; i < 700; i++) { g.fillStyle = ['rgba(118,128,84,.16)', 'rgba(178,140,116,.14)', 'rgba(92,86,60,.12)', 'rgba(196,182,140,.12)'][i % 4]; g.beginPath(); g.ellipse(R() * W, R() * W, 6 + R() * 34, 4 + R() * 22, R() * 3, 0, 7); g.fill(); }
-        g.lineCap = 'round';
-        for (let v = 0; v < 34; v++) {   // branching veins under thin skin
-          let x = R() * W, y = R() * W, a = R() * 6.28; g.strokeStyle = R() < .6 ? 'rgba(88,74,92,.5)' : 'rgba(70,92,74,.45)';
-          for (let k = 0; k < 10; k++) { const w = 3.2 - k * .25; g.lineWidth = Math.max(.8, w); a += (R() - .5) * .9; const nx = x + Math.cos(a) * 18, ny = y + Math.sin(a) * 18; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
-            if (R() < .3) { g.lineWidth = Math.max(.6, w * .5); g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx + Math.cos(a + 1.2) * 14, ny + Math.sin(a + 1.2) * 14); g.stroke(); } x = nx; y = ny; }
-        }
-        for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(214,196,160,.28)'; g.lineWidth = 2 + R() * 3; const x = R() * W, y = R() * W; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (R() - .5) * 30, y + 30, x + (R() - .5) * 20, y + 60 + R() * 40); g.stroke(); }   // tendon cords
-      }
-    });
-    const bump = cv(W, W, g => {
-      g.fillStyle = '#808080'; g.fillRect(0, 0, W, W);
-      for (let i = 0; i < 6000; i++) { g.fillStyle = R() < .5 ? '#6c6c6c' : '#959595'; g.fillRect(R() * W, R() * W, 1 + R() * 2, 1 + R() * 2); }
-      g.strokeStyle = '#c8c8c8'; g.lineCap = 'round';
-      for (let v = 0; v < (kind === 'hulk' ? 26 : 30); v++) { let x = R() * W, y = R() * W, a = R() * 6.28; g.lineWidth = kind === 'hulk' ? 3 : 2.6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 12; k++) { a += (R() - .5) * .5; x += Math.cos(a) * 16; y += Math.sin(a) * 16; g.lineTo(x, y); } g.stroke(); }
-    });
-    const m = tex(col), b = tex(bump); for (const t of [m, b]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 2); }
-    return { m, b };
-  }
-  function physical(o) { return new T.MeshPhysicalMaterial(o); }
-  function swap(f, fn) { f.traverse(o => { if (!o.isMesh) return; const to = fn(o.material.color.getHexString(), o); if (to) o.material = to; }); }
-  function add(parent, g, m, p, sc, rot) { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...sc); if (rot) o.rotation.set(...rot); o.castShadow = true; parent.add(o); return o; }
-  function dressHulk(f) {
-    const t = skinTex('hulk');
-    const skin = physical({ color: '#ffffff', map: t.m, bumpMap: t.b, bumpScale: .012, roughness: .5, sheen: .5, sheenColor: '#b6d27a', sheenRoughness: .6, clearcoat: .15, clearcoatRoughness: .6 });
-    const dark = physical({ color: '#7f8f62', map: t.m, roughness: .55 });
-    const pants = std('#3c2a55', .92), hair = std('#141310', .7);
-    swap(f, h => h === '394827' ? skin : ['42512d', '29301c', '1d2117'].includes(h) ? dark : h === '392745' ? pants : h === '211e22' ? hair : null);
-    const r = f.rig;
-    for (const s of [-1, 1]) {   // chest, traps, lats, obliques, abdominals
-      add(r.trunk, ball, skin, [s * .17, .6, .17], [.18, .13, .1], [0, 0, s * .25]);
-      add(r.trunk, ball, skin, [s * .17, .78, -.02], [.17, .075, .11], [0, 0, -s * .45]);
-      add(r.trunk, ball, skin, [s * .34, .45, -.03], [.08, .2, .12]);
-      add(r.trunk, ball, skin, [s * .26, .2, .1], [.08, .11, .08]);
-      for (const y of [.14, .25, .36]) add(r.trunk, ball, skin, [s * .066, y, .19], [.06, .05, .04]);
-    }
-    add(r.trunk, new T.CylinderGeometry(.13, .16, .18, 16), skin, [0, .85, 0], [1, 1, 1]);
-    r.arms.forEach((a, i) => {   // deltoids, biceps, triceps, forearms
-      const s = i ? 1 : -1;
-      add(a.upper, ball, skin, [s * .47, .55, 0], [.16, .15, .17]);
-      add(a.upper, ball, skin, [s * .43, .39, .1], [.1, .13, .1]);
-      add(a.upper, ball, skin, [s * .44, .4, -.06], [.085, .13, .085]);
-      add(a.fore, ball, skin, [s * .43, .13, .09], [.095, .13, .095]);
-    });
-    add(r.head, ball, skin, [0, .065, .135], [.125, .03, .045]);                 // heavy brow
-    add(r.head, ball, skin, [0, -.105, .075], [.125, .07, .09]);                 // square jaw
-    const R = rng(5);
-    for (let i = 0; i < 14; i++) {   // short, messy dark hair
-      const a = R() * PI * 2, rr = .04 + R() * .08;
-      add(r.head, cone, hair, [Math.cos(a) * rr, .14 + R() * .03, Math.sin(a) * rr - .03], [.035, .07 + R() * .04, .035], [(R() - .5) * .9 - .3, 0, (R() - .5) * .9]);
-    }
-  }
-  // Bone that grows out of the flesh: a curved horn whose base flares into the skin, coloured skin -> bone by height.
-  // Unit space matches characters.js bone shafts (y from -.5 at the root to +.5 at the tip, radius 1 at the root).
-  const growth = (() => {
-    const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new T.Vector2(Math.max(.001, Math.pow(1 - t, 1.25) * (1 + .7 * Math.pow(1 - t, 8))), t - .5)); }
-    const g = new T.LatheGeometry(pts, 10), P = g.attributes.position, col = [], sk = C('#9d936c'), bn = C('#e1d4ae'), tmp = new T.Color();
-    for (let i = 0; i < P.count; i++) { const t = P.getY(i) + .5; P.setZ(i, P.getZ(i) - .22 * t * t); tmp.copy(sk).lerp(bn, Math.min(1, Math.max(0, (t - .18) / .32))); col.push(tmp.r, tmp.g, tmp.b); }
-    g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
-  })();
-  function dressAbomination(f, S) {
-    const t = skinTex('abom');
-    const skin = physical({ color: '#ffffff', map: t.m, bumpMap: t.b, bumpScale: .025, roughness: .48, sheen: .7, sheenColor: '#d9c09a', sheenRoughness: .5, clearcoat: .3, clearcoatRoughness: .5 });
-    const sinew = physical({ color: '#c9b38c', map: t.m, bumpMap: t.b, bumpScale: .035, roughness: .4, clearcoat: .45, clearcoatRoughness: .4 });
-    const shade = physical({ color: '#8f8a66', map: t.m, bumpMap: t.b, bumpScale: .025, roughness: .5, sheen: .5, sheenColor: '#c9b48c' });
-    const boneM = physical({ color: '#ffffff', vertexColors: true, roughness: .38, clearcoat: .4, clearcoatRoughness: .35, bumpMap: t.b, bumpScale: .01 });
-    const vein = physical({ color: '#6c5e66', roughness: .45, clearcoat: .5 });
-    const sinewBone = physical({ color: '#d6c8a0', roughness: .4, clearcoat: .4 });
-    // stock shafts become grown horns; flesh and sinew get the textured skin
+  // ---------------------------------------------------------------- the two of them
+  // characters.js models both; here they take the duller colours of the 2008 film, and Abomination his crouch.
+  function dye(f) {
+    const to = { '304a22': '#52692b', '392745': '#3c2a55', '5e5d38': '#8a8556' }, made = {};
     f.traverse(o => {
-      if (!o.isMesh) return; const h = o.material.color.getHexString();
-      if (h === 'c1ac76') { const q = o.geometry.parameters || {}; if (o.geometry.type === 'CylinderGeometry' && q.radiusBottom === 1 && q.height === 1) o.geometry = growth; o.material = o.geometry === growth ? boneM : sinewBone; }
-      else if (h === '777348') o.material = skin; else if (h === '938452') o.material = sinew; else if (h === '545939') o.material = shade;
+      const c = o.isMesh && to[o.material.color.getHexString()]; if (!c) return;
+      if (!made[o.material.uuid]) { made[o.material.uuid] = o.material.clone(); made[o.material.uuid].color.set(c); }
+      o.material = made[o.material.uuid];
     });
-    const r = f.rig;
-    const horn = (parent, p, len, rad, rot) => add(parent, growth, boneM, p, [rad, len, rad], rot);
-    for (let i = 0; i < 8; i++) horn(r.trunk, [0, .14 + i * .09, -.27 - Math.sin(i / 7 * PI) * .04], .1 + (i % 2) * .05, .045, [-2.0 + i * .05, 0, 0]);   // spinal processes
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 4; i++) add(r.trunk, ball, sinew, [s * .385, .32 + i * .1, .03], [.028, .02, .14], [0, s * .35, 0]);   // ribs under the skin
-      add(r.trunk, ball, sinew, [s * .2, .76, .12], [.17, .022, .028], [0, 0, -s * .2]);                                  // collarbones
-      horn(r.trunk, [s * .44, .72, -.1], .22, .06, [-.3, 0, -s * .7]);                                                    // shoulder spurs
-      horn(r.trunk, [s * .3, .79, -.17], .14, .04, [-.9, 0, -s * .35]);
-      // neck tendons and veins
-      add(r.trunk, new T.TubeGeometry(K.curve([[s * .06, .6, .14], [s * .1, .7, .13], [s * .08, .8, .1]]), 10, .018, 6), sinew, [0, 0, 0], [1, 1, 1]);
-      add(r.trunk, new T.TubeGeometry(K.curve([[s * .16, .55, .19], [s * .11, .44, .21], [s * .14, .32, .2], [s * .1, .2, .19]]), 12, .007, 5), vein, [0, 0, 0], [1, 1, 1]);
-    }
-    r.arms.forEach((a, i) => {
-      const s = i ? 1 : -1;
-      for (let k = 0; k < 2; k++) horn(a.fore, [s * .45, .17 - k * .09, -.03], .1, .03, [-1.3, 0, s * .35]);      // forearm spurs
-      add(a.fore, new T.TubeGeometry(K.curve([[s * .41, .22, .09], [s * .44, .12, .12], [s * .42, .02, .13]]), 10, .012, 5), sinew, [0, 0, 0], [1, 1, 1]);   // forearm tendon
-      add(a.fore, new T.TubeGeometry(K.curve([[s * .45, .2, .06], [s * .47, .1, .08], [s * .44, 0, .1]]), 10, .006, 5), vein, [0, 0, 0], [1, 1, 1]);
-      add(a.upper, new T.TubeGeometry(K.curve([[s * .43, .5, .12], [s * .45, .38, .15], [s * .42, .26, .12]]), 10, .007, 5), vein, [0, 0, 0], [1, 1, 1]);
-    });
-    // reptilian skull: long and low, a bony crest back over the crown, fins for ears, heavy brow over sunken eyes
-    r.head.scale.multiply(new T.Vector3(.96, .88, 1.28));
-    for (let i = 0; i < 5; i++) horn(r.head, [0, .15 - i * .012, .08 - i * .07], .07 + i * .012, .03, [-1.9, 0, 0]);
-    for (const s of [-1, 1]) {
-      add(r.head, cone, shade, [s * .21, .03, -.06], [.045, .17, .016], [0, s * .5, -s * 1.3]);
-      add(r.head, ball, sinew, [s * .1, -.02, .14], [.06, .02, .035]);
-      add(r.head, ball, shade, [s * .055, .0, .12], [.035, .02, .02]);                        // sunken sockets
-    }
-    add(r.head, ball, sinew, [0, .07, .15], [.19, .03, .05]);
-    add(r.head, ball, skin, [0, -.09, .12], [.11, .055, .1]);                                 // projecting jaw
+  }
+  function dressAbomination(f, S) {
+    const r = f.rig; dye(f);
     // hunched, predatory: low crouch, head thrust forward, clawed hands reaching; a slow breathing sway
     const { legs: setLegs } = SC._kit616;
     setLegs(f, [-.62, .85, -.05, .55], .14);
@@ -402,7 +297,7 @@
     const hulk = CH.figure(S, 'hulk', hp[0], hp[1], { ry: head(bp[0] - hp[0], bp[1] - hp[1]), scale: 1.046, pose: 'punch' });
     const abom = CH.figure(S, 'abomination', bp[0], bp[1], { ry: head(hp[0] - bp[0], hp[1] - bp[1]) + .25, scale: 1.145, pose: 'stand' });
     if (K.still) S.ups.length = ups0;   // the still poses the two of them itself: their own motion must not run over it
-    dressHulk(hulk); dressAbomination(abom, S);
+    dye(hulk); dressAbomination(abom, S);
     await SC._h.pause();
     // the two halves of the squad car crushed round his fists; each follows its forearm every frame
     const gloves = [0, 1].map(i => { const c = crushedHalf(i === 1, 900 + i); S.add(c); return c; });
