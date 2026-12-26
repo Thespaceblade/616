@@ -1,3 +1,9 @@
+// The places events happen in, in the order the filter lists them. An event says where it is with `where`; one that says
+// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world.
+window.PLACES = {
+  nyc: { name: 'New York', at: [40.7128, -74.006] },
+  beyond: { name: 'Beyond Earth' },
+};
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,
 // c = plate colour, k = colour of the year tag. Lettering is set in open-licence fonts (assets/fonts/LICENSES.md); nothing is copied artwork.
 window.FILMS = {
@@ -94,7 +100,7 @@ window.EVENTS = [
     text: 'Night over Lower Manhattan. One World Trade Center and the Financial District are lit as on any other evening, and the harbor beyond them is dark. Two other Earths hang in the sky above the skyline, one to the left and one to the right, both mostly in shadow.',
     after: 'The final trailer shows nothing more of New York, and Marvel has not said which worlds these are. Doctor Strange in the Multiverse of Madness gave the sight its name: an incursion, two universes colliding until one or both are destroyed.' },
   // The one entry that did not come from a film: a scene made for this site, modelled on a fan edit of the planet.
-  { id: 'battleworld', y: 2028, year: 'After', title: 'Battleworld', place: '???', film: 'A fan-made epilogue', rel: 'Epilogue',
+  { id: 'battleworld', where: 'beyond', y: 2028, year: 'After', title: 'Battleworld', place: '???', film: 'A fan-made epilogue', rel: 'Epilogue',
     text: 'A fan\'s Battleworld, modelled on a fan edit, not the film\'s design. After the last worlds collide, one is left: New York, Latveria and jagged pieces of every other Earth, wedged together where they do not fit.',
     after: 'A gash is torn across the middle, full of green energy. It runs on through the seams between the pieces, and on the night side it is the only light there is.' },
 ];
