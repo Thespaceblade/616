@@ -1,10 +1,10 @@
-// Shared by the front page and the map: the featured scene, film badges and the leaded green glass.
+// Shared by the front page and the map: the featured scene, film badges and the gold-leaded glass.
 window.UI = (() => {
   const F = window.FILMS || {};
 
   // ---------- featured event
   // The front page leads with this event. Until its scene builder is registered the cover shows FALLBACK instead.
-  const FEATURED = 'incursion', FALLBACK = 'sanctumToday';
+  const FEATURED = 'battleworld', FALLBACK = 'sanctumToday';
   const hasScene = k => !!(window.SC && Object.prototype.hasOwnProperty.call(window.SC, k) && window.SC[k] && window.SC[k].build);
   const featuredScene = () => hasScene(FEATURED) ? FEATURED : FALLBACK;
 
@@ -235,7 +235,7 @@ window.UI = (() => {
   function plain(f, sm) {
     const t = String(f.t || '').toUpperCase(), cap = sm ? 9 : 13, w = Math.max(30, t.length * cap * .52);
     const b = art(Math.round(w + (sm ? 8 : 14)), sm ? 22 : 40);
-    return b.plate(f.c || '#1c2b22').t(t, { f: 'anton', cap, x: b.w / 2, y: sm ? 15.5 : 26.5, w, anchor: 'middle', fill: f.k || '#e6f3ea' }).out();
+    return b.plate(f.c || '#1c2b22').t(t, { f: 'anton', cap, x: b.w / 2, y: sm ? 15.5 : 26.5, w, anchor: 'middle', fill: f.ink || f.k || '#e6f3ea' }).out();
   }
   const drawFilm = (f, sm) => (LOOKS[f.look] || plain)(f, sm);
 
@@ -263,16 +263,13 @@ window.UI = (() => {
   }
 
   // ---------- stained glass
-  // After the Avengers: Doomsday campaign: pale, frosted yellow-green glass behind heavy black tracery (tall lancets,
-  // arches inside arches, rounded slot panes, roots of curved bars), backlit so the bright panes bloom over the lead;
-  // amber only in narrow jewelled lights and in the halo behind Doom; Doom himself in emerald, silver and slate.
-  const LEAD = '#040705';
-  const WARM = ['#0d150b', '#172412', '#22331a', '#2f4422', '#40592b', '#557036', '#6d8943', '#89a355', '#a8bd6f', '#c6d790', '#e2ebb8'];
-  const COOL = ['#0c1611', '#14241b', '#1e3326', '#2a4434', '#3a5845', '#4e6e58', '#68886c', '#86a385', '#a5bfa0', '#c6d9bf', '#e3eedc'];
-  const AMBER = ['#2e1f07', '#5e3f0f', '#966616', '#c99030', '#e8be5c', '#f8e3a0'];
-  const HALO = ['#3a3018', '#6a5a30', '#9b8854', '#c4b37d', '#e0d4a4', '#f5eed2'];
-  const EMER = ['#071a0d', '#0e2c16', '#164220', '#1f5a2b', '#2a7338', '#3a8e47', '#58aa5d', '#86c880', '#b6e3a6'];
-  const SLATE = ['#111613', '#1b221e', '#262f2a', '#333d37', '#444f48', '#59655c', '#717d73', '#929d92', '#b5bfb3', '#d3dad0'];
+  // Pearl and ivory panes in gold tracery (tall lancets, arches inside arches, rounded slot panes, roots of curved
+  // bars), backlit so the bright panes bloom; deeper gold only in the narrow jewelled lights and the emblem.
+  const LEAD = '#cc9716';
+  const WARM = ['#ecc75a', '#f1d374', '#f5de92', '#f8e7ae', '#faeec6', '#fcf4da', '#fdf8e8', '#fefaf0', '#fefcf6', '#fffefb', '#ffffff'];
+  const COOL = ['#d3d0c8', '#dad7d0', '#e1ded8', '#e7e5df', '#eceae6', '#f1efec', '#f4f3f0', '#f7f6f4', '#faf9f8', '#fcfcfb', '#ffffff'];
+  const AMBER = ['#b87400', '#d08c04', '#e6a812', '#f4c231', '#fbd965', '#fff0b0'];
+  const SLATE = ['#c4bfb2', '#cbc7bb', '#d3cfc4', '#dad7cd', '#e1ded6', '#e8e5de', '#eeece7', '#f3f2ee', '#f8f7f4', '#fcfbfa'];
   function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
   const n = v => +v.toFixed(1);
   const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -292,7 +289,7 @@ window.UI = (() => {
   }
   // Backlight: a few soft sources; returns 0..1 at a point.
   const lighting = Ls => (x, y) => { let v = .1; for (const l of Ls) v += l.k * Math.exp(-((x - l.x) ** 2 + (y - l.y) ** 2) / (l.r * l.r)); return Math.min(1, v); };
-  // Irregular shards over a box (the crazy-paving behind Doom), each pane toned by tone(cx, cy).
+  // Irregular shards over a box (crazy paving), each pane toned by tone(cx, cy).
   function shards(sh, x0, y0, x1, y1, cell, tone, cellY = cell) {
     const r = sh.r, cols = Math.max(1, Math.round((x1 - x0) / cell)), rows = Math.max(1, Math.round((y1 - y0) / cellY)), cw = (x1 - x0) / cols, chh = (y1 - y0) / rows, P = [];
     for (let j = 0; j <= rows; j++) { P.push([]); for (let i = 0; i <= cols; i++) { const e = i === 0 || i === cols, f = j === 0 || j === rows; P[j].push([x0 + i * cw + (e ? 0 : (r() - .5) * cw * .7), y0 + j * chh + (f ? 0 : (r() - .5) * chh * .7)]); } }
@@ -337,19 +334,19 @@ window.UI = (() => {
   }
   // Heavy tracery: a stroked path in lead with a faint sheen down the middle of the came.
   const bar = (d, w) => `<path d="${d}" fill="none" stroke="${LEAD}" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"/>` +
-    (w > 4 ? `<path d="${d}" fill="none" stroke="#7d9078" stroke-opacity=".16" stroke-width="${n(Math.max(1, w * .18))}" stroke-linecap="round"/>` : '');
+    (w > 4 ? `<path d="${d}" fill="none" stroke="#fff3cf" stroke-opacity=".6" stroke-width="${n(Math.max(1, w * .18))}" stroke-linecap="round"/>` : '');
 
   let uid = 0;
   // The glass itself: grime and frosting in the sheet, seeds, light blooming over the lead, dark at the edges.
   function wrap(W, H, glassIds, body, o = {}) {
     const id = 'gl' + (++uid), seed = (o.seed || 7) % 97;
     const defs = `<defs>` +
-      `<filter id="${id}g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${o.fine ? '.03 .05' : '.016 .022'}" numOctaves="4" seed="${seed}"/><feColorMatrix values="0 0 0 0 .02 0 0 0 0 .04 0 0 0 0 .02 -2.6 0 0 0 1.42"/></filter>` +
+      `<filter id="${id}g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${o.fine ? '.03 .05' : '.016 .022'}" numOctaves="4" seed="${seed}"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .22 -2.6 0 0 0 1.42"/></filter>` +
       `<filter id="${id}s" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${o.fine ? '.25 .03' : '.07 .004'}" numOctaves="2" seed="${seed + 3}"/><feColorMatrix values="0 0 0 0 .93 0 0 0 0 1 0 0 0 0 .78 0 3.2 0 0 -1.65"/></filter>` +
       `<filter id="${id}b" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${o.bloom || 7}"/><feColorMatrix values="1.05 0 0 0 .02 0 1.08 0 0 .03 0 0 .95 0 0 .6 1.3 .2 0 -1.45"/></filter>` +
-      `<radialGradient id="${id}v" cx="50%" cy="50%" r="72%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${o.vignette ?? .62}"/></radialGradient></defs>`;
+      `<radialGradient id="${id}v" cx="50%" cy="50%" r="72%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#b58300" stop-opacity="${(o.vignette ?? .62) * .4}"/></radialGradient></defs>`;
     const all = `width="${n(W)}" height="${n(H)}"`;
-    const tex = `<rect ${all} filter="url(#${id}g)" opacity="${o.grime ?? .62}"/><rect ${all} filter="url(#${id}s)" opacity="${o.streak ?? .2}"/>`;
+    const tex = `<rect ${all} filter="url(#${id}g)" opacity="${(o.grime ?? .62) * .35}"/><rect ${all} filter="url(#${id}s)" opacity="${o.streak ?? .2}"/>`;
     const bloom = glassIds.map(g => `<use href="#${id}${g}" filter="url(#${id}b)" opacity="${o.bloomK ?? .5}"/>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" preserveAspectRatio="${o.fit || 'none'}" width="100%" height="100%" focusable="false">${defs}` +
       body.replace(/%ID%/g, id).replace('%TEX%', tex).replace('%BLOOM%', bloom) + `<rect ${all} fill="url(#${id}v)"/></svg>`;
@@ -358,12 +355,12 @@ window.UI = (() => {
   function seeds(r, x0, y0, x1, y1, count) {
     let lit = '', dark = '';
     for (let i = 0; i < count; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), s = .5 + r() * 1.3; lit += circ(x, y, s); dark += circ(x + s * .5, y + s * .5, s * .6); }
-    return `<path d="${dark}" fill="#000" opacity=".22"/><path d="${lit}" fill="#f4ffd8" opacity=".3"/>`;
+    return `<path d="${dark}" fill="#a87600" opacity=".16"/><path d="${lit}" fill="#fff" opacity=".5"/>`;
   }
 
-  // A wall of lancets, as behind Doom in the solo poster: bays between heavy mullions, each a transom of small panes,
+  // A wall of lancets: bays between heavy mullions, each a transom of small panes,
   // a pointed arch with a second arch inside it over two lights, tall slot panes, and roots of curved bars at the foot.
-  // Every other mullion carries a narrow jewelled light in amber, as in the throne room.
+  // Every other mullion carries a narrow jewelled light in gold.
   function wall(W, H, Ls, seed) {
     const sm = W < 700, sh = sheet(seed), r = sh.r, L = lighting(Ls);
     const nb = Math.max(2, Math.round(W / (sm ? 120 : 186))), bw = W / nb, cyc = bw * (sm ? 2.6 : 2.25);
@@ -432,133 +429,82 @@ window.UI = (() => {
         jw.add(k % 2 ? pgon([[x, yc - jwid * .62], [c - 1.5, yc], [x, yc + jwid * .62], [a + 1.5, yc]]) : circ(x, yc, jwid * .36), ramp(AMBER, .25 + glow * .85 + r() * .1));
       }
     }
-    const glass = `<g id="%ID%w">${sh.out(cw)}<path d="${tint}" fill="#f2ffcf" opacity=".07"/>${slots.out(sw)}</g>`;
+    const glass = `<g id="%ID%w">${sh.out(cw)}<path d="${tint}" fill="#fff" opacity=".12"/>${slots.out(sw)}</g>`;
     const tracery = bar(fine, sw * .8) + bar(tr, tw) + bar(heavy, mw);
     const jewels = `<path d="${jl}" fill="${LEAD}"/><g id="%ID%j">${jw.out(cw * 1.2)}</g>`;
     return { glass, tex: seeds(r, 0, 0, W, H, W * H / 2600 | 0), tracery, jewels };
   }
 
-  // Panes between neighbouring fold lines (each a polyline sampled top to bottom), cut once or twice on a slant,
-  // so the glass runs in long pieces down the cloth as in the arched poster.
-  const qb = (p0, c, p1, k = 10) => [...Array(k + 1)].map((_, i) => { const t = i / k, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; });
-  const at = (L, f) => { const x = f * (L.length - 1), i = Math.min(L.length - 2, x | 0), t = x - i; return [L[i][0] + (L[i + 1][0] - L[i][0]) * t, L[i][1] + (L[i + 1][1] - L[i][1]) * t]; };
-  const span = (L, f0, f1) => { const o = [at(L, f0)]; for (let i = 1; i < L.length - 1; i++) { const f = i / (L.length - 1); if (f > f0 && f < f1) o.push(L[i]); } o.push(at(L, f1)); return o; };
-  function folds(sh, lines, tone) {
-    const r = sh.r;
-    for (let i = 0; i < lines.length - 1; i++) {
-      const A = lines[i], B = lines[i + 1], nc = r() < .45 ? 2 : 1, fa = [0], fb = [0];
-      for (let c = 1; c <= nc; c++) { const f = c / (nc + 1) + (r() - .5) * .16; fa.push(f); fb.push(Math.min(.94, Math.max(.06, f + (r() - .5) * .34))); }
-      fa.push(1); fb.push(1); fb.sort((a, b) => a - b);
-      for (let k = 0; k < fa.length - 1; k++) {
-        const pts = [...span(A, fa[k], fa[k + 1]), ...span(B, fb[k], fb[k + 1]).reverse()];
-        const cx = pts.reduce((v, p) => v + p[0], 0) / pts.length, cy = pts.reduce((v, p) => v + p[1], 0) / pts.length;
-        sh.add(pgon(pts), tone(cx, cy, i, k));
-      }
-    }
+  // ---------- the script
+  // An invented alphabet, one sign per letter: a broken circle (five ways to break it) crossed by a seam (six ways to
+  // mend it). It is a plain cipher, so every band on the site spells something: titles, places, boroughs.
+  const ARCS = ['M8,3.8A4.3,4.3 0 1 0 8,10.2', 'M2,3.8A4.3,4.3 0 1 1 2,10.2', 'M.9,5.6A4.1,4.1 0 0 0 9.1,5.6', 'M.9,8.6A4.1,4.1 0 0 1 9.1,8.6', 'M3.9,2.9A4.2,4.2 0 0 0 3.9,11.1M6.5,4A3.4,3.4 0 0 1 6.5,10'];
+  const dot = (x, y) => `M${x},${y}h.01`;
+  const SEAMS = ['M5,0V14', 'M5,0V6.4' + dot(5, 12.6), 'M1.8,13.6L5,9V.6', 'M1,13.6H9' + dot(5, 7), 'M2,.6H8' + dot(5, 7), 'M5,7.4V14' + dot(3, .9) + dot(7, .9)];
+  const sign = ch => { const i = ch.toUpperCase().charCodeAt(0) - 65; return i >= 0 && i < 26 ? ARCS[i % 5] + SEAMS[i % 6] : null; };
+  const SPACE = 'M5,4.6L7.4,7L5,9.4L2.6,7Z';
+  const letters = s => [...String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].map(c => sign(c) || (/\s/.test(c) ? SPACE : null)).filter(Boolean);
+  const pen = (w = 1.15, c = 'currentColor') => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+  // One line of script, `size` px tall.
+  function script(text, size = 14, cls = '') {
+    const L = letters(text), w = L.length * 13 - 3;
+    return `<svg class="script ${cls}" aria-hidden="true" focusable="false" viewBox="-1 -1 ${w + 2} 16" width="${r1((w + 2) * size / 16)}" height="${size}"><g ${pen()}>${L.map((d, i) => `<path transform="translate(${i * 13},0)" d="${d}"/>`).join('')}</g></svg>`;
   }
-  const mirrorLines = L => L.map(l => l.map(([x, y]) => [-x, y])).reverse();
-
-  // Doom in glass, as in the arched poster: hooded, masked, cloaked, before a halo of pale amber.
-  // Without the figure it is the halo alone. Drawn in a 200 x 200 box about its centre.
-  function doomRose(x, y, R, fig) {
-    const id = 'dm' + (++uid), r = rng(1966), s = R / 100;
-    const halo = sheet(19), lead = (d, w = 2.4) => `<path d="${d}" fill="none" stroke="${LEAD}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-    disc(halo, 0, 0, 87, [[.3, 1], [.55, 8], [.78, 12, .5], [1, 18]], (i, k, a) =>
-      r() < .16 ? ramp(COOL, .55 + r() * .3) : ramp(HALO, 1.08 - i * .11 + .14 * Math.cos(a) + (r() - .5) * .16));
-    // Cloud curls in the halo, as in the poster's background panes.
-    let curls = '';
-    for (let i = 0; i < 12; i++) {
-      const a = (i + .5) / 12 * 2 * Math.PI, rr = 58 + (i % 2) * 14, cx = rr * Math.sin(a), cy = -rr * Math.cos(a);
-      curls += `M${n(cx - 5)},${n(cy + 2)}a5,5 0 1 1 7,3a2.6,2.6 0 1 0 -2,-3.5`;
+  // Script round a circle, spaced to close on itself.
+  function scriptRing(text, R, size, colour) {
+    const L = letters(text), N = L.length, k = size / 14;
+    return `<g ${pen(1.3, colour)}>${L.map((d, i) => `<path transform="rotate(${n(i / N * 360)}) translate(0,${n(-R)}) scale(${k.toFixed(3)}) translate(-5,-7)" d="${d}"/>`).join('')}</g>`;
+  }
+  // Ornaments the stylesheet uses, handed over as CSS variables: veined marble, the gilt frame, a column of script.
+  function ornaments() {
+    const uri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`, set = (k, v) => document.documentElement.style.setProperty(k, v), ns = 'xmlns="http://www.w3.org/2000/svg"';
+    // Veins: long jagged walks across the tile, each ending at the height it began so the tile repeats, with short branches.
+    const r = rng(616), S = 900; let fine = '', broad = '';
+    for (let k = 0; k < 7; k++) {
+      const y0 = (k + .2 + r() * .6) * S / 7, steps = 26, P = []; let dy = 0;
+      for (let i = 0; i <= steps; i++) { dy += (r() - .5) * 46; P.push([i * S / steps, y0 + (dy + (i / steps) * 150) * Math.sin(i / steps * Math.PI)]); }
+      const d = 'M' + P.map(p => `${n(p[0])},${n(p[1])}`).join('L'); if (k % 3 === 0) broad += d; fine += d;
+      for (let b = 0; b < 3; b++) { let [x, y] = P[4 + (r() * 17 | 0)]; fine += `M${n(x)},${n(y)}`; const s = r() < .5 ? -1 : 1; for (let i = 0; i < 5; i++) { x += 9 + r() * 20; y += s * (6 + r() * 22); fine += `L${n(x)},${n(y)}`; } }
     }
-    let g = `<g id="%ID%h">${halo.out(1.6)}</g>` + lead(curls, 1.1);
-    if (fig) {
-      const clip = (d, k) => `<clipPath id="${id}${k}"><path d="${d}"/></clipPath>`;
-      const CLOAK = 'M-44,20C-66,28-86,50-100,104L100,104C86,50 66,28 44,20Z';
-      const HOOD = 'M-58,40C-53,16-49.6,4-49.4,-22C-49.4,-54-32,-74.6 0,-75.4C32,-74.6 49.4,-54 49.4,-22C49.6,4 53,16 58,40C38,28-38,28-58,40Z';
-      const TUNIC = 'M-29,24L29,24L33,104L-33,104Z';
-      const PL = 'M-66,58C-63,36-48,22-29,22L-25,46C-39,46-53,50-66,58Z';
-      const cloak = sheet(23), hood = sheet(29), tunic = sheet(31), plate = sheet(37);
-      // Light falls from behind his left shoulder: the cloak brightens toward the upper left.
-      // Hood and cloak in long pieces down the folds: ridges catch the light, valleys fall darker.
-      const hl = [[-10, -82, -66, -44, -68, 50], [-5, -80, -52, -52, -54, 46], [-1, -79, -38, -60, -42, 42], [0, -79, -8, -52, -8, 38]]
-        .map(([a, b, c, d, e, f]) => qb([a, b], [c, d], [e, f]));
-      folds(hood, [...hl, ...mirrorLines(hl)], (cx, cy, i) => ramp(EMER, .76 - cx / 150 - (cy + 74) / 520 + (i % 2 ? .1 : -.07) + (r() - .5) * .06));
-      const cl = [[-29, 22, -29, 108], [-38, 21, -42, 108], [-46, 23, -55, 108], [-54, 27, -68, 108], [-62, 33, -81, 108], [-71, 40, -94, 108], [-84, 48, -108, 108], [-104, 58, -126, 108]]
-        .map(([a, b, e, f]) => qb([a, b], [(a + e) / 2 - 7, (b + f) / 2], [e, f]));
-      folds(cloak, [...cl, ...mirrorLines(cl).slice(0)], (cx, cy, i) => ramp(EMER, .6 - cy / 260 - cx / 380 + (i % 2 ? .09 : -.06) + (r() - .5) * .06));
-      for (let yy = 24; yy < 104; yy += 7.5) for (let xx = -33; xx < 33; xx += 7.5) tunic.add(box(xx, yy, xx + 7.5, yy + 7.5), ramp(EMER, .42 - (yy - 24) / 300 - xx / 300 + (r() - .5) * .16));
-      shards(plate, -70, 18, -22, 60, 19, () => ramp(SLATE, .55 + r() * .25));
-      const def = `<defs>${clip(CLOAK, 'c')}${clip(HOOD, 'h')}${clip(TUNIC, 't')}${clip(PL + 'M66,58C63,36 48,22 29,22L25,46C39,46 53,50 66,58Z', 'p')}</defs>`;
-      const plates = plate.out(1.2), mirror = `<g transform="scale(-1,1)">${plates}</g>`;
-      // The mask, measured against the arched poster: broad and squarish (about 0.86 as wide as tall), a domed forehead
-      // split into plates, a heavy brow band straight across, short deep-set eye slits, a short broad nose, wide flat
-      // cheek plates, vertical side plates, a wide downturned mouth slot and a heavy square chin, ringed with rivets.
-      // Silver-grey glass lit from the upper left. Drawn about (0, -14), 48 wide by 56 tall.
-      const S = SLATE, half = (d, cl, cr) => [[d, cl], [d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (m, x, y) => ` ${n(-x)},${y}`), cr]];
-      const M = [
-        ...half('M0,-42.4C-6,-42.4-11,-42.1-15,-41.7L-15,-31L0,-31Z', S[8], S[7]),                       // forehead, centre plates
-        ...half('M-15,-41.7L-20.4,-41.1Q-24,-40.6-24,-37L-24,-31L-15,-31Z', S[7], S[5]),           // forehead, temple plates
-        ['M-13,-38.6C-9,-40.2-5,-40.8-1.6,-40.8L-1.6,-37.4C-5,-37.2-8.6,-36.4-11.6,-35.2Z', S[9]],     // its highlight
-        ...half('M-24,-31L0,-31L0,-26L-23.95,-26.5Z', S[9], S[7]),                                    // brow band
-        ...half('M-23.9,-26.5L-19.5,-26.4L-19.5,-3L-23.2,-3Z', S[6], S[4]),                           // side plates
-        ...half('M-19.5,-26.4L-4.2,-26.1L-4.2,-21.4L-5.6,-20.6L-19.5,-20.4Z', S[7], S[6]),           // band under the brow
-        ...half('M-18.2,-25L-5.4,-25L-5.8,-21.6L-17.4,-21.2Z', '#030805', '#030805'),                 // eye slits
-        ...half('M-19.5,-20.4L-5.6,-20.6L-4.6,-14L-6.8,-10.6L-19.5,-12Z', S[8], S[6]),               // upper cheeks
-        ...half('M-19.5,-12L-6.8,-10.6L-5.4,-9L-8.4,-7.8L-13.6,-1.4L-19.5,-3Z', S[7], S[5]),         // lower cheeks
-        ...half('M0,-26L-4.2,-26.1L-4.2,-21.4L-4.6,-14L-6.8,-10.6L-5.4,-9L0,-9Z', S[9], S[6]),       // nose
-        ['M-13.6,-1.4L-8.4,-7.8L8.4,-7.8L13.6,-1.4L11.4,2.6L-11.4,2.6Z', S[6]],                         // mouth plate
-        ['M-10.6,-1.2L-7.6,-5.2L7.6,-5.2L10.6,-1.2L8.6,-.2L-8.6,-.2Z', '#030805'],                      // mouth slot
-        ...half('M-23.2,-3L-19.5,-3L-13.6,-1.4L-11.4,2.6L-11.6,14.6L-13.2,12.2L-20.6,4.2Z', S[6], S[4]), // side jaw
-        ['M-11.4,2.6L11.4,2.6L11.6,14.6L-11.6,14.6Z', S[7]], ['M-9,4.6L-2,4.6L-2.4,7.6L-8.8,7.8Z', S[9]]];  // square chin, highlight
-      let rivets = '';
-      const rv = [[-21.6, -28.5], [-15.4, -28.5], [-9.2, -28.5], [-3.2, -28.5], [-21.7, -22.6], [-21.7, -16.6], [-21.7, -10.6], [-21.7, -5], [-16.4, -11.7],
-        [-11.4, -11.2], [-18.6, 1.6], [-15.6, 6.8], [-13.4, 10.6], [-8.8, 12.4], [-3, 12.4], [-19.6, -35.4], [-12, -39.2], [-17.2, -23]];
-      for (const [rx, ry] of rv) rivets += circ(rx, ry, 1) + circ(-rx, ry, 1);
-      const seams = 'M-15,-41.7V-31M15,-41.7V-31M0,-42.4V-26M-24,-31H24M-23.9,-26.5L0,-26L23.9,-26.5M-19.5,-26.4V-3M19.5,-26.4V-3' +
-        'M-19.5,-20.4L-5.6,-20.6M19.5,-20.4L5.6,-20.6M-4.2,-26.1L-4.2,-21.4L-4.6,-14L-6.8,-10.6L-5.4,-9L5.4,-9L6.8,-10.6L4.6,-14L4.2,-21.4L4.2,-26.1' +
-        'M-19.5,-12L-6.8,-10.6M19.5,-12L6.8,-10.6M-13.6,-1.4L-8.4,-7.8H8.4L13.6,-1.4L11.4,2.6H-11.4ZM-19.5,-3L-13.6,-1.4M19.5,-3L13.6,-1.4M-11.4,2.6L-11.6,14.6M11.4,2.6L11.6,14.6M-11.4,8.6Q0,11.2 11.4,8.6';
-      const grille = 'M-4,-5.2V-.2M0,-5.2V-.2M4,-5.2V-.2';
-      const OUT = 'M0,-42.4C-6,-42.4-11,-42.1-15,-41.7L-20.4,-41.1Q-24,-40.6-24,-37L-23.4,-6L-20.6,4.2L-13.2,12.2L-11.6,14.6L11.6,14.6L13.2,12.2L20.6,4.2L23.4,-6L24,-37Q24,-40.6 20.4,-41.1L15,-41.7C11,-42.1 6,-42.4 0,-42.4Z';
-      const inner = sheet(53);
-      shards(inner, -46, -64, 46, 32, 24, (cx, cy) => ramp(EMER, .1 + (cy + 54) / 600 - cx / 600 + r() * .06));
-      g += def + `<clipPath id="${id}o"><circle r="87"/></clipPath><g clip-path="url(#${id}o)">` +
-        `<g clip-path="url(#${id}c)">${cloak.out(1.4)}</g>` +
-        `<g clip-path="url(#${id}p)">${plates}${mirror}</g>` +
-        `<g clip-path="url(#${id}t)">${tunic.out(1.2)}</g>` +
-        `<path d="M-33,66H33V75H-33Z" fill="${SLATE[3]}"/><path d="M-6.5,64H6.5V77H-6.5Z" fill="none" stroke="${SLATE[8]}" stroke-width="1.8"/>` +
-        `<g clip-path="url(#${id}h)">${hood.out(1.1)}</g>` +
-                // The cowl's lip, a lit fold around the face.
-        `<path d="M-39,31C-40.4,4-40.6,-32-38.6,-46C-36,-57.6-21,-60.6 0,-60.6C21,-60.6 36,-57.6 38.6,-46C40.6,-32 40.4,4 39,31" fill="none" stroke="${EMER[5]}" stroke-width="5"/>` +
-        `<g transform="translate(0,-14) scale(1.1) translate(0,14)">${lead('M-39,31C-40.4,4-40.6,-32-38.6,-46C-36,-57.6-21,-60.6 0,-60.6C21,-60.6 36,-57.6 38.6,-46C40.6,-32 40.4,4 39,31', 1.6)}</g>` +
-        `<clipPath id="${id}a"><path d="M-39,31C-40.4,4-40.6,-32-38.6,-46C-36,-57.6-21,-60.6 0,-60.6C21,-60.6 36,-57.6 38.6,-46C40.6,-32 40.4,4 39,31C22,26 -22,26 -39,31Z"/></clipPath><g clip-path="url(#${id}a)">${inner.out(1.2)}</g>` +
-        // Shoulder roundels, one with a star, one with a ring; the chain between them.
-        `<path d="${circ(-41, 36, 8.5)}${circ(41, 36, 8.5)}" fill="${SLATE[7]}"/><path d="${circ(41, 36, 4.2)}" fill="${SLATE[5]}"/>` +
-        lead('M-41,30.5L-39.4,34.2L-35.6,34.5L-38.6,37L-37.6,40.8L-41,38.7L-44.4,40.8L-43.4,37L-46.4,34.5L-42.6,34.2Z', 1.1) + lead('M41,31.8V40.2M36.8,36H45.2', 1.1) +
-        `<path d="M-33,39Q0,53 33,39" fill="none" stroke="${SLATE[6]}" stroke-width="2.2" stroke-dasharray="3 1.6"/>` +
-        // Lead: outlines, hood folds, the mask's seams.
-        lead(CLOAK, 2.6) + lead(TUNIC, 2.2) + lead(PL + 'M66,58C63,36 48,22 29,22L25,46C39,46 53,50 66,58Z', 2.2) + lead('M-33,66H33M-33,75H33', 2) +
-        lead(HOOD, 2.8) + lead('M-39,31C-40.4,4-40.6,-32-38.6,-46C-36,-57.6-21,-60.6 0,-60.6C21,-60.6 36,-57.6 38.6,-46C40.6,-32 40.4,4 39,31', 2.6) +
-        lead(circ(-41, 36, 8.5) + circ(41, 36, 8.5) + circ(41, 36, 4.2), 1.6) +
-        `<g transform="translate(0,-14) scale(1.4) translate(0,14)">` + M.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join('') +
-        lead(seams, 1.1) + lead(grille, 1) + lead(OUT, 2.2) + `<path d="${rivets}" fill="#1c231d"/>` +
-        `<path d="M-13,-38C-9.4,-40-5,-40.9-1.8,-41" fill="none" stroke="#f4f8f0" stroke-opacity=".55" stroke-width=".8" stroke-linecap="round"/>` +
-        `<path d="M-22.6,-30.2H-1.6" stroke="#f4f8f0" stroke-opacity=".35" stroke-width=".7"/></g></g>`;
-    } else {
-      // Halo alone: an emerald boss in the middle.
-      const boss = sheet(41);
-      disc(boss, 0, 0, 26, [[.45, 1], [1, 8]], (i, k) => ramp(EMER, i ? .45 + (k % 2) * .2 : .8));
-      g += boss.out(1.6);
-    }
-    // Rings: a thin band of amber, then voussoirs of slate glass.
-    const rings = sheet(43);
-    disc(rings, 0, 0, 100, [[.87, 1], [.91, 24], [1, 20, .5]], (i, k) => i === 0 ? 'none' : i === 1 ? ramp(AMBER, .55 + (k % 2) * .3) : ramp(SLATE, .3 + (k % 3) * .12 + r() * .08));
-    // The halo's light spills over the lead and the hood's edge.
-    g += `<use href="#%ID%h" filter="url(#%ID%b)" opacity=".55"/>` + rings.out(1.8) + lead(circ(0, 0, 87) + circ(0, 0, 100), 3.4);
-    return `<g transform="translate(${n(x)},${n(y)}) scale(${(+s).toFixed(4)})"><g id="%ID%m">${g}</g></g>`;
+    set('--marble', uri(`<svg ${ns} width="${S}" height="${S}"><filter id="b"><feGaussianBlur stdDeviation="7"/></filter><path d="${broad}" fill="none" stroke="#a9a39a" stroke-opacity=".2" stroke-width="20" filter="url(#b)"/><path d="${fine}" fill="none" stroke="#9b9184" stroke-opacity=".26" stroke-width="1" stroke-linejoin="round"/></svg>`));
+    // The frame: a gilt moulding for border-image, 60-unit corners and a 60-unit run that repeats along each side.
+    // Corners carry the broken disc on a stepped boss with scrolls running out of it; the run is beads and script.
+    const gold = `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2bd"/><stop offset=".35" stop-color="#efc036"/><stop offset=".6" stop-color="#cc9410"/><stop offset="1" stop-color="#fbdf83"/></linearGradient>`;
+    const side = `<rect x="60" y="8" width="60" height="38" fill="#e3ad1c"/><path d="M60,10H120" stroke="#fff2bd" stroke-width="4"/><path d="M60,44.5H120" stroke="#a87600" stroke-width="3"/><rect x="60" y="17" width="60" height="21" fill="#fdf8ea"/><path d="M60,17H120M60,38H120" stroke="#b58300" stroke-width="1.4"/>` +
+      `<g transform="translate(69,20.5)" ${pen(1.5, '#b07f00')}><path d="${sign('N')}"/><path transform="translate(16,0)" d="${SPACE}"/><path transform="translate(32,0)" d="${sign('Y')}"/></g><path d="${[66, 78, 90, 102, 114].map(x => circ(x, 50, 2.6)).join('')}" fill="#efc036" stroke="#a87600" stroke-width=".8"/>`;
+    const corner = `<path d="M2,2H44V8H60V46H46V60H8V44H2Z" fill="url(#g)" stroke="#a87600" stroke-width="1.6"/><path d="M46,46C58,46 60,56 53,57C48,57.6 48,51 52,51.6M46,46C46,58 56,60 57,53" ${pen(2, '#cc9410')}/>` +
+      `<circle cx="27" cy="27" r="18" fill="#fdf8ea" stroke="#a87600" stroke-width="1.6"/><path d="M27,12L30,22L40,14L32,24L42,27L32,30L40,40L30,32L27,42L24,32L14,40L22,30L12,27L22,24L14,14L24,22Z" fill="#efc036" stroke="#b58300" stroke-width=".8"/>` +
+      `<circle cx="27" cy="27" r="6.5" fill="#fffdf7" stroke="#a87600" stroke-width="1.4"/><path d="M22,23L27,28L25,33M27,28L33,25" ${pen(1.4, '#a87600')}/><path d="M50,14V40M14,50H40" ${pen(1.6, '#a87600')}/>`;
+    const turn = s => [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 90 90)">${s}</g>`).join('');
+    set('--frame', uri(`<svg ${ns} width="180" height="180" viewBox="0 0 180 180"><defs>${gold}</defs>${turn(side)}${turn(corner)}</svg>`));
+    const L = letters('Brooklyn Queens Manhattan Bronx Harlem ');
+    set('--script-v', uri(`<svg ${ns} width="22" height="${L.length * 19}"><g ${pen(1.1, '#b07f00')}>${L.map((d, i) => `<path transform="translate(6,${i * 19 + 3})" d="${d}"/>`).join('')}</g></svg>`));
   }
 
-  // A whole window: a wall of lancets, with an optional Doom rose { x, y, r } in px and a light { x, y, r } in fractions.
+  // The emblem: a sun whose disc is a broken world, seven uneven plates fitted back together with gold.
+  // Drawn in a 200 x 200 box about its centre, inside a marble ring cut with script.
+  function sealRose(x, y, R) {
+    const s = R / 100, r = rng(724), P = (q, a) => [q * Math.sin(a), -q * Math.cos(a)], TAU = 2 * Math.PI;
+    const field = sheet(19), rays = sheet(23), world = sheet(31), rings = sheet(43);
+    disc(field, 0, 0, 87, [[.62, 1], [.8, 16, .5], [.93, 32]], (i, k) => ramp(COOL, .66 + i * .1 + (k % 2) * .08));
+    // Sixteen rays, long and short by turns, each split down its spine into a lit and a shaded half.
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU, len = i % 2 ? 62 : 78, w = i % 2 ? .1 : .13, tip = P(len, a), foot = P(42, a);
+      rays.add(pgon([foot, P(42, a - w), tip]), ramp(AMBER, .82)); rays.add(pgon([foot, tip, P(42, a + w)]), ramp(AMBER, .38));
+    }
+    // The plates: wedges off an off-centre crack, with kinked edges, no two the same size.
+    const hub = [-6, 4], cuts = [0, .72, 1.75, 2.45, 3.5, 4.35, 5.45].map(a => a + .3), kink = cuts.map(a => { const e = P(38, a), t = .45 + r() * .2, o = (r() - .5) * 13; return [hub[0] + (e[0] - hub[0]) * t + Math.cos(a) * o, hub[1] + (e[1] - hub[1]) * t + Math.sin(a) * o]; });
+    const tones = [ramp(WARM, 1), ramp(SLATE, .35), ramp(AMBER, .9), ramp(COOL, .75), ramp(SLATE, .1), ramp(WARM, .35), ramp(AMBER, .62)];
+    cuts.forEach((a, i) => {
+      const j = (i + 1) % cuts.length, b = cuts[j] + (j ? 0 : TAU), p = P(38, a), q = P(38, b), f = v => `${n(v[0])},${n(v[1])}`;
+      world.add(`M${f(hub)}L${f(kink[i])}L${f(p)}A38,38 0 0 1 ${f(q)}L${f(kink[j])}Z`, tones[i]);
+    });
+    disc(rings, 0, 0, 100, [[.8, 1], [.83, 48]], (i, k) => i === 0 ? 'none' : ramp(AMBER, .45 + (k % 2) * .4));
+    const edge = `<path d="${circ(0, 0, 83)}${circ(0, 0, 100)}${circ(0, 0, 38)}" fill="none" stroke="${LEAD}" stroke-width="3"/>`;
+    return `<g transform="translate(${n(x)},${n(y)}) scale(${(+s).toFixed(4)})"><g id="%ID%m">${field.out(1)}${rays.out(1)}${world.out(2.6)}${rings.out(1.4)}<path d="${circ(0, 0, 91.5)}" fill="none" stroke="${ramp(WARM, .9)}" stroke-width="17"/>${edge}${scriptRing('New York is the piece that held ', 91.5, 9.5, '#a87600')}</g></g>`;
+  }
+
+  // A whole window: a wall of lancets, with an optional emblem { x, y, r } in px and a light { x, y, r } in fractions.
   function windowGlass(W, H, o = {}) {
     const m = Math.max(W, H), lt = o.light || [.6, .3, .75];
     const Ls = [{ x: lt[0] * W, y: lt[1] * H, r: lt[2] * m, k: .92 }], R = o.rose;
@@ -568,8 +514,7 @@ window.UI = (() => {
     let body = `<rect width="${n(W)}" height="${n(H)}" fill="${LEAD}"/>${w.glass}%TEX%${w.tex}${w.tracery}${w.jewels}`;
     const ids = ['w', 'j'];
     if (R) {
-      const fig = R.x - R.r > 0 && R.x + R.r < W && R.y - R.r > 0;
-      body += `<circle cx="${n(R.x)}" cy="${n(R.y)}" r="${n(R.r + 8)}" fill="${LEAD}"/>` + doomRose(R.x, R.y, R.r, fig);
+      body += `<circle cx="${n(R.x)}" cy="${n(R.y)}" r="${n(R.r + 8)}" fill="${LEAD}"/>` + sealRose(R.x, R.y, R.r);
     }
     return wrap(W, H, ids, body + '%BLOOM%', { seed: o.seed, vignette: W < 700 ? .3 : .62 });
   }
@@ -604,9 +549,9 @@ window.UI = (() => {
     voussoirs(vs, a, 0, gold, N * 2, (k) => ramp(AMBER, .5 + (k % 2) * .35));
     const id = 'ar' + (++uid), clip = `${a.d}L${n(W)},0L0,0Z`;
     const body = `<defs><clipPath id="${id}"><path d="${clip}"/></clipPath></defs>` +
-      `<g clip-path="url(#${id})"><rect width="${n(W)}" height="${n(rise + top + 6)}" fill="${LEAD}"/><g id="%ID%w">${sh.out(sm ? 1.6 : 2.2)}</g>%TEX%</g>` +
+      `<g clip-path="url(#${id})"><rect width="${n(W)}" height="${n(rise + top + 6)}" fill="${LEAD}"/><g id="%ID%w">${sh.out(sm ? 1.6 : 2.2)}</g>%TEX%%BLOOM%</g>` +
       `<g id="%ID%v">${vs.out(sm ? 1.4 : 2)}<g transform="matrix(-1 0 0 1 ${n(W)} 0)">${vs.out(sm ? 1.4 : 2)}</g></g>` +
-      bar(a.d, sm ? 4 : 7) + `%BLOOM%`;
+      bar(a.d, sm ? 4 : 7);
     return wrap(W, H, ['w'], body, { seed: 43, vignette: 0, bloom: 4, bloomK: .45 });
   }
   // Lower Manhattan at night under two other Earths, as a leaded window in a slate arch. Stands in where an event has no scene yet.
@@ -663,5 +608,13 @@ window.UI = (() => {
     root.querySelectorAll('[data-glass]').forEach(el => { draw(el); if (ro) ro.observe(el); });
   }
 
-  return { FEATURED, FALLBACK, hasScene, featuredScene, badge, glass, draw };
+  // A band of script fills its element's width with whole phrases, and is set again when the width changes.
+  function bands(root = document) {
+    const fill = el => { const w = el.clientWidth, t = el.dataset.script + ' '; if (!w || el._w === w) return; el._w = w; el.innerHTML = script(t.repeat(Math.ceil(w / (t.length * 13 * 16 / 16)) + 1), 16); };
+    const ro = window.ResizeObserver && new ResizeObserver(es => es.forEach(e => fill(e.target)));
+    root.querySelectorAll('[data-script]').forEach(el => { fill(el); ro && ro.observe(el); });
+  }
+  if (typeof document !== 'undefined') ornaments();
+
+  return { FEATURED, FALLBACK, hasScene, featuredScene, badge, glass, draw, script, bands, letters };
 })();
