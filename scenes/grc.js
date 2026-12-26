@@ -72,7 +72,6 @@
   wallTex.wrapS = T.RepeatWrapping;
   const M = {
     wall: std('#ffffff', .92, 0, { map: wallTex }), pile: std('#5a4636', .6, .55), lagging: std('#6d5238', .9),
-    truckBody: std('#30353a', .45, .55), truckTrim: std('#1b1e21', .5, .5), chrome: std('#b9bec2', .25, .9), amber: emis('#ffae2a', 2.2), grille: std('#0f1012', .6, .6), hub: std('#8d939a', .35, .8),
     deckSteel: std('#6e7a82', .55, .6), bridgeBlue: std('#7c8f99', .5, .55), roadway: std('#3d3f42', .9), rail: std('#a9b1b6', .4, .6),
     concrete: std('#ffffff', .85, 0, { map: concreteTex }), concreteDk: std('#8f8a80', .9), bronze: new T.MeshPhysicalMaterial({ color: '#3a3226', metalness: .6, roughness: .18, clearcoat: .3 }),
     lobby: std('#d9c9a4', .2, .1, { emissive: '#e9d6a8', emissiveIntensity: .35 }), lobbyGlass: new T.MeshPhysicalMaterial({ color: '#7d8c92', roughness: .05, metalness: .2, transparent: true, opacity: .45 }),
@@ -227,58 +226,8 @@
   }
 
   // ---------------------------------------------------------------- vehicles of the fight
-  function armouredTruck(k, m4) {
-    // ~7.4 m armoured cash-in-transit style truck: conventional cab with a sloped hood, a steel box with chamfered
-    // top edges, gun ports, rear doors, dual rear wheels. Local x forward, y up, z across; the origin is on the ground.
-    k.push(m4);
-    const B = M.truckBody, D = M.truckTrim;
-    // chassis, rails, bumpers
-    k.box(D, [0, .78, 0], [7.2, .28, 1.1]); k.box(D, [3.72, .72, 0], [.22, .34, 2.5]); k.box(M.chrome, [3.84, .72, 0], [.04, .1, 2.3]);
-    for (const s of [-1, 1]) k.box(D, [3.86, .6, s * .7], [.12, .12, .1]);
-    k.box(D, [-3.68, .74, 0], [.2, .26, 2.46]);
-    // hood, grille, fenders, headlamps
-    k.box(B, [3.05, 1.32, 0], [1.3, .82, 2.06]); k.box(B, [3.05, 1.76, 0], [1.24, .08, 1.96], [0, 0, -.12]);
-    k.box(M.grille, [3.71, 1.3, 0], [.05, .62, 1.3]); for (let i = 0; i < 6; i++) k.box(M.chrome, [3.74, 1.04 + i * .105, 0], [.02, .025, 1.28]);
-    for (const s of [-1, 1]) {
-      k.box(B, [2.95, 1.08, s * 1.12], [1.5, .5, .32]); k.box(D, [2.95, .92, s * 1.14], [1.3, .26, .3]);
-      k.box(M.headL, [3.73, 1.32, s * .84], [.03, .22, .3]); k.box(M.amber, [3.72, 1.08, s * 1.08], [.03, .1, .16]);
-      k.box(M.chrome, [3.73, 1.32, s * .84], [.02, .26, .34]);
-    }
-    // cab: armoured doors with slit windows, slanted windscreen, roof lights, mirrors, steps
-    k.box(B, [1.6, 1.95, 0], [1.6, 2.1, 2.36]); k.box(B, [1.7, 3.04, 0], [1.4, .1, 2.3]);
-    k.box(M.winGlass, [2.42, 2.38, 0], [.06, .72, 1.96], [0, 0, .32]); k.box(D, [2.43, 2.38, 0], [.08, .06, 2.06], [0, 0, .32]);
-    for (const s of [-1, 1]) {
-      k.box(M.winGlass, [1.75, 2.42, s * 1.185], [.95, .48, .02]); k.box(D, [1.62, 1.65, s * 1.19], [1.3, 1.25, .02]);
-      k.box(M.chrome, [1.15, 1.9, s * 1.2], [.18, .04, .03]);
-      k.box(D, [1.6, .6, s * 1.15], [.6, .05, .25]); k.box(D, [1.6, .32, s * 1.12], [.6, .05, .22]);
-      k.span(D, [2.35, 2.5, s * 1.18], [2.55, 2.45, s * 1.45], .04); k.box(D, [2.56, 2.25, s * 1.46], [.08, .42, .2]); k.box(M.winGlass, [2.6, 2.25, s * 1.46], [.01, .36, .16]);
-    }
-    for (let i = -2; i <= 2; i++) k.box(M.amber, [2.2, 3.12, i * .32], [.12, .07, .14]);
-    // the box: walls, chamfered roof edges, roof hatch and vents, gun ports, seam lines, rub rails
-    k.box(B, [-1.35, 2.0, 0], [4.6, 2.3, 2.5]); k.box(B, [-1.35, 3.23, 0], [4.5, .16, 2.06]);
-    for (const s of [-1, 1]) {
-      k.box(B, [-1.35, 3.08, s * 1.13], [4.56, .36, .3], [s * -.6, 0, 0]);
-      k.box(D, [-1.35, 1.0, s * 1.27], [4.6, .1, .04]); k.box(D, [-1.35, 2.75, s * 1.265], [4.5, .04, .02]);
-      for (let i = 0; i < 4; i++) { const x = -3.1 + i * 1.15; k.box(D, [x, 2.2, s * 1.262], [.02, 2.0, .02]); k.box(M.grille, [x + .55, 2.3, s * 1.262], [.18, .1, .02]); k.box(D, [x + .55, 2.3, s * 1.27], [.26, .18, .01]); }
-      for (let i = 0; i < 16; i++) k.oval(M.chrome, [-3.55 + i * .29, 1.15, s * 1.27], [.018, .018, .01]);
-      k.box(M.amber, [-3.4, 1.25, s * 1.27], [.1, .06, .02]); k.box(M.tailL, [-1.3, 1.25, s * 1.27], [.1, .06, .02]);
-      k.drum(D, [.15, .98, s * .9], [.24, .7, .24], [pi / 2, 0, 0]); k.box(D, [-.6, .95, s * 1.0], [.5, .4, .3]);
-    }
-    k.box(D, [-1.6, 3.33, 0], [.8, .06, .8]); k.box(M.grille, [-.4, 3.34, .5], [.4, .1, .3]); k.box(M.grille, [-2.6, 3.34, -.5], [.4, .1, .3]);
-    // rear doors, hinges, handles, lights
-    k.box(D, [-3.66, 1.95, 0], [.04, 2.1, 2.3]); k.box(B, [-3.67, 1.95, .58], [.03, 2.0, 1.1]); k.box(B, [-3.67, 1.95, -.58], [.03, 2.0, 1.1]);
-    for (const s of [-1, 1]) { for (const y of [1.2, 2.0, 2.8]) k.box(M.chrome, [-3.69, y, s * 1.14], [.03, .14, .06]); k.box(M.chrome, [-3.7, 1.9, s * .08], [.03, .3, .04]); k.box(M.tailL, [-3.72, 1.15, s * 1.0], [.03, .22, .16]); k.box(M.amber, [-3.72, 1.42, s * 1.0], [.03, .1, .16]); }
-    k.box(M.grille, [-3.7, 2.55, .58], [.02, .12, .2]); k.box(M.grille, [-3.7, 2.55, -.58], [.02, .12, .2]);
-    // wheels: single front, dual rear, with fenders, hubs, lug rings and mudflaps
-    const wheel = (x, s, dual) => {
-      const z = s * (dual ? .92 : 1.02);
-      k.tyre(M.tyre, [x, .52, z], .52, .32); if (dual) k.tyre(M.tyre, [x, .52, z + s * .34], .52, .3);
-      const zo = z + s * (dual ? .5 : .17); k.tyre(M.rim, [x, .52, zo], .3, .02); k.tyre(M.hub, [x, .52, zo + s * .01], .14, .03);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * tau; k.oval(M.chrome, [x + Math.cos(a) * .21, .52 + Math.sin(a) * .21, zo + s * .015], [.022, .022, .015]); }
-    };
-    for (const s of [-1, 1]) { wheel(2.75, s, false); wheel(-2.1, s, true); wheel(-3.0, s, true); k.box(D, [-2.55, 1.15, s * 1.18], [2.0, .08, .3]); k.box(D, [-3.62, .6, s * 1.05], [.04, .5, .4]); k.box(D, [2.0, .6, s * 1.08], [.04, .4, .3]); }
-    k.pop();
-  }
+  // The GRC's armoured prisoner transport (core/cars.js). Local x forward, the origin on the ground.
+  function armouredTruck(k, m4, o) { k.push(m4); k.car('hauler', { col: '#30353a', ...o }); k.pop(); }
   function heli(k, m4, police) {
     k.push(m4);
     const body = police ? M.heliW : M.heliBody;
@@ -459,12 +408,12 @@
     const tipA = .86, edge = -P0.Lz / 2;
     const T1 = new T.Matrix4().compose(v(pw(-1, 0, edge)), new T.Quaternion().setFromEuler(new T.Euler(0, pr(-pi / 2), 0, 'YXZ')), v(1, 1, 1))
       .multiply(new T.Matrix4().makeRotationZ(-tipA)).multiply(new T.Matrix4().makeTranslation(1.6, 0, 0));
-    armouredTruck(k, T1);
+    armouredTruck(k, T1, { lit: 1 });
     const bumper = v(5.4, .9, 0).applyMatrix4(T1).toArray();
     await SC._h.pause();
-    // The second truck, set alight on the street, doors open, hostages out.
+    // The second truck, set alight on the street, rear doors open, hostages out.
     const T2 = new T.Matrix4().compose(v(pw(-15, 0, edge - 13)), new T.Quaternion().setFromEuler(new T.Euler(0, pr(.35), 0)), v(1, 1, 1));
-    armouredTruck(k, T2);
+    armouredTruck(k, T2, { doors: 'RL', lit: .4, burnt: .3 });
     const fireAt = v(-1, 2, 0).applyMatrix4(T2).toArray();
     k.drum(M.scorch, [fireAt[0], .03, fireAt[2]], [4.5, .02, 3.5]);
     await SC._h.pause();
