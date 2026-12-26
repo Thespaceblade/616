@@ -534,7 +534,7 @@
       ironman.traverse(o => {
         if (!o.isMesh || head.has(o) || !o.material || !o.material.color) return;
         const c = o.material.color, hsl = {}; c.getHSL(hsl);
-        if (hsl.h > .08 && hsl.h < .16 && hsl.s > .35) o.material = o.position.y < 0 ? dark : silver;
+        if (hsl.h > .08 && hsl.h < .16 && hsl.s > .35) { const legs = ironman.rig.legs.some(l => { let q = o; while (q && q !== l) q = q.parent; return q; }), to = legs ? dark : silver; o.material = o.material.clone(); o.material.color.copy(to.color); o.material.roughness = to.roughness; o.material.metalness = to.metalness; }
       });
       // thruster wash on the water under his boots
       const wash = points(90, .35, '#dfeeff', K.dotTex, false, .45); ferry.add(wash.o);

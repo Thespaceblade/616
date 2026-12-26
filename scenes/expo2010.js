@@ -132,6 +132,7 @@
     root.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh) return;
       for (let p = o; p && p !== root; p = p.parent) if (keep.has(p)) return;
+      if (!o.visible) { kill.push(o); return; }
       if (!buckets.has(o.material)) buckets.set(o.material, []);
       buckets.get(o.material).push({ geo: o.geometry, m: inv.clone().multiply(o.matrixWorld), c: WHITE }); kill.push(o);
     });
@@ -149,7 +150,7 @@
   function marker(parent, x, y, z) { const o = new T.Object3D(); o.position.set(x, y, z); parent.add(o); return o; }
   const SM = {};
   function suitMats() {
-    if (SM.gunmetal) return SM;
+    if (SM.gunmetal) return SM; SM.repaint = {};
     // War Machine: mostly dark, near-black gunmetal; brushed aluminium face plate and biceps (CGW, May 2010).
     SM.gunmetal = std('#2f3237', .4, .6); SM.plate = std('#3b3f45', .38, .65); SM.alu = std('#a9aeb3', .34, .8);
     SM.ironGrey = std('#5d6166', .42, .75); SM.darkSteel = std('#202326', .45, .7);
@@ -174,15 +175,12 @@
     root.traverse(m => {
       if (!m.isMesh) return; const h = hexOf(m.material), p = m.parent;
       if (Math.abs(m.position.x) < .01 && Math.abs(m.position.y - .45) < .01 && p === trunk && m.position.z > .17) tri.push(m);
-      if (wm) {
-        if (h === 'c21c28') m.material = M_.gunmetal;
-        else if (h === 'e2aa48') m.material = p === head || (p === trunk && m.position.y > .3 && Math.abs(m.position.x) > .2) ? M_.alu : M_.plate;
-      } else if (whip) {
-        if (h === 'c21c28') m.material = M_.ironGrey; else if (h === 'e2aa48') m.material = M_.darkSteel;
-      } else if (mk6) {
-        // Mark VI: deeper candy red, more gold than the Mark III (CGW: "tweaked with more gold paint").
-        if (h === 'c21c28') m.material = M_.mk6Red; else if (h === 'e2aa48') m.material = M_.mk6Gold;
-      }
+      // Repainted, not replaced: the armour keeps its plates and seams.
+      const paint = to => { const key = m.material.uuid + to.uuid; if (!M_.repaint[key]) { const c = M_.repaint[key] = m.material.clone(); c.color.copy(to.color); c.roughness = to.roughness; c.metalness = mk6 ? .45 : to.metalness; } m.material = M_.repaint[key]; };
+      if (h !== 'c21c28' && h !== 'e2aa48') return; const red = h === 'c21c28';
+      if (wm) paint(red ? M_.gunmetal : p === head || (p !== trunk && p !== head && !legs.some(l => { let q = p; while (q && q !== l) q = q.parent; return q; })) ? M_.alu : M_.plate);
+      else if (whip) paint(red ? M_.ironGrey : M_.darkSteel);
+      else if (mk6) paint(red ? M_.mk6Red : M_.mk6Gold);   // Mark VI: deeper candy red, more gold than the Mark III (CGW: "tweaked with more gold paint").
     });
     if (mk6) {
       // the chest reactor becomes the Mark VI's rounded triangle, point down
@@ -229,6 +227,7 @@
       muzzle: barrels ? marker(barrels, 0, 0, .4) : null,
     };
     if (fly) { g.rotation.x = PI / 2; g.position.z = -.93; g.position.y = .96; if (head) head.rotation.x = -.95; }
+    if (CH.settle) CH.settle(root, whip ? 1 : undefined);   // the armour is laid on the pose before it is baked
     bake(root, new Set(barrels ? [barrels] : []));
     if (barrels) bake(barrels);
     root.userData = { ...root.userData, mk, barrels, fly };
