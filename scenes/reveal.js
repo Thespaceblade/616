@@ -21,7 +21,7 @@
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;
   function kit() {
-    const groups = new Map(); let M = new T.Matrix4();
+    const groups = new Map(); let M = new T.Matrix4(), fleet = null;
     const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
     function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = M; M = M.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); M = prev; }
     function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([M.clone().multiply(tr), new T.Color(col)]); }
@@ -31,6 +31,7 @@
     const stone = (col, x, y, z, s, ry) => part(rock, Mt.matte, col, mat(x, y, z, s, s * .7, s, 0, ry, 0));
     function rod(m, col, a, b, r, g = drum) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(r, L, r))); }
     const geo = (g, m, col) => part(g, m, col, new T.Matrix4());
+    const car = (type, o) => (fleet || (fleet = new CARS.Fleet())).add(type, { m: M, ...o });
     function finish(parent, shadow = true) {
       for (const { g, m, list } of groups.values()) {
         const im = new T.InstancedMesh(g, m, list.length);
@@ -38,9 +39,9 @@
         im.castShadow = shadow && !m.userData.noShadow; im.receiveShadow = !m.userData.noShadow; im.frustumCulled = false;
         parent.add(im);
       }
-      groups.clear();
+      groups.clear(); if (fleet) { parent.add(fleet); fleet = null; }
     }
-    return { at, box, cyl, ball, stone, rod, geo, finish };
+    return { at, car, box, cyl, ball, stone, rod, geo, finish };
   }
   function points(n, size, color, map, add = true, op = 1) {
     const pos = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
@@ -52,53 +53,10 @@
   const slabGeo = (pts, y, h) => new T.ExtrudeGeometry(flatShape(pts), { depth: h, bevelEnabled: false }).rotateX(-pi / 2).translate(0, y, 0);
 
 
-  // ------------------------------------------------------------------ vehicles
+  // ------------------------------------------------------------------ vehicles (core/cars.js)
   // Local: length along +z (front at +z), x across, on the road at y = 0.
   function vehicle(k, x, y, z, ry, col, type = 'sedan', o = {}) {
-    k.at(x, y, z, ry, () => {
-      const W = type === 'van' || type === 'truck' || type === 'bus' ? 2.05 : type === 'suv' || type === 'pickup' ? 1.95 : 1.82;
-      const wheel = (wx, wz, r = .34) => { k.cyl(Mt.matte, '#151515', wx, r, wz, r, .26, 0, 0, pi / 2); k.cyl(Mt.metal, '#a3a8ad', wx + Math.sign(wx) * .13, r, wz, r * .5, .02, 0, 0, pi / 2); };
-      const lights = (hz, tz, hy) => { for (const sx of [-1, 1]) { k.box(Mt.paint, '#e8e6dc', sx * W * .36, hy, hz, .34, .12, .04); k.box(Mt.paint, '#9a1410', sx * W * .38, hy + .04, tz, .28, .16, .04); } };
-      if (type === 'sedan' || type === 'taxi' || type === 'police') {
-        k.box(Mt.paint, col, 0, .6, 0, W, .58, 4.7); k.box(Mt.paint, col, 0, .93, .15, W - .04, .14, 4.4);
-        k.box(Mt.paint, col, 0, 1.22, -.15, W - .26, .44, 2.35); k.box(Mt.glass, '#1b232c', 0, 1.2, -.15, W - .22, .38, 2.2); k.box(Mt.glass, '#1b232c', 0, 1.2, -.15, W - .4, .36, 2.5);
-        for (const sx of [-1, 1]) for (const sz of [-1.45, 1.45]) wheel(sx * (W / 2 - .08), sz);
-        lights(2.36, -2.36, .8);
-        if (type === 'taxi') { k.box(Mt.paint, '#fff6dc', 0, 1.52, -.1, .7, .16, .24); k.box(Mt.paint, '#111', 0, .66, 0, W + .01, .05, 4.71); }
-        if (type === 'police') {
-          k.box(Mt.paint, '#1d3f8f', 0, .7, 0, W + .01, .14, 3.2);
-          k.box(Mt.metal, '#222', 0, 1.47, -.2, 1.3, .1, .3); k.box(Mt.lit, '#ff2a2a', -.38, 1.55, -.2, .5, .1, .26); k.box(Mt.lit, '#2a5cff', .38, 1.55, -.2, .5, .1, .26);
-        }
-      } else if (type === 'suv') {
-        k.box(Mt.paint, col, 0, .78, 0, W, .8, 4.85); k.box(Mt.paint, col, 0, 1.48, -.25, W - .1, .62, 3.4);
-        k.box(Mt.glass, '#1b232c', 0, 1.5, -.2, W - .06, .5, 3.1); k.box(Mt.glass, '#1b232c', 0, 1.5, -.2, W - .24, .48, 3.45);
-        k.box(Mt.matte, '#222', 0, 1.82, -.3, W - .3, .05, 2.6);
-        for (const sx of [-1, 1]) for (const sz of [-1.5, 1.5]) wheel(sx * (W / 2 - .1), sz, .38);
-        lights(2.43, -2.43, 1);
-      } else if (type === 'pickup') {
-        k.box(Mt.paint, col, 0, .78, 0, W, .76, 5.6); k.box(Mt.paint, col, 0, 1.45, .55, W - .1, .62, 2.2);
-        k.box(Mt.glass, '#1b232c', 0, 1.47, .6, W - .06, .48, 2); k.box(Mt.matte, '#2a2a2a', 0, 1.17, -1.5, W - .2, .05, 2.4);
-        for (const sx of [-1, 1]) k.box(Mt.paint, col, sx * (W / 2 - .05), 1.36, -1.5, .1, .42, 2.5);
-        for (const sx of [-1, 1]) for (const sz of [-1.85, 1.75]) wheel(sx * (W / 2 - .1), sz, .4);
-        lights(2.8, -2.8, 1);
-      } else if (type === 'van') {
-        k.box(Mt.paint, col, 0, 1.3, -.3, W, 2.1, 5.2); k.box(Mt.paint, col, 0, .8, 2.45, W - .05, .9, .9);
-        k.box(Mt.glass, '#1b232c', 0, 1.75, 2.25, W - .1, .7, .5, -.5);
-        for (const sx of [-1, 1]) k.box(Mt.glass, '#1b232c', sx * (W / 2 + .005), 1.8, 1.7, .02, .55, .9);
-        for (const sx of [-1, 1]) for (const sz of [-1.9, 1.95]) wheel(sx * (W / 2 - .1), sz, .37);
-        lights(2.92, -2.92, .95);
-      } else if (type === 'truck') {   // box truck
-        k.box(Mt.paint, '#e9e7e0', 0, 2.05, -1.2, 2.4, 2.6, 6.2); k.box(Mt.paint, col, 0, 1.2, 2.9, W, 1.7, 2.1);
-        k.box(Mt.glass, '#1b232c', 0, 1.75, 3.9, W - .2, .7, .08); k.box(Mt.matte, '#2b2b2b', 0, .55, -1.2, 2, .4, 6);
-        for (const sx of [-1, 1]) for (const sz of [-3.2, -2.1, 2.9]) wheel(sx * (W / 2), sz, .45);
-        lights(3.96, -4.31, 1);
-      } else if (type === 'flatbed') {
-        k.box(Mt.paint, col, 0, 1.25, 4.4, 2.4, 1.9, 2.4); k.box(Mt.glass, '#1b232c', 0, 1.75, 5.62, 2.2, .7, .06);
-        k.box(Mt.metal, '#3a3c3f', 0, 1.05, -1.4, 2.5, .3, 9); k.box(Mt.matte, '#1f1f1f', 0, .6, -1.4, 1.6, .5, 9);
-        for (const sx of [-1, 1]) for (const sz of [-4.6, -3.4, 4.2]) wheel(sx * 1.15, sz, .48);
-        lights(5.62, -5.92, 1.1);
-      }
-    }, o.rx || 0, o.rz || 0);
+    k.at(x, y, z, ry, () => k.car(type, { col, col2: '#e9e7e0', len: LEN[type], lit: o.lit }), o.rx || 0, o.rz || 0);
   }
   const PAINT = ['#f1f1ee', '#141619', '#2b2e33', '#9aa0a6', '#6a6f74', '#8a1f1f', '#20345e', '#e8e4da', '#4d5a4a', '#1e1f22', '#b5b9bc', '#5e2a2a'];
   const TYPES = ['sedan', 'sedan', 'sedan', 'suv', 'suv', 'suv', 'taxi', 'pickup', 'van', 'sedan', 'suv', 'truck'];

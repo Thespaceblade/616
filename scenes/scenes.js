@@ -628,8 +628,8 @@ window.SC = (() => {
     const sp = spots(B.ix, 30, 0, 0, 140, R, 3);
     sp.slice(0, 4).forEach(([x, z, a]) => { const tg = new T.Group(); tg.position.set(x, 0, z); tg.rotation.y = a; tg.add(box(7, 3.6, 2.6, std('#e5e1d8', .7), -1, 2.1, 0), box(2.4, 2.6, 2.5, std('#2e3a46', .4, .3), 3.6, 1.6, 0)); S.add(tg); });
     const lb = [];
-    sp.slice(4, 16).forEach(([x, z, a]) => { cars(S, [[x, z, a, 0]], { color: '#f4f4f4' }); const r1 = box(.5, .2, .4, emis('#ff2030', 4), x, 2.2, z), b1 = box(.5, .2, .4, emis('#2050ff', 4), x + Math.cos(a) * .6, 2.2, z - Math.sin(a) * .6); S.add(r1, b1); lb.push([r1, b1]); });
-    S.up(t => lb.forEach(([r1, b1], i) => { const on = Math.sin(t * 9 + i) > 0; r1.visible = on; b1.visible = !on; }));
+    sp.slice(4, 16).forEach(([x, z, a]) => { lb.push(CARS.of(S).add('nypd', { x, z, ry: a, axis: 'x', col: '#f4f4f4', lit: 1 })); });
+    S.up(t => lb.forEach((c, i) => CARS.of(S).flash(c, Math.sin(t * 9 + i) > 0 ? 1 : 2)));
     S.label('Global Repatriation Council (fictional HQ)', 0, 190, 0);
     S.labelObj('Sam Wilson, first flight as Captain America', wing, 4);
     S.labelObj('Hostage helicopter', h1, 6);
@@ -757,8 +757,8 @@ window.SC = (() => {
     const bb = B.lots.filter(l => l.h > 25 && Math.hypot(l.x, l.z) < 160)[0];
     if (bb) { const ry = facing(B.ix, bb.x, bb.z); panel(S, sign('MAYOR FISK', { w: 1024, h: 384, draw: (g, W, H) => { g.fillStyle = '#f2efe8'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.font = '700 150px Anton, Impact'; g.textAlign = 'center'; g.fillText('MAYOR FISK', W / 2, H * .55); g.fillStyle = '#b3121b'; g.fillRect(0, H - 60, W, 60); } }), 18, 6.75, bb.x + Math.sin(ry) * 12, 16, bb.z + Math.cos(ry) * 12, ry, .6); S.label("Mayor Fisk's billboard", bb.x + Math.sin(ry) * 12, 22, bb.z + Math.cos(ry) * 12); }
     const vans = spots(B.ix, 10, 0, 0, 120, R, 3), lb = [];
-    vans.forEach(([x, z, a]) => { const v = new T.Group(); v.position.set(x, 0, z); v.rotation.y = a; v.add(box(5.6, 2.4, 2.2, std('#0c0d0f', .3, .6), 0, 1.5, 0)); const r1 = box(.6, .2, .5, emis('#ff2030', 5), -.4, 2.8, 0), b1 = box(.6, .2, .5, emis('#2050ff', 5), .4, 2.8, 0); v.add(r1, b1); lb.push([r1, b1]); S.add(v); });
-    S.up(t => lb.forEach(([r1, b1], i) => { const on = Math.sin(t * 10 + i) > 0; r1.visible = on; b1.visible = !on; }));
+    vans.forEach(([x, z, a]) => lb.push(CARS.of(S).add('van', { x, z, ry: a, axis: 'x', col: '#0c0d0f', police: 1, lit: 1 })));
+    S.up(t => lb.forEach((c, i) => CARS.of(S).flash(c, Math.sin(t * 10 + i) > 0 ? 1 : 2)));
     if (vans[0]) S.label('Anti-Vigilante Task Force', vans[0][0], 6, vans[0][1]);
     spots(B.ix, 5, 0, 0, 120, R, 3).forEach(([x, z]) => haze(S, [[x, 2, z], [x, 6, z]], '#c7ccd4', 10, .25));
     cars(S, spots(B.ix, 50, 0, 0, 220, R, 3).map(s => [s[0], s[1], s[2], 0]));
@@ -895,7 +895,7 @@ window.SC = (() => {
     for (let x = -360; x <= 360; x += 30) { if (Math.abs(x) < span / 2 + 5) continue; g.add(box(4, 30, 28, std('#8b8577', .9), x, 15, 0)); }
     const R = rng(42), cl = [];
     for (let i = 0; i < 60; i++) { const x = cx - 360 + R() * 720, z = (R() - .5) * 28; cl.push([x, z, R() < .5 ? 0 : Math.PI, R() < .15 ? 1.2 : 0]); }
-    const n0 = S.scene.children.length; cars(S, cl); S.scene.children.slice(n0).forEach(m => m.position.y = 32);
+    cars(S, cl, { y: 32 });
     const oc = new T.Group(); oc.position.set(cx + 40, 32, 4); S.add(oc);
     const metal = std('#8c9298', .25, .95), arms = [];
     for (let k = 0; k < 4; k++) { const root = new T.Group(); root.rotation.y = k * Math.PI / 2 + .4; root.rotation.z = .9; oc.add(root); let par = root; const ch = []; for (let i = 0; i < 12; i++) { const sg = new T.Group(); sg.position.x = i ? 1.6 : 0; const c = cyl(.32 - i * .015, .36 - i * .015, 1.7, metal, 8); c.rotation.z = Math.PI / 2; c.position.x = .8; sg.add(c); par.add(sg); par = sg; ch.push(sg); } const claw = glow(S, k % 2 ? '#ff5a3a' : '#ffcf5a', 4, 0, 0, 0, 1); par.add(claw); claw.position.x = 1.8; arms.push(ch); }
@@ -918,8 +918,8 @@ window.SC = (() => {
     const pl = new T.PointLight('#ffb070', 3, 30); pl.position.set(fr[0] + Math.sin(ry) * 2, 3, fr[1] + Math.cos(ry) * 2); S.add(pl);
     const across = B.lots.filter(l => l !== bar && l.h > 14 && Math.hypot(l.x - fr[0], l.z - fr[1]) < 70 && ((l.x - fr[0]) * Math.sin(ry) + (l.z - fr[1]) * Math.cos(ry)) > 10)[0];
     if (across) { glow(S, '#fff3e0', 6, across.x, across.h + 1.5, across.z, 1); S.label("Bullseye's rooftop", across.x, across.h + 6, across.z); }
-    const lb = []; spots(B.ix, 4, fr[0], fr[1], 40, R, 3).forEach(([x, z, a]) => { cars(S, [[x, z, a, 0]], { color: '#f4f4f4' }); const r1 = box(.5, .2, .4, emis('#ff2030', 4), x, 2.2, z), b1 = box(.5, .2, .4, emis('#2050ff', 4), x + .6, 2.2, z); S.add(r1, b1); lb.push([r1, b1]); });
-    S.up(t => lb.forEach(([r1, b1], i) => { const on = Math.sin(t * 9 + i) > 0; r1.visible = on; b1.visible = !on; }));
+    const lb = []; spots(B.ix, 4, fr[0], fr[1], 40, R, 3).forEach(([x, z, a]) => { lb.push(CARS.of(S).add('nypd', { x, z, ry: a, axis: 'x', col: '#f4f4f4', lit: 1 })); });
+    S.up(t => lb.forEach((c, i) => CARS.of(S).flash(c, Math.sin(t * 9 + i) > 0 ? 1 : 2)));
     cars(S, spots(B.ix, 40, 0, 0, 220, R, 3).map(s => [s[0], s[1], s[2], 0]));
     streetlightsAuto(S, B, 0, 0, 200, R);
     cast(S, [['daredevil', fr[0] + Math.sin(ry) * 6, 0, fr[1] + Math.cos(ry) * 6, { pose: 'run', scale: 2, ry }]]);

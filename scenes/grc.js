@@ -28,6 +28,7 @@
     return {
       box: (...a) => form(cube, ...a), oval: (...a) => form(ball, ...a), drum: (...a) => form(drum, ...a), span,
       rod: (m, a, b, r) => span(m, a, b, r, r, drum), tyre: (m, p, r, w, ry = 0) => form(wheel, m, p, [r, w, r], [pi / 2, ry, 0]),
+      car: (type, o) => CARS.of(g).add(type, { m: top(), axis: 'x', ...o }),
       push(mat) { stack.push(top().clone().multiply(mat)); }, pop() { stack.pop(); },
       finish(shadow = true) { for (const [mat, shapes] of sets) for (const [geo, ms] of shapes) { const b = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((a, i) => b.setMatrixAt(i, a)); b.castShadow = shadow; b.receiveShadow = true; g.add(b); } }
     };
@@ -46,7 +47,6 @@
   const fenceTex = canvasTex(256, 128, g => { g.fillStyle = '#25456b'; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 2, 128); g.fillStyle = '#e8e4da'; g.font = '700 18px Roboto Condensed, Arial'; g.fillText('POST NO BILLS', 70, 70); });
   const bannerTex = canvasTex(128, 256, g => { g.fillStyle = '#1f4f8f'; g.fillRect(0, 0, 128, 256); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 96, 34, 0, tau); g.stroke(); g.lineWidth = 3; g.beginPath(); g.ellipse(64, 96, 14, 34, 0, 0, tau); g.stroke(); g.beginPath(); g.moveTo(30, 96); g.lineTo(98, 96); g.stroke(); g.fillStyle = '#ffffff'; g.font = '700 30px Roboto Condensed, Arial'; g.textAlign = 'center'; g.fillText('GRC', 64, 178); });
   const lineTex = canvasTex(256, 32, g => { g.fillStyle = '#f2d21b'; g.fillRect(0, 0, 256, 32); g.fillStyle = '#111'; g.font = '700 20px Arial'; g.fillText('POLICE LINE  DO NOT CROSS', 6, 23); });
-  const nypdTex = canvasTex(256, 64, g => { g.fillStyle = '#f4f5f6'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#1d3f8e'; g.fillRect(0, 34, 256, 10); g.fillStyle = '#1d3f8e'; g.font = '700 22px Arial'; g.fillText('NYPD', 150, 28); });
   // One soldier-pile bay of the pit wall, 2.4 m wide by 14 m deep: concrete cap beam, timber lagging between the
   // piles, a band of exposed soil (fill, sand, clay, gravel) and then the Manhattan schist the footings sit on.
   const wallTex = canvasTex(256, 1536, g => {
@@ -82,7 +82,7 @@
     puddle: std('#56616a', .08, .4), rebar: std('#6b3e26', .7, .4), plywood: std('#b48a5a', .8), fence: std('#ffffff', .8, 0, { map: fenceTex }), scaffold: std('#9aa2a8', .45, .7), plank: std('#7a6347', .9),
     yellow: std('#e5b31c', .5, .3), cab: std('#26313b', .3, .5), steelBeam: std('#4d555c', .55, .6), crane: std('#d9a21f', .5, .3),
     armour: std('#2b2f33', .5, .55), armourDk: std('#171a1d', .55, .5), tyre: std('#141414', .9), rim: std('#5b6168', .4, .7), winGlass: std('#0e151b', .08, .9),
-    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeW: std('#ffffff', .4, 0, { map: nypdTex }), policeBlue: std('#1d3f8e', .45, .2), white: std('#eef0f2', .45, .1),
+    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeBlue: std('#1d3f8e', .45, .2), white: std('#eef0f2', .45, .1),
     lightR: emis('#ff2030', 5), lightB: emis('#2050ff', 5), van: std('#f1f1ef', .45, .1), dish: std('#d8dadc', .4, .5), mast: std('#a3a8ad', .35, .8),
     barrier: std('#1f4fa8', .6, .1), barrierW: std('#ffffff', .6, .1, { map: lineTex }), tape: std('#ffffff', .5, 0, { map: lineTex, side: T.DoubleSide }),
     scorch: std('#1a1714', .95), smoke: std('#3b3836', 1), heliBody: std('#3a4048', .45, .5), heliW: std('#eef0f2', .4, .3), heliB: std('#1d3f8e', .45, .3), rotor: std('#151515', .5, .5),
@@ -146,32 +146,19 @@
     for (const [a, b] of [[40, -34], [44, -42]]) { const [x, z] = at(a, b); if (free(x, z, 3)) newsVan(k, x, z, ry + pi / 2 + (R() - .5) * .3); }
     return { lights, at, free };
   }
-  function policeCar(k, x, z, ry) {
-    k.push(frame(x, 0, z, ry));
-    k.box(M.white, [0, .78, 0], [4.9, .8, 1.95]); k.box(M.policeW, [0, .82, .985], [4.6, .5, .01]); k.box(M.policeW, [0, .82, -.985], [4.6, .5, .01], [0, pi, 0]);
-    k.box(M.white, [-.3, 1.45, 0], [2.7, .7, 1.8]); k.box(M.winGlass, [-.3, 1.45, 0], [2.6, .55, 1.84]); k.box(M.winGlass, [.95, 1.42, 0], [.3, .5, 1.7], [0, 0, .5]);
-    k.box(M.cab, [-.3, 1.84, 0], [.4, .1, 1.3]); k.box(M.lightR, [-.3, 1.92, .4], [.3, .1, .5]); k.box(M.lightB, [-.3, 1.92, -.4], [.3, .1, .5]);
-    for (const s of [-1, 1]) for (const t of [-1, 1]) { k.tyre(M.tyre, [s * 1.5, .36, t * .9], .36, .25); k.tyre(M.rim, [s * 1.5, .36, t * 1.02], .22, .02); }
-    k.box(M.headL, [2.46, .9, .6], [.04, .12, .3]); k.box(M.headL, [2.46, .9, -.6], [.04, .12, .3]); k.box(M.tailL, [-2.46, .95, .7], [.04, .14, .25]); k.box(M.tailL, [-2.46, .95, -.7], [.04, .14, .25]);
-    k.pop();
+  function policeCar(k, x, z, ry, y = 0) {   // (the lamps' world places are returned for the glows)
+    k.push(frame(x, y, z, ry)); k.car('nypd', { len: 4.95, lit: 1 }); k.pop();
     const c = Math.cos(ry), s = Math.sin(ry);
     return [[x - .3 * c + .4 * s, 1.95, z + .3 * s + .4 * c, 0], [x - .3 * c - .4 * s, 1.95, z + .3 * s - .4 * c, 1]];
   }
-  function esu(k, x, z, ry) {
-    k.push(frame(x, 0, z, ry));
-    k.box(M.white, [-.8, 1.9, 0], [6.4, 2.9, 2.5]); k.box(M.policeBlue, [-.8, 1.4, 0], [6.42, .5, 2.52]);
-    k.box(M.white, [3.3, 1.4, 0], [1.9, 1.9, 2.4]); k.box(M.winGlass, [3.7, 1.8, 0], [1, .7, 2.42]); k.box(M.winGlass, [4.22, 1.8, 0], [.05, .7, 2.1]);
-    k.box(M.lightR, [3.3, 2.42, .6], [.4, .14, .6]); k.box(M.lightB, [3.3, 2.42, -.6], [.4, .14, .6]);
-    for (const xx of [-3, -1.6, 3.3]) for (const t of [-1, 1]) k.tyre(M.tyre, [xx, .5, t * 1.05], .5, .35);
+  function esu(k, x, z, ry) {   // the Emergency Service Unit's heavy truck
+    k.push(frame(x, 0, z, ry)); k.car('truck', { len: 8.5, col: '#eef0f2', col2: '#eef0f2', lit: 1 });
+    for (const s of [-1, 1]) k.box(M.policeBlue, [-1.16, 1.75, s * 1.252], [6, .5, .012]);
+    k.box(M.cab, [2.1, 2.55, 0], [.4, .1, 1.7]); k.box(M.lightR, [2.1, 2.66, .5], [.36, .14, .7]); k.box(M.lightB, [2.1, 2.66, -.5], [.36, .14, .7]);
     k.pop();
   }
   function newsVan(k, x, z, ry) {
-    k.push(frame(x, 0, z, ry));
-    k.box(M.van, [0, 1.25, 0], [5.6, 2.1, 2.1]); k.box(M.winGlass, [2.4, 1.6, 0], [.6, .7, 2.12]);
-    k.rod(M.mast, [-1.4, 2.3, 0], [-1.4, 9.5, 0], .12); k.drum(M.dish, [-1.4, 9.7, 0], [.8, .1, .8], [.6, 0, 0]); k.box(M.dish, [.4, 2.45, 0], [1.6, .2, 1.4]);
-    k.drum(M.dish, [.4, 2.9, 0], [.7, .08, .7], [1, 0, 0]);
-    for (const xx of [-1.8, 1.8]) for (const t of [-1, 1]) k.tyre(M.tyre, [xx, .38, t * .95], .38, .25);
-    k.pop();
+    k.push(frame(x, 0, z, ry)); k.car('newsvan', { lit: .4 }); k.pop();
   }
 
   // ---------------------------------------------------------------- the construction pit
@@ -492,9 +479,9 @@
     const MB = manhattanBridge(S, k, D), hb = MB.at(-140, MB.deckY + 2.2, -3);
     const h2 = frame(hb[0], hb[1], hb[2], MB.ry + .5, 0, .04); heli(k, h2, true);
     k.push(h2); for (let i = 0; i < 4; i++) k.box(M.rotor, [0, 1.75, 0], [12.5, .07, .35], [0, i * pi / 4, 0]); for (const s of [-1, 1]) k.box(M.rotor, [-1, -1.3 + .05, s * 1], [3.2, .06, .12]); k.pop();
-    const CARC = ['#2b2d31', '#8a8d91', '#e7e7e4', '#5a1f22', '#1f2c45', '#4b4f52'].map(c => std(c, .35, .5)), bridgeCars = [];
+    const CARC = ['#2b2d31', '#8a8d91', '#e7e7e4', '#5a1f22', '#1f2c45', '#4b4f52'], bridgeCars = [];
     for (let i = 0; i < 9; i++) { const u = -175 + i * 9.5 + (i % 3) * 2, w = [-9, -3, 3, 9][i % 4]; if (Math.abs(u + 140) < 12 && Math.abs(w + 3) < 6) continue; bridgeCars.push([u, w]); }
-    bridgeCars.forEach(([u, w], i) => { const c = MB.at(u, MB.deckY + .25, w); if (i % 3 === 0) lights.push(...policeCar(k, c[0], c[2], MB.ry + (i % 2 ? 0 : pi) + (i % 5 - 2) * .05)); else { k.push(frame(c[0], c[1], c[2], MB.ry + (i % 2 ? 0 : pi))); k.box(CARC[i % CARC.length], [0, .75, 0], [4.5, .8, 1.85]); k.box(CARC[i % CARC.length], [-.3, 1.3, 0], [2.5, .5, 1.72]); k.box(M.winGlass, [-.3, 1.35, 0], [2.4, .55, 1.7]); for (const a of [-1.45, 1.45]) for (const b of [-.85, .85]) k.tyre(M.tyre, [a, .34, b], .34, .22); k.pop(); } });
+    bridgeCars.forEach(([u, w], i) => { const c = MB.at(u, MB.deckY + .25, w); if (i % 3 === 0) lights.push(...policeCar(k, c[0], c[2], MB.ry + (i % 2 ? 0 : pi) + (i % 5 - 2) * .05, c[1])); else { k.push(frame(c[0], c[1], c[2], MB.ry + (i % 2 ? 0 : pi))); k.car(['sedan', 'suv', 'minivan'][i % 3], { col: CARC[i % CARC.length], lit: 1 }); k.pop(); } });
     lights.forEach(l => { if (l.length === 4 && l[1] < 3 && Math.hypot(l[0] - hb[0], l[2] - hb[2]) < 60) l[1] += MB.deckY + .25; });
     await SC._h.pause();
     // Redwing, hovering by Sam

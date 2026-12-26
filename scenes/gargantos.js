@@ -112,49 +112,8 @@
     });
   }
 
-  // ------------------------------------------------------------------ cars: side profiles extruded, real glass, wheels in arches
-  const CAR = {
-    sedan: { L: 4.88, W: 1.84, wb: 1.42, wr: .34, yb: .3, top: [[2.44, .32], [2.48, .62], [2.3, .8], [1.05, .96], [.32, 1.43], [-.95, 1.45], [-1.76, 1.02], [-2.36, .98], [-2.46, .64], [-2.42, .32]], glass: [[.98, .99], [.34, 1.39], [-.93, 1.41], [-1.64, 1.02]] },
-    suv: { L: 4.92, W: 1.92, wb: 1.46, wr: .38, yb: .38, top: [[2.45, .42], [2.48, .84], [2.26, 1.04], [1.22, 1.13], [.55, 1.73], [-2.2, 1.77], [-2.43, 1.22], [-2.46, .42]], glass: [[1.15, 1.16], [.58, 1.69], [-2.14, 1.72], [-2.32, 1.2]] },
-    van: { L: 4.4, W: 1.7, wb: 1.36, wr: .33, yb: .33, top: [[2.2, .36], [2.23, .8], [1.92, 1.03], [1.16, 1.3], [.74, 1.87], [-2.13, 1.9], [-2.2, .36]], glass: [[1.12, 1.33], [.77, 1.81], [-2.04, 1.84], [-2.1, 1.31]] },
-  };
-  const carGeoC = {}, paintC = {};
-  const glassM = new T.MeshPhysicalMaterial({ color: '#121820', roughness: .05, metalness: .3, clearcoat: 1 });
-  const tyreM = std('#151515', .9), rimM = std('#b9bdc1', .3, .8), trimM = std('#1c1e20', .6, .2), headM = emis('#fff2d6', .5), tailM = emis('#d0201a', .6);
-  function carGeo(kind) {
-    if (carGeoC[kind]) return carGeoC[kind];
-    const c = CAR[kind], s = new T.Shape(), r = c.wr + .07;
-    s.moveTo(...c.top[0]); c.top.slice(1).forEach(p => s.lineTo(...p));
-    s.lineTo(-c.wb - r, c.yb); s.absarc(-c.wb, c.wr, r, Math.PI, 0, true); s.lineTo(c.wb - r, c.yb); s.absarc(c.wb, c.wr, r, Math.PI, 0, true); s.lineTo(...c.top[0]);
-    const d = c.W - .12, body = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: .06, bevelSize: .05, bevelSegments: 3, curveSegments: 12 }); body.translate(0, 0, -d / 2);
-    const gs = new T.Shape(); gs.moveTo(...c.glass[0]); c.glass.slice(1).forEach(p => gs.lineTo(...p)); gs.lineTo(...c.glass[0]);
-    const side = new T.ShapeGeometry(gs);
-    const quad = (a, b, w) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([a[0], a[1], -w, b[0], b[1], -w, b[0], b[1], w, a[0], a[1], w], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
-    const ws = quad([c.glass[0][0] + .06, c.glass[0][1] - .02], [c.glass[1][0] + .05, c.glass[1][1] + .02], c.W / 2 - .1);
-    const rw = quad([c.glass[2][0] - .05, c.glass[2][1] + .02], [c.glass[3][0] - .06, c.glass[3][1] - .02], c.W / 2 - .1);
-    return (carGeoC[kind] = { body, side, ws, rw, tyre: new T.CylinderGeometry(c.wr, c.wr, .24, 22), rim: new T.CylinderGeometry(c.wr * .62, c.wr * .62, .25, 14) });
-  }
-  function car(kind, col, o = {}) {
-    const c = CAR[kind], G = carGeo(kind), g = new T.Group();
-    const paint = paintC[col] || (paintC[col] = new T.MeshPhysicalMaterial({ color: col, roughness: .35, metalness: .4, clearcoat: .8, clearcoatRoughness: .2 }));
-    const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0) => { const k = new T.Mesh(geo, m); k.position.set(x, y, z); k.rotation.set(rx, ry, 0); k.castShadow = true; k.receiveShadow = true; g.add(k); return k; };
-    add(G.body, paint);
-    for (const sz of [-1, 1]) { const w = add(G.side, glassM, 0, 0, sz * (c.W / 2 + .004)); if (sz < 0) w.rotation.y = Math.PI, w.scale.x = -1; }
-    add(G.ws, glassM); add(G.rw, glassM);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(G.tyre, tyreM, sx * c.wb, c.wr, sz * (c.W / 2 - .15), Math.PI / 2); add(G.rim, rimM, sx * c.wb, c.wr, sz * (c.W / 2 - .14), Math.PI / 2); }
-    const bx = (m, x, y, z, w, h, d) => { const k = add(new T.BoxGeometry(w, h, d), m, x, y, z); k.castShadow = false; return k; };
-    const fx = c.top[1][0], rx = c.top[c.top.length - 2][0];
-    for (const sz of [-1, 1]) { bx(headM, fx - .02, c.top[1][1] - .02, sz * (c.W / 2 - .26), .06, .1, .32); bx(tailM, rx + .02, c.top[c.top.length - 2][1] - .02, sz * (c.W / 2 - .2), .06, .12, .3); bx(paint, c.glass[0][0] - .12, c.glass[0][1] + .02, sz * (c.W / 2 + .07), .14, .09, .12); }
-    bx(trimM, fx + .02, c.yb + .12, 0, .08, .16, c.W - .1); bx(trimM, rx - .02, c.yb + .12, 0, .08, .16, c.W - .1);
-    bx(trimM, (c.glass[1][0] + c.glass[2][0]) / 2, (c.glass[0][1] + c.glass[1][1]) / 2, 0, .1, c.glass[1][1] - c.glass[0][1], c.W + .012);   // B pillar
-    if (o.taxi) {   // NYC yellow cab: roof light, black rocker band, a medallion number on the door
-      const top = Math.max(...c.top.map(p => p[1]));
-      bx(emis('#fff4d8', .9), (c.glass[1][0] + c.glass[2][0]) / 2, top + .16, 0, .8, .26, .2);
-      bx(trimM, 0, c.yb + .28, 0, c.L - 1.2, .08, c.W + .01);
-    }
-    if (o.crushed) { g.scale.y = .8; g.rotation.z = .05; }
-    return g;
-  }
+  // ------------------------------------------------------------------ cars (core/cars.js), forward along +x
+  const car = (parent, kind, col, o = {}) => CARS.of(parent).add(kind === 'van' ? o.taxi ? 'nv200' : 'minivan' : o.taxi ? 'taxi' : kind, { axis: 'x', len: { sedan: 4.88, suv: 4.92, van: 4.5 }[kind], col, lit: .4, ...o, taxi: 0 });
 
   // ------------------------------------------------------------------ people of this scene, built as their own figures
   // Same proportions as the shared figures (hip .94 m, about 1.8 m tall); neutral, featureless faces.
@@ -281,17 +240,7 @@
   // The bus: an MTA 40 ft low-floor bus in today's white, blue-band livery, built as two lengthwise halves so
   // the spell can saw it through the middle. Nose at -x.
   function busHalf(side) {
-    const g = new T.Group(), L = 12.2, Hb = 3.0, Wd = 2.59, w = Wd / 2;
-    const sideT = canvasTex(1024, 256, cx => {
-      cx.fillStyle = '#f2f3f1'; cx.fillRect(0, 0, 1024, 256);
-      cx.fillStyle = '#163f8c'; cx.fillRect(0, 196, 1024, 40); cx.fillStyle = '#2f8fd8'; cx.fillRect(0, 186, 1024, 8);
-      cx.fillStyle = '#16191c'; cx.fillRect(10, 52, 1004, 96);
-      for (let x = 10; x < 1014; x += 112) { cx.fillStyle = '#e9ebea'; cx.fillRect(x, 52, 6, 96); }
-      cx.fillStyle = 'rgba(150,180,205,.25)'; cx.fillRect(10, 52, 1004, 30);
-      cx.fillStyle = '#1b1f22'; cx.fillRect(side > 0 ? 40 : 860, 52, 70, 184); cx.fillRect(side > 0 ? 470 : 470, 52, 76, 184);   // doors
-      cx.fillStyle = '#9aa0a3'; cx.fillRect(0, 236, 1024, 20);
-    });
-    if (side < 0) { sideT.wrapS = T.RepeatWrapping; sideT.repeat.x = -1; }
+    const g = new T.Group(), L = 12.1;
     const cutT = canvasTex(1024, 256, cx => {
       cx.fillStyle = '#3a3e42'; cx.fillRect(0, 0, 1024, 256);
       cx.fillStyle = '#6d7276'; cx.fillRect(0, 200, 1024, 56);
@@ -300,21 +249,11 @@
       cx.fillStyle = '#b8bcc0'; cx.fillRect(0, 0, 1024, 14); cx.fillStyle = '#d6d9d6'; cx.fillRect(0, 14, 1024, 4);
       const R = rng(side + 3); cx.strokeStyle = '#ffb648'; cx.lineWidth = 3; for (let i = 0; i < 40; i++) { const x = R() * 1024, y = R() * 256; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 6, y + 10); cx.stroke(); }
     });
-    const frontT = canvasTex(256, 256, cx => {
-      cx.fillStyle = '#f2f3f1'; cx.fillRect(0, 0, 256, 256);
-      cx.fillStyle = '#121518'; cx.fillRect(14, 30, 228, 120);
-      cx.fillStyle = '#ff9b1f'; cx.font = '700 22px Arial'; cx.textAlign = 'center'; cx.fillText('NOT IN SERVICE', 128, 22);
-      cx.fillStyle = '#163f8c'; cx.fillRect(0, 196, 256, 40); cx.fillStyle = '#fff6d8'; cx.fillRect(18, 170, 40, 16); cx.fillRect(198, 170, 40, 16);
-    });
-    frontT.wrapS = T.RepeatWrapping; frontT.repeat.x = .5; frontT.offset.x = side > 0 ? .5 : 0;
-    const white = std('#f2f3f1', .45, .1), cut = std('#ffffff', .8, .2, { map: cutT }), sideM = std('#ffffff', .4, .1, { map: sideT }), front = std('#ffffff', .4, .1, { map: frontT });
-    const mats = [front, front, white, std('#2a2c2e', .8), side > 0 ? sideM : cut, side > 0 ? cut : sideM];
-    // BoxGeometry faces: +x, -x, +y, -y, +z, -z. Nose (-x) and tail (+x) share the front art.
-    const body = new T.Mesh(new T.BoxGeometry(L, Hb - .45, w), mats); body.position.set(0, .45 + (Hb - .45) / 2, side * w / 2); g.add(body);
-    const roofBox = new T.Mesh(new T.BoxGeometry(L - 4, .3, w * .8), white); roofBox.position.set(.8, Hb + .15, side * w * .45); g.add(roofBox);
-    const tyre = std('#141414', .9), hub = std('#b5b8bb', .4, .6);
-    for (const x of [-3.6, 2.4]) { const t = new T.Mesh(new T.CylinderGeometry(.5, .5, .3, 16), tyre); t.rotation.x = Math.PI / 2; t.position.set(x, .5, side * (w - .2)); g.add(t); const h = new T.Mesh(new T.CylinderGeometry(.24, .24, .32, 12), hub); h.rotation.x = Math.PI / 2; h.position.copy(t.position); g.add(h); }
-    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    // the body's outline across the cut: a floor pan, the raked nose and tail, the roof's rounded ends
+    const sh = new T.Shape(); [[-6.02, .42], [-6.02, 1.5], [-5.86, 2.78], [-5.55, 2.98], [5.75, 2.98], [5.98, 2.78], [6.02, .42]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+    const cg = new T.ShapeGeometry(sh), p = cg.attributes.position, uv = cg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / L + .5, (p.getY(i) - .42) / 2.56);
+    const face = new T.Mesh(cg, std('#ffffff', .8, .2, { map: cutT, side: T.DoubleSide })); face.position.z = side * .012; face.castShadow = face.receiveShadow = true; g.add(face);
+    const shell = CARS.cut('bus', 'x', side, { col: '#f2f3f1', lit: .5, wreck: .12 }); shell.rotation.y = -Math.PI / 2; g.add(shell);   // (nose to -x: the bus's own left side comes to +z)
     return g;
   }
 
@@ -627,16 +566,15 @@
     await SC._h.pause();
     // ---------------- traffic: stopped, wrecked, parked
     const parked = [[-26, 'sedan', '#2d3a4f'], [-20.5, 'suv', '#c9c6bf'], [-2, 'sedan', '#1b1c1f'], [3.5, 'sedan', '#7d1f1f'], [33, 'suv', '#44515a']];
-    const place = (k, x, y, z, ry, rx = 0, rz = 0) => { k.position.set(x, y, z); k.rotation.set(rx, ry, rz); root.add(k); return k; };
-    parked.forEach(([x, kind, col]) => place(car(kind, col), x, 0, CS - 1.1, 0));
-    place(car('van', '#f2b51d', { taxi: 1, crushed: 1 }), 6.5, 0, 2.0, .25);           // a cab the arms came down on
-    place(car('suv', '#e9e7e2'), 22, CAR.suv.top[5][1] + .02, -1.6, .6, 0, Math.PI);  // upside down
-    place(car('sedan', '#f2b51d', { taxi: 1 }), 29, 0, 1.5, -.12);
-    place(car('van', '#f2b51d', { taxi: 1 }), -44, 0, 1.2, 0); place(car('sedan', '#3a3f46'), -50, 0, -1.3, .03);
+    parked.forEach(([x, kind, col]) => car(root, kind, col, { x, z: CS - 1.1 }));
+    car(root, 'van', '#f2b51d', { taxi: 1, wreck: .9, x: 6.5, z: 2.0, ry: .25 });         // a cab the arms came down on
+    car(root, 'suv', '#e9e7e2', { wreck: .35, x: 22, y: 1.62, z: -1.6, ry: .6, rz: Math.PI });  // upside down
+    car(root, 'sedan', '#f2b51d', { taxi: 1, x: 29, z: 1.5, ry: -.12 });
+    car(root, 'van', '#f2b51d', { taxi: 1, x: -44, z: 1.2 }); car(root, 'sedan', '#3a3f46', { x: -50, z: -1.3, ry: .03 });
     await SC._h.pause();
     // the car the invisible thing throws at the start
     const thrownCar = new T.Group(); root.add(thrownCar);
-    { const k = car('sedan', '#8b8f94'); k.position.y = -.75; thrownCar.add(k); }
+    car(thrownCar, 'sedan', '#8b8f94', { y: -.75, wreck: .3 });
 
     await SC._h.pause();
     // ---------------- the bus (two halves)

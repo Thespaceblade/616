@@ -407,82 +407,10 @@
   }
 
   // ------------------------------------------------------------------ vehicles
-  // Side profile extruded across the width, glass band, wheels, light bar, livery.
-  function profileBody(pts, width, m, bevel = .05) {
-    const s = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)));
-    const g = new T.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
-    g.translate(0, 0, -(width - bevel * 2) / 2);
-    const me = new T.Mesh(g, m); me.castShadow = true; return me;
-  }
-  const liveryCache = {};
-  function livery(kind) {
-    if (liveryCache[kind]) return liveryCache[kind];
-    const m = tex(cv(512, 128, g => {
-      if (kind === 'nypd') {
-        g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, 512, 128);
-        g.fillStyle = '#16348a'; g.fillRect(0, 70, 512, 16); g.fillStyle = '#7fa6d9'; g.fillRect(0, 88, 512, 5);
-        g.fillStyle = '#16348a'; g.font = 'bold 34px Arial, sans-serif'; g.fillText('NYPD', 300, 60);
-        g.font = 'bold 12px Arial, sans-serif'; g.fillText('COURTESY  PROFESSIONALISM  RESPECT', 250, 110);
-      } else if (kind === 'ems') {
-        g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 512, 128);
-        g.fillStyle = '#c4161c'; g.fillRect(0, 74, 512, 20); g.fillStyle = '#f08a1c'; g.fillRect(0, 96, 512, 6);
-        g.fillStyle = '#c4161c'; g.font = 'bold 30px Arial, sans-serif'; g.fillText('FDNY EMS', 180, 56);
-      } else {
-        g.fillStyle = '#b3141b'; g.fillRect(0, 0, 512, 128);
-        g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 512, 10);
-        g.fillStyle = '#d9b44a'; g.font = 'bold 28px Georgia, serif'; g.fillText('F.D.N.Y.', 200, 70);
-      }
-    }));
-    return (liveryCache[kind] = m);
-  }
-  function wheel(g, x, z, r = .38, w = .27) {
-    const t = new T.Mesh(new T.CylinderGeometry(r, r, w, 18), std('#171717', .85)); t.rotation.x = PI / 2; t.position.set(x, r, z); g.add(t);
-    const rim = new T.Mesh(new T.CylinderGeometry(r * .62, r * .62, w + .02, 12), std('#b8bcc0', .3, .8)); rim.rotation.x = PI / 2; rim.position.set(x, r, z); g.add(rim);
-  }
+  // core/cars.js; `bars` are the light bars to flash.
   const bars = [];
-  function lightBar(g, x, y, z, L = 1.3) {
-    const base = new T.Mesh(new T.BoxGeometry(.35, .1, L), std('#151515', .5)); base.position.set(x, y, z); g.add(base);
-    for (let i = 0; i < 4; i++) { const red = i % 2 === 0, m = new T.MeshBasicMaterial({ color: red ? '#ff2a2a' : '#2a5bff' }); const l = new T.Mesh(new T.BoxGeometry(.3, .1, L / 4 - .02), m); l.position.set(x, y + .1, z - L / 2 + L / 8 + i * L / 4); g.add(l); bars.push([m, m.color.clone(), i, Math.random() * 6]); }
-  }
-  function vehicle(parent, kind, x, z, ry) {
-    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
-    const glass = std('#1a2229', .08, .7), black = std('#1b1b1b', .6);
-    if (kind === 'nypd') {
-      // Police Interceptor Utility: 5.05 m.
-      const body = profileBody([[-2.5, .32], [2.5, .32], [2.55, .78], [2.42, 1.02], [1.25, 1.12], [.45, 1.7], [-2.15, 1.72], [-2.5, 1.28], [-2.55, .78]], 1.98, std('#ffffff', .3, .3, { map: livery('nypd') }));
-      body.geometry.attributes.uv && (() => { const uv = body.geometry.attributes.uv, p = body.geometry.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + 2.6) / 5.2, (p.getY(i) - .3) / 1.45); })();
-      g.add(body);
-      const gh = profileBody([[1.2, 1.13], [.47, 1.66], [-2.1, 1.68], [-2.42, 1.3], [-2.38, 1.13]], 2.0, glass, .02); gh.position.y = .002; g.add(gh);
-      const roof = new T.Mesh(new T.BoxGeometry(2.4, .06, 1.8), std('#f4f6f8', .3, .3)); roof.position.set(-.85, 1.72, 0); g.add(roof);
-      const push = new T.Mesh(new T.BoxGeometry(.15, .5, 1.5), black); push.position.set(2.6, .7, 0); g.add(push);
-      for (const s of [-1, 1]) { const hl = new T.Mesh(new T.BoxGeometry(.06, .12, .35), new T.MeshBasicMaterial({ color: '#fff6e0' })); hl.position.set(2.52, .92, s * .7); g.add(hl); const tl = new T.Mesh(new T.BoxGeometry(.06, .3, .12), new T.MeshBasicMaterial({ color: '#c41010' })); tl.position.set(-2.55, 1.1, s * .85); g.add(tl); }
-      for (const [wx, wz] of [[1.5, .86], [1.5, -.86], [-1.5, .86], [-1.5, -.86]]) wheel(g, wx, wz, .37);
-      lightBar(g, -.6, 1.78, 0, 1.4);
-    } else if (kind === 'ems') {
-      // Type III ambulance: van cab and a box body, 6.8 m.
-      const cab = profileBody([[1.2, .42], [3.3, .42], [3.35, .9], [3.1, 1.25], [2.3, 1.45], [1.75, 2.2], [1.2, 2.25]], 2.1, std('#f4f4f0', .3, .3));
-      g.add(cab);
-      const ws = profileBody([[2.28, 1.47], [1.78, 2.15], [1.6, 2.15], [1.6, 1.47]], 2.12, glass, .02); g.add(ws);
-      const box = new T.Mesh(new T.BoxGeometry(4.4, 2.35, 2.4), std('#ffffff', .35, .2, { map: livery('ems') })); box.position.set(-1.05, 1.62, 0); box.castShadow = true; g.add(box);
-      for (const [wx, wz] of [[2.6, .95], [2.6, -.95], [-1.9, .95], [-1.9, -.95]]) wheel(g, wx, wz, .4);
-      lightBar(g, 1.5, 2.3, 0, 1.6);
-      for (const s of [-1, 1]) lightBar(g, -3.2, 2.82, s * 1.05, .3);
-    } else {
-      // FDNY pumper: tilt cab and a body of compartments, hose bed, ladders on the rack; 10.5 m.
-      const red = std('#b3141b', .3, .35, { map: livery('fire') });
-      const cab = profileBody([[2.6, .55], [5.2, .55], [5.25, 1.4], [5.15, 3.0], [2.6, 3.05]], 2.5, red); g.add(cab);
-      const ws = profileBody([[5.16, 1.9], [5.12, 2.85], [3.6, 2.9], [3.6, 1.9]], 2.52, glass, .02); g.add(ws);
-      const roofband = new T.Mesh(new T.BoxGeometry(2.6, .12, 2.5), std('#f4f4f0', .4)); roofband.position.set(3.9, 3.08, 0); g.add(roofband);
-      const body = new T.Mesh(new T.BoxGeometry(7.6, 2.4, 2.5), std('#b3141b', .3, .35)); body.position.set(-1.2, 1.75, 0); body.castShadow = true; g.add(body);
-      const door = std('#c4c8cc', .35, .8);
-      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const d = new T.Mesh(new T.BoxGeometry(1.5, 1.6, .04), door); d.position.set(-4.3 + i * 1.75, 1.8, s * 1.26); g.add(d); for (let k = 0; k < 8; k++) { const r = new T.Mesh(new T.BoxGeometry(1.5, .02, .05), std('#8a8e92', .4, .7)); r.position.set(-4.3 + i * 1.75, 1.05 + k * .2, s * 1.27); g.add(r); } }
-      const bed = new T.Mesh(new T.BoxGeometry(4, .35, 2.2), std('#2a2a2a', .8)); bed.position.set(-3, 3.12, 0); g.add(bed);
-      for (const s of [-1, 1]) { const lad = new T.Mesh(new T.BoxGeometry(7, .12, .5), std('#d0d3d6', .3, .85)); lad.position.set(-1.4, 3.4, s * .7); g.add(lad); for (let k = 0; k < 18; k++) { const rg = new T.Mesh(new T.BoxGeometry(.05, .1, .5), std('#d0d3d6', .3, .85)); rg.position.set(-4.8 + k * .4, 3.4, s * .7); g.add(rg); } }
-      const bump = new T.Mesh(new T.BoxGeometry(.35, .45, 2.5), std('#c4c8cc', .3, .85)); bump.position.set(5.35, .8, 0); g.add(bump);
-      for (const [wx, wz] of [[4, 1.05], [4, -1.05], [-3.2, 1.05], [-3.2, -1.05], [-4.3, 1.05], [-4.3, -1.05]]) wheel(g, wx, wz, .5, .35);
-      lightBar(g, 4.2, 3.15, 0, 2);
-    }
-    return g;
+  function vehicle(parent, kind, x, z, ry) {   // (core/cars.js; forward along +x)
+    const f = CARS.of(parent); bars.push([f, f.add(kind, { axis: 'x', len: { nypd: 5.05, ems: 6.8, fire: 10.4 }[kind], x, z, ry, lit: 1 }), Math.random() * 6]);
   }
 
   // ------------------------------------------------------------------ street
@@ -492,8 +420,7 @@
     [[lane, hz - 26, .3, 'nypd'], [lane + 2, hz - 18, -.4, 'nypd'], [lane - 1, hz + 18, PI + .2, 'nypd'], [lane + 4, hz + 12, PI - .5, 'nypd'],
       [lane + 8, hz - 7, PI / 2 + .1, 'fire'], [lane + 5, hz + 5, -.1, 'ems'], [lane + 14, hz + 11, .5, 'nypd'], [lane + 13, hz - 21, PI / 2, 'ems'], [lane + 18, hz - 1, .2, 'nypd']]
       .forEach(([x, z, r, k]) => vehicle(site, k, x, z, r));
-    const off = C('#1a0808');
-    S.up(t => bars.forEach(([m, c, i, ph]) => m.color.copy(Math.sin(t * 8 + ph + i * PI / 2) > .2 ? c : off)));
+    S.up(t => bars.forEach(([f, i, ph]) => f.flash(i, Math.sin(t * 8 + ph) > .2 ? 1 : Math.sin(t * 8 + ph) < -.2 ? 2 : 3)));
     // Rubble on the pavement under the front.
     const rub = std('#8e8a81', .9), glass = std('#3a4650', .1, .6);
     for (let i = 0; i < 110; i++) { const s = .15 + R() * R() * 1.5; const m = new T.Mesh(rockGeo(s, s * .6, s * 1.1, R), R() < .12 ? glass : rub); m.position.set(FRONT + 1.5 + R() * 10, s * .25, hz + (R() - .5) * 24); m.rotation.y = R() * 3; m.castShadow = true; site.add(m); }
