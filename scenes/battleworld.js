@@ -181,48 +181,55 @@
     float hueOf(vec3 c){ return max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); }
     float hotAt(vec3 c, float l){ return smoothstep(.1, .28, c.g * l - max(c.r * .92, c.b) * l) * smoothstep(.2, .46, l); }`;
   const SHAPE = PAINT + `
+    // like gb, but with far more of its weight in the small: ragged, not rounded
+    float rag(vec3 p, int n){ float s = 0., a = .5; for (int i = 0; i < 8; i++) { if (i >= n) break; s += a * gn(p); a *= .7; p = M3 * p * 2.07 + 3.1; } return s; }
     void main(){
       vec2 q = (vU - .5) * 2. * reach; vec3 p = ball(q), sd = normalize(sun - p * dot(p, sun));
-      vec3 w = vec3(gb(p * 20., 6), gb(p * 20. + 9., 6), gb(p * 20. + 19., 6)); vec2 q1 = q + w.xy * .013;
+      vec3 w = vec3(gb(p * 20., 7), gb(p * 20. + 9., 7), gb(p * 20. + 19., 7)); vec2 q1 = q + w.xy * .02;
       float l = lum(onto(q1)), along = texture2D(flow, onto(q1)).b;
-      vec3 st = streaks(q + w.xy * .006, w * .003); float puffs = gb(p * 62. + w * 1.2, 8);
-      float comb = .45 + .55 * along, x = (st.x * .62 + st.y * .62 + st.z * .42) * comb + puffs * mix(2.3, 1.2, along);
-      x += gb(p * 300. + w * 3., 5) * .75; float n = 1. / (1. + exp(-x * 1.25));
-      // how much cloud there is: as much of the sky is covered as is bright in the drawing
-      float d = l + (.5 - n) * mix(.4, 1.25, smoothstep(.04, .4, l)) * (1. - .12 * smoothstep(.75, 1., l));
-      gl_FragColor = vec4((1. - exp(-2.1 * pow(max(d, 0.), 1.45))) * smoothstep(.015, .11, l), terrain(p, sd), n);
+      vec3 st = streaks(q + w.xy * .01, w * .006);
+      // where the cloud lies thick and where it is torn: broad bands along its run, then ever finer tears
+      float band = (st.x * .55 + st.y * .7) * (.4 + .6 * along), tears = rag(p * 44. + w * 1.6, 6), hair = st.z * .62 * (.3 + .7 * along);
+      float n = 1. / (1. + exp(-(band + tears * 1.9 + hair) * 1.4));
+      // as much of the sky is covered as is bright in the drawing, and every edge is a real edge
+      float c = l * 1.12 - .06, thick = smoothstep(n - .06, n + .15, c), deep = clamp((c - n) * 1.7, 0., 1.), veil = smoothstep(n - .42, n + .3, c) * smoothstep(.05, .3, l);
+      gl_FragColor = vec4((thick * (.42 + .58 * deep) + veil * .3 * (1. - thick)) * smoothstep(.03, .14, l), terrain(p, sd), n);
     }`;
   const LIGHT = PAINT + `
     void main(){
       vec2 q = (vU - .5) * 2. * reach; vec3 p = ball(q); float up = dot(p, sun), r = length(q); vec3 sd = normalize(sun - p * up);
       vec2 toSun = (plane(normalize(p + sd * .01)) - q) / (2. * reach);   // a hundredth of the radius nearer the sun
       vec4 s = texture2D(shape, vU); float body = s.r, day = smoothstep(-.12, .3, up);
-      vec3 w = vec3(gb(p * 34., 7), gb(p * 34. + 9., 7), 0.); vec2 u = onto(q + w.xy * .011); vec3 c = texture2D(tint, u).rgb; float l = lum(u);
-      float hue = hueOf(c), hot = hotAt(c, l), land = smoothstep(.15, .34, hue) * smoothstep(.05, .2, l) * (1. - hot) * (1. - .9 * smoothstep(.02, .18, c.b - c.r));
-      vec4 rz = raised(q, p); vec3 rich = max(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.55), 0.);
-      // what lies under the cloud: sea, or land with its ranges lit from the sun's side
-      float shade = (texture2D(shape, vU + toSun * .35).r + texture2D(shape, vU + toSun * .8).r + texture2D(shape, vU + toSun * 1.4).r) / 3.; shade = clamp(shade * 1.1 - body * .35, 0., 1.) * day;
-      vec3 sea = lin(clamp(rich * l * .6, 0., 1.)) + vec3(.0007, .002, .0045) * day;
-      float relief = 1. + 1.15 * s.b / (1.1 + abs(s.b)), high_ = smoothstep(.2, .75, s.g), dry = smoothstep(-.35, .4, gb(p * 48. + 50., 7));
-      vec3 soil = rich * mix(vec3(.62, .86, .6), vec3(1.2, 1.04, .88), dry); soil = mix(soil, soil * vec3(.8, .74, .72), high_ * .5);
-      vec3 ground = lin(clamp(soil * l * 1.04 * relief * (.74 + .5 * high_) * mix(1., clamp(rz.x, .6, 1.3), .6) * (1. - rz.z * .25), 0., 1.));
-      vec3 under = mix(sea, ground, land) * (1. - .55 * shade * (1. - .5 * (1. - land)));
-      // cloud, thin over land where the colour is strong; its own bulk lights and shades it
-      float e1 = body - texture2D(shape, vU + toSun * .16).r, e2 = body - texture2D(shape, vU + toSun * .55).r, lit = 1. + .15 * e1 / (.3 + abs(e1)) + .24 * e2 / (.5 + abs(e2));
-      float cover = body * mix(1., .2 * smoothstep(.45, .95, body), land) * (1. - hot);
-      vec3 pale = mix(vec3(1.), rich / max(rich.r, max(rich.g, rich.b)), .62), cloud = lin(clamp(pale * (.3 + .78 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .4) * mix(.5, 1.06, smoothstep(0., .85, l)), 0., 1.));
-      vec3 a = mix(under, cloud, smoothstep(.02, .8, cover));
-      // the gash: a web of light over molten ground, yellow-white where it is hottest
+      vec3 w = vec3(gb(p * 30., 8), gb(p * 30. + 9., 8), 0.); vec2 u = onto(q + w.xy * .022); vec3 c = texture2D(tint, u).rgb; float l = lum(u);
+      float hue = hueOf(c), hot = hotAt(c, l), blue = smoothstep(.02, .18, c.b - c.r);
+      // the coast: one hard line, broken into bays and islands
+      float field = smoothstep(.1, .42, hue) * smoothstep(.03, .2, l) * (1. - .9 * blue), shore = field - .42 + gb(p * 40. + 21., 8) * .34;
+      float land = smoothstep(-.012, .012, shore) * (1. - hot), shoal = smoothstep(-.16, 0., shore) * (1. - land);
+      vec4 rz = raised(q, p); vec3 rich = max(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.5), 0.);
+      // shadow of the cloud, thrown away from the sun
+      float shade = clamp(texture2D(shape, vU + toSun * .28).r * .6 + texture2D(shape, vU + toSun * .55).r * .5 - body * .3, 0., 1.) * day;
+      // sea: deep blue by day, paler over the shallows
+      vec3 sea = mix(vec3(.0016, .0062, .0175), vec3(.007, .038, .05), shoal * .8) * (day * .85 + .02) + lin(clamp(rich * l * .5, 0., 1.)) * (.35 + .65 * blue);
+      float relief = 1. + 1.5 * s.b / (1. + abs(s.b)), peak = smoothstep(.25, .8, s.g), dry = smoothstep(-.25, .28, gb(p * 46. + 50., 8)), mott = 1. + gb(p * 210., 4) * .7;
+      vec3 soil = rich / max(max(rich.r, max(rich.g, rich.b)), .05); soil = mix(soil * vec3(.5, .74, .42), soil * vec3(1.1, .92, .72), dry); soil = mix(soil, vec3(.62, .54, .46) * soil + .06, peak * .6);
+      vec3 ground = lin(clamp(soil * (.22 + .85 * l) * mott * relief * mix(1., clamp(rz.x, .6, 1.3), .5), 0., 1.)) * (.1 + .9 * day);
+      vec3 under = mix(sea, ground, land) * (1. - .62 * shade);
+      // cloud: lit on the side of the sun, thinner where the drawing shows land through it
+      float e1 = body - texture2D(shape, vU + toSun * .09).r, e2 = body - texture2D(shape, vU + toSun * .3).r, lit = 1. + .2 * e1 / (.25 + abs(e1)) + .16 * e2 / (.4 + abs(e2));
+      float cover = body * mix(1., .16 + .5 * smoothstep(.6, 1., l), smoothstep(.2, .5, field)) * (1. - hot);
+      vec3 pale = mix(vec3(1.), rich / max(rich.r, max(rich.g, rich.b)), .55), cloud = lin(clamp(pale * (.42 + .6 * body) * lit * mix(.6, 1.04, smoothstep(0., .8, l)), 0., 1.));
+      vec3 a = mix(under, cloud, smoothstep(.0, .8, cover));
+      // the gash: cracks of light through dark crust, yellow-white where it is hottest
       if (hot > .003) {
-        vec3 b = p * 17. + vec3(gb(p * 21., 5), gb(p * 21. + 7., 5), gb(p * 21. + 13., 5)) * .62; float web = 0., k = 1.; for (int i = 0; i < 5; i++) { float v = abs(gn(b)); web += k * (.028 / (v + .022) + smoothstep(.03, .0, v) * .55); k *= .62; b = M3 * b * 1.93 + 2.3; }
-        float crust = smoothstep(-.42, .38, gb(p * 52. + 8., 8)), heat = l * l * (.42 + .62 * crust) * (.5 + .62 * web);
-        vec3 g = lin(clamp(rich, 0., 1.)) * heat * 1.25 * mix(1., relief, .35) + vec3(.5, .85, .16) * pow(max(heat - .42, 0.), 1.5) * .8; g = mix(g, ground * 1.1, .35 * smoothstep(.0, .3, c.r - c.g + .12));
+        vec3 b = p * 17. + vec3(gb(p * 21., 6), gb(p * 21. + 7., 6), gb(p * 21. + 13., 6)) * .7; float web = 0., k = 1.; for (int i = 0; i < 6; i++) { float v = abs(gn(b)); web += k * (.026 / (v + .013) + smoothstep(.03, .0, v) * .9); k *= .6; b = M3 * b * 1.97 + 2.3; }
+        float crust = smoothstep(-.2, .22, gb(p * 60. + 8., 8)), heat = l * l * (.5 + .4 * crust) * (.42 + .72 * web);
+        vec3 g = lin(clamp(rich, 0., 1.)) * heat * 1.5 * mix(1., relief, .4) + vec3(.42, .95, .14) * pow(max(heat - .36, 0.), 1.3) * 1.15;
         a = mix(a, g, hot);
       }
       // green light on whatever stands beside it
-      a += lin(vec3(.16, .5, .08)) * texture2D(high, vU).b * (1. - hot) * (.12 + .5 * land + .35 * body) * .5;
+      a += lin(vec3(.16, .5, .08)) * texture2D(high, vU).b * (1. - hot) * (.08 + .5 * land * relief + .4 * body) * .5;
       // at the limb there is ever more air in the way
-      a = mix(a, lin(clamp(c * l, 0., 1.)), smoothstep(.93, 1.005, r) * .75);
+      a = mix(a, lin(clamp(c * l, 0., 1.)), smoothstep(.95, 1.005, r) * .7);
       gl_FragColor = vec4(unlin(a / (1. + .12 * a)), 1.);
     }`;
 
