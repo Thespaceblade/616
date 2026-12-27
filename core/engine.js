@@ -24,11 +24,11 @@
     rockefeller: ['scenes/rockefeller.js'], gargantos: ['scenes/gargantos.js'], ultron: ['scenes/ultron.js'], void: ['scenes/void.js'],
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
-    battleworld: ['scenes/battleworld.js'],
+    battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['scenes/leipzig.js'],
     world: ['core/world.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'leipzig', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true }, world: { at: [0, 0], r: 1000, bare: true } };
@@ -95,6 +95,31 @@
       dolly(v, Math.exp(T.MathUtils.clamp(dy, -120, 120) * (e.ctrlKey ? .01 : .0012)));
     }, { passive: false });
     return v;
+  }
+  // A reel: several scenes taking turns in one stage, each fading into the next (the front page's window). Every
+  // scene has a view of its own over the same element and moves its camera itself (S.cover). The second is built
+  // once the first is on screen, and so on, so the page opens with the work of one. The reel waits, and builds
+  // nothing, while the stage is out of sight; it moves on only with the whole stage in sight, since the fade
+  // needs the picture. With reduced motion there is no reel: `rest` alone, standing still.
+  const reels = [];
+  function makeReel(el, keys, { hold = 11, fade = 1.8, rest = keys[0] } = {}) {
+    if (reduce || keys.length < 2) return makeView(el, reduce ? rest : keys[0], { passive: true });
+    const R = { i: 0, hold, fade: null, views: [] };
+    R.views = keys.map(key => Object.assign(makeView(el, key, { passive: true, reel: R }), { u: 0 }));
+    R.after = v => { const n = R.views.length, i = R.views.indexOf(v); for (let k = 1; k < n; k++) { const w = R.views[(i + k) % n]; if (w.state !== 'error') return w; } return null; };
+    R.due = v => { const a = R.views[R.i]; return v === a || a.state === 'ready' && a.u > 1.2 && v === R.after(a); };
+    R.showing = v => v === R.views[R.i] || !!R.fade && v === R.fade.to;
+    R.step = (dt, top) => {
+      const a = R.views[R.i], r = el.getBoundingClientRect(), n = R.after(a);
+      if (a.state === 'error' && n) { R.i = R.views.indexOf(n); return; }
+      if (a.state !== 'ready' || r.bottom <= top || r.top >= innerHeight) return;
+      const whole = r.top >= top - 1 && r.bottom <= innerHeight + 1 && r.left >= -.5 && r.right <= innerWidth + .5, F = R.fade;
+      a.u += dt;
+      if (F) { F.to.u += dt; F.k += dt / fade; if (F.k >= 1 || !whole) { R.fade = null; R.i = R.views.indexOf(F.to); redraw(3); } }
+      else if (a.u > hold && whole && n && n.state === 'ready') { n.u = 0; R.fade = { from: a, to: n, k: 0 }; }
+    };
+    reels.push(R);
+    return R;
   }
   // In the scenes, labels stay out of the picture until asked for (the city map keeps its own up): rest the mouse near a spot for a moment, or tap it, and that
   // one label shows (v.hot). The loop keeps each label's place on the stage in v.spots as it draws.
@@ -924,6 +949,14 @@
     fragmentShader: 'uniform sampler2D t;uniform float a;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,a);}' });
   const mixS = new T.Scene(), mixC = new T.Camera(), mixAt = new T.Vector2(), aim = new T.Vector3(); let snap = null;
   { const m = new T.Mesh(new T.PlaneGeometry(2, 2), mixM); m.frustumCulled = false; mixS.add(m); }
+  function keep(r, y, w, h, dpr) {
+    if (!snap || snap.image.width !== w || snap.image.height !== h) { snap?.dispose(); snap = new T.FramebufferTexture(w, h, T.RGBAFormat); mixM.uniforms.t.value = snap; }
+    renderer.copyFramebufferToTexture(mixAt.set(Math.floor(r.left * dpr), Math.floor(y * dpr)), snap);
+  }
+  function layOver(k) {
+    k = Math.min(1, k); mixM.uniforms.a.value = 1 - k * k * (3 - 2 * k);
+    const auto = renderer.autoClear; renderer.autoClear = false; renderer.render(mixS, mixC); renderer.autoClear = auto;
+  }
   function drawTrip(v, r, dt, W, H, top) {
     const tr = v.trip;
     // The flight keeps real time through slow frames (the loop's own step is capped for the scenes' motion).
@@ -950,11 +983,7 @@
     if (f && r.left >= 0 && y >= 0 && r.right <= W + .5 && r.top >= -.5) {
       const w = Math.floor(r.width * dpr), h = Math.floor(r.height * dpr);
       f.go?.(dt); see(f.S, f.pose);
-      if (!snap || snap.image.width !== w || snap.image.height !== h) { snap?.dispose(); snap = new T.FramebufferTexture(w, h, T.RGBAFormat); mixM.uniforms.t.value = snap; }
-      renderer.copyFramebufferToTexture(mixAt.set(Math.floor(r.left * dpr), Math.floor(y * dpr)), snap);
-      see(tr.S);
-      const k = Math.min(1, f.k); mixM.uniforms.a.value = 1 - k * k * (3 - 2 * k);
-      const auto = renderer.autoClear; renderer.autoClear = false; renderer.render(mixS, mixC); renderer.autoClear = auto;
+      keep(r, y, w, h, dpr); see(tr.S); layOver(f.k);
     } else see(tr.S);
     if (f && !tr.hold && (f.k += dt / .9) >= 1) tr.fade = null;
     if (tr.done) {
@@ -1281,19 +1310,22 @@
     if (scrolls && scrollY !== shiftY) { shiftY = scrollY; canvas.style.transform = `translate3d(0,${shiftY}px,0)`; }
     // The governor (look.js) lowers quality for a machine that cannot hold the frame rate. It judges the steady
     // picture only: frames spent flying, building or drawing a new scene out of sight are not the machine's pace.
-    let busy = staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.state === 'loading');
+    const top = overlay || !header ? 0 : header.getBoundingClientRect().bottom;
+    for (const R of reels) R.step(dt, top);
+    let busy = reels.some(R => R.fade) || staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.state === 'loading');
     queue();
     const Se = eager && !views.some(v => v.trip) ? built.get(eager) : null;
     if (Se && (Se.drawn || Se.costly && guessed)) eager = null;
     const priming = !!Se && !Se.drawn && !!eager;
-    const top = overlay || !header ? 0 : header.getBoundingClientRect().bottom;
     // First, move everything to this frame's state and see whether any view's picture changed.
     const late1 = stageable();
     let live = busy || priming || late1 || ALWAYS;
     for (const v of views) {
       const r = v.r = v.el.getBoundingClientRect(); v.on = false;
       const near = r.bottom > -H * 1.2 && r.top < H * 2.2;
-      if (near && v.state === 'idle' && v.el.getClientRects().length > 0) { build(v); live = true; }
+      const R = v.opts.reel;
+      if (near && v.state === 'idle' && (!R || R.due(v)) && v.el.getClientRects().length > 0) { build(v); live = true; }
+      if (R && !R.showing(v)) { v.shown = false; continue; }
       if (v.trip) { live = true; continue; }
       if (v.state !== 'ready' || !r.width || !r.height || r.bottom <= top || r.top >= H || !v.el.getClientRects().length) { if (v.shown) { v.shown = false; live = true; } continue; }
       const S = v.S; v.on = true;
@@ -1319,6 +1351,8 @@
       v.controls.update(); v.controls.autoRotate = spin;
       if (S.maxPolar && v.cam.position.y < (S.camFloor ?? .8)) { v.cam.position.y = S.camFloor ?? .8; v.cam.lookAt(v.controls.target); }
       if (S.frozen) keepOut(v, S);
+      // A passive view's camera is the scene's own: k runs from -1 to 1 over its turn in a reel, 0 when it stands still.
+      if (v.opts.passive && S.cover) { v.cam.aspect = r.width / r.height; S.cover(v.cam, v.controls.target, R ? v.u / R.hold * 2 - 1 : 0); v.cam.updateMatrixWorld(); }
       if (S.flys) { const d = v.cam.position.distanceTo(v.controls.target); mapFog(S, d, (v.cam.position.y - v.controls.target.y) / d); }
       shift(v, r, dt); clip(S, v.cam, v.controls.target); lens(v, r, v.cam);
       if (!v.sig) { v.sig = new Float64Array(NSIG); v.sig0 = new Float64Array(NSIG).fill(NaN); }
@@ -1344,7 +1378,11 @@
       const y = H - r.bottom, sy = Math.max(y, 0), st = Math.min(r.bottom, H) - Math.max(r.top, top);
       renderer.setViewport(r.left, y, r.width, r.height);
       renderer.setScissor(r.left, sy, r.width, Math.max(0, st));
+      const F = v.opts.reel?.fade;
+      if (F && v === F.from) continue;   // drawn below, with the one that fades in over it
+      if (F && F.from.on) { const p = F.from, dpr = renderer.getPixelRatio(); paint(p.S, p.cam, p.controls.target, r); keep(r, y, Math.floor(r.width * dpr), Math.floor(r.height * dpr), dpr); }
       paint(S, v.cam, v.controls.target, r);
+      if (F && F.from.on) layOver(F.k);
       // No label for a spot under the stage's own buttons. Their box only moves when the stage is resized.
       if (v.ctl && (v.ctlW !== r.width || v.ctlH !== r.height)) {
         v.ctlW = r.width; v.ctlH = r.height; const c = v.ctl;
@@ -1382,5 +1420,5 @@
     }
   }
   requestAnimationFrame(loop);
-  window.NYC = { renderer, redraw, still: STILL, makeView, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, views, EV_LL, events: E };
+  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, views, EV_LL, events: E };
 }
