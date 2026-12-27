@@ -243,38 +243,165 @@
     return G;
   }
 
-  // ---------- the cast
+  // ---------- six suits the figure kit does not have, each laid over the nearest body it does
+  const MAT = new Map();
+  const mat = (c, rough = .7, metal = 0, o) => { const key = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(key)) MAT.set(key, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(key); };
+  const lamp = (c, k = 2) => mat('#000000', .6, 0, { emissive: c, emissiveIntensity: k });
+  const both = { side: T.DoubleSide }, GEO = {}, geo = (key, f) => GEO[key] || (GEO[key] = K.shared(f()));
+  const V3 = p => new T.Vector3(...p), ballG = () => geo('ball', () => new T.SphereGeometry(1, 18, 12)), boxG = () => geo('box', () => new T.BoxGeometry(1, 1, 1));
+  function on(parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
+  function limb(parent, m, a, b, r0, r1, u0 = 0, u1 = 1, seg = 12) { const p = V3(a).lerp(V3(b), u0), d = V3(a).lerp(V3(b), u1).sub(p), L = d.length(), o = on(parent, new T.CylinderGeometry(r1, r0, L, seg), m); o.position.copy(p).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.divideScalar(L)); return o; }
+  const pipe = (parent, m, r, pts, seg = 12, rad = 5) => on(parent, new T.TubeGeometry(K.curve(pts), seg, r, rad), m);
+  // a surface given by f(u, v) -> [x, y, z]
+  function sheet(parent, m, f, nu = 14, nv = 14) { const p = [], ix = [], uv = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.push(...f(i / nu, j / nv)); uv.push(i / nu, j / nv); if (i && j) { const a = j * (nu + 1) + i, b = a - nu - 1; ix.push(b - 1, a - 1, a, b - 1, a, b); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return on(parent, g, m); }
+  const SKINS = ['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e'], skinTo = c => Object.fromEntries(SKINS.map(s => [s, c]));
+  const each = (root, f) => root.traverse(o => { if (o.isMesh && o.material && o.material.color) f(o, '#' + o.material.color.getHexString(), o.material.defines || {}); });
+  const armOf = (f, i) => { const a = f.rig.arms[i]; return [a.bindA, a.bindE, a.bindW]; };
+  const legOf = i => { const s = i ? 1 : -1; return [[s * .096, 0, 0], [s * .13, -.432, .048], [s * .145, -.848, 0]]; };
+  // a line drawn on the chest or back: [angle round the trunk (0 is the front), height] points
+  const trace = (f, m, r, pts, off = .012) => pipe(f.rig.trunk, m, r, pts.map(([a, y]) => CH.surface(f, a, y, off)));
+  // a patch of the trunk between two angles and two heights
+  const patch = (f, m, a0, a1, y0, y1, off = .014, bow = 0) => sheet(f.rig.trunk, m, (u, v) => CH.surface(f, lerp(a0, a1, u), lerp(y1, y0, v) - bow * Math.sin(u * PI) * v, off), 14, 10);
+
+  // the borrowed body carries a blade on its back; these two do not
+  const unarmed = f => { const g = f.rig.trunk.children.find(c => c.isGroup && Math.abs(c.position.y - .319) < .002 && Math.abs(c.position.z + .219) < .002); if (g) f.rig.trunk.remove(g); return f; };
+
+  const SUIT = {
+    // Bucky: dark jacket with the left sleeve gone, and the whole arm in banded steel with the red star
+    wintersoldier(into, x, z, o) {
+      const f = CH.figure(into, 'civilian', x, z, { scale: .99, ...o, build: 'heroic', outfit: 'tailored', hair: 'long', beard: '' });
+      each(f, (m, c, D) => { if (D.NYC_HAIR) { m.scale.y *= .8; m.position.y += .022; } });
+      STK.dress(f, { ...skinTo('#dba27e'), '#323541': '#1d2026', ...Object.fromEntries(['#e9e7e1', '#5a1d24', '#22252e', '#1f3352', '#3a3d44'].map(c => [c, '#33191d'])), '#161922': '#1b1d23', '#513227': '#2c1d16' });
+      const steel = mat('#aeb5bb', .3, .82), seam = mat('#4c5258', .45, .7), strap = mat('#0e0f12', .55), [a, e, w] = armOf(f, 1), arm = f.rig.arms[1];
+      for (let i = 0; i < 6; i++) { limb(arm.upper, steel, a, e, .098 - i * .0045, .094 - i * .0045, .05 + i * .16, .19 + i * .16); limb(arm.upper, seam, a, e, .091 - i * .0042, .091 - i * .0042, .18 + i * .16, .22 + i * .16); }
+      for (let i = 0; i < 6; i++) { limb(arm.fore, steel, e, w, .073 - i * .0045, .07 - i * .0045, .02 + i * .16, .165 + i * .16); limb(arm.fore, seam, e, w, .067 - i * .0042, .067 - i * .0042, .15 + i * .16, .19 + i * .16); }
+      on(arm.upper, ballG(), steel, [a[0] + .012, a[1] + .004, a[2]], [.105, .1, .102]); on(arm.fore, ballG(), seam, e, [.07, .07, .07]);
+      each(f.rig.hands[1], m => { m.material = steel; });
+      const st = new T.Shape(); for (let i = 0; i < 10; i++) { const t = i * PI / 5, r = i % 2 ? .4 : 1; st[i ? 'lineTo' : 'moveTo'](r * Math.sin(t), r * Math.cos(t)); }
+      on(arm.upper, new T.ExtrudeGeometry(st, { depth: .15, bevelEnabled: false }), mat('#b3141f', .45, .2), [a[0] + .097, a[1] - .035, a[2]], [.042, .042, .1], [0, PI / 2, 0]);
+      for (const y of [.2, .3, .4]) { trace(f, strap, .011, [[-.75, y + .03], [-.3, y], [.3, y], [.75, y + .03]], .024); on(f.rig.trunk, boxG(), seam, CH.surface(f, .12, y, .034), [.03, .026, .012]); }
+      CH.layer(f, strap, .045, .1, .026); for (const s of [-1, 1]) { const [h, k] = legOf(s > 0 ? 1 : 0); limb(f.rig.legs[s > 0 ? 1 : 0].children[0], strap, h, k, .098, .094, .4, .48); on(f.rig.legs[s > 0 ? 1 : 0].children[0], boxG(), strap, [h[0] + s * .085, -.2, .02], [.04, .13, .075]); }
+      return f;
+    },
+    // Wanda: a long dark red coat over a black bodice, red light gathering in both hands
+    scarletwitch(into, x, z, o) {
+      const f = CH.figure(into, 'civilian', x, z, { scale: .98, ...o, build: 'female', outfit: 'mj', hair: 'long', hands: 'cast' });
+      each(f, (m, c) => { if (c === '#fe8227' || c === '#000000') m.visible = false; });
+      STK.dress(f, { ...skinTo('#e7b990'), '#282b39': '#6b1220', '#161922': '#131318', '#301c19': '#4e2718' });
+      const red = mat('#6b1220', .55, 0, both), black = mat('#121115', .5), T0 = f.rig.trunk;
+      patch(f, black, -.62, .62, .06, .47, .012, .03); for (let i = 0; i < 5; i++) trace(f, mat('#6b1220', .5), .004, [[-.2, .12 + i * .07], [0, .1 + i * .07], [.2, .12 + i * .07]], .02);
+      for (const s of [-1, 1]) trace(f, red, .014, [[s * .62, .06], [s * .66, .28], [s * .6, .47], [s * .42, .56]], .018);
+      CH.layer(f, black, .05, .095, .022);
+      // skirts of the coat, open in front, blown back
+      sheet(T0, red, (u, v) => { const a = .55 + u * (2 * PI - 1.1), p = CH.surface(f, a, .06, .02), g = 1 + v * .75, back = (1 - Math.cos(a)) / 2; return [p[0] * g + .018 * Math.sin(u * 30) * v, .06 - .72 * v + .1 * v * v * back, p[2] * g - v * v * .3 * back + .02 * Math.cos(u * 26) * v]; }, 36, 10);
+      trace(f, mat('#8d8f94', .3, .8), .004, [[-.5, .55], [0, .5], [.5, .55]], .012);
+      const hot = new T.MeshBasicMaterial({ color: '#e0061c', transparent: true, opacity: .85, depthWrite: false });
+      const mist = new T.SpriteMaterial({ map: tex(cv(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, 'rgba(255,70,80,.85)'); g.addColorStop(.3, 'rgba(225,12,34,.5)'); g.addColorStop(1, 'rgba(190,0,24,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); })), transparent: true, depthWrite: false });
+      f.rig.hands.forEach((h, i) => {
+        for (let k = 0; k < 3; k++) { const pts = []; for (let j = 0; j <= 12; j++) { const t = j / 12 * 4.6 + k * 1.7 + i, r = .1 + .035 * Math.sin(t * 2.1 + k); pts.push([Math.cos(t) * r, -.07 + .07 * Math.sin(t * 1.4 + k * 2), Math.sin(t) * r + .03]); } const p = pipe(h, hot, .0045, pts, 32, 4); p.castShadow = p.receiveShadow = false; p.userData.keep = true; }
+        { const m = new T.Sprite(mist); m.scale.setScalar(.7); m.position.set(0, -.06, .04); m.userData.keep = true; h.add(m); }
+      });
+      return f;
+    },
+    // Scott: red panels on black, silver piping, the closed helmet with its red eyes
+    antman(into, x, z, o) {
+      const f = unarmed(CH.figure(into, 'bullseye', x, z, { scale: .99, ...o })), red = mat('#a3161f', .5, .1), silver = mat('#aab0b6', .32, .75), dark = mat('#1a1b1f', .55), T0 = f.rig.trunk, H = f.rig.head;
+      each(f, (m, c) => { let p = m.parent; while (p && p !== H && p !== f) p = p.parent; if (p === H || c === '#acbdc9') m.visible = false; });
+      STK.dress(f, { '#0d0f12': '#1d1e22', '#15171c': '#1a1b1f' });
+      for (const s of [-1, 1]) {
+        patch(f, red, s * .12, s * 1.15, .3, .55, .013); patch(f, red, s * 2.0, s * 2.95, .25, .55, .013); patch(f, red, s * .75, s * 1.6, .1, .28, .013);
+        trace(f, silver, .0065, [[s * .1, .56], [s * .1, .4], [s * .24, .29], [s * .72, .27], [s * .68, .1]], .02);
+        const i = s > 0 ? 1 : 0, [a, e, w] = armOf(f, i), [h, k, n] = legOf(i), thigh = f.rig.legs[i].children[0], shin = f.rig.knees[i].children[0];
+        on(f.rig.arms[i].upper, ballG(), red, [a[0] + s * .006, a[1] + .004, a[2]], [.092, .085, .09]); limb(f.rig.arms[i].upper, red, a, e, .073, .066, .3, .78); limb(f.rig.arms[i].fore, red, e, w, .062, .05, .22, .8); limb(f.rig.arms[i].fore, silver, e, w, .054, .052, .8, .86);
+        limb(thigh, red, h, k, .102, .086, .3, .78); limb(shin, red, k, n, .076, .064, .15, .5); limb(shin, silver, k, n, .066, .064, .5, .54); on(shin, ballG(), dark, [k[0], k[1], k[2] + .035], [.055, .06, .045]);
+      }
+      CH.layer(f, dark, .04, .1, .02); on(T0, geo('disc', () => new T.CylinderGeometry(1, 1, 1, 20)), silver, CH.surface(f, 0, .07, .025), [.036, .018, .036], [PI / 2, 0, 0]); on(T0, geo('disc'), lamp('#ff3b2a', 1.4), CH.surface(f, 0, .07, .035), [.02, .012, .02], [PI / 2, 0, 0]);
+      // helmet: shell, brow, two red eyes, the breathing plate and its pipes
+      on(H, ballG(), silver, [0, .022, -.004], [.128, .163, .15]); on(H, ballG(), dark, [0, .03, -.03], [.134, .158, .142]); on(H, ballG(), silver, [0, -.075, .045], [.092, .082, .098]);
+      for (const s of [-1, 1]) { on(H, ballG(), dark, [s * .054, .012, .108], [.05, .042, .044], [0, s * .42, s * -.2]); on(H, ballG(), lamp('#e0121e', .75), [s * .056, .012, .118], [.039, .031, .041], [0, s * .42, s * -.2]); pipe(H, dark, .012, [[s * .05, -.105, .115], [s * .11, -.1, .07], [s * .135, -.05, .0], [s * .12, .02, -.06]]); on(H, geo('disc'), silver, [s * .132, .012, -.005], [.034, .02, .034], [0, 0, PI / 2]); pipe(H, silver, .0055, [[s * .1, .1, .03], [s * .085, .185, -.01], [s * .07, .22, -.05]]); }
+      on(H, boxG(), silver, [0, .085, .118], [.03, .12, .04], [-.5, 0, 0]); for (let i = 0; i < 4; i++) on(H, boxG(), dark, [0, -.06 - i * .019, .143 - i * .004], [.07 - i * .008, .007, .012]);
+      on(T0, boxG(), dark, [0, .4, -.18], [.19, .22, .07]); on(T0, boxG(), silver, [0, .4, -.218], [.1, .15, .012]);
+      return f;
+    },
+    // Rhodes: the kit's armour in gunmetal, with the gun on the right shoulder and the pod on the left
+    warmachine(into, x, z, o) {
+      const f = CH.figure(into, 'ironman', x, z, { scale: 1.03, ...o }), g = f.children[0], T0 = f.rig.trunk, fly = o.pose === 'fly', gun = mat('#2b2e33', .42, .7), plate = mat('#5a6067', .38, .75), dark = mat('#17191c', .5, .6);
+      STK.dress(f, { '#c21c28': '#474c54', '#ce2030': '#474c54', '#e2aa48': '#989ea5' }); g.scale.x *= 1.1; g.scale.z *= 1.08;
+      const mount = new T.Group(); mount.position.set(-.2, .66, -.06); mount.scale.setScalar(1.5); if (fly) mount.rotation.x = -PI / 2; T0.add(mount);
+      on(mount, boxG(), gun, [0, .02, -.02], [.12, .1, .26]); on(mount, boxG(), plate, [0, .085, -.06], [.1, .05, .16]); on(mount, geo('disc', () => new T.CylinderGeometry(1, 1, 1, 20)), dark, [0, .07, .12], [.05, .1, .05], [PI / 2, 0, 0]);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; on(mount, geo('disc'), dark, [Math.cos(a) * .03, .07 + Math.sin(a) * .03, .33], [.0105, .38, .0105], [PI / 2, 0, 0]); } for (const q of [.27, .5]) on(mount, geo('disc'), gun, [0, .07, q], [.045, .02, .045], [PI / 2, 0, 0]);
+      const pod = new T.Group(); pod.position.set(.2, .68, -.06); if (fly) pod.rotation.x = -PI / 2; T0.add(pod); on(pod, boxG(), gun, [0, 0, 0], [.14, .12, .25]); for (let i = 0; i < 6; i++) on(pod, geo('disc'), dark, [(i % 3 - 1) * .04, ((i / 3 | 0) - .5) * .05, .126], [.015, .01, .015], [PI / 2, 0, 0]);
+      on(T0, boxG(), plate, [0, .42, -.2], [.3, .3, .12]); f.rig.hands.forEach(h => on(h, boxG(), dark, [0, .07, -.045], [.035, .2, .035]));
+      return f;
+    },
+    // T'Challa: black weave under fine silver lines, the necklace and cat ears
+    blackpanther(into, x, z, o) {
+      const f = unarmed(CH.figure(into, 'bullseye', x, z, o)), H = f.rig.head, silver = mat('#b9c0c8', .28, .85), black = mat('#0e0f12', .42, .25), T0 = f.rig.trunk;
+      each(f, (m, c) => { let p = m.parent; while (p && p !== H && p !== f) p = p.parent; if (c === '#acbdc9' || p === H && c !== '#0d0f12') m.visible = false; });
+      STK.dress(f, { '#0d0f12': '#131519', '#15171c': '#0e0f12', '#161922': '#0e0f12' });
+      for (const s of [-1, 1]) {
+        for (const q of [[[.06, .5], [.34, .43], [.7, .33], [.95, .16]], [[.05, .4], [.22, .32], [.4, .2], [.46, .08]], [[.5, .52], [.95, .42], [1.4, .28]], [[2.9, .5], [2.4, .4], [2.1, .22]]]) trace(f, silver, .0042, q.map(([a, y]) => [s * a, y]), .013);
+        const i = s > 0 ? 1 : 0, [a, e, w] = armOf(f, i), A = f.rig.arms[i];
+        for (const u of [.3, .62]) limb(A.upper, silver, a, e, .0745 - u * .012, .0745 - u * .012, u, u + .025); for (const u of [.25, .5, .78]) limb(A.fore, silver, e, w, .064 - u * .014, .064 - u * .014, u, u + .025);
+        // ears, eyes, the lines of the mask
+        on(H, new T.ConeGeometry(.034, .07, 10), black, [s * .076, .168, -.012], [1, 1, .55], [-.1, 0, s * -.3]);
+        on(H, ballG(), lamp('#dfe8f2', .9), [s * .047, .02, .123], [.027, .0115, .014], [0, s * .42, s * .3]);
+        pipe(H, silver, .003, [[s * .012, .125, .121], [s * .03, .06, .142], [s * .07, .045, .125], [s * .108, .02, .07]]); pipe(H, silver, .003, [[s * .02, -.03, .15], [s * .06, -.055, .122], [s * .095, -.03, .078]]);
+      }
+      for (let i = 0; i < 13; i++) { const a = (i - 6) * .13, p = CH.surface(f, a, .545 - .05 * Math.cos(a * 1.6), .016); on(T0, new T.ConeGeometry(.0085, .04, 6), silver, p, [1, 1, 1], [PI, 0, 0]); }
+      trace(f, silver, .006, [[-.95, .57], [-.5, .535], [0, .515], [.5, .535], [.95, .57]], .014); CH.layer(f, mat('#1c1e23', .5, .3), .045, .09, .016);
+      return f;
+    },
+    // Vision: crimson face, green and gold, the yellow stone, a long pale-gold cape
+    vision(into, x, z, o) {
+      const f = CH.figure(into, 'sentry', x, z, { scale: 1.01, ...o }), H = f.rig.head, T0 = f.rig.trunk, green = mat('#27574d', .45, .3), gold = mat('#c79f4a', .35, .65), skin = '#8d1f2e';
+      each(f, (m, c, D) => { if (D.NYC_HAIR) m.visible = false; });
+      STK.dress(f, { ...skinTo(skin), '#c08a1c': '#27574d', '#182c49': '#8a7546', '#161922': '#1b3b35' });
+      // cap of metal over the crown and down behind the ears; seams on the face
+      sheet(H, green, (u, v) => { const a = (u - .5) * 2 * PI, front = Math.pow(Math.max(0, Math.cos(a)), 2), t = v * lerp(2.15, 1.02, front); return [Math.sin(t) * Math.sin(a) * .119, .026 + Math.cos(t) * .152, -.012 + Math.sin(t) * Math.cos(a) * .143]; }, 40, 18).material = mat('#27574d', .4, .35, both);
+      on(H, ballG(), lamp('#ffd23a', 2.2), [0, .098, .118], [.017, .022, .012]); on(H, new T.TorusGeometry(.021, .004, 6, 18), gold, [0, .098, .121], [1, 1.2, 1], [-.35, 0, 0]);
+      for (const s of [-1, 1]) {
+        pipe(H, gold, .0028, [[s * .03, .1, .122], [s * .075, .075, .1], [s * .1, .02, .06], [s * .092, -.05, .055], [s * .05, -.09, .095]]);
+        trace(f, gold, .008, [[s * .05, .56], [s * .3, .46], [s * .62, .3], [s * .4, .1]], .014); trace(f, gold, .006, [[s * .12, .4], [s * .24, .28], [s * .2, .1]], .014);
+        const i = s > 0 ? 1 : 0, [a, e, w] = armOf(f, i), [h, k] = legOf(i); limb(f.rig.arms[i].upper, gold, a, e, .07, .069, .5, .55); limb(f.rig.arms[i].fore, gold, e, w, .061, .058, .3, .36); limb(f.rig.legs[i].children[0], gold, h, k, .094, .092, .55, .59);
+      }
+      on(T0, geo('disc', () => new T.CylinderGeometry(1, 1, 1, 20)), gold, CH.surface(f, 0, .43, .016), [.032, .016, .032], [PI / 2, 0, 0]);
+      return f;
+    },
+  };
+
   const GX = STANDS[3];     // the line between the crews is the lead-in line of the empty stand
   // A full sprint in place of the kit's jog: trunk well forward, one thigh driving up, the other leg trailing. The boots are put back on the ground.
   // o.arms: [x, y, z, pole] for each hand in the trunk's frame; by default they pump against the legs.
-  function sprint(f, k, { lean = .4, arms } = {}) {
+  function sprint(f, k, { lean = .4, leap = 0, arms } = {}) {
     const r = f.rig, a = [-1.05, .02, 1.2, -.16], b = [.6, .02, .36, .12], L = k > 0 ? [b, a] : [a, b];
     r.trunk.rotation.set(lean, -k * .2, 0, 'YXZ'); r.head.rotation.set(-lean * .85, k * .12, 0);
     (arms || [0, 1].map(i => { const s = i ? 1 : -1, fore = (k > 0) !== !!i; return fore ? [s * .25, .4, .36, [s, -.8, -.5]] : [s * .4, .2, -.24, [s * .5, .1, -1]]; })).forEach((a, i) => a && r.arms[i].reach(a[0], a[1], a[2], ...a[3]));
     for (const i of [0, 1]) { r.legs[i].rotation.set(L[i][0], 0, L[i][1]); r.knees[i].rotation.x = L[i][2]; r.feet[i].rotation.x = L[i][3]; }
     f.position.y = 0; f.updateWorldMatrix(true, true);
-    const b3 = new T.Box3(); for (const q of r.feet) q.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count) b3.expandByObject(o, true); }); f.position.y = .004 - b3.min.y;
+    const b3 = new T.Box3(); for (const q of r.feet) q.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count) b3.expandByObject(o, true); }); f.position.y = .004 - b3.min.y + leap;
   }
 
-  // name: kind, x from the line, z, heading, options, leading leg. y is metres off the concrete.
+  // name: kind, x from the line, z, heading, options, leading leg. y and leap are metres off the concrete.
   const CAST = {
-    cap:     ['cap', -1.75, .7, 1.25, { hands: 'fist' }, 1],
-    bucky:   ['wintersoldier', -3.0, -.5, 1.2, { hands: 'fist' }, -1],
-    falcon:  ['falcon', -2.4, -2.0, 1.3, { pose: 'fly', y: 3.4 }],
-    wanda:   ['scarletwitch', -4.3, -3.0, 1.2, { pose: 'cast' }],
-    hawkeye: ['hawkeye', -3.9, .9, 1.35, { pose: 'shoot-bow' }],
-    antman:  ['antman', -1.5, -3.2, 1.25, { hands: 'fist' }, 1],
-    ironman: ['ironman', 1.9, -1.4, -1.2, { pose: 'hover', armor: 'xlvi', y: 1.7 }],
-    rhodey:  ['warmachine', 4.0, -3.4, -1.25, { pose: 'fly', y: 4.1 }],
-    widow:   ['blackwidow', 3.15, .5, -1.2, { hands: 'fist' }, -1],
-    panther: ['blackpanther', 1.6, .6, -1.25, { hands: 'fist' }, 1],
-    vision:  ['vision', 4.6, -4.2, -1.15, { pose: 'hover', y: 2.3 }],
-    spidey:  ['spiderman-homecoming', 2.75, -3.0, -1.1, { hands: 'fist' }, 1],
+    cap:     ['cap', -1.45, .8, 1.25, { hands: 'fist' }, 1],
+    bucky:   ['wintersoldier', -2.75, .3, 1.2, { hands: 'fist', arms: [[-.4, .2, -.24, [-.5, .1, -1]], [.16, .56, .56, [1, -.7, 0]]] }, -1],
+    falcon:  ['falcon', -2.0, -2.0, 1.3, { pose: 'fly', y: 3.5 }],
+    wanda:   ['scarletwitch', -3.7, -1.9, .95, { pose: 'cast', y: 1.75 }],
+    hawkeye: ['hawkeye', -4.1, .8, 1.35, { pose: 'shoot-bow' }],
+    antman:  ['antman', -.95, -2.6, 1.2, { hands: 'fist' }, 1],
+    ironman: ['ironman', 1.25, -1.6, -1.1, { pose: 'hover', armor: 'xlvi', y: 2.0 }],
+    rhodey:  ['warmachine', 3.1, -3.0, -1.05, { pose: 'fly', y: 4.3 }],
+    widow:   ['blackwidow', 3.15, .2, -1.2, { hands: 'fist' }, -1],
+    panther: ['blackpanther', 1.35, .8, -1.25, { hands: 'fist' }, 1],
+    vision:  ['vision', 3.35, -2.6, -.95, { pose: 'hover', y: 2.15 }],
+    spidey:  ['spiderman-homecoming', 2.3, -.7, -1.1, { hands: 'fist', leap: .75 }, 1],
   };
   const RUNNERS = Object.keys(CAST).filter(n => CAST[n][5]);
-  function cast(into) {
+  // close: a phone's narrow view brings the two sides in
+  function cast(into, close) {
     const run = {};
-    for (const n in CAST) { const [kind, x, z, ry, o, lead] = CAST[n]; if (!CH.kinds.includes(kind)) { console.warn('leipzig: no figure yet for', kind); continue; } run[n] = CH.figure(into, kind, GX + x, z, { ry, lod: 0, ...o }); run[n].name = n; if (lead) sprint(run[n], lead, o); }
+    for (const n in CAST) { const [kind, x, z, ry, o, lead] = CAST[n]; run[n] = (SUIT[kind] || ((g, ...a) => CH.figure(g, kind, ...a)))(into, GX + x * close, z, { ry, lod: 0, ...o }); run[n].name = n; if (lead) sprint(run[n], lead, o); }
     return run;
   }
 
@@ -330,14 +457,14 @@
     G.dolly(GX + 15, -12, .5); G.dolly(GX + 18, -11.2, .7); G.dolly(GX - 21, -21, 1.2, 0); G.belt(GX - 27, -29, .6); G.ext(GX + 12.4, -13.2);
     for (const [x, z, t] of [[-4.9, 3.0, 0], [-7.6, -5, 0], [9.6, -2.6, 0], [-11, 1.2, 0], [12.5, 2.6, 0], [1.2, -9, 1], [-3.2, -10.4, 0], [2.2, -17, 0], [-2.4, -24, 0]]) k.trafficCone(GX + x, z, t);
     k.small(); k.papers(GX + 7.4, -7.2, 3.4, 30); k.rubble(GX - 2.4, .4, .8, 9, ['#a7a59c', '#8f8d85'], { dust: false, heap: .05, big: .22 }); await pause();
-    const run = cast(into); await pause();
+    const run = cast(into, tall ? .8 : 1); await pause();
     // grit thrown up behind the runners' feet
     { const R = rng(9); for (const n of RUNNERS) { const f = run[n]; if (!f) continue; const b = -1, h = f.rotation.y, dx = Math.sin(h) * b, dz = Math.cos(h) * b; for (let i = 0; i < 9; i++) k.rock('matte', k.pick(['#a7a59c', '#8f8d85', '#c4c1b6']), f.position.x + dx * (.3 + R() * .9) + (R() - .5) * .3, .04 + R() * .42, f.position.z + dz * (.3 + R() * .9) + (R() - .5) * .3, .02 + R() * .04, .02 + R() * .03, .02 + R() * .04, R() * 6); k.smoke([[f.position.x + dx * .7, .16, f.position.z + dz * .7, 1.2, .7, .16], [f.position.x + dx * 1.3, .24, f.position.z + dz * 1.3, 1.6, .74, .1]]); } }
     k.finish('Apron');
 
     S.near = .25; S.far = 12000; S.camPlanned = true; S.swing = 0; S.still = .5; S.maxPolar = PI * .62; S.camFloor = .35; S.solid = () => 0;
     const cam = (a, b, fov) => ({ p: W(...a), t: W(...b), fov });
-    S.cam = tall ? cam([GX + .1, .95, 14.6], [GX + .1, 3.0, 0], 60) : cam([GX + .1, .6, 9.3], [GX - .85, 2.3, 0], 56);
+    S.cam = tall ? cam([GX - .12, .95, 14.4], [GX - .16, 2.9, 0], 58) : innerWidth < 1200 ? cam([GX + .9, .85, 12.2], [GX + .1, 2.1, 0], 56) : cam([GX + .1, .75, 9.0], [GX - .85, 1.98, 0], 56);
     if (q.get('lcam')) { const c = q.get('lcam').replace(/m/g, '-').split('_').map(Number); c[0] += GX; c[3] += GX; S.cam = cam(c.slice(0, 3), c.slice(3, 6), c[6] || 45); }
     S.orbit = { az: [-.55, .55], dist: [.55, 2], polar: [1.0, 1.79] };
     for (const n in run) S.anchors[n] = run[n];
