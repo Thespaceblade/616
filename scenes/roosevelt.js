@@ -762,7 +762,7 @@
         for (const [r, h, c, o] of [[34, 3.2, '#ff5fd6', .95], [36.5, 7, '#a66bff', .6], [92, 8, '#c66bff', .8], [205, 11, '#8f7bff', .6]]) {
           const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { col: { value: C(c) }, op: { value: o } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
             vertexShader: 'varying float vY; void main(){ vY = position.y+.5; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-            fragmentShader: 'uniform vec3 col; uniform float op; varying float vY; void main(){ float a = pow(1.-vY, 2.2)*op; gl_FragColor = vec4(col*a, a); }' }));
+            fragmentShader: 'uniform vec3 col; uniform float op; varying float vY; void main(){ float a = pow(max(1.-vY, 0.), 2.2)*op; gl_FragColor = vec4(col*a, a); }' }));
           m.scale.set(r, h, r); m.position.set(jx, h / 2 - .8, jz); m.renderOrder = 6; site.add(m);
         } }
       if (window.STK) {
