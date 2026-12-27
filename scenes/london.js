@@ -14,7 +14,7 @@
       S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.pick(S, v.light, LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 520, at: [0, 0, 0] }); S.exposure = p.exp; S.near = .5; S.far = 9000;
       const k = await LONDON.site(S, v.site, { year: v.year, night: v.light === 'night', lit: p.lit, ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); };
       await v.make(k, step, S); await step(() => k.finish()); S.london = k.sum;
-      const tall = innerWidth < innerHeight * .8; S.cam = tall && v.tall || v.cam; S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = PI * .52; S.orbit = v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] };
+      const tall = innerWidth < innerHeight * .8; S.cam = tall && v.tall || v.cam; S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = PI * .52; S.camFloor = -20; S.solid = k.solid; S.orbit = v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] };
       if (v.air) S.onStill = () => { S.scene.fog.near = v.air[0]; S.scene.fog.far = v.air[1]; };      // how far this river lets you see
       for (const l of v.labels) S.label(...l);
     }
@@ -74,7 +74,7 @@
 
   view('londonCamden', {
     site: 'camden', ll: [51.54130, -.14630], year: 2024, light: 'night', building: 'Building Camden Lock', o: { at: [35, 25], stucco: .3, shops: 1, gates: [[51.5, 12.7, 1], [55.5, 19.7, 1]], paint: { base: '#6a655d', walk: '#79746a', bed: 'setts', lanes: 'setts' } },
-    cam: { p: [62, 6.5, 8], t: [22, 1.5, 33], fov: 60 }, tall: { p: [80, 14, -6], t: [28, 2, 27], fov: 62 },
+    orbit: { dist: [.5, 2], polar: [.5, 1.36] }, cam: { p: [62, 6.5, 8], t: [36.4, 3.3, 24], fov: 60 }, tall: { p: [80, 14, -6], t: [41, 5, 18.75], fov: 62 },
     labels: [['Camden Lock, Regent\'s Canal', 38, 8, 24], ['Camden High Street', 84, 12, 6]],
     async make(k, step, S) {
       await step(() => LONDON.camdenLock(k));

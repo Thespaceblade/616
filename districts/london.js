@@ -136,6 +136,9 @@ window.LONDON = (() => {
       stone: new Solid(), brick: new Solid(), paint: new Solid(), roof: new Solid(), glass: new Solid(), sash: new Solid(), glow: new Solid(), plain: new Solid(), wood: new Solid(), lace: new Solid() };
     k.B = D.b.map(([y, e, r, kind, lev, yr, ring, ...hs], i) => ({ i, y: y / 10, e: e / 10, r: r / 10, kind, lev, yr, ring: wind(pts(ring)), holes: hs.map(q => wind(pts(q), true)) }));
     k.mark = n => (D.mark[n] || []).map(i => k.B[i]);
+    // the top of whatever stands at a point, for S.solid: it keeps the orbiting camera out of the ground, the water and the houses
+    const boxes = k.B.map(b => { const X = b.ring.map(p => p[0]), Z = b.ring.map(p => p[1]); return [min(...X) - 1, min(...Z) - 1, max(...X) + 1, max(...Z) + 1, b]; });
+    k.solid = (x, z) => { const w = water(x, z), g = max(H(x, z), w ? w.y : -1e3) + .7; if (k.onBridge) { const [u, v] = k.onBridge(x, z); if (abs(v) < 32 && abs(u) < 150) return abs(abs(u) - 41.2) < 10 && abs(v) < 11 ? 66 : abs(v) < 10.5 ? 11 : g; } for (const [a, b, c, d, q] of boxes) if (x > a && x < c && z > b && z < d && inside(q.ring, x, z)) return max(g, q.y + max(q.e, q.r) + 1.5); return g; };
     k.finish = () => finish(k); return k;
   }
   // Weather on stone and brick: broad streaks down the walls, a little dirt low down.
