@@ -82,30 +82,26 @@ window.CH = (() => {
   // A helmet of armour: one smooth shell, and a faceplate cut from the same form that stands a little proud of it,
   // with the eyes and the mouth sunk into it. Both take their lines from the lower half of the panel sheet.
   const HELM=[[.168,0,-.02,-.02],[.163,.045,.026,-.075],[.149,.083,.07,-.114],[.122,.108,.103,-.14],[.08,.12,.1235,-.154],[.03,.1235,.133,-.158],[-.02,.122,.1365,-.152],[-.06,.1195,.139,-.136],[-.1,.115,.1395,-.114],[-.135,.106,.134,-.094],[-.158,.094,.123,-.082],[-.172,.08,.107,-.074]];
-  const helmAt=i=>spline(HELM.map(k=>[-k[0],k[i]])),hW0=helmAt(1),hF=helmAt(2),hB=helmAt(3);
-  // The Mark L's is rounder, its jaw narrow, its faceplate one smooth sheet. Set while that helmet is drawn.
-  let sleek=false;
-  const hW=t=>hW0(t)*(sleek?1-.13*smooth(.02,.16,t):1);
+  const helmAt=i=>spline(HELM.map(k=>[-k[0],k[i]])),hW=helmAt(1),hF=helmAt(2),hB=helmAt(3);
   function helmPoint(a,y){
-    const w=Math.max(0,hW(-y)),f=hF(-y),b=hB(-y),c=(f+b)/2,s=Math.sin(a),k=Math.cos(a),e=k>0?2/(sleek?2.25:2.6):2/(sleek?2.05:2.2);return [w*spow(s,e),y,c+(k>0?f-c:c-b)*spow(k,e)];
+    const w=Math.max(0,hW(-y)),f=hF(-y),b=hB(-y),c=(f+b)/2,s=Math.sin(a),k=Math.cos(a),e=k>0?2/2.6:2/2.2;return [w*spow(s,e),y,c+(k>0?f-c:c-b)*spow(k,e)];
   }
-  const helmZ=(x,y)=>{const q=sleek?2.25:2.6,w=Math.max(.001,hW(-y)),f=hF(-y),c=(f+hB(-y))/2;return c+(f-c)*Math.pow(Math.max(0,1-Math.pow(Math.min(1,Math.abs(x)/w),q)),1/q);};
+  const helmZ=(x,y)=>{const q=2.6,w=Math.max(.001,hW(-y)),f=hF(-y),c=(f+hB(-y))/2;return c+(f-c)*Math.pow(Math.max(0,1-Math.pow(Math.min(1,Math.abs(x)/w),q)),1/q);};
   // Straight runs with corners between them, not a curve: cheek guards, temples and a squared chin.
   const bent=pts=>x=>{let i=0;while(i<pts.length-2&&x>pts[i+1][0])i++;const [a,p]=pts[i],[b,q]=pts[i+1];return p+(q-p)*clamp01((x-a)/(b-a));};
-  const plateW0=bent([[-.118,.054],[-.088,.079],[-.045,.098],[-.004,.1035],[.03,.0905],[.082,.081],[.1,.062],[.15,.05]]),plateW1=bent([[-.14,.076],[-.118,.09],[-.05,.0985],[-.004,.0985],[.026,.088],[.058,.063],[.09,.052],[.101,.045],[.15,.03]]),plateW=t=>(sleek?plateW1:plateW0)(t);
+  const plateW=bent([[-.118,.054],[-.088,.079],[-.045,.098],[-.004,.1035],[.03,.0905],[.082,.081],[.1,.062],[.15,.05]]);
   // The slits: a band that rises outwards, from ax = .02 to .083.
-  const slitMid=ax=>.0045+(sleek?.2:.16)*(ax-.035),slitHalf=ax=>(sleek?.0056:.0078)*Math.pow(clamp01((ax-.0215)/.016),.6)*Math.pow(clamp01((.0885-ax)/.02),.55);
+  const slitMid=ax=>.0045+.16*(ax-.035),slitHalf=ax=>.0078*Math.pow(clamp01((ax-.0215)/.016),.6)*Math.pow(clamp01((.0885-ax)/.02),.55);
   function plateZ(x,y){
     const ax=Math.abs(x),d=Math.abs(y-slitMid(ax))-slitHalf(ax),into=slitHalf(ax)>.0012?1-smooth(-.002,.005,d):0;let z=helmZ(x,y)+.0045;
-    if(sleek)return z+.0045*gauss(y-slitMid(ax)-.014,.008)*(1-smooth(.07,.09,ax))+.003*gauss(ax,.02)*smooth(-.08,-.04,y)*(1-smooth(.0,.03,y))-.005*gauss(ax-.052,.016)*gauss(y+.045,.026)-.0035*gauss(y+.082+.12*ax,.0032)*(1-smooth(.034,.046,ax))-.0035*into;
     // The bevels: a brow over the slits, a flat centre that runs down the face, cheeks that fall away from it.
     z+=.0055*gauss(y-slitMid(ax)-.0165,.0085)*(1-smooth(.075,.092,ax))+.004*gauss(ax,.018)*smooth(-.075,-.05,y)*(1-smooth(.02,.05,y));
     z-=.0065*smooth(0,.028,ax-.036-.32*(y+.085))*smooth(-.12,-.09,y)*(1-smooth(-.022,-.006,y));
     z+=.0035*gauss(ax-.058,.022)*gauss(y+.022,.012)-.004*gauss(y+.0965,.0036)*(1-smooth(.036,.05,ax))+.003*gauss(y+.122,.014)*(1-smooth(.03,.045,ax));
     return z-.0035*into;
   }
-  function helmet(head,shell,yellow,dark,mk50){
-    sleek=!!mk50;const K1=(mk50?'50':'')+LOD;
+  function helmet(head,shell,yellow,dark){
+    const K1=LOD;
     const half=[[-.0002,.03],[.03,.06],[.06,.09]],up=(u,v)=>[u*.5,.5*v];
     mesh(head,shared('helm/shell'+K1,()=>{
       const nu=[40,20,12][LOD],nv=[22,11,6][LOD],g=grid(nu,nv,(u,v)=>{const a=(u-.5)*2*pi,y=.168-.34*(1-Math.cos(v*pi*.94))/(1-Math.cos(pi*.94));const p=helmPoint(a,y),x=Math.abs(p[0]);
@@ -115,32 +111,75 @@ window.CH = (() => {
       return g;
     }),shell);
     mesh(head,shared('helm/plate'+K1,()=>{
-      const xs=[[0,.1,.2,.28,.36,.45,.55,.65,.75,.83,.9,.96,1],[0,.2,.4,.6,.8,.92,1],[0,.45,.85,1]][LOD],ys=mk50?[[.127,.12,.11,.09,.07,.05,.036,.0265,.022,.0185,.0155,.0125,.009,.0055,.002,-.0015,-.005,-.012,-.024,-.036,-.05,-.064,-.074,-.08,-.0845,-.089,-.095,-.101],[.127,.09,.05,.022,.0125,.0055,-.0015,-.02,-.05,-.08,-.101],[.127,.05,0,-.05,-.101]][LOD]:[[.112,.104,.09,.07,.05,.036,.0285,.0235,.0195,.016,.0125,.009,.0055,.002,-.0015,-.005,-.009,-.015,-.024,-.036,-.05,-.064,-.078,-.088,-.0935,-.0965,-.0995,-.105,-.114,-.128,-.142,-.15],[.112,.09,.055,.03,.018,.01,.002,-.007,-.02,-.045,-.07,-.09,-.0965,-.104,-.13,-.15],[.112,.06,.02,.006,-.01,-.05,-.095,-.15]][LOD];
+      const xs=[[0,.1,.2,.28,.36,.45,.55,.65,.75,.83,.9,.96,1],[0,.2,.4,.6,.8,.92,1],[0,.45,.85,1]][LOD],ys=[[.112,.104,.09,.07,.05,.036,.0285,.0235,.0195,.016,.0125,.009,.0055,.002,-.0015,-.005,-.009,-.015,-.024,-.036,-.05,-.064,-.078,-.088,-.0935,-.0965,-.0995,-.105,-.114,-.128,-.142,-.15],[.112,.09,.055,.03,.018,.01,.002,-.007,-.02,-.045,-.07,-.09,-.0965,-.104,-.13,-.15],[.112,.06,.02,.006,-.01,-.05,-.095,-.15]][LOD];
       const cols=[-1.001,...xs.slice(1).reverse().map(x=>-x),...xs,1.001],rows=[ys[0]+.001,...ys,ys[ys.length-1]-.001],pos=[],uv=[],idx=[],n=cols.length;
       rows.forEach((y,j)=>cols.forEach((e,i)=>{const rim=!j||j===rows.length-1||!i||i===n-1,x=Math.max(-1,Math.min(1,e))*plateW(-y);pos.push(x,y,plateZ(x,y)-(rim?.012:0));uv.push(.75+x*2.1,(y+.175)/.35*.5);}));
       for(let j=0;j<rows.length-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
       return weld(sheetGeo(pos,uv,null,idx));
     }),yellow);
     // The red peak over the brow.
-    mesh(head,shared('helm/peak'+K1,()=>{const xs=[-1.001,-1,-.6,-.2,.2,.6,1,1.001],ys=mk50?LOD?[.0925,.092,.115,.15]:[.0925,.092,.1,.109,.118,.128,.14,.15]:LOD?[.0585,.058,.1,.14]:[.0585,.058,.068,.082,.098,.115,.132,.146],w=bent(mk50?[[.092,.006],[.108,.03],[.12,.062],[.128,.088],[.15,.084]]:[[.058,.031],[.09,.053],[.12,.06],[.15,.05]]),pos=[],uv=[],idx=[],n=xs.length;
-      ys.slice().reverse().forEach((y,j)=>xs.forEach((e,i)=>{const rim=!i||i===n-1||j===ys.length-1,x=Math.max(-1,Math.min(1,e))*w(y);pos.push(x,y,(mk50||y>.117?helmZ(x,y)+.0045:plateZ(x,y))+(rim?-.006:.0045));uv.push(.02+x*.2,.03+y*.1);}));
+    mesh(head,shared('helm/peak'+K1,()=>{const xs=[-1.001,-1,-.6,-.2,.2,.6,1,1.001],ys=LOD?[.0585,.058,.1,.14]:[.0585,.058,.068,.082,.098,.115,.132,.146],w=bent([[.058,.031],[.09,.053],[.12,.06],[.15,.05]]),pos=[],uv=[],idx=[],n=xs.length;
+      ys.slice().reverse().forEach((y,j)=>xs.forEach((e,i)=>{const rim=!i||i===n-1||j===ys.length-1,x=Math.max(-1,Math.min(1,e))*w(y);pos.push(x,y,(y>.117?helmZ(x,y)+.0045:plateZ(x,y))+(rim?-.006:.0045));uv.push(.02+x*.2,.03+y*.1);}));
       for(let j=0;j<ys.length-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
       return weld(sheetGeo(pos,uv,null,idx));}),shell);
     // The light in the slits lies on their floor, inside the edge.
     if(!materials.has('slit'))materials.set('slit',K.emis('#d8f4ff',1.55));
     const eyes=mesh(head,shared('helm/eyes'+K1,()=>merge(sides.map(s=>{const n=LOD?4:10,g=grid(n,1,(u,v)=>{const ax=.0225+.065*(s>0?u:1-u),h=slitHalf(ax)*.84,y=slitMid(ax)+h*(1-2*v);return [s*ax,y,plateZ(ax,y)+.0016];});return [g];}))),materials.get('slit'));eyes.castShadow=false;
-    if(mk50){
-      // A dark vent runs down behind the faceplate to the jaw; fine seams close the shell round the ear and over the crown.
-      const strip=(s,P,w)=>{const n=LOD?P.length-1:3*(P.length-1);return [grid(n,1,(u,v)=>{const k=u*(P.length-1),i=Math.min(P.length-2,Math.floor(k)),f=k-i,A=P[i],B=P[i+1],da=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(da*.12,dy)||1,t=(s>0?v-.5:.5-v)*w*Math.sin(pi*(.06+.88*u)),q=helmPoint(s*(A[0]+da*f+dy/l*t/.12),A[1]+dy*f-da*.12/l*t);return [q[0]*1.008,q[1]+(q[1]>.12?.0012:0),q[2]+.0008*Math.sign(q[2])];})];};
-      mesh(head,shared('helm/seams'+K1,()=>merge(sides.flatMap(s=>[strip(s,[[1.0,.02],[1.12,-.02],[1.06,-.065],[.86,-.115]],.017),strip(s,[[1.28,.05],[1.5,.075],[1.95,.06],[2.2,.0],[2.1,-.06],[1.7,-.09],[1.25,-.1]],.0045),strip(s,[[1.0,.115],[1.5,.128],[2.2,.115],[2.8,.09],[pi,.085]],.004),strip(s,[[2.1,-.06],[2.6,-.075],[pi,-.08]],.004)]))),dark);
-      for(const s of sides)ball(head,shell,s*.119,.0,-.022,.007,.028,.026,LOD?8:16);
-    }else for(const s of sides){
+    for(const s of sides){
       // The round housing at the temple, with its hub.
       mesh(head,shared('helm/ear'+K1,()=>{const q=[[0,.009],[.011,.009],[.013,.006],[.022,.006],[.024,.0105],[.032,.009],[.036,.0],[.037,-.02]].map(v=>new T.Vector2(v[0],v[1])).reverse();return new T.LatheGeometry(q,LOD?10:22);}),shell,s*.1225,-.004,-.012).rotation.z=-s*pi/2;
       ball(head,dark,s*.129,-.004,-.012,.004,.0105,.0105,8);
     }
-    mesh(head,shared('helm/jaw'+K1,()=>grid(LOD?14:28,2,(u,v)=>{const a=u*2*pi,p=helmPoint(a,-.17),k=1.01-.14*v;return [p[0]*k,-.168-.05*v,p[2]*k-.014*v];})),mk50?shell:dark);
-    sleek=false;
+    mesh(head,shared('helm/jaw'+K1,()=>grid(LOD?14:28,2,(u,v)=>{const a=u*2*pi,p=helmPoint(a,-.17),k=1.01-.14*v;return [p[0]*k,-.168-.05*v,p[2]*k-.014*v];})),dark);
+  }
+  // ---- the Mark L's helmet: a round shell, and plates of their own laid over it by angle from the front and height.
+  const H50=[[.168,0,-.02,-.02],[.164,.046,.03,-.075],[.15,.086,.076,-.116],[.124,.112,.109,-.142],[.084,.1245,.128,-.156],[.034,.1285,.1355,-.159],[-.014,.1275,.138,-.153],[-.055,.122,.139,-.138],[-.095,.111,.1385,-.116],[-.13,.097,.134,-.096],[-.155,.082,.125,-.084],[-.172,.066,.11,-.074]];
+  const h50=[1,2,3].map(i=>spline(H50.map(k=>[-k[0],k[i]])));
+  function shell50(a,y){const w=Math.max(0,h50[0](-y)),f=h50[1](-y),b=h50[2](-y),c=(f+b)/2,s=Math.sin(a),k=Math.cos(a),e=k>0?2/2.35:2/2.08;return [w*spow(s,e),y,c+(k>0?f-c:c-b)*spow(k,e)];}
+  function on50(a,y,off){
+    const p=shell50(a,y),q=shell50(a+.02,y),r=shell50(a-.02,y),t=shell50(a,Math.min(.166,y+.004)),d=shell50(a,y-.004),u=[q[0]-r[0],0,q[2]-r[2]],v=[t[0]-d[0],t[1]-d[1],t[2]-d[2]],n=vnorm([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]),k=n[0]*p[0]+n[2]*(p[2]+.01)<0?-1:1;
+    return p.map((c,i)=>c+n[i]*k*off);
+  }
+  // A plate: fn(u, v) gives [angle, height, how proud]; its rim folds in, so that its edge is a step.
+  function plate50(nu,nv,fn,deep=.009){
+    const N=nu+2,M=nv+2;
+    return grid(N,M,(u,v)=>{const i=Math.round(u*N),j=Math.round(v*M),rim=!i||!j||i===N||j===M,[a,y,o]=fn(clamp01((i-1)/nu),clamp01((j-1)/nv));return on50(a,y,o-(rim?deep:0));});
+  }
+  function helmet50(head,red,yellow,dark){
+    const Q=[[20,10],[10,6],[6,3]][LOD],brow=k=>.0062+.0165*Math.abs(k),mouth=bent([[0,-.099],[.27,-.099],[.4,-.108],[.55,-.104]]),face=.0045,front=.0095;
+    mesh(head,shared('h50/shell'+LOD,()=>grid([40,20,12][LOD],[22,11,6][LOD],(u,v)=>shell50((u-.5)*2*pi,.168-.34*(1-Math.cos(v*pi*.94))/(1-Math.cos(pi*.94))))),red);
+    mesh(head,shared('h50/gold'+LOD,()=>{
+      const list=[];
+      // The forehead: a deep V at the top between two horns, its lower corners cut back to the eyes.
+      const top=bent([[0,.081],[.08,.082],[.16,.087],[.62,.129],[.7,.134],[.93,.132],[1,.123]]),wide=bent([[0,.8],[.12,.88],[.55,.9],[.74,.87],[1,.76]]);
+      list.push([plate50(LOD?Q[0]:26,Q[1],(u,v)=>{const k=2*u-1,y=top(Math.abs(k))*(1-v)+brow(k)*v;return [k*wide(v),y,front+.0015*smooth(.85,1,v)];})]);
+      // The face below it, one sheet: wings that run up past the eyes to the ears, cheeks in to a flat mouth, a broad ridge down the middle.
+      const rise=bent([[0,.015],[.8,.016],[.93,.033],[1.08,.062],[1.19,.084]]),cheek=bent([[-.084,1.2],[-.07,1.2],[-.03,1.16],[.0,1.1],[.012,1.03],[.03,.89],[.05,.74],[.07,.64],[.104,.54]]);
+      list.push([plate50(LOD?Q[0]:26,Q[1]+4,(u,v)=>{const k=2*u-1,m=Math.abs(k),q=.084-.188*v,a=k*cheek(-q),y=rise(m*1.2)*(1-v)+mouth(m*.54)*v;return [a,y,face+.0035*(1-smooth(.12,.42,Math.abs(a)))*(1-smooth(-.08,.0,y))-.0025*gauss(Math.abs(a)-.55,.16)*gauss(y+.055,.03)];})]);
+      // The chin piece, with a prong at each side.
+      const low=bent([[0,-.12],[.4,-.12],[.5,-.123],[1,-.148]]);
+      list.push([plate50(LOD?8:16,LOD?1:3,(u,v)=>{const k=2*u-1,a=k*(.54+.12*v);return [a,(mouth(Math.abs(k*.54))-.003)*(1-v)+low(Math.abs(k))*v,face+.0035*(1-smooth(.12,.42,Math.abs(a)))+.001];})]);
+      return merge(list);
+    }),yellow);
+    // The chin itself: a red block between the prongs.
+    mesh(head,shared('h50/chin'+LOD,()=>plate50(LOD?4:10,LOD?2:5,(u,v)=>{const k=2*u-1;return [k*(.23+.28*v),-.1225-.0445*v,.0045+.0045*smooth(.2,.38,v)*(1-.7*smooth(.8,1,v))*(1-.4*k*k)];})),red);
+    // What lies deep: the mouth line, the sockets, the slots in the horns, the vents behind the cheeks.
+    const eye=(s,g,o)=>grid(LOD?4:10,1,(u,v)=>{const a=.2-g*4+(.52+g*9)*(s>0?u:1-u),hi=brow(a/.76)+.001,lo=bent([[.2,.0055],[.6,.0068],[.67,.0085],[.72,.0165]])(a)-g;return on50(s*a,hi*(1-v)+Math.min(hi,lo)*v,o);});
+    mesh(head,shared('h50/deep'+LOD,()=>{
+      const list=sides.map(s=>[eye(s,.0022,face+.0008)]);
+      list.push([grid(LOD?8:18,1,(u,v)=>{const a=(2*u-1)*.54;return on50(a,mouth(Math.abs(a))+.003-.009*v,.0035);})]);
+      for(const s of sides){
+        const slab=(P,o)=>[grid(2,P.length-1,(u,v)=>{const [y,a,b]=P[Math.round(v*(P.length-1))],w=s>0?u:1-u;return on50(s*(a+(b-a)*w),y,o);})];
+        list.push(slab([[.07,1.21,1.25],[.062,1.2,1.31],[.03,1.17,1.3],[.004,1.12,1.23],[-.01,1.06,1.11]],.002),slab([[-.048,.8,.84],[-.057,.75,.93],[-.09,.62,.9],[-.1,.6,.82],[-.124,.67,.73]],.002));
+        if(!LOD)list.push(slab([[.1285,.62,.74],[.1255,.62,.74]],front+.0012));
+      }
+      return merge(list);
+    }),dark);
+    if(!materials.has('slit'))materials.set('slit',K.emis('#d8f4ff',1.55));
+    mesh(head,shared('h50/eyes'+LOD,()=>merge(sides.map(s=>[eye(s,0,face+.0018)]))),materials.get('slit')).castShadow=false;
+    // Fine seams over the crown and round the back of the jaw; the neck below.
+    if(LOD<2)mesh(head,shared('h50/seams'+LOD,()=>merge(sides.flatMap(s=>[[[.98,.128],[1.5,.118],[2.2,.106],[2.8,.09],[pi,.086]],[[1.33,.03],[1.7,.016],[2.3,-.03],[2.8,-.05],[pi,-.054]],[[.95,-.075],[1.3,-.07],[1.75,-.04],[2.0,-.005]]].map(P=>{const f=spline(P),a0=P[0][0],a1=P[P.length-1][0];return [grid(LOD?6:16,1,(u,v)=>{const a=a0+(a1-a0)*(s>0?u:1-u);return on50(s*a,f(a)+.0011-.0022*v,.0007);})];})))),dark);
+    mesh(head,shared('h50/neck'+LOD,()=>grid(LOD?14:28,2,(u,v)=>{const p=shell50(u*2*pi,-.168),k=.86-.05*v;return [p[0]*k,-.16-.065*v,p[2]*k-.008*v];})),red);
   }
   // ---- the panel sheet of an armour: fine gaps between plates, for the laid body (upper half) and the helmet (lower).
   function panels(){
@@ -2438,7 +2477,7 @@ window.CH = (() => {
     }
     const head=group(trunk,0,brute?.724:monster?.792:iron?.784:.777,brute?.171:monster?.064:.018);head.rotation.x=fly?-1.15:casting?-.36:-trunk.rotation.x*.75;
     if(sam&&fly){head.rotation.x=-1.56;head.position.z=-.064;}
-    head.scale.set(monster?.66:king?.665:iron?.79:.765,monster?.625:iron?.76:.731,monster?.66:iron?.785:.76);
+    if(mk50){head.scale.set(.815,.715,.785);head.position.y-=.006;}else head.scale.set(monster?.66:king?.665:iron?.79:.765,monster?.625:iron?.76:.731,monster?.66:iron?.785:.76);
     const mask=cap||iron||spidey||is('daredevil','bullseye');
     const htype=brute?'a':monster?'h':btype==='child'?'c':woman?'f':'m',cowl=cap||is('daredevil');
     // No two of a crowd have quite the same hair or complexion. The materials keep their plain colours, which
@@ -2450,7 +2489,7 @@ window.CH = (() => {
     const shade=!civ?null:(()=>{const v=R3(),k=.75+.6*R3();return v<.13&&who<3?[3.4+k,4.4+k,5.6+k]:v<.3?[k*1.5,k*1.35,k*1.1]:v<.62?[k*.32,k*.36,k*.42]:[k,k,k];})();
     const faceSkin=skinMat(skin);let visage=null,scalpLine;
     const hairColor=voided?skin:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
-    if(iron)helmet(head,mk50?shell:plated,gilt,gun,mk50);
+    if(mk50)helmet50(head,shell,gilt,material('#17131a',.45));else if(iron)helmet(head,plated,gilt,gun);
     else if(voided)ball(head,skin,0,0,0,.127,.159,.136);
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
     else{
