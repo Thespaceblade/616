@@ -1,21 +1,29 @@
 name: Azure Static Web Apps CI/CD
 
+# main deploys to the live site. A pull request gets a preview site only while it has the "preview" label: the Free
+# plan holds three previews at once, and a deploy past that fails. Removing the label or closing the pull request
+# frees its place.
 on:
   push:
     branches:
       - main
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened, closed, labeled, unlabeled]
     branches:
       - main
 
+# Other labels do nothing here, so they get a group of their own: in the shared one they could push out a waiting deploy.
 concurrency:
-  group: swa-${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
+  group: swa-${{ github.event_name == 'push' && 'main' || github.event.label && github.event.label.name != 'preview' && github.run_id || format('pr-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false
 
 jobs:
   build_and_deploy_job:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.state == 'open' && github.event.action != 'unlabeled' &&
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview'))
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     steps:
@@ -41,7 +49,10 @@ jobs:
           ###### End of Repository/Build Configurations ######
 
   close_pull_request_job:
-    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    # Every closed pull request, labelled or not: closing one that has no preview does no harm.
+    if: >-
+      github.event_name == 'pull_request' &&
+      (github.event.action == 'closed' || (github.event.action == 'unlabeled' && github.event.label.name == 'preview'))
     runs-on: ubuntu-latest
     name: Close Pull Request Job
     steps:
