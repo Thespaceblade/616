@@ -117,7 +117,7 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; 
 // ---------- one scene
 // STILL: how long the opening shot may take to answer. It waits for five frames, and with software GL on a slow
 // runner one frame can take over ten seconds.
-const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 300000 : 90000, STILL = CI ? 240000 : 60000;
+const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 600000 : 90000, STILL = CI ? 240000 : 60000;
 async function measure(key) {
   // A fresh page per scene (only the hash would change otherwise, and the page would not reload).
   await send('Page.navigate', { url: 'about:blank' }); await sleep(300);
