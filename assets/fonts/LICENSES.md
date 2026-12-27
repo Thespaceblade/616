@@ -1,9 +1,9 @@
 # Badge fonts
 
-The film badges (ui.js) set their lettering in these fonts. All are served by Google Fonts under the
-SIL Open Font License 1.1 (https://openfontlicense.org). ui.js asks for each face with Google's `text=`
-parameter, so only the letters the badges use are downloaded (about 31 KB for all of them). No font
-files are stored in this folder.
+The film badges (ui.js) set their lettering in these fonts, all under the SIL Open Font License 1.1
+(https://openfontlicense.org). The files are in `vendor/fonts/`, with the licence and each font's copyright line in
+`OFL.txt` there. `tools/fonts.mjs` downloads them from Google Fonts; the badge faces carry basic Latin only (Caveat just
+the letters the badges use), about 92 KB for all of them.
 
 | Font | Designer | Licence | Used for |
 | --- | --- | --- | --- |

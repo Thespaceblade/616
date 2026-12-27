@@ -105,7 +105,7 @@ Then open http://localhost:8616.
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
-| `vendor/` | three.js 0.147.0 and its orbit controls, unchanged from npm, served from this site instead of a CDN |
+| `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings |
 | `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `stamp.mjs` stamps the pages on deploy |
 | `assets/` | Logo, icons and share card |

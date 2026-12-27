@@ -27,7 +27,7 @@
   const cover = $('cover-glass'), orb = $('orb');
   cover.rose = () => { const c = cover.getBoundingClientRect(), o = orb.getBoundingClientRect(); return { x: o.left + o.width / 2 - c.left, y: o.top + o.height / 2 - c.top, r: o.width / 2 }; };
   UI.glass(); UI.bands();
-  document.fonts?.ready.then(() => { cover._w = 0; UI.draw(cover); });
+  FONTS.page.then(() => { cover._w = 0; UI.draw(cover); });
   if (matchMedia('(pointer: coarse)').matches) $('orb-verb').textContent = 'Tap';
 
   // Into the glass: the stained-glass Earth becomes the real one, the window opens round it, and the page turns into
@@ -154,7 +154,7 @@
   $('tl-prev').addEventListener('click', () => step(-1));
   $('tl-next').addEventListener('click', () => step(1));
   pick(E.find(e => e.id === 'battle') ? 'battle' : E[0].id, 'instant');
-  document.fonts?.ready.then(() => reveal(list.querySelector('[aria-current]'), true));
+  FONTS.shown.then(() => reveal(list.querySelector('[aria-current]'), true));
   // The list changes direction at 900px; keep the current event in view.
   matchMedia('(max-width: 900px)').addEventListener('change', () => reveal(list.querySelector('[aria-current]'), true));
 }

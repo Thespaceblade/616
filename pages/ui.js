@@ -16,17 +16,15 @@ window.UI = (() => {
   // glow and grit drawn as SVG gradients and filters. No copied artwork. FILMS (data.js) names the look; LOOKS draws it.
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const r1 = v => +(+v).toFixed(2);
-  // family, weight, cap height per unit of font size (measured), Google Fonts axis spec. Anton and Roboto Condensed come with the page.
+  // family, weight, cap height per unit of font size (measured). A face new here goes into tools/fonts.mjs too.
   const FONT = {
     anton: ['Anton', 400, .86], roboto: ['Roboto Condensed', 700, .71],
-    archivo: ['Archivo', 900, .69, 'wdth,wght@125,900'], bangers: ['Bangers', 400, .74], caveat: ['Caveat', 600, .72, 'wght@600'],
-    cinzel: ['Cinzel', 700, .70, 'wght@700'], jost: ['Jost', 500, .70, 'wght@400;500'], jostl: ['Jost', 400, .70],
+    archivo: ['Archivo', 900, .69], bangers: ['Bangers', 400, .74], caveat: ['Caveat', 600, .72],
+    cinzel: ['Cinzel', 700, .70], jost: ['Jost', 500, .70], jostl: ['Jost', 400, .70],
     krona: ['Krona One', 400, .76], league: ['League Gothic', 400, .74], michroma: ['Michroma', 400, .75],
-    saira: ['Saira Condensed', 900, .69, 'wght@700;900'], sairab: ['Saira Condensed', 700, .69], teko: ['Teko', 600, .64, 'wght@600'],
-    unb: ['Unbounded', 900, .75, 'wght@900'],
+    saira: ['Saira Condensed', 900, .69], sairab: ['Saira Condensed', 700, .69], teko: ['Teko', 600, .64],
+    unb: ['Unbounded', 900, .75],
   };
-  const PAGE_FONTS = new Set(['Anton', 'Roboto Condensed']);
-  const NEED = {};
   let fid = 0;
   // A small SVG canvas with its own gradient and filter ids.
   function art(w, h) {
@@ -50,8 +48,6 @@ window.UI = (() => {
   // One line of lettering. cap = cap height in px; w = the width it is set to (sp: by spacing only); y = baseline.
   function txt(str, o) {
     const [fam, wt, cap] = FONT[o.f];
-    const need = NEED[fam] || (NEED[fam] = new Set());
-    for (const ch of str) need.add(ch);
     const a = [`font-family="'${fam}',sans-serif"`, `font-weight="${wt}"`, `font-size="${r1(o.size || o.cap / cap)}"`, `fill="${o.fill || '#fff'}"`];
     if (o.w) a.push(`textLength="${r1(o.w)}"`, `lengthAdjust="${o.sp ? 'spacing' : 'spacingAndGlyphs'}"`);
     if (o.anchor) a.push(`text-anchor="${o.anchor}"`);
@@ -242,24 +238,7 @@ window.UI = (() => {
   }
   const drawFilm = (f, sm) => (LOOKS[f.look] || plain)(f, sm);
 
-  // Ask Google Fonts for just the letters the badges use, one small file per face.
-  let fontsAsked = false;
-  function askFonts() {
-    if (fontsAsked || typeof document === 'undefined') return;
-    fontsAsked = true;
-    Object.values(F).forEach(f => { drawFilm(f, false); drawFilm(f, true); });
-    const spec = {};
-    Object.values(FONT).forEach(([fam, , , ax]) => { if (ax) spec[fam] = ax; });
-    Object.entries(NEED).forEach(([fam, set]) => {
-      if (PAGE_FONTS.has(fam)) return;
-      const l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = `https://fonts.googleapis.com/css2?family=${fam.replace(/ /g, '+')}${spec[fam] ? ':' + spec[fam] : ''}&text=${encodeURIComponent([...set].sort().join(''))}&display=swap`;
-      document.head.appendChild(l);
-    });
-  }
   function badge(e, cls = '') {
-    askFonts();
     const f = F[e.film] || { t: e.film, c: '#1c2b22', k: '#e6f3ea' }, sm = /\bsm\b/.test(cls);
     return `<span class="film ${cls}" style="--c:${f.c};--k:${f.k}" role="img" aria-label="${esc(e.film)}, ${esc(e.rel)}">` +
       `${drawFilm(f, sm)}<i class="film-y">${esc(e.rel)}</i></span>`;
