@@ -31,7 +31,7 @@
   const WORLD_V = SETTLE + 'attribute vec3 base; varying vec3 vP, vB; void main(){ vP = settle(position); vB = base; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.); }';
   const WORLD_F = `
     precision highp float; uniform vec3 sun; varying vec3 vP, vB;
-    uniform sampler2D light, tint, flow, high; uniform vec3 eye, ex, ey, look; uniform vec4 frame; uniform float far, texel, reach;   // the drawing, and the camera it is thrown from
+    uniform sampler2D painted; uniform vec3 eye, ex, ey, look; uniform vec4 frame; uniform float far, reach;   // the drawn side, and the camera it is thrown from
     ${NOISE}
     #define NC 72
     uniform vec4 cell[NC];
@@ -45,15 +45,19 @@
     }
     // Each piece keeps its own geography: the same noise, read from somewhere else and turned another way.
     vec3 own(vec3 p){ float a = float(id) * 2.4, c = cos(a), s = sin(a); p.xz = mat2(c, -s, s, c) * p.xz; p.xy = mat2(s, c, -c, s) * p.xy; return p + float(id) * 3.7; }
-    float landAt(vec3 p){ p = own(p); vec3 q = p + (vec3(fb(p * 2.6 + 5., 3), fb(p * 2.6 + 17., 3), fb(p * 2.6 + 31., 3)) - .5) * .6; float sea = kind > 4.5 && kind < 5.5 ? -.3 : kind < .5 ? -.06 : .05; return (fb(q * 2.6 + 6.9, 7) - .5) * 2.2 + sea; }
+    float landAt(vec3 p){ p = own(p); vec3 q = p + (vec3(fb(p * 2.6 + 5., 3), fb(p * 2.6 + 17., 3), fb(p * 2.6 + 31., 3)) - .5) * .6; float sea = kind > 4.5 && kind < 5.5 ? -.3 : kind < .5 ? -.06 : .05; return (fb(q * 2.6 + 6.9, 6) - .5) * 2.2 + (fb(p * 34., 6) - .5) * .34 + sea; }
     float relief(vec3 p, float land){ return max(min(land, .5), 0.) * .5 + smoothstep(.02, .3, land) * rg(own(p) * 8. + 4., 6) * .5; }
-    float cloudAt(vec3 p){
-      vec3 q = own(p), w = vec3(fb(q * 2.4 + 9., 4), fb(q * 2.4 + 23., 4), fb(q * 2.4 + 41., 4)) - .5;
-      q += w * .8; vec3 s = q * vec3(3., 19., 6.);                                       // combed along the wind, which curls
-      float big = fb(q * 2.6 + 60., 4), comb = fb(s + w * 3. + 12., 6), fine = fb(s * vec3(1.6, 3.1, 2.4) + 31., 5);
-      float body = smoothstep(.34, .56, big + (kind > 4.5 && kind < 5.5 ? -.03 : kind > 5.5 ? -.03 : .09));
-      float groove = smoothstep(.36, .56, fb(s * vec3(2.2, 2.6, 2.) + w * 5. + 71., 5));                // dark lines combed through it
-      return smoothstep(.47, .74, comb * .6 + fine * .42 + body * .2 - .1) * (.2 + .8 * body) * (.12 + .88 * groove);
+    // Where cloud gathers, x, about -4..4: banks breaking up into ever smaller ones. y, how much more there is toward the sun.
+    vec2 weather(vec3 p, vec3 sd){
+      // bent only gently: bent so far that it folds over itself, it would look like marble
+      vec3 w = vec3(fb(p * 11., 2), fb(p * 11. + 9., 2), fb(p * 11. + 21., 2)) - .5, a = p * 40. + w * 2.2; w = vec3(vn(a * 2.7), vn(a * 2.7 + 5.), vn(a * 2.7 + 13.)) - .5; a += w * .16;
+      float big = fb(a, 4); return vec2(big + (fb(a * 15. + 3., 4) - .5) * .085 - .5, fb(a + sd * .16, 4) - big) * 11.;
+    }
+    // Cloud on the far side: great banks and long fronts, broken up by the weather. x how thick, y as above.
+    vec2 cloudAt(vec3 p, vec3 sd){
+      vec3 w = vec3(fb(p * 2.2 + 9., 3), fb(p * 2.2 + 23., 3), fb(p * 2.2 + 41., 3)) - .5, s = p + w * .3;
+      float bank = smoothstep(.36, .66, fb(s * 3.4 + 60., 6)), front = smoothstep(.45, .68, fb(s * vec3(4., 15., 6.) + 12., 6)), c = clamp(bank * .62 + front * .55 - .08, 0., 1.);
+      vec2 k = weather(p, sd); return vec2(clamp(c + (c - 1. / (1. + exp(-k.x))) * 1.1 * smoothstep(0., .3, c), 0., 1.) * smoothstep(.015, .12, c), k.y);
     }
     vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 
@@ -79,38 +83,83 @@
       else if (kind < 5.5) { lo = mix(vec3(.1, .14, .05), vec3(.45, .38, .22), dry); hi = vec3(.22, .2, .15); }
       else { lo = mix(vec3(.04, .038, .045), vec3(.13, .115, .125), dry); hi = vec3(.2, .17, .18); snow = 2.; }
       vec3 col = mix(lo, hi, smoothstep(.16, .38, high)); col *= .5 + .95 * rough;
-      float vein = fb(own(p) * vec3(5., 15., 8.) + 80., 5), tint = fb(p * 6. + 33., 4);          // minerals and scrub, in streaks
+      float vein = fb(own(p) * vec3(5., 15., 8.) + 80., 6) + (rough - .5) * .3, tint = fb(p * 6. + 33., 5) + (rough - .5) * .35;          // minerals and scrub, in streaks
       col = mix(col, vec3(.44, .15, .07), smoothstep(.54, .66, vein) * .6); col = mix(col, vec3(.1, .17, .04), smoothstep(.5, .38, vein) * smoothstep(.42, .56, tint) * .7); col = mix(col, vec3(.55, .4, .12), smoothstep(.58, .7, tint) * .45);
       col = mix(col, vec3(.86, .89, .93), smoothstep(snow, snow + .1, high + (rough - .5) * .16));
-      col = mix(col, col.grb * vec3(.8, 1., .8), smoothstep(.5, .62, fb(p * 4.3 + 120., 4)) * .75); col = mix(col, vec3(.36, .22, .24) * (.5 + rough), smoothstep(.55, .66, fb(p * 5.1 + 140., 5)) * .65);
-      vec3 sea = mix(vec3(.001, .005, .013), vec3(.02, .15, .19), smoothstep(-.1, 0., land));
+      col = mix(col, col.grb * vec3(.8, 1., .8), smoothstep(.5, .66, fb(p * 4.3 + 120., 6) + (rough - .5) * .3) * .5); col = mix(col, vec3(.36, .22, .24) * (.5 + rough), smoothstep(.55, .7, fb(p * 5.1 + 140., 6) + (rough - .5) * .3) * .5);
+      vec3 sea = mix(vec3(.001, .005, .013), vec3(.012, .085, .11), smoothstep(-.05, 0., land));
       col = mix(col, sea, wet);
       col = mix(col, vec3(.05, .042, .04) * (.5 + rough), lipD * .75); wet *= 1. - lipD; col *= 1. - seam * .6;
       float up = dot(p, sun), dayN = smoothstep(-.1, .16, up), lit = max(dot(N, sun), 0.) * smoothstep(.0, .3, up);
-      float cl = cloudAt(p), sh = cloudAt(normalize(p + (sun - p * up) * .014));
+      vec3 sd = normalize(sun - p * up); vec2 cv = cloudAt(p, sd); float cl = cv.x, sh = cloudAt(normalize(p + sd * .011), sd).x;
       vec3 sunC = mix(vec3(1.35, .85, .6), vec3(2.25, 2.2, 2.12), smoothstep(0., .5, up));
       vec3 c = col * (sunC * lit * (1. - sh * .62) + vec3(.02, .03, .05) * dayN + vec3(.0012, .002, .0015));
-      vec3 cloud = vec3(.92, .94, .97) * (sunC * (max(up, 0.) * .85 + .08 * dayN) + vec3(.0015, .002, .002)); float dens = fb(p * 22. + 3., 4);
-      cl *= smoothstep(.004, .05, edge + (fb(p * 34. + 15., 5) - .5) * .11); c = mix(c, cloud * (.42 + .9 * dens) * (.45 + .65 * cl), cl * .94);
+      vec3 cloud = vec3(.92, .94, .97) * (sunC * (max(up, 0.) * .85 + .08 * dayN) * mix(.42, .8, smoothstep(.35, 1.1, cl + cv.y * .25)) + vec3(.0015, .002, .002)) * (1. - .42 * cv.y / (1. + abs(cv.y)));
+      c = mix(c, cloud * (.5 + .55 * cl), cl * .95);
       return c / (1. + c * .35);
     }
     // the drawing at one point of the picture plane, -1..1 across the globe
     vec2 onto(vec2 q){ return q / (2. * reach) + .5; }
-    float lum(vec2 u){ float t = texel * .6; return texture2D(light, u).r * .4 + (texture2D(light, u + vec2(t, t * .5)).r + texture2D(light, u + vec2(-t * .5, t)).r + texture2D(light, u + vec2(-t, -t * .5)).r + texture2D(light, u + vec2(t * .5, -t)).r) * .15; }
-    // Strands: noise smeared along the way the drawing runs at each point, coarse and fine. About -1..1.
-    vec2 strands(vec2 q, vec3 p){
-      vec2 s = vec2(0.), a = q, b = q, da = vec2(0.), db = vec2(0.); vec3 pa = p, pb = p; float n = 0.;
-      for (int i = 0; i < 9; i++) {
-        float w = 1. - float(i) / 10.; s += w * (vec2(vn(pa * 118.), vn(pa * 330. + 7.)) + vec2(vn(pb * 118.), vn(pb * 330. + 7.))); n += 2. * w;
-        vec2 fa = texture2D(flow, onto(a)).rg * 2. - 1., fb_ = texture2D(flow, onto(b)).rg * 2. - 1.;
-        fa = normalize(vec2(sqrt(max(0., .5 + .5 * fa.x / max(length(fa), .01))), sign(fa.y + 1e-4) * sqrt(max(0., .5 - .5 * fa.x / max(length(fa), .01)))) + 1e-4);
-        fb_ = normalize(vec2(sqrt(max(0., .5 + .5 * fb_.x / max(length(fb_), .01))), sign(fb_.y + 1e-4) * sqrt(max(0., .5 - .5 * fb_.x / max(length(fb_), .01)))) + 1e-4);
-        if (i > 0) { if (dot(fa, da) < 0.) fa = -fa; if (dot(fb_, db) < 0.) fb_ = -fb_; } else fb_ = -fb_;
-        da = fa; db = fb_; a += fa * .0029; b += fb_ * .0029; pa = normalize(pa + (ex * fa.x + ey * fa.y) * .0029); pb = normalize(pb + (ex * fb_.x + ey * fb_.y) * .0029);
-      }
-      return (s / n - .5) * vec2(5.2, 6.6);
-    }
     vec2 plane(vec3 a){ vec3 ray = a - eye * far; return (vec2(dot(ray, ex), dot(ray, ey)) / dot(ray, look) - frame.xy) / frame.zw; }
+    void main(){
+      vec3 p = normalize(vB), V = normalize(cameraPosition - vP);
+      // where this point falls on the picture plane; past the limb there is no drawing
+      float k = sqrt(far * far - 1.) / (far - dot(p, eye)); float r = k * length(p - eye * dot(p, eye));
+      vec2 q = plane(p);
+      float turned = smoothstep(.02, .3, distance(normalize(cameraPosition), eye));
+      float front = (1. - smoothstep(mix(.997, .8, turned), mix(1.004, .95, turned), r + (fb(p * 9., 4) - .5) * .16 * turned)) * step(1. / far - .02, dot(p, eye));
+      vec3 c = vec3(0.);
+      if (front < .999) c = beyond(p, V);
+      if (front > .001) {
+        vec3 a = lin(texture2D(painted, onto(q)).rgb);
+        c = mix(c, a, front);
+      }
+      // air, thickening toward the limb; the drawing already has its own from where it was drawn
+      float rim = pow(1. - max(dot(p, V), 0.), 3.); vec3 airC = vec3(.42, .8, 1.) * smoothstep(-.05, .6, dot(p, sun)) * 1.1;
+      c = mix(c, airC, rim * .8 * smoothstep(-.2, .15, dot(p, sun)) * mix(1., turned, front));
+      gl_FragColor = vec4(c, 1.);
+      #include <encodings_fragment>
+    }`;
+
+  // ---------- the drawn side, painted once when the scene is built
+  // The drawing is small and soft. It says what is where, in what colour, and which way the cloud runs; all the fine
+  // detail is made here, at several times its size, and kept as a picture. Two passes: SHAPE works out cloud and hills,
+  // LIGHT colours and lights them.
+  const GRADS = (() => { const n = 32, d = new Uint8Array(n * n * n * 4), rnd = K.rng(515); for (let i = 0; i < d.length; i += 4) { const z = rnd() * 2 - 1, a = rnd() * PI * 2, s = Math.sqrt(1 - z * z); d[i] = 127.5 + 127 * s * Math.cos(a); d[i + 1] = 127.5 + 127 * s * Math.sin(a); d[i + 2] = 127.5 + 127 * z; d[i + 3] = rnd() * 256; } const t = new T.Data3DTexture(d, n, n, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.minFilter = t.magFilter = T.NearestFilter; t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.needsUpdate = true; return t; })();
+  const PAINT = `
+    precision highp float; precision highp sampler3D; varying vec2 vU; uniform vec3 sun, eye, ex, ey, look; uniform vec4 frame; uniform float far, texel, reach;
+    uniform sampler2D light, tint, flow, high, shape; uniform sampler3D grads;
+    ${NOISE}
+    vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+    vec3 unlin(vec3 c){ c = max(c, 0.); return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+    // gradient noise, about -1..1, weighed by hand: the texture unit's own blending is too coarse for slopes
+    float gn(vec3 x){
+      vec3 i = floor(x), f = x - i, u = f * f * f * (f * (f * 6. - 15.) + 10.); ivec3 k = ivec3(i);
+      #define G(a, b, c) dot(texelFetch(grads, (k + ivec3(a, b, c)) & 31, 0).xyz * 2. - 1., f - vec3(a, b, c))
+      return 1.5 * mix(mix(mix(G(0,0,0), G(1,0,0), u.x), mix(G(0,1,0), G(1,1,0), u.x), u.y), mix(mix(G(0,0,1), G(1,0,1), u.x), mix(G(0,1,1), G(1,1,1), u.x), u.y), u.z);
+    }
+    float gb(vec3 p, int n){ float s = 0., a = .5; for (int i = 0; i < 9; i++) { if (i >= n) break; s += a * gn(p); a *= .54; p = M3 * p * 2.03 + 3.1; } return s; }
+    vec2 onto(vec2 q){ return q / (2. * reach) + .5; }
+    vec2 plane(vec3 a){ vec3 ray = a - eye * far; return (vec2(dot(ray, ex), dot(ray, ey)) / dot(ray, look) - frame.xy) / frame.zw; }
+    // the point of the ball seen at q
+    vec3 ball(vec2 q){ vec3 d = normalize(look + ex * (frame.x + q.x * frame.z) + ey * (frame.y + q.y * frame.w)); float b = far * dot(d, eye); return normalize(eye * far + d * (-b - sqrt(max(0., b * b - far * far + 1.)))); }
+    // read a little soft: it was drawn in twenty steps of brightness, and their edges would show
+    float lum(vec2 u){ float t = texel * 5.; return texture2D(light, u, 1.5).r * .28 + (texture2D(light, u + vec2(t, t * .5), 1.5).r + texture2D(light, u + vec2(-t * .5, t), 1.5).r + texture2D(light, u + vec2(-t, -t * .5), 1.5).r + texture2D(light, u + vec2(t * .5, -t), 1.5).r) * .18; }
+
+    vec2 way(vec2 q){ vec2 f = texture2D(flow, onto(q)).rg * 2. - 1.; float m = max(length(f), .01); return normalize(vec2(sqrt(max(0., .5 + .5 * f.x / m)), (f.y < 0. ? -1. : 1.) * sqrt(max(0., .5 - .5 * f.x / m))) + 1e-4); }
+    // Streaks: noise drawn out along the way the cloud runs, broad, middling and hair-fine. Each about -1..1.
+    vec3 streaks(vec2 q, vec3 bend){
+      vec3 s = vec3(0.), n = vec3(0.);
+      for (int side = 0; side < 2; side++) {
+        vec2 a = q, d = vec2(0.); float jog = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
+        for (int i = 0; i < 44; i++) {
+          vec2 v = way(a); if (i == 0) { if (side == 1) v = -v; } else if (dot(v, d) < 0.) v = -v; d = v; a += v * .00125 * (i == 0 ? jog : 1.);
+          vec3 p = ball(a) + bend; float t = float(i) / 44.; vec3 w = vec3(1. - t, max(0., 1. - t * 1.5), max(0., 1. - t * 2.4));
+          s += w * vec3(vn(p * 95.), vn(p * 240. + 7.), vn(p * 560. + 3.)); n += w;
+        }
+      }
+      return (s / n - .5) * vec3(5., 6.2, 6.6);
+    }
     // What the raised ground does to the light: x, how a slope is lit against level ground; y, shadow thrown by whatever
     // stands between here and the sun; z, how shut in it is; w, green light on slopes that face the gash.
     vec4 raised(vec2 q, vec3 p){
@@ -123,54 +172,58 @@
       for (int i = 0; i < 12; i++) { float t = (float(i) + .4 + j) * .0085; vec3 b = a + sun * t; hid = max(hid, (texture2D(high, onto(plane(b))).r - length(b) + 1.) / (t + .012)); }
       return vec4(mix(1., lit, .35 + .65 * day), smoothstep(.0, .3, hid) * day, clamp((h.g - h.r) * 34., 0., 1.), max(0., dot(g, green)) );
     }
-    float hills(vec3 p){ return fb(p * 44., 7); }
-    vec3 drawn(vec2 q, vec3 p, float r){
-      // its edges are frayed, finer than it was drawn, so they stay sharp and uneven when seen close
-      vec2 w = vec2(fb(p * 130., 4), fb(p * 130. + 17., 4)) - .5, w2 = vec2(fb(p * 480., 3), fb(p * 480. + 9., 3)) - .5; q += w * .0044 + w2 * .0024;
-      vec2 u = onto(q); vec3 c = texture2D(tint, u).rgb; vec4 f = texture2D(flow, u); float l = lum(u), mean = f.a, along = f.b;
-      float limb = 1. - smoothstep(.88, .985, r), hue = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-      float hot = smoothstep(.12, .3, c.g * l - max(c.r * .92, c.b) * l) * smoothstep(.22, .5, l), land = smoothstep(.16, .42, hue) * (1. - hot) * (1. - .85 * smoothstep(.02, .2, c.b - c.r));
-      // cloud: strands combed along it. They bite at its soft edges first, which breaks them up into fine wisps, then
-      // the edges are drawn tighter about the brightness round them.
-      vec2 st = strands(q, p); float wisp = st.x * .38 + st.y * .5, soft = smoothstep(.02, .16, mean) * (1. - smoothstep(.62, .95, mean));
-      float billow = fb(p * 120. + 40., 6) - .5;
-      float d = l - mean + (wisp * mix(.1, .025, max(land, hot)) * (.6 + .4 * along) + billow * .34 * (1. - .6 * hot)) * soft * limb;
-      l = max(l * .25, mean + d * mix(1., 1.16, limb));
-      l *= 1. + wisp * smoothstep(.05, .3, l) * limb * mix(.13, .03, max(land, hot));
-      // land: low hills lit from the sun's side
-      float e = .0022; vec3 sd = normalize(sun - p * dot(sun, p)); float slope = (hills(p) - hills(normalize(p + sd * e))) / e;
-      l *= 1. + slope * .021 / (1. + abs(slope) * .03) * mix(.14, 1., land) * smoothstep(.04, .2, l) * limb * (1. - .6 * hot);
-      // the raised ground, lit; the energy gives its own light, so it takes little of this
-      vec4 rz = raised(q, p); float own_ = hot * .7, lift = rz.x > 1. ? 1. + .55 * (1. - exp((1. - rz.x) * .8)) : max(rz.x, .35);
-      l *= mix(1., lift * (1. - rz.y * .5) * (1. - rz.z * .38) * 1.08, (1. - own_) * limb);
-      l = l < .9 ? l : .9 + .14 * (1. - exp((.9 - l) / .14));
-      vec3 a = lin(clamp(c * l, 0., 1.));
-      // the gash: threads of light, finer than the drawing holds, brightest where it is bright
-      if (hot > .01) {
-        vec3 s = p * 23. + (vec3(fb(p * 26., 4), fb(p * 26. + 7., 4), fb(p * 26. + 13., 4)) - .5) * 2.6; float n1 = abs(vn(s) - .5), n2 = abs(vn(s * 2.3 + 7.) - .5), n3 = abs(vn(s * 5.1 + 3.) - .5);
-        float net = smoothstep(.028, .002, n1) + .7 * smoothstep(.036, .003, n2) + .4 * smoothstep(.05, .004, n3), halo = .012 / (n1 + .03) + .008 / (n2 + .035);
-        a *= 1. + hot * (halo * .9 - .34 + (fb(p * 210., 4) - .5) * .5); a += vec3(.42, .78, .16) * hot * net * (.03 + .5 * l * l);
-      }
-      return a;
+    // Ranges and valleys: x the height, y how the slope faces the sun.
+    vec2 terrain(vec3 p, vec3 sd){
+      vec3 a = p * 15. + vec3(gn(p * 9.), gn(p * 9. + 5.), gn(p * 9. + 11.)) * .5; float h = 0., s = 0., k = .5, m = 1., b = 1.;
+      for (int i = 0; i < 8; i++) { float r = 1. - abs(gn(a)), t = 1. - abs(gn(a + sd * .12)); r *= r; t *= t; h += k * r * b; s += m * (r - t) * (.3 + .7 * b); b = clamp(r * 1.7, 0., 1.); k *= .52; m *= .9; a = M3 * a * 2.05 + 1.7; sd = M3 * sd; }
+      return vec2(h, s);
     }
+    float hueOf(vec3 c){ return max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); }
+    float hotAt(vec3 c, float l){ return smoothstep(.1, .28, c.g * l - max(c.r * .92, c.b) * l) * smoothstep(.2, .46, l); }`;
+  const SHAPE = PAINT + `
     void main(){
-      vec3 p = normalize(vB), V = normalize(cameraPosition - vP);
-      // where this point falls on the picture plane; past the limb there is no drawing
-      float k = sqrt(far * far - 1.) / (far - dot(p, eye)); float r = k * length(p - eye * dot(p, eye));
-      vec2 q = plane(p);
-      float turned = smoothstep(.02, .3, distance(normalize(cameraPosition), eye));
-      float front = (1. - smoothstep(mix(.997, .8, turned), mix(1.004, .95, turned), r + (fb(p * 9., 4) - .5) * .16 * turned)) * step(1. / far - .02, dot(p, eye));
-      vec3 c = vec3(0.);
-      if (front < .999) c = beyond(p, V);
-      if (front > .001) {
-        vec3 a = drawn(q, p, r);
-        c = mix(c, a, front);
+      vec2 q = (vU - .5) * 2. * reach; vec3 p = ball(q), sd = normalize(sun - p * dot(p, sun));
+      vec3 w = vec3(gb(p * 20., 6), gb(p * 20. + 9., 6), gb(p * 20. + 19., 6)); vec2 q1 = q + w.xy * .013;
+      float l = lum(onto(q1)), along = texture2D(flow, onto(q1)).b;
+      vec3 st = streaks(q + w.xy * .006, w * .003); float puffs = gb(p * 62. + w * 1.2, 8);
+      float comb = .45 + .55 * along, x = (st.x * .62 + st.y * .62 + st.z * .42) * comb + puffs * mix(2.3, 1.2, along);
+      x += gb(p * 300. + w * 3., 5) * .75; float n = 1. / (1. + exp(-x * 1.25));
+      // how much cloud there is: as much of the sky is covered as is bright in the drawing
+      float d = l + (.5 - n) * mix(.4, 1.25, smoothstep(.04, .4, l)) * (1. - .12 * smoothstep(.75, 1., l));
+      gl_FragColor = vec4((1. - exp(-2.1 * pow(max(d, 0.), 1.45))) * smoothstep(.015, .11, l), terrain(p, sd), n);
+    }`;
+  const LIGHT = PAINT + `
+    void main(){
+      vec2 q = (vU - .5) * 2. * reach; vec3 p = ball(q); float up = dot(p, sun), r = length(q); vec3 sd = normalize(sun - p * up);
+      vec2 toSun = (plane(normalize(p + sd * .01)) - q) / (2. * reach);   // a hundredth of the radius nearer the sun
+      vec4 s = texture2D(shape, vU); float body = s.r, day = smoothstep(-.12, .3, up);
+      vec3 w = vec3(gb(p * 34., 7), gb(p * 34. + 9., 7), 0.); vec2 u = onto(q + w.xy * .011); vec3 c = texture2D(tint, u).rgb; float l = lum(u);
+      float hue = hueOf(c), hot = hotAt(c, l), land = smoothstep(.15, .34, hue) * smoothstep(.05, .2, l) * (1. - hot) * (1. - .9 * smoothstep(.02, .18, c.b - c.r));
+      vec4 rz = raised(q, p); vec3 rich = max(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.55), 0.);
+      // what lies under the cloud: sea, or land with its ranges lit from the sun's side
+      float shade = (texture2D(shape, vU + toSun * .35).r + texture2D(shape, vU + toSun * .8).r + texture2D(shape, vU + toSun * 1.4).r) / 3.; shade = clamp(shade * 1.1 - body * .35, 0., 1.) * day;
+      vec3 sea = lin(clamp(rich * l * .6, 0., 1.)) + vec3(.0007, .002, .0045) * day;
+      float relief = 1. + 1.15 * s.b / (1.1 + abs(s.b)), high_ = smoothstep(.2, .75, s.g), dry = smoothstep(-.35, .4, gb(p * 48. + 50., 7));
+      vec3 soil = rich * mix(vec3(.62, .86, .6), vec3(1.2, 1.04, .88), dry); soil = mix(soil, soil * vec3(.8, .74, .72), high_ * .5);
+      vec3 ground = lin(clamp(soil * l * 1.04 * relief * (.74 + .5 * high_) * mix(1., clamp(rz.x, .6, 1.3), .6) * (1. - rz.z * .25), 0., 1.));
+      vec3 under = mix(sea, ground, land) * (1. - .55 * shade * (1. - .5 * (1. - land)));
+      // cloud, thin over land where the colour is strong; its own bulk lights and shades it
+      float e1 = body - texture2D(shape, vU + toSun * .16).r, e2 = body - texture2D(shape, vU + toSun * .55).r, lit = 1. + .15 * e1 / (.3 + abs(e1)) + .24 * e2 / (.5 + abs(e2));
+      float cover = body * mix(1., .2 * smoothstep(.45, .95, body), land) * (1. - hot);
+      vec3 pale = mix(vec3(1.), rich / max(rich.r, max(rich.g, rich.b)), .62), cloud = lin(clamp(pale * (.3 + .78 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .4) * mix(.5, 1.06, smoothstep(0., .85, l)), 0., 1.));
+      vec3 a = mix(under, cloud, smoothstep(.02, .8, cover));
+      // the gash: a web of light over molten ground, yellow-white where it is hottest
+      if (hot > .003) {
+        vec3 b = p * 17. + vec3(gb(p * 21., 5), gb(p * 21. + 7., 5), gb(p * 21. + 13., 5)) * .62; float web = 0., k = 1.; for (int i = 0; i < 5; i++) { float v = abs(gn(b)); web += k * (.028 / (v + .022) + smoothstep(.03, .0, v) * .55); k *= .62; b = M3 * b * 1.93 + 2.3; }
+        float crust = smoothstep(-.42, .38, gb(p * 52. + 8., 8)), heat = l * l * (.42 + .62 * crust) * (.5 + .62 * web);
+        vec3 g = lin(clamp(rich, 0., 1.)) * heat * 1.25 * mix(1., relief, .35) + vec3(.5, .85, .16) * pow(max(heat - .42, 0.), 1.5) * .8; g = mix(g, ground * 1.1, .35 * smoothstep(.0, .3, c.r - c.g + .12));
+        a = mix(a, g, hot);
       }
-      // air, thickening toward the limb; the drawing already has its own from where it was drawn
-      float rim = pow(1. - max(dot(p, V), 0.), 3.); vec3 airC = vec3(.42, .8, 1.) * smoothstep(-.05, .6, dot(p, sun)) * 1.1;
-      c = mix(c, airC, rim * .8 * smoothstep(-.2, .15, dot(p, sun)) * mix(1., turned, front));
-      gl_FragColor = vec4(c, 1.);
-      #include <encodings_fragment>
+      // green light on whatever stands beside it
+      a += lin(vec3(.16, .5, .08)) * texture2D(high, vU).b * (1. - hot) * (.12 + .5 * land + .35 * body) * .5;
+      // at the limb there is ever more air in the way
+      a = mix(a, lin(clamp(c * l, 0., 1.)), smoothstep(.93, 1.005, r) * .75);
+      gl_FragColor = vec4(unlin(a / (1. + .12 * a)), 1.);
     }`;
 
   // ---------- the drawing
@@ -211,7 +264,7 @@
   // How high the ground stands over the ball at each point of the drawing, as a share of its radius. Read off the drawing:
   // bright and colourless is cloud, coloured is land, bright green is the gash. r the height, g the height round about,
   // b how much green light there is round about.
-  const TALL = .026, DEEP = .036;
+  const TALL = .013, DEEP = .024;
   async function heights(pic, img, small) {
     const n = small ? 512 : 1024, N = n * n, read = src => { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, n, n); return x.getImageData(0, 0, n, n).data; };
     const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, tmp = new Float32Array(N), px = n / 1024;
@@ -248,10 +301,27 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('base', new T.Float32BufferAttribute(B, 3)); g.setIndex(I); return g;
   }
 
+  // Runs both passes, a tile at a time so the page stays alive, and hands back the finished picture.
+  async function surface(S, d, view, small, pic, high) {
+    const gl = NYC.renderer, n = Math.min(small ? 2048 : 4096, gl.capabilities.maxTextureSize), half = 1024;
+    const shape = new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false });
+    const out = new T.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); out.texture.anisotropy = 8;
+    const uniforms = { sun: { value: SUN }, lattice: { value: LATTICE }, grads: { value: GRADS }, light: { value: picture(pic, true) }, tint: { value: picture(d.img, false) }, flow: { value: currents(pic) }, high: { value: high.tex }, shape: { value: null },
+      eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, texel: { value: 1 / pic.width }, reach: { value: d.e } };
+    const scene = new T.Scene(), cam = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), mats = [SHAPE, LIGHT].map(fragmentShader => new T.ShaderMaterial({ uniforms, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })); quad.frustumCulled = false; scene.add(quad);
+    const run = async pause => { for (const [m, to] of [[mats[0], shape], [mats[1], out]]) { quad.material = m; uniforms.shape.value = m === mats[1] ? shape.texture : null; to.scissorTest = true;
+      for (let y = 0; y < n; y += half / 2) for (let x = 0; x < n; x += half) { const was = gl.getRenderTarget(), clear = gl.autoClear, last = to === out && y + half / 2 >= n && x + half >= n; to.scissor.set(x, y, half, half / 2); gl.autoClear = false; to.texture.generateMipmaps = last; gl.setRenderTarget(to); gl.render(scene, cam); gl.setRenderTarget(was); gl.autoClear = clear; if (pause) await SC._h.pause(); } } };
+    await run(true); shape.dispose(); mats.forEach(m => m.dispose()); quad.geometry.dispose(); for (const k of ['light', 'tint', 'flow', 'high']) uniforms[k].value.dispose();
+    // a phone may drop the graphics memory of a page left in the background: the picture is painted again when it is back
+    const again = () => run(false).then(() => { shape.dispose(); NYC.redraw(3); }); gl.domElement.addEventListener('webglcontextrestored', again);
+    const off = S.dispose; S.dispose = function () { gl.domElement.removeEventListener('webglcontextrestored', again); out.dispose(); return off ? off.apply(this, arguments) : undefined; };
+    return out.texture;
+  }
+
   async function world(S, d, view, small) {
-    const pic = await paint(d, small), high = view.high = await heights(pic, d.img, small);
-    const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, lattice: { value: LATTICE }, cell: { value: CELLS }, light: { value: picture(pic, true) }, tint: { value: picture(d.img, false) }, flow: { value: currents(pic) }, high: { value: high.tex },
-      eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, texel: { value: 1 / pic.width }, reach: { value: d.e } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
+    const pic = await paint(d, small), high = view.high = await heights(pic, d.img, small), painted = await surface(S, d, view, small, pic, high);
+    const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, lattice: { value: LATTICE }, cell: { value: CELLS }, painted: { value: painted },
+      eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, reach: { value: d.e } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
     m.name = 'The world'; m.frustumCulled = false; m.userData.keep = true; S.add(m);
   }
 
