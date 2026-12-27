@@ -20,7 +20,7 @@
     if (h) h.textContent = h.textContent.replace(/^\S+/, n[0].toUpperCase() + n.slice(1));
   }
 
-  // The cover: the featured event, seen through the window. UI.featuredScene() is its scene, or the Sanctum until that scene exists.
+  // The cover: the featured event on its plate, and through the window the scenes of UI.reel(), one fading into the next.
   const feat = E.find(e => e.id === UI.FEATURED) || E[E.length - 1];
   $('feat').innerHTML = `
     ${UI.script(feat.title, 14)}
@@ -28,7 +28,7 @@
     <h2>${feat.title}</h2>
     <p class="meta"><span>${feat.place}</span></p>
     <div class="feat-go">${UI.badge(feat)}<a class="btn" href="map.html#${feat.id}">See it on the map</a></div>`;
-  N.makeView($('cover-stage'), UI.featuredScene(), { passive: true });
+  N.makeReel($('cover-stage'), UI.reel(), { rest: UI.featuredScene() });
   // The rose sits in the open glass: between the two plates on a wide cover, behind the title on a narrow one.
   const cover = $('cover-glass');
   cover.rose = (W, H) => {

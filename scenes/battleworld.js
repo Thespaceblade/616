@@ -389,12 +389,12 @@
     S.maxPolar = PI * .9; S.camFloor = -1e5; S.orbit = { az: [-.7, .7], dist: [.45, 1.6], polar: [.75, 2.3] };
     // the front page's window is a wide strip: the same view, drawn in on the gash
     const mid = view.ex.clone().multiplyScalar(-20).addScaledVector(view.ey, 40);
-    S.scene.onBeforeRender = (renderer, scene, cam) => {
-      const w = window.NYC && NYC.views.find(w => w.cam === cam && w.S === S); if (!w || !w.opts.passive) return;
-      const wide = cam.aspect > 2.2, f = wide ? 15 : 30;
-      if (Math.abs(cam.fov - f) > 1e-4) { cam.fov = f; cam.updateProjectionMatrix(); }
-      cam.position.copy(eye); if (wide) cam.lookAt(mid); else cam.lookAt(0, 0, 0);
-      cam.updateMatrixWorld();
+    // and turning slowly past it while it is on show (engine.js makeReel)
+    const up = new T.Vector3(0, 1, 0);
+    S.cover = (cam, target, k) => {
+      const wide = cam.aspect > 2.2, a = -.42 * Math.sin(k);
+      cam.fov = wide ? 15 : 30; if (wide) target.copy(mid).applyAxisAngle(up, a); else target.set(0, 0, 0);
+      cam.position.copy(eye).applyAxisAngle(up, a); cam.lookAt(target);
     };
   }
 
