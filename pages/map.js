@@ -74,7 +74,7 @@
     <button class="sheet-bar" type="button" aria-controls="sheet-body"><span class="yr">${e.year}</span><span class="ttl">${e.title}</span><i></i></button>
     <div class="sheet-body" id="sheet-body">
     ${UI.script(e.title, 13)}
-    <p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>
+    ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
     <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
