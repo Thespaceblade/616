@@ -86,7 +86,7 @@
           if (R() < .34) { const q = at(R(), R()); k.watertank(q[0], l.h, q[1], .8 + R() * .35, 1); }
           const q = at(R(), R()); k.box('matte', k.pick(['#7a6a5c', '#8a8780', '#6d5348', '#9a958c']), q[0], l.h, q[1], 2.6 + R() * 2, 2.4 + R(), 2.6 + R() * 2, ry0 + (R() < .5 ? 0 : Math.PI / 2));
           for (let i = 0, n = 1 + Math.floor(R() * 2); i < n; i++) { const a = at(R(), R()); k.ac(a[0], l.h, a[1], ry0, .9 + R() * .5, 1); }
-          if (R() < .5) { const a = at(R(), R()); k.box('glass', '#9fb4c2', a[0], l.h, a[1], 2.2, .35, 3.2, ry0, 0, 0, [.5, 1]); }
+          if (R() < .5) { const a = at(R(), R()); k.box('metal', '#9fb4c2', a[0], l.h, a[1], 2.2, .35, 3.2, ry0); }   // skylights, over 100 m up once folded: drawn with the metal
         }
         k.finish('roofs', group);
       }
