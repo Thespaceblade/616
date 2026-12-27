@@ -7,6 +7,7 @@
   "times": { "local": { "tris": 1823893, "calls": 306, "secs": 6.4 }, "ci": { "tris": 1762441, "calls": 272, "secs": 183.7 } },
   "battle": { "local": { "tris": 2390242, "calls": 386, "secs": 12.4 }, "ci": { "tris": 2257751, "calls": 356, "secs": 219.7 } },
   "ultron": { "local": { "tris": 1630670, "calls": 593, "secs": 15.6 }, "ci": { "tris": 1587115, "calls": 573, "secs": 227.2 } },
+  "leipzig": { "local": { "tris": 535630, "calls": 197, "secs": 8.8 } },
   "sanctum": { "local": { "tris": 1692187, "calls": 434, "secs": 11 }, "ci": { "tris": 1577199, "calls": 397, "secs": 208.3 } },
   "ferry": { "local": { "tris": 2266870, "calls": 274, "secs": 13.2 }, "ci": { "tris": 1901917, "calls": 226, "secs": 228.1 } },
   "coney": { "local": { "tris": 1055410, "calls": 487, "secs": 17.6 }, "ci": { "tris": 1055261, "calls": 1227, "secs": 311.2 } },

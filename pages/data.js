@@ -2,6 +2,7 @@
 // nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world.
 window.PLACES = {
   nyc: { name: 'New York', at: [40.7128, -74.006] },
+  leipzig: { name: 'Germany', at: [51.42, 12.24] },
   beyond: { name: 'Beyond Earth' },
 };
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,
@@ -12,6 +13,7 @@ window.FILMS = {
   'The Incredible Hulk': { look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
   'Avengers: Age of Ultron': { look: 'avengers', t: 'Avengers', sub: 'Age of Ultron', finish: 'ultron', c: '#131519', k: '#d5d9df' },
+  'Captain America: Civil War': { look: 'cap', t: 'Captain America', sub: 'Civil War', c: '#15171c', k: '#d9dde3' },
   'Doctor Strange': { look: 'strange', t: 'Doctor Strange', c: '#0c1230', k: '#f2b13e' },
   'Spider-Man: Homecoming': { look: 'spidey', t: 'Spider-Man', sub: 'Homecoming', finish: 'homecoming', c: '#0c2550', k: '#ffc95a' },
   'Thor: Ragnarok': { look: 'thor', t: 'Thor', sub: 'Ragnarok', c: '#22073a', k: '#ffd23d' },
@@ -49,6 +51,9 @@ window.EVENTS = [
   { id: 'sanctum', y: 2016, year: 'c. 2016', title: 'The Sanctum holds', place: '177A Bleecker Street', boro: 'Manhattan', film: 'Doctor Strange', rel: '2016',
     text: 'After Kaecilius destroys the London Sanctum, his zealots come for the one in Greenwich Village. Stephen Strange, still a novice, defends it alone, and the Cloak of Levitation chooses him.',
     after: 'Kaecilius takes the fight into the Mirror Dimension and folds Manhattan around the sorcerers like a kaleidoscope. The Ancient One is mortally wounded there and dies at Metro-General Hospital.' },
+  { id: 'leipzig', where: 'leipzig', y: 2016.2, year: '2016', title: 'The airport fight', place: 'Leipzig/Halle Airport', boro: 'Germany', film: 'Captain America: Civil War', rel: '2016',
+    text: "The Sokovia Accords have split the Avengers. Steve Rogers's side is trying to reach a quinjet and stop Helmut Zemo in Siberia, and Tony Stark's side has come to the airport to bring them in. Neither side backs down, and the two teams run at each other across the apron.",
+    after: 'Scott Lang grows to giant size to buy time. Vision fires at Sam Wilson, hits James Rhodes instead, and Rhodes falls. Natasha Romanoff lets Steve and Bucky Barnes get away in the quinjet.' },
   { id: 'ferry', y: 2016.3, year: '2016', title: 'The ferry splits', place: 'Staten Island Ferry, Upper New York Bay', boro: 'The Harbor', film: 'Spider-Man: Homecoming', rel: '2017',
     text: 'Peter Parker follows an arms deal onto the Staten Island Ferry, where the FBI is already waiting. A Chitauri-tech weapon misfires and cuts the ship in half.',
     after: 'Peter webs the halves together, and the webs start to give. Iron Man welds the hull shut, then takes back the suit.' },
