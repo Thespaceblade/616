@@ -144,13 +144,13 @@ window.LONDON = (() => {
   function ground(k) {
     const { S, D, H } = k, [x0, z0, x1, z1] = D.win, W = small() ? 2048 : 4096, s = W / max(x1 - x0, z1 - z0), c = document.createElement('canvas'); c.width = round((x1 - x0) * s); c.height = round((z1 - z0) * s);
     const g = c.getContext('2d'), P = k.o.paint || {}; g.scale(s, s); g.translate(-x0, -z0); g.lineCap = g.lineJoin = 'round';
-    g.fillStyle = P.base || '#8d8a83'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
-    for (const r of D.lawn) fill(g, [pts(r)], P.lawn || '#66793f'); for (const r of D.wood) fill(g, [pts(r)], '#4c5a30'); for (const r of D.sand) fill(g, [pts(r)], '#8f8468');
-    for (const [kind, r] of D.pave) fill(g, [pts(r)], /grass/.test(kind) ? '#6d7d45' : /gravel/.test(kind) ? '#a99b7e' : /asphalt/.test(kind) ? '#6d6b69' : P.pave || '#a39d90');
+    g.fillStyle = P.base || '#6b6963'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+    for (const r of D.lawn) fill(g, [pts(r)], P.lawn || '#465530'); for (const r of D.wood) fill(g, [pts(r)], '#39452a'); for (const r of D.sand) fill(g, [pts(r)], '#6b6350');
+    for (const [kind, r] of D.pave) fill(g, [pts(r)], /grass/.test(kind) ? '#4b582f' : /gravel/.test(kind) ? '#857a62' : /asphalt/.test(kind) ? '#4a4a4a' : P.pave || '#7c776c');
     const roads = D.road.filter(r => r[2] === 0);
-    for (const [kind, w, , l] of roads) if (kind !== 'service' && kind !== 'pedestrian') line(g, pts(l), w / 10 + 5, P.walk || '#9b968b');
-    for (const [kind, w, , l] of D.path.filter(r => r[2] === 0)) line(g, pts(l), w / 10, kind === 'tow' ? '#8e8778' : P.path || '#a69d8a');
-    for (const [kind, w, , l] of roads) line(g, pts(l), w / 10, kind === 'pedestrian' ? P.walk || '#9b968b' : kind === 'service' ? '#6a6967' : P.road || '#55565a');
+    for (const [kind, w, , l] of roads) if (kind !== 'service' && kind !== 'pedestrian') line(g, pts(l), w / 10 + 5, P.walk || '#747067');
+    for (const [kind, w, , l] of D.path.filter(r => r[2] === 0)) line(g, pts(l), w / 10, kind === 'tow' ? '#6a6558' : P.path || '#7d7667');
+    for (const [kind, w, , l] of roads) line(g, pts(l), w / 10, kind === 'pedestrian' ? P.walk || '#747067' : kind === 'service' ? '#4b4b4b' : P.road || '#3b3c3f');
     for (const [kind, w, , l] of roads) if (w >= 90 && kind !== 'pedestrian') line(g, pts(l), .22, '#d8d6cc', [2.2, 4]);
     for (const [lay, l] of D.rail) if (!lay) { line(g, pts(l), 3.6, '#6f675d'); line(g, pts(l), .2, '#a9a6a0'); }
     // the damp and shade that gather at the foot of a wall
@@ -172,7 +172,7 @@ window.LONDON = (() => {
   }
   function river(k) {
     const { S, D } = k, col = k.night ? '#0c1210' : '#2f3329';
-    if (k.name !== 'camden') { const m = K.water(S, { w: 12000, d: 12000, rep: 420, col, y: D.water, rough: .2 }); m.name = 'Thames'; m.material.normalScale.set(.5, .42); m.userData.keep = true; }
+    if (k.name !== 'camden') { const m = K.water(S, { w: 12000, d: 12000, rep: 420, col, y: D.water, rough: .3 }); m.name = 'Thames'; m.material.normalScale.set(.5, .42); m.userData.keep = true; }
     const flat = k.wet.filter(w => !w.tidal); if (!flat.length) return;
     const s = new Solid(); for (const w of flat) s.flat(wind(w.r), w.y, w.holes.map(q => wind(q, true)));
     const n = K.waterNormals ? K.waterNormals() : null, mat = new T.MeshPhysicalMaterial({ color: k.night ? '#0a100e' : '#28302a', roughness: .12, metalness: .05, clearcoat: .3 });
@@ -209,10 +209,10 @@ window.LONDON = (() => {
         const L = hypot(P[i + 1][0] - P[i][0], P[i + 1][2] - P[i][2]), n = max(1, ceil(L / 6));
         for (let j = 0; j < n; j++) {
           const at = (t, s, y) => [lerp(P[i][0], P[i + 1][0], t) + lerp(side[i][0], side[i + 1][0], t) * s, lerp(P[i][1], P[i + 1][1], t) + y, lerp(P[i][2], P[i + 1][2], t) + lerp(side[i][1], side[i + 1][1], t) * s], t0 = j / n, t1 = (j + 1) / n, w = d.w / 2 + (d.rail ? .4 : .3), c = at((t0 + t1) / 2, 0, 0), under = H(c[0], c[2]);
-          const solid = !water(c[0], c[2]) && !k.D.road.some(r => r[2] === 0 && near(pts(r[3]), c[0], c[2]) < r[1] / 20 + 3), dn = solid ? min(-.4, under - c[1] - 1) : d.foot ? -.5 : -1.1, wall = d.foot ? k.brick : k.brick;
+          const solid = !water(c[0], c[2]) && !k.D.road.some(r => r[2] === 0 && near(pts(r[3]), c[0], c[2]) < r[1] / 20 + 3), dn = solid ? min(-.4, under - c[1] - 1) : d.foot ? -.5 : -1.1, iron = d.foot && !solid, wall = iron ? k.paint : k.brick;
           k.paint.tint(d.c); k.paint.quad(at(t0, w, 0), at(t1, w, 0), at(t1, -w, 0), at(t0, -w, 0));
           const face = (s, y0, y1, sol) => { sol.quad(...(s > 0 ? [at(t0, s, y0), at(t1, s, y0), at(t1, s, y1), at(t0, s, y1)] : [at(t1, s, y0), at(t0, s, y0), at(t0, s, y1), at(t1, s, y1)])); };
-          wall.tint(d.rail ? '#7b5b41' : '#7d6a52'); for (const s of [w + .3, -w - .3]) { face(s, dn, 1.05, wall); face(-Math.sign(s) * -abs(w), 0, 1.05, wall); wall.quad(...(s > 0 ? [at(t0, w + .3, 1.05), at(t1, w + .3, 1.05), at(t1, w, 1.05), at(t0, w, 1.05)] : [at(t0, -w, 1.05), at(t1, -w, 1.05), at(t1, -w - .3, 1.05), at(t0, -w - .3, 1.05)])); }
+          wall.tint(iron ? '#20302b' : d.rail ? '#7b5b41' : '#7d6a52'); for (const s of [w + .3, -w - .3]) { face(s, dn, 1.05, wall); face(-Math.sign(s) * -abs(w), 0, 1.05, wall); wall.quad(...(s > 0 ? [at(t0, w + .3, 1.05), at(t1, w + .3, 1.05), at(t1, w, 1.05), at(t0, w, 1.05)] : [at(t0, -w, 1.05), at(t1, -w, 1.05), at(t1, -w - .3, 1.05), at(t0, -w - .3, 1.05)])); }
           for (const s of [w, -w]) wall.quad(...(s > 0 ? [at(t1, s, 0), at(t0, s, 0), at(t0, s, 1.05), at(t1, s, 1.05)] : [at(t0, s, 0), at(t1, s, 0), at(t1, s, 1.05), at(t0, s, 1.05)]));
           if (!solid) { k.paint.tint('#3b3630'); k.paint.quad(at(t0, -w, dn), at(t1, -w, dn), at(t1, w, dn), at(t0, w, dn)); }
         }
@@ -224,20 +224,20 @@ window.LONDON = (() => {
   // ---------------------------------------------------------------- the ordinary buildings
   const STOCK = ['#a68c62', '#8f7a58', '#b59d74', '#7c6a4f', '#9d8159', '#6f5f49'], RED = ['#8a4c38', '#7a4030', '#96583f'], PALE = ['#cfc8b6', '#d9d4c6', '#b9b2a2'], SLATE = ['#4d535a', '#575b60', '#454b52'], TILE = ['#7b4b38', '#6c4534'];
   function look(b, R, k) {
-    const A = abs(area(b.ring)), y = b.yr, r = R(), any = l => l[R() * l.length | 0], tall = b.r > 30;
+    if (b.tone) return { t: 'prewar', c: b.tone, old: 1 }; const A = abs(area(b.ring)), y = b.yr, r = R(), any = l => l[R() * l.length | 0], tall = b.r > 30;
     if (b.kind === 'church' || b.kind === 'civic' && (!y || y < 1940)) return { t: 'prewar', c: any(PALE), old: 1 };
     if (tall && (b.kind === 'office' || b.kind === 'b' || y > 1985)) return { t: r < .75 ? 'glass' : 'curtain', c: any(['#5f8298', '#6a8a92', '#4a6070', '#869aa8']) };
-    if (b.kind === 'office' && (y > 1960 || !y && A > 700)) return r < .55 ? { t: 'curtain', c: any(['#6d7470', '#5b6468', '#857f72']) } : { t: 'whitebrick', c: any(STOCK) };
-    if (y > 1955 || tall) return { t: 'whitebrick', c: r < .7 ? any(STOCK) : r < .85 ? any(RED) : any(PALE) };
+    if (b.kind === 'office' && (y > 1960 || !y && A > 700)) return r < .55 ? { t: 'curtain', c: any(['#6d7470', '#5b6468', '#857f72']) } : { t: 'prewar', c: any(STOCK) };
+    if (y > 1955 || tall) return { t: 'prewar', c: r < .7 ? any(STOCK) : r < .85 ? any(RED) : any(PALE) };
     if (b.kind === 'store' || A > 700) return { t: 'prewar', c: r < .75 ? any(STOCK) : any(RED), old: 1 };
     return { t: 'brownstone', c: r < (k.o.stucco || .22) ? any(PALE) : r < .8 ? any(STOCK) : any(RED), old: 1 };
   }
   function buildings(k, o = {}) {
     const { S, D, at } = k, skip = new Set(o.skip || []), acc = {}, R = K.rng(4021); let n = 0;
-    const add = key => acc[key] || (acc[key] = { p: [], n: [], u: [], c: [], d: [] }), col = new T.Color();
+    const main = k.o.shops ? D.road.filter(q => q[2] === 0 && /primary|secondary|tertiary/.test(q[0])).map(q => pts(q[3])) : [], high = b => b.kind !== 'church' && main.some(P => abs(P[0][0] - b.ring[0][0]) < 160 && abs(P[0][1] - b.ring[0][1]) < 160 && b.ring.some(p => near(P, ...p) < 13)), tw = k.far ? Object.values(k.far.mark).map(m => [m[0] / 10 - D.o[0], m[1] / 10 - D.o[1], m[2] / 10]) : [], twice = b => (b.r > 60 || b.y > 40) && tw.some(m => hypot(m[0] - b.ring[0][0], m[1] - b.ring[0][1]) < 85), add = key => acc[key] || (acc[key] = { p: [], n: [], u: [], c: [], d: [] }), col = new T.Color();
     for (const b of k.B) {
-      const r = R(), l = look(b, K.rng(b.i * 7919 + 13), k); if (skip.has(b.i) || b.yr > k.year) continue; n++;
-      const A = abs(area(b.ring)), sp = K.facades.spec(l.t), st = max(1, round(b.e / (b.lev && abs(b.e / b.lev - 3.3) < 1 ? b.e / b.lev : l.old ? 3.2 : 3.5))), fl = b.e / st, shop = b.kind === 'shop' || b.kind === 'office' && r < .3, G = add(l.t + (shop ? '+' : ''));
+      const r = R(), l = look(b, K.rng(b.i * 7919 + 13), k); if (skip.has(b.i) || b.yr > k.year || twice(b)) continue; n++;
+      const A = abs(area(b.ring)), sp = K.facades.spec(l.t), st = max(1, round(b.e / (b.lev && abs(b.e / b.lev - 3.3) < 1 ? b.e / b.lev : l.old ? 3.2 : 3.5))), fl = b.e / st, shop = b.kind === 'shop' || b.kind === 'office' && r < .3 || high(b), G = add(l.t + (shop ? '+' : ''));
       const pitched = b.r - b.e > 1.1 && !b.holes.length, para = pitched || b.kind === 'roof' ? 0 : l.old ? .9 : .6, top = b.e + para, seed = (b.i % 97) + (b.i % 8) / 8, y0 = b.y - 1.5; col.set(l.c).multiplyScalar(.86 + .28 * r);
       if (b.kind === 'roof') { k.paint.tint('#8d9298'); k.paint.prism(b.ring, b.y + max(2.4, b.e - .4), b.y + b.e, { floor: 1 }); continue; }
       for (const ring of [b.ring, ...b.holes]) { let u = 0; for (let i = 0; i < ring.length; i++) {
@@ -258,7 +258,9 @@ window.LONDON = (() => {
           let d = min(7, (b.r - b.e) * 1.3), i = null; while (d > .4 && !(i = inset(b.ring, d))) d *= .7;
           if (i) { b.ring.forEach((a, j) => { const m = (j + 1) % b.ring.length, c = b.ring[m]; k.roof.quad([c[0], Y + b.e, c[1]], [a[0], Y + b.e, a[1]], [i[j][0], Y + b.r, i[j][1]], [i[m][0], Y + b.r, i[m][1]]); }); k.roof.flat(i, Y + b.r); } else k.roof.flat(b.ring, Y + b.e);
         }
-      } else { k.paint.tint(rc, .8 + .3 * r); k.paint.flat(b.ring, Y + b.e, b.holes); }
+      } else { k.paint.tint(rc, .62 + .25 * r); k.paint.flat(b.ring, Y + b.e, b.holes);
+        const q = A > 130 && hypot(b.ring[0][0] - at[0], b.ring[0][1] - at[1]) < 700 && rect(b.ring); if (q) { const Q = K.rng(b.i + 5), n = min(9, 1 + floor(A / 170)); for (let i = 0; i < n; i++) { const u = (Q() - .5) * 1.5 * q.l, v = (Q() - .5) * 1.4 * q.w, x = q.x + q.c * u - q.s * v, z = q.z + q.s * u + q.c * v, big = i === 0 && A > 300, w = big ? 2.6 : .7 + Q() * 1.1, d = big ? 1.9 : .6 + Q() * .8, hh = big ? 2.5 : .5 + Q() * .9; if (!inside(b.ring, x, z) || b.holes.some(h => inside(h, x, z)) || !inside(b.ring, x + w * q.c, z + w * q.s) || !inside(b.ring, x - w * q.c, z - w * q.s)) continue;
+          const s = big && l.old ? k.brick : k.paint; s.tint(big ? l.old ? l.c : '#6e7274' : ['#7d8184', '#5d6163', '#8b8c88'][i % 3], .85); s.at(x, Y + b.e, z, -atan2(q.s, q.c), s => s.box(-w, 0, -d, w, hh, d)); } } }
       // stacks on the party walls of the older houses, with their pots
       if (l.old && A < 420 && b.r < 20 && b.kind !== 'store') { let m = 0, L = 0; b.ring.forEach((a, i) => { const c = b.ring[(i + 1) % b.ring.length], d = hypot(c[0] - a[0], c[1] - a[1]); if (d > L) { L = d; m = i; } });
         const a = b.ring[m], c = b.ring[(m + 1) % b.ring.length], ry = -atan2(c[1] - a[1], c[0] - a[0]);
@@ -277,28 +279,29 @@ window.LONDON = (() => {
 
   // ---------------------------------------------------------------- the light layer: river, docks and skyline
   function skyline(k) {
-    const { S, D, far, year } = k; if (!far) return; const [ox, oz] = D.o, [x0, z0, x1, z1] = D.win, y0 = 4.5 - D.datum, acc = { p: [], n: [], u: [], c: [], d: [] }, c = new T.Color();
+    const { S, D, far, year } = k; if (!far) return; const [ox, oz] = D.o, [x0, z0, x1, z1] = D.win, y0 = 4.5 - D.datum, none = () => ({ p: [], n: [], u: [], c: [], d: [] }), kinds = { prewar: none(), curtain: none() }, c = new T.Color();
     const marks = {}; for (const n in far.mark) { const m = far.mark[n]; marks[n] = [m[0] / 10 - ox, m[1] / 10 - oz, m[2] / 10, m[3]]; }
     const own = Object.values(marks);
     far.b.forEach(([x, z, l, w, a, lo, h, yr, kind], i) => {
       x = x / 10 - ox; z = z / 10 - oz; h /= 10; if (yr > year || x > x0 && x < x1 && z > z0 && z < z1 || own.some(m => abs(m[2] - h) < 45 && hypot(m[0] - x, m[1] - z) < 42 && h > 60)) return;
       const t = a / 100 * PI / 180, C = cos(t), s = sin(t), L = l / 20, W = w / 20, fl = kind || h > 50 ? 3.9 : 3.1, st = max(1, round(h / fl)), seed = i % 101 + (i % 8) / 8, P = (u, v) => [x + C * u - s * v, z + s * u + C * v], q = [P(-L, -W), P(L, -W), P(L, W), P(-L, W)];
       if (h > 60) c.set(['#6f8896', '#7f9099', '#5c717e', '#9aa3a6'][i % 4]); else c.set([...STOCK, ...PALE, '#7d7a74', '#8f8b82'][i % 11]); c.multiplyScalar(.9);
-      const push = (v, n, uv, d) => { acc.p.push(...v); acc.n.push(...n); acc.u.push(...uv); acc.c.push(c.r, c.g, c.b); acc.d.push(...d); };
+      const acc = kinds[h > 60 ? 'curtain' : 'prewar'], push = (v, n, uv, d) => { acc.p.push(...v); acc.n.push(...n); acc.u.push(...uv); acc.c.push(c.r, c.g, c.b); acc.d.push(...d); };
       q.forEach((e, j) => { const f = q[(j + 1) % 4], len = hypot(f[0] - e[0], f[1] - e[1]) || 1, n = [(f[1] - e[1]) / len, 0, -(f[0] - e[0]) / len], b = round(len / 3); const Q = [[f, y0 - 6, 0, -6 / fl], [e, y0 - 6, b, -6 / fl], [e, y0 + h, b, st], [f, y0 + h, 0, st]]; for (const m of [0, 1, 2, 0, 2, 3]) push([Q[m][0][0], Q[m][1], Q[m][0][1]], n, [Q[m][2], Q[m][3]], [fl, st, seed, st + 1]); });
       for (const m of [0, 2, 1, 0, 3, 2]) push([q[m][0], y0 + h, q[m][1]], [0, 1, 0], [.5, 0], [fl, 0, seed, .1]);
     });
-    const geo = new T.BufferGeometry(); for (const [n, a, s] of [['position', acc.p, 3], ['normal', acc.n, 3], ['uv', acc.u, 2], ['color', acc.c, 3], ['district', acc.d, 4]]) geo.setAttribute(n, new T.BufferAttribute(new Float32Array(a), s)); geo.computeBoundingSphere();
-    const mat = K.facades.material('whitebrick', 0, { batched: true, uvScale: [1, 1], lit: k.o.lit ?? .1, lite: true }), u = mat.userData.facade.uniforms; u.fAlt.value.set(0, 0, .6, .3); u.fShop.value.set(0, 0, 0, 0);
-    const m = new T.Mesh(geo, mat); m.name = 'Skyline'; m.receiveShadow = false; m.userData.keep = true; S.add(m);
+    for (const type in kinds) { const acc = kinds[type]; if (!acc.p.length) continue;
+      const geo = new T.BufferGeometry(); for (const [n, a, s] of [['position', acc.p, 3], ['normal', acc.n, 3], ['uv', acc.u, 2], ['color', acc.c, 3], ['district', acc.d, 4]]) geo.setAttribute(n, new T.BufferAttribute(new Float32Array(a), s)); geo.computeBoundingSphere();
+      const mat = K.facades.material(type, 0, { batched: true, uvScale: [1, 1], lit: k.o.lit ?? .1, lite: true }), u = mat.userData.facade.uniforms; u.fAlt.value.set(0, 0, .6, .3); u.fShop.value.set(0, 0, 0, 0);
+      const m = new T.Mesh(geo, mat); m.name = 'Skyline ' + type; m.receiveShadow = false; m.userData.keep = true; S.add(m); }
     towers(k, marks, y0);
     // the land between: one painted sheet with the river and the docks cut out of it
     const B = [-3200, -2100, 7200, 4600], n = small() ? 1024 : 2048, q = document.createElement('canvas'); q.width = n; q.height = round(n * (B[3] - B[1]) / (B[2] - B[0])); const g = q.getContext('2d'), s = n / (B[2] - B[0]); g.scale(s, s); g.translate(-B[0], -B[1]);
-    g.fillStyle = '#77756a'; g.fillRect(B[0], B[1], 1e5, 1e5); const R = K.rng(77); for (let i = 0; i < 5200; i++) { g.fillStyle = ['#6a6d58', '#85806f', '#5f6650', '#8b8578', '#6e675c'][i % 5]; g.fillRect(lerp(B[0], B[2], R()), lerp(B[1], B[3], R()), 20 + 60 * R(), 14 + 50 * R()); }
-    for (let i = 0; i < 240; i++) { const x = lerp(B[0], B[2], R()), z = lerp(B[1], B[3], R()), a = R() * 6; line(g, [[x, z], [x + cos(a) * 700, z + sin(a) * 700]], 9, '#8d8a82'); }
+    g.fillStyle = '#4c4d42'; g.fillRect(B[0], B[1], 1e5, 1e5); const R = K.rng(77); for (let i = 0; i < 5200; i++) { g.fillStyle = ['#43492f', '#5a564a', '#3c4630', '#5e594f', '#4a453d'][i % 5]; g.fillRect(lerp(B[0], B[2], R()), lerp(B[1], B[3], R()), 20 + 60 * R(), 14 + 50 * R()); }
+    for (let i = 0; i < 240; i++) { const x = lerp(B[0], B[2], R()), z = lerp(B[1], B[3], R()), a = R() * 6; line(g, [[x, z], [x + cos(a) * 700, z + sin(a) * 700]], 9, '#5c5a54'); }
     g.globalCompositeOperation = 'destination-out'; for (const r of [...far.thames, ...far.docks]) fill(g, r.map(pts), '#000'); g.fillRect(ox + x0 + 3, oz + z0 + 3, x1 - x0 - 6, z1 - z0 - 6);
     const t = K.tex(q, true); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; const land = new T.MeshStandardMaterial({ map: t, roughness: 1, alphaTest: .5 }), pl = new T.Mesh(new T.PlaneGeometry(B[2] - B[0], B[3] - B[1]), land); pl.rotation.x = -PI / 2; pl.position.set((B[0] + B[2]) / 2 - ox, y0 - .8, (B[1] + B[3]) / 2 - oz); pl.name = 'Far land'; pl.userData.keep = true; S.add(pl);
-    const f = new Solid().tint('#77756a'), a = B[0] - ox, b = B[1] - oz, d = B[2] - ox, e = B[3] - oz, X = 9000, y = y0 - .8; for (const [p, r, v, w] of [[-X, -X, X, b], [-X, e, X, X], [-X, b, a, e], [d, b, X, e]]) f.quad([p, y, w], [v, y, w], [v, y, r], [p, y, r]);
+    const f = new Solid().tint('#4c4d42'), a = B[0] - ox, b = B[1] - oz, d = B[2] - ox, e = B[3] - oz, X = 9000, y = y0 - .8; for (const [p, r, v, w] of [[-X, -X, X, b], [-X, e, X, X], [-X, b, a, e], [d, b, X, e]]) f.quad([p, y, w], [v, y, w], [v, y, r], [p, y, r]);
     const rim = f.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { cast: false, name: 'Beyond' }); rim.userData.keep = true; S.add(rim);
   }
   // The towers whose outline everyone knows, as simple true shapes: [x, z, height, year finished].
@@ -329,9 +332,9 @@ window.LONDON = (() => {
     for (let i = 0; i < N; i++) { const x = t[4 * i] / 10, z = t[4 * i + 1] / 10, h = t[4 * i + 2] / 10, w = t[4 * i + 3] / 10, d = hypot(x - at[0], z - at[1]); if (sk(x, z) || d > lim && (h < 6 || R() > keep)) continue; (d < lim ? near : mid).push([x, z, h, w * .5, R()]); }
     const all = near.concat(mid), tr = new T.InstancedMesh(trunk, K.std('#5d5546', .95), all.length); all.forEach(([x, z, h, , r], i) => { tr.setMatrixAt(i, M.compose(P.set(x, H(x, z) - .2, z), Q.setFromAxisAngle(up, r * 6), Sc.set(.1 + h * .014, h * .6, .1 + h * .014))); }); tr.castShadow = true; tr.name = 'Trunks'; S.add(tr);
     const crowns = (list, geo, parts, name) => { if (!list.length) return; const m = new T.InstancedMesh(geo, K.leaves.mat, list.length * parts); let i = 0;
-      for (const [x, z, h, w, r] of list) for (let j = 0; j < parts; j++) { const a = r * 9 + j * 2.4, f = parts > 1 ? (j ? .56 : .05) * w : 0, s = parts > 1 ? j ? .5 : .72 : 1.05, y = H(x, z) + h * (parts > 1 ? j ? .48 + .3 * ((j * .37 + r) % 1) : .7 : .62); m.setMatrixAt(i, M.compose(P.set(x + cos(a) * f, y, z + sin(a) * f), Q.setFromAxisAngle(up, a * 3), Sc.set(w * s, h * .36 * (parts > 1 ? .62 : 1), w * s))); m.setColorAt(i++, C.set(cols[(r * 97 + j) * 1 % cols.length | 0]).multiplyScalar(.8 + .35 * ((r * 13 + j * .3) % 1))); }
+      for (const [x, z, h, w, r] of list) for (let j = 0; j < parts; j++) { const a = r * 9 + j * 2.39996, f = parts > 1 ? (j ? .62 * sqrt((j * .618) % 1) : .05) * w : 0, s = parts > 1 ? j ? .4 : .58 : 1.05, y = H(x, z) + h * (parts > 1 ? j ? .46 + .38 * ((j * .37 + r) % 1) : .66 : .62); m.setMatrixAt(i, M.compose(P.set(x + cos(a) * f, y, z + sin(a) * f), Q.setFromAxisAngle(up, a * 3), Sc.set(w * s, h * .36 * (parts > 1 ? .62 : 1), w * s))); m.setColorAt(i++, C.set(cols[(r * 97 + j) * 1 % cols.length | 0]).multiplyScalar(.8 + .35 * ((r * 13 + j * .3) % 1))); }
       m.castShadow = m.receiveShadow = true; m.name = name; S.add(m); };
-    crowns(near, K.leaves.clump(false), 7, 'Trees near'); crowns(mid, K.leaves.far, 1, 'Trees'); k.sum.trees = all.length;
+    crowns(near, K.leaves.clump(false), 13, 'Trees near'); crowns(mid, K.leaves.far, 1, 'Trees'); k.sum.trees = all.length;
   }
   // The cast-iron street lamp with its four-sided lantern.
   function lampAt(k, x, y, z, h = 4.6) {
@@ -345,7 +348,7 @@ window.LONDON = (() => {
     if (o.roads !== false) for (const [kind, w, lay, l] of D.road) { if (lay || kind === 'service') continue; const P = pts(l); let u = step / 2, side = 1; for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], L = hypot(b[0] - a[0], b[1] - a[1]); for (; u < L; u += step) { const n = (w / 20 + .6) * side, x = lerp(a[0], b[0], u / L) - (b[1] - a[1]) / L * n, z = lerp(a[1], b[1], u / L) + (b[0] - a[0]) / L * n; side = -side; if (hypot(x - k.at[0], z - k.at[1]) < (o.r || 420) && free(x, z)) list.push([x, z]); } u -= L; } }
     for (const [x, z] of o.extra || []) list.push([x, z]);
     k.lampList = list.filter(([x, z]) => hypot(x - k.at[0], z - k.at[1]) < (o.r || 420)); k.lampList.forEach(([x, z]) => lampAt(k, x, H(x, z), z, 5));
-    if (k.night) k.pools = (k.pools || []).concat(k.lampList.map(([x, z]) => [x, z, 13, '#ffb066'])); k.sum.lamps = k.lampList.length;
+    if (k.night) k.pools = (k.pools || []).concat(k.lampList.map(([x, z]) => [x, z, 17, '#ffb872'])); k.sum.lamps = k.lampList.length;
   }
   // ---------------------------------------------------------------- landmark parts
   // A pointed (or round) arch as a polygon in the wall's own plane: x across, y up.
@@ -400,7 +403,7 @@ window.LONDON = (() => {
           stone.tint(PORT); stone.box(-2.4, 46, -1.2, 2.4, 49.4, .25); stone.tri([-2.4, 49.4, .25], [2.4, 49.4, .25], [0, 53.6, .25]); roof.tint('#59636b'); roof.quad([2.6, 49.1, .4], [2.6, 49.1, -5], [0, 53.8, -5], [0, 53.8, .4]); roof.quad([-2.6, 49.1, -5], [-2.6, 49.1, .4], [0, 53.8, .4], [0, 53.8, -5]); frame(k, 0, 0, .25, 0, () => gothic(k, 0, 46.8, 1.9, 3.8, 2)); });
         stone.tint('#e3dccb'); for (const [y, d] of [[21.4, .3], [30.6, .35], [38.6, .3], [45.6, .5]]) string(stone, body, y, .55, d); merlons(stone, inset(body, -.4), 46.1, 1.4, .9);
         // the great roof, its crest and finial
-        roof.tint('#5d676f'); roof.at(X, 0, 0, 0, q => hip(q, -4.3, -9, 4.3, 9, 46.4, 61.4, .5, 2.6)); paint.tint('#c9a44a'); paint.box(X - .12, 61.4, -2.6, X + .12, 62.2, 2.6); for (const z of [-2.6, 2.6]) paint.turn(X, z, [[.16, 61.4], [.12, 63.6], [.3, 64], [0, 65.4]], 6);
+        roof.tint('#5d676f'); roof.at(X, 0, 0, 0, q => hip(q, -4.3, -9, 4.3, 9, 46.4, 61.4, .5, 2.6)); paint.tint('#c9a44a'); paint.box(X - .05, 61.4, -2.6, X + .05, 61.8, 2.6); for (const z of [-2.6, 2.6]) paint.turn(X, z, [[.16, 61.4], [.12, 63.6], [.3, 64], [0, 65.4]], 6);
         for (const x of [-1, 1]) for (const z of [-2.2, 2.2]) { roof.tint('#59636b'); const a = X + x * 3; roof.quad(...(x > 0 ? [[a + .5, 51.4, z + 1], [a + .5, 51.4, z - 1], [a - 1.4, 54.4, z], [a - 1.4, 54.4, z]] : [[a - .5, 51.4, z - 1], [a - .5, 51.4, z + 1], [a + 1.4, 54.4, z], [a + 1.4, 54.4, z]])); }
         // four corner turrets with their spires
         for (const x of [-5, 5]) for (const z of [-9.6, 9.7]) { const a = X + x; stone.tint(PORT, .97); stone.turn(a, z, [[1.75, y0 - 2], [1.75, 21.4], [1.62, 21.9], [1.62, 38.6], [1.55, 39.2], [1.55, 45.6], [1.95, 46.2], [1.95, 46.9], [1.42, 47.1], [1.42, 52], [1.75, 52.4], [1.75, 52.9]], 8, { smooth: false, a0: PI / 8 }); stone.tint('#e3dccb'); for (const y of [21.4, 30.6, 38.6]) stone.turn(a, z, [[1.7, y], [2, y + .15], [2, y + .5], [1.7, y + .6]], 8, { smooth: false, a0: PI / 8 });
@@ -413,7 +416,7 @@ window.LONDON = (() => {
         paint.tint('#7c8a91'); paint.box(x0, 40, z - w, x1, 40.3, z + w, 't'); }
       // decks: the side spans, then the two leaves of the opening span, with their curved undersides
       const PW = 9.4, para = (x0, x1, y0, y1) => { for (const s of [-1, 1]) { const Z = s * PW; paint.tint(DEEP); paint.bar([x0, y0 - .55, Z], [x1, y1 - .55, Z], .5, 1.5); paint.tint(PALE_); paint.bar([x0, y0 + 1.25, Z], [x1, y1 + 1.25, Z], .28, .16); const n = max(1, round(abs(x1 - x0) / 1.9)); for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), y = lerp(y0, y1, t); paint.tint(BLUE); paint.box(x - .1, y, Z - .1, x + .1, y + 1.2, Z + .1); if (i < n) { const X1 = lerp(x0, x1, (i + 1) / n), Y1 = lerp(y0, y1, (i + 1) / n); paint.tint(PALE_); paint.quad([x, y + .2, Z + .03 * s], [X1, Y1 + .2, Z + .03 * s], [X1, Y1 + 1.1, Z + .03 * s], [x, y + 1.1, Z + .03 * s]); paint.quad([X1, Y1 + .2, Z], [x, y + .2, Z], [x, y + 1.1, Z], [X1, Y1 + 1.1, Z]); } } } };
-      const road = (x0, x1, y0, y1) => { const q = (z0, z1, dy, c) => { paint.tint(c); paint.quad([x0, y0 + dy, z1], [x1, y1 + dy, z1], [x1, y1 + dy, z0], [x0, y0 + dy, z0]); }; q(-4.6, 4.6, 0, '#4c4d50'); q(-PW, -4.6, .14, '#8f8c85'); q(4.6, PW, .14, '#8f8c85'); paint.tint('#d9d7cd'); const L = x1 - x0, n = floor(L / 6); for (let i = 0; i < n; i++) { const a = i / n, b = a + 2.4 / L; paint.quad([lerp(x0, x1, a), lerp(y0, y1, a) + .02, .08], [lerp(x0, x1, b), lerp(y0, y1, b) + .02, .08], [lerp(x0, x1, b), lerp(y0, y1, b) + .02, -.08], [lerp(x0, x1, a), lerp(y0, y1, a) + .02, -.08]); } paint.tint('#434c52'); paint.quad([x0, y0 - 1.3, -PW], [x1, y1 - 1.3, -PW], [x1, y1 - 1.3, PW], [x0, y0 - 1.3, PW]); };
+      const road = (x0, x1, y0, y1) => { const q = (z0, z1, dy, c) => { paint.tint(c); paint.quad([x0, y0 + dy, z1], [x1, y1 + dy, z1], [x1, y1 + dy, z0], [x0, y0 + dy, z0]); }; q(-4.6, 4.6, 0, '#38393c'); q(-PW, -4.6, .14, '#6d6a64'); q(4.6, PW, .14, '#6d6a64'); paint.tint('#d9d7cd'); const L = x1 - x0, n = floor(L / 6); for (let i = 0; i < n; i++) { const a = i / n, b = a + 2.4 / L; paint.quad([lerp(x0, x1, a), lerp(y0, y1, a) + .02, .08], [lerp(x0, x1, b), lerp(y0, y1, b) + .02, .08], [lerp(x0, x1, b), lerp(y0, y1, b) + .02, -.08], [lerp(x0, x1, a), lerp(y0, y1, a) + .02, -.08]); } paint.tint('#434c52'); paint.quad([x0, y0 - 1.3, -PW], [x1, y1 - 1.3, -PW], [x1, y1 - 1.3, PW], [x0, y0 - 1.3, PW]); };
       const yA = 7.3; road(-30.6, 30.6, RD, RD); para(-30.6, 30.6, RD, RD);
       for (const s of [-1, 1]) { const a = [30.6, 52, 134], y = [RD, RD, yA]; for (let i = 0; i < 2; i++) { const X0 = s > 0 ? a[i] : -a[i + 1], X1 = s > 0 ? a[i + 1] : -a[i], Y0 = s > 0 ? y[i] : y[i + 1], Y1 = s > 0 ? y[i + 1] : y[i]; road(X0, X1, Y0, Y1); if (i) para(X0, X1, Y0, Y1); }
         for (const z of [-PW + .4, -3, 3, PW - .4]) { const n = 12, X = i => s * lerp(30.4, .3, i / n), Y = i => RD - 1.2 - 5.2 * (1 - i / n) ** 1.9; for (let i = 0; i < n; i++) { paint.tint(abs(z) > 5 ? BLUE : '#4c6a7c'); paint.bar([X(i), Y(i), z], [X(i + 1), Y(i + 1), z], .5, .45); if (abs(z) > 5) { paint.tint(PALE_); paint.bar([X(i), RD - 1.2, z], [X(i), Y(i), z], .22); paint.bar([X(i), Y(i), z], [X(i + 1), RD - 1.2, z], .2); } } }
@@ -424,7 +427,7 @@ window.LONDON = (() => {
               const h = pt(u, -1), X_ = abs(h[0]), yy = lerp(RD, yA, (X_ - 52) / 82); if (i + 1 < n || q === pin) { paint.tint(PALE_); if (h[1] - yy > .8 && X_ > 53) paint.bar([h[0], yy + .4, z], h, .14); } } };
           link(top, pin, 5.6, 5.4, 12); link(pin, end, .9, 2.6, 5); paint.tint(DEEP); paint.turn(s * pin[0], z, [[0, pin[1] - .6], [.7, pin[1] - .6], [.7, pin[1] + .6], [0, pin[1] + .6]], 10); paint.bar([s * pin[0], yA, z], [s * pin[0], pin[1], z], .6); }
         // the gate on the shore, and the masonry that carries the road to the bank
-        const G = 137.4 * s, gy = 22, w0 = 4.5, land = box4(min(133 * s, 163 * s), -12, max(133 * s, 163 * s), 12); stone.tint(GR, .9); stone.prism(land, wy - 8, yA - .1); stone.tint('#8f8c85'); stone.prism(box4(min(134 * s, 163 * s), -11.6, max(134 * s, 163 * s), 11.6), yA - .1, yA + .06); paint.tint('#4c4d50'); paint.quad([min(134 * s, 163 * s), yA + .1, 4.6], [max(134 * s, 163 * s), yA + .1, 4.6], [max(134 * s, 163 * s), yA + .1, -4.6], [min(134 * s, 163 * s), yA + .1, -4.6]);
+        const G = 137.4 * s, gy = 22, w0 = 4.5, land = box4(min(133 * s, 163 * s), -12, max(133 * s, 163 * s), 12); stone.tint(GR, .9); stone.prism(land, wy - 8, yA - .1); stone.tint('#6d6a64'); stone.prism(box4(min(134 * s, 163 * s), -11.6, max(134 * s, 163 * s), 11.6), yA - .1, yA + .06); paint.tint('#4c4d50'); paint.quad([min(134 * s, 163 * s), yA + .1, 4.6], [max(134 * s, 163 * s), yA + .1, 4.6], [max(134 * s, 163 * s), yA + .1, -4.6], [min(134 * s, 163 * s), yA + .1, -4.6]);
         stone.tint(PORT, .94); for (const z of [[-11, -4.8], [4.8, 11]]) stone.prism(box4(G - w0, z[0], G + w0, z[1]), yA - 6, gy); stone.prism(box4(G - w0, -4.8, G + w0, 4.8), 16.4, gy, { floor: 1 }); stone.tint('#e3dccb'); string(stone, box4(G - w0, -11, G + w0, 11), gy - .7, .7, .4); merlons(stone, box4(G - w0 - .3, -11.3, G + w0 + .3, 11.3), gy, 1.3, .9);
         roof.tint('#5d676f'); roof.at(G, 0, 0, 0, q => hip(q, -3.4, -9, 3.4, 9, gy, 28.6, .3, 4.5));
         for (const f of [-1, 1]) frame(k, G + f * w0, 0, 0, f * PI / 2, () => { const A = archPts(8.4, 8.6, 3.8, 7); stone.tint('#e3dccb'); const B = archPts(9.6, 9.3, 4.2, 7); for (let i = 0; i + 1 < A.length; i++) { stone.quad([B[i + 1][0], yA + B[i + 1][1], .25], [A[i + 1][0], yA + A[i + 1][1], .25], [A[i][0], yA + A[i][1], .25], [B[i][0], yA + B[i][1], .25]); if (A[i][1] > 0 && A[i + 1][1] > 0) { stone.tint(PORT, .94); stone.quad([A[i + 1][0], yA + A[i + 1][1], 0], [A[i][0], yA + A[i][1], 0], [A[i][0], 16.5, 0], [A[i + 1][0], 16.5, 0]); stone.tint('#e3dccb'); } } for (const x of [-7.8, 7.8]) { gothic(k, x, 11, 1.6, 3.6, 2); gothic(k, x, 16.6, 1.6, 3.4, 2); } for (const x of [-2, 2]) gothic(k, x, 17.4, 1.5, 3, 2); });
@@ -442,7 +445,7 @@ window.LONDON = (() => {
   // sides (giant) an order of pilasters through the upper floors. o.rows: [sill, height, width].
   function classic(k, ring, y0, H, o = {}) {
     const { stone, sash } = k, col = o.col || '#d9d2c1', bay = o.bay || 3.7, rows = o.rows || [[1.3, 2.7, 1.25], [5.4, 3.5, 1.3], [10.6, 1.9, 1.25]], hide = o.hide || (() => false);
-    stone.tint(col, .97); stone.prism(ring, y0 - 3, y0 + H, { open: 1 }); k.roof.tint('#858d90'); k.roof.flat(ring, y0 + H, o.holes); for (const q of o.holes || []) stone.prism(q, y0 - 3, y0 + H, { open: 1 });
+    stone.tint(col, .97); stone.prism(ring, y0 - 3, y0 + H, { open: 1 }); k.paint.tint('#7f8385'); k.paint.flat(ring, y0 + H, o.holes); for (const q of o.holes || []) stone.prism(q, y0 - 3, y0 + H, { open: 1 });
     for (const R of [ring, ...(o.holes || [])]) R.forEach((a, i) => {
       const b = R[(i + 1) % R.length], L = hypot(b[0] - a[0], b[1] - a[1]); if (L < 1.2) return; const nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (hide(mx + nx * .6, mz + nz * .6)) return;
       frame(k, b[0], y0, b[1], atan2(nx, nz), () => {        // along the wall from b to a, outward +z
@@ -458,17 +461,17 @@ window.LONDON = (() => {
   }
   // A Doric column (r at the foot, h tall): base, shaft with its swelling, capital.
   function column(s, x, z, y, r, h, seg = 12) { s.turn(x, z, [[r * 1.3, y], [r * 1.3, y + r * .35], [r * 1.05, y + r * .55], [r, y + r * .7], [r * .98, y + h * .4], [r * .84, y + h - r * .9], [r * .95, y + h - r * .75], [r * 1.22, y + h - r * .4]], seg); s.box(x - r * 1.25, y + h - r * .4, z - r * 1.25, x + r * 1.25, y + h, z + r * 1.25, ''); }
-  function leadRoof(k, ring, y, rise, d = 5.5) { const q = rect(ring); k.roof.tint('#8a9499'); if (q && abs(area(ring)) / q.A > .74) { const e = 1.1, w = q.w - e, l = q.l - e; if (w > 1.5) k.roof.at(q.x, 0, q.z, -atan2(q.s, q.c), s => hip(s, -l, -w, l, w, y + .1, y + rise, max(.1, l - w), .2)); return; } let i = null; const b = inset(ring, 1) || ring; while (d > .8 && !(i = inset(b, d))) d *= .7; if (!i) return; b.forEach((a, j) => { const m = (j + 1) % b.length, c = b[m]; k.roof.quad([c[0], y, c[1]], [a[0], y, a[1]], [i[j][0], y + rise, i[j][1]], [i[m][0], y + rise, i[m][1]]); }); k.roof.flat(i, y + rise); }
+  function leadRoof(k, ring, y, rise, d = 5.5) { const q = rect(ring); k.paint.tint('#80858a'); if (q && abs(area(ring)) / q.A > .74) { const e = 1.1, w = q.w - e, l = q.l - e; if (w > 1.5) k.paint.at(q.x, 0, q.z, -atan2(q.s, q.c), s => hip(s, -l, -w, l, w, y + .1, y + rise, max(.1, l - w), .2)); return; } let i = null; const b = inset(ring, 1) || ring; while (d > .8 && !(i = inset(b, d))) d *= .7; if (!i) return; b.forEach((a, j) => { const m = (j + 1) % b.length, c = b[m]; k.paint.quad([c[0], y, c[1]], [a[0], y, a[1]], [i[j][0], y + rise, i[j][1]], [i[m][0], y + rise, i[m][1]]); }); k.paint.flat(i, y + rise); }
 
   // One of the twin domes: a square lobby, a drum ringed with paired columns, the leaded dome and its open lantern.
   function dome(k, x, z, y, ry) {
-    const { stone, roof, paint, glass } = k; frame(k, x, 0, z, ry, () => {
-      stone.tint('#dcd5c4'); stone.prism(box4(-7.4, -7.4, 7.4, 7.4), y - 4, y + 1.2); stone.turn(0, 0, [[7.3, y + 1.2], [7.3, y + 2.6], [6.7, y + 2.8], [4.9, y + 2.8], [4.9, y + 10.4]], 32);
+    const { stone, paint, glass } = k, roof = paint; frame(k, x, 0, z, ry, () => {
+      stone.tint('#dcd5c4'); stone.prism(box4(-6.9, -6.9, 6.9, 6.9), y - 4, y + 1.2); stone.turn(0, 0, [[6.8, y + 1.2], [6.8, y + 2.6], [6.6, y + 2.8], [4.9, y + 2.8], [4.9, y + 10.4]], 32);
       for (let i = 0; i < 16; i++) { const g = floor(i / 2), a = g * PI / 4 + (i % 2 ? .17 : -.17) + PI / 8; column(stone, cos(a) * 6.05, sin(a) * 6.05, y + 2.8, .43, 6.5, 9); }
       glass.tint('#30383e'); for (let i = 0; i < 8; i++) { const a = i * PI / 4 , c = cos(a), s = sin(a), r = 4.96, w = .8; glass.quad([c * r + s * w, y + 4, -s * r + c * w].map((v, j) => v), [c * r - s * w, y + 4, -s * r - c * w], [c * r - s * w, y + 8.4, -s * r - c * w], [c * r + s * w, y + 8.4, -s * r + c * w]); glass.quad([c * r - s * w, y + 4, -s * r - c * w], [c * r + s * w, y + 4, -s * r + c * w], [c * r + s * w, y + 8.4, -s * r + c * w], [c * r - s * w, y + 8.4, -s * r - c * w]); }
       stone.tint('#e0d9c8'); stone.turn(0, 0, [[4.9, y + 9.2], [6.7, y + 9.2], [6.7, y + 10], [7, y + 10.2], [7, y + 10.6], [6.2, y + 10.7], [5.7, y + 10.8], [5.7, y + 12.3], [5.95, y + 12.5], [5.6, y + 12.7]], 32);
-      const D = [[5.6, y + 12.7], [5.55, y + 14], [5.2, y + 15.6], [4.5, y + 17.2], [3.4, y + 18.6], [2.2, y + 19.5], [1.5, y + 19.8]]; roof.tint('#8f999d'); roof.turn(0, 0, D, 32); roof.tint('#a3acaf'); for (let i = 0; i < 16; i++) { const a = i * PI / 8; for (let j = 0; j + 1 < D.length; j++) roof.bar([cos(a) * D[j][0], D[j][1], sin(a) * D[j][0]], [cos(a) * D[j + 1][0], D[j + 1][1], sin(a) * D[j + 1][0]], .28, .22); }
-      stone.tint('#dcd5c4'); stone.turn(0, 0, [[1.7, y + 19.6], [1.7, y + 20.3], [1.5, y + 20.4]], 12); for (let i = 0; i < 8; i++) { const a = i * PI / 4; stone.turn(cos(a) * 1.25, sin(a) * 1.25, [[.2, y + 20.3], [.18, y + 23]], 6); } stone.turn(0, 0, [[0, y + 23], [1.7, y + 23], [1.7, y + 23.4], [1.2, y + 23.6]], 12); roof.tint('#8f999d'); roof.turn(0, 0, [[1.2, y + 23.5], [1, y + 24.3], [.4, y + 25], [.2, y + 26]], 12); paint.tint('#c9a44a'); paint.turn(0, 0, [[.08, y + 26], [.32, y + 26.3], [.32, y + 26.7], [.06, y + 27], [.04, y + 29.4]], 8); paint.box(-.9, y + 28.6, -.03, .9, y + 28.9, .03, '');
+      const D = [[5.6, y + 12.7], [5.55, y + 14], [5.2, y + 15.6], [4.5, y + 17.2], [3.4, y + 18.6], [2.2, y + 19.5], [1.5, y + 19.8]]; roof.tint('#868c90'); roof.turn(0, 0, D, 32); roof.tint('#999fa2'); for (let i = 0; i < 16; i++) { const a = i * PI / 8; for (let j = 0; j + 1 < D.length; j++) roof.bar([cos(a) * D[j][0], D[j][1], sin(a) * D[j][0]], [cos(a) * D[j + 1][0], D[j + 1][1], sin(a) * D[j + 1][0]], .28, .22); }
+      stone.tint('#dcd5c4'); stone.turn(0, 0, [[1.7, y + 19.6], [1.7, y + 20.3], [1.5, y + 20.4]], 12); for (let i = 0; i < 8; i++) { const a = i * PI / 4; stone.turn(cos(a) * 1.25, sin(a) * 1.25, [[.2, y + 20.3], [.18, y + 23]], 6); } stone.turn(0, 0, [[0, y + 23], [1.7, y + 23], [1.7, y + 23.4], [1.2, y + 23.6]], 12); roof.tint('#868c90'); roof.turn(0, 0, [[1.2, y + 23.5], [1, y + 24.3], [.4, y + 25], [.2, y + 26]], 12); paint.tint('#c9a44a'); paint.turn(0, 0, [[.08, y + 26], [.32, y + 26.3], [.32, y + 26.7], [.06, y + 27], [.04, y + 29.4]], 8); paint.box(-.9, y + 28.6, -.03, .9, y + 28.9, .03, '');
     });
   }
   // The Old Royal Naval College (Wren, Webb and others): four courts about a grand axis that runs from the river to the
@@ -493,19 +496,19 @@ window.LONDON = (() => {
       const attic = w.lev >= 4 ? [[1.2, 2.6, 1.25], [5.4, 3.7, 1.35], [10.9, 2, 1.25], [14, 1.3, 1.1]] : [[1.2, 2.6, 1.25], [5.4, 3.5, 1.35], [10.4, 1.7, 1.2]];
       classic(k, w.r, base, h, { rows: attic, hide: other, giant: sides, pediment: river }); leadRoof(k, w.r, base + h, 3.4);
     }
-    dome(k, 14, -11.5, 18.2, -.5); dome(k, 63.5, -38, 18.2, -.5); 
+    dome(k, 14, -11.5, 18.2, .498); dome(k, 63.5, -38, 18.2, .498);
     for (const b of k.mark('queenanne')) { classic(k, b.ring, b.y, 16, { holes: b.holes, rows: [[1.2, 2.6, 1.25], [5.4, 3.6, 1.35], [10.8, 1.9, 1.25]], giant: sides, pediment: river });
       // its roofs, wing by wing: the two long ranges and the ranges between them
-      for (const [u0, u1, v0, v1] of [[-147, -52, 64, 76.5], [-147, -52, 100, 112.5], [-141, -128, 78, 98], [-66, -54, 78, 98]].map(q => q)) { const c = xz((u0 + u1) / 2, (v0 + v1) / 2); if (!inside(b.ring, ...c)) continue; k.roof.tint('#8a9499'); k.roof.at(c[0], 0, c[1], -atan2(AX[1], AX[0]), s => { const l = (u1 - u0) / 2 - 1, w = (v1 - v0) / 2 - 1; hip(s, -l, -w, l, w, b.y + 16.1, b.y + 19.4, max(.2, l - w), max(.2, w - l)); }); } }
+      for (const [u0, u1, v0, v1] of [[-147, -52, 64, 76.5], [-147, -52, 100, 112.5], [-141, -128, 78, 98], [-66, -54, 78, 98]].map(q => q)) { const c = xz((u0 + u1) / 2, (v0 + v1) / 2); if (!inside(b.ring, ...c)) continue; k.paint.tint('#80858a'); k.paint.at(c[0], 0, c[1], -atan2(AX[1], AX[0]), s => { const l = (u1 - u0) / 2 - 1, w = (v1 - v0) / 2 - 1; hip(s, -l, -w, l, w, b.y + 16.1, b.y + 19.4, max(.2, l - w), max(.2, w - l)); }); } }
     for (const b of k.mark('queenshouse')) { classic(k, b.ring, b.y, 12.2, { holes: b.holes, col: '#ebe8df', bay: 4.6, rows: [[1.2, 2.2, 1.2], [6.2, 3.4, 1.35]] }); }
-    for (const b of k.B) { const q = b.kind === 'civic' && !b.holes.length && rect(b.ring); if (q && hypot(q.x - 156, q.z - 190) < 170 && hypot(q.x - 156, q.z - 190) > 30 && abs(area(b.ring)) > 300) { classic(k, b.ring, b.y, 11.5, { col: '#d8d2c2', bay: 4.2, rows: [[1.2, 2.8, 1.3], [5.6, 3.2, 1.3]] }); (k.done = k.done || []).push(b.i); } }
+    for (const b of k.B) { const q = b.kind === 'civic' && !b.holes.length && rect(b.ring); if (q && hypot(q.x - 156, q.z - 190) < 170 && hypot(q.x - 156, q.z - 190) > 30 && abs(area(b.ring)) > 300 && b.r < 20) { classic(k, b.ring, b.y, 11.5, { col: '#d8d2c2', bay: 4.2, rows: [[1.2, 2.8, 1.3], [5.6, 3.2, 1.3]] }); (k.done = k.done || []).push(b.i); } }
     // the open colonnades either side of the Queen's House
     for (const b of k.B) { if (b.kind !== 'roof') continue; const q = rect(b.ring); if (!q || q.l < 12 || q.w > 6 || hypot(q.x - 156, q.z - 190) > 130) continue; const n = round(q.l * 2 / 3); for (let i = 0; i <= n; i++) for (const v of [-1, 1]) { const u = lerp(-q.l + .5, q.l - .5, i / n), w = v * (q.w - .5); stone.tint('#e2ddd0'); column(stone, q.x + q.c * u - q.s * w, q.z + q.s * u + q.c * w, b.y, .32, max(2.4, b.e - .5), 8); } }
     k.done = (k.done || []).concat(['kingcharles', 'queenanne', 'kingwilliam', 'queenmary', 'queenshouse'].flatMap(n => D.mark[n] || []));
   }
   // The clipper Cutty Sark in her dry dock, under her glass skirt.
   function cuttySark(k) {
-    const b = k.mark('cuttysark')[0]; if (!b) return; const q = rect(b.ring), { paint, glass, stone } = k; k.done = (k.done || []).concat([b.i]);
+    const b = k.mark('cuttysark')[0]; if (!b) return; const q = rect(b.ring), { paint, glass, stone } = k; k.done = (k.done || []).concat(k.B.filter(c => { const p = c.ring[0], u = (p[0] - q.x) * q.c + (p[1] - q.z) * q.s, v = -(p[0] - q.x) * q.s + (p[1] - q.z) * q.c; return abs(u) < q.l + 9 && abs(v) < q.w + 6; }).map(c => c.i));
     // the sharper end of her outline is the bow
     const wide = s => { const v = b.ring.map(p => [((p[0] - q.x) * q.c + (p[1] - q.z) * q.s) * s, (p[0] - q.x) * -q.s + (p[1] - q.z) * q.c]).filter(p => p[0] > q.l * .72).map(p => p[1]); return v.length ? max(...v) - min(...v) : 0; }, bow = wide(1) <= wide(-1) ? 1 : -1, y = b.y;
     frame(k, q.x, y, q.z, -atan2(q.s, q.c) + (bow > 0 ? 0 : PI), () => {
@@ -539,7 +542,7 @@ window.LONDON = (() => {
   // The Tower of London: plain walls of ragstone, crenellated, and the White Tower's four capped turrets.
   function towerOfLondon(k) {
     const w = k.mark('whitetower')[0]; if (!w) return; const m = rect(w.ring), { stone, roof, paint, glass } = k; k.done = k.done || [];
-    for (const b of k.B) { const c = rect(b.ring); if (!c || hypot(c.x - m.x, c.z - m.z) > 155 || b === w || !(b.kind === 'civic' || /b/.test(b.kind) && b.lev === 0 && c.w > 3) || abs(area(b.ring)) > 900) continue; if (b.kind !== 'civic') continue; k.done.push(b.i); stone.tint('#a89f8a', .95); const h = max(7, b.e); stone.prism(b.ring, b.y - 3, b.y + h); merlons(stone, b.ring, b.y + h, 1.1, 1, .5); }
+    for (const b of k.B) { const c = rect(b.ring); if (!c || hypot(c.x - m.x, c.z - m.z) > 155 || b === w ) continue; if (b.kind !== 'civic' || abs(area(b.ring)) > 900) { b.tone = ['#a89f8a', '#b3a88e', '#9c8b70'][b.i % 3]; b.e = min(b.e, abs(area(b.ring)) > 900 ? 13 : 8); b.r = min(b.r, b.e + 2.5); continue; } k.done.push(b.i); stone.tint('#a89f8a', .95); const h = max(7, b.e); stone.prism(b.ring, b.y - 3, b.y + h); merlons(stone, b.ring, b.y + h, 1.1, 1, .5); }
     k.done.push(w.i); stone.tint('#cbc3ae'); const y = w.y, r = box4(-m.l, -m.w, m.l, m.w); frame(k, m.x, 0, m.z, -atan2(m.s, m.c), () => { stone.prism(r, y - 2, y + 25); merlons(stone, r, y + 25, 1.6, 1.4, .6); roof.tint('#7f888c'); hip(roof, -m.l + 2, -m.w + 2, m.l - 2, m.w - 2, y + 25.1, y + 27.4, m.l - 8, .3);
       for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = x * (m.l - 1.4), Z = z * (m.w - 1.4); stone.tint('#cbc3ae'); stone.prism(box4(X - 2.9, Z - 2.9, X + 2.9, Z + 2.9), y - 2, y + 31.5); merlons(stone, box4(X - 2.9, Z - 2.9, X + 2.9, Z + 2.9), y + 31.5, 1.1, 1, .4); roof.tint('#7f888c'); roof.turn(X, Z, [[2.4, y + 31.6], [2.5, y + 33], [1.9, y + 34.6], [.7, y + 35.8], [.15, y + 37.4]], 12); paint.tint('#c9a44a'); paint.turn(X, Z, [[.06, y + 37], [.05, y + 40]], 4); paint.box(X, y + 39, Z - .03, X + 1, y + 39.6, Z + .03, ''); }
       for (const [L, W, a] of [[m.l, m.w, 0], [m.w, m.l, PI / 2], [m.l, m.w, PI], [m.w, m.l, -PI / 2]]) frame(k, sin(a) * W, 0, cos(a) * W, a, () => { stone.tint('#b8b09b'); const n = max(3, round(2 * L / 6)); for (let i = 0; i <= n; i++) { const x = lerp(-L + 3, L - 3, i / n); stone.box(x - .5, y, 0, x + .5, y + 24, .35); if (i < n) for (const q of [8.5, 14.5, 19.6]) { const X = x + (L - 3) / n; glass.tint('#2a3035'); face(glass, archPts(1.2, 2.8, .6, 4, 1).map(p => [p[0] + X, p[1] + y + q]), .06); stone.tint('#e0d9c6'); stone.box(X - .8, y + q - .2, 0, X + .8, y + q, .2, ''); stone.tint('#b8b09b'); } } }); });
@@ -553,7 +556,7 @@ window.LONDON = (() => {
   // ---------------------------------------------------------------- the canal
   // Mitre gates with their white-ended balance beams, at every gate on the map; narrowboats moored along a line.
   function camdenLock(k) {
-    const { D, paint, stone, H, wet } = k; for (const g of D.lock) { const P = pts(g), a = P[0], b = P[P.length - 1], m = P[floor(P.length / 2)], up = wet.filter(w => !w.tidal && P.some(p => p[0] > w.b[0] - 3 && p[0] < w.b[2] + 3 && p[1] > w.b[1] - 3 && p[1] < w.b[3] + 3)).reduce((v, w) => max(v, w.y), -1e9), lo = up - 4, top = max(up + .5, H(...a) + .1);
+    const { D, paint, stone, H, wet, water } = k, more = (k.o.gates || []).map(([x, z, a]) => { const c = cos(a), s = sin(a), run = d => { let t = 0; while (t < 6 && water(x + c * t * d, z + s * t * d)) t += .1; return t * d; }, u = run(-1), v = run(1), m = (u + v) / 2; return [x + c * u, z + s * u, x + c * m + s * 1, z + s * m - c * 1, x + c * v, z + s * v].map(q => q * 10); }); for (const g of [...D.lock, ...more]) { const P = pts(g), a = P[0], b = P[P.length - 1], m = P[floor(P.length / 2)], up = wet.filter(w => !w.tidal && P.some(p => p[0] > w.b[0] - 3 && p[0] < w.b[2] + 3 && p[1] > w.b[1] - 3 && p[1] < w.b[3] + 3)).reduce((v, w) => max(v, w.y), -1e9), lo = up - 4, top = max(up + .5, H(...a) + .1);
       for (const e of [a, b]) { const L = hypot(m[0] - e[0], m[1] - e[1]), dx = (m[0] - e[0]) / L, dz = (m[1] - e[1]) / L; paint.at(e[0], 0, e[1], -atan2(dz, dx), s => { s.tint('#1a1918'); s.box(-.2, lo, -.18, L, top + .3, .18, ''); for (let y = lo + .6; y < top; y += .9) s.box(0, y, -.26, L, y + .2, .26, ''); s.tint('#1a1918'); s.box(-4.6, top + .75, -.2, L * .55, top + 1.12, .2, ''); s.tint('#efece2'); s.box(-6, top + .72, -.22, -4.5, top + 1.15, .22, ''); s.tint('#1a1918'); s.box(-.25, top - .2, -.22, .2, top + 1.1, .22); s.box(L * .5, top + .1, -.08, L * .5 + .12, top + 1.6, .08); s.tint('#6a5f4d'); s.box(0, top + .15, .2, L, top + .2, .75, ''); }); } }
   }
   function narrowboat(k, x, z, ry, y, L, col, trim) { const p = k.paint; frame(k, x, y, z, ry, () => { const h = L / 2, w = 1.05; p.tint('#17191b'); const o = [[-h, -.7], [-h + .6, -w], [h - 2.4, -w], [h - .6, -.45], [h, 0], [h - .6, .45], [h - 2.4, w], [-h + .6, w], [-h, .7]]; p.prism(wind(o), -.6, .62); p.tint('#8c2f2a'); p.bar([-h + .6, .55, w + .02], [h - 2.4, .55, w + .02], .06, .1); p.bar([-h + .6, .55, -w - .02], [h - 2.4, .55, -w - .02], .06, .1); p.tint(col); p.box(-h + 2.6, .6, -.92, h - 3.4, 1.75, .92); p.tint('#b9b3a4'); p.box(-h + 2.4, 1.75, -.98, h - 3.2, 1.84, .98); p.tint(trim); for (const s of [-1, 1]) for (let u = -h + 3.6; u < h - 4.6; u += 2.3) { const q = k.night && (u * 7 | 0) % 3 ? k.glow : k.glass; q.tint(q === k.glow ? '#ffca86' : '#28323a', q === k.glow ? 1.3 : 1); s > 0 ? q.quad([u, 1, .94], [u + .8, 1, .94], [u + .8, 1.45, .94], [u, 1.45, .94]) : q.quad([u + .8, 1, -.94], [u, 1, -.94], [u, 1.45, -.94], [u + .8, 1.45, -.94]); } p.tint('#1d1d1d'); p.turn(h * .1, .3, [[.08, 1.8], [.08, 2.6]], 6); p.tint(trim); p.box(-h + 1, 1.84, -.1, -h + 2.4, 1.9, .1, ''); }); }
