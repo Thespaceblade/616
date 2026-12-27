@@ -3,6 +3,10 @@
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Whatever carries text waits for the fonts, then fades in whole, plate and frame included (fonts.js). */
+.type-wait :is(header>*,footer,.cover-copy,.orb-go,.tl-head>*,.tl-list,.tl-step,.copy,.ctl,.load,.labels,.panel,.strip),.film-wait .film{opacity:0!important}
+@media (prefers-reduced-motion:no-preference){.type-in :is(header>*,footer,.cover-copy,.orb-go,.tl-head>*,.tl-list,.tl-step,.copy,.ctl,.load,.labels,.panel,.strip),.film-in .film{animation:type-up .6s ease-out}}
+@keyframes type-up{from{opacity:0}}
 body{margin:0;background:var(--marble) 0 0/900px,var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 h1,h2,h3{font-family:Cinzel,'Times New Roman',serif;font-weight:700;line-height:1.08;margin:0;letter-spacing:.01em;text-wrap:balance}

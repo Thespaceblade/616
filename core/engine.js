@@ -74,7 +74,7 @@
   const redraw = (n = 2) => { if (dirty < n) dirty = n; };
   addEventListener('visibilitychange', () => redraw(3)); addEventListener('pageshow', () => redraw(3)); addEventListener('focus', () => redraw(2));
   canvas.addEventListener('webglcontextrestored', () => redraw(3));
-  document.fonts?.ready.then(() => redraw(3));
+  window.FONTS?.page.then(() => redraw(3));
 
   // ---------- views
   const views = [];
@@ -379,8 +379,10 @@
     (function wait() { if (!views.some(v => v.trip && v.trip.leg && v.trip.speed > .15) || performance.now() - t0 > 5000) r(); else setTimeout(wait, 30); })();
   });
   let builder = Promise.resolve();
+  // Scenes whose signs are painted, once, in the page's own fonts (pages/fonts.js): they wait for them, a few seconds at most.
+  const LETTERED = new Set(['expo', 'coney', 'grc', 'ultron']);
   async function buildScene(key) {
-    await need(key);
+    await Promise.all([need(key), LETTERED.has(key) && window.FONTS?.shown]);
     const def = SC[key];
     if (!def) throw new Error('No scene ' + key);
     // The shared city (city.js): the detail tiles around the scene's origin, cached across scenes.
@@ -1327,7 +1329,7 @@
   let scrolls = !overlay && canvas.parentElement.classList.contains('gl-clip');
   // Label sizes only change with fonts and text, so measure once instead of forcing layout every frame.
   const remeasure = () => views.forEach(v => v.labelEls?.forEach(el => { el._w = el._h = 0; }));
-  document.fonts?.addEventListener?.('loadingdone', remeasure); document.fonts?.ready.then(remeasure);
+  document.fonts?.addEventListener?.('loadingdone', remeasure); window.FONTS?.page.then(remeasure);
   // The map's haze follows the camera's height. Keep the nadir plane clear at every altitude;
   // oblique views still soften toward the horizon.
   function mapFog(S, d, elevation) {
