@@ -451,7 +451,7 @@
     const cam = (a, b, fov) => ({ p: W(...a), t: W(...b), fov });
     S.cam = tall ? cam([GX + .2, .85, 11.6], [GX + .25, 2.75, 0], 60) : cam([GX + .1, .6, 9.3], [GX - .85, 2.3, 0], 56);
     if (q.get('lcam')) { const c = q.get('lcam').replace(/m/g, '-').split('_').map(Number); c[0] += GX; c[3] += GX; S.cam = cam(c.slice(0, 3), c.slice(3, 6), c[6] || 45); }
-    S.orbit = { az: [-.55, .55], dist: [.55, 2], polar: [1.0, 1.68] };
+    S.orbit = { az: [-.55, .55], dist: [.55, 2], polar: [1.0, 1.79] };
     for (const n in run) S.anchors[n] = run[n];
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
