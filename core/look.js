@@ -95,8 +95,8 @@ window.LOOK = (() => {
   // occlusion depth, grade and vignette.
   const NIGHT = { night: 1, wetNight: 1, snow: 1, incursion: 1, incursionOwn: 1, violet: 1 };
   const CINE = {
-    day: { ao: 1.1, bloom: [.22, 4.2], grade: { sat: 1.1, con: 1.1, gain: [1.03, 1, .97], lift: [.012, .008, .004] }, vig: .26 },
-    dark: { ao: 1.5, bloom: [.6, 2.4], grade: { sat: 1.12, con: 1.16, gain: [1.04, 1, .95], lift: [0, .012, .03] }, vig: .42 },
+    day: { ao: 1.1, bloom: [.22, 4.2], grade: { sat: 1.06, con: 1.08, gain: [1.03, 1, .97], lift: [.012, .008, .004] }, vig: .26 },
+    dark: { ao: 1.3, bloom: [.6, 2.4], grade: { sat: 1.02, con: 1.08, gain: [1.02, 1, .98], lift: [.004, .008, .016] }, vig: .36 },
     overcast: { ao: 1.3, bloom: [.18, 4.2], grade: { sat: 1, con: 1.1, gain: [1.01, 1, 1], lift: [.006, .006, .008] }, vig: .28 },
     smoke: { air: .8, ao: 1.6, bloom: [.3, 3.4], grade: { sat: .9, con: 1.12, gain: [1.05, 1, .92], lift: [.012, .008, 0] }, vig: .36 },
     void: { ao: 1.7, bloom: [.15, 4.2], grade: { sat: .85, con: 1.14, gain: [.98, 1, 1.01], lift: [0, .004, .008] }, vig: .4 },
@@ -108,9 +108,9 @@ window.LOOK = (() => {
   };
   // A film's own cast, where it has one: laid over the preset's grade.
   const FILM = {
-    steel: { sat: 1.04, con: 1.16, gain: [1, 1, 1.01], lift: [.004, .006, .014] },          // The Avengers, Age of Ultron: cool, hard daylight
-    warm43: { sat: .94, con: 1.11, gain: [1.07, 1.01, .88], lift: [.022, .01, 0] },        // The First Avenger: amber period stock
-    tealOrange: { sat: 1.15, con: 1.2, gain: [1.06, 1, .93], lift: [0, .008, .022] },     // street-level nights: sodium against teal
+    steel: { sat: 1.02, con: 1.08, gain: [1, 1, 1.01], lift: [.004, .006, .014] },          // The Avengers, Age of Ultron: cool, hard daylight
+    warm43: { sat: .94, con: 1.07, gain: [1.04, 1.01, .93], lift: [.016, .008, .002] },        // The First Avenger: amber period stock
+    tealOrange: { sat: 1.02, con: 1.1, gain: [1.02, 1, .98], lift: [.003, .008, .016] },     // street-level nights: warm lamps, cool shade
     doom: { sat: .97, con: 1.05, gain: [.97, 1.02, .98], lift: [0, .006, .004] },          // Doomsday: a green cast in the dark
   };
   const FILMS = { battle: 'steel', heist: 'steel', damage: 'steel', ultron: 'steel', rebirth: 'warm43', expo43: 'warm43',
@@ -135,16 +135,17 @@ window.LOOK = (() => {
   const TABLE = {
     top: ['#03050b', '#1c2850', '#24345c', '#4f7fb5'], mid: ['#1a2333', '#e8825a', '#f19a6a', '#bdd0e4'], bot: ['#0b0f16', '#4c3a48', '#5c4652', '#9aa4ab'],
     fog: ['#121925', '#96746e', '#b98a7c', '#b9c8d8'], disc: ['#1a2233', '#ff9a5c', '#ffb070', '#fff1d6'],
-    sun: ['#ff8f4d', '#ff9a5c', '#ffb27c', '#fff0dc'], sky: ['#3d4f82', '#d99c98', '#f1b79a', '#dde3ec'], ground: ['#17130f', '#3e3238', '#3e3640', '#5c4e40'],
+    sun: ['#ff8f4d', '#ff9a5c', '#ffb27c', '#fff0dc'], sky: ['#4b5570', '#d99c98', '#f1b79a', '#dde3ec'], ground: ['#2a231b', '#3e3238', '#3e3640', '#5c4e40'],
   };
-  const NUM = { hemi: [.3, .6, .8, .95], exp: [1.1, 1, 1, 1], key: [0, 1.7, 2.4, 2.9] };
+  // Clear daylight: a hard sun over a fill a good stop and a half under it, exposed for the sunlit side.
+  const NUM = { hemi: [.34, .6, .72, .68], exp: [1.1, 1, .94, .8], key: [0, 1.7, 2.4, 2.9] };
   const GREY = { top: '#7c858c', mid: '#b9bec1', bot: '#7e8488', fog: '#b0b5b8', sky: '#c2cfde', ground: '#57534c', sun: '#f3f0e8' };
   // Colours are made on first use: lib.js switches three's colour management on after this file has loaded.
   const BROOD = { top: '#283140', mid: '#5c646d', bot: '#262b33', fog: '#70757a', sky: '#8796ad', ground: '#3a3531', sun: '#ffc581' };
   const tc = {}; let SMOKE, SNOWSKY, SNOWFOG, RAINFOG, BLACK;
   function colours() {
     for (const k in TABLE) tc[k] = TABLE[k].map(h => new T.Color(h)); for (const k in GREY) GREY[k] = new T.Color(GREY[k]);
-    SMOKE = new T.Color('#bfb19b'); for (const k in BROOD) BROOD[k] = new T.Color(BROOD[k]); SNOWSKY = new T.Color('#7f97c9'); SNOWFOG = new T.Color('#27324a'); RAINFOG = new T.Color('#161d2a'); BLACK = new T.Color(0);
+    SMOKE = new T.Color('#bfb19b'); for (const k in BROOD) BROOD[k] = new T.Color(BROOD[k]); SNOWSKY = new T.Color('#8f9bb8'); SNOWFOG = new T.Color('#27324a'); RAINFOG = new T.Color('#161d2a'); BLACK = new T.Color(0);
   }
   function keyAt(e, K = KEYS) { let i = 0; while (i < K.length - 2 && e > K[i + 1]) i++; return [i, ss(K[i], K[i + 1], e)]; }
   const SUNLIT = { sun: 1, disc: 1 };
@@ -161,13 +162,13 @@ window.LOOK = (() => {
     for (const n in tc) { if (SUNLIT[n]) w[n].copy(tc[n][si]).lerp(tc[n][si + 1], sk); else w[n].copy(tc[n][i]).lerp(tc[n][i + 1], k); }
     w.t = t; w.weather = { overcast: oc, rain, snow, smoke }; if (brood) w.weather.brood = brood; w.elevation = e; w.day = day;
     w.hemi = NUM.hemi[i] + (NUM.hemi[i + 1] - NUM.hemi[i]) * k; w.exposure = NUM.exp[i] + (NUM.exp[i + 1] - NUM.exp[i]) * k;
-    const sunI = (NUM.key[si] + (NUM.key[si + 1] - NUM.key[si]) * sk) * ss(-1.5, 3, e), moonI = .95 * ss(-2, -8, e);
+    const sunI = (NUM.key[si] + (NUM.key[si + 1] - NUM.key[si]) * sk) * ss(-1.5, 3, e), moonI = .6 * ss(-2, -8, e);   // over a lit city the moon barely tells
     w.moon = moonI >= sunI; w.keyDir.copy(w.moon ? MOON : w.sunDir); w.key = Math.max(sunI, moonI);
-    if (w.moon) { w.sun.set('#8fa9ff'); w.disc.set('#1a2233'); }
+    if (w.moon) { w.sun.set('#b4c1e4'); w.disc.set('#1a2233'); }
     w.stars = (1 - day) * (1 - oc) * (1 - rain) * (1 - snow);
     // Weather lies over the same sky.
     if (oc) { const g = oc * day; for (const n of ['top', 'mid', 'bot', 'fog', 'sky', 'ground', 'sun']) w[n].lerp(GREY[n], g * (n === 'sun' ? .8 : 1));
-      w.key *= 1 - .42 * oc * day; w.hemi *= 1 + .3 * oc * day; w.disc.lerp(BLACK, oc); }
+      w.key *= 1 - .42 * oc * day; w.hemi *= 1 + .75 * oc * day; w.exposure *= 1 + .22 * oc * day; w.disc.lerp(BLACK, oc); }
     if (brood) { const g = brood * day; for (const n in BROOD) w[n].lerp(BROOD[n], g * (n === 'sun' ? .7 : .85)); w.key *= 1 + .18 * g; w.hemi *= 1 - .2 * g; }
     if (smoke) { w.fog.lerp(SMOKE, .8 * smoke * day); w.mid.lerp(SMOKE, .6 * smoke * day); w.key *= 1 - .15 * smoke; }
     if (rain) { w.fog.lerp(RAINFOG, rain * (1 - day)); w.exposure *= 1 + .04 * rain; }
@@ -215,6 +216,8 @@ window.LOOK = (() => {
     for (let t = d.x > 0 ? 5.5 : NOON; t <= (d.x > 0 ? NOON : 20.5); t += .1) { const q = Math.abs(sunDir(t, v).y - d.y); if (q < err) { err = q; best = t; } }
     return [Math.max(6.2, Math.min(19.2, best)), wx];
   }
+  // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // custom sky handling: lights and sky left alone (or set S.lookOwn); same post
@@ -227,11 +230,19 @@ window.LOOK = (() => {
     const d = new T.Vector3().copy(sun.position).sub(sun.target.position).normalize();
     return d.y < .42 ? 'golden' : 'midday';
   }
+  // A night is seen with an eye set for lamplight: fire and old bulbs are warm, not the pure orange of their colour
+  // on a swatch. Same brightness, some of the green and blue back. Reds (neon, beacons) stay red.
+  function settle(c) {
+    const k = c.r > 0 ? Math.max(0, 1 - c.b / c.r) * ss(.05, .2, c.g / c.r) : 0; if (!k) return;
+    const lum = () => .2126 * c.r + .7152 * c.g + .0722 * c.b, l = lum();
+    c.g = Math.min(c.r, c.g * (1 + .55 * k)); c.b = Math.min(c.g, c.b * (1 + 1.6 * k) + .03 * k * c.r); c.multiplyScalar(l / lum());
+  }
   // Take over a built scene's global lighting; keep its practicals, in one range.
   function normalize(S, look, key) {
     if (S._rigged || !L.cine) return; S._rigged = true;
     const lights = []; S.scene.traverse(o => { if (o.isLight) lights.push(o); });
     for (const o of lights) if ((o.isPointLight || o.isSpotLight) && o.intensity > PRACTICAL) o.intensity = PRACTICAL;
+    if (NIGHT[look.name] && !look.screen) for (const o of lights) if (o.isPointLight || o.isSpotLight) settle(o.color);
     if (OWN[S.key || key] || S.lookOwn || look.screen) return;
     const sun = findSun(S);
     let hemi = S.hemiLight || lights.find(o => o.isHemisphereLight);
@@ -243,7 +254,8 @@ window.LOOK = (() => {
     applyWorld(S, true);
   }
   function applyWorld(S, env) {
-    const r = S._w, w = world(r.t, r.wx, r.state), sky = S.skyMesh && S.skyMesh.material.uniforms;
+    const r = S._w, w = world(r.t, r.wx, r.state); w.skyline = SKYLINE[S.key];
+    const sky = S.skyMesh && S.skyMesh.material.uniforms;
     if (r.sun) { r.sun.intensity = w.key; r.sun.color.copy(w.sun); r.sun.position.copy(r.sun.target.position).addScaledVector(w.keyDir, r.dist); }
     r.hemi.intensity = w.hemi; r.hemi.color.copy(w.sky); r.hemi.groundColor.copy(w.ground);
     S.exposure = w.exposure; if (S._fit) S._fit.dir.copy(w.keyDir);
@@ -466,7 +478,9 @@ window.LOOK = (() => {
     // Lights with a shadow (or a spot's light map) keep the full path: their lookups take screen derivatives,
     // which are undefined inside a branch that neighbouring pixels may not take.
     const plain = { point: '( UNROLLED_LOOP_INDEX >= NUM_POINT_LIGHT_SHADOWS )', spot: '( UNROLLED_LOOP_INDEX >= NUM_SPOT_LIGHT_SHADOWS ) && ( NUM_SPOT_LIGHT_MAPS == 0 )' };
-    const closeEnd = k => `\t\tRE_Direct( directLight, geometry, material, reflectedLight );\n\t\t#if ${plain[k]}\n\t\t}\n\t\t#endif\n\t}\n\t#pragma unroll_loop_end`;
+    // A lamp is not a point: in a floor or a car door it shows as wide as its glass (.3 m), wider the closer it hangs.
+    const LAMPS = q.get('lampsize') !== '0', wide = k => LAMPS ? `\t\t#ifdef STANDARD\n\t\tmaterial.roughness = min( 1., sqrt( nycRo * nycRo + .15 / max( length( ${k}Light.position - geometry.position ), .3 ) ) );\n\t\t#endif\n\t\t#ifdef USE_CLEARCOAT\n\t\tmaterial.clearcoatRoughness = max( nycCo, material.roughness * .8 );\n\t\t#endif\n` : '';
+    const closeEnd = k => `${wide(k)}\t\tRE_Direct( directLight, geometry, material, reflectedLight );\n\t\t#if ${plain[k]}\n\t\t}\n\t\t#endif\n\t}\n\t#pragma unroll_loop_end`;
     const lit = (v, extra) => `\n\t\t#if ${plain[v === 'pointLight' ? 'point' : 'spot']}\n\t\tif ( any( notEqual( ${v}.color, vec3( 0.0 ) ) ) && ( ${v}.distance <= 0.0 || ${v}.decay <= 0.0 || length( ${v}.position - geometry.position ) < ${v}.distance )${extra} ) {\n\t\t#endif`;
     const P = 'pointLight = pointLights[ i ];', Sp = 'spotLight = spotLights[ i ];';
     const iP = c.indexOf(P), iS = c.indexOf(Sp), e1 = c.indexOf(loopEnd, iP), e2 = c.indexOf(loopEnd, iS);
@@ -476,6 +490,18 @@ window.LOOK = (() => {
     const e1b = c.indexOf(loopEnd, iP);
     c = c.slice(0, e1b) + closeEnd('point') + c.slice(e1b + loopEnd.length);
     c = c.slice(0, iP + P.length) + lit('pointLight', '') + c.slice(iP + P.length);
+    // The lamps are done: the surface's own finish back for the sun, and no reflection of a lamp outshines the lamp.
+    if (LAMPS) c = c.replace('IncidentLight directLight;', 'IncidentLight directLight;\n#ifdef STANDARD\n\tfloat nycRo = material.roughness;\n#endif\n#ifdef USE_CLEARCOAT\n\tfloat nycCo = material.clearcoatRoughness;\n#endif')
+      .replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', `#if defined( STANDARD ) && ( NUM_POINT_LIGHTS > 0 || NUM_SPOT_LIGHTS > 0 )
+	material.roughness = nycRo;
+	reflectedLight.directSpecular /= 1. + max( reflectedLight.directSpecular.r, max( reflectedLight.directSpecular.g, reflectedLight.directSpecular.b ) ) / 2.;
+	#ifdef USE_CLEARCOAT
+	material.clearcoatRoughness = nycCo;
+	clearcoatSpecular /= 1. + max( clearcoatSpecular.r, max( clearcoatSpecular.g, clearcoatSpecular.b ) ) / 2.;
+	#endif
+#endif
+
+#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
     T.ShaderChunk.lights_fragment_begin = c;
     return true;
   }
