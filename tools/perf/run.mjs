@@ -6,7 +6,10 @@
 //   node tools/perf/run.mjs                    every scene, compare with the budget
 //   node tools/perf/run.mjs grc expo           some scenes
 //   node tools/perf/run.mjs --update           write the measured numbers (plus margins) as the new budget
-//   options: --ci (software GL, the GitHub runner), --chrome <path>, --out <file.json>, --keep (no budget check)
+//   node tools/perf/run.mjs --update --from a.json b.json   the same from saved --out files, without a run: the
+//                                              highest number of each scene counts (how CI's budget is set)
+//   options: --ci (software GL, the GitHub runner), --chrome <path>, --out <file.json>, --keep (no budget check),
+//            --shard 2/5 (every fifth scene, starting at the second)
 //
 // The budget is kept per environment (local: a Mac's GPU, ci: software GL), since the look picks its passes by
 // what the GPU offers; seconds get a wide margin and the worst frame is only reported. Frame rate is never checked.
@@ -23,8 +26,37 @@ const CI = flag('--ci') || !!process.env.CI, ENV = CI ? 'ci' : 'local';
 const budgetPath = join(root, 'tools/perf/budget.json');
 const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : { scenes: {} };
 const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
-const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out'].includes(args[i - 1]));
-const scenes = keys.length ? keys : ALL;
+const from = flag('--from') ? args.slice(args.indexOf('--from') + 1).filter(a => !a.startsWith('--')) : [];
+const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out', '--shard'].includes(args[i - 1]) && !from.includes(a));
+const [shard, shards] = (opt('--shard') || '1/1').split('/').map(Number);
+if (!(shard >= 1 && shard <= shards)) { console.error('--shard wants 1/5 to 5/5'); process.exit(2); }
+const scenes = (keys.length ? keys : ALL).filter((k, i) => i % shards === shard - 1);
+
+// ---------- writing the budget
+// Kept per environment (local: a Mac's GPU; ci: software GL on the GitHub runner), since the look picks its
+// passes by what the GPU offers. tris and calls get a margin: figures animate, and on the runner how much of the
+// city has streamed in and been batched by the opening shot varies with the machine. Seconds: generous.
+const SLACK = { local: { count: 1.03, secs: [2, 4] }, ci: { count: 1.08, secs: [3, 10] } };
+function update(env, results) {
+  budget.note = 'Per scene and environment: triangles and draw calls of the opening shot and seconds until the scene shows. Written by node tools/perf/run.mjs --update [--ci] [keys] or --update --from <perf.json files>. targets: where scenes should get to (not checked).';
+  budget.targets = budget.targets || { tris: 1500000, calls: 600 };
+  const { count, secs: [k, c] } = SLACK[env];
+  for (const key of new Set(results.map(r => r.key))) {
+    const ok = results.filter(r => r.key === key && !r.fail), top = f => Math.max(...ok.map(r => r[f]));
+    if (!ok.length) { console.log(`${key}: not measured, budget kept`); continue; }
+    (budget.scenes[key] = budget.scenes[key] || {})[env] = { tris: Math.ceil(top('tris') * count), calls: Math.ceil(top('calls') * count), secs: +(top('secs') * k + c).toFixed(1) };
+  }
+  budget.scenes = Object.fromEntries(ALL.filter(k => budget.scenes[k]).map(k => [k, budget.scenes[k]]));
+  writeFileSync(budgetPath, JSON.stringify(budget, null, 1).replace(/\n {3,}/g, ' ').replace(/\n {2}\}/g, ' }') + '\n');
+  console.log('budget written:', budgetPath);
+}
+if (from.length) {
+  if (!flag('--update')) { console.error('--from goes with --update'); process.exit(2); }
+  const files = from.map(f => JSON.parse(readFileSync(f, 'utf8'))), envs = [...new Set(files.map(f => f.env))];
+  if (envs.length > 1) { console.error('--from files mix environments: ' + envs.join(', ')); process.exit(2); }
+  update(envs[0], files.flatMap(f => f.results));
+  process.exit(0);
+}
 
 // ---------- a static server for the repo (the site has no build step)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -70,9 +102,9 @@ ws.onmessage = e => {
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') logs.push(m.params.args.map(a => a.value ?? a.description ?? '').join(' ').split('\n')[0].slice(0, 200));
 };
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const evaluate = async expr => {
-  // A page that stops drawing never answers a promise that waits for frames: give up after a minute.
-  const m = await Promise.race([send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }), sleep(60000).then(() => ({}))]);
+const evaluate = async (expr, limit = 60000) => {
+  // A page that stops drawing never answers a promise that waits for frames: give up after a while.
+  const m = await Promise.race([send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }), sleep(limit).then(() => ({}))]);
   if (m.result?.exceptionDetails && process.env.PERF_DEBUG) console.error('evaluate:', m.result.exceptionDetails.exception?.description?.split('\n')[0]);
   return m.result?.result?.value;
 };
@@ -83,7 +115,9 @@ await send('Page.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; (function f(t) { window.__f.push(t); requestAnimationFrame(f); })(performance.now());` });
 
 // ---------- one scene
-const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 300000 : 90000;
+// STILL: how long the opening shot may take to answer. It waits for five frames, and with software GL on a slow
+// runner one frame can take over ten seconds.
+const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 300000 : 90000, STILL = CI ? 240000 : 60000;
 async function measure(key) {
   // A fresh page per scene (only the hash would change otherwise, and the page would not reload).
   await send('Page.navigate', { url: 'about:blank' }); await sleep(300);
@@ -105,8 +139,8 @@ async function measure(key) {
     v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t); v.cam.fov = v.home.fov; v.controls.autoRotate = false; v.swing = 0; v.fly = null;
     let n = 0; I.autoReset = false;
     (function step() { I.reset(); requestAnimationFrame(() => { if (++n < 4) step(); else { const out = { tris: I.render.triangles, calls: I.render.calls, programs: I.programs.length, worst: Math.round(worst) }; I.autoReset = true; done(out); } }); })();
-  })`);
-  if (!r || r.tris == null) return { key, fail: 'the page stopped answering', errors: [...new Set(errs)], logs: [...new Set(logs)] };
+  })`, STILL);
+  if (!r || r.tris == null) return { key, fail: `the page stopped answering (${STILL / 1000} s)`, errors: [...new Set(errs)], logs: [...new Set(logs)] };
   return { key, secs, ...r, errors: [...new Set(errs)], logs: [...new Set(logs)] };
 }
 
@@ -122,26 +156,12 @@ ws.close(); chrome.kill(); server.close();
 if (opt('--out')) writeFileSync(opt('--out'), JSON.stringify({ env: ENV, results }, null, 1));
 
 // ---------- the budget
-// Kept per environment (local: a Mac's GPU; ci: software GL on the GitHub runner), since the look picks its
-// passes by what the GPU offers. tris and calls: measured + 3% (figures animate); seconds: generous.
-const SLACK = { local: [2, 4], ci: [3, 10] };
-if (flag('--update')) {
-  budget.note = 'Per scene and environment: triangles and draw calls of the opening shot and seconds until the scene shows. Written by node tools/perf/run.mjs --update [--ci] [keys]. targets: where scenes should get to (not checked).';
-  budget.targets = budget.targets || { tris: 1500000, calls: 600 };
-  for (const r of results) if (!r.fail) {
-    const [k, c] = SLACK[ENV];
-    (budget.scenes[r.key] = budget.scenes[r.key] || {})[ENV] = { tris: Math.ceil(r.tris * 1.03), calls: Math.ceil(r.calls * 1.03), secs: +(r.secs * k + c).toFixed(1) };
-  }
-  budget.scenes = Object.fromEntries(ALL.filter(k => budget.scenes[k]).map(k => [k, budget.scenes[k]]));
-  writeFileSync(budgetPath, JSON.stringify(budget, null, 1).replace(/\n {3,}/g, ' ').replace(/\n {2}\}/g, ' }') + '\n');
-  console.log('budget written:', budgetPath);
-  process.exit(0);
-}
+if (flag('--update')) { update(ENV, results); process.exit(0); }
 if (flag('--keep')) process.exit(0);
 let bad = 0;
 for (const r of results) {
   // CI without its own budget yet: triangles and calls against the Mac's (software GL mostly gets the same or a lower
-  // tier of the look, but may be measured before all batching is done); seconds are not checked. Seed one with --ci --update from a run's perf.json machine.
+  // tier of the look, but may be measured before all batching is done); seconds are not checked. Set one with --update --from and the perf files of a CI run.
   const own = (budget.scenes[r.key] || {})[ENV], mac = (budget.scenes[r.key] || {}).local;
   const b = own || (CI && mac ? { tris: mac.tris, calls: mac.calls, secs: Infinity } : null), why = [];
   if (r.fail) why.push(r.fail);
