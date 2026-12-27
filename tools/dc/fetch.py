@@ -19,7 +19,7 @@ Requests carry a generic client name and nothing about whoever runs this.
 import json, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from frame import CACHE, E, N, S, W
+from frame import CACHE, E, N, S, SITES, W, lonlat
 
 DC = 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/'
 DEM = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage'
@@ -101,12 +101,22 @@ def main():
             save(f'dem_{i}_{j}.tif', get(DEM, dict(bbox=f'{W + i * w},{S + j * h},{W + (i + 1) * w},{S + (j + 1) * h}', bboxSR=4326, imageSR=4326, size='250,250',
                  format='tiff', pixelType='F32', interpolation='RSP_BilinearInterpolation', f='image'), tries=8))
         todo += [jobs.submit(dem, i, j) for i in range(3) for j in range(3) if want(f'dem_{i}_{j}.tif')]
+        def spot(k):    # 2 m elevation of one place
+            x, z, r = SITES[k]; (a, b), (c, d) = lonlat(x - r - 20, z + r + 20), lonlat(x + r + 20, z - r - 20)
+            save(f'dem_{k}.tif', get(DEM, dict(bbox=f'{a},{b},{c},{d}', bboxSR=4326, imageSR=4326, size=f'{r + 20},{r + 20}', format='tiff', pixelType='F32', interpolation='RSP_BilinearInterpolation', f='image'), tries=8))
+        todo += [jobs.submit(spot, k) for k in SITES if want(f'dem_{k}.tif')]
         def maps():   # one after the other: Overpass allows two at a time per address
             if want('osm_build.json'): osm('osm_build', f'wr[building]({b});wr["building:part"]({b})')
             if want('osm_land.json'):
                 osm('osm_land', f'wr[leisure~"^(park|garden|golf_course|pitch|nature_reserve)$"]({b});wr[landuse~"^(grass|forest|cemetery|meadow|recreation_ground)$"]({b});'
                     f'wr[natural~"^(water|wood|wetland|scrub|sand|coastline)$"]({b});wr[place=island]({b});wr[aeroway]({b});wr[water]({b})')
             if want('osm_trees.json'): osm('osm_trees', 'node[natural=tree](38.8945,-77.0390,38.8990,-77.0340);node[natural=tree](38.8855,-77.0145,38.8930,-77.0040)')   # the city's trees leave out the White House and Capitol grounds
+            if want('osm_near.json'):           # lamps, benches, poles, hedges and railings, at the four places only
+                q = ''
+                for x, z, r in SITES.values():
+                    (w, s), (e, n) = lonlat(x - r, z + r), lonlat(x + r, z - r)
+                    q += ''.join(f'{f}({s},{w},{n},{e});' for f in ('node[highway=street_lamp]', 'node[amenity]', 'nwr[barrier]', 'nwr[man_made]', 'nwr[historic]', 'nwr[tourism]', 'node[natural]', 'nwr[leisure]', 'nwr[landuse]', 'way[highway=steps]', 'node[emergency]', 'nwr["building:part"]'))
+                osm('osm_near', q.rstrip(';'))
             if want('osm_ways.json'): osm('osm_ways', f'way[highway]({b});way[railway~"^(rail|subway)$"]({b});way[man_made~"^(pier|breakwater|bridge)$"]({b})')
         todo.append(jobs.submit(maps))
         for t in todo: t.result()

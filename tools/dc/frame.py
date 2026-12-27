@@ -19,3 +19,7 @@ def xz(lon, lat): return (lon - LON0) * KX, -(lat - LAT0) * KZ
 
 
 BOX = (*xz(W, N), *xz(E, S))                 # x0, z0, x1, z1
+
+# The four places built in detail: centre (metres about the Monument) and half the side of the square round it.
+SITES = {'river': (-2190, -300, 260), 'monument': (0, 0, 260), 'whitehouse': (-113, -800, 240), 'hains': (1070, 3500, 260)}
+def lonlat(x, z): return LON0 + x / KX, LAT0 - z / KZ
