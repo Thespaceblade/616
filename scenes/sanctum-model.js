@@ -104,7 +104,8 @@ window.SANCTUM = (() => {
     let parent = new T.Matrix4();
     const groups = new Map(), signs = new Map(), walls = new Map();
     const cube = once('g-cube', () => new T.BoxGeometry()), drum = once('g-drum', () => new T.CylinderGeometry(1, 1, 1, 14)),
-      drum6 = once('g-drum6', () => new T.CylinderGeometry(1, 1, 1, 6)), egg = once('g-egg', () => new T.SphereGeometry(1, 14, 10)),
+      drum6 = once('g-drum6', () => new T.CylinderGeometry(1, 1, 1, 6)), bar6 = once('g-bar6', () => new T.CylinderGeometry(1, 1, 1, 6, 1, true)),   // bar6: no end caps, for bars a few centimetres thick
+      egg = once('g-egg', () => new T.SphereGeometry(1, 14, 10)),
       cone = once('g-cone', () => new T.CylinderGeometry(.02, 1, 1, 12)), wheel = once('g-wheel', () => new T.CylinderGeometry(1, 1, 1, 16).rotateX(half)),
       wedge = once('g-wedge', () => { const g = new T.BufferGeometry(); const p = [-.5, -.5, -.5, .5, -.5, -.5, .5, -.5, .5, -.5, -.5, .5, -.5, .5, -.5, .5, .5, -.5];
         const idx = [0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 1, 3, 2, 5, 3, 5, 4, 0, 3, 4, 1, 5, 2]; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(idx); const n = g.toNonIndexed(); n.computeVertexNormals(); return n; });
@@ -141,7 +142,7 @@ window.SANCTUM = (() => {
     function rod(col, a, b, r, m) {
       const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return;
       const q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize());
-      part(drum6, mat(m), col, new T.Matrix4().compose(A.lerp(B, .5), q, V(r, L, r)));
+      part(r < .03 ? bar6 : drum6, mat(m), col, new T.Matrix4().compose(A.lerp(B, .5), q, V(r, L, r)));
     }
     // A painted sign on a thin board; lit signs glow.
     function sign(text, x, y, z, w, h, o2 = {}) {

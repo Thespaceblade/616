@@ -314,7 +314,7 @@
         const q = rng(i * 7 + 3), hgt = (7 + q() * 6) * scale, rr = (2.6 + q() * 1.8) * scale;
         A.cyl(M.stone, '#4a3a2c', x, hgt * .3, z, .2 * scale, hgt * .6, 'cyl6');
         if (!LEAF) { for (let k = 0; k < 3; k++) Af.rod(M.stone, '#4a3a2c', [x, hgt * .55, z], [x + (q() - .5) * rr * 1.6, hgt * (.85 + q() * .2), z + (q() - .5) * rr * 1.6], .1); return; }
-        A.put('crown', K.leaves.mat, LEAF[i % 3], x, hgt * .75, z, rr, rr * .8, rr, 0, q() * 6.28);
+        A.put(ctx.away(x, z) > 130 ? 'leaf' : 'crown', K.leaves.mat, LEAF[i % 3], x, hgt * .75, z, rr, rr * .8, rr, 0, q() * 6.28);
         if (near) A.put('leaf', K.leaves.mat, LEAF[(i + 1) % 3], x + (q() - .5) * rr, hgt * .95, z + (q() - .5) * rr, rr * .7, rr * .6, rr * .7, 0, q() * 6.28);
       });
     }
@@ -339,7 +339,8 @@
       if (near) {
         const wm = new T.MeshBasicMaterial({ color: '#eaf6fb', transparent: true, opacity: .62, depthWrite: false }), jets = new T.Group(); jets.name = 'Washington Square fountain jets';
         const plume = new T.Mesh(new T.CylinderGeometry(.25, .9, 7, 8, 1, true), wm); plume.position.set(fx, gy + 4.3, fz); jets.add(plume);
-        for (let k = 0; k < 12; k++) { const a = k * pi / 6, j = new T.Mesh(GEO.cone, wm); j.scale.set(.28, 2.6, .28); j.position.set(fx + Math.cos(a) * (fr - 1.6), gy + 1.9, fz + Math.sin(a) * (fr - 1.6)); j.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); jets.add(j); }
+        const ring = new T.InstancedMesh(GEO.cone, wm, 12), j = new T.Object3D(); ring.frustumCulled = false; jets.add(ring);
+        for (let k = 0; k < 12; k++) { const a = k * pi / 6; j.scale.set(.28, 2.6, .28); j.position.set(fx + Math.cos(a) * (fr - 1.6), gy + 1.9, fz + Math.sin(a) * (fr - 1.6)); j.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); j.updateMatrix(); ring.setMatrixAt(k, j.matrix); }
         G.add(jets); ctx.up(t => { plume.scale.y = 1 + Math.sin(t * 3.1) * .06; plume.position.y = gy + .8 + 3.5 * plume.scale.y; });
       }
       anchors.fountain = [fx, gy, fz]; anchors.fountainR = fr;
