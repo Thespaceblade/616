@@ -103,7 +103,7 @@ window.LOOK = (() => {
     dawn: { air: .3, ao: .8, bloom: [.4, 3], grade: { sat: 1.06, con: 1.04, gain: [1.02, 1, .99], lift: [.014, .006, .006] }, vig: .26 },
     golden: { air: .3, ao: .8, bloom: [.36, 3.2], grade: { sat: 1.06, con: 1.04, gain: [1.02, 1, .99], lift: [.014, .006, .006] }, vig: .26 },
     dusk: { air: .3, ao: .8, bloom: [.42, 2.8], grade: { sat: 1.06, con: 1.04, gain: [1.02, 1, .99], lift: [.014, .006, .006] }, vig: .26 },
-    map: { air: .2, ao: 1., bloom: [.15, 4.2], grade: { sat: 1.08, con: 1.08, gain: [1.02, 1, .98], lift: [.008, .006, .006] }, vig: .22 },
+    map: { air: .03, ao: 1., bloom: [.15, 4.2], grade: { sat: 1.12, con: 1.14, gain: [1.02, 1, .98], lift: [.008, .006, .006] }, vig: .22 },
     incursionOwn: { air: 0, ao: 0, bloom: [1.5, .22], grade: { sat: 1, con: 1, gain: [1, 1, 1], lift: [0, 0, 0] }, vig: .2 },
   };
   // A film's own cast, where it has one: laid over the preset's grade.
@@ -256,6 +256,8 @@ window.LOOK = (() => {
   }
   function applyWorld(S, env) {
     const r = S._w, w = world(r.t, r.wx, r.state, r.decl); w.skyline = SKYLINE[S.key];
+    // The open city is seen across tens of kilometres: a street's haze over that length would hide it. A clear, bright evening instead.
+    if (S.key === 'today') { w.haze = .15; w.exposure *= 1.32; }
     const sky = S.skyMesh && S.skyMesh.material.uniforms;
     if (r.sun) { r.sun.intensity = w.key; r.sun.color.copy(w.sun); r.sun.position.copy(r.sun.target.position).addScaledVector(w.keyDir, r.dist); }
     r.hemi.intensity = w.hemi; r.hemi.color.copy(w.sky); r.hemi.groundColor.copy(w.ground);
