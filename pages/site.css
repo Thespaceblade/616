@@ -132,7 +132,8 @@ h1 .box{padding:.06em .12em .02em}
 .rail .dot[aria-current]::before{background:var(--gold);transform:rotate(45deg) scale(1.45);box-shadow:0 0 14px var(--gold)}
 .rail .gap{position:absolute;bottom:-7px;width:18px;height:12px;margin-left:-9px;background:var(--panel);border-inline:2px solid #e2bd55;transform:skewX(-20deg)}
 .tl-body{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);border-top:1px solid var(--line)}
-.tl-list{list-style:none;margin:0;padding:0;border-right:1px solid var(--line);max-height:min(860px,calc(100vh - 60px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:#e2bd55 transparent}
+/* As tall as the picture and text beside it, never taller: the list adds no height of its own and scrolls inside. */
+.tl-list{list-style:none;margin:0;padding:0;border-right:1px solid var(--line);height:0;min-height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#e2bd55 transparent}
 .tl-list button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 12px;justify-items:start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px max(16px,2vw);min-height:0}
 .tl-list button:hover{background:#fffdf7}
 .tl-list button[aria-current]{background:#fdf1c8;box-shadow:inset 4px 0 var(--gold)}
@@ -218,7 +219,7 @@ footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
   .rail{display:none}
   .tl-head{padding-bottom:clamp(20px,4vw,32px)}
   .tl-body{grid-template-columns:minmax(0,1fr)}
-  .tl-list{display:flex;max-height:none;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);scroll-snap-type:x proximity;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
+  .tl-list{display:flex;height:auto;min-height:0;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);scroll-snap-type:x proximity;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
   .tl-list li{flex:none;width:216px;scroll-snap-align:start}
   .tl-list b{grid-row:auto}
   .tl-list .film{grid-column:1/-1;margin-top:10px}

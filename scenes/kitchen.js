@@ -399,9 +399,9 @@
       A.box(o.lamp || '#ffb066', 0, h + .42, 2.75, .32, .05, .7, M.lit);
     });
   }
-  function hydrant(A, x, z, col = '#c8b232') {
-    const M = A.M; A.cyl(col, x, .35, z, .14, .7, M.paint); A.cyl(col, x, .74, z, .1, .12, M.paint, 0, 0, A.G.dome);
-    A.cyl(col, x, .78, z, .03, .1, M.paint); A.cyl(col, x, .45, z, .07, .5, M.paint, half); A.cyl(col, x, .02, z, .2, .05, M.paint);
+  function hydrant(A, x, z, col = '#1b1c1e', cap = '#b4b8bc') {   // the city's own: black barrel, aluminium-painted bonnet
+    const M = A.M; A.cyl(col, x, .35, z, .14, .7, M.paint); A.cyl(cap, x, .74, z, .1, .12, M.paint, 0, 0, A.G.dome);
+    A.cyl(cap, x, .78, z, .03, .1, M.paint); A.cyl(col, x, .45, z, .07, .5, M.paint, half); A.cyl(col, x, .02, z, .2, .05, M.paint);
   }
   function trash(A, x, z, n, R) {
     for (let i = 0; i < n; i++) { const a = R() * 6.28, r = R() * .8; A.oval(R() < .8 ? '#0b0b0c' : '#d5d2c8', x + Math.cos(a) * r, .28 + (i > 4 ? .35 : 0), z + Math.sin(a) * r, .42 + R() * .12, .34, .38, A.M.wet, 0, R() * 3); }
@@ -838,7 +838,7 @@
     officer(S, w(-12.1, .17, 19.7), F.ry(half + .4), 'grab');
     await SC._h.pause();
     // Daredevil in the season-two black suit, mid-leap off the landing, club raised, diving at them.
-    const ddBlack = hex => hex === '#4b0f1c' ? '#141114' : hex === '#842638' ? '#c3121f' : hex === '#4d141b' ? '#1e1517' : null;
+    const ddBlack = hex => hex === '#7a1019' ? '#141114' : hex === '#641019' || hex === '#4a0a12' ? '#1d181b' : hex === '#4d0a11' ? '#c3121f' : hex === '#4d141b' ? '#1e1517' : null;
     const dd = pose(S, 'daredevil', w(...DD), F.ry(half + .15), {
       paint: ddBlack,
       set: r => {
