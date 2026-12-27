@@ -690,7 +690,8 @@ window.LOOK = (() => {
 
   // ---------- materials
   // Wet asphalt: standing water in the low spots, damp tarmac between, both darker than dry.
-  function wet(mat) {
+  // `pools`: how much of it stands in water (1 a road; a sidewalk drains to the gutter).
+  function wet(mat, pools = 1) {
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
     mat.roughness = .5; mat.metalness = 0; mat.envMapIntensity = 1.6; mat.userData.nycWet = 1;
     mat.onBeforeCompile = function (sh, r) {
@@ -702,7 +703,7 @@ window.LOOK = (() => {
           return mix( mix( nycH( i ), nycH( i + vec2( 1., 0. ) ), f.x ), mix( nycH( i + vec2( 0., 1. ) ), nycH( i + 1. ), f.x ), f.y ); }
         ` + sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float nycPool = nycV( vNycWet * .11 ) * .6 + nycV( vNycWet * .37 + 9. ) * .3 + nycV( vNycWet * 1.3 ) * .1;
-        nycPool = smoothstep( .5, .62, nycPool );
+        nycPool = smoothstep( .5, .62, nycPool ) * ${pools.toFixed(2)};
         roughnessFactor = mix( .3, .03, nycPool );
         diffuseColor.rgb *= mix( .5, .22, nycPool );`)
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix( .0, .3, nycPool );')
@@ -712,7 +713,29 @@ window.LOOK = (() => {
           totalEmissiveRadiance += mix( vec3( .012, .018, .03 ), vec3( .05, .032, .015 ), nycV( vNycWet * .045 + 3. ) ) * nycG * nycPool; }`);
     };
     Object.assign(mat.onBeforeCompile, { batchSafe: true, prev });   // world-space only: K.batch may merge (lib.js)
-    mat.customProgramCacheKey = () => key + '-nycWet';
+    mat.customProgramCacheKey = () => key + '-nycWet' + pools;
+    return mat;
+  }
+  // Dry road and sidewalk: tyres and shoes polish some of it, oil and dust darken or pale the rest, in patches metres
+  // wide. It breaks up the repeat of the painted tile. Phones keep the plain surface.
+  function worn(mat) {
+    if (L.tier !== 'full') return mat;
+    const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+    mat.bumpMap = mat.map; mat.bumpScale = .02;
+    mat.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      sh.vertexShader = 'varying vec2 vNycWorn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNycWorn = ( modelMatrix * vec4( transformed, 1. ) ).xz;');
+      sh.fragmentShader = `varying vec2 vNycWorn;
+        float nycH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+        float nycV( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f );
+          return mix( mix( nycH( i ), nycH( i + vec2( 1., 0. ) ), f.x ), mix( nycH( i + vec2( 0., 1. ) ), nycH( i + 1. ), f.x ), f.y ); }
+        ` + sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        float nycW = nycV( vNycWorn * .13 ) * .55 + nycV( vNycWorn * .53 + 9. ) * .3 + nycV( vNycWorn * 2.1 ) * .15;
+        roughnessFactor *= mix( .66, 1.06, smoothstep( .25, .7, nycW ) );
+        diffuseColor.rgb *= mix( .84, 1.12, nycW );`);
+    };
+    Object.assign(mat.onBeforeCompile, { batchSafe: true, prev });
+    mat.customProgramCacheKey = () => key + '-nycWorn';
     return mat;
   }
   // Glass in the district facade shader: panes pick up the sky at a glancing angle.
@@ -1103,7 +1126,7 @@ window.LOOK = (() => {
     return (performance.now() - t0) / n;
   }
 
-  return { P, SCENES, LEGACY, pick, lookOf, init, finish, render, warm, proxy, govern, wet, GLASS, bench, state: L, get level() { return level; },
+  return { P, SCENES, LEGACY, pick, lookOf, init, finish, render, warm, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
     world: (t, weather) => world(t, weather), sunDir, setTime, get now() { return LOOK_world; },
     // engine.js, when it lets a scene go: the clock no longer holds it (it held every scene ever shown).
     forget: S => { rigged.delete(S); } };
