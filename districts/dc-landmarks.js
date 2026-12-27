@@ -5,7 +5,7 @@
 //   K.dc.marks.distantMonument the Monument as the other places see it
 (() => {
   'use strict';
-  const T = THREE, { std, C, tex, cv, rng } = K, D = K.dc, { V, kit, buf, quad, meshOf, stone, ashlar, paving, lathe, pediment, solid, once, RIVER } = D, PI = Math.PI, TAU = PI * 2;
+  const T = THREE, { std, C, tex, cv, rng } = K, D = K.dc, { V, kit, buf, quad, meshOf, stone, ashlar, paving, granite, lathe, pediment, solid, once, RIVER } = D, PI = Math.PI, TAU = PI * 2;
   const AT = [38.889484, -77.035242], WH = [38.89768, -77.03655];
 
   // ------------------------------------------------------------------ the Monument
@@ -14,7 +14,7 @@
   const H = 169.05, S0 = 8.4, S1 = 5.25, HS = 152.3, HM = 46, half = h => S0 + (S1 - S0) * h / HS;
   function shaft(g, near) {
     const part = (h0, h1, a, b) => { const o = buf(); for (let k = 0; k < 4; k++) { const c = Math.cos(k * PI / 2), s = Math.sin(k * PI / 2), P = (u, h, r) => [u * c + r * s, h, -u * s + r * c], t = (a - b) / (h1 - h0), l = Math.hypot(1, t); quad(o, [P(-a, h0, a), P(a, h0, a), P(b, h1, b), P(-b, h1, b)], [s / l, t / l, c / l], [[-a / 4.9, h0 / 4.88], [a / 4.9, h0 / 4.88], [b / 4.9, h1 / 4.88], [-b / 4.9, h1 / 4.88]]); } return o; };
-    const t = ashlar('marble', 8, 4, 3, 17, 70), m = c => std(c, .68, 0, near ? { map: t.map, bumpMap: t.bumpMap, bumpScale: .02 } : { map: t.map });
+    const t = ashlar('marble', 8, 4, 3, 24, 190), m = c => std(c, .68, 0, near ? { map: t.map, bumpMap: t.bumpMap, bumpScale: .02 } : { map: t.map });
     const all = [[-3, HM, half(-3), half(HM), m('#e6e3dc')], [HM, HM + 7.8, half(HM), half(HM + 7.8), m('#d2ccc0')], [HM + 7.8, HS, half(HM + 7.8), S1, m('#dad4c8')], [HS, H - .23, S1, .12, m('#dcd7cc')], [H - .23, H, .12, .004, std('#c9ccd0', .3, .8)]];
     for (const [h0, h1, a, b, mt] of all) g.add(meshOf(part(h0, h1, a, b), mt, true));
   }
@@ -23,7 +23,7 @@
   }
   function monument(W) {
     const { S } = W, y = W.ground(0, 0), g = new T.Group(); g.name = 'Washington Monument'; g.position.set(0, y, 0); shaft(g, true); S.add(g);
-    const k = kit(), plain = std('#ffffff', .8), t = ashlar('marble', 8, 4, 3, 17, 70), marble = stone('marbleW', '#e6e2d8', .7, 4.9, t, .02), dark = std('#15171a', .25, .3), bronze = std('#5b4a36', .45, .7), glass = std('#26323a', .08, .5, { envMapIntensity: 1.3 }), steel = std('#aab0b4', .35, .7), slab = stone('plaza', '#d8d2c6', .85, 2.4, paving(), .015);
+    const k = kit(), plain = std('#ffffff', .8), t = ashlar('marble', 8, 4, 3, 24, 190), marble = stone('marbleW', '#e6e2d8', .7, 4.9, t, .02), dark = std('#15171a', .25, .3), bronze = std('#5b4a36', .45, .7), glass = std('#26323a', .08, .5, { envMapIntensity: 1.3 }), steel = std('#aab0b4', .35, .7), slab = stone('plaza', '#d8d2c6', .85, 2.4, paving(), .015);
     k.at(0, y, 0, 0, () => {
       for (let q = 0; q < 4; q++) k.at(0, 0, 0, q * PI / 2, () => {
         for (const u of [-1.35, 1.35]) { const lean = (S1 - .12) / (H - HS), r = S1 - (153.2 + .35 - HS) * lean; k.box(dark, '#ffffff', u, 153.1, r - .42, .92, .72, .9); k.box(plain, '#cfcac0', u, 152.98, r - .3, 1.1, .12, .86); k.put(k.geo.ball, once('beacon', () => K.shared(std('#a01512', .3, 0, { emissive: C('#ff2a18'), emissiveIntensity: .5 }))), '#ffffff', k.mx(u, 154.25, r - .16, .12, .16, .12)); }
@@ -36,9 +36,13 @@
       for (let i = 0; i < 7; i++) k.pole(steel, '#b9bec2', 21 + (i % 2) * .01, 0, -3 + i, .055, 1);
     });
     // the round plaza: rings of granite slabs between darker bands, laid to the slope
-    const ring = (r0, r1, mat, lift, n = 180) => { const b = buf(), m = Math.max(1, Math.round((r1 - r0) / 2.5)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const P = [[r0 + (r1 - r0) * j / m, i], [r0 + (r1 - r0) * j / m, i + 1], [r0 + (r1 - r0) * (j + 1) / m, i + 1], [r0 + (r1 - r0) * (j + 1) / m, i]].map(([r, q]) => [Math.cos(q / n * TAU) * r, Math.sin(q / n * TAU) * r, r, q]); quad(b, P.map(([x, z]) => [x, W.ground(x, z) + lift, z]).reverse(), [0, 1, 0], P.map(([, , r, q]) => [q / n * Math.round(r0 * TAU / 2.4), r / 2.4]).reverse()); } const o = meshOf(b, mat); o.name = 'Plaza'; S.add(o); };
-    const pv = paving(), pave = c => std(c, .82, 0, { map: pv.map, bumpMap: pv.bumpMap, bumpScale: .018 });
-    ring(9, 24, pave('#ddd6c9'), .03); ring(24, 25.2, pave('#9a948a'), .035); ring(25.2, 35.4, pave('#d3ccbf'), .03); ring(35.4, 39.6, pave('#b7b0a4'), .035);
+    const ring = (r0, r1, mat, lift, n = 180) => { const b = buf(), m = Math.max(1, Math.round((r1 - r0) / 2.5)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const P = [[r0 + (r1 - r0) * j / m, i], [r0 + (r1 - r0) * j / m, i + 1], [r0 + (r1 - r0) * (j + 1) / m, i + 1], [r0 + (r1 - r0) * (j + 1) / m, i]].map(([r, q]) => [Math.cos(q / n * TAU) * r, Math.sin(q / n * TAU) * r, r, q]); quad(b, P.map(([x, z]) => [x, W.ground(x, z) + lift, z]), [0, 1, 0], P.map(([, , r, q]) => [q / n * Math.round(r0 * TAU / 2.4), r / 2.4])); } const o = meshOf(b, mat); o.name = 'Plaza'; S.add(o); };
+    const pv = granite(), pave = c => std(c, .84, 0, { map: pv.map, bumpMap: pv.bumpMap, bumpScale: .014 });
+    ring(9, 24, pave('#c9c2b5'), .03); ring(24, 25.2, pave('#7d7870'), .035); ring(25.2, 35.4, pave('#bdb6a9'), .03); ring(35.4, 39.6, pave('#98928a'), .035);
+    // damp and grit where the shaft meets the paving; slot drains in the dark ring; a stone collar at the foot of each flagpole
+    { const b = buf(), o = std('#4a453c', 1, 0, { transparent: true, opacity: .34, depthWrite: false, map: once('fade', () => K.shared(tex(cv(8, 64, c => { const a = c.createLinearGradient(0, 0, 0, 64); a.addColorStop(0, 'rgba(255,255,255,0)'); a.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = a; c.fillRect(0, 0, 8, 64); })))) }), e = S0 + .33; for (let q = 0; q < 4; q++) { const c = Math.cos(q * PI / 2), s = Math.sin(q * PI / 2), P = (u, h, r) => [u * c + r * s, y + h, -u * s + r * c]; quad(b, [P(-e, .3, e + .01), P(e, .3, e + .01), P(half(2.6), 2.6, half(2.6) + .02), P(-half(2.6), 2.6, half(2.6) + .02)], [s, 0, c], [[0, 0], [1, 0], [1, 1], [0, 1]]); } const m = meshOf(b, o); m.castShadow = false; m.renderOrder = 2; m.name = 'Damp'; S.add(m); }
+    for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, px = Math.cos(a) * 24.6, pz = Math.sin(a) * 24.6; k.box(dark, '#ffffff', px, W.ground(px, pz) + .02, pz, .16, .03, 1.5, -a); }
+    for (const [x, z] of W.ln(W.site.pole)) if (Math.hypot(x, z) < 45) { const h = W.ground(x, z); k.drum(marble, '#ffffff', x, h - .1, z, .46, .22); k.drum(steel, '#c9ccce', x, h + .1, z, .15, .09); for (let i = 0; i < 6; i++) k.pole(steel, '#8f9496', x + Math.cos(i * PI / 3) * .24, h + .12, z + Math.sin(i * PI / 3) * .24, .018, .035); }
     // long curved benches of white marble, where the survey has them
     for (const [x, z] of W.ln(W.site.bench)) { const r = Math.hypot(x, z), a = Math.atan2(z, x); if (r > 36 || r < 25) { if (r > 45) W.benches([[x, z, Math.atan2(-x, -z)]]); continue; } for (let i = -5; i <= 5; i++) { const b = a + i * .0245, px = Math.cos(b) * 32, pz = Math.sin(b) * 32, gy = W.ground(px, pz); k.box(marble, '#ffffff', px, gy - .1, pz, .5, .46, .8, -b); k.box(marble, '#fbf9f4', px, gy + .36, pz, .74, .13, .83, -b); } }
     W.flags(W.ln(W.site.pole).filter(([x, z]) => Math.hypot(x, z) < 45).map(p => [...p, 7.6, 2.4]));

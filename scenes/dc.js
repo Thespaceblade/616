@@ -11,27 +11,30 @@
   // dress(W, S): what stands here beyond the ground, the water and the backdrop that K.dc.build lays.
   const VIEWS = {
     // Low on the water off Little Island, the wooded south end of the island ahead and the bridge going over.
-    dcriver: { place: 'river', at: [38.892186, -77.060484], name: 'The Potomac at Theodore Roosevelt Island', season: 'summer', look: 'day', shadow: 170, mirror: { chop: .15 },
+    dcriver: { place: 'river', at: [38.892186, -77.060484], name: 'The Potomac at Theodore Roosevelt Island', season: 'summer', look: 'day', shadow: 150, mirror: { chop: .2 },
       cam: { p: [104, 2, -68], t: [62, 6.2, -42], fov: 54 }, tall: { p: [106, 2, -70], t: [66, 8, -45], fov: 70 }, orbit: { az: [-.5, .5], dist: [.6, 1.25], polar: [1.3, 1.74] },
       labels: [['Theodore Roosevelt Island', 38.8932, -77.0600, 26], ['Theodore Roosevelt Bridge', 38.8921, -77.0585, 17]],
       dress(W) {
-        const q = K.rng(1932), under = [], ferns = []; W.trees({ close: W.lite ? 30 : 46, mid: W.lite ? 75 : 110, shade: 75, wood: false }); W.bank(); K.dc.marks.girders(W, { r: 160 });
+        const q = K.rng(1932), under = [], ferns = []; W.trees({ close: W.lite ? 30 : 46, mid: W.lite ? 75 : 110, shade: 75, wood: false }); W.bank(); W.shallows(); K.dc.marks.girders(W, { r: 160 });
         // the wood's floor by the bank: ferns, saplings
         for (let i = 0; i < 5200; i++) { const x = (q() * 2 - 1) * W.r, z = (q() * 2 - 1) * W.r; if (W.kind(x, z) !== 2 || Math.hypot(x - W.eye[0], z - W.eye[1]) > 190) continue; if (q() < .22) under.push([x, z, .9 + q() * 1.6, .8 + q() * 1.8]); else ferns.push([x, z, .8 + q() * .9]); }
         W.bushes(under, undefined, { shadow: false, dry: true }); W.plants(ferns, W.FERN(), ['#5f8038', '#6b8a40', '#56763a']);
       } },
     // At the foot of the hill, looking up the shaft through the ring of flags.
-    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', shadow: 150,
-      cam: { p: [-48, 1.6, 55], t: [1, 43, 0], fov: 78 }, tall: { p: [-52, 1.6, 60], t: [0, 60, 0], fov: 92 }, orbit: { az: [-2.6, 2.6], dist: [.55, 1.25], polar: [1.5, 2.3] },
+    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', shadow: 110, walk: 'concrete', mow: [.95, 2.2],
+      cam: { p: [-19, 1.6, 69], t: [-5, 40, 0], fov: 78 }, tall: { p: [-19.5, 1.6, 70], t: [-1, 56, 0], fov: 92 }, orbit: { az: [-2.6, 2.6], dist: [.55, 1.25], polar: [1.5, 2.3] },
       labels: [['Washington Monument', 38.889484, -77.035242, 173]],
-      dress(W) { K.dc.marks.monument(W); W.trees({}); W.tufts({ n: 12000, r: 14 }); W.walls(W.ln2(W.site.wall), .7, .5); } },
+      dress(W) {
+        K.dc.marks.monument(W); W.trees({}); W.tufts({ n: 17000, r: 17 }); W.verge(4, 34); W.meadow({ r: 24 }); W.walls(W.ln2(W.site.wall), .7, .5);
+        W.bins([[14, 41], [-34, 24.5]].filter(([x, z]) => W.kind(x, z) >= 0));
+      } },
     // The south lawn, the portico square ahead.
-    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', shadow: 120,
+    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', shadow: 100, mow: [0, 1.6], road: 'fine',
       cam: { p: [3, 1.9, 70], t: [0, 9.8, 12], fov: 50 }, tall: { p: [3, 1.9, 78], t: [0, 10.5, 12], fov: 64 }, orbit: { az: [-.95, .95], dist: [.45, 1.5], polar: [1.3, 1.72] },
       labels: [['White House', 38.89768, -77.03655, 27]],
       dress(W, S) {
         const q = K.rng(1800); K.dc.marks.whiteHouse(W); W.trees({ skip: (x, z) => Math.abs(x) < 27 && z > -28 && z < 27 });
-        W.tufts({ n: 12000, r: 15 }); W.lamps(W.ln(W.site.lamp)); W.hedges(W.ln2(W.site.hedge)); W.fence(W.ln2(W.site.fence), 2.2); W.walls(W.ln2(W.site.wall), .5, .4); W.benches(W.ln(W.site.bench).map(([x, z]) => [x, z, Math.atan2(-x, 40 - z)]));
+        W.tufts({ n: 17000, r: 17, s: .85 }); W.verge(4, 30); W.kerb(3, 75); W.meadow({ r: 22, flowers: 90, leaves: 120 }); W.lamps(W.ln(W.site.lamp)); W.hedges(W.ln2(W.site.hedge)); W.fence(W.ln2(W.site.fence), 2.2); W.walls(W.ln2(W.site.wall), .5, .4); W.benches(W.ln(W.site.bench).map(([x, z]) => [x, z, Math.atan2(-x, 40 - z)]));
         W.bushes(W.ln(W.site.shrub).map(([x, z]) => [x, z, 1.5 + q(), 1.2 + q() * .8]), ['#4d6c3a', '#587a40']);
         // the beds: tulips and grape hyacinth over their leaves, as the gardeners set them out each April
         const hedge = W.ln2(W.site.hedge).flatMap(l => l.slice(1).map((b, i) => [...l[i], ...b])), clear = (x, z) => hedge.every(([a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t) > .75; }), beds = []; for (const P of W.site.ground[6].map(W.mv)) { const xs = P[0].map(p => p[0]), zs = P[0].map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...zs), d = Math.max(...zs); if (Math.hypot((a + b) / 2, (c + d) / 2 - 40) > 150) continue; for (let i = 0, n = Math.min(3000, (b - a) * (d - c) * (Math.hypot((a + b) / 2, (c + d) / 2 - 70) < 60 ? 7 : 2)); i < n; i++) { const x = a + q() * (b - a), z = c + q() * (d - c); if (W.kind(x, z) === 6 && clear(x, z)) beds.push([x, z]); } }
