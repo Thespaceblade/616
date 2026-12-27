@@ -14,11 +14,13 @@
       S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.pick(S, v.light, LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 520, at: [0, 0, 0] }); S.exposure = p.exp; S.near = .5; S.far = 9000;
       const k = await LONDON.site(S, v.site, { year: v.year, night: v.light === 'night', lit: p.lit, ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); };
       await v.make(k, step, S); await step(() => k.finish()); S.london = k.sum;
-      const tall = innerWidth < innerHeight * .8; S.cam = tall && v.tall || v.cam; S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = PI * .52; S.camFloor = -20; S.solid = k.solid; S.orbit = v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] };
+      const tall = innerWidth < innerHeight * .8; S.cam = tall && v.tall || v.cam; const spot = v.spots && v.spots[LONDON.spot]; if (spot) S.cam = spot;
+      // from eye level the camera turns about a point just ahead: a drag looks round, and does not fly off through the houses
+      const eye = S.cam.eye !== 0; if (eye) { const { p, t, fov } = S.cam, d = t.map((q, i) => q - p[i]), l = Math.hypot(...d); S.cam = { p, t: p.map((q, i) => q + d[i] / l * 2.4), fov }; } S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = eye ? 2 : PI * .52; S.camFloor = -20; S.solid = k.solid; S.blocked = k.blocked; S.orbit = eye ? { dist: [.4, 1.5], polar: [1.15, 2] } : v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] };
       if (v.air) S.onStill = () => { S.scene.fog.near = v.air[0]; S.scene.fog.far = v.air[1]; };      // how far this river lets you see
       for (const l of v.labels) S.label(...l);
     }
-    SC[key] = { at: v.ll, r: 600, sky: 0, build, bare: true, away: true, building: v.building };
+    SC[key] = { at: v.ll, r: 600, sky: 0, build, bare: true, away: true, building: v.building, spots: Object.keys(v.spots || {}) };
   }
 
   // The Thames at Greenwich, looking across to the Isle of Dogs.
@@ -50,10 +52,12 @@
 
   view('londonGreenwich', {
     site: 'greenwich', ll: [51.48290, -.00600], year: 2013, light: 'grey', air: [900, 6500], building: 'Building Greenwich', o: { at: [35, -37], paint: { base: '#77736a', lawn: '#45552d', pave: '#857f72', path: '#857d6c', bed: 'gravel' } },
-    cam: { p: [84, 13, 62], t: [27, 13, -48], fov: 58 }, tall: { p: [104, 30, 100], t: [34, 14, -36], fov: 58 },
+    // the river end of the Grand Square, looking up the axis between the domes to the Queen's House; and from inside
+    cam: { p: [-11.7, .9, -107.4], t: [39.5, 9.5, -19.5], fov: 60 }, tall: { p: [-20, 6, -122], t: [38, 13, -22], fov: 62 },
+    spots: { colonnade: { p: [19.6, 3.5, -21.6], t: [51.5, 4.4, 37.6], fov: 66 }, court: { p: [70.3, 3.2, 41.5], t: [31.8, 9, -40], fov: 60 }, air: { p: [84, 13, 62], t: [27, 13, -48], fov: 58, eye: 0 } },
     labels: [['Old Royal Naval College, Greenwich', 39, 48, -25], ['Queen\'s House', 156, 20, 190], ['Cutty Sark', -248, 45, 4]],
     async make(k, step) {
-      await step(() => LONDON.navalCollege(k)); await step(() => LONDON.cuttySark(k));
+      await step(() => LONDON.navalCollege(k)); await step(() => LONDON.greenwichSpot(k, { grass: [[[-100, 41], 11, 60000], [[70, 42], 11, 60000]] })); await step(() => LONDON.cuttySark(k));
       await step(() => LONDON.river(k)); await step(() => LONDON.banks(k, { rail: 'black' })); await step(() => LONDON.lamps(k, { r: 420, step: 34 })); await step(() => LONDON.furniture(k)); await step(() => LONDON.edging(k));
       await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k));
       await step(() => LONDON.trees(k, { near: 170, cols: GREENWICH.leaf })); await step(() => LONDON.backdrop(k, GREENWICH));
@@ -62,26 +66,31 @@
 
   view('londonBridge', {
     site: 'bridge', ll: [51.50550, -.07540], year: 2024, light: 'bright', air: [1300, 9000], building: 'Building Tower Bridge', o: { at: [2, -2] },
-    cam: { p: [98, 13, 118], t: [-8, 27, -14], fov: 56 }, tall: { p: [150, 26, 150], t: [2, 28, -4], fov: 58 },
+    // on the roadway between the towers, under the walkways; inside a walkway; and the whole bridge from the shore
+    cam: { p: [-6.6, 10.5, 12.6], t: [17.4, 22, -39], fov: 62 }, tall: { p: [-9.6, 10.6, 20], t: [17.4, 28, -39], fov: 70 },
+    spots: { walkway: { p: [-13.1, 42.2, 15.6], t: [3.5, 41.4, -23.6], fov: 66 }, footway: { p: [-20, 10.5, 44], t: [-9, 12.5, 28], fov: 64 }, river: { p: [98, 13, 118], t: [-8, 27, -14], fov: 56, eye: 0 } },
     labels: [['Tower Bridge', 2, 70, -2], ['Tower of London', 60, 45, -300]],
     async make(k, step) {
-      await step(() => LONDON.towerBridge(k)); await step(() => LONDON.belfast(k)); await step(() => LONDON.cityHall(k)); await step(() => LONDON.towerOfLondon(k));
+      await step(() => LONDON.towerBridge(k)); await step(() => LONDON.bridgeSpot(k)); await step(() => LONDON.belfast(k)); await step(() => LONDON.cityHall(k)); await step(() => LONDON.towerOfLondon(k));
       await step(() => LONDON.river(k)); await step(() => LONDON.banks(k, { rail: 'black', skip: (x, z) => { const [u, v] = k.onBridge(x, z); return Math.abs(u) < 60 && Math.abs(v) < 32; } })); await step(() => LONDON.lamps(k, { r: 420, step: 34 })); await step(() => LONDON.furniture(k));
       await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k, { skip: k.offBridge }));
       await step(() => LONDON.trees(k, { near: 190, cols: ['#42532c', '#3b4d28', '#4a5930', '#374925'] })); await step(() => LONDON.backdrop(k, BRIDGE));
     },
   });
 
+  // Eternals: the lock from the iron footbridge, and the High Street where it crosses the canal.
   view('londonCamden', {
     site: 'camden', ll: [51.54130, -.14630], year: 2024, light: 'night', building: 'Building Camden Lock', o: { at: [35, 25], stucco: .3, shops: 1, gates: [[51.5, 12.7, 1], [55.5, 19.7, 1]], paint: { base: '#6a655d', walk: '#79746a', bed: 'setts', lanes: 'setts' } },
-    orbit: { dist: [.5, 2], polar: [.5, 1.36] }, cam: { p: [62, 6.5, 8], t: [36.4, 3.3, 24], fov: 60 }, tall: { p: [80, 14, -6], t: [41, 5, 18.75], fov: 62 },
-    labels: [['Camden Lock, Regent\'s Canal', 38, 8, 24], ['Camden High Street', 84, 12, 6]],
+    orbit: { dist: [.5, 2], polar: [.5, 1.36] }, cam: { p: [20.6, 6.5, 41.4], t: [46, 4.4, 19], fov: 58 }, tall: { p: [17, 9, 44], t: [44, 4.5, 20], fov: 64 },
+    spots: { towpath: { p: [55.5, 3, 4.2], t: [36, 3.6, 18.5], fov: 60 }, street: { p: [97.5, 4.9, 11.5], t: [70, 5.4, -17], fov: 58 }, railway: { p: [50, 3.8, -34], t: [27, 5, -58], fov: 58 }, air: { p: [8, 19, 58], t: [48, 2, 12], fov: 52, eye: 0 } },
+    labels: [['Camden Lock, Regent\'s Canal', 44, 8.5, 22], ['Camden High Street', 84, 8, -2]],
     async make(k, step, S) {
-      await step(() => LONDON.camdenLock(k));
-      await step(() => { for (const [x, z, a, L, c, t] of [[-34, 66, .5, 17, '#2f4a3a', '#d8b45a'], [8, 47, .5, 15, '#5a2c2c', '#e2d6b0'], [120, -26, .45, 16, '#27405a', '#d9c07a']]) { const w = k.water(x, z); if (w) LONDON.narrowboat(k, x, z, a, w.y, L, c, t); } });
-      await step(() => LONDON.river(k)); await step(() => LONDON.banks(k)); await step(() => LONDON.lamps(k, { r: 330, step: 24, extra: [[20, 20], [44, 9], [60, 33], [30, 46], [8, 30], [-12, 40]] })); await step(() => LONDON.furniture(k));
-      await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k)); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k)); await step(() => LONDON.trees(k, { near: 130, skip: (x, z) => Math.hypot(x - 66, z - 6) < 14 }));
-      k.lampList.map(p => [Math.hypot(p[0] - 30, p[1] - 28), p]).sort((a, b) => a[0] - b[0]).slice(0, 8).forEach(([, [x, z]]) => { const l = new THREE.PointLight('#ffc27a', 1.7, 34, 1.6); l.position.set(x, k.H(x, z) + 4.6, z); S.add(l); });
+      k.ironFeet = 1; await step(() => LONDON.camdenLock(k)); await step(() => LONDON.camdenSpot(k));
+      await step(() => { for (const [x, z, a, L, c, t] of [[-34, 66, .5, 17, '#2f4a3a', '#d8b45a'], [4, 56, .4, 15, '#5a2c2c', '#e2d6b0'], [71, 4.6, .52, 14, '#27405a', '#d9c07a']]) { const w = k.water(x, z); if (w) LONDON.narrowboat(k, x, z, a, w.y, L, c, t); } });
+      await step(() => LONDON.river(k)); await step(() => LONDON.banks(k)); await step(() => LONDON.lamps(k, { r: 330, step: 24, extra: [[23.4, 26], [47.5, 9.4], [60, 25.6], [35, 44.6], [8, 30], [-12, 40], [45.4, 35.4]] })); await step(() => LONDON.furniture(k));
+      await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k, { skip: LONDON.overHigh })); await step(() => LONDON.trees(k, { near: 130, skip: (x, z) => Math.hypot(x - 66, z - 6) < 14 }));
+      await step(() => LONDON.willow(k, [[61.4, 1.6, 9.5, 4.8], [36.4, 45.8, 10, 4.6], [15.6, 27.4, 8.6, 3.8]]));
+      for (const [x, y, z, c, i, d] of [[29, 3.4, 22.5, '#ff9f58', 2.4, 24], [42, 3.2, 14.5, '#ff9f58', 2.4, 24], [34, 7.6, 16.5, '#ffbe7c', 2, 22], [40, 8.2, 13.5, '#ffc98a', 1.6, 20], [56, 5, 29, '#ffc58a', 2.4, 30], [12, 6, 19, '#ffc27a', 2, 28], [35, 5.4, 43.5, '#ffc58a', 1.8, 26], [94, 7, 13, '#ffc27a', 2.4, 34], [76, 7, -7, '#ffc27a', 2.4, 34], [60, 7, -26, '#ffc27a', 2.2, 36], [36, 7.5, -44, '#ffc27a', 2, 34]]) { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(x, y, z); S.add(l); }
       await step(() => LONDON.backdrop(k, CAMDEN));
     },
   });
