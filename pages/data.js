@@ -29,7 +29,7 @@ window.FILMS = {
 };
 window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
-    text: 'Every recruiting office in the city has turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
+    text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Justin Hammer's drone showcase at the Stark Expo turns into an ambush. Ivan Vanko has rewritten the drones and Rhodes's War Machine armor, and they open fire on the crowd. Natasha Romanoff breaks into Hammer Industries and gives Rhodes back control of his suit.",
@@ -67,7 +67,7 @@ window.EVENTS = [
   { id: 'reveal', y: 2024.4, year: '2024', title: 'Identity revealed', place: 'Midtown Manhattan', boro: 'Manhattan', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Back from Europe, Peter Parker takes MJ for a swing over Midtown. They land in front of a giant screen just as TheDailyBugle.net airs Mysterio's doctored last recording.",
     after: 'The video blames Spider-Man for the drone attack in London and gives his name to the world: Peter Parker.' },
-  { id: 'bridge', y: 2024.6, year: '2024', title: 'Doctor Octopus on the bridge', place: 'Alexander Hamilton Bridge', boro: 'Manhattan', film: 'Spider-Man: No Way Home', rel: '2021',
+  { id: 'bridge', y: 2024.6, year: '2024', title: 'Doctor Octopus on the bridge', place: 'Alexander Hamilton Bridge', boro: 'Manhattan–Bronx', film: 'Spider-Man: No Way Home', rel: '2021',
     text: "Otto Octavius, pulled in from another universe, tears into traffic on the Alexander Hamilton Bridge, convinced Peter Parker is someone else.",
     after: "Ock's tentacles take in the nanotech of Peter's suit, which gives Peter control of them. Strange arrives and locks Ock up in the Sanctum." },
   { id: 'liberty', y: 2024.7, year: '2024', title: 'The Statue of Liberty', place: 'Liberty Island', boro: 'The Harbor', film: 'Spider-Man: No Way Home', rel: '2021',
@@ -82,7 +82,7 @@ window.EVENTS = [
   { id: 'josie', y: 2025.5, year: 'c. 2025', title: "Last call at Josie's", place: "Josie's bar, Hell's Kitchen", boro: 'Manhattan', film: 'Daredevil: Born Again', rel: '2025',
     text: "Matt Murdock, Foggy Nelson and Karen Page are out at Josie's when Bullseye opens fire from across the street. Foggy is killed.",
     after: 'Matt runs Bullseye down on the rooftops and throws him off a roof. A year later he has given up being Daredevil.' },
-  { id: 'kitchen', y: 2026, year: 'c. 2026', title: "Mayor Fisk's city", place: "Hell's Kitchen and City Hall", boro: 'Manhattan', film: 'Daredevil: Born Again', rel: '2025–26',
+  { id: 'kitchen', y: 2026, year: 'c. 2026', title: "Mayor Fisk's city", place: "West 47th Street, Hell's Kitchen", boro: 'Manhattan', film: 'Daredevil: Born Again', rel: '2025–26',
     text: "Wilson Fisk wins the mayor's office. His Anti-Vigilante Task Force turns the streets Matt Murdock grew up on into occupied ground, and by the end of season one Fisk has put the city under martial law.",
     after: 'Season two is the resistance. By its finale Fisk has been removed and exiled from the country, and Matt is in prison.' },
   { id: 'void', y: 2027, year: 'c. 2027', title: 'The Void', place: 'Midtown, around the Watchtower', boro: 'Manhattan', film: 'Thunderbolts*', rel: '2025',
