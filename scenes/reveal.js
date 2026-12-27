@@ -6,7 +6,7 @@
 // The screen is a generic layout in plain type: no channel or website artwork is copied. Metres.
 (() => {
   'use strict';
-  const { T, std, rng } = K;
+  const { T, std, rng, cv, tex, Batch } = K;
   const { base, cam } = SC._h;
   const pi = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -148,13 +148,12 @@
     for (const [a, s] of [[-9, -3.5], [-6.5, -1.2]]) { const p = P(a, s); k.person(p.x, p.z, face(p, perchP), { role: 'cop', pose: a < -8 ? 'gesture' : 'run' }); }
     k.car(...at(-16, 7.4), ryUp + .5, { type: 'police' });
     // kerb furniture
-    k.hydrant(...at(-2.5, curbW - .5)); k.newsbox(...at(-15.5, curbW - .6), ryUp + pi / 2, '#b3261e'); k.newsbox(...at(-16.3, curbW - .6), ryUp + pi / 2, '#24427c'); k.newsbox(...at(-17.1, curbW - .6), ryUp + pi / 2, '#d9a21c');
+    k.hydrant(...at(-2.5, curbW - .5), '#1b1c1e'); k.newsbox(...at(-15.5, curbW - .6), ryUp + pi / 2, '#b3261e'); k.newsbox(...at(-16.3, curbW - .6), ryUp + pi / 2, '#24427c'); k.newsbox(...at(-17.1, curbW - .6), ryUp + pi / 2, '#d9a21c');
     k.bin(...at(-9.5, curbW - .7)); k.bin(...at(-28, curbW - .7)); k.mailbox(...at(-19.5, curbW - .8), ryUp - pi / 2);
     k.signpost(...at(-3.2, curbW - .45), ryUp, '#1f6a3a', 3.1); k.signpost(...at(-21, curbW - .45), ryUp + pi, '#b3261e', 2.7);
     for (const a of [-31, -34.5, -38]) k.meter(...at(a, curbW - .5));
     k.bikeRack(...at(-13.5, curbW - 3.9), ryUp, 3); k.bike(...at(-13.3, curbW - 3.6), ryUp + .1, '#8a2a2a'); k.bike(...at(-14.2, curbW - 4.1), ryUp - .1, '#2f5d8a', -.1);
     k.sandwich(...at(-8.2, curbW - 4.6), ryUp + 1.2); k.planter(...at(-17.5, curbW - 4.4), 1.1); k.planter(...at(-26, curbW - 4.4), 1.1);
-    k.scaffold(...at(-38, curbW - 5.6), ryUp, 22, 3.6, 2.4);
     k.barrier(...at(-1.8, curbW + 1.2), ryUp + pi / 2 + .15, 'saw'); k.trafficCone(...at(1.2, curbW + 1.6)); k.trafficCone(...at(-.3, curbW + 3.1), 1);
     // the crosswalk the camera stands in, a manhole steaming, the day's litter, what she dropped
     for (let i = 0; i < 9; i++) { const p = P(5.2, curbW + 1 + i * 1.9); k.slab('#d9d6cc', p.x, p.z, .6, 3.2, ryUp, .03); }
@@ -181,7 +180,19 @@
     { const c = ll(40.75145, -73.99399), tr = D.tr || [], keep = [];
       for (let i = 0; i < tr.length; i += 4) { const dx = tr[i] / 10 - c[0], dz = tr[i + 1] / 10 - c[1], a = dx * AV.x + dz * AV.z, s = dx * ST.x + dz * ST.z; if (Math.abs(s) < 17 && a > -70 && a < 150) continue; keep.push(tr[i], tr[i + 1], tr[i + 2], tr[i + 3]); }
       D.tr = keep; }
-    const B = await SC._h.baseA(S, D, 'dusk', { shadow: 110, at: [C0[0], 0, C0[1]] });
+    // Madison Square Garden and the James A. Farley Building are rebuilt below on their surveyed outlines (the
+    // survey city would give both an ordinary brick front with shops), so the city leaves those two lots out.
+    const own = {};
+    for (const b of D.b || []) {
+      const ring = K.toPts(b[2]); if (ring.length < 20) continue;
+      let x = 0, z = 0; ring.forEach(p => { x += p[0] / ring.length; z += p[1] / ring.length; });
+      const a = (x - C0[0]) * AV.x + (z - C0[1]) * AV.z, s = (x - C0[0]) * ST.x + (z - C0[1]) * ST.z; if (a < -150 || a > 10) continue;
+      const l = { x, z, h: b[0] / 10, y: b[1], ring, bb: [Math.min(...ring.map(p => p[0])), Math.max(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[1]))] };
+      if (!own.msg && ring.length > 40 && s > 40 && s < 140) own.msg = l; else if (!own.farley && b[0] > 300 && s < -40 && s > -160) own.farley = l;
+    }
+    const mine = Object.values(own), pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    const B = await SC._h.baseA(S, D, 'dusk', { shadow: 110, at: [C0[0], 0, C0[1]], filter: (x, z, h) => !mine.some(l => Math.abs(h - l.h) < 2 && Math.hypot(x - l.x, z - l.z) < 30) });
+    { const inside = B.ix.inside; B.ix.inside = (x, z, pad = 0) => inside(x, z, pad) || mine.find(l => x > l.bb[0] - pad && x < l.bb[1] + pad && z > l.bb[2] - pad && z < l.bb[3] + pad && pip(x, z, l.ring)) || null; }   // still solid ground for the crowd and the camera
     S.near = .2;
     const R = rng(33), q = new URLSearchParams(location.search), pin = q.has('bt') ? +q.get('bt') : null, clock = () => pin != null ? (pin < 0 ? 30 : pin) : S.t % TOT;
     let corner = V(C0[0], 0, C0[1]);
@@ -190,7 +201,7 @@
     // line. The avenue is 100 ft between building lines (30.5 m; 18.3 m kerb to kerb), the street 60 ft.
     {
       const M = ll(40.7505, -73.9934), near = (dx, dz) => B.lots.filter(l => l.h > 15).sort((a, b) => Math.hypot(a.x - M[0] - dx, a.z - M[1] - dz) - Math.hypot(b.x - M[0] - dx, b.z - M[1] - dz))[0];
-      const msg = near(-7, 1), far = near(-167, -92), dot = (p, v) => p[0] * v.x + p[1] * v.z;
+      const msg = own.msg || near(-7, 1), far = own.farley || near(-167, -92), dot = (p, v) => p[0] * v.x + p[1] * v.z;
       if (msg && far && msg.ring.length > 12) {
         const sW = Math.min(...msg.ring.map(p => dot(p, ST))) - 15.25, aN = Math.max(...far.ring.map(p => dot(p, AV))) + 9.15;
         if (Math.hypot(sW - dot([C0[0], C0[1]], ST), aN - dot([C0[0], C0[1]], AV)) < 80) corner = AV.clone().multiplyScalar(aN).addScaledVector(ST, sW);
@@ -199,6 +210,66 @@
     const east = { s: 15.25 }, west = { s: -15.25 };
     const curbE = 9.15, curbW = -9.15;
     await SC._h.pause();
+    const ryA = Math.atan2(AV.x, AV.z), AS = p => [(p[0] - corner.x) * AV.x + (p[1] - corner.z) * AV.z, (p[0] - corner.x) * ST.x + (p[1] - corner.z) * ST.z];
+    // ---- Madison Square Garden (1968): the drum and its flat Eighth Avenue front, as surveyed, in tan precast
+    // concrete panels with close vertical ribs over a dark glazed ground floor
+    if (own.msg) {
+      const r = own.msg.ring, H = own.msg.h, bt = new Batch(); let ar = 0, u = 0;
+      r.forEach((p, i) => { const q = r[(i + 1) % r.length]; ar += p[0] * q[1] - q[0] * p[1]; });
+      const sg = ar > 0 ? 1 : -1;
+      r.forEach((p, i) => {
+        const q = r[(i + 1) % r.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); if (L < .05) return;
+        const u1 = u + L / 6;
+        bt.quad([q[0], 0, q[1]], [p[0], 0, p[1]], [p[0], H, p[1]], [q[0], H, q[1]], [sg * dz / L, 0, -sg * dx / L], [[u1, 0], [u, 0], [u, 1], [u1, 1]]); u = u1;
+      });
+      const wallT = tex(cv(256, 1024, g => {
+        g.fillStyle = '#b6a68e'; g.fillRect(0, 0, 256, 1024);
+        for (let x = 0; x < 256; x += 8) { g.fillStyle = x % 64 ? 'rgba(60,48,34,.16)' : 'rgba(40,32,24,.5)'; g.fillRect(x, 0, x % 64 ? 2 : 3, 1024); }      // ribs, and a joint every 1.5 m
+        for (let y = 0; y < 900; y += 100) { g.fillStyle = 'rgba(40,32,24,.35)'; g.fillRect(0, y, 256, 3); }
+        g.fillStyle = '#a3937b'; g.fillRect(0, 0, 256, 60);                                                                                         // the plain band under the roof
+        g.fillStyle = '#8d806c'; g.fillRect(0, 890, 256, 16); g.fillStyle = '#20252b'; g.fillRect(0, 906, 256, 118);                               // the ground floor: glass under a concrete header
+        for (let x = 0; x < 256; x += 32) { g.fillStyle = '#59606a'; g.fillRect(x, 906, 3, 118); } g.fillStyle = '#59606a'; g.fillRect(0, 960, 256, 2);
+      }));
+      const wm = bt.mesh(std('#fff', .88, 0, { map: wallT, side: T.DoubleSide }), true); wm.name = 'Madison Square Garden'; S.add(wm);
+      const cap = new T.BufferGeometry(), pos = []; for (const f of T.ShapeUtils.triangulateShape(r.map(p => new T.Vector2(p[0], p[1])), [])) for (const i of f) pos.push(r[i][0], H, r[i][1]);
+      cap.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); cap.computeVertexNormals();
+      const cm = new T.Mesh(cap, std('#6d6a64', .92, 0, { side: T.DoubleSide })); cm.name = 'Madison Square Garden roof'; cm.receiveShadow = true; S.add(cm);
+    }
+    await SC._h.pause();
+    // ---- The James A. Farley Building (McKim, Mead & White, 1914; Moynihan Train Hall since 2021), the whole west
+    // side of the avenue from 31st to 33rd Street: granite, a flight of 31 steps the length of the colonnade, twenty
+    // Corinthian columns 53 ft (16 m) tall between two square corner pavilions with low stepped-pyramid roofs, the
+    // inscription on the frieze. The main floor is 22 ft (6.7 m) above the pavement, the roof 101 ft (31 m).
+    if (own.farley) {
+      const fk = kit(), q = own.farley.ring.map(AS), aS = Math.min(...q.map(p => p[0])) + 1, aN = Math.max(...q.map(p => p[0])) - 1, sF = Math.max(...q.map(p => p[1])), sW = Math.min(...q.map(p => p[1]));
+      const GR = '#cfc8bc', GR2 = '#c3bcb0', GR3 = '#d9d3c8', H = 31, FLOOR = 6.7, COL = 16.15, PW = 12.5, PD = 6, RUN = 13;
+      const blk = (m, col, a0, a1, s0, s1, y0, y1) => { const p = P((a0 + a1) / 2, (s0 + s1) / 2); fk.box(m, col, p.x, (y0 + y1) / 2, p.z, Math.abs(s1 - s0), y1 - y0, Math.abs(a1 - a0), 0, ryA, 0); };
+      const aL = aS + PW, aR = aN - PW, top = FLOOR + COL, ent = top + 4.3;
+      blk(Mt.matte, GR, aS - 1, aN + 1, sW, sF - PD, 0, H);                                   // the block behind
+      blk(Mt.matte, '#bdb6aa', aS - 1, aN + 1, sF - 2, -14.15, 0, .12);                       // the paving before it, out to the avenue's pavement
+      for (const [a0, a1] of [[aS, aL], [aN - PW, aN]]) {                                     // the corner pavilions
+        blk(Mt.matte, GR, a0, a1, sF - PD - .1, sF + .7, 0, H); blk(Mt.matte, GR2, a0 - .3, a1 + .3, sF - PD, sF + 1, H - 4.6, H - 3.9);
+        blk(Mt.glass, '#1b2026', a0 + 4, a1 - 4, sF + .6, sF + .76, FLOOR + 1, FLOOR + 11); blk(Mt.matte, GR3, a0 + 3.4, a1 - 3.4, sF + .6, sF + .95, FLOOR + 11, FLOOR + 12);
+        blk(Mt.matte, GR2, a0, a1, sF + .6, sF + 1.1, 0, FLOOR);
+        for (let i = 0; i < 4; i++) blk(Mt.matte, i % 2 ? GR2 : GR3, a0 + 1 + i * 1.3, a1 - 1 - i * 1.3, sF - 10.6 + i * 1.3, sF - .1 - i * 1.3, H + i * .7, H + (i + 1) * .7);
+      }
+      blk(Mt.matte, GR2, aL, aR, sF - PD, sF, 0, FLOOR);                                      // the portico's floor
+      for (let i = 0; i < 31; i++) blk(Mt.matte, i % 2 ? '#c6bfb3' : '#cdc6ba', aL, aR, sF - .2, sF + RUN - i * RUN / 31, i * FLOOR / 31, (i + 1) * FLOOR / 31);
+      for (const a of [aL - .1, aR + .1]) for (let i = 0; i < 4; i++) blk(Mt.matte, GR, a - .7, a + .7, sF + i * RUN / 4, sF + (i + 1) * RUN / 4 + .2, 0, FLOOR * (1 - i / 4) + .5);   // the cheek walls
+      for (let i = 0; i < 20; i++) {                                                          // the colonnade
+        const a = aL + (i + .5) * (aR - aL) / 20, p = P(a, sF - 1.3);
+        fk.box(Mt.matte, GR3, p.x, FLOOR + .3, p.z, 2.1, .6, 2.1, 0, ryA, 0); fk.cyl(Mt.matte, GR3, p.x, FLOOR + .6 + (COL - 2.4) / 2, p.z, .8, COL - 2.4);
+        fk.cyl(Mt.matte, GR2, p.x, top - 1.35, p.z, .98, .9); fk.box(Mt.matte, GR3, p.x, top - .45, p.z, 2.3, .9, 2.3, 0, ryA, 0);
+        if (i < 19) blk(Mt.glass, '#1d2228', a + 1.2, a + (aR - aL) / 20 - 1.2, sF - PD - .05, sF - PD + .12, FLOOR + .4, FLOOR + 9.5);                    // doors and windows in the wall behind
+      }
+      blk(Mt.matte, GR, aL - .2, aR + .2, sF - PD, sF - .15, top, ent); blk(Mt.matte, GR3, aL - .2, aR + .2, sF - PD, sF + .25, ent - .9, ent);            // entablature
+      blk(Mt.matte, GR, aL - .2, aR + .2, sF - PD, sF - .6, ent, H);                                                                                   // attic
+      fk.finish({ add: o => S.add(o) }, true);
+      const line = 'NEITHER SNOW NOR RAIN NOR HEAT NOR GLOOM OF NIGHT STAYS THESE COURIERS FROM THE SWIFT COMPLETION OF THEIR APPOINTED ROUNDS';
+      const it = tex(cv(4096, 64, g => { g.fillStyle = '#cfc8bc'; g.fillRect(0, 0, 4096, 64); g.fillStyle = '#6f695f'; g.font = '600 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(line.split('').join('\u200a'), 2048, 34, 4000); }));
+      const im = new T.Mesh(new T.PlaneGeometry(aR - aL - 3, (aR - aL - 3) / 64), std('#fff', .86, 0, { map: it })); im.position.copy(P((aL + aR) / 2, sF - .08, top + 1.7)); im.rotation.y = Math.atan2(ST.x, ST.z); im.name = 'Farley inscription'; S.add(im);
+      S.label('James A. Farley Building', ...P((aL + aR) / 2, sF, H + 6).toArray());
+    }
     // the Garden's screen, on its 8th Avenue face just south of 33rd St
     const scr = screenTex(), SW = 22, SH = 12.4;
     const sg = new T.Group(); sg.position.copy(P(-52, east.s - .6, 9 + SH / 2)); sg.rotation.y = Math.atan2(-ST.x, -ST.z); S.add(sg);

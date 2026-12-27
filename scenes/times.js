@@ -228,8 +228,9 @@
       while (u < 270) { const [k, o] = fleet(), len = k === 'bus' ? 12.2 : k === 'truck' ? 8.5 : 5.6; place(e0 + (R() - .5) * .8, u, DOWN + (u < HU + 40 ? (R() - .5) * .5 : (R() - .5) * .06), k, o, len); u += len + 1.6 + R() * 6; }
     }
     await SC._h.pause();
-    // cross streets: a few queued blocks each way from the avenue
-    for (const [uS, dir] of [[151, 1], [70, -1], [-4, 1], [-84, -1], [-162, 1], [231, -1]]) {
+    // cross streets: a few queued blocks each way from the avenue. One-way as the survey has them (and as the grid
+    // goes): odd streets west, even streets east. 47th, 45th and 43rd run west; 48th, 46th and 44th run east.
+    for (const [uS, dir] of [[151, -1], [70, 1], [-4, -1], [-84, 1], [-162, -1], [231, 1]]) {
       for (const side of [-1.8, 1.8]) {
         for (const sgn of [-1, 1]) {
           let e = (sgn < 0 ? Math.min(eB(uS), 5) - 14 : 20) * 1;
@@ -408,7 +409,7 @@
       if (i % 4 === 0) k.signpost(w, -u, sg * PI / 2, k.pick(['#1f6a3a', '#b3261e', '#24427c']));
       else if (i % 4 === 1) k.bin(w, -u);
       else if (i % 7 === 2) k.newsbox(w, -u - .5, -sg * PI / 2, '#b3261e'), k.newsbox(w, -u + .1, -sg * PI / 2, '#24427c'), k.newsbox(w, -u + .7, -sg * PI / 2, '#d9a520');
-      else if (i % 7 === 5) k.hydrant(w, -u);
+      else if (i % 7 === 5) k.hydrant(w, -u, '#1b1c1e');   // the city's hydrants are black with a silver cap
     }
     k.trafficCone(-5.2, 4.4); k.trafficCone(5.9, -3.6); k.trafficCone(6.4, 3.1, 1);
     k.pop();

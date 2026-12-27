@@ -82,7 +82,7 @@
     // Three-storey front of white glazed terracotta over a glass ground floor: four bays between fluted pilasters,
     // dentil cornice; the marquee across the front; the vertical blade sign near the west end.
     const apU = -15.2, apE0 = -5.5, apE1 = 9.5;
-    const apC = (apE0 + apE1) / 2, apW = apE1 - apE0;
+    const apC = (apE0 + apE1) / 2, apW = apE1 - apE0, MQ = .56;
     const AP = workshop(S, true);
     const ap = at2(apC, apU);
     const lettersTex = (lines, o = {}) => tex(cv(o.w || 1024, o.h || 256, g => {
@@ -120,12 +120,13 @@
       AP.cyl('#b8bcc0', -w / 2 + 1.6, 1.3, 1.1, 1.05, 2.6, M.metal);       // box office drum at the west end (local +x is east)
       AP.box('#fbe7a8', -w / 2 + 1.6, 1.4, 2.1, .9, .7, .1, M.lit);
       AP.cyl('#9aa0a6', -w / 2 + 1.6, 2.7, 1.1, 1.15, .2, M.metal);
-      // marquee: projecting box with chaser bulbs top and bottom
-      const mw = w * .78;
-      AP.box('#1a1714', 0, 5.75, 1.75, mw, 2.1, 3.3, M.matte);
-      AP.box('#ffd36a', 0, 4.68, 1.75, mw - .2, .06, 3.1, M.lit);
-      for (let i = 0; i < 26; i++) for (const y of [4.82, 6.72]) AP.ball(i % 2 ? '#ffe9a8' : '#ffb347', -mw / 2 + .2 + i * (mw - .4) / 25, y, 3.43, .07, .07, .07, M.lit);
-      for (const sx of [-1, 1]) AP.rod('#24211d', [sx * (mw / 2 - .4), 6.8, 3.3], [sx * (mw / 2 - .8), 11.6, .3], .03);
+      // marquee: projecting box with chaser bulbs top and bottom. Like the 1940s one it copies (2005), it covers
+      // about half the front, over the lobby and box office in the western half; the eastern half is a shopfront.
+      const mw = w * MQ, mx = -w / 2 + .3 + mw / 2;
+      AP.box('#1a1714', mx, 5.75, 1.75, mw, 2.1, 3.3, M.matte);
+      AP.box('#ffd36a', mx, 4.68, 1.75, mw - .2, .06, 3.1, M.lit);
+      for (let i = 0; i < 20; i++) for (const y of [4.82, 6.72]) AP.ball(i % 2 ? '#ffe9a8' : '#ffb347', mx - mw / 2 + .2 + i * (mw - .4) / 19, y, 3.43, .07, .07, .07, M.lit);
+      for (const sx of [-1, 1]) AP.rod('#24211d', [mx + sx * (mw / 2 - .4), 6.8, 3.3], [mx + sx * (mw / 2 - .8), 11.6, .3], .03);
       // the building behind: front block, the taller auditorium, and the four-storey neighbour to the east
       AP.box('#8a7f72', 0, 8.1, -4, w, 16.2, 8, tr);
       AP.box('#5d4a3e', 3, 10.45, -32, 27, 20.9, 50, tr);
@@ -134,19 +135,20 @@
       for (let f = 0; f < 3; f++) for (let i = 0; i < 6; i++) AP.box((f * 6 + i) % 3 ? '#f2c27c' : '#1e1d1c', w / 2 + 1.6 + i * 2.85, 6.2 + f * 3, .02, 1.3, 1.8, .05, M.lit);
       AP.box('#c9a15a', w / 2 + 8.8, 1.7, .02, 15, 3, .05, M.lit);
       AP.box('#2a2622', w / 2 + 8.8, 3.6, .2, 17, .5, .4, tr);
-      // blade sign near the west end: red with yellow letters, standing from the marquee to the parapet
+      // blade sign near the west end (2005, after the 1940s one): a yellow blade trimmed in red, the name down it in
+      // red letters, standing from the marquee to the parapet
       AP.box('#b3171d', -w / 2 + 2.6, 11.2, 1.35, .45, 8.2, 2.1, M.paint);
-      AP.box('#ffcc33', -w / 2 + 2.6, 11.2, 2.42, .5, 8.4, .06, M.lit);
-      AP.box('#ffcc33', -w / 2 + 2.6, 15.45, 1.35, .5, .14, 2.2, M.lit);
+      AP.box('#e02a2a', -w / 2 + 2.6, 11.2, 2.42, .5, 8.4, .06, M.lit);
+      AP.box('#e02a2a', -w / 2 + 2.6, 15.45, 1.35, .5, .14, 2.2, M.lit);
     });
     AP.finish('Apollo Theater');
     {   // lettering: marquee front and ends, the blade sign's two faces
-      const mw = (apW + .2) * .78, put = (map, w, h, x, y, z, ry) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, toneMapped: false })); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
-      const fz = apU - 3.42, front = at2(apC, fz);
+      const mw = (apW + .2) * MQ, mc = apC - (apW + .2) / 2 + .3 + mw / 2, put = (map, w, h, x, y, z, ry) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, toneMapped: false })); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
+      const fz = apU - 3.42, front = at2(mc, fz);
       put(lettersTex([['APOLLO', .3, 92, '#c8102e', 900], ['AMATEUR NIGHT  •  WEDNESDAYS', .62, 54, '#111'], ['TICKETS AT BOX OFFICE', .85, 34, '#333']], { bulbs: 1 }), mw - .3, 1.75, front[0], 5.75, front[1], SOUTH);
       const endT = lettersTex([['APOLLO', .5, 120, '#c8102e', 900]], { w: 512, h: 256, bulbs: 1 });
-      for (const s of [-1, 1]) { const q = at2(apC + s * (mw / 2 + .02), apU - 1.75); put(endT, 3.1, 1.75, q[0], 5.75, q[1], s < 0 ? WEST : EAST); }
-      const blade = tex(cv(128, 1024, g => { g.fillStyle = '#b3171d'; g.fillRect(0, 0, 128, 1024); g.fillStyle = '#ffd23a'; g.font = '900 130px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; 'APOLLO'.split('').forEach((c, i) => g.fillText(c, 64, 100 + i * 165)); }));
+      for (const s of [-1, 1]) { const q = at2(mc + s * (mw / 2 + .02), apU - 1.75); put(endT, 3.1, 1.75, q[0], 5.75, q[1], s < 0 ? WEST : EAST); }
+      const blade = tex(cv(128, 1024, g => { g.fillStyle = '#e8b931'; g.fillRect(0, 0, 128, 1024); g.strokeStyle = '#b3171d'; g.lineWidth = 10; g.strokeRect(5, 5, 118, 1014); g.fillStyle = '#c8102e'; g.font = '900 120px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; 'APOLLO'.split('').forEach((c, i) => g.fillText(c, 64, 100 + i * 165)); }));
       const bx = apE1 - .1 - 2.6 + .1;   // mirrors the box-office side (west end)
       for (const s of [-1, 1]) { const q = at2(apE0 + 2.6 - .1, apU - 1.35); const off = at2(s * .24, 0); put(blade, 2.0, 7.9, q[0] + off[0], 11.2, q[1] + off[1], s < 0 ? WEST : EAST); }
       void bx;
@@ -397,14 +399,14 @@
     k.box('paint', '#b9bcc0', 3.8, .02, 3, 1.4, .05, 1.1, 2.2, -.12, 0);
     // the kerbs: a hydrant sheared off and running, a lamp post brought down across the road, signs, boxes, a bus shelter's glass
     k.pop();
-    k.hydrant(8.8, 8.6); for (let i = 0; i < 9; i++) k.puddle(7.5 - i * .9 + rnd(-.4, .4), 7.6 - i * .28 + rnd(-.5, .5), rnd(1.2, 2.6), rnd(.8, 1.6), rnd(3));
+    k.hydrant(8.8, 8.6, '#1b1c1e'); for (let i = 0; i < 9; i++) k.puddle(7.5 - i * .9 + rnd(-.4, .4), 7.6 - i * .28 + rnd(-.5, .5), rnd(1.2, 2.6), rnd(.8, 1.6), rnd(3));
     k.puddle(3.2, 6.6, 2.4, 1.4); k.puddle(-.5, 5.4, 1.8, 1.2);
     k.push(-10.5, .2, 2.5, 1.7, 1, PIh * .97); k.cyl('metal', '#2b3a33', 0, 0, 0, .09, 7.4, 8); k.box('metal', '#2b3a33', 0, 7.4, .5, .3, .14, 1.1); k.pop();
     k.signpost(-9.6, 8.6, PIh, '#1f6a3a'); k.bin(-11.5, 8.8); k.newsbox(11.2, 8.7, PI, '#b3261e'); k.newsbox(11.9, 8.75, PI + .2, '#24427c');
     k.push(10.4, .22, 7.3, .6, 1, PIh, 0); k.newsbox(0, 0, 0, '#d9a520'); k.pop();
     k.papers(4, 7, 6, 26); k.papers(-6, -8, 7, 20);
     for (const [e, u, ry] of [[-13, -8.8, 0], [-4.5, -8.9, 0], [9, -8.8, 0]]) k.lamp(e, u, ry, 7.5, '#2b3a33', 1);
-    k.bikeRack(13.5, -8.9, PIh, 3); k.bin(5.6, -9); k.signpost(1.5, -8.8, -PIh, '#24427c'); k.hydrant(-8.5, -8.7);
+    k.bikeRack(13.5, -8.9, PIh, 3); k.bin(5.6, -9); k.signpost(1.5, -8.8, -PIh, '#24427c'); k.hydrant(-8.5, -8.7, '#1b1c1e');
     k.barrier(-10.5, -7.4, .25); k.barrier(-13.2, -7.6, -.5); k.trafficCone(-8.9, -6.6, 1); k.trafficCone(-11.8, -6.2);
     // the block's own wrecks, near enough to read: a cab on its roof behind them, a squad car nosed into the kerb
     k.car(-9.5, 3.4, 2.5, { type: 'taxi', wreck: .8 }); k.car(12.5, 6.2, -.7, { type: 'police', wreck: .35, lit: 1 });

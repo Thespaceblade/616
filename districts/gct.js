@@ -467,9 +467,21 @@
     // the terminal's front for whoever swarms it, in metres uptown of its middle: the facade's plane, the face of its columns, the deck's parapet
     anchors.terminal = { front: -(UB.z1 + 2), cols: -(UB.z1 + 4), edge: -59.5, bridge: BR };
     anchors.W = W; anchors.local = L2; anchors.bridge = BR; anchors.rings = { gct: GCT, chrysler: CHR, helmsley: HELM };
+    anchors.way = way;
     return anchors;
   }
 
+  // Which way the street at a point runs, for whatever a scene leaves standing in it: 1 when (dx, dz) is the legal
+  // direction or the street is two-way or not known here, -1 when it is against the traffic. District metres.
+  // The survey's one-way carriageways: Madison Avenue uptown, Lexington Avenue downtown, 41st, 44th and 46th Streets
+  // east, 45th Street west; 43rd and 47th by the grid's rule (odd streets west). 42nd Street, Park and Vanderbilt
+  // Avenues are two-way.
+  const STREETS = [[-160, 1], [6, -1], [89, 1], [169, -1], [248, 1], [328, -1]], AVES = [[-156, 1], [155, -1]];
+  function way(x, z, dx, dz) {
+    const [e, u] = toEU(x, z), [de, du] = toEU(dx, dz), cross = Math.abs(de) > Math.abs(du);
+    const hit = (cross ? STREETS : AVES).find(([c]) => Math.abs((cross ? u : e) - c) < 12);
+    return hit && hit[1] * (cross ? de : du) < 0 ? -1 : 1;
+  }
   // the deck of the viaduct, for anything that needs to stand on it
   const onDeck = (x, z) => { const p = L2(x, z); if (p[0] > BR.x0 && p[0] < BR.x1 && p[1] >= 59 && p[1] < BR.z1) return p[1] < BR.flat ? DECK : DECK * (BR.z1 - p[1]) / (BR.z1 - BR.flat); return pip(p[0], p[1], GCT) && !(p[0] > UB.x0 && p[0] < UB.x1 && p[1] > UB.z0 && p[1] < UB.z1 + 2) ? DECK : 0; };
 

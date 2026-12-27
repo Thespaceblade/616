@@ -158,7 +158,9 @@ window.SC = (() => {
     S.frameAt = fr; S.maxPolar = Math.PI * .8;
     await pause();
     const R = rng(4);
-    cars(S, spots(B.ix, 110, gct[0], gct[1], 450, R, 2.5).map(s => [s[0], s[1], s[2] + (R() < .5 ? Math.PI : 0) + (R() - .5) * .3, R() < .22 ? 1.4 : 0]));
+    // caught where they were: each facing the way its street runs (the district knows the one-way streets round the terminal)
+    const wrong = s => { const p = mid.local([s[0], 0, s[1]]); return mid.anchors.way(p[0], p[2], Math.cos(s[2]), -Math.sin(s[2])) < 0; };
+    cars(S, spots(B.ix, 110, gct[0], gct[1], 450, R, 2.5).map(s => { const coin = R() < .5, w = wrong(s), w2 = wrong([s[0], s[1], s[2] + Math.PI]); return [s[0], s[1], s[2] + (w ? Math.PI : w2 ? 0 : coin ? Math.PI : 0) + (R() - .5) * .3, R() < .22 ? 1.4 : 0]; }));
     const fires = [mg(gct, -70, 95), mg(gct, 90, 140), mg(gct, -140, -60), mg(chr, -40, 30), mg(gct, 30, 230), mg(met, 120, 120)];
     fires.forEach(([x, z], i) => fire(S, x, 0, z, 1 + (i % 3) * .4));
     haze(S, fires.map(([x, z]) => [x, 40, z]), heist ? '#a9c8c6' : '#b7a891', 160, .28);
@@ -224,7 +226,7 @@ window.SC = (() => {
     k.shards(2, -345, 6, 120); k.shards(-6, -336, 5, 80); k.papers(2, -342, 10, 60); k.papers(0, -325, 12, 50);
     k.car(-4.6, -343.5, .5, { type: 'taxi', wreck: 1 }); k.car(-9.5, -335, 2.2, { type: 'sedan', wreck: 1, col: '#3a4658' }); k.car(10.8, -338.5, -.35, { type: 'police', wreck: 1 });
     k.car(-1.5, -331, 1.3, { type: 'suv', wreck: 1, col: '#1d1e20' }); k.car(7.5, -327, .1, { type: 'bus', wreck: 1 }); k.car(-11, -324, 3.3, { type: 'taxi', wreck: 1 }); k.car(1.5, -312, 1.9, { type: 'van', wreck: 1, col: '#d9d6cc' });
-    k.hydrant(13.2, -349); k.signpost(13.4, -346.5, PI / 2, '#1f6a3a'); k.bin(13.3, -343.8); k.newsbox(13.4, -341.5, -PI / 2, '#b3261e'); k.mailbox(-14.2, -347, PI / 2);
+    k.hydrant(13.2, -349, '#1b1c1e'); k.signpost(13.4, -346.5, PI / 2, '#1f6a3a'); k.bin(13.3, -343.8); k.newsbox(13.4, -341.5, -PI / 2, '#b3261e'); k.mailbox(-14.2, -347, PI / 2);
     k.push(8.5, 0, -349.8, .4, 1, 0, 1.45); k.lamp(0, 0, 0, 7.5, '#2b3a33'); k.pop();
     k.jersey(-13, -340, .2); k.barrier(12.4, -334, .3, 'nypd'); k.trafficCone(6.4, -345.6); k.trafficCone(0.4, -346.4);
     k.pop();
@@ -259,11 +261,12 @@ window.SC = (() => {
     k.shards(0, 20, 4.5, 420); k.shards(2.6, 14, 3, 160); k.shards(-2.9, 20, 3, 160); k.shards(2, -4, 5, 150); k.shards(0, 55, 4.5, 300);
     k.papers(0, 18, 4.5, 30); k.papers(0, 50, 4.5, 26);
     for (const [x, z, a, L] of [[2.2, 9, .35, 9], [1.7, 9.4, .33, 8], [-2, 30, -.2, 12], [-1.6, 30, -.22, 11]]) k.slab('#101011', x + Math.sin(a) * L / 2, z + Math.cos(a) * L / 2, .22, L, a, .028);
-    // traffic caught on the bridge: cabs and cars left where they stopped, some thrown, one burning; a bus across two lanes
+    // traffic caught on the bridge: cabs and cars left where they stopped, some thrown, one burning; a bus across two lanes.
+    // The bridge is two-way: downtown on its west side, uptown on its east (those not thrown keep to their side).
     k.car(3.1, 13.5, .5, { type: 'taxi', wreck: .5 }); k.car(-3.1, 19, 2.9, { type: 'sedan', col: '#2a2c30', wreck: 1 });
     k.car(1.3, 33.5, 3.3, { type: 'taxi' }); k.car(-0.9, 39.5, .25, { type: 'bus', wreck: .25 }); k.car(3.2, 41, 3.0, { type: 'sedan', col: '#c9ccd1' }); k.car(2.8, 47.5, 2.6, { type: 'taxi', wreck: .4 });
-    k.car(-3.2, 52, .1, { type: 'suv', col: '#1d1f23' }); k.car(0.6, 57, 1.2, { type: 'van', col: '#e8e6e0', wreck: .6 }); k.car(3.2, 63, 3.2, { type: 'taxi' }); k.car(-1.3, 66, 3.1, { type: 'sedan', col: '#6b0f14' });
-    k.car(-3.1, 72, -.05, { type: 'taxi' }); k.car(1.4, 76, .2, { type: 'truck', col: '#3d5a7a' }); k.car(3.4, 84, 3.1, { type: 'sedan', col: '#22344f' }); k.car(-1.2, 88, 0, { type: 'taxi' }); k.car(-3.2, 93, 3.2, { type: 'suv', col: '#7a8087' });
+    k.car(-3.2, 52, .1, { type: 'suv', col: '#1d1f23' }); k.car(0.6, 57, 1.2, { type: 'van', col: '#e8e6e0', wreck: .6 }); k.car(3.2, 63, 3.2, { type: 'taxi' }); k.car(-1.3, 66, .05, { type: 'sedan', col: '#6b0f14' });
+    k.car(-3.1, 72, -.05, { type: 'taxi' }); k.car(1.4, 76, 3.3, { type: 'truck', col: '#3d5a7a' }); k.car(3.4, 84, 3.1, { type: 'sedan', col: '#22344f' }); k.car(-1.2, 88, 0, { type: 'taxi' }); k.car(-3.2, 93, .06, { type: 'suv', col: '#7a8087' });
     k.car(6.1, -2.2, 1.9, { type: 'taxi', wreck: .8, roll: .5, y: .35 });
     k.car(-1.9, 15.2, 1.2, { type: 'taxi', wreck: 1, roll: PI, y: 1.55 });   // on its roof
     // NYPD: two cruisers angled across the deck, lights on, officers behind the doors; sawhorses knocked aside
