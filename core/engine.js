@@ -1212,8 +1212,8 @@
   // The map's haze follows the camera's height. Keep the nadir plane clear at every altitude;
   // oblique views still soften toward the horizon.
   function mapFog(S, d, elevation) {
-    S.scene.fog.near = d * (.58 + .46 * elevation);
-    S.scene.fog.far = Math.min(105000, 8500 + d * 2.7);
+    S.scene.fog.near = d * (1.3 + .4 * elevation);
+    S.scene.fog.far = Math.min(98000, 8500 + d * 4.9);   // the sea ends 100 km out: gone into the haze before that
   }
   // opts.inset(): px of the stage covered by page UI. Move the picture's centre into the open part, easing so it never jumps.
   function shift(v, r, dt) {
