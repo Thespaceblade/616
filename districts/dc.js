@@ -104,6 +104,12 @@
     const R = rng(1791); g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, 512, 512); g.lineWidth = 1.3;
     for (let i = 0; i < 26000; i++) { const x = R() * 512, y = R() * 512, a = R() * 6.28, l = 3 + R() * 6, v = 178 + R() * 77 | 0; g.strokeStyle = `rgba(${v - 4},${v},${v - 22},.55)`; for (const u of x < 10 ? [0, 512] : x > 502 ? [0, -512] : [0]) for (const w of y < 10 ? [0, 512] : y > 502 ? [0, -512] : [0]) { g.beginPath(); g.moveTo(x + u, y + w); g.lineTo(x + u + Math.cos(a) * l, y + w + Math.sin(a) * l); g.stroke(); } }
   })));
+  const sod = () => pair('sod', 1024, (g, b, n) => {
+    const R = rng(1802); g.fillStyle = '#5c5a48'; g.fillRect(0, 0, n, n); b.fillStyle = '#202020'; b.fillRect(0, 0, n, n); g.lineCap = b.lineCap = 'round';
+    for (let i = 0; i < 260; i++) { const x = R() * n, y = R() * n, q = 20 + R() * 70, k = g.createRadialGradient(x, y, 0, x, y, q), t = R() < .5 ? '46,46,30' : '150,136,96'; k.addColorStop(0, `rgba(${t},${.2 + R() * .3})`); k.addColorStop(1, `rgba(${t},0)`); g.fillStyle = k; g.fillRect(x - q, y - q, q * 2, q * 2); }
+    const N = 30000; for (let i = 0; i < N; i++) { const u = i / N, x = R() * n, y = R() * n, a = R() * TAU, l = 9 + R() * 17, v = 92 + u * 118 + R() * 46 | 0, dry = R() < .13, c = (R() - .5) * 9, w = 1.3 + R() * 1.3, dx = Math.cos(a) * l, dy = Math.sin(a) * l; g.strokeStyle = dry ? `rgb(${Math.min(255, v * 1.12) | 0},${v | 0},${v * .7 | 0})` : `rgb(${v * (.86 + R() * .1) | 0},${v},${v * .62 | 0})`; b.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = b.lineWidth = w;
+      for (const ox of x < 30 ? [0, n] : x > n - 30 ? [0, -n] : [0]) for (const oy of y < 30 ? [0, n] : y > n - 30 ? [0, -n] : [0]) for (const e of [g, b]) { e.beginPath(); e.moveTo(x + ox, y + oy); e.quadraticCurveTo(x + ox + dx / 2 - dy / l * c, y + oy + dy / 2 + dx / l * c, x + ox + dx, y + oy + dy); e.stroke(); } }
+  });
   // A tint laid over kilometres and one over tens of metres, multiplied into any ground surface: no lawn or block is one flat colour.
   function broad(mat, amount, mow, lawn) {   // mow: [bearing, width] of the mower's stripes
     mottle ??= K.shared(tex(cv(256, 256, g => {
@@ -114,9 +120,11 @@
     mat.onBeforeCompile = sh => {
       sh.uniforms.dcTint = { value: mottle }; sh.vertexShader = 'varying vec2 dcP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ndcP = (modelMatrix * vec4(transformed, 1.)).xz;');
       sh.fragmentShader = 'varying vec2 dcP; uniform sampler2D dcTint;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        float dcT = .55 * texture2D(dcTint, dcP / 830.).r + .45 * texture2D(dcTint, dcP.yx / 97.).r; diffuseColor.rgb *= 1. + ${amount.toFixed(2)} * (dcT - .5) * vec3(1.15, 1., .8);${lawn ? ` { float a = texture2D(dcTint, dcP / 23.).r, b = texture2D(dcTint, dcP.yx / 7.3).g, c = texture2D(dcTint, dcP / 2.1).b; diffuseColor.rgb *= mix(vec3(.8, .86, .82), vec3(1.2, 1.1, 1.04), smoothstep(.34, .66, a * .5 + b * .3 + c * .2)) * (.88 + .26 * c); }` : ''}${mow ? ` diffuseColor.rgb *= 1. + .055 * smoothstep(-.12, .12, sin(dot(dcP, vec2(${Math.cos(mow[0]).toFixed(4)}, ${Math.sin(mow[0]).toFixed(4)})) * ${(PI / mow[1]).toFixed(4)})) - .0275;` : ''}`);
+        float dcT = .55 * texture2D(dcTint, dcP / 830.).r + .45 * texture2D(dcTint, dcP.yx / 97.).r; diffuseColor.rgb *= 1. + ${amount.toFixed(2)} * (dcT - .5) * vec3(1.15, 1., .8);${lawn != null ? ` { float a = texture2D(dcTint, dcP / 31.).r, b = texture2D(dcTint, dcP.yx / 8.7).g, c = texture2D(dcTint, dcP / 1.9).b, w = a * .5 + b * .32 + c * .18, l = dot(diffuseColor.rgb, vec3(.33));
+          vec3 far = texture2D(map, vUv * .173 + .37).rgb; diffuseColor.rgb *= .62 + .9 * far.g; diffuseColor.rgb *= mix(vec3(.72, .8, .74), vec3(1.2, 1.12, 1.), smoothstep(.36, .62, w));
+          float dry = smoothstep(${(.66 - lawn * .2).toFixed(3)}, ${(.76 - lawn * .2).toFixed(3)}, w), bare = smoothstep(${(.78 - lawn * .22).toFixed(3)}, ${(.84 - lawn * .22).toFixed(3)}, w + (c - .5) * .12); diffuseColor.rgb = mix(diffuseColor.rgb, l * vec3(1.62, 1.3, .74), dry * .8); diffuseColor.rgb = mix(diffuseColor.rgb, (.45 + l * 1.4) * vec3(.33, .25, .155), bare * .85); }` : ''}${mow ? ` diffuseColor.rgb *= 1. + .055 * smoothstep(-.12, .12, sin(dot(dcP, vec2(${Math.cos(mow[0]).toFixed(4)}, ${Math.sin(mow[0]).toFixed(4)})) * ${(PI / mow[1]).toFixed(4)})) - .0275;` : ''}`);
     };
-    mat.customProgramCacheKey = () => 'dc-broad' + amount + (mow || '') + !!lawn;
+    mat.customProgramCacheKey = () => 'dc-broad' + amount + (mow || '') + ' ' + lawn;
     return mat;
   }
   const scaled = (t, m) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(1 / m, 1 / m); return c; };
@@ -173,10 +181,10 @@
     mat.customProgramCacheKey = () => 'dc-world' + m; return mat;
   }
   const stone = (key, col, rough, tile, t, bump = .02) => once('mat' + key, () => K.shared(world(std(col, rough, 0, { map: t.map, bumpMap: t.bumpMap, bumpScale: bump }), tile)));
-  function grounds(season, { walk, mow, road } = {}) {
-    const s = K.surfaces, spring = season === 'spring', lawn = scaled(turf(), 5), rough = scaled(turf(), 7), slab = walk === 'concrete' ? concrete(0) : paving(), relief = (t, m, k) => ({ map: scaled(t, m), bumpMap: scaled(t, m), bumpScale: k });
+  function grounds(season, { walk, mow, road, worn = .25 } = {}) {
+    const s = K.surfaces, spring = season === 'spring', lawn = scaled(sod().map, 2.6), lawnB = scaled(sod().bumpMap, 2.6), rough = scaled(turf(), 7), slab = walk === 'concrete' ? concrete(0) : paving(), relief = (t, m, k) => ({ map: scaled(t, m), bumpMap: scaled(t, m), bumpScale: k });
     return [ // tools/dc/build.py CLASSES: city, grass, wood, road, walk, trail, bed
-      broad(std('#a39f94', .95, 0, { map: scaled(s.walk(), 9) }), .6), broad(std(spring ? '#525f34' : '#55592f', .96, 0, { map: lawn, bumpMap: lawn, bumpScale: .045 }), .8, mow, true), broad(std(spring ? '#6a6040' : '#565234', .98, 0, { map: rough, bumpMap: rough, bumpScale: .06 }), .9),
+      broad(std('#a39f94', .95, 0, { map: scaled(s.walk(), 9) }), .6), broad(std(spring ? '#7c8f50' : '#80874a', .97, 0, { map: lawn, bumpMap: lawnB, bumpScale: .05 }), .8, mow, worn), broad(std(spring ? '#6a6040' : '#565234', .98, 0, { map: rough, bumpMap: rough, bumpScale: .06 }), .9),
       broad(road === 'fine' ? std('#ffffff', .95, 0, { map: scaled(asphalt().map, 4), bumpMap: scaled(asphalt().bumpMap, 4), bumpScale: .01 }) : std('#ffffff', .93, 0, relief(s.road(), 9, .012)), .3), broad(std('#d9d2c4', .88, 0, { map: scaled(slab.map, 6), bumpMap: scaled(slab.bumpMap, 6), bumpScale: .012 }), .3), broad(std('#b09a74', .97, 0, relief(turf(), 5, .04)), .4), broad(std('#6b5742', 1, 0, relief(turf(), 4, .06)), .5)];
   }
 
@@ -420,9 +428,11 @@
     const blade = (n, w, h, spread, seed) => once(`blade ${n} ${w} ${h}`, () => { const q = rng(seed), b = { p: [], n: [], u: [], c: [], i: [] }; for (let i = 0; i < n; i++) { const a = q() * TAU, r = Math.sqrt(q()) * spread, x = Math.cos(a) * r, z = Math.sin(a) * r, t = q() * TAU, hh = h * (.6 + q() * .7), l = hh * (.2 + q() * .5), c = Math.cos(t), s = Math.sin(t), k = b.p.length / 3, la = q() * TAU; b.p.push(x - c * w, 0, z - s * w, x + c * w, 0, z + s * w, x + Math.cos(la) * l, hh, z + Math.sin(la) * l); for (let j = 0; j < 3; j++) { b.n.push(0, 1, 0); b.u.push(0, 0); const v = (j === 2 ? 1.12 : .5) * (.85 + q() * .3); b.c.push(v, v, v * .85); } b.i.push(k, k + 1, k + 2); } return K.shared(meshOf(b, null).geometry); });
     const bladeMat = () => once('bladeMat', () => K.shared(leafy(std('#ffffff', .9, 0, { side: T.DoubleSide, vertexColors: true }), .1, 'g')));
     function tufts(op = {}) {
-      const rad = op.r || 15, n = (op.n || 9000) * (lite ? .4 : 1) | 0, L = [], [ex, ez] = op.at || eye, c = season === 'spring' ? ['#525f33', '#5a6838', '#4a582e', '#686d40'] : ['#4e592e', '#576233', '#465128', '#67683a'];
+      const rad = op.r || 15, n = (op.n || 9000) * (lite ? .4 : 1) | 0, L = [], [ex, ez] = op.at || eye, c = season === 'spring' ? ['#566634', '#5f703b', '#4b5b2d', '#6f7543', '#867d4c'] : ['#525e2f', '#5c6835', '#485428', '#6d6e3d', '#8a7f4c'];
       for (let i = 0; i < n * 3 && L.length < n; i++) { const a = R() * TAU, d = Math.pow(R(), .72) * rad, x = ex + Math.cos(a) * d, z = ez + Math.sin(a) * d, k = W.kind(x, z); if (!(op.on || [1, 2]).includes(k) || op.skip?.(x, z)) continue; const s = (.8 + R() * .5) * (1 - .55 * Math.max(0, d / rad - .55) / .45) * (op.s || 1); L.push({ p: [x, ground(x, z) - .005, z], ry: R() * TAU, s: [s, s * (.8 + R() * .5), s], c: c[R() * c.length | 0] }); }
       fill(op.geo || blade(16, .0045, .075, .1, 3), bladeMat(), L, q => q, { dry: true, name: 'Grass' });
+      if (op.geo || op.far === 0) return; const F = [], m = (op.far || 22000) * (lite ? .35 : 1) | 0, r1 = op.reach || 58, dryc = ['#8a8150', '#7c7a48']; for (let i = 0; i < m * 3 && F.length < m; i++) { const a = R() * TAU, d = rad * .7 + (r1 - rad * .7) * Math.pow(R(), .8), x = ex + Math.cos(a) * d, z = ez + Math.sin(a) * d; if (![1, 2].includes(W.kind(x, z)) || op.skip?.(x, z)) continue; const s = (.75 + R() * .8) * (1 - .6 * d / r1), dry = Math.sin(x * .31 + 2) * Math.sin(z * .27 + x * .09) > .45; F.push({ p: [x, ground(x, z) - .01, z], ry: R() * TAU, s: [s * 1.5, s, s * 1.5], c: dry || R() < .12 ? dryc[R() * 2 | 0] : c[R() * c.length | 0] }); }
+      fill(blade(9, .011, .1, .22, 8), bladeMat(), F, q => q, { dry: true, name: 'Grass' });
     }
     // Low plants: ferns and saplings of the wood, reeds of the bank, clipped shrubs.
     const FERN = () => blade(34, .035, .55, .22, 9), REED = () => blade(26, .02, 1.5, .28, 11);

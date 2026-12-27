@@ -21,7 +21,7 @@
         W.bushes(under, undefined, { shadow: false, dry: true }); W.plants(ferns, W.FERN(), ['#4a6529', '#546f30', '#415a27']);
       } },
     // At the foot of the hill, looking up the shaft through the ring of flags.
-    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', hour: 17, shadow: 110, walk: 'concrete', mow: [.95, 2.2],
+    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', hour: 17, shadow: 110, walk: 'concrete', worn: .5,
       cam: { p: [-19, 1.6, 69], t: [-5, 40, 0], fov: 78 }, tall: { p: [-19.5, 1.6, 70], t: [-1, 56, 0], fov: 92 }, orbit: { az: [-2.6, 2.6], dist: [.55, 1.25], polar: [1.5, 2.3] },
       labels: [['Washington Monument', 38.889484, -77.035242, 173]],
       dress(W) {
@@ -29,11 +29,14 @@
         W.bins([[14, 41], [-34, 24.5]].filter(([x, z]) => W.kind(x, z) >= 0));
       } },
     // The south lawn, the portico square ahead.
-    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], road: 'fine',
+    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine',
       cam: { p: [3, 1.9, 70], t: [0, 9.8, 12], fov: 50 }, tall: { p: [3, 1.9, 78], t: [0, 10.5, 12], fov: 64 }, orbit: { az: [-.95, .95], dist: [.45, 1.5], polar: [1.3, 1.72] },
       labels: [['White House', 38.89768, -77.03655, 27]],
       dress(W, S) {
-        const q = K.rng(1800); K.dc.marks.whiteHouse(W); W.trees({ skip: (x, z) => Math.abs(x) < 27 && z > -28 && z < 27 });
+        const q = K.rng(1800); K.dc.marks.whiteHouse(W); // The city's tree list is blank here and OpenStreetMap leaves out the woods east of the drive and south-west of the fountain: placed by eye
+        // from the city's 2025 aerial photograph. x, z about the middle of the site, height, kind (districts/dc.js FORMS).
+        const seen = [[95, -27, 22, 0], [80, -38, 15, 0], [83, -46, 15, 2], [77, -50, 13, 2], [91, -50, 14, 2], [86, -39, 13, 2], [109, -52, 7, 1], [109, -46, 7, 1], [109, -40, 8, 1], [109, -34, 7, 1], [109, -28, 7, 1], [98, 8, 15, 2], [103, 15, 12, 2], [104, -118, 17, 4], [103, -86, 15, 4], [72, -69, 11, 2], [70, -76, 9, 0], [83, -67, 7, 1], [98, -55, 12, 0], [87, 0, 17, 0], [97, -10, 15, 0], [80, -20, 14, 0], [72, 12, 8, 0], [63, 53, 17, 0], [58, 86, 17, 0], [70, 84, 16, 0], [76, 92, 14, 0], [50, 108, 12, 2], [-48, 45, 13, 2], [-45, 76, 13, 2], [-37, 81, 11, 0], [-60, 118, 15, 2], [-50, 122, 14, 2], [-42, 126, 14, 2], [-70, 106, 14, 2], [-86, 88, 13, 2], [-106, 50, 13, 2], [-103, 62, 13, 2], [-99, 75, 13, 2], [-66, 26, 14, 0], [-54, 112, 13, 2]];
+        W.trees({ more: seen.map(([x, z, h, k]) => [x + W.sx, z + W.sz, h, k]), skip: (x, z) => Math.abs(x) < 27 && z > -28 && z < 27 });
         W.tufts({ n: 17000, r: 17, s: .85 }); W.verge(4, 30); W.kerb(3, 75); W.meadow({ r: 22, flowers: 90, leaves: 120 }); W.lamps(W.ln(W.site.lamp)); W.hedges(W.ln2(W.site.hedge)); W.fence(W.ln2(W.site.fence), 2.2); W.walls(W.ln2(W.site.wall), .5, .4); W.benches(W.ln(W.site.bench).map(([x, z]) => [x, z, Math.atan2(-x, 40 - z)]));
         W.bushes(W.ln(W.site.shrub).map(([x, z]) => [x, z, 1.5 + q(), 1.2 + q() * .8]), ['#3f5a2b', '#496732']);
         // the beds: tulips and grape hyacinth over their leaves, as the gardeners set them out each April
@@ -42,7 +45,7 @@
         for (const p of W.pools) W.jet(p);
       } },
     // The path along the sea wall under the trees, the Monument at the end of it.
-    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete',
+    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62,
       cam: { p: [-9.4, 1.65, 25], t: [-23, 2.9, -15], fov: 58 }, tall: { p: [-9, 1.65, 25], t: [-22, 3.8, -15], fov: 74 }, orbit: { az: [-1.1, 1.1], dist: [.5, 1.3], polar: [1.25, 1.62] },
       labels: [['Washington Monument', 38.889484, -77.035242, 185], ['Potomac River', 38.8590, -77.0275, 6]],
       dress(W) {
