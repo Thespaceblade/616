@@ -72,7 +72,7 @@ window.EVENTS = [
     after: "Ock's tentacles take in the nanotech of Peter's suit, which gives Peter control of them. Strange arrives and locks Ock up in the Sanctum." },
   { id: 'liberty', y: 2024.7, year: '2024', title: 'The Statue of Liberty', place: 'Liberty Island', boro: 'The Harbor', film: 'Spider-Man: No Way Home', rel: '2021',
     text: "A spell meant to make the world forget Spider-Man's name cracks the multiverse open. Peter Parker draws the villains it pulled in to the Statue of Liberty, which is under renovation for a giant Captain America shield, and sets out to cure them.",
-    after: 'With two other Spider-Men he cures Electro, Sandman, the Lizard, Doctor Octopus and the Green Goblin. To seal the cracks, he asks Strange to make everyone forget Peter Parker.' },
+    after: 'With two other Spider-Men, and Doctor Octopus, who is already cured, he cures Electro, Sandman, the Lizard and the Green Goblin. To seal the cracks, he asks Strange to make everyone forget Peter Parker.' },
   { id: 'rockefeller', y: 2024.9, year: '2024', title: 'Christmas at Rockefeller Center', place: 'Rockefeller Plaza', boro: 'Manhattan', film: 'Hawkeye', rel: '2021',
     text: "The Tracksuit Mafia crash Eleanor Bishop's Christmas party at Rockefeller Center. Clint Barton and Kate Bishop fight them across the rink and around the tree with every trick arrow they have left.",
     after: "Kate faces Wilson Fisk, who has had her mother on his payroll. Yelena Belova comes to kill Clint for her sister's death and leaves without doing it." },
