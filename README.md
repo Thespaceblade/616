@@ -87,8 +87,8 @@ All 23 events, in order. Click one to fly there.
 ## Run it locally
 
 ```bash
-git clone https://github.com/Thespaceblade/616-nyc.git
-cd 616-nyc
+git clone https://github.com/Thespaceblade/616.git
+cd 616
 python3 -m http.server 8616
 ```
 
