@@ -14,14 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # TEMPORARY, for finding why scenes stall: replaced by the real job before this merges.
-  diag:
+  budget:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        scenes: ['kitchen incursion battleworld', 'battle ultron coney', 'heist sanctum josie', 'ferry roosevelt']
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,7 +24,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: nproc; free -m; grep -m1 "model name" /proc/cpuinfo
-      - run: node tools/perf/diag.mjs --ci ${{ matrix.scenes }}
-      - if: always()
-        run: free -m; sudo dmesg | grep -i "oom\|killed" || true
+      # Pages are committed unstamped; the deploy stamps them. This also proves the stamp tool can read them.
+      - name: Pages are committed unstamped
+        run: node tools/stamp.mjs --clean && git diff --exit-code -- index.html map.html
+      - name: Scenes within budget
+        run: node tools/perf/run.mjs --ci --out perf.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: perf
+          path: perf.json

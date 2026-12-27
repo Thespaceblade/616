@@ -97,15 +97,29 @@ async function measure(key) {
   }
   if (!ok) return { key, fail: 'scene did not show in ' + LIMIT / 1000 + ' s', errors: [...new Set(errs)], logs: [...new Set(logs)] };
   const secs = await evaluate(`(() => { const f = window.__f; return +((f[f.length - 1] - f[0]) / 1000).toFixed(1); })()`);
+  const worst = await evaluate(`(() => { const f = window.__f; let w = 0; for (let i = 1; i < f.length; i++) w = Math.max(w, f[i] - f[i - 1]); return Math.round(w); })()`);
+  // Software GL spends 10 to 25 s filling in one full frame of a scene on the GitHub runner, so the few frames needed for a
+  // count took more than the minute evaluate() waits. Triangles and calls do not depend on the pixels: from here on only a
+  // corner of each target is filled in. The page is not told, so it picks the same levels of detail and makes the same calls.
+  if (CI) await evaluate(`(() => {
+    const g = NYC.renderer.getContext(), P = g.constructor.prototype, box = P.scissor, off = P.disable;
+    g.scissor = () => box.call(g, 0, 0, 8, 8); g.disable = c => { if (c !== g.SCISSOR_TEST) off.call(g, c); };
+    g.enable(g.SCISSOR_TEST); g.scissor(); return 1; })()`);
   await sleep(SETTLE);   // the city around the scene streams in after it shows
   // The opening shot, held still: no orbit, no swing.
-  const r = await evaluate(`new Promise(done => {
-    const v = NYC.views[0], I = NYC.renderer.info, f = window.__f; let worst = 0;
-    for (let i = 1; i < f.length; i++) worst = Math.max(worst, f[i] - f[i - 1]);
-    v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t); v.cam.fov = v.home.fov; v.controls.autoRotate = false; v.swing = 0; v.fly = null;
-    let n = 0; I.autoReset = false;
-    (function step() { I.reset(); requestAnimationFrame(() => { if (++n < 4) step(); else { const out = { tris: I.render.triangles, calls: I.render.calls, programs: I.programs.length, worst: Math.round(worst) }; I.autoReset = true; done(out); } }); })();
-  })`);
+  await evaluate(`(() => { const v = NYC.views[0]; v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t); v.cam.fov = v.home.fov; v.controls.autoRotate = false; v.swing = 0; v.fly = null; return 1; })()`);
+  // Counted again until two counts agree: parts are still being joined into fewer draws for some frames after the scene shows.
+  let r, last;
+  for (let i = 0; i < 12; i++) {
+    r = await evaluate(`new Promise(done => {
+      const I = NYC.renderer.info; let n = 0; I.autoReset = false;
+      (function step() { I.reset(); requestAnimationFrame(() => { if (++n < 4) step(); else { const out = { tris: I.render.triangles, calls: I.render.calls, programs: I.programs.length }; I.autoReset = true; done(out); } }); })();
+    })`);
+    if (!r || r.tris == null) break;
+    r.worst = worst;
+    if (last && Math.abs(last.calls - r.calls) <= 1 && Math.abs(last.tris - r.tris) <= r.tris * .01) break;
+    last = r; await sleep(CI ? 2000 : 500);
+  }
   if (!r || r.tris == null) return { key, fail: 'the page stopped answering', errors: [...new Set(errs)], logs: [...new Set(logs)] };
   return { key, secs, ...r, errors: [...new Set(errs)], logs: [...new Set(logs)] };
 }
