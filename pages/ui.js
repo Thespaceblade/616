@@ -6,6 +6,9 @@ window.UI = (() => {
   // The front page leads with this event. Until its scene builder is registered the cover shows FALLBACK instead.
   const FEATURED = 'battleworld', FALLBACK = 'sanctumToday';
   const hasScene = k => !!(window.SC && Object.prototype.hasOwnProperty.call(window.SC, k) && window.SC[k] && window.SC[k].build);
+  // The front page's window goes through these in turn.
+  const REEL = ['newavengers', 'incursion', 'battleworld'];
+  const reel = () => { const L = REEL.filter(hasScene); return L.length ? L : [FALLBACK]; };
   const featuredScene = () => hasScene(FEATURED) ? FEATURED : FALLBACK;
 
   // ---------- film badges
@@ -630,5 +633,5 @@ window.UI = (() => {
   }
   if (typeof document !== 'undefined') ornaments();
 
-  return { FEATURED, FALLBACK, hasScene, featuredScene, badge, glass, draw, script, bands, letters, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, script, bands, letters, places, whereOf };
 })();
