@@ -769,6 +769,14 @@
         await SC._h.pause();
         const into = { add: o => site.add(o), up: () => {}, scene: S.scene }, kk = STK.kit(into, { seed: 5757 }), Rk = kk.R, rn = kk.rnd;
         const far = (x, z, r) => Math.hypot(x - cp[0], z - cp[2]) > r && Math.hypot(x - jx, z - jz) > 2.2 && Math.hypot(x - tg[0], z - tg[2]) > r + 4.5;
+        // the seawall railing that runs round the island's shore: painted steel posts and rails under a timber cap
+        { const RAIL = '#3d4744', edge = z => { let x = xs + 6; if (!land(x, z)) return null; while (x > xs - 12 && land(x - .5, z)) x -= .5; return x + .45; };
+          let prev = null; kk.small();
+          for (let z = -98; z <= 8; z += 2.4) { const x = edge(z); if (x == null) { prev = null; continue; }
+            kk.box('metal', RAIL, x, 0, z, .07, 1.06, .07);
+            if (prev) { for (const y of [.3, .64, .98]) kk.rod('metal', RAIL, [prev[0], y, prev[1]], [x, y, z], .02, 4); kk.rod('matte', '#6b5038', [prev[0], 1.09, prev[1]], [x, 1.09, z], .055, 4); }
+            prev = [x, z]; }
+          kk.big(); }
         // people on the grass and the seawall walk, each stopped between two steps
         let n = 0; for (let i = 0; i < 140 && n < 22; i++) { const x = xs + rn(1.5, 26), z = rn(-80, -8); if (!land(x, z) || !far(x, z, 4)) continue; kk.person(x, z, rn(6.3), { into, pose: Rk() < .65 ? 'run' : Rk() < .5 ? 'watch' : 'stand', phase: rn(3) }); n++; }
         // the walk: benches, lamps, a bin, a dropped bicycle, a pushchair's worth of bags
