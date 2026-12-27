@@ -62,13 +62,16 @@ def rings(p): return [flat(p.exterior.coords[:-1])] + [flat(h.coords[:-1]) for h
 
 class Osm:
     """Overpass elements as shapes, in metres from (ox, oz) of the London frame."""
-    def __init__(self, els, ox=0, oz=0):
+    def __init__(self, els, ox=0, oz=0, win=None):
         self.o = (ox, oz); self.ways, self.areas = [], []
         for e in els:
             t = e.get('tags', {})
             if e['type'] == 'way' and e.get('geometry'):
                 g = [self.p(q) for q in e['geometry'] if q]
                 if len(g) < 2: continue
+                if win is not None and None in e['geometry'] and (t.get('leisure') == 'park' or t.get('landuse') or t.get('natural') == 'wood'):
+                    f = polys(win.difference(LineString(g).buffer(.05)))             # an area cut by the edge of the download: closed along the window
+                    if len(f) > 1: self.areas.append((t, min(f, key=lambda p: p.area), e['id'])); continue
                 self.ways.append((t, g, e['id']))
                 if len(g) > 3 and g[0] == g[-1] and len(set(g)) > 2: self.areas.append((t, self.fix(Polygon(g)), e['id']))
             elif e['type'] == 'relation' and t.get('type') == 'multipolygon':
@@ -192,7 +195,7 @@ named = lambda t, pat: any(re.fullmatch(pat, t.get(k, ''), re.I) for k in ('name
 def build(site):
     cfg = SITES[site]; ox, oz = xz(*cfg['at']); s, w, n, e = cfg['bbox']; datum = cfg['datum']
     (x0, z1), (x1, z0) = [(p[0] - ox, p[1] - oz) for p in (xz(s, w), xz(n, e))]
-    win = box(x0, z0, x1, z1); osm = Osm(load(site + '-ways.json'), ox, oz); survey = any(f.startswith(site + '-top-') for f in os.listdir(CACHE)); L = Lidar(site, ox, oz) if survey else Tiles(ox, oz)
+    win = box(x0, z0, x1, z1); osm = Osm(load(site + '-ways.json'), ox, oz, win); survey = any(f.startswith(site + '-top-') for f in os.listdir(CACHE)); L = Lidar(site, ox, oz) if survey else Tiles(ox, oz)
     river = thames(load('far-water.json'), ox, oz, win.buffer(60, join_style=2)).intersection(win) if site != 'camden' else Polygon()
     out = dict(o=[round(ox, 2), round(oz, 2)], win=[round(v, 1) for v in (x0, z0, x1, z1)], datum=datum, water=round(WATER - datum, 2))
 
@@ -303,6 +306,7 @@ def build(site):
     area = lambda test, lim=20: [flat(p.exterior.coords[:-1]) for t, g, i in osm.areas if test(t) and num(t.get('layer')) >= 0 for p in polys(g.intersection(win).simplify(.25)) if p.area > lim]
     out['pave'] = [[t.get('surface', ''), flat(p.exterior.coords[:-1])] for t, g, i in osm.areas if (t.get('highway') in ('pedestrian', 'footway') or t.get('place') == 'square') and num(t.get('layer')) >= 0 for p in polys(g.intersection(win).simplify(.2)) if p.area > 20]
     out['lawn'] = area(lambda t: t.get('landuse') in ('grass', 'flowerbed', 'village_green', 'recreation_ground', 'cemetery') or t.get('leisure') in ('garden', 'park', 'pitch') or t.get('natural') in ('grassland', 'scrub'))
+    out['lawn'].sort(key=lambda r: -Polygon(list(zip(r[::2], r[1::2]))).area)       # the largest first: the park under its own flower beds
     out['wood'] = area(lambda t: t.get('natural') == 'wood' or t.get('landuse') == 'forest')
     out['sand'] = area(lambda t: t.get('natural') in ('beach', 'sand', 'shingle', 'mud'))
     out['pier'] = area(lambda t: t.get('man_made') == 'pier', 4)
