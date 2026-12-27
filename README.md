@@ -74,7 +74,7 @@ The 23 New York events, in order. Click one to fly there.
   <tr>
     <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html#roosevelt"><img src=".github/images/events/roosevelt.jpg" width="100%" alt="The Mindwave"></a><br><b>The Mindwave</b><br><sub>c. 2027 &middot; Spider-Man: Brand New Day</sub></td>
     <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html#incursion"><img src=".github/images/events/incursion.jpg" width="100%" alt="The Incursion"></a><br><b>The Incursion</b><br><sub>c. 2027 &middot; Avengers: Doomsday</sub></td>
-    <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html"><img src=".github/images/map.jpg" width="100%" alt="The whole city on the map"></a><br><b>The whole city</b><br><sub>Every event, pinned on one map</sub></td>
+    <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html#city"><img src=".github/images/map.jpg" width="100%" alt="The whole city on the map"></a><br><b>The whole city</b><br><sub>Every event, pinned on one map</sub></td>
   </tr>
 </table>
 
@@ -99,7 +99,7 @@ Then open http://localhost:8616.
 
 | Path | What it is |
 |---|---|
-| `index.html`, `map.html` | The two pages: the timeline, and the fullscreen city map where picking an event flies to its scene |
+| `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), styles (`site.css`), event list and write-ups (`data.js`) |
 | `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
@@ -118,8 +118,11 @@ Then open http://localhost:8616.
   (and `characters.js` / `chitauri.js`) just before that scene is built, and prefetches the neighbours'.
   A scene outside New York says `away: true` (or `beyond: true` for another world), builds its own ground and sky
   (`bare: true`), and its event in `pages/data.js` names a place in `PLACES`. Flights to it cross the globe
-  (`core/world.js`, from `data/world.webp`, made by `tools/world/coast.py`).
+  (`core/world.js`) and pass through cloud at each end, which hides the change of scene.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
+- **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines, once, for both the map's globe
+  (`data/earth-*.webp`, `core/world.js`) and the front page's stained-glass Earth (`pages/earth-glass.js`). Clicking the glass turns the front page into the map
+  in place (`pages/front.js`, `swoop` in `core/engine.js`).
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.
@@ -136,6 +139,8 @@ Then open http://localhost:8616.
 </details>
 
 ## Credits
+
+The glass Earth's coastlines are from Natural Earth and its colours from NASA Earth Observatory's Blue Marble.
 
 City data from NYC Open Data: building footprints, the NYC DCP 3D building model, planimetric roadbed and sidewalks, and street trees.
 

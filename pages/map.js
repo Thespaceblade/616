@@ -27,7 +27,8 @@
   }
 
   const cover = [panel, back, flyRow, document.querySelector('header .mark'), ctl, stripNav];
-  const view = N.makeView(document.getElementById('map-stage'), 'today', {
+  const space = on => document.body.classList.toggle('space', on);
+  const view = N.makeView(document.getElementById('map-stage'), 'world', {
     wheel: true,
     // A pin on the globe stands for a place ('@nyc'): down to the city, or to that place's first event.
     onPick: id => {
@@ -37,11 +38,13 @@
     },
     // Zoomed out past the whole city: up to the globe. Zoomed in past the globe: down to the city, when it is below.
     onEdge: out => {
-      if (out && view.key === 'today') { location.hash = 'world'; return true; }
+      if (out && view.key === 'today') { toWorld(); return true; }
       if (!out && view.key === 'world') { const p = view.cam.position, la = Math.asin(p.y / p.length()) * 57.3, lo = Math.atan2(p.x, p.z) * 57.3; if (Math.hypot(la - 40.7, (lo + 74) * .76) < 16) { toCity(); return true; } }
     },
     // Opened straight on an event: fetch the map behind it, so the flight out has somewhere to go.
     onReady: v => { if (v.key !== 'today') setTimeout(() => N.warm(v.key === 'world' || !outside(v.key) ? 'today' : 'world'), 2500); },
+    // The page is dark out at Battleworld and ivory everywhere else: it changes as the picture does.
+    onScene: k => space(k === 'battleworld'),
     // Keep the subject out from under the event panel: beside it on wide screens, above it on narrow ones.
     inset: r => {
       if (panel.hidden) return view.key === 'world' ? { l: 0, r: 0, t: 50, b: stripNav.offsetHeight } : null;
@@ -55,11 +58,13 @@
 
   function setFly(key) { flyRow.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fly === key)); }
   flyRow.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { 
-    if (b.dataset.fly === 'world') { location.hash = 'world'; return; }
+    if (b.dataset.fly === 'world') { toWorld(); return; }
     if (view.key === 'today') { N.fly(view, b.dataset.fly); setFly(b.dataset.fly); } else toCity();
   }));
   const outside = id => { const e = E.find(x => x.id === id); return !!e && UI.whereOf(e) !== 'nyc'; };
-  const toCity = () => { history.pushState(null, '', location.pathname + location.search); route(); };
+  // The Earth is where the map opens; New York is one of its places (#city).
+  const toCity = () => { location.hash = 'city'; };
+  const toWorld = () => { history.pushState(null, '', location.pathname + location.search); route(); };
 
   // The panel is a card beside the map on wide screens and a bottom sheet on narrow ones.
   // The sheet starts as a short bar (year, title) and opens on a tap or an upward drag.
@@ -114,12 +119,13 @@
   // Two more scenes in memory is fine on a computer, not on a phone or a metered connection.
   const roomy = !narrow.matches && (navigator.deviceMemory || 8) > 4 && !navigator.connection?.saveData;
   let after = 0;
+  const path = location.pathname;
   function route() {
     const id = location.hash.slice(1), e = E.find(x => x.id === id);
     strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id));
     if (e) {
       panel.innerHTML = copy(e); panel.hidden = false; back.hidden = false; flyRow.hidden = true; setOpen(open);
-      document.getElementById('back-to').textContent = outside(id) ? ' to the world' : ' to the city';
+      document.getElementById('back-to').textContent = outside(id) ? ' to the Earth' : ' to New York';
       travel(id);
       // Previous and Next are the likely next stops: have their scene code in the cache.
       const near = beside(e).reverse().map(n => n.id);
@@ -129,7 +135,7 @@
     } else {
       clearTimeout(after); N.next([]);
       panel.hidden = true; back.hidden = true; flyRow.hidden = false;
-      const world = id === 'world';
+      const world = id !== 'city';
       N.travel(view, world ? 'world' : 'today');
       setFly(world ? 'world' : 'city');
       if (world) return;
@@ -140,8 +146,10 @@
       }, 4000);
     }
   }
-  back.addEventListener('click', () => { if (outside(location.hash.slice(1))) location.hash = 'world'; else toCity(); });
+  back.addEventListener('click', () => { if (outside(location.hash.slice(1))) toWorld(); else toCity(); });
   addEventListener('hashchange', route);
+  // Back past the map to the front page it grew out of (front.js): that page is gone, so load it.
+  addEventListener('popstate', () => { if (location.pathname !== path) location.reload(); });
   addEventListener('keydown', ev => {
     if (ev.target.closest('input,textarea') || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
     const i = E.findIndex(x => x.id === location.hash.slice(1));
