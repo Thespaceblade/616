@@ -1901,21 +1901,24 @@ window.CH = (() => {
       return [Math.sin(a)*rx*k,edge+(.186-edge)*Math.pow(Math.cos(b),.85)-.006*Math.sin(q*pi/2),-.022+c*rz*k];
     }));
   }
-  // A knitted balaclava, open across the eyes: a cap and a lower part, each with its hem turned in to the skin.
+  // A knitted balaclava, open across the eyes: a cap and a lower part, each with its hem turned in to the skin,
+  // less far where the few faces it has cut the corners of the head.
   function balaGeo(type,id){
     return shared('bala/'+type+id+LOD,()=>{
       const H=headShape(type,id),up=spline([[0,.021],[.25,.03],[.5,.029],[.72,.016],[.84,.002],[1,.001],[pi,.001]]),lo=spline([[0,-.03],[.2,-.029],[.45,-.026],[.68,-.013],[.84,.001],[1,0],[pi,0]]);
-      const nu=LOD?14:32,part=(nv,row)=>grid(nu,nv,(u,v)=>{
+      const hem=LOD?.0036:.0006,nu=LOD?14:32,part=(nv,row)=>grid(nu,nv,(u,v)=>{
         const k=u*2-1,th=pi*Math.sign(k)*Math.pow(Math.abs(k),1.5),[y,t]=row(Math.abs(th),v),p=H(th,y);return vadd(p,vnorm([p[0],p[1],p[2]+.02]),t+(t>.004?.0065*gauss(y+.083,.02)*gauss(p[0],.035):0));
       });
-      return merge([[part(LOD?3:6,(a,v)=>{const q=Math.min(1,v*(LOD?1.5:1.2));return [H.top-.001+(up(a)-H.top)*q,v===1?.0006:.0052];})],
-        [part(LOD?6:14,(a,v)=>{const q=Math.max(0,(v-.07)/.93);return [lo(a)+(H.bottom+.003-lo(a))*q,v===0?.0006:.0052];})]]);
+      return merge([[part(LOD?3:6,(a,v)=>{const q=Math.min(1,v*(LOD?1.5:1.2));return [H.top-.001+(up(a)-H.top)*q,v===1?hem:.0052];})],
+        [part(LOD?6:14,(a,v)=>{const q=Math.max(0,(v-.07)/.93);return [lo(a)+(H.bottom+.003-lo(a))*q,v===0?hem:.0052];})]]);
     });
   }
+  // What make() gives at medium detail or better.
+  const nearer=make=>{const was=LOD;LOD=Math.min(LOD,1);try{return make();}finally{LOD=was;}};
   // The face under it: what the cloth hides is drawn in, so nothing comes through.
   const underGeo=(type,id)=>shared('under/'+type+id+LOD,()=>{
     const g=headGeo(type,id).clone(),P=g.attributes.position;
-    for(let i=0;i<P.count;i++){const y=P.getY(i),k=1-.1*Math.max(smooth(-.034,-.05,y),smooth(.036,.05,y));P.setX(i,P.getX(i)*k);P.setZ(i,P.getZ(i)*k);}
+    for(let i=0;i<P.count;i++){const y=P.getY(i),a=Math.atan2(Math.abs(P.getX(i)),P.getZ(i)),low=-.029+.015*smooth(.42,.68,a),k=1-Math.max(.1*smooth(low,low-.015,y),.1*smooth(.034,.048,y),.03*smooth(.74,.9,a));P.setX(i,P.getX(i)*k);P.setZ(i,P.getZ(i)*k);}
     return g;
   });
   // A ballistic helmet: cut high over the ears for the headset, low at the back, with a rolled edge.
@@ -2300,9 +2303,10 @@ window.CH = (() => {
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
     else{
       // One sculpted head: brow, sockets, cheekbones, nose, ears, jaw and chin.
-      visage=at(head,()=>tac?underGeo(htype,who):cowl||brute||sam?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
+      visage=at(head,()=>tac?nearer(()=>underGeo(htype,who)):cowl||brute||sam?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
       if(cowl)at(head,()=>cowlGeo(htype,cap?'eyes':-.0705,who),fabric);
-      if(!cowl||cap)at(head,()=>eyeGeo(htype,who,iris)||EMPTY,eyeMat()).castShadow=false;
+      // Eyes are all that shows of a balaclava's wearer, so those keep theirs however far off they stand.
+      if(!cowl||cap){const eyes=at(head,()=>(tac?nearer(()=>eyeGeo(htype,who,iris)):eyeGeo(htype,who,iris))||EMPTY,eyeMat());eyes.castShadow=false;if(tac)eyes.userData.print=true;}
     }
     if(tac){
       const H=headShape(htype,who),hard=material('#22252a',.12),block=(x,y,z,w,h,d,m=hard,rx=0)=>{const o=at(head,cushGeo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.x=rx;return o;};
