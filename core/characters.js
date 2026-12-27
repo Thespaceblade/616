@@ -489,16 +489,24 @@ window.CH = (() => {
     const at=t=>vec(a).lerp(vec(b),t).toArray();
     return bone(g,m,at(lo),at(hi),r,end);
   }
-  function spiderBadge(parent,m,y,z,size,back=false){
-    const badge=group(parent,0,y,z);badge.scale.setScalar(size);
-    if(back)badge.rotation.y=pi;
-    ball(badge,m,0,-.013,0,.019,.038,.009);
-    ball(badge,m,0,.025,0,.014,.015,.009);
+  // An emblem follows the chest: `on(x, y, off)` is the point of the body there, front or back.
+  function spiderBadge(parent,m,y,size,on){
+    const q=(dx,dy,o)=>on(dx*size,y+dy*size,o);
+    for(const [dy,w,h] of [[-.013,.019,.038],[.025,.014,.015]])mesh(parent,grid(LOD?6:12,LOD?2:4,(u,v)=>{const a=-u*2*pi,k=Math.sin(v*pi/2);return q(w*k*Math.sin(a)*on.side,dy+h*k*Math.cos(a),.0015+.007*Math.cos(v*pi/2)*size-(v===1?.003:0));}),m);
     for(const s of sides)for(let i=0;i<4;i++){
       const sign=i<2?1:-1,k=i===0||i===3?1:.56;
-      tube(badge,m,.007,[[0,.012-i*.004,0],[s*.05,sign*k*.04,-.005],
-        [s*(.09-.024*k),sign*k*.079,-.014],[s*.084,sign*k*.104,-.021]]);
+      tube(parent,m,.0062*size,[[0,.012-i*.004],[s*.028,sign*k*.026],[s*.05,sign*k*.044],[s*(.08-.022*k),sign*k*.07],[s*(.09-.024*k),sign*k*.085],[s*.084,sign*k*.104]].map(([a,b])=>q(a,b,.0022)));
     }
+  }
+  // A five-pointed star with a raised edge, laid on the body the same way.
+  function starOn(parent,m,y,R,on,o=.004){
+    const V=i=>{const a=i*pi/5,d=i%2?R*.41:R;return [d*Math.sin(a),d*Math.cos(a)];};
+    mesh(parent,grid(LOD?10:20,LOD?2:4,(u,v)=>{const i=(1-u)*10,k=Math.min(9,Math.floor(i)),f=i-k,A=V(k),B=V((k+1)%10),n=LOD?2:4,j=Math.round(v*n),t=j===n?1.012:j/(n-1);return on((A[0]+(B[0]-A[0])*f)*t,y+(A[1]+(B[1]-A[1])*f)*t,j===n?-.002:o);}),m);
+  }
+  // A tube that thins along its length: horns.
+  function taper(parent,m,pts,r0,r1,flat=1){
+    const c=K.curve(pts),n=LOD?7:18,F=c.computeFrenetFrames(n);
+    return mesh(parent,grid(LOD?6:10,n,(u,v)=>{const a=-u*2*pi,i=Math.round(v*n),p=c.getPointAt(v),q=r0+(r1-r0)*Math.pow(v,.8),N=F.normals[i],Q=F.binormals[i],x=Math.cos(a)*q,y=Math.sin(a)*q*flat;return [p.x+N.x*x+Q.x*y,p.y+N.y*x+Q.y*y,p.z+N.z*x+Q.z*y];}),m);
   }
   function spiderWeb(head,trunk,seam,silver,hug,H){
     // Radial seams start at the bridge of the nose. The concentric arcs
@@ -590,13 +598,13 @@ window.CH = (() => {
     }
     return wing.joint;
   }
-  function monogram(trunk){
+  function monogram(trunk,on){
     // Two overlapping raised D outlines, curved to match the chest shell.
     const oxblood=material('#4d0a11',.12);
     for(const s of sides){
       const x=s*.029-.034,y=.407-s*.014;
-      const pt=(dx,dy)=>[x+dx,y+dy,.201-1.92*(x+dx)**2];
-      bone(trunk,oxblood,pt(.005,0),pt(.005,.103),.009);
+      const pt=(dx,dy)=>on(x+dx,y+dy,.004);
+      tube(trunk,oxblood,.008,[pt(.005,0),pt(.005,.034),pt(.005,.07),pt(.005,.103)]);
       tube(trunk,oxblood,.009,[pt(-.015,.103),pt(.038,.103),pt(.067,.085),pt(.067,.023),pt(.038,0),pt(-.015,0)]);
     }
   }
@@ -852,10 +860,11 @@ window.CH = (() => {
   // Proportions per body type. The figure's own x/z scale (by kind) still
   // applies on top, as before.
   const builds={
-    heroic: {wide:.244,waist:.94,hip:0,pec:.013,bust:0,belly:0,glute:.018,arm:1.04,leg:1.03,head:.97,neck:1.06},
-    average:{wide:.23,waist:1,hip:0,pec:.006,bust:0,belly:0,glute:.016,arm:.96,leg:1,head:1,neck:1},
-    slim:   {wide:.23,waist:.95,hip:-.004,pec:.005,bust:0,belly:0,glute:.014,arm:.9,leg:.96,head:1,neck:.94},
-    heavy:  {wide:.25,waist:1.13,hip:.012,pec:.004,bust:0,belly:.034,glute:.02,arm:1.05,leg:1.07,head:1.02,neck:1.12},
+    heroic: {wide:.244,waist:.94,hip:0,pec:.013,bust:0,belly:0,glute:.018,arm:1.04,leg:1.03,head:.97,neck:1.2},
+    average:{wide:.23,waist:1,hip:0,pec:.006,bust:0,belly:0,glute:.016,arm:.96,leg:1,head:1,neck:1.09},
+    slim:   {wide:.23,waist:.95,hip:-.004,pec:.005,bust:0,belly:0,glute:.014,arm:.9,leg:.96,head:1,neck:1.04},
+    heavy:  {wide:.25,waist:1.13,hip:.012,pec:.004,bust:0,belly:.034,glute:.02,arm:1.05,leg:1.07,head:1.02,neck:1.22},
+    stocky: {wide:.252,waist:1.25,hip:.02,pec:.004,bust:0,belly:.052,glute:.02,arm:1.06,leg:1.08,head:1.02,neck:1.26},
     female: {wide:.215,waist:.86,hip:.03,pec:0,bust:.034,belly:0,glute:.026,arm:.84,leg:.97,head:.97,neck:.86},
     child:  {wide:.222,waist:1.02,hip:0,pec:0,bust:0,belly:.006,glute:.012,arm:.88,leg:.94,head:1.24,neck:.85}
   };
@@ -1387,12 +1396,14 @@ window.CH = (() => {
     const inn=s>1e-3?vnorm(vsub(Y1,vadd([0,0,0],Y0,c))):Z0;
     return {P,Y:[Y0,Y1],Z:[Z0,Z1],X:[vcross(Y0,Z0),vcross(Y1,Z1)],L:[L0,L1],bend:Math.acos(Math.max(-1,Math.min(1,c))),inn};
   }
+  // The inside of the thigh is flatter than the outside, so that daylight shows between the legs from high up.
+  const inseam=(t,o)=>o<0?-.021*o*o*Math.exp(-(((t-.36)/.27)**2)):0;
   const limbForms={
     // Radii along a bone, and how much deeper than wide it is in front (f) and behind (b).
     armSkin:[{r:[[0,.079],[.16,.084],[.42,.0805],[.7,.071],[.9,.0625],[1,.061]],f:[[0,.02],[.45,.14],[.8,.02],[1,0]],b:[[0,.05],[.35,.12],[.75,.03],[1,.06]]},{r:[[0,.061],[.14,.069],[.3,.0685],[.6,.054],[.86,.042],[1,.0395]],f:[[0,0],[.25,.06],[.6,0],[1,-.12]],b:[[0,.05],[.25,.03],[.7,0],[1,-.12]]}],
     armCloth:[{r:[[0,.083],[.18,.087],[.45,.083],[.75,.077],[1,.0725]],f:[[0,.02],[.45,.08],[.9,0]],b:[[0,.04],[.4,.09],[1,.04]]},{r:[[0,.0725],[.2,.073],[.5,.0645],[.8,.055],[.95,.0525],[1,.0505]],f:[[0,0],[1,0]],b:[[0,.04],[.4,.02],[1,0]]}],
-    legSkin:[{r:[[0,.094],[.14,.104],[.34,.104],[.6,.092],[.84,.075],[1,.0715]],f:[[0,.02],[.35,.09],[.7,.04],[1,.05]],b:[[0,.1],[.3,.06],[.75,.02],[1,-.03]]},{r:[[0,.0715],[.12,.0715],[.3,.0765],[.5,.069],[.76,.052],[.92,.0455],[1,.046]],f:[[0,.05],[.2,-.02],[1,0]],b:[[0,-.02],[.16,.07],[.34,.17],[.58,.08],[.85,.03],[1,.08]]}],
-    legCloth:[{r:[[0,.099],[.14,.1075],[.36,.107],[.65,.098],[.88,.0885],[1,.086]],f:[[0,.02],[.35,.07],[.8,.02],[1,.03]],b:[[0,.09],[.3,.05],[.8,0],[1,0]]},{r:[[0,.086],[.25,.0845],[.55,.0785],[.85,.0745],[1,.0745]],f:[[0,.03],[.3,0],[1,.03]],b:[[0,0],[.25,.07],[.55,.05],[1,.05]]}]
+    legSkin:[{m:inseam,r:[[0,.094],[.14,.104],[.34,.104],[.6,.092],[.84,.075],[1,.0715]],f:[[0,.02],[.35,.09],[.7,.04],[1,.05]],b:[[0,.1],[.3,.06],[.75,.02],[1,-.03]]},{r:[[0,.0715],[.12,.0715],[.3,.0765],[.5,.069],[.76,.052],[.92,.0455],[1,.046]],f:[[0,.05],[.2,-.02],[1,0]],b:[[0,-.02],[.16,.07],[.34,.17],[.58,.08],[.85,.03],[1,.08]]}],
+    legCloth:[{m:inseam,r:[[0,.099],[.14,.1075],[.36,.107],[.65,.098],[.88,.0885],[1,.086]],f:[[0,.02],[.35,.07],[.8,.02],[1,.03]],b:[[0,.09],[.3,.05],[.8,0],[1,0]]},{r:[[0,.086],[.25,.0845],[.55,.0785],[.85,.0745],[1,.0745]],f:[[0,.03],[.3,0],[1,.03]],b:[[0,0],[.25,.07],[.55,.05],[1,.05]]}]
   };
   // A giant's limbs carry their muscles as relief: m(t, how far outward, how far forward) in metres.
   const up2=v=>v>0?v*v:0;
@@ -1526,9 +1537,9 @@ window.CH = (() => {
     for(let j=0;j<=rows;j++){
       const v=j/rows,yv=y1+(y0-y1)*(y1>.55?Math.pow(v,1.25):v),row=[];
       for(let i=0;i<=around;i++){
-        const th=open?open+(i/around)*(2*pi-2*open):i/around*pi*2+pi,y=yv-(dip?dip*Math.max(0,.4+.6*Math.cos(th))**2*(y1-y0<.1?1:(1-v)**3):0),q=shape(th,Math.max(-.124,y)),n=vnorm([q[0],0,q[2]-TZ]),r=Math.max(.02,Math.hypot(q[0],q[2]-TZ)),c=[0,y,TZ+lean*smooth(.52,.72,y)];
+        const th=open?open+(i/around)*(2*pi-2*open):i/around*pi*2+pi,y=yv-(dip?dip*Math.max(0,.4+.6*Math.cos(th))**2*(y1-y0<.1?1:(1-v)**3):0),q=shape(th,Math.max(-.124,y)),up=B.giant&&y1>.55?.2*smooth(.36,.5,y)*(1-smooth(.56,.64,y)):0,n=vnorm([q[0],up,q[2]-TZ]),r=Math.max(.02,Math.hypot(q[0],up,q[2]-TZ)),c=[0,y-up,TZ+lean*smooth(.52,.72,y)];   // a giant's shoulders are level: the rays climb to meet them
         const d=onField(G,c,n,r,ext+off,sink?sink(vadd(c,n,r+.01)):0)+flare*v*v;
-        row.push({n,r,d,y,u:0,z:c[2]});uv.push(region+.5*(open?th/(2*pi):i/around),1-clamp01((.66-y)/.8));
+        row.push({n,r,d,y:y-up,u:0,z:c[2]});uv.push(region+.5*(open?th/(2*pi):i/around),1-clamp01((.66-y)/.8));
       }
       if(hem&&row.some(p=>p.d>p.r+off+.045)){
         // A hem over a raised thigh rides up it, and hangs across from there rather than following the leg round.
@@ -1538,7 +1549,7 @@ window.CH = (() => {
         for(const p of row){p.y+=p.u;p.d=Math.max(p.d-p.u,onField(G,[0,p.y,TZ],p.n,p.r,ext+off,0)+flare*v*v);}
         spread('d',10);
       }
-      for(const p of row)pos.push(p.n[0]*p.d,p.y,p.z+p.n[2]*p.d);
+      for(const p of row)pos.push(p.n[0]*p.d,p.y+p.n[1]*p.d,p.z+p.n[2]*p.d);
     }
     if(B.giant)for(let i=0;i<=around;i++)for(let j=1,l=0;j<=rows;j++){const a=((j-1)*cols+i)*3,b=(j*cols+i)*3;l+=Math.hypot(pos[a]-pos[b],pos[a+1]-pos[b+1],pos[a+2]-pos[b+2]);uv[(j*cols+i)*2+1]=uv[i*2+1]-l*1.25;}
     if(close)for(let i=0,o=rows*cols;i<=around;i++){pos.push(pos[(o+i)*3]*.02,y0+.02,TZ);uv.push(uv[(o+i)*2],uv[(o+i)*2+1]);}
@@ -1693,19 +1704,19 @@ window.CH = (() => {
   // Beards: 'full', 'short' and the trimmed circle round the mouth ('goatee'). The mouth is left free.
   function beardGeo(type,style,id=0){
     return shared('beard/'+type+id+style+LOD,()=>{
-      const P=person(type,id),goat=style==='goatee',full=style==='full',thick=full?.0135:goat?.0055:.0042,pos=[],uv=[],col=[],idx=[];
-      const xs=[0,.012,.024,.034,.042,.05,.06,.072,.084,.094,1],smax=goat?.5:1.2;
-      const top=goat?spline([[0,-.112],[.2,-.111],[.33,-.1],[.4,-.084],[.5,-.083]]):spline([[0,-.1125],[.2,-.111],[.36,-.1],[.43,-.086],[.55,-.071],[.72,-.053],[.9,-.02],[1.05,.012],[1.2,.02]]);
-      const bottom=goat?spline([[0,-.1655],[.25,-.162],[.4,-.142],[.5,-.11]]):s=>-.166+.03*smooth(.8,1.2,Math.abs(s));
+      const P=person(type,id),goat=style==='goatee',full=style==='full',thick=full?.0135:goat?.003:.0042,pos=[],uv=[],col=[],idx=[];
+      const xs=[0,.012,.024,.034,.042,.05,.06,.072,.084,.094,1],smax=goat?.42:1.2;
+      const top=goat?spline([[0,-.114],[.16,-.113],[.28,-.104],[.35,-.09],[.42,-.088]]):spline([[0,-.1125],[.2,-.111],[.36,-.1],[.43,-.086],[.55,-.071],[.72,-.053],[.9,-.02],[1.05,.012],[1.2,.02]]);
+      const bottom=goat?spline([[0,-.157],[.14,-.155],[.27,-.139],[.36,-.116],[.42,-.1]]):s=>-.166+.03*smooth(.8,1.2,Math.abs(s));
       const grid2=(nu,nv,f)=>{const o=pos.length/3;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const [p,u,v,s]=f(i/nu*2-1,j/nv);pos.push(...p);uv.push(u,v);col.push(HAIR_K*s,HAIR_K*s,HAIR_K*s);}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=o+j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;idx.push(a,c,b,b,c,d);}};
       grid2(LOD?12:goat?20:34,LOD?4:8,(e,v)=>{
         const s=e*smax,a=Math.abs(s),y0=top(a),y1=bottom(a),y=y0+(y1-y0)*v,p=headPoint(P,s,y),edge=1-smooth(.9,1,Math.abs(e)),t=thick*smooth(0,.3,v)*(.35+.65*edge)*(1+(full?.9*gauss(s,.3)*v:0))+.0012,l=Math.hypot(p[0],p[1]*.8+.03,p[2]+.02)||1;
         const w=headW(Math.max(-.12,y));
         return [[p[0]+p[0]/l*t,p[1]+(p[1]*.8+.03)/l*t-(full?.006*v:0),p[2]+(p[2]+.02)/l*t],s*w*9,Math.min(.5,.02+.75*v*(.3+.7*edge)),.9-.25*v];
       });
-      grid2(LOD?6:14,LOD?2:4,(e,v)=>{
+      grid2(LOD?6:14,LOD?2:4,(e,w)=>{const v=goat?.55+(w-.55)*(1-.75*Math.abs(e)**5):w;
         // Moustache, parted under the nose and falling past the corners of the mouth.
-        const x=e*.043,ax=Math.abs(x),y=(-.0685-.2*Math.pow(Math.max(0,ax-.02),1.1)*(goat?1.5:1.2))*(1-v)+(-.083-.62*Math.pow(Math.max(0,ax-.017),1.08))*v,p=headPoint(P,x/headW(y),y),t=(full?.0062:.0042)*Math.sin(pi*Math.min(1,.15+v*.75))*(1-.5*e**4)*(1-.35*gauss(x,.004));
+        const x=e*.043,ax=Math.abs(x),y=(-.0685-.2*Math.pow(Math.max(0,ax-.02),1.1)*(goat?1.5:1.2))*(1-v)+(-.083-.62*Math.pow(Math.max(0,ax-.017),1.08))*v,p=headPoint(P,x/headW(y),y),t=(full?.0062:goat?.003:.0042)*Math.sin(pi*Math.min(1,.15+v*.75))*(1-(goat?.95:.5)*e**4)*(1-.35*gauss(x,.004));
         return [[p[0],p[1],p[2]+t+.0009],x*12+.4*v*Math.sign(x),.03+.5*v*(1-e**6),.85];
       });
       return sheetGeo(pos,uv,col,idx);
@@ -1794,14 +1805,40 @@ window.CH = (() => {
     }else if(B.armor){const U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setY(i,.5+.5*U.getY(i));}   // the body's half of the panel sheet
     return g;
   }
+  // The skirt of a coat: it hangs from the widest part of the hips and rides over whatever the legs do.
+  // `open`: half the gap at the front in radians; `len`: how far below the waist it ends.
+  function skirtPatch(body,{open=.3,len=.4,y0=.125,flare=.16,wave=.011,arc,trim}){
+    const nu=[34,16,10][LOD],nv=[13,7,4][LOD],R=[],F=(x,y,z)=>Math.min(body.all(x,y,z),body.trunk(x,y,z));
+    const turn=i=>2*pi-open-(2*pi-2*open)*i/nu,fell=j=>y0-(len+y0)*j/nv;
+    const reach=(a,y)=>{const x=Math.sin(a),z=Math.cos(a);let t=.62;while(t>.06&&F(x*t,y,TZ+z*t)>0)t-=.02;let lo=t,hi=t+.02;for(let i=0;i<5;i++){const c=(lo+hi)/2;if(F(x*c,y,TZ+z*c)>0)hi=c;else lo=c;}return hi;};
+    // How far out the body is at each point; each point also clears what lies between it and its neighbours.
+    const key=[open,len,y0,LOD].join(),far=(body.skirts||(body.skirts={}))[key]||(body.skirts[key]=Array.from({length:nv+1},(_,j)=>Array.from({length:nu+1},(_,i)=>reach(turn(i),fell(j)))));
+    const clear=(i,j)=>{let b=far[j][i];if(fell(j)>-.02)return b;for(let q=-1;q<2;q++)for(let e=-1;e<2;e++){const n=far[j+q]&&far[j+q][i+e];if(n)b=Math.max(b,n-(LOD?.004:.01));}return b;};
+    const g=grid(nu,nv,(u,v)=>{
+      const j=Math.round(v*nv),i=Math.round(u*nu),a=turn(i),y=fell(j),b=clear(i,j)+.004+.009*smooth(0,.14,y0-y);
+      const fall=Math.max(0,-.05-y),q=R[i]=j?Math.max(b,Math.min(R[i]+flare*(len+y0)/nv*(.5+.5*smooth(0,.1,fall)),b+.16)):b,w=wave*smooth(.02,.22,fall)*(1+Math.sin(a*9+.6));
+      return [Math.sin(a)*(q+w),y,TZ+Math.cos(a)*(q+w)];
+    });
+    const P=g.attributes.position;
+    if(trim)return merge([0,nu].map(i=>[new T.TubeGeometry(K.curve(Array.from({length:nv+1},(_,j)=>{const k=j*(nu+1)+i;return [P.getX(k),P.getY(k),P.getZ(k)];})),LOD?6:16,.0055,4)]));
+    // A strip that lies on the skirt, such as the end of a sash: from where to where across it, and how far down.
+    if(arc){
+      const m=Math.ceil(nv*arc[2]),i0=Math.round(arc[0]*nu),n=Math.max(1,Math.round(arc[1]*nu)-i0);
+      return grid(n,m,(u,v)=>{const k=Math.round(v*m)*(nu+1)+i0+Math.round(u*n),x=P.getX(k),z=P.getZ(k)-TZ,l=1+.009/Math.hypot(x,z);return [x*l,P.getY(k),TZ+z*l];});
+    }
+    const bill=P.clone();
+    for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),v=clamp01((y0-y)/(len+y0)),k=v*v*.043;bill.setXYZ(i,x+k*.4,y+k*.2,z-k*(z>TZ?0:1+.45*Math.cos(12*x)));}
+    g.morphAttributes.position=[bill];return g;
+  }
   function layPatch0(p,body,spec,B){
+    if(p.k==='skirt')return skirtPatch(body,p);
     const [rows,around]=((B.giant&&GIANT[p.k])||(B.armor&&PLATES[p.k])||PATCH[p.k]||PATCH.band)[LOD],skin=p.skin,i=p.i;
     const tc=p.tint,G=B.giant,over=v=>G?.02*smooth(.5,.95,v):v;
     // Where one patch disappears under its neighbour it sinks a few millimetres, so the two never fight.
-    if(p.k==='torso')return trunkPatch(body,B,spec.bare?body.wrap:B.nano?body.flow:body.top,p.y0??.02,p.y1??.64,rows,around,{ext:B.giant?.16:.045,lean:B.lean,dip:p.dip,sink:c=>(G?1:.0035*(p.seam||1))*over(Math.max(body.own(body.arms[0],c),body.own(body.arms[1],c))),tint:tc});
+    if(p.k==='torso')return trunkPatch(body,B,spec.bare?body.wrap:B.nano?body.flow:body.top,p.y0??.02,p.y1??.64,rows,around,{ext:B.giant?.16:.045,lean:B.lean,dip:p.dip,sink:c=>G?.02*smooth(.8,1,Math.max(body.own(body.arms[0],c),body.own(body.arms[1],c))):.0035*(p.seam||1)*Math.max(body.own(body.arms[0],c),body.own(body.arms[1],c)),tint:tc});
     if(p.k==='seat')return trunkPatch(body,B,body.seat,-.125,B.nano?.06:.093,rows,B.nano?PLATES.torso[LOD][1]:around,{ext:B.giant?.15:.075,close:true,sink:c=>(G?smooth(-.03,-.08,c[1]):.007)*over(Math.max(body.own(body.legs[0],c),body.own(body.legs[1],c))),tint:tc});
     if(p.k==='band')return trunkPatch(body,B,body.wrap,p.y0,p.y1,Math.max(1,Math.round((p.rows||rows)*(p.y0<.02&&!LOD?1.5:1)/(p.rows?1<<LOD:1))),around,{off:p.off,flare:p.flare||0,open:p.open||0,ext:p.y0<.02?.26:.09,hem:p.y0<.02,dip:p.dip,tint:tc});
-    if(p.k==='upper')return limbPatch(body,body.arms[i],body.side[i],0,1.0,rows,around,{ext:.03,region:0,skin,dome:[4,2,1][LOD],webbed:p.webbed,sink:c=>(G?1:.0035*(p.seam||1))*over(1-body.own(body.arms[i],c)),tint:tc});
+    if(p.k==='upper')return limbPatch(body,body.arms[i],body.side[i],0,1.0,rows,around,{ext:.03,region:0,skin,dome:[4,2,1][LOD],webbed:p.webbed,sink:c=>G?.02*smooth(.12,.55,1-body.own(body.arms[i],c)):.0035*(p.seam||1)*(1-body.own(body.arms[i],c)),tint:tc});
     if(p.k==='cap')return limbPatch(body,body.arms[i],body.side[i],0,p.s1||.2,[3,2,1][LOD]*(p.s1?2:1),(p.s1?[18,10,6]:[15,8,6])[LOD],{ext:.034+(p.off||0),dome:[4,2,1][LOD],webbed:p.webbed,lip:p.off||.0045,vee:p.vee,sink:c=>-(p.off||.0045)+.006*(p.off?2.5:1)*(1-body.own(body.arms[i],c)),tint:tc});
     if(p.k==='fore')return limbPatch(body,body.arms[i],body.side[i],1,p.end||1.985,rows,around,{region:0,skin,cap1:!skin,tint:tc});
     if(p.k==='cuff'){const leg=p.limb==='leg',L=leg?body.legs[i]:body.arms[i],near=p.s0<.6;return limbPatch(body,L,near&&!p.arc?(leg?body.seat:body.side[i]):L,p.s0,p.s1,p.pad===2?[4,4,2][LOD]:p.pad?[10,5,3][LOD]:Math.max(1,Math.ceil((p.s1-p.s0)*[9,5,3][LOD])),(p.pad===2?[4,3,2]:p.pad?[14,7,4]:p.arc?[7,4,3]:p.rag?[36,18,8]:B.armor?[20,10,7]:leg?[18,9,6]:[15,8,6])[LOD],{ext:.04,rag:p.rag,slant:p.slant,arc:p.arc,pad:p.pad,region:leg?.25:0,band:p.off,tint:tc});}
@@ -1825,7 +1862,7 @@ window.CH = (() => {
         const g=layPatch(p,body,spec,B);
         _mm.copy(p.m.parent.matrixWorld).invert().multiply(rig.trunk.matrixWorld);g.applyMatrix4(_mm);
         if(p.own)p.m.geometry.dispose();p.m.geometry=g;p.own=true;
-      }else p.m.geometry=shared(['rest',rig.restKey,p.k,p.i,LOD,p.y0,p.y1,p.off,p.flare,p.open,p.dip,p.skin,p.hem,p.end,p.seam,p.s0,p.s1,p.limb,p.slant,p.arc,p.webbed,p.pad,p.vee].join('/'),()=>layPatch(p,body,spec,B));
+      }else p.m.geometry=shared(['rest',rig.restKey,p.k,p.i,LOD,p.y0,p.y1,p.off,p.flare,p.open,p.dip,p.skin,p.hem,p.end,p.seam,p.s0,p.s1,p.limb,p.slant,p.arc,p.webbed,p.pad,p.vee,p.len,p.wave,p.trim].join('/'),()=>layPatch(p,body,spec,B));
     }
     LOD=was;
   }
@@ -2155,6 +2192,9 @@ window.CH = (() => {
   // How far a band stands off the limb: a little, and more where the costume asked for a wider one.
   const cuffOff=(r,lo,hi,r0,r1)=>r===.085||r===.075?.002:Math.max(.004,Math.min(.016,.006+.5*(r-(r0+(r1-r0)*(lo+hi)/2))));
   const pulse=(t,center,width)=>Math.exp(-(((t-center)/width)**2));
+  // Height with bare feet and head, in metres; the models are 1.85 before scaling.
+  const STATURE={cap:1.86,'cap-ww2':1.86,ironman:1.93,'ironman-mk50':1.87,thor:1.93,'thor-street':1.93,loki:1.88,'loki-muzzled':1.88,'loki-suit':1.88,blackwidow:1.65,katebishop:1.68,
+    hawkeye:1.76,'hawkeye-2021':1.76,strange:1.84,wong:1.76,docock:1.76,falcon:1.79,daredevil:1.79,bullseye:1.79,sentry:1.86,kingpin:1.97,'spiderman-tasm':1.79};
   function figure(S,kind,x,z,{ry=0,y=0,scale=1,pose='stand',phase=0,carry=false,armor='',outfit='',
     externalArms=false,spiderLegs=false,targets=[],build:buildOpt='',hair:hairOpt='',beard:beardOpt,hands:handOpt='',lod}={}){
     if(!kinds.includes(kind))throw new RangeError('Unknown figure '+kind);
@@ -2173,9 +2213,11 @@ window.CH = (() => {
     // Style choices use their own stream, so colours chosen by R stay as before.
     const R2=rng(Math.round(x*613+z*3301)+57),R3=rng(Math.round(x*389+z*2207)+211),civ=is('civilian'),pick2=a=>a[Math.floor(R2()*a.length)];
     const btype=builds[buildOpt]?buildOpt:woman?'female':is('cap','cap-ww2','ironman','ironman-mk50','thor','thor-street','hawkeye','hawkeye-2021','daredevil','falcon','sentry','bullseye')?'heroic':
-      spidey||lokian||is('loki-suit','void')?'slim':is('docock','wong')?'heavy':civ&&scale<.8?'child':
+      spidey||lokian||is('loki-suit','void')?'slim':is('docock','wong')?'stocky':civ&&scale<.8?'child':
       civ&&(!outfit||outfit==='crew'||outfit==='uniform'||outfit==='tactical')?pick2(['average','average','average','slim','heavy','heroic']):'average';
-    root.scale.setScalar(scale*(brute?1.62:monster?1.41:king?1.14:voided?1.23:woman?.94:1));
+    // Real people differ in height; a scene that sets a scale of its own means it.
+    const tall=STATURE[kind]||(spidey?1.75:civ?scale===1&&!buildOpt.includes('child')?(woman?1.66:1.78)+.11*(rng(Math.round(x*271+z*5393)+91)()-.5):woman?1.72:1.85:1.85);
+    root.scale.setScalar(scale*(brute?1.62:monster?1.41:voided?1.23:tall/1.85));
     if(is('shadow-burn')){burn(root,R);return root;}
     const g=group(root,0,0,0);
     g.scale.x=brute?1.09:monster?1.22:king?1.24:woman?.81:voided?.85:spidey?.825:.875;
@@ -2189,11 +2231,11 @@ window.CH = (() => {
     const ferrySuit=is('ironman')&&(armor==='xlvi'||!armor&&pose==='weld');
     const shell=ferrySuit?material('#ce2030',.36):mk50?nanoPlain('#7c0c1b'):lacquer,plated=iron&&(mk50?nanoSkin():armour(shell)),gilt=iron&&(mk50?nanoPlain('#b48c48'):armour(gold)),joint=iron&&cloth(material('#1d2126',.4),'tight');
     const pelt=monster&&hideSkin(brute);
-    const suit=spidey?web:iron?shell:lokian?finish('#0e382d','leather'):coatSuit?onyx:({
+    const suit=spidey?web:iron?shell:lokian?finish('#1d1f1d','leather'):coatSuit?onyx:({
       cap:finish('#203c69'),'cap-ww2':finish('#1a3351','leather'),hulk:pelt,abomination:pelt,
       thor:material('#272a31',.41),blackwidow:onyx,hawkeye:finish('#18171b','leather'),
       'hawkeye-2021':finish('#17161b'),katebishop:finish('#1b1920'),
-      strange:finish('#152e4a'),wong:finish('#622d31'),docock:finish('#354434','leather'),falcon:finish('#f2eee9'),
+      strange:finish('#152e4a'),wong:finish('#5a2833'),docock:finish('#30352f','leather'),falcon:finish('#f2eee9'),
       daredevil:finish('#7a1019'),bullseye:finish('#0d0f12'),kingpin:'#f3eee2',sentry:finish('#c08a1c'),void:skin,
       civilian:outfit?finish(({mj:'#282b39',student:'#747b89',casual:'#e4e0d8',tailored:'#323541',crew:'#be6e1f',uniform:'#645e48',tactical:'#1d2026'})[outfit]||'#39353c'):pick(['#ac5237','#c59949','#58848b','#43556f','#927593','#383b40'])
     })[kind];
@@ -2213,7 +2255,7 @@ window.CH = (() => {
     // Skin, clothes and armour are laid over the joints as one surface.
     const laid=[],plugs=[];
     const wide=mk50?.236:monster?.302:king?.264:woman?.215:builds[btype].wide;
-    const B={...builds[btype],...(mk50?{waist:.88}:{}),type:monster?(brute?'blonsky':'banner'):btype,giant:monster,armor:iron,nano:mk50,lean:brute?.125:.045,wide,king,zf:king?.85:iron?.78:.70};
+    const B={...builds[btype],...(mk50?{waist:.88}:{}),...(iron?{neck:1.06}:{}),type:monster?(brute?'blonsky':'banner'):btype,giant:monster,armor:iron,nano:mk50,lean:brute?.125:.045,wide,king,zf:king?.85:iron?.78:.70};
     B.laid=true;B.deep=civ?.86:.95;
     B.key=[B.type,wide,king,B.zf,B.deep,iron,mk50].join();
     const dressing=m=>iron?(m===gun?joint:armour(m)):cloth(m,'tight');
@@ -2235,7 +2277,7 @@ window.CH = (() => {
     trunk.scale.y=1.012;
     // Trousers over the shirt tail, with the seat and the crotch closing between the thighs.
     lay(trunk,trews,{k:'seat',...(brute?raw:{})});
-    if(!monster&&!voided&&!spidey&&!iron&&!coatSuit&&!is('civilian','kingpin')){
+    if(!monster&&!voided&&!spidey&&!iron&&!coatSuit&&!is('civilian','kingpin','docock')){
       band(ww?hide:cap?navy:is('strange','wong')?hide:black,.049,.095,.011);
       if(!is('blackwidow','sentry'))box(trunk,is('loki','wong')?gold:steel,0,.072,.129,.077,.058,.019);
     }
@@ -2245,7 +2287,7 @@ window.CH = (() => {
       passenger||hold||run||crouch?'grip':'relaxed';
     const hands=[],arms=[],hips=[],knees=[],feet=[],gear=[];let patch;
     slim.clear();
-    let volley,thrown,drape;
+    let volley,thrown,drape,wrapCloak;
     const wings=[],tentacles=[];
     const waldoes=ironSpider&&spiderLegs?spiderLimbs(trunk):[];
     for(const s of sides){
@@ -2262,7 +2304,7 @@ window.CH = (() => {
       const frame=group(g,0,hip-.04,0);
       const hipJoint=pivot(group(frame,0,.04,0),thigh),upperLeg=hipJoint.bind;
       const shin=pivot(upperLeg,knee),leg=shin.bind,foot=pivot(leg,ankle);
-      foot.joint.scale.set(monster?.92:iron?1.2:.84,1,monster?.94:iron?1.06:.85);
+      foot.joint.scale.set(monster?.92:iron?1.2:woman?1.02:1.08,1,monster?.94:iron?1.06:woman?.98:1.06);
       hips.push(hipJoint.joint);knees.push(shin.joint);feet.push(foot.joint);
       const lb=monster?1:B.leg;
       const trousered=!monster&&!tac&&(civ||is('kingpin','loki-suit','docock','thor-street'));
@@ -2296,7 +2338,7 @@ window.CH = (() => {
         if(!mk50||weld||hover||fly)ball(foot.bind,light,ankle[0],ankle[1]-.093,ankle[2]+.049,mk50?.03:.047,.006,mk50?.05:.077);
       }
       if(spidey&&!homemade)section(leg,ironSpider||integrated?gold:onyx,knee,ankle,.29,.334,.092);
-      if(is('sentry'))section(leg,gold,knee,ankle,.29,.41,.092);
+      if(is('sentry'))section(leg,gold,knee,ankle,.285,.325,.096);
       if(homemade){
         section(leg,spiderBase,knee,ankle,.76,.931,.081,.072);
         section(leg,web,knee,ankle,.915,1,.071);
@@ -2325,11 +2367,11 @@ window.CH = (() => {
       arm.bindA=a.slice();arm.bindE=e.slice();arm.bindW=w.slice();
       arms.push(arm);hands.push(hand);
       const bulky=(monster?1.34:woman?.85:spidey?.89:B.arm)*(monster||iron?1:.86);
-      const sleeve=is('thor')?finish('#929399','mail'):spidey?(homemade||ffh||integrated?spiderBase:web):is('hawkeye')?skin:is('hawkeye-2021')?finish('#2c1f42'):is('katebishop')?finish('#45286a'):suit;
+      const sleeve=is('thor')?finish('#929399','mail'):is('wong')?finish('#2d2a4c'):spidey?(homemade||ffh||integrated?spiderBase:web):is('hawkeye')?skin:is('hawkeye-2021')?finish('#2c1f42'):is('katebishop')?finish('#45286a'):suit;
       // A small round fills the socket when the arm lifts; the deltoid rides on the arm.
       const blended=!monster&&!iron&&!spidey&&!is('thor');
       plug(ball(trunk,suit,a[0]-s*(blended?.022:.012),a[1]-(blended?.02:.006),a[2],.074*bulky,.074*bulky,.08*bulky,8)).scale.multiplyScalar(.8);
-      const foreM=sam?navy:homemade||ffh||integrated?spiderBase:is('sentry')?navy:is('hawkeye-2021','katebishop')?sleeve:cap||spidey?boot:is('thor')?gun:is('hawkeye')?skin:suit;
+      const foreM=sam?navy:homemade||ffh||integrated?spiderBase:is('sentry')?navy:is('hawkeye-2021','katebishop','wong')?sleeve:cap||spidey?boot:is('thor')?gun:is('hawkeye')?skin:suit;
       const ai=+(s>0),dressed=m=>m===skin?skinMat(skin):cloth(m,weave),bare=m=>m===skin?{skin:true,tint:flesh}:{};
       lay(upper,monster?pelt:iron?plated:dressed(sleeve===suit&&!spidey?fabric:sleeve),{k:'upper',i:ai,webbed:sleeve===web,seam:seamed?4:1,...bare(sleeve),...raw});lay(fore,monster?pelt:iron?plated:dressed(foreM),{k:'fore',i:ai,...bare(foreM),...raw});
       if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey});
@@ -2375,11 +2417,14 @@ window.CH = (() => {
           section(upperLeg,onyx,thigh,knee,.2,.25,.115);
         }
       }
+      // Loki's shoulders: two gold plates, one over the other.
+      if(lokian){lay(upper,gold,{k:'cap',i:ai,s1:.27,off:.014,vee:[.09,-s*1.1]});lay(upper,gold,{k:'cap',i:ai,s1:.15,off:.021,vee:[.07,-s*1.1]});}
       if(is('blackwidow')){
         section(fore,gun,e,w,.52,.94,.071);
         for(let i=0;i<5;i++)section(fore,steel,e,w,.55+i*.08,.578+i*.08,.073);
       }
-      if(is('strange'))for(let j=0;j<4;j++)section(fore,hide,e,w,.28+j*.16,.41+j*.16,.078-j*.004);
+      if(lokian&&!bound){section(fore,gold,e,w,.2,.9,.077,.057);section(fore,gold,e,w,.2,.29,.09);}
+      if(is('strange','wong'))for(let j=0;j<4;j++)section(fore,is('wong')?'#7f9db0':hide,e,w,.28+j*.16,.41+j*.16,.078-j*.004);
       if(brute)horns(fore,'elbow'+s,[[[e[0]+s*.02,e[1]+.01,e[2]-.07],[s*.35,.35,-1],.17,.05,-.3],[vadd(vadd(e,vsub(w,e),.28),[s*.075,0,-.03]),[s*.9,.5,-.5],.085,.032],[vadd(vadd(e,vsub(w,e),.55),[s*.062,0,-.02]),[s*.9,.5,-.5],.065,.026]],skin);
       if(is('sentry'))for(const t of [.02,.85])section(fore,gold,e,w,t,t+.1,.081-.021*t);
       if(sam){
@@ -2442,6 +2487,15 @@ window.CH = (() => {
       let z=hug(0,y,1,off,F)[2];for(let i=0;i<8;i++){const p=hug(x,y,z,off,F),d=Math.abs(p[0]-x);z=p[2];if(d<.0008)break;}
       return z;
     };
+    // The same behind; and both as points, for emblems.
+    const lieBack=(x,y,off=0)=>{let z=hug(0,y,-1,off)[2];for(let i=0;i<8;i++){const p=hug(x,y,z,off),d=Math.abs(p[0]-x);z=p[2];if(d<.0008)break;}return z;};
+    const onto=(x,y,off)=>[x,y,lie(x,y,off)],ontoBack=(x,y,off)=>[x,y,lieBack(x,y,off)];onto.side=1;ontoBack.side=-1;
+    // The skirt of a coat (see skirtPatch), in the pose of the legs; `trim` runs a cord down its front edges.
+    const skirt=(m,p,trim)=>{
+      const o=lay(trunk,sided(m),{k:'skirt',...p});o.morphTargetInfluences=[0];
+      if(trim)lay(trunk,trim,{k:'skirt',...p,trim:true});
+      return o;
+    };
     const cut=(m,rows,off,depth=.007,side=1,cols=6)=>{
       const out=[rows[0]];
       for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i],n=Math.max(1,Math.ceil(Math.abs(b[0]-a[0])/(lod?.09:.035)));for(let k=1;k<=n;k++)out.push(a.map((v,q)=>v+(b[q]-v)*k/n));}
@@ -2484,9 +2538,9 @@ window.CH = (() => {
     if(!monster){const neckMat=iron&&!mk50?gun:mk50?shell:spidey||voided||is('bullseye','daredevil')||tac?suit:skin;
       const bare=neckMat===skin&&!voided;at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):mk50?material('#17131a',.45):cloth(neckMat,'tight'));
     }
-    const head=group(trunk,0,brute?.724:monster?.792:iron?.784:.777,brute?.171:monster?.064:.018);head.rotation.x=fly?-1.15:casting?-.36:-trunk.rotation.x*.75;
+    const head=group(trunk,0,brute?.724:monster?.792:iron?.784:.777,brute?.171:monster?.064:iron?.018:.026);head.rotation.x=fly?-1.15:casting?-.36:-trunk.rotation.x*.75;
     if(sam&&fly){head.rotation.x=-1.56;head.position.z=-.064;}
-    if(mk50){head.scale.set(.815,.715,.785);head.position.y-=.006;}else head.scale.set(monster?.66:king?.665:iron?.79:.765,monster?.625:iron?.76:.731,monster?.66:iron?.785:.76);
+    if(mk50){head.scale.set(.815,.715,.785);head.position.y-=.006;}else head.scale.set(monster?.66:king?.665:iron?.84:spidey?.85:woman?.79:.803,monster?.625:iron?.745:woman?.72:.726,monster?.66:iron?.785:.765);
     const mask=cap||iron||spidey||is('daredevil','bullseye');
     const htype=brute?'a':monster?'h':btype==='child'?'c':woman?'f':'m',cowl=cap||is('daredevil');
     // No two of a crowd have quite the same hair or complexion. The materials keep their plain colours, which
@@ -2497,7 +2551,7 @@ window.CH = (() => {
     const iris=monster?1:civ?(['#704634','#bf805d'].includes(skin)?(R3()<.7?3:0):R3()*3.4|0):is('thor','thor-street','sentry','cap','cap-ww2','strange','loki','loki-muzzled','loki-suit')?2:is('blackwidow','hawkeye','hawkeye-2021')?1:is('falcon','wong')?3:0;
     const shade=!civ?null:(()=>{const v=R3(),k=.75+.6*R3();return v<.13&&who<3?[3.4+k,4.4+k,5.6+k]:v<.3?[k*1.5,k*1.35,k*1.1]:v<.62?[k*.32,k*.36,k*.42]:[k,k,k];})();
     const faceSkin=skinMat(skin);let visage=null,scalpLine;
-    const hairColor=voided?skin:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
+    const hairColor=voided?skin:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('docock')?'#4a3324':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
     if(mk50)helmet50(head,shell,gilt,material('#17131a',.45),nanoPlain('#5a606a'));else if(iron)helmet(head,plated,gilt,gun);
     else if(voided)ball(head,skin,0,0,0,.127,.159,.136);
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
@@ -2524,16 +2578,18 @@ window.CH = (() => {
       const H=headShape('k');for(const s of sides)lens(head,s,.6,'#050607','#3a3f48',H.front,.96);
       for(const q of [.013,.026])mesh(head,shared('mark'+q,()=>new T.TorusGeometry(q,.0026,5,28)),steel,0,.082,H.front(0,.082)+.004).rotation.x=-.3;
     }
-    const hair=!tac&&(woman||lokian||coatSuit||is('strange','docock','falcon','hulk','hawkeye','hawkeye-2021','civilian','sentry','thor'));
+    const hair=!tac&&(woman||lokian||coatSuit||is('strange','wong','docock','falcon','hulk','hawkeye','hawkeye-2021','civilian','sentry','thor'));
     if(hair||hairOpt){
       const color=hairColor;
       const style=hairStyles[hairOpt]!==undefined&&hairOpt?hairOpt:is('blackwidow')?'wavy':is('thor','thor-street','katebishop','sentry')?'long':lokian||is('loki-suit')?'slick':
-        is('docock')?'messy':is('hulk')?'crop':is('hawkeye','hawkeye-2021','falcon')?'crew':is('strange')?'side':woman?(civ&&!outfit?pick2(['long','long','ponytail','bun']):'long'):
+        is('docock')?'curly':is('hulk')?'crop':is('hawkeye','hawkeye-2021','falcon','wong')?'crew':is('strange')?'side':woman?(civ&&!outfit?pick2(['long','long','ponytail','bun']):'long'):
         outfit==='casual'?'swept':outfit==='tailored'?'side':outfit==='student'?'messy':outfit==='uniform'?'crew':outfit==='crew'||outfit?'short':
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
       const S=hairStyles[style];
       if(S&&visage&&!monster&&!sam){scalpLine=S.line;visage.geometry=faceGeo(htype,who,scalpLine);}
       if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
+      // Grey at the temples.
+      if(is('strange')){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
       const beard=beardOpt!==undefined?beardOpt:is('thor','thor-street')?'full':is('strange')?'goatee':civ&&!outfit&&!woman&&R2()<.18?'short':'';
       if(beard)tinted(at(head,()=>beardGeo(htype,beard===true?'short':beard,who),hairMat(color)),shade);
     }
@@ -2568,7 +2624,7 @@ window.CH = (() => {
         cut(navy,[[.325,0,.05],[.36,0,.1],[.41,0,.145],[.45,.0,.165],[.485,.028,.17],[.51,.085,.165],[.53,.13,.155]],.0045,.006,s);
         strap(white,[[s*.05,.345,.13],[s*.1,.385,.12],[s*.155,.45,.07]],.009,.011,.003);
       }
-      star(trunk,0,.45,sam?lie(0,.45,.009):.166,sam?.13:.201,white);
+      starOn(trunk,white,.45,sam?.066:.101,onto,sam?.0125:.0045);
       for(const s of sides){
         if(cap){
           strap(ww?hide:navy,[[s*.125,.55,-.05],[s*.12,.5,-.11],[s*.1,.36,-.13],[s*.05,.16,-.12]],.034,.002,.007);
@@ -2616,8 +2672,8 @@ window.CH = (() => {
         strap(gilt,[[s*.1,.12,.12],[s*.125,.23,.1],[s*.15,.33,.08]],.03,.001,.005);
         strap(joint,[[s*.02,.32,.14],[s*.09,.335,.13],[s*.17,.36,.06]],.012,-.004,.005);
         // The air brakes on the back stand up in flight.
-        const flap=plate(trunk,shell,[[0,0],[s*.105,.02],[s*.112,.15],[s*.02,.12]],.012);
-        flap.position.set(s*.04,.35,-.18);flap.rotation.x=fly?-1:weld||hover?-.69:-.06;
+        if(fly||weld||hover){const flap=plate(trunk,shell,[[0,0],[s*.105,.02],[s*.112,.15],[s*.02,.12]],.012);
+        flap.position.set(s*.04,.35,-.18);flap.rotation.x=fly?-1:-.69;}
         if(ferrySuit){
           strap(steel,[[s*.05,.53,.14],[s*.12,.545,.1],[s*.17,.53,.05]],.022,.002,.006);
           for(const [x,y,z] of [[.14,.485,.12],[.11,.27,.12],[.11,.47,-.15]])ball(trunk,light,...hug(s*x,y,z,.002),.011,.011,.007);
@@ -2678,15 +2734,24 @@ window.CH = (() => {
     if(brute){
       // The spine breaks through the back, and the shoulders and the crown of the head with it.
       const S=trunkShape(B),L=[];
-      for(let j=0;j<9;j++){const y=.09+.062*j,p=S(pi,Math.min(.6,y));L.push([[0,y,p[2]+.02],[0,.42+.03*j,-1],.105+.05*Math.sin(j*.42),.034+.008*Math.sin(j*.42),-.35]);}
-      for(const s of sides)for(let j=0;j<3;j++)L.push([[s*(.15+.075*j),.638-.02*j-.012*j*j,-.075],[s*(.25+.35*j),.8,-1],.1-.018*j,.034-.005*j,-.5]);
+      for(let j=0;j<9;j++){const y=.09+.062*j,p=S(pi,Math.min(.6,y));L.push([[0,y,p[2]+.05],[0,.42+.03*j,-1],.105+.05*Math.sin(j*.42),.034+.008*Math.sin(j*.42),-.35]);}
+      for(const s of sides)for(let j=0;j<3;j++)L.push([[s*(.15+.075*j),.612-.02*j-.014*j*j,-.055],[s*(.25+.35*j),.8,-1],.1-.018*j,.034-.005*j,-.5]);
       horns(trunk,'spine',L,skin);
       const H=[];
       for(const s of sides)H.push([[s*.092,.05,-.04],[s*.75,.35,-1],.11,.03,-.25],[[s*.098,-.005,-.045],[s*.75,-.05,-1],.08,.024,-.2]);
       horns(head,'crown',H,skin);
     }
     if(lokian||coatSuit||is('thor','strange','wong','docock','sentry')){
-      const coat=coatSuit||is('wong','docock'),length=coat?1.04:1.39;
+      // Coats close round the hips and hang from there; capes hang from the shoulders.
+      const caped=lokian||is('thor','strange','sentry'),length=1.39;
+      if(coatSuit){
+        band(suit,-.1,.33,.003,{flare:.017,open:.05,rows:9});
+        for(const y of [.205,.13])ball(trunk,'#0c0d0f',0,y,lie(0,y,.017),.008,.008,.004);
+      }else if(!is('thor','sentry')){
+        const wear=is('wong')?{open:.2,len:.42,flare:.2,wave:.014}:is('docock')?{open:.3,len:.6,flare:.17}:is('strange')?{open:.2,len:.36,flare:.16}:{open:.42,len:.56,flare:.2};
+        drape=skirt(cloth(suit,weave),wear,lokian&&gold);
+      }
+      if(caped){
       const sheet=new T.PlaneGeometry(1,1,28,16),p=sheet.attributes.position;
       const billow=p.clone();
       for(let i=0;i<p.count;i++){
@@ -2694,11 +2759,11 @@ window.CH = (() => {
         const sweep=is('strange')?.29*v*v:0;
         // The cape lies on the shoulders and over the back, and breaks into folds as it falls clear of them.
         const free=smooth(0,.3,v),yoke=1-smooth(.02,.34,v);
-        const x=u*(.48-.06*yoke+v*(coat?.18:.59))+sweep;
+        const x=u*(.48-.06*yoke+v*.59)+sweep;
         const y=(.6-.16*u*u*(1-free))-v*length*(crouch?.69:run||braced?.91:1)+.055*Math.sin(u*9)*v;
         let z=(-.125-.052*smooth(0,.12,v)*(1-smooth(.2,.6,v)))-v*(run||fly?.71:.267)+.044*Math.cos(u*34+v*2)*free+u*u*(.26+.2*yoke)-sweep*.48;
         const back=y>-.05&&Math.abs(x)<.2&&hug(x*.9,y,-.2,.016);
-        const breeze=v*v*(coat?.043:.145);
+        const breeze=v*v*.145;
         if(back)z=Math.min(z,back[2]-Math.max(0,Math.abs(x)-Math.abs(back[0]))*-.6);
         p.setXYZ(i,x,y,z);
         billow.setXYZ(i,x+breeze*.55,y+breeze*(.48+.33*Math.sin(13*u)),z-breeze*(1+.45*Math.cos(12*u)));
@@ -2706,11 +2771,10 @@ window.CH = (() => {
       sheet.morphAttributes.position=[billow];
       sheet.computeVertexNormals();
       const cape=material(is('strange','thor')?'#971427':lokian?'#0b4937':is('sentry')?navy:suit).clone();
-      cape.side=T.DoubleSide;drape=mesh(trunk,sheet,cape);
+      cape.side=T.DoubleSide;drape=mesh(trunk,sheet,cape);wrapCloak=cape;
+      }
+      const cape=wrapCloak;
       for(const s of sides){
-        if(coat||lokian||is('strange'))shellPanel(trunk,cloth(suit),
-          [[is('docock')?-.52:-.304,.06,.2],[-.23,.055,.19],[-.164,.05,.18],[-.08,.046,.168],[.02,.043,.155],[.104,.04,.145]],
-          (x,y)=>Math.max(lie(x*.9,Math.max(y,.0),.006),lie(x*.9,Math.min(.02,Math.max(y,-.2)),.012,rest.all))+.1*Math.max(0,.06-y),.008,s);
         if(is('strange')){
           if(s>0){
             // The cloak's collar stands up round the back of the neck and flares out to two high points.
@@ -2731,28 +2795,35 @@ window.CH = (() => {
         }
         if(lokian){
           if(!bound){
-            if(s===1)ball(head,gold,0,.104,0,.139,.085,.145);
-            tube(head,gold,.027,[[s*.063,.098,.112],[s*.132,.22,.21],[s*.127,.362,.098],[s*.093,.405,-.048]]);
-            bone(head,gold,[s*.093,.405,-.048],[s*.06,.437,-.139],.027,.001);
-            box(head,gold,s*.108,.04,.092,.036,.18,.032,s*.19);
+            const H=headShape(htype,who),lift=(a,y,o)=>{const p=H(a,y),n=vnorm([p[0],Math.max(0,p[1])*.8,p[2]+.02]);return vadd(p,n,o);};
+            if(s===1){
+              // The brow of the helmet comes to a point between the eyes and climbs over the ears.
+              const brow=bent([[0,.022],[.16,.046],[.5,.05],[.95,.036],[1.35,.012],[1.8,.0],[pi,-.02]]);
+              at(head,()=>grid(LOD?16:40,LOD?5:11,(u,v)=>{const a=u*2*pi-pi,m=Math.abs(a),y=brow(m)+(.164-brow(m))*Math.pow(1-Math.max(0,(v*12-1)/11),.8),o=.017+.007*gauss(y-brow(m)-.018,.02)+.014*smooth(.07,.12,y)+.006*smooth(1.2,2,m);return v>.98?lift(a,brow(m),.004):lift(a,y,o);}),gold);
+              strip(head,finish('#6d5220'),H,[[-.95,.052],[-.5,.068],[-.13,.066],[0,.048],[.13,.066],[.5,.068],[.95,.052]],.009,.0225,.003);
+            }
+            // A guard runs from the temple down along the cheek to the corner of the jaw.
+            const fore=bent([[.05,.95],[.0,1.02],[-.05,.93],[-.085,.74],[-.118,.6]]),aft=bent([[.05,1.4],[.0,1.36],[-.05,1.24],[-.085,1.1],[-.118,.84]]);
+            at(head,()=>grid(LOD?3:6,LOD?4:10,(u,v)=>{const y=.05-.168*v,w=s>0?u:1-u,rim=u===0||u===1||v===1,a=fore(y)+(aft(y)-fore(y))*w;return lift(s*a,y,rim?.002:.0135+.003*Math.sin(pi*w));}),gold);
+            taper(head,gold,[[s*.05,.072,.128],[s*.092,.108,.198],[s*.132,.19,.232],[s*.143,.3,.196],[s*.128,.41,.115],[s*.1,.5,.01],[s*.078,.545,-.09]],.027,.003);
           }
-          cut(onyx,[[.093,.026,.135],[.35,.05,.155],[.53,.075,.15],[.575,.085,.12]],.004,.008,s);
-          cut(gold,[[.15,.025,.045],[.412,.075,.115],[.52,.095,.15],[.56,.1,.13]],.012,.007,s);
+          cut(finish('#10402f'),[[.093,.075,.145],[.35,.09,.15],[.5,.1,.135],[.575,.092,.115]],.005,.006,s);
+          strap(gold,[[s*.077,.095,.12],[s*.092,.35,.12],[s*.103,.52,.08],[s*.1,.572,.03]],.011,.007,.004);
+          strap(gold,[[s*.012,.13,.12],[s*.05,.21,.12],[s*.075,.25,.11]],.03,.012,.005);
           if(!bound){
             for(let i=0;i<3;i++){
               const y=.29+i*.074;
-              cut(gold,[[y,.014,.036],[y+.044,.009,.1+i*.008],
-                [y+.082,.06,.116+i*.008],[y+.098,.088,.104+i*.008]],.013+.003*i,.007,s);
+              cut(finish('#2c2f2c','leather'),[[y,.014,.036],[y+.044,.0,.08+i*.004],
+                [y+.075,.045,.095+i*.004],[y+.09,.07,.088+i*.004]],(s>0?.006:.009)+.003*i,.007,s);
             }
             tube(trunk,gold,.011,[hug(s*.005,.545,.12,.01),hug(s*.06,.56,.11,.01),hug(s*.11,.57,.06,.01),hug(s*.13,.57,0,.01)]);
           }
-          ball(trunk,gold,s*.2,.548,-.004,.105,.036,.115).rotation.z=-s*.36;
         }
         if(coatSuit||is('docock')){
           const lining=is('thor-street')?'#64686b':black;
           if(s===1)cut(lining,[[.099,-.03,.03],[.36,-.075,.075],[.58,-.085,.085],[.63,-.075,.075]],.003,.005);
-          cut(cloth(is('docock')?'#506049':'#292c32'),
-            [[.173,0,.03],[.3,.02,.07],[.427,.05,.12],[.44,.053,.095],[.455,.056,.115],[.56,.07,.115],[.6,.076,.105]],.009,.007,s);
+          cut(cloth(is('docock')?'#3a4139':'#292c32'),
+            [[.173,0,.03],[.3,.02,.07],[.427,.05,.12],[.44,.053,.095],[.455,.056,.115],[.56,.07,.115],[.6,.076,.105]],coatSuit?.0125:.009,.007,s);
         }
       }
       if(bound){
@@ -2789,7 +2860,7 @@ window.CH = (() => {
           for(const s of sides)bone(trunk,gold,hug(s*.1,.536,.12,.02),[0,.412,lie(0,.412,.024)],.005);
           ball(trunk,gold,0,.413,lie(0,.413,.014),.05,.038,.016);
           ball(trunk,'#50aa68',0,.413,lie(0,.413,.028),.02,.02,.011);
-        }else box(trunk,'#995c3c',.079,-.038,.169,.093,.311,.027,-.15);
+        }else lay(trunk,sided(cloth('#995c3c')),{k:'skirt',open:.2,len:.42,flare:.2,wave:.014,arc:[.88,.96,.62]});   // the end of the sash, over the skirt
       }
     }
     if(is('sentry')){
@@ -2812,7 +2883,7 @@ window.CH = (() => {
       bow.rotation.z=arching?0:-.19;
       arms[0].wrist.axis=vec([0,1,0]).applyEuler(bow.rotation).toArray();arms[0].orient();
       const purple=is('katebishop')?'#45286a':is('hawkeye')?'#3a141c':'#2c1f42',grip=is('hawkeye')?onyx:'#a88a63';
-      tube(bow,is('katebishop')?'#4a2f22':black,.019,[[0,-.68,-.16],[0,-.603,-.206],[0,-.43,.047],[0,0,0],[0,.43,.047],[0,.603,-.206],[0,.68,-.16]]);
+      tube(bow,is('katebishop')?'#4a2f22':black,.019,[-.69,-.65,-.57,-.43,-.22,0,.22,.43,.57,.65,.69].map(y=>{const a=Math.abs(y);return [0,y,.035*Math.sin(Math.min(1,a/.43)*pi)-.185*smooth(.3,.66,a)+.03*smooth(.64,.7,a)];}));
       for(const s of sides){
         strap(is('hawkeye')?purple:onyx,[[s*.05,.2,.12],[s*.085,.36,.13],[s*.13,.52,.07],[s*.12,.56,-.03]],.034,.002,.006);
         if(!is('hawkeye'))cut(cloth(finish(purple)),[[.4,.03,.12],[.45,.012,.165],[.5,.012,.17],[.55,.05,.14],[.575,.07,.12]],.0045,.006,s);
@@ -2857,7 +2928,7 @@ window.CH = (() => {
         ball(trunk,gun,0,.074,lie(0,.074,.014),.026,.026,.007);
         for(const s of sides)plate(trunk,red,[[-.011,s*.013],[.011,s*.013],[0,0]],.003).position.set(0,.074,lie(0,.074,.02));
       }
-      if(is('daredevil'))monogram(trunk);
+      if(is('daredevil'))monogram(trunk,onto);
       if(is('daredevil'))for(const s of sides){
         strap(onyx,[[s*.145,.38,.07],[s*.125,.25,.09],[s*.09,.12,.11]],.02,.001,.004);
         cut(finish('#641019'),[[.366,.061,.074],[.413,.021,.15],[.491,.005,.155],[.545,.1,.13]],.005,.009,s);
@@ -3021,10 +3092,10 @@ window.CH = (() => {
         ball(trunk,web,0,.056,0,.18,.042,.132);
       }
       const size=homemade?.82:ffh||tasm||ironSpider?1.19:integrated?1.04:raimi?.96:.81;
-      spiderBadge(trunk,ironSpider||integrated?gold:black,integrated?.42:.452,.175,integrated?1.42:size);
+      spiderBadge(trunk,ironSpider||integrated?gold:black,integrated?.42:.452,integrated?1.42:size,onto);
       if(!homemade){
         mesh(trunk,grid(8,10,(u,v)=>{const y=.55-.465*v,w=spline([[.085,.092],[.17,.098],[.26,.1],[.379,.136],[.49,.168],[.55,.127]])(y);return hug((u*2-1)*-w,y,-.17,.0045);}),spiderBase);
-        spiderBadge(trunk,ffh?white:ironSpider||integrated?gold:raimi||tasm?red:'#080912',.429,-.188,raimi?1.32:1.17,true);
+        spiderBadge(trunk,ffh?white:ironSpider||integrated?gold:raimi||tasm?red:'#080912',.429,raimi?1.32:1.17,Object.assign((x,y,o)=>ontoBack(x,y,o+.0045),{side:-1}));
       }
     }
     if(sam){
@@ -3032,8 +3103,11 @@ window.CH = (() => {
       for(const s of sides)wings.push(flightWing(trunk,s));
     }
     if(is('docock')){
-      box(trunk,gun,0,.335,-.16,.27,.41,.124);
-      for(const s of sides)strap(hide,[[s*.09,.12,.12],[s*.115,.36,.12],[s*.13,.52,.07],[s*.12,.56,-.03]],.032,.016,.007);
+      // The harness: ribs round the waist inside the coat, a spine down the back that carries the arms.
+      for(let i=0;i<6;i++)cut(gun,[[.075+i*.033,-.05-i*.003,.05+i*.003],[.1+i*.033,-.052-i*.003,.052+i*.003]],.012,.012,1,8);
+      box(trunk,gun,0,.3,lieBack(0,.3,.004),.2,.26,.05);
+      for(let i=0;i<7;i++)ball(trunk,gun,0,.15+i*.062,lieBack(0,.15+i*.062,i>4?.004:.026),.036-.002*i,.027,.03);
+      for(const s of sides)for(let i=0;i<3;i++)ball(trunk,'#15171a',s*(.085+i*.012),.15+i*.09,lie(s*(.085+i*.012),.15+i*.09,.004),.009,.009,.004);
     }
     if(is('docock')&&!externalArms)for(const s of sides)for(const up of sides){
       const socket=pivot(trunk,[s*.084,.31,-.12]),arm=socket.bind;
@@ -3042,12 +3116,12 @@ window.CH = (() => {
       const path=K.curve([[s*.084,.31,-.12],[s*.451,.331,-.391],[s*.937,lift+.332+up*.64,-.192],
         [s*1.13,lift+.335+up*.63,.407],[s*.828,lift+.29+up*.458,.741]]);
       mesh(arm,new T.TubeGeometry(path,40,.047,8),gun);
-      for(let j=0;j<25;j++)bone(arm,j%4?steel:gold,path.getPointAt(j/25).toArray(),path.getPointAt((j+.68)/25).toArray(),.066);
-      ball(arm,K.emis('#ff4d0b',2.5),...path.getPoint(1).toArray(),.081,.081,.081);
+      for(let j=0;j<25;j++)bone(arm,j%5?gun:hide,path.getPointAt(j/25).toArray(),path.getPointAt((j+.68)/25).toArray(),.066);
+      ball(arm,K.emis('#ff0a05',1.5),...path.getPoint(1).toArray(),.081,.081,.081);
       for(let i=0;i<3;i++){
         const a=i*pi*2/3,tip=path.getPoint(1),mid=tip.clone().add(vec([.135*Math.sin(a),.135*Math.cos(a),.118]));
         bone(arm,gun,tip.toArray(),mid.toArray(),.044);
-        ball(arm,gold,...mid.toArray(),.048,.048,.048);
+        ball(arm,gun,...mid.toArray(),.048,.048,.048);
         bone(arm,steel,mid.toArray(),tip.add(vec([.04*Math.sin(a),.04*Math.cos(a),.258])).toArray(),.043,.002);
       }
     }
@@ -3071,7 +3145,7 @@ window.CH = (() => {
     const links=[];
     for(let i=0;i<2;i++){
       hands[i].name=i?'hand-positive-x':'hand-negative-x';
-      if(targets[i])links.push(tether(root,hands[i],i,weld,targets[i]));
+      if(targets[i])links.push(tether(root,hands[i],i,weld,targets[i].isObject3D?targets[i]:targets[i].clone?targets[i].clone().multiplyScalar(scale/root.scale.x):targets[i]));
     }
     const grip=thrown?.position.clone(),angle=thrown?.rotation.clone();
     const inverse=new T.Quaternion();
