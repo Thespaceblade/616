@@ -1,13 +1,13 @@
-// 616 — Leipzig/Halle Airport, Apron 1: two crews run at each other across the open concrete, a breath before they meet.
+// 616 — Leipzig/Halle Airport, Apron 1: the two halves of the Avengers run at each other across the open concrete, a breath before they meet.
 //
 // The place is real. data/s/leipzig.json (OpenStreetMap contributors, ODbL; tools/scene-data/leipzig_osm.py) gives, as
 // surveyed: every building outline, the apron, taxiways, runways, aircraft lead-in lines, roads, railway and woods.
 // Heights are surveyed for the large hangars and the GAT only. Judged by eye: all other heights (pier 10.5 m, Terminal B
 // 19, the mall over the railway 15, central terminal 24, car park 17, control tower 60), every facade, the jet bridges,
 // what is parked where, the markings beyond the lead-in lines, the light masts and the wind turbines.
-// The people are this site's own: two invented crews, not anyone from a film.
-//   Tidewatch (from the west): Breakwater, Boathook, Gannet, Undertow, Semaphore, Cork
-//   Kilnguard (from the east): Clinker, Bellows, Glaze, Stoker, Soot, Crucible
+// The people are the film's two sides, built on the figure kit in the suits of Captain America: Civil War.
+//   From the west, making for the quinjet: Captain America, the Winter Soldier, Falcon, Scarlet Witch, Hawkeye, Ant-Man
+//   From the east, sent to stop them: Iron Man (Mark 46), War Machine, Black Widow, Black Panther, Vision, Spider-Man
 //
 // Everything is built in the pier's own frame, turned 14.9 degrees from the map: +x along the pier (about east),
 // +z away from the terminal (about south). W() takes a point of it to the scene's metres.
@@ -243,147 +243,38 @@
     return G;
   }
 
-  // ---------- the cast: twelve people invented for this site, built on the figure kit's plain civilian
-  const MAT = new Map();
-  const mat = (c, rough = .7, metal = 0, o) => { const key = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(key)) MAT.set(key, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(key); };
-  const lamp = (c, k = 2) => mat('#000000', .6, 0, { emissive: c, emissiveIntensity: k });
-  const both = { side: T.DoubleSide };
-  const V = p => new T.Vector3(...p);
-  function on(parent, geo, m, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
-  const GEO = {}, geo = (key, f) => GEO[key] || (GEO[key] = K.shared(f()));
-  const ballG = () => geo('ball', () => new T.SphereGeometry(1, 20, 14)), boxG = () => geo('box', () => new T.BoxGeometry(1, 1, 1));
-  function limb(parent, m, a, b, r0, r1 = r0, u0 = 0, u1 = 1, seg = 14) { const p = V(a).lerp(V(b), u0), q = V(a).lerp(V(b), u1), d = q.clone().sub(p), L = d.length(), o = on(parent, new T.CylinderGeometry(r1, r0, L, seg), m); o.position.copy(p).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.divideScalar(L)); return o; }
-  function pipe(parent, m, r, pts, seg = 24, rad = 7) { return on(parent, new T.TubeGeometry(K.curve(pts), seg, r, rad), m); }
-  // a surface given by f(u, v) -> [x, y, z]
-  function sheet(parent, m, f, nu = 14, nv = 14) { const p = [], ix = [], uv = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.push(...f(i / nu, j / nv)); uv.push(i / nu, j / nv); if (i && j) { const a = j * (nu + 1) + i, b = a - nu - 1; ix.push(b - 1, a - 1, a, b - 1, a, b); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return on(parent, g, m); }
-
-  // P: lean, twist, bank, head [x, y], legs [[hip x, hip z, knee, foot] x 2], arms [[x, y, z, pole] x 2], tip (whole body), y (off the ground)
-  function stance(f, P) {
-    const r = f.rig; r.trunk.rotation.set(P.lean || 0, P.twist || 0, P.bank || 0, 'YXZ'); if (P.head) r.head.rotation.set(P.head[0], P.head[1], P.head[2] || 0);
-    for (const i of [0, 1]) { const L = P.legs[i]; r.legs[i].rotation.set(L[0], 0, L[1]); r.knees[i].rotation.x = L[2]; r.feet[i].rotation.x = L[3]; const a = P.arms[i]; if (a) r.arms[i].reach(a[0], a[1], a[2], ...(a[3] || [])); }
-    if (P.tip) r.body.rotation.x = P.tip;
-    f.position.y = 0; f.updateWorldMatrix(true, true);
-    if (P.y != null) { f.position.y = P.y; return; }
-    const b = new T.Box3(); for (const q of r.feet) q.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count) b.expandByObject(o, true); }); f.position.y = -b.min.y + .004;
-  }
-  // running: k 1 leads with the +x leg, -1 with the other; d how low and long the stride is
-  const sprint = (k, o = {}) => { const d = o.d || 1, a = [-1.12 * d, .02, 1.28 * d, -.16], b = [.62 * d, .02, .34, .12]; return { lean: .34, twist: -k * .2, head: [-.3, k * .1], ...o, legs: k > 0 ? [b, a] : [a, b] }; };
-  // both hands on a shaft that lies along dir through c (trunk frame); hands g apart
-  function haft(f, c, dir, g, poles = [[-1, -1, -.4], [1, -1, -.4]], swap) { const d = V(dir).normalize(), hs = [-1, 1].map(s => V(c).addScaledVector(d, s * g / 2 * (swap ? -1 : 1))); [0, 1].forEach(i => { const a = f.rig.arms[i]; a.wrist.axis = d.toArray(); a.reach(...hs[i].toArray(), ...poles[i]); }); return u => V(c).addScaledVector(d, u).toArray(); }
-
+  // ---------- the cast
   const GX = STANDS[3];     // the line between the crews is the lead-in line of the empty stand
-  function cast(into, k, S) {
-    const seg = f => { const r = f.rig; return { arm: i => [r.arms[i].bindA, r.arms[i].bindE, r.arms[i].bindW], leg: i => { const s = i ? 1 : -1; return [[s * .096, 0, 0], [s * .13, -.432, .048], [s * .145, -.848, 0]]; }, hip: i => r.legs[i].children[0], shin: i => r.knees[i].children[0], foot: i => r.feet[i].children[0] }; };
-    const who = (name, x, z, ry, o, map) => { const f = CH.figure(into, 'civilian', GX + x, z, { ry, pose: 'stand', lod: 0, ...o }); f.name = name; if (map) STK.dress(f, map); f.J = seg(f); return f; };
-    const LEG = '#161922';   // the kit's plain trousers
-    const bracers = (f, m, r = .052, u0 = .12, u1 = .92) => [0, 1].forEach(i => { const [, e, w] = f.J.arm(i); limb(f.rig.arms[i].fore, m, e, w, r * 1.18, r * .98, u0, u1); });
-    const greaves = (f, m, r = .078, u0 = .22, u1 = .98) => [0, 1].forEach(i => { const [, a, b] = f.J.leg(i); limb(f.J.shin(i), m, a, b, r * 1.14, r * 1.06, u0, u1); });
-    const pads = (f, m, r = .1) => [0, 1].forEach(i => { const a = f.J.arm(i)[0]; on(f.rig.arms[i].upper, new T.SphereGeometry(1, 20, 9, 0, 2 * PI, 0, 1.75), m, a[0] + (i ? .012 : -.012), a[1] - r * .22, a[2], r, r * .95, r, 0, 0, i ? -.5 : .5); });
-    const belt = (f, m, buckle, y = .05) => { CH.layer(f, m, y, y + .055, .022); on(f.rig.trunk, boxG(), buckle, 0, y + .028, .158, .075, .055, .02); };
+  // A full sprint in place of the kit's jog: trunk well forward, one thigh driving up, the other leg trailing. The boots are put back on the ground.
+  // o.arms: [x, y, z, pole] for each hand in the trunk's frame; by default they pump against the legs.
+  function sprint(f, k, { lean = .4, arms } = {}) {
+    const r = f.rig, a = [-1.05, .02, 1.2, -.16], b = [.6, .02, .36, .12], L = k > 0 ? [b, a] : [a, b];
+    r.trunk.rotation.set(lean, -k * .2, 0, 'YXZ'); r.head.rotation.set(-lean * .85, k * .12, 0);
+    (arms || [0, 1].map(i => { const s = i ? 1 : -1, fore = (k > 0) !== !!i; return fore ? [s * .25, .4, .36, [s, -.8, -.5]] : [s * .4, .2, -.24, [s * .5, .1, -1]]; })).forEach((a, i) => a && r.arms[i].reach(a[0], a[1], a[2], ...a[3]));
+    for (const i of [0, 1]) { r.legs[i].rotation.set(L[i][0], 0, L[i][1]); r.knees[i].rotation.x = L[i][2]; r.feet[i].rotation.x = L[i][3]; }
+    f.position.y = 0; f.updateWorldMatrix(true, true);
+    const b3 = new T.Box3(); for (const q of r.feet) q.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count) b3.expandByObject(o, true); }); f.position.y = .004 - b3.min.y;
+  }
+
+  // name: kind, x from the line, z, heading, options, leading leg. y is metres off the concrete.
+  const CAST = {
+    cap:     ['cap', -1.75, .7, 1.25, { hands: 'fist' }, 1],
+    bucky:   ['wintersoldier', -3.0, -.5, 1.2, { hands: 'fist' }, -1],
+    falcon:  ['falcon', -2.4, -2.0, 1.3, { pose: 'fly', y: 3.4 }],
+    wanda:   ['scarletwitch', -4.3, -3.0, 1.2, { pose: 'cast' }],
+    hawkeye: ['hawkeye', -3.9, .9, 1.35, { pose: 'shoot-bow' }],
+    antman:  ['antman', -1.5, -3.2, 1.25, { hands: 'fist' }, 1],
+    ironman: ['ironman', 1.9, -1.4, -1.2, { pose: 'hover', armor: 'xlvi', y: 1.7 }],
+    rhodey:  ['warmachine', 4.0, -3.4, -1.25, { pose: 'fly', y: 4.1 }],
+    widow:   ['blackwidow', 3.15, .5, -1.2, { hands: 'fist' }, -1],
+    panther: ['blackpanther', 1.6, .6, -1.25, { hands: 'fist' }, 1],
+    vision:  ['vision', 4.6, -4.2, -1.15, { pose: 'hover', y: 2.3 }],
+    spidey:  ['spiderman-homecoming', 2.75, -3.0, -1.1, { hands: 'fist' }, 1],
+  };
+  const RUNNERS = Object.keys(CAST).filter(n => CAST[n][5]);
+  function cast(into) {
     const run = {};
-
-    // ---- Tidewatch
-    const teal = '#12585c', deep = '#0c3238', cream = '#e9dfc6', coral = '#e2553b', brass = mat('#c79a4a', .34, .8), rope = mat('#c9b48a', .95);
-    { // Breakwater: a dock wall of a man, two blocks of sea concrete for fists
-      const f = run.breakwater = who('Breakwater', -3.45, -0.3, 1.15, { build: 'heavy', scale: 1.13, outfit: 'uniform', hair: 'bald', beard: 'full', hands: 'fist' }, { '#645e48': teal, [LEG]: deep });
-      const stone = mat('#a9aaa1', .95), weed = mat('#3f5a35', .9), T0 = f.rig.trunk;
-      CH.layer(f, mat(cream, .85), .2, .56, .03, { open: .32 }); belt(f, rope, brass); pads(f, stone, .135); greaves(f, mat(coral, .6), .092);
-      for (const i of [0, 1]) { const [, e, w] = f.J.arm(i), d = V(w).sub(V(e)).normalize(), c = V(w).addScaledVector(d, .05), g = new T.Group(); g.position.copy(c); g.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), d); f.rig.arms[i].fore.add(g);
-        on(g, boxG(), stone, 0, .02, 0, .27, .36, .27); on(g, boxG(), mat('#8f9189', .95), 0, .1, 0, .285, .05, .285); on(g, boxG(), stone, 0, -.17, 0, .22, .06, .22); for (let q = 0; q < 6; q++) on(g, ballG(), weed, (q % 3 - 1) * .09, .17 - (q % 2) * .02, q < 3 ? .13 : -.13, .05, .035, .03); for (const s of [-1, 1]) on(g, boxG(), mat(coral, .6), s * .137, -.02, 0, .008, .09, .2); }
-      pipe(T0, rope, .022, [[-.2, .5, .1], [-.05, .33, .2], [.14, .14, .19], [.23, .06, .03]], 20);
-      stance(f, sprint(-1, { lean: .3, twist: .5, arms: [[-.52, .62, -.3, [-1, .2, -1]], [.24, .5, .52, [1, -.6, 0]]], head: [-.24, -.3] }));
-    }
-    { // Boathook: first across the gap, oilskin flying, a long hooked pole
-      const f = run.boathook = who('Boathook', -1.55, 1.0, 1.2, { build: 'slim', outfit: 'student', hair: 'short', hands: 'grip', scale: 1.02 }, { '#747b89': '#d8a432', [LEG]: deep });
-      const oil = mat('#dba62c', .45, 0, both), T0 = f.rig.trunk; belt(f, mat(deep), brass, .06); greaves(f, mat('#20262a', .5), .082, .1);
-      // sou'wester and the coat's tail
-      on(f.rig.head, new T.SphereGeometry(.142, 20, 10, 0, 6.3, 0, 1.5), oil, 0, .055, -.012, 1, 1, 1.1, -.08); sheet(f.rig.head, oil, (u, v) => { const a = u * 2 * PI, r = .135 + v * (.05 + .1 * (1 - Math.cos(a)) / 2); return [Math.sin(a) * r, .06 - v * (.02 + .07 * (1 - Math.cos(a)) / 2), Math.cos(a) * r * 1.08 - .012]; }, 28, 3);
-      sheet(T0, oil, (u, v) => { const a = .5 + u * (2 * PI - 1), back = (1 - Math.cos(a)) / 2, r = .16 + v * .12; return [Math.sin(a) * (r + .03 * v * Math.sin(a * 5)), .1 - v * (.42 - .12 * back), Math.cos(a) * r * .8 - back * v * v * .46]; }, 30, 10);
-      const p = haft(f, [.02, .42, .34], [.42, .2, 1], .62, [[-1, -.6, -.6], [1, -.8, -.2]]), wood = mat('#8c6238', .7); stance(f, sprint(1, { arms: [], lean: .42, d: 1.05, twist: -.16 })); haft(f, [.02, .42, .34], [.42, .2, 1], .62, [[-1, -.6, -.6], [1, -.8, -.2]]);
-      limb(T0, wood, p(-1.15), p(1.25), .019, .019, 0, 1, 8); const tip = V(p(1.25)), d = V(p(1)).sub(V(p(0))).normalize(), up = new T.Vector3(0, 1, 0).addScaledVector(d, -d.y).normalize(), at = (a, b) => tip.clone().addScaledVector(d, a).addScaledVector(up, b).toArray();
-      limb(T0, brass, p(1.13), p(1.3), .028, .026, 0, 1, 10); limb(T0, brass, at(.02, 0), at(.3, 0), .022, .003, 0, 1, 8); pipe(T0, brass, .015, [at(.03, 0), at(.12, -.07), at(.1, -.19), at(-.03, -.22), at(-.1, -.15)], 18); limb(T0, mat(coral, .6), p(.92), p(1.1), .023, .023, 0, 1, 8);
-    }
-    { // Semaphore: two signal flags that draw light where they have been
-      const f = run.semaphore = who('Semaphore', -3.75, -5.2, 1.35, { build: 'average', outfit: 'casual', hair: 'curly', hands: 'grip' }, { '#e4e0d8': cream, '#2c3a52': deep });
-      const T0 = f.rig.trunk; CH.layer(f, mat(teal, .7), .1, .56, .02, { open: .42 }); belt(f, mat(coral, .6), brass); bracers(f, mat(coral, .6)); greaves(f, mat(teal, .5));
-      stance(f, sprint(-1, { arms: [[-.5, .86, .16, [-1, -.2, -1]], [.62, .4, .16, [1, -.4, -.6]]], lean: .26 })); f.updateMatrixWorld(true);
-      [[0, [-.5, 1, .1]], [1, [1, .22, .2]]].forEach(([i, dir]) => { const h = f.rig.arms[i].hand.position, d = V(dir).normalize(), a = h.clone().addScaledVector(d, -.12), b = h.clone().addScaledVector(d, .92), back = new T.Vector3(0, i ? -.35 : -.2, -1).normalize(); f.rig.arms[i].wrist.axis = d.toArray(); f.rig.arms[i].orient(); limb(T0, brass, a.toArray(), b.toArray(), .012, .012, 0, 1, 8);
-        for (const half of [0, 1]) sheet(T0, mat(half ? '#f0e9d6' : coral, .8, 0, both), (u, v) => { const lo = h.clone().addScaledVector(d, .34), q = half ? u * (1 - v) + v : u * (1 - v), w = half ? v : v; const s = half ? 1 - (1 - u) * (1 - v) : u * (1 - v), t = half ? 1 - v * (1 - 0) * (1 - u * 0) : v; const X = half ? 1 - u * (1 - v) : u * (1 - v), Y = half ? 1 - v : v; return lo.addScaledVector(d, Y * .56).addScaledVector(back, X * .62).add(new T.Vector3(.035 * Math.sin(X * 7 + i), 0, 0)).toArray(); }, 8, 8);
-        // the arc of light behind each
-        sheet(T0, lamp(i ? '#ff8a5c' : '#ffe2a0', 1.5), (u, v) => { const a = -u * 1.25, r = .78 + v * (.12 * (1 - u)), c = new T.Vector3(i ? .22 : -.22, .5, 0), q = b.clone().sub(c).applyAxisAngle(new T.Vector3(1, 0, 0), a).multiplyScalar(.9 + v * .13 * (1 - u)); return c.add(q).toArray(); }, 24, 2).material.side = T.DoubleSide; });
-    }
-    { // Cork: small, stout, and inside a brass diving helmet
-      const f = run.cork = who('Cork', -1.15, -4.0, 1.3, { build: 'heavy', scale: .84, outfit: 'crew', hair: 'bald', hands: 'fist' }, { '#be6e1f': '#c9b891', [LEG]: '#b7a47c' });
-      const H = f.rig.head, T0 = f.rig.trunk, pane = mat('#16323a', .08, .5); on(H, ballG(), brass, 0, .03, -.01, .2); on(T0, new T.CylinderGeometry(.17, .27, .12, 20), brass, 0, .55, 0); for (const a of [0, 1.35, -1.35]) { const g = new T.Group(); g.position.set(0, .03, -.01); g.rotation.y = a; H.add(g); on(g, new T.TorusGeometry(.085, .018, 8, 20), brass, 0, 0, .175); on(g, new T.CircleGeometry(.082, 20), pane, 0, 0, .19); for (let i = -1; i < 2; i++) limb(g, brass, [i * .042, -.075, .197], [i * .042, .075, .197], .006, .006, 0, 1, 5); }
-      on(H, new T.CylinderGeometry(.035, .045, .07, 10), brass, 0, .25, 0); on(H, ballG(), lamp('#ffe9b0', 2.4), 0, .2, .14, .034); pipe(T0, mat('#7c2f26', .7), .024, [[.1, .75, -.16], [.24, .55, -.3], [.12, .2, -.27], [0, .3, -.24]], 24); on(T0, new T.CylinderGeometry(.085, .085, .4, 14), brass, 0, .32, -.23); belt(f, mat('#5a5f62', .5, .5), brass); greaves(f, mat('#8d7f5e', .8), .095); bracers(f, mat(coral, .6), .066); on(T0, boxG(), mat('#5a5f62', .5, .5), 0, .34, .2, .17, .15, .04);
-      stance(f, sprint(1, { lean: .22, arms: [[-.3, .3, .42, [-1, -.6, -.6]], [.36, .28, -.34, [1, -.2, -1]]] }));
-    }
-    const water = K.shared(new T.MeshPhysicalMaterial({ color: '#5fb6b8', roughness: .06, metalness: 0, transparent: true, opacity: .72, envMapIntensity: 1.6, depthWrite: false })), foam = mat('#eaf5f2', .5);
-    { // Undertow: pulls a rope of harbour water round herself and lets it go
-      const f = run.undertow = who('Undertow', -5.3, -2.2, 1.25, { build: 'female', outfit: 'mj', hair: 'bun', hands: 'open' }, { '#282b39': deep, [LEG]: teal, '#301c19': coral });
-      const T0 = f.rig.trunk; CH.layer(f, mat(cream, .8), .02, .3, .02, { flare: .06, open: .5 }); CH.layer(f, mat(cream, .8), .42, .56, .018); bracers(f, brass, .046); greaves(f, mat(cream, .7), .074, .3);
-      stance(f, { lean: .12, twist: -.35, head: [-.1, .4], legs: [[-.62, -.1, .62, 0], [.5, .1, .2, -.5]], arms: [[-.42, .66, .4, [-1, -.5, -.4]], [.6, .5, .28, [1, -.7, -.3]]] });
-      const curl = (n, r0, r1, y0, y1, ph, reach) => { const o = []; for (let i = 0; i <= n; i++) { const u = i / n, a = ph + u * 5.6, r = lerp(r0, r1, u); o.push([Math.sin(a) * r + reach[0] * u * u, lerp(y0, y1, u) + .08 * Math.sin(a * 2), Math.cos(a) * r + reach[1] * u * u]); } return o; };
-      const G = new T.Group(); f.add(G); G.userData.keep = true; for (const [r, q] of [[.085, curl(18, .5, .95, .16, 1.75, 0, [.2, 2.3])], [.05, curl(18, .62, 1.15, .05, 2.05, 2.2, [.5, 1.9])], [.034, curl(18, .45, .7, .5, 1.45, 4, [-.1, 2.6])]]) { const c = K.curve(q), g = new T.TubeGeometry(c, 90, r, 8), P = g.attributes.position, v = new T.Vector3(); for (let i = 0; i <= 90; i++) { const s = .25 + Math.sin(Math.min(1, i / 86) * PI) * (.85 + .3 * Math.sin(i * .7)), o = c.getPointAt(i / 90); for (let j = 0; j <= 8; j++) { const n = i * 9 + j; v.fromBufferAttribute(P, n).sub(o).multiplyScalar(s).add(o); P.setXYZ(n, v.x, v.y, v.z); } } g.computeVertexNormals(); const m = on(G, g, water); m.castShadow = false; const R = rng(r * 1e4 | 0); for (let i = 0; i < 26; i++) { const o = c.getPointAt(R()); on(G, ballG(), R() < .4 ? foam : water, o.x + (R() - .5) * .34, o.y + (R() - .5) * .3, o.z + (R() - .5) * .34, .01 + R() * .024).castShadow = false; } }
-    }
-    { // Gannet: rides a kite of cream sailcloth, one hand on each spar
-      const f = run.gannet = who('Gannet', -2.4, -1.4, 1.2, { build: 'female', outfit: 'mj', hair: 'ponytail', hands: 'grip' }, { '#282b39': cream, [LEG]: teal });
-      const T0 = f.rig.trunk, sail = mat(cream, .85, 0, both), edge = mat(coral, .7, 0, both), spar = mat('#7a5230', .6); belt(f, brass, mat(coral, .6)); CH.layer(f, mat(teal, .6), .3, .56, .014, { open: .3 }); greaves(f, mat(coral, .6), .072, .1); bracers(f, mat(teal, .6), .045); for (const s of [-1, 1]) on(f.rig.head, new T.TorusGeometry(.036, .012, 6, 14), brass, s * .042, .015, .108); 
-      stance(f, { y: 3.15, tip: .62, lean: -.12, head: [-.55, .1], legs: [[.28, -.06, .3, .7], [-.35, .06, .95, .6]], arms: [[-.46, .84, .22, [-1, -.3, -.6]], [.46, .84, .22, [1, -.3, -.6]]] });
-      // the kite is built level in the figure's own frame, over her hands
-      const Q = new T.Group(); Q.position.set(0, 1.94, .74); Q.rotation.set(.16, 0, -.16); f.add(Q); const span = 2.05, rib = (s, u, v) => { const x = s * u * span, lead = .95 - u * 1.25, cord = 1.55 * (1 - u * .72); return [x, .22 * Math.sin(v * PI) * (1 - u * .5) + .12 * u + .03 * Math.sin(u * 12) * v, lead - v * cord]; };
-      for (const s of [-1, 1]) { sheet(Q, sail, (u, v) => rib(s, u, v * .86), 18, 10); sheet(Q, edge, (u, v) => rib(s, u, .86 + v * .14), 18, 2); sheet(Q, edge, (u, v) => { const p = rib(s, .52 + u * .1, v * .86); p[1] += .006; return p; }, 2, 8); pipe(Q, spar, .02, [rib(s, 0, 0), rib(s, .5, 0), rib(s, 1, 0)], 12); pipe(Q, spar, .014, [rib(s, .45, 0), rib(s, .45, .5), rib(s, .45, .98)], 10); limb(Q, spar, [s * .45, -.13, .28], [s * .5, .12, .3], .012, .012, 0, 1, 6); }
-      pipe(Q, spar, .02, [[0, 0, .95], [0, .22, .2], [0, .02, -.6]], 12); limb(Q, spar, [-.6, -.13, .28], [.6, -.13, .28], .016, .016, 0, 1, 8); for (const s of [-1, 1]) sheet(Q, edge, (u, v) => [s * (.1 + u * .07), .02 - v * .1 + .05 * Math.sin(v * 9 + s), -.6 - v * 1.1], 1, 14);
-    }
-
-    // ---- Kilnguard
-    const clay = '#a9482a', char = '#2a2523', ochre = '#cf8f2e', bone = '#ece4d6', iron = mat('#3b3a3b', .5, .6), glowM = lamp('#ff7a1c', 2.6), hot = lamp('#ffc05a', 3.2);
-    { // Clinker: fired brick from collar to shin, the seams still hot
-      const f = run.clinker = who('Clinker', 4.0, -.35, -1.15, { build: 'heavy', scale: 1.2, outfit: 'uniform', hair: 'crop', beard: 'short', hands: 'fist' }, { '#645e48': char, [LEG]: char });
-      const R = rng(5), T0 = f.rig.trunk, bricks = ['#a9482a', '#8d3b25', '#bb5a35', '#7a3426', '#c26b41'].map(c => mat(c, .85)); CH.layer(f, glowM, .1, .5, .012);
-      const lay = (parent, a, b, r, n, m, u0 = .05, u1 = .95) => { const d = V(b).sub(V(a)), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()), g = new T.Group(); g.position.copy(V(a)); g.quaternion.copy(q); parent.add(g); const L = d.length(), h = L * (u1 - u0) / m; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const t = (i + (j % 2) / 2) / n * 2 * PI, w = 2 * PI * r / n; on(g, boxG(), bricks[R() * 5 | 0], Math.sin(t) * r, L * u0 + h * (j + .5), Math.cos(t) * r, w * .93, h * .88, .055 + R() * .02, 0, t); } };
-      for (let j = 0; j < 7; j++) for (let i = 0; i < 13; i++) { const t = (i + (j % 2) / 2) / 13 * 2 * PI, y = .1 + j * .062, p = CH.surface(f, t, y, .03), q = CH.surface(f, t + .1, y, .03); on(T0, boxG(), bricks[R() * 5 | 0], p[0], p[1], p[2], .105 * (1 + .1 * Math.abs(Math.cos(t))), .054, .06, 0, Math.atan2(-(q[2] - p[2]), q[0] - p[0])); }
-      for (const i of [0, 1]) { const [a, e, w] = f.J.arm(i), [h, n, l] = f.J.leg(i); lay(f.rig.arms[i].upper, a, e, .085, 6, 4, .1, .95); lay(f.rig.arms[i].fore, e, w, .082, 6, 5, .08, 1.04); lay(f.J.hip(i), h, n, .112, 7, 5, .22, .92); lay(f.J.shin(i), n, l, .092, 7, 6, .06, .98); limb(f.rig.arms[i].fore, glowM, e, w, .07, .062, .05, 1); limb(f.J.shin(i), glowM, n, l, .078, .066, .05, .97); on(f.rig.arms[i].upper, boxG(), bricks[i], a[0] + (i ? .05 : -.05), a[1] + .06, a[2], .2, .1, .24, 0, 0, i ? -.35 : .35); on(f.rig.arms[i].upper, boxG(), bricks[3], a[0] + (i ? .1 : -.1), a[1] - .03, a[2], .16, .09, .22, 0, 0, i ? -.6 : .6); }
-      on(f.rig.head, new T.CylinderGeometry(.135, .15, .1, 12), bricks[1], 0, .12, -.01); belt(f, iron, mat(ochre, .5, .3), .03);
-      stance(f, sprint(1, { lean: .36, twist: .42, head: [-.3, -.2], arms: [[-.26, .5, .5, [-1, -.4, 0]], [.6, .56, -.22, [1, .1, -1]]] }));
-    }
-    { // Stoker: a furnace shovel with the coals still on it
-      const f = run.stoker = who('Stoker', 3.3, -1.5, -1.25, { build: 'average', outfit: 'casual', hair: 'crew', hands: 'grip', scale: 1.03 }, { '#e4e0d8': bone, '#2c3a52': char });
-      const T0 = f.rig.trunk, hide = mat('#5e3a24', .75, 0, both), wood = mat('#7d5733', .7); sheet(T0, hide, (u, v) => { const a = (u - .5) * 2.1, y = .47 - v * .82, r = .185 + Math.max(0, v - .5) * .16; return [Math.sin(a) * r * (v < .25 ? .62 : 1), y, Math.cos(a) * r * .82 + .03 + Math.max(0, v - .55) * .3]; }, 14, 14); for (const s of [-1, 1]) pipe(T0, hide, .012, [[s * .1, .46, .17], [s * .14, .56, .06], [s * .08, .5, -.16], [-s * .06, .2, -.18]], 14, 5); belt(f, hide, brass, .07); bracers(f, hide, .06); greaves(f, mat(clay, .7), .082);
-      for (const s of [-1, 1]) { on(f.rig.head, new T.TorusGeometry(.034, .012, 6, 16), brass, s * .04, .02, .105); on(f.rig.head, new T.CircleGeometry(.031, 14), glowM, s * .04, .02, .111); } on(f.rig.head, new T.CylinderGeometry(.122, .13, .035, 18), hide, 0, .025, -.006, 1, 1, 1.02);
-      stance(f, sprint(-1, { arms: [], lean: .3, twist: .3 })); const p = haft(f, [0, .52, .3], [1, .42, .5], .58, [[-1, -.8, -.4], [1, -.4, -.6]]); limb(T0, wood, p(-.62), p(.95), .019, .019, 0, 1, 8); limb(T0, iron, p(-.68), p(-.6), .05, .05, 0, 1, 10);
-      const d = V(p(1)).sub(V(p(0))).normalize(), g = new T.Group(); g.position.copy(V(p(1.14))); g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), d).normalize(), new T.Vector3().crossVectors(d, new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), d).normalize()), d)); T0.add(g); sheet(g, mat('#3b3a3b', .5, .6, both), (u, v) => [(u - .5) * .34 * (v > .8 ? 1 - (v - .8) * 1.4 : 1), .05 * (2 * u - 1) ** 2 * 1.2 - .02, (v - .5) * .44], 10, 8); limb(T0, iron, p(.88), p(1.0), .028, .028, 0, 1, 8); const R = rng(8); for (let i = 0; i < 26; i++) on(g, geo('coal', () => new T.IcosahedronGeometry(1, 0)), R() < .55 ? glowM : R() < .5 ? hot : mat('#1b1615', .95), (R() - .5) * .22, .02 + R() * .07, (R() - .5) * .3, .025 + R() * .025);
-      for (let i = 0; i < 30; i++) { const u = R(); on(g, ballG(), hot, (R() - .5) * .3, .1 + u * .9 + R() * .1, -.2 - u * .5 + (R() - .5) * .4, .005 + R() * .007).castShadow = false; }
-    }
-    { // Soot: low and fast, a hood of smoke coming off the shoulders
-      const f = run.soot = who('Soot', 1.45, 1.5, -1.05, { build: 'slim', outfit: 'student', hair: 'short', hands: 'open' }, { '#747b89': '#2b2827', [LEG]: '#211f1f' });
-      const T0 = f.rig.trunk, hood = mat('#262322', .9, 0, both), ash = mat('#8c847b', .95); on(f.rig.head, new T.SphereGeometry(.158, 20, 14, PI * .5 + .85, 2 * PI - 1.7, 0, 2.5), hood, 0, .02, -.02, .95, 1.06, 1.05); sheet(f.rig.head, ash, (u, v) => { const a = (u - .5) * 2, y = -.015 - v * .1; return [Math.sin(a) * (.112 - v * .03), y, Math.cos(a) * (.118 - v * .018) + .003]; }, 12, 5); for (const s of [-1, 1]) on(f.rig.head, ballG(), hot, s * .035, .022, .104, .014, .008, .008);
-      for (const i of [0, 1]) { const [, e, w] = f.J.arm(i), [, n, l] = f.J.leg(i); for (let q = 0; q < 5; q++) { limb(f.rig.arms[i].fore, ash, e, w, .063 - q * .002, .061 - q * .002, .1 + q * .17, .2 + q * .17); limb(f.J.shin(i), ash, n, l, .092 - q * .003, .09 - q * .003, .25 + q * .15, .34 + q * .15); } } belt(f, ash, mat(clay, .6), .05); sheet(T0, mat(clay, .8, 0, both), (u, v) => [(u - .5) * .13 + .07 * Math.sin(v * 5), .54 + .06 * Math.sin(v * 4) - v * .06, -.14 - v * .85], 2, 16); CH.layer(f, mat(clay, .8), .5, .585, .03);
-      stance(f, { lean: .92, twist: .3, head: [-.85, -.12], legs: [[-1.55, -.12, 1.72, -.17], [.42, .16, .5, .1]], arms: [[-.4, .5, .42, [-1, 0, .4]], [.52, .42, -.4, [1, .4, -.6]]] });
-    }
-    { // Glaze: a porcelain mask, and a fan of shards that answers her hands
-      const f = run.glaze = who('Glaze', 3.5, -5.2, -1.3, { build: 'female', outfit: 'mj', hair: 'long', hands: 'open' }, { '#282b39': '#28406e', [LEG]: bone, '#301c19': '#1d1b20' });
-      const T0 = f.rig.trunk, china = mat('#f4f1ea', .12), cobalt = mat('#2a4fa3', .2); on(f.rig.head, new T.SphereGeometry(.127, 24, 18, PI / 2 - 1.05, 2.1, .75, 1.55), china, 0, .012, .0, .92, 1.08, .98); for (const s of [-1, 1]) on(f.rig.head, ballG(), mat('#0f1420', .3), s * .037, .022, .112, .02, .009, .012); pipe(f.rig.head, cobalt, .0035, [[.02, .105, .087], [.035, .06, .11], [.055, .03, .105], [.05, -.03, .108], [.03, -.075, .1]], 14, 5);
-      CH.layer(f, mat(bone, .4), .3, .54, .016, { open: .35 }); belt(f, cobalt, china); pads(f, china, .078); bracers(f, china, .046); greaves(f, cobalt, .072); sheet(T0, mat(bone, .6, 0, both), (u, v) => { const a = .9 + u * (2 * PI - 1.8), r = .15 + v * .14; return [Math.sin(a) * r, .08 - v * .5, Math.cos(a) * r * .85 - v * v * .28 * (1 - Math.cos(a)) / 2 + .015 * Math.sin(a * 7) * v]; }, 30, 8);
-      stance(f, { lean: .1, twist: .4, head: [-.12, -.4], legs: [[.46, -.1, .16, -.42], [-.6, .1, .62, 0]], arms: [[-.5, .72, .3, [-1, -.5, -.5]], [.36, .52, .5, [1, -.6, -.3]]] });
-      const R = rng(12), g = new T.Group(); f.add(g); for (let i = 0; i < 30; i++) { const a = -1.25 + (i % 10) / 9 * 2.5, r = 1.0 + (i / 10 | 0) * .34 + R() * .12, s = .085 + R() * .1, sh = new T.Shape([[-.5, -.6], [.35, -.75], [.62, .1], [.1, .95], [-.45, .4]].map(([x, y]) => new T.Vector2((x + R() * .2) * s, (y + R() * .2) * s * 1.35))); on(g, new T.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false }), i % 4 === 1 ? cobalt : china, Math.sin(a) * r * .95, 1.25 + Math.cos(a) * r * .72, .55 + (i / 10 | 0) * .3 + R() * .2, 1, 1, 1, .5 * (R() - .5) - .4, R() - .5, -a); }
-    }
-    { // Crucible: swings a pot of melt on a chain
-      const f = run.crucible = who('Crucible', 1.75, -6.4, -1.25, { build: 'heroic', outfit: 'uniform', hair: 'slick', beard: 'goatee', hands: 'grip', scale: 1.05 }, { '#645e48': '#7d3a26', [LEG]: char });
-      const T0 = f.rig.trunk; CH.layer(f, mat(char, .7), .06, .5, .024, { open: .5 }); belt(f, iron, brass); pads(f, iron, .108); bracers(f, iron, .06); greaves(f, iron, .084);
-      stance(f, sprint(1, { twist: .1, lean: .24, arms: [[-.34, .3, .3, [-1, -.8, -.4]], [.4, 1.02, .1, [1, -.2, -.6]]] })); f.updateMatrixWorld(true);
-      const h = f.worldToLocal(f.rig.arms[1].hand.getWorldPosition(new T.Vector3())), pot = new T.Vector3(1.25, 2.9, .9), pts = []; for (let i = 0; i <= 22; i++) { const u = i / 22, q = h.clone().lerp(pot, u); q.y -= Math.sin(u * PI) * .16; pts.push(q); } for (let i = 0; i < 22; i++) { const m = on(f, geo('link', () => new T.TorusGeometry(.034, .0095, 5, 10)), iron, 0, 0, 0, .8, 1.35, 1); m.position.copy(pts[i]).lerp(pts[i + 1], .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pts[i + 1].clone().sub(pts[i]).normalize()); m.rotateY(i % 2 * PI / 2); }
-      const g = new T.Group(); g.position.copy(pot); g.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), pot.clone().sub(h).normalize()); f.add(g); on(g, new T.LatheGeometry([[0, -.42], [.13, -.4], [.19, -.26], [.2, -.1], [.165, -.02], [.14, -.03], [.15, -.12]].map(p => new T.Vector2(...p)), 20), mat('#4a3a34', .7, .3, both)); on(g, new T.CircleGeometry(.15, 20), hot, 0, -.07, 0, 1, 1, 1, -PI / 2); on(g, new T.TorusGeometry(.198, .014, 6, 22), glowM, 0, -.17, 0, 1, 1, 1, PI / 2); pipe(g, iron, .012, [[-.18, -.05, 0], [-.12, .1, 0], [0, .16, 0], [.12, .1, 0], [.18, -.05, 0]], 16, 6);
-      const R = rng(41); for (let i = 0; i < 34; i++) { const u = i / 34, a = u * 1.1, q = pot.clone().add(new T.Vector3(.15 + Math.sin(a) * -1.2 * u, .25 + .5 * u - 1.4 * u * u, -.2 - 1.5 * u)); on(f, ballG(), i % 3 ? hot : glowM, q.x + (R() - .5) * .16, q.y + (R() - .5) * .16, q.z, .03 * (1 - u) + .008).castShadow = false; }
-    }
-    { // Bellows: comes down out of the overcast under a paper lantern
-      const f = run.bellows = who('Bellows', 2.9, -2.6, -1.15, { build: 'slim', outfit: 'tailored', hair: 'messy', hands: 'grip' }, { '#323541': clay, [LEG]: char });
-      const T0 = f.rig.trunk; belt(f, mat(ochre, .6), brass); greaves(f, mat(ochre, .6), .078); sheet(T0, mat(ochre, .8, 0, both), (u, v) => [(u - .5) * .2 + .1 * Math.sin(v * 4), .52 - .1 * v + .1 * Math.sin(v * 5), -.16 - v * .9], 3, 16); CH.layer(f, mat(ochre, .8), .5, .58, .028);
-      stance(f, { y: 3.3, lean: .06, tip: .16, head: [.25, .1], legs: [[-.75, -.05, 1.15, .5], [.12, .06, .35, .65]], arms: [[-.17, 1.06, .1, [-1, 0, -.4]], [.17, 1.06, .1, [1, 0, -.4]]] });
-      const paper = mat('#e9b872', .75, 0, { side: T.DoubleSide, emissive: '#ff8a2c', emissiveIntensity: .42 }), g = new T.Group(); g.position.set(0, 2.62, .32); f.add(g); const R0 = .98, H = 1.7, prof = v => .3 + .7 * Math.sin(Math.min(1, v * 1.12) * PI * .86) ** .8;
-      sheet(g, paper, (u, v) => { const a = u * 2 * PI, r = R0 * prof(v) * (1 + .035 * Math.cos(a * 12)); return [Math.sin(a) * r, v * H, Math.cos(a) * r]; }, 72, 20); sheet(g, paper, (u, v) => { const a = u * 2 * PI, r = R0 * prof(1) * v; return [Math.sin(a) * r, H + (1 - v) * .06, Math.cos(a) * r]; }, 24, 2); for (const v of [0, .2, .4, .6, .8, 1]) on(g, new T.TorusGeometry(R0 * prof(v) * 1.02, .013, 5, 48), mat(clay, .7), 0, v * H, 0, 1, 1, 1, PI / 2);
-      on(g, new T.CylinderGeometry(.13, .1, .1, 14), brass, 0, -.16, 0); on(g, new T.ConeGeometry(.085, .42, 12), hot, 0, .1, 0); for (const s of [-1, 1]) for (const t of [-1, 1]) limb(g, rope, [s * .16, -.62, 0], [s * .2, .02, t * .2], .009, .009, 0, 1, 5); limb(g, brass, [-.28, -.63, 0], [.28, -.63, 0], .018, .018, 0, 1, 8); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI; on(g, geo('tassel', () => new T.ConeGeometry(.018, .16, 6)), mat(clay, .8), Math.sin(a) * .31, -.07, Math.cos(a) * .31); }
-    }
+    for (const n in CAST) { const [kind, x, z, ry, o, lead] = CAST[n]; if (!CH.kinds.includes(kind)) { console.warn('leipzig: no figure yet for', kind); continue; } run[n] = CH.figure(into, kind, GX + x, z, { ry, lod: 0, ...o }); run[n].name = n; if (lead) sprint(run[n], lead, o); }
     return run;
   }
 
@@ -439,12 +330,9 @@
     G.dolly(GX + 15, -12, .5); G.dolly(GX + 18, -11.2, .7); G.dolly(GX - 21, -21, 1.2, 0); G.belt(GX - 27, -29, .6); G.ext(GX + 12.4, -13.2);
     for (const [x, z, t] of [[-4.9, 3.0, 0], [-7.6, -5, 0], [9.6, -2.6, 0], [-11, 1.2, 0], [12.5, 2.6, 0], [1.2, -9, 1], [-3.2, -10.4, 0], [2.2, -17, 0], [-2.4, -24, 0]]) k.trafficCone(GX + x, z, t);
     k.small(); k.papers(GX + 7.4, -7.2, 3.4, 30); k.rubble(GX - 2.4, .4, .8, 9, ['#a7a59c', '#8f8d85'], { dust: false, heap: .05, big: .22 }); await pause();
-    const run = cast(into, k, S); await pause();
-    // grit thrown up behind the feet, and what trails from Soot
-    { const R = rng(9); for (const n of ['breakwater', 'boathook', 'semaphore', 'cork', 'clinker', 'stoker', 'crucible', 'soot']) { const f = run[n], b = -1, h = f.rotation.y, dx = Math.sin(h) * b, dz = Math.cos(h) * b; for (let i = 0; i < 9; i++) k.rock('matte', k.pick(['#a7a59c', '#8f8d85', '#c4c1b6']), f.position.x + dx * (.3 + R() * .9) + (R() - .5) * .3, .04 + R() * .42, f.position.z + dz * (.3 + R() * .9) + (R() - .5) * .3, .02 + R() * .04, .02 + R() * .03, .02 + R() * .04, R() * 6); k.smoke([[f.position.x + dx * .7, .16, f.position.z + dz * .7, 1.2, .7, .16], [f.position.x + dx * 1.3, .24, f.position.z + dz * 1.3, 1.6, .74, .1]]); }
-      const f = run.soot, dx = -Math.sin(f.rotation.y), dz = -Math.cos(f.rotation.y), puff = tex(cv(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.45, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }));
-      const lay = [.5, .28, .13].map(o => new T.SpriteMaterial({ map: puff, color: '#1d1a19', opacity: o, transparent: true, depthWrite: false }));
-      for (let i = 0; i < 26; i++) { const u = i / 25, a = u * 9, w = .04 + u * .2, e = new T.Sprite(lay[u < .3 ? 0 : u < .65 ? 1 : 2]); e.scale.setScalar(.17 + u * .4 + R() * .08); e.position.set(f.position.x + dx * (-.35 + u * 2.5) + Math.cos(a) * w * .4, .98 + u * .42 + Math.sin(a) * w + (R() - .5) * .08, f.position.z + dz * (-.35 + u * 2.5) + (R() - .5) * w); e.userData.keep = true; root.add(e); } }
+    const run = cast(into); await pause();
+    // grit thrown up behind the runners' feet
+    { const R = rng(9); for (const n of RUNNERS) { const f = run[n]; if (!f) continue; const b = -1, h = f.rotation.y, dx = Math.sin(h) * b, dz = Math.cos(h) * b; for (let i = 0; i < 9; i++) k.rock('matte', k.pick(['#a7a59c', '#8f8d85', '#c4c1b6']), f.position.x + dx * (.3 + R() * .9) + (R() - .5) * .3, .04 + R() * .42, f.position.z + dz * (.3 + R() * .9) + (R() - .5) * .3, .02 + R() * .04, .02 + R() * .03, .02 + R() * .04, R() * 6); k.smoke([[f.position.x + dx * .7, .16, f.position.z + dz * .7, 1.2, .7, .16], [f.position.x + dx * 1.3, .24, f.position.z + dz * 1.3, 1.6, .74, .1]]); } }
     k.finish('Apron');
 
     S.near = .25; S.far = 12000; S.camPlanned = true; S.swing = 0; S.still = .5; S.maxPolar = PI * .62; S.camFloor = .35; S.solid = () => 0;
