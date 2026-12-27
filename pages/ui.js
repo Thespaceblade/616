@@ -262,6 +262,20 @@ window.UI = (() => {
       `${drawFilm(f, sm)}<i class="film-y">${esc(e.rel)}</i></span>`;
   }
 
+  // ---------- places: a row of buttons that keeps only one place's events in a list. It is left out while there is one place.
+  const whereOf = e => e.where || 'nyc';
+  function places(el, onPick) {
+    const E = window.EVENTS || [], P = window.PLACES || {}, used = Object.keys(P).filter(k => E.some(e => whereOf(e) === k));
+    if (!el || used.length < 2) { el && el.remove(); return { get: () => '', set() {} }; }
+    let cur = '';
+    el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Show events in');
+    el.innerHTML = [['', 'Everywhere', E.length], ...used.map(k => [k, P[k].name, E.filter(e => whereOf(e) === k).length])]
+      .map(([k, n, c]) => `<button type="button" data-place="${k}" aria-pressed="${!k}">${esc(n)}<i>${c}</i></button>`).join('');
+    const set = (k, quiet) => { if (k === cur) return; cur = k; el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === k)); if (!quiet) onPick(k); };
+    el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) set(b.dataset.place); });
+    return { get: () => cur, set };
+  }
+
   // ---------- stained glass
   // Pearl and ivory panes in gold tracery (tall lancets, arches inside arches, rounded slot panes, roots of curved
   // bars), backlit so the bright panes bloom; deeper gold only in the narrow jewelled lights and the emblem.
@@ -616,5 +630,5 @@ window.UI = (() => {
   }
   if (typeof document !== 'undefined') ornaments();
 
-  return { FEATURED, FALLBACK, hasScene, featuredScene, badge, glass, draw, script, bands, letters };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, badge, glass, draw, script, bands, letters, places, whereOf };
 })();

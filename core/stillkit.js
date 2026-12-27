@@ -247,13 +247,14 @@ window.STK = (() => {
     // Finishes a tenth apart look the same on a figure, and people too far off to show a weave, a pore or a strand
     // are all drawn as one matt finish, with what those sheets would have shown put in the vertices.
     let far = false;
+    // A print (userData.print: a badge) keeps its picture at any distance.
     // A buckle or a pouch is too small for its weave to show.
     const reach = x => { const g = x.geometry, e = x.matrixWorld.elements; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * Math.hypot(e[0], e[1], e[2]); };
     const FAR = new T.MeshStandardMaterial({ roughness: .8, side: T.DoubleSide });
     const take = x => {
       const m0 = x.material, g = x.geometry;
       if (!plain(x) || x.layers.mask === 0 || !shown(x)) return;
-      const dull = far && m0.metalness < .5 && !m0.emissive.getHex(), small = !dull && m0.bumpMap && !m0.map && !m0.normalMap && reach(x) < .11, m = dull ? FAR : m0, paint = dull && CH.shade && CH.shade(m0, g);
+      const dull = far && !x.userData.print && m0.metalness < .5 && !m0.emissive.getHex(), small = !dull && m0.bumpMap && !m0.map && !m0.normalMap && reach(x) < .11, m = dull ? FAR : m0, paint = dull && CH.shade && CH.shade(m0, g);
       const key = [Math.round(m.roughness * 10), Math.round(m.metalness * 5), m.emissive.getHexString(), m.emissiveIntensity, m.side, +m.flatShading, +x.castShadow, +x.receiveShadow, m.envMapIntensity, small ? 0 : m.bumpScale, Math.round(m.normalScale.x * 4), m.alphaTest, m.shadowSide, JSON.stringify(m.defines), ...PLAIN.map(k => m[k] && !(small && k === 'bumpMap') ? m[k].uuid : '')].join('|');
       if (!(g.index || g.attributes.position).count) { x.visible = false; return; }   // nothing left of it in this pose
       let b = buckets.get(key); if (!b) buckets.set(key, b = { m, x, small, p: [], n: [], c: [], u: [], uv: PLAIN.some(k => m[k]) });

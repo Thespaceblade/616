@@ -1901,6 +1901,35 @@ window.CH = (() => {
       return [Math.sin(a)*rx*k,edge+(.186-edge)*Math.pow(Math.cos(b),.85)-.006*Math.sin(q*pi/2),-.022+c*rz*k];
     }));
   }
+  // A knitted balaclava, open across the eyes: a cap and a lower part, each with its hem turned in to the skin,
+  // less far where the few faces it has cut the corners of the head.
+  function balaGeo(type,id){
+    return shared('bala/'+type+id+LOD,()=>{
+      const H=headShape(type,id),up=spline([[0,.021],[.25,.03],[.5,.029],[.72,.016],[.84,.002],[1,.001],[pi,.001]]),lo=spline([[0,-.03],[.2,-.029],[.45,-.026],[.68,-.013],[.84,.001],[1,0],[pi,0]]);
+      const hem=LOD?.0036:.0006,nu=LOD?14:32,part=(nv,row)=>grid(nu,nv,(u,v)=>{
+        const k=u*2-1,th=pi*Math.sign(k)*Math.pow(Math.abs(k),1.5),[y,t]=row(Math.abs(th),v),p=H(th,y);return vadd(p,vnorm([p[0],p[1],p[2]+.02]),t+(t>.004?.0065*gauss(y+.083,.02)*gauss(p[0],.035):0));
+      });
+      return merge([[part(LOD?3:6,(a,v)=>{const q=Math.min(1,v*(LOD?1.5:1.2));return [H.top-.001+(up(a)-H.top)*q,v===1?hem:.0052];})],
+        [part(LOD?6:14,(a,v)=>{const q=Math.max(0,(v-.07)/.93);return [lo(a)+(H.bottom+.003-lo(a))*q,v===0?hem:.0052];})]]);
+    });
+  }
+  // What make() gives at medium detail or better.
+  const nearer=make=>{const was=LOD;LOD=Math.min(LOD,1);try{return make();}finally{LOD=was;}};
+  // The face under it: what the cloth hides is drawn in, so nothing comes through.
+  const underGeo=(type,id)=>shared('under/'+type+id+LOD,()=>{
+    const g=headGeo(type,id).clone(),P=g.attributes.position;
+    for(let i=0;i<P.count;i++){const y=P.getY(i),a=Math.atan2(Math.abs(P.getX(i)),P.getZ(i)),low=-.029+.015*smooth(.42,.68,a),k=1-Math.max(.1*smooth(low,low-.015,y),.1*smooth(.034,.048,y),.03*smooth(.74,.9,a));P.setX(i,P.getX(i)*k);P.setZ(i,P.getZ(i)*k);}
+    return g;
+  });
+  // A ballistic helmet: cut high over the ears for the headset, low at the back, with a rolled edge.
+  function helmGeo(){
+    return shared('ballistic'+LOD,()=>grid(LOD?14:28,LOD?5:10,(u,v)=>{
+      const a=u*2*pi,c=Math.cos(a),edge=.05-.018*smooth(.72,.2,c)-.062*smooth(-.25,-.8,c),q=v>.9?(v-.9)/.1:0,b=Math.min(1,v/.9)*pi/2,k=Math.pow(Math.sin(b),.86)*(1+.03*Math.sin(q*pi)-.035*q);
+      return [Math.sin(a)*.1465*k,edge+(.19-edge)*Math.pow(Math.cos(b),.82)-.005*Math.sin(q*pi/2),-.018+c*(c>0?.166:.172)*k];
+    }));
+  }
+  // A block with rounded edges, one unit across: pouches, pads, housings.
+  const cushGeo=()=>shared('cush'+LOD,()=>{const f=v=>.5*Math.sign(v)*Math.pow(Math.abs(v),.38);return grid(LOD?8:12,LOD?4:8,(u,v)=>{const a=(u+.0625)*2*pi,b=v*pi,q=Math.sin(b);return [f(Math.sin(a)*q),f(Math.cos(b)),f(Math.cos(a)*q)];});});
   // A horn: broad at the skull, hooked a little forward.
   const hornGeo=()=>shared('devilhorn'+LOD,()=>{const n=LOD?6:12;return grid(n,LOD?4:9,(u,v)=>{const a=u*2*pi,t=1-v,q=.0235*Math.pow(1-t,.75)*(1+.4*Math.pow(1-t,7))+.0006;return [Math.sin(a)*q,.1*t-.026,Math.cos(a)*q+.02*t*t];});});
   // A fabric cowl over the head, open below `cut` at the front (head frame).
@@ -1957,7 +1986,7 @@ window.CH = (() => {
     const R2=rng(Math.round(x*613+z*3301)+57),R3=rng(Math.round(x*389+z*2207)+211),civ=is('civilian'),pick2=a=>a[Math.floor(R2()*a.length)];
     const btype=builds[buildOpt]?buildOpt:woman?'female':is('cap','cap-ww2','ironman','ironman-mk50','thor','thor-street','hawkeye','hawkeye-2021','daredevil','falcon','sentry','bullseye')?'heroic':
       spidey||lokian||is('loki-suit','void')?'slim':is('docock','wong')?'heavy':civ&&scale<.8?'child':
-      civ&&(!outfit||outfit==='crew'||outfit==='uniform')?pick2(['average','average','average','slim','heavy','heroic']):'average';
+      civ&&(!outfit||outfit==='crew'||outfit==='uniform'||outfit==='tactical')?pick2(['average','average','average','slim','heavy','heroic']):'average';
     root.scale.setScalar(scale*(brute?1.62:monster?1.41:king?1.14:voided?1.23:woman?.94:1));
     if(is('shadow-burn')){burn(root,R);return root;}
     const g=group(root,0,0,0);
@@ -1978,14 +2007,14 @@ window.CH = (() => {
       'hawkeye-2021':finish('#161421'),katebishop:finish('#763da0'),
       strange:finish('#152e4a'),wong:finish('#622d31'),docock:finish('#354434','leather'),falcon:finish('#f2eee9'),
       daredevil:finish('#4b0f1c'),bullseye:finish('#0d0f12'),kingpin:'#f3eee2',sentry:finish('#101f3a'),void:skin,
-      civilian:outfit?finish(({mj:'#282b39',student:'#747b89',casual:'#e4e0d8',tailored:'#323541',crew:'#be6e1f',uniform:'#645e48'})[outfit]||'#39353c'):pick(['#ac5237','#c59949','#58848b','#43556f','#927593','#383b40'])
+      civilian:outfit?finish(({mj:'#282b39',student:'#747b89',casual:'#e4e0d8',tailored:'#323541',crew:'#be6e1f',uniform:'#645e48',tactical:'#1d2026'})[outfit]||'#39353c'):pick(['#ac5237','#c59949','#58848b','#43556f','#927593','#383b40'])
     })[kind];
     const legs=is('hulk')?finish('#392745'):spidey?spiderBase:is('sentry','falcon')?navy:
       is('thor-street')?finish('#314057'):is('strange')?'#494951':is('wong')?'#382226':
       civ&&outfit==='casual'?finish(DENIM,'denim'):lokian||archer||is('thor','docock','civilian')?black:suit;
     const boot=monster||voided?skin:iron?shell:cap?(ww?hide:finish('#a72435','leather')):spidey?web:
       is('thor-street')?brown:is('sentry')?navy:onyx;
-    const gloves=monster||voided||coatSuit||lokian||is('civilian','kingpin','strange','wong','thor','docock','sentry')?skin:boot;
+    const tac=civ&&outfit==='tactical',gloves=tac?onyx:monster||voided||coatSuit||lokian||is('civilian','kingpin','strange','wong','thor','docock','sentry')?skin:boot;
     const crouch=pose==='crouch',run=pose==='run',fight=pose==='fight',fly=pose==='fly';
     const pull=pose==='web-pull',swing=pose==='swing',passenger=pose==='cling',fall=pose==='fall',
       casting=pose==='cast',weld=pose==='weld',hover=pose==='hover',punch=pose==='punch',
@@ -2008,7 +2037,7 @@ window.CH = (() => {
     // The torso and mask have their own raised radial pattern. Reserve the
     // tiled relief for small panels so the two web patterns never overlap.
     const fabric=spidey&&!homemade?finish(scarlet,ironSpider?'nano':'knit'):suit;
-    const garb=!civ?'':outfit==='tailored'?'suit':outfit==='uniform'?'uniform':outfit==='student'?'hoodie':outfit==='casual'?'tee':
+    const garb=!civ?'':outfit==='tailored'?'suit':outfit==='uniform'?'uniform':tac?'tactical':outfit==='student'?'hoodie':outfit==='casual'?'tee':
       outfit==='mj'?'top':outfit==='crew'?'crew':outfit?'plain':pick2(['suit','sweater','sweater','polo','tee']);
     const weave=civ||is('kingpin','loki-suit','docock','wong','strange','thor-street')?'cloth':is('blackwidow','hawkeye','thor','loki','loki-muzzled')?'leather':'tight';
     const jeans=civ&&outfit==='casual',baggy=civ||is('kingpin','loki-suit','docock','thor-street','wong','strange');
@@ -2026,7 +2055,7 @@ window.CH = (() => {
     const handStyle=s=>holds(s)?'grip':casting?(is('strange')?'cast':'open'):iron&&(hover||weld||fly)?'flat':fall?'open':
       pose==='gesture'&&s>0?'open':spidey&&crouch&&s<0?'thwip':monster||fight||punch||swing||pull||throwing||arching?'fist':
       passenger||hold||run||crouch?'grip':'relaxed';
-    const hands=[],arms=[],hips=[],knees=[],feet=[];
+    const hands=[],arms=[],hips=[],knees=[],feet=[],gear=[];let patch;
     slim.clear();
     let volley,thrown,drape;
     const wings=[],tentacles=[];
@@ -2048,9 +2077,9 @@ window.CH = (() => {
       foot.joint.scale.set(monster?.92:iron?.96:.84,1,monster?.94:iron?.93:.85);
       hips.push(hipJoint.joint);knees.push(shin.joint);feet.push(foot.joint);
       const lb=monster?1:B.leg;
-      const trousered=!monster&&(civ||is('kingpin','loki-suit','docock','thor-street'));
-      const li=+(s>0);
-      lay(upperLeg,trews,{k:'thigh',i:li,...(brute?raw:{})});const over=trousered&&!is('thor-street');lay(leg,monster?pelt:trews,{k:'shin',i:li,hem:over,end:over?2.11:monster?2.16:2.0,...raw});
+      const trousered=!monster&&!tac&&(civ||is('kingpin','loki-suit','docock','thor-street'));
+      const li=+(s>0);if(tac)gear.push({s,upperLeg,leg,thigh,knee,ankle});
+      lay(upperLeg,trews,{k:'thigh',i:li,...(brute?raw:{})});const over=trousered&&!is('thor-street');lay(leg,monster?pelt:trews,{k:'shin',i:li,hem:over,end:over?2.11:monster?2.16:tac?1.66:2.0,...raw});
       if(is('hulk'))lay(leg,sided(trews),{k:'cuff',limb:'leg',i:li,s0:.86,s1:1.3,off:.009,rag:.085});
       slim.set(upperLeg,(m,lo,hi,r)=>lay(upperLeg,dressing(m),{k:'cuff',limb:'leg',i:li,s0:lo,s1:hi,off:cuffOff(r,lo,hi,.106,.088)}));
       slim.set(leg,(m,lo,hi,r)=>lay(leg,dressing(m),{k:'cuff',limb:'leg',i:li,s0:1+lo,s1:1+hi,off:cuffOff(r,lo,hi,.092,.06)}));
@@ -2252,7 +2281,7 @@ window.CH = (() => {
       for(const s of sides)if(!(bound||hold&&s>0))arms[+(s>0)].reach(s*(wide*(king?.92:.845)+(woman?.05:.04)+.025*R2()),-.108+.03*R2(),.015+.045*R2(),s*.22,-.1,-1);
     }
     if(bound)bone(trunk,gun,[-.125,hold?.278:.145,hold?.33:.284],[.125,hold?.278:.145,hold?.33:.284],.021);
-    if(!monster){const neckMat=iron?gun:spidey||voided||is('bullseye','daredevil')?suit:skin;
+    if(!monster){const neckMat=iron?gun:spidey||voided||is('bullseye','daredevil')||tac?suit:skin;
       const bare=neckMat===skin&&!voided;at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):cloth(neckMat,'tight'));
     }
     const head=group(trunk,0,brute?.724:monster?.792:iron?.784:.777,brute?.171:monster?.064:.018);head.rotation.x=fly?-1.15:casting?-.36:-trunk.rotation.x*.75;
@@ -2274,15 +2303,28 @@ window.CH = (() => {
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
     else{
       // One sculpted head: brow, sockets, cheekbones, nose, ears, jaw and chin.
-      visage=at(head,()=>cowl||brute||sam?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
+      visage=at(head,()=>tac?nearer(()=>underGeo(htype,who)):cowl||brute||sam?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
       if(cowl)at(head,()=>cowlGeo(htype,cap?'eyes':-.0705,who),fabric);
-      if(!cowl||cap)at(head,()=>eyeGeo(htype,who,iris)||EMPTY,eyeMat()).castShadow=false;
+      // Eyes are all that shows of a balaclava's wearer, so those keep theirs however far off they stand.
+      if(!cowl||cap){const eyes=at(head,()=>(tac?nearer(()=>eyeGeo(htype,who,iris)):eyeGeo(htype,who,iris))||EMPTY,eyeMat());eyes.castShadow=false;if(tac)eyes.userData.print=true;}
+    }
+    if(tac){
+      const H=headShape(htype,who),hard=material('#22252a',.12),block=(x,y,z,w,h,d,m=hard,rx=0)=>{const o=at(head,cushGeo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.x=rx;return o;};
+      at(head,()=>balaGeo(htype,who),cloth(suit,'tight'));at(head,helmGeo,hard);
+      block(0,.098,.146,.05,.05,.026,gun,-.25);
+      for(const s of sides){
+        block(s*.146,.064,-.012,.014,.02,.13,gun);
+        block(s*.128,-.014,-.016,.046,.084,.07,onyx);
+        strip(head,onyx,H,[[s*1.3,.03],[s*1.12,-.05],[s*.8,-.115],[s*.12,-.152]],.013,.0085,.003);
+      }
+      tube(head,onyx,.0042,[[-.128,-.045,.01],[-.112,-.078,.066],[-.052,-.082,.128]]);block(-.046,-.081,.131,.022,.014,.016,onyx);
+      if(armor==='goggles')goggles(head,H,gun,'#0b0c10',true);
     }
     if(is('bullseye')){
       const H=headShape('k');for(const s of sides)lens(head,s,.6,'#050607','#3a3f48',H.front,.96);
       for(const q of [.013,.026])mesh(head,shared('mark'+q,()=>new T.TorusGeometry(q,.0026,5,28)),steel,0,.082,H.front(0,.082)+.004).rotation.x=-.3;
     }
-    const hair=woman||lokian||coatSuit||is('strange','docock','falcon','hulk','hawkeye','hawkeye-2021','civilian','sentry','thor');
+    const hair=!tac&&(woman||lokian||coatSuit||is('strange','docock','falcon','hulk','hawkeye','hawkeye-2021','civilian','sentry','thor'));
     if(hair||hairOpt){
       const color=hairColor;
       const style=hairStyles[hairOpt]!==undefined&&hairOpt?hairOpt:is('thor','thor-street','blackwidow','katebishop')?'long':lokian||is('loki-suit')?'slick':
@@ -2633,6 +2675,40 @@ window.CH = (() => {
         }
         collar(cloth(suit),{gap:.16});
         for(let i=0;i<4;i++)ball(trunk,'#2a2620',0,.18+i*.11,fz(0,.18+i*.11,.009),.006,.006,.003);
+      }else if(garb==='tactical'){
+        // A plate carrier over a combat shirt. A pad lies on the body at the angle a (0 in front), w wide, off thick.
+        const F=rest.top,cord=finish('#2b2e33'),pad=(a,x,w,y0,y1,off,base,cut=0)=>{
+          const fit=n=>LOD?[0,0,.5,1,1]:n>.12?[0,0,.03,.2,.4,.6,.8,.97,1,1]:[0,0,.1,.5,.9,1,1],U=fit(w),V=fit(y1-y0),sa=Math.sin(a),ca=Math.cos(a);
+          return grid(U.length-1,V.length-1,(u,v)=>{
+            const i=Math.round(u*(U.length-1)),j=Math.round(v*(V.length-1)),y=y1+(y0-y1)*V[j],q=x+(U[i]-.5)*w*(1-cut*smooth(.62,1,1-V[j])),rim=!i||!j||i===U.length-1||j===V.length-1;
+            return hug(sa*.13+ca*q,y,TZ+ca*.13-sa*q,rim?base:off);
+          });
+        };
+        // Over the shoulder, from the back plate to the front one.
+        const yoke=s=>grid(5,LOD?5:14,(u,v)=>{
+          const b=pi-.2-(pi-.45)*v,[e,h]=[[-1,-.004],[-1,.011],[-.7,.0135],[.7,.0135],[1,.011],[1,-.004]][Math.round(u*5)],c=[s*.108+e*.027,.44,TZ],n=[0,Math.sin(b),Math.cos(b)],d=Math.min(onField(F,c,n,.16,.08,-h),(.168+h)/Math.max(.2,n[1]));return [c[0],c[1]+n[1]*d,c[2]+n[2]*d];
+        });
+        band(onyx,.042,.098,.013);
+        at(trunk,()=>merge([pad(0,0,.25,.185,.545,.034,.004,.34),pad(pi,0,.26,.185,.56,.032,.004,.3),yoke(-1),yoke(1),pad(pi/2,0,.17,.2,.355,.013,.003),pad(-pi/2,0,.17,.2,.355,.013,.003),pad(pi,0,.15,.25,.42,.058,.03)].map(q=>[q])),cord);
+        at(trunk,()=>merge([...[-.078,0,.078].flatMap(x=>[pad(0,x,.068,.19,.315,.06,.032),pad(0,x,.07,.272,.32,.066,.034)]),
+          pad(0,-.088,.04,.4,.5,.062,.03),...[-2.3,-1.25,1.2,2.35].map((a,i)=>pad(a,0,.085,.012,.112,i%3?.052:.044,.01))].map(q=>[q])),finish('#1a1c20'));
+        bone(trunk,onyx,hug(-.088,.49,.13,.05),hug(-.1,.68,.13,.055),.0045,.003);
+        patch=(m,w,y0,y1)=>{const o=mesh(trunk,grid(4,4,(u,v)=>hug((u-.5)*w,y1+(y0-y1)*v,TZ+.13,.0365)),m);o.userData.print=true;return o;};
+        const bootR=spline([[.58,.0665],[.7,.063],[.85,.0535],[.98,.051],[1.08,.054]]);
+        for(const {s,upperLeg,leg,thigh,knee,ankle} of gear){
+          const o=at(leg,cushGeo,finish('#17191d'));o.position.set(knee[0],knee[1]-.004,knee[2]+.066);o.scale.set(.104,.15,.056);
+          // A laced boot up the shin, with the trouser leg tucked into it.
+          at(leg,()=>grid(LOD?8:14,LOD?3:12,(u,v)=>{
+            const th=u*2*pi,sx=Math.sin(th),c=Math.cos(th),t=.6+.46*v,q=v===0?-.012:v<.07?.004:0,lace=LOD?0:.0022*Math.max(0,Math.sin(v*44))*smooth(.75,.95,c),R=bootR(t)+q+lace;
+            return [knee[0]+(ankle[0]-knee[0])*t+sx*R*.96,knee[1]+(ankle[1]-knee[1])*t,knee[2]+(ankle[2]-knee[2])*t-.012*(1-v)+c*R*1.08];
+          }),onyx);
+          if(s>0){
+            const h=at(upperLeg,cushGeo,onyx);h.position.set(thigh[0]+.092,thigh[1]-.13,thigh[2]+.006);h.scale.set(.036,.15,.062);h.rotation.z=.06;
+            const q=at(upperLeg,cushGeo,gun);q.position.set(thigh[0]+.097,thigh[1]-.045,thigh[2]-.018);q.scale.set(.028,.075,.034);q.rotation.x=-.3;
+            section(upperLeg,onyx,thigh,knee,.36,.45,.106,.1);
+          }
+        }
+        for(const arm of arms)section(arm.fore,onyx,arm.bindE,arm.bindW,.84,1,.05);
       }else if(garb==='hoodie'){
         at(trunk,()=>hoodGeo(B),cloth(suit));
         for(const s of sides)tube(trunk,shirt,.0035,[[s*.03,.606,fz(.03,.606,.008)],[s*.04,.55,fz(.04,.55,.005)],[s*.045,.46,fz(.045,.46,.007)]]);
@@ -2750,7 +2826,7 @@ window.CH = (() => {
     }
     // Pose animation lives below the root. Scenes can independently move a ride or
     // snap an effect to a joint after this update. Time is in seconds, including t=0.
-    const rig={hands,head,trunk,body:g,legs:hips,knees,feet,arms,wings,tentacles,spiderLegs:waldoes,build:B,lod:lod||0,laid,plugs,levels};
+    const rig={hands,head,trunk,body:g,legs:hips,knees,feet,arms,wings,tentacles,spiderLegs:waldoes,build:B,lod:lod||0,laid,plugs,levels,patch};
     rig.spec=spec;
     rig.restKey=[B.key,JSON.stringify(rig.spec.sleeve),rig.spec.seed%2,garb,weave,baggy,pose,scale<.8].join('|');
     Object.defineProperty(root,'rig',{value:rig});

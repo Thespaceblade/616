@@ -4,7 +4,9 @@
 //
 // The side that faces the opening camera is a drawing (data/s/battleworld.json): brightness as nested contour lines,
 // colour as a small soft picture, and the bolts as lines. It is thrown onto the sphere from that camera, so the opening
-// shot matches the drawing exactly. The rest of the sphere, which shows only when the view is turned, is worked out
+// shot matches the drawing exactly. The ground there is really raised and sunk (heights()): clouds and land stand up, the
+// gash is cut in. Every point is moved only along its line of sight from that camera, so the drawing stays put in the
+// opening shot and the depth shows as the view turns. The rest of the sphere, which shows only when the view is turned, is worked out
 // per pixel: jagged pieces, each with its own ground and weather.
 (() => {
   const T = THREE, R = 1000, PI = Math.PI;
@@ -24,10 +26,12 @@
     const mat3 M3 = mat3(0., .8, .6, -.8, .36, -.48, -.6, -.48, .64);
     float fb(vec3 p, int n){ float s = 0., a = .5, k = 0.; for (int i = 0; i < 8; i++) { if (i >= n) break; s += a * vn(p); k += a; a *= .5; p = M3 * p * 2.03 + 3.1; } return s / k; }
     float rg(vec3 p, int n){ float s = 0., a = .5, k = 0., w = 1.; for (int i = 0; i < 7; i++) { if (i >= n) break; float r = 1. - abs(vn(p) * 2. - 1.); r *= r * w; w = min(1., r * 1.8); s += a * r; k += a; a *= .5; p = M3 * p * 2.07 + 1.7; } return s / k; }`;
-  const WORLD_V = 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+  // Toward the horizon, wherever the camera is, the ground settles back to level, so the air keeps a clean edge.
+  const SETTLE = `vec3 settle(vec3 a){ vec3 b = normalize(a); return mix(b * ${R}., a, smoothstep(.1, .42, dot(b, normalize(cameraPosition - a)))); }`;
+  const WORLD_V = SETTLE + 'attribute vec3 base; varying vec3 vP, vB; void main(){ vP = settle(position); vB = base; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.); }';
   const WORLD_F = `
-    precision highp float; uniform vec3 sun; varying vec3 vP;
-    uniform sampler2D light, tint, flow; uniform vec3 eye, ex, ey, look; uniform vec4 frame; uniform float far, texel, reach;   // the drawing, and the camera it is thrown from
+    precision highp float; uniform vec3 sun; varying vec3 vP, vB;
+    uniform sampler2D light, tint, flow, high; uniform vec3 eye, ex, ey, look; uniform vec4 frame; uniform float far, texel, reach;   // the drawing, and the camera it is thrown from
     ${NOISE}
     #define NC 72
     uniform vec4 cell[NC];
@@ -106,6 +110,19 @@
       }
       return (s / n - .5) * vec2(5.2, 6.6);
     }
+    vec2 plane(vec3 a){ vec3 ray = a - eye * far; return (vec2(dot(ray, ex), dot(ray, ey)) / dot(ray, look) - frame.xy) / frame.zw; }
+    // What the raised ground does to the light: x, how a slope is lit against level ground; y, shadow thrown by whatever
+    // stands between here and the sun; z, how shut in it is; w, green light on slopes that face the gash.
+    vec4 raised(vec2 q, vec3 p){
+      vec2 u = onto(q); vec4 h = texture2D(high, u); float e = .0032, k = 2. * reach;
+      vec2 o = vec2(e, 0.) / k, g = vec2(texture2D(high, u + o).r - texture2D(high, u - o).r, texture2D(high, u + o.yx).r - texture2D(high, u - o.yx).r) / (2. * e);
+      vec2 green = vec2(texture2D(high, u + o * 5.).b - texture2D(high, u - o * 5.).b, texture2D(high, u + o.yx * 5.).b - texture2D(high, u - o.yx * 5.).b);
+      vec3 s = ex * g.x + ey * g.y; vec3 N = normalize(p - (s - p * dot(s, p)) * 1.15);
+      float up = dot(p, sun), day = smoothstep(-.2, .2, up), lit = (max(dot(N, sun), 0.) + .3) / (max(up, 0.) + .3), hid = 0.;
+      vec3 a = p * (1. + h.r + .0008); float j = vn(p * 420.);
+      for (int i = 0; i < 12; i++) { float t = (float(i) + .4 + j) * .0085; vec3 b = a + sun * t; hid = max(hid, (texture2D(high, onto(plane(b))).r - length(b) + 1.) / (t + .012)); }
+      return vec4(mix(1., lit, .35 + .65 * day), smoothstep(.0, .3, hid) * day, clamp((h.g - h.r) * 34., 0., 1.), max(0., dot(g, green)) );
+    }
     float hills(vec3 p){ return fb(p * 44., 7); }
     vec3 drawn(vec2 q, vec3 p, float r){
       // its edges are frayed, finer than it was drawn, so they stay sharp and uneven when seen close
@@ -123,6 +140,10 @@
       // land: low hills lit from the sun's side
       float e = .0022; vec3 sd = normalize(sun - p * dot(sun, p)); float slope = (hills(p) - hills(normalize(p + sd * e))) / e;
       l *= 1. + slope * .021 / (1. + abs(slope) * .03) * mix(.14, 1., land) * smoothstep(.04, .2, l) * limb * (1. - .6 * hot);
+      // the raised ground, lit; the energy gives its own light, so it takes little of this
+      vec4 rz = raised(q, p); float own_ = hot * .7, lift = rz.x > 1. ? 1. + .55 * (1. - exp((1. - rz.x) * .8)) : max(rz.x, .35);
+      l *= mix(1., lift * (1. - rz.y * .5) * (1. - rz.z * .38) * 1.08, (1. - own_) * limb);
+      l = l < .9 ? l : .9 + .14 * (1. - exp((.9 - l) / .14));
       vec3 a = lin(clamp(c * l, 0., 1.));
       // the gash: threads of light, finer than the drawing holds, brightest where it is bright
       if (hot > .01) {
@@ -133,10 +154,10 @@
       return a;
     }
     void main(){
-      vec3 p = normalize(vP), V = normalize(cameraPosition - vP);
+      vec3 p = normalize(vB), V = normalize(cameraPosition - vP);
       // where this point falls on the picture plane; past the limb there is no drawing
       float k = sqrt(far * far - 1.) / (far - dot(p, eye)); float r = k * length(p - eye * dot(p, eye));
-      vec3 ray = p - eye * far; vec2 q = (vec2(dot(ray, ex), dot(ray, ey)) / dot(ray, look) - frame.xy) / frame.zw;
+      vec2 q = plane(p);
       float turned = smoothstep(.02, .3, distance(normalize(cameraPosition), eye));
       float front = (1. - smoothstep(mix(.997, .8, turned), mix(1.004, .95, turned), r + (fb(p * 9., 4) - .5) * .16 * turned)) * step(1. / far - .02, dot(p, eye));
       vec3 c = vec3(0.);
@@ -187,9 +208,49 @@
   }
   const picture = (src, mips) => { const t = new T.Texture(src); t.minFilter = mips ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = mips; t.anisotropy = mips ? 8 : 1; t.needsUpdate = true; return t; };
 
+  // How high the ground stands over the ball at each point of the drawing, as a share of its radius. Read off the drawing:
+  // bright and colourless is cloud, coloured is land, bright green is the gash. r the height, g the height round about,
+  // b how much green light there is round about.
+  const TALL = .026, DEEP = .036;
+  async function heights(pic, img, small) {
+    const n = small ? 512 : 1024, N = n * n, read = src => { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, n, n); return x.getImageData(0, 0, n, n).data; };
+    const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, tmp = new Float32Array(N), px = n / 1024;
+    const blur = (src, r) => { r = Math.max(1, Math.round(r * px)); const a = src.slice(), w = 2 * r + 1; for (let k = 0; k < 2; k++) {
+        for (let j = 0; j < n; j++) { const o = j * n; let s = a[o] * (r + 1); for (let i = 0; i < r; i++) s += a[o + i]; for (let i = 0; i < n; i++) { s += a[o + Math.min(n - 1, i + r)] - (i > r ? a[o + i - r - 1] : a[o]); tmp[o + i] = s / w; } }
+        const s = new Float32Array(n); for (let i = 0; i < n; i++) { s[i] = tmp[i] * (r + 1); for (let j = 0; j < r; j++) s[i] += tmp[j * n + i]; } for (let j = 0; j < n; j++) { const add = Math.min(n - 1, j + r) * n, sub = Math.max(0, j - r - 1) * n, o = j * n; for (let i = 0; i < n; i++) { s[i] += tmp[add + i] - tmp[sub + i]; a[o + i] = s[i] / w; } } } return a; };
+    const L = read(pic), C = read(img), cloud = new Float32Array(N), land = new Float32Array(N), hot = new Float32Array(N); await SC._h.pause();
+    for (let i = 0; i < N; i++) { const o = i * 4, l = L[o] / 255, r = C[o] / 255, g = C[o + 1] / 255, b = C[o + 2] / 255, hue = Math.max(r, g, b) - Math.min(r, g, b);
+      const h = step(.12, .3, g * l - Math.max(r * .92, b) * l) * step(.22, .5, l), d = step(.16, .42, hue) * (1 - h) * (1 - .85 * step(.02, .2, b - r)); hot[i] = h; land[i] = d * step(.08, .3, l) * (.75 + .25 * l); cloud[i] = (1 - h) * (1 - d) * step(.05, .85, l); }
+    // cloud heaps up toward its middle; land is a table with a clear edge; the gash is deepest along its own middle
+    const c1 = blur(cloud, 2), c2 = blur(cloud, 6), c3 = blur(cloud, 16), l1 = blur(land, 3), l2 = blur(land, 12); await SC._h.pause();
+    const h1 = blur(hot, 3), h2 = blur(hot, 12), h3 = blur(hot, 30), out = new Float32Array(N); await SC._h.pause();
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * n + i, r = Math.hypot((i + .5) / n * 2 - 1, (j + .5) / n * 2 - 1) * 1.03, x = (i + .5) / n;
+      const up = c1[o] * (.24 + .3 * c2[o]) + c2[o] * .24 + c3[o] * .2 + l1[o] * (.3 + .2 * l2[o]), pit = step(.12, .75, h2[o]), down = pit * (.45 + .75 * h3[o]) * (1 - .6 * step(.6, .7, x));
+      out[o] = (up * TALL * (1 - .85 * pit) - down * DEEP) * (1 - step(.8, .93, r)); }
+    const round = blur(out, 14), half = T.DataUtils.toHalfFloat, data = new Uint16Array(N * 4); await SC._h.pause();
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = j * n + i, o = ((n - 1 - j) * n + i) * 4; data[o] = half(out[s]); data[o + 1] = half(round[s]); data[o + 2] = half(h3[s]); }
+    const tex = new T.DataTexture(data, n, n, T.RGBAFormat, T.HalfFloatType); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
+    return { tex, at(x, y, e) { const u = (x / (2 * e) + .5) * n - .5, v = (.5 - y / (2 * e)) * n - .5, i = Math.min(n - 2, Math.max(0, Math.floor(u))), j = Math.min(n - 2, Math.max(0, Math.floor(v))), a = u - i, b = v - j, o = j * n + i; return (out[o] * (1 - a) + out[o + 1] * a) * (1 - b) + (out[o + n] * (1 - a) + out[o + n + 1] * a) * b; } };
+  }
+  // The point at height h on the line of sight through (x, y) of the picture plane, or null past the limb.
+  function sight(view, x, y, h, out) {
+    const m = view.frame, f = view.far; out.copy(view.look).addScaledVector(view.ex, m.x + x * m.z).addScaledVector(view.ey, m.y + y * m.w).normalize(); const b = f * out.dot(view.eye), s = b * b - f * f + (1 + h) ** 2;
+    return s < 0 ? null : out.multiplyScalar(-b - Math.sqrt(s)).addScaledVector(view.eye, f);
+  }
+  // The raised side as a fine sheet, and a plain ball for the rest. They overlap a little near the limb, where both are level.
+  function ground(view, high, e, small) {
+    const n = small ? 240 : 420, P = [], B = [], I = [], id = new Int32Array((n + 1) ** 2).fill(-1), v = new T.Vector3();
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i / n * 2 - 1, y = j / n * 2 - 1; if (Math.hypot(x, y) > .975 || !sight(view, x, y, 0, v)) continue; id[j * (n + 1) + i] = P.length / 3; B.push(v.x, v.y, v.z); sight(view, x, y, high.at(x, y, e), v); P.push(v.x * R, v.y * R, v.z * R); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = id[j * (n + 1) + i], b = id[j * (n + 1) + i + 1], c = id[(j + 1) * (n + 1) + i], d = id[(j + 1) * (n + 1) + i + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; I.push(a, b, d, a, d, c); }
+    const ball = new T.SphereGeometry(1, small ? 128 : 224, small ? 80 : 144), p = ball.attributes.position, o = P.length / 3, under = [], f = view.far;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = v.dot(view.eye); under.push(k > 1 / f && Math.sqrt(f * f - 1) / (f - k) * Math.sqrt(Math.max(0, 1 - k * k)) < .955); B.push(v.x, v.y, v.z); P.push(v.x * R, v.y * R, v.z * R); }
+    const x = ball.index.array; for (let i = 0; i < x.length; i += 3) if (!(under[x[i]] && under[x[i + 1]] && under[x[i + 2]])) I.push(x[i] + o, x[i + 1] + o, x[i + 2] + o);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('base', new T.Float32BufferAttribute(B, 3)); g.setIndex(I); return g;
+  }
+
   async function world(S, d, view, small) {
-    const pic = await paint(d, small);
-    const m = new T.Mesh(new T.SphereGeometry(R, small ? 128 : 224, small ? 80 : 144), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, lattice: { value: LATTICE }, cell: { value: CELLS }, light: { value: picture(pic, true) }, tint: { value: picture(d.img, false) }, flow: { value: currents(pic) },
+    const pic = await paint(d, small), high = view.high = await heights(pic, d.img, small);
+    const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, lattice: { value: LATTICE }, cell: { value: CELLS }, light: { value: picture(pic, true) }, tint: { value: picture(d.img, false) }, flow: { value: currents(pic) }, high: { value: high.tex },
       eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, texel: { value: 1 / pic.width }, reach: { value: d.e } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
     m.name = 'The world'; m.frustumCulled = false; m.userData.keep = true; S.add(m);
   }
@@ -219,15 +280,16 @@
   // patches of glow laid along it.
   function bolts(S, d, view) {
     const rnd = K.rng(3131), rib = { p: [], a: [], i: [] }, glow = { p: [], a: [], i: [] }, side = new T.Vector3(), way = new T.Vector3();
-    // from the picture plane back onto the ground
-    const land = (x, y) => { const f = view.far, m = view.frame; let k = 1; for (;;) { const w = view.look.clone().addScaledVector(view.ex, m.x + x * k * m.z).addScaledVector(view.ey, m.y + y * k * m.w).normalize(), b = f * w.dot(view.eye), h = b * b - f * f + 1; if (h < 1e-4 && k > .5) { k -= .004; continue; } return w.multiplyScalar(-b - Math.sqrt(Math.max(0, h))).addScaledVector(view.eye, f).normalize(); } };
-    const patch = (p, r, k) => { const t = new T.Vector3(p.y, p.z, p.x).cross(p).normalize(), b = new T.Vector3().crossVectors(p, t), n = glow.p.length / 3; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { glow.p.push(p.x * (R + 4) + (t.x * x + b.x * y) * r, p.y * (R + 4) + (t.y * x + b.y * y) * r, p.z * (R + 4) + (t.z * x + b.z * y) * r); glow.a.push(x, y, k); } glow.i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+    // from the picture plane back onto the ball, and from the ball onto the raised ground
+    const land = (x, y) => { const v = new T.Vector3(); for (let k = 1; ; k -= .004) if (Math.hypot(x, y) * k < .998 && sight(view, x * k, y * k, 0, v)) return v.normalize(); };
+    const over = p => { const a = p.clone().addScaledVector(view.eye, -view.far), z = a.dot(view.look), m = view.frame, x = (a.dot(view.ex) / z - m.x) / m.z, y = (a.dot(view.ey) / z - m.y) / m.w; return Math.hypot(x, y) < .97 ? sight(view, x, y, view.high.at(x, y, d.e), a).multiplyScalar(R) : a.copy(p).multiplyScalar(R); };
+    const patch = (p, r, k) => { const t = new T.Vector3(p.y, p.z, p.x).cross(p).normalize(), b = new T.Vector3().crossVectors(p, t), n = glow.p.length / 3, g = over(p); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { glow.p.push(g.x + (t.x * x + b.x * y) * r, g.y + (t.y * x + b.y * y) * r, g.z + (t.z * x + b.z * y) * r); glow.a.push(x, y, k); } glow.i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
     const split = (a, b, n) => { if (!n) return [a]; const m = a.p.clone().add(b.p).multiplyScalar(.5), l = a.p.distanceTo(b.p); side.crossVectors(m, way.copy(b.p).sub(a.p)).normalize(); m.addScaledVector(side, (rnd() - .5) * Math.min(.007, l * .34)).normalize(); const c = { p: m, k: (a.k + b.k) / 2 * (.9 + rnd() * .2) }; return [...split(a, c, n - 1), ...split(c, b, n - 1)]; };
     for (const line of d.bolts) {
       const q = line.map(([x, y, k]) => ({ p: land(x / 1000, y / 1000), k: Math.pow(k / 255, 1.25) })), P = []; for (let i = 0; i + 1 < q.length; i++) P.push(...split(q[i], q[i + 1], q[i].p.distanceTo(q[i + 1].p) > .03 ? 3 : 2)); P.push(q[q.length - 1]);
       P.forEach(({ p, k }, i) => {
-        const a = P[Math.max(0, i - 1)].p, b = P[Math.min(P.length - 1, i + 1)].p, v = rib.p.length / 3, end = Math.min(1, .35 + Math.min(i, P.length - 1 - i) * .16), w = (3.4 + 8.5 * k * k) * end * (.8 + .4 * rnd()); side.crossVectors(p, way.copy(b).sub(a)).normalize();
-        for (const s of [-1, 1]) { rib.p.push(p.x * (R + 3) + side.x * w * s, p.y * (R + 3) + side.y * w * s, p.z * (R + 3) + side.z * w * s); rib.a.push(s, 0, k * end); }
+        const a = P[Math.max(0, i - 1)].p, b = P[Math.min(P.length - 1, i + 1)].p, v = rib.p.length / 3, end = Math.min(1, .35 + Math.min(i, P.length - 1 - i) * .16), w = (3.4 + 8.5 * k * k) * end * (.8 + .4 * rnd()); side.crossVectors(p, way.copy(b).sub(a)).normalize(); const g = over(p);
+        for (const s of [-1, 1]) { rib.p.push(g.x + side.x * w * s, g.y + side.y * w * s, g.z + side.z * w * s); rib.a.push(s, 0, k * end); }
         if (i + 1 < P.length) rib.i.push(v, v + 1, v + 3, v, v + 3, v + 2);
         if (i % 3 === 0) { patch(p, 18 + 46 * k, k * k * .1); patch(p, 40 + 105 * k, k * k * .035); };
       });
@@ -236,7 +298,8 @@
     const n = glow.p.length / 3, a = [], g = new T.BufferGeometry(); for (const [l, k] of [[glow.a, 0], [rib.a, 1]]) for (let i = 0; i < l.length; i += 3) a.push(l[i], l[i + 1], l[i + 2], k);
     g.setAttribute('position', new T.Float32BufferAttribute(glow.p.concat(rib.p), 3)); g.setAttribute('a', new T.Float32BufferAttribute(a, 4)); g.setIndex(glow.i.concat(rib.i.map(i => i + n)));
     const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
-      vertexShader: 'attribute vec4 a; varying vec4 vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      // tested against the ground as if a little nearer, so a rise beside it does not cut into its glow
+      vertexShader: SETTLE + 'attribute vec4 a; varying vec4 vA; void main(){ vA = a; vec4 v = modelViewMatrix * vec4(a.w > .5 ? settle(position) : position, 1.); gl_Position = projectionMatrix * v; v.xyz *= 1. - mix(60., 9., a.w) / length(v.xyz); v = projectionMatrix * v; gl_Position.z = v.z / v.w * gl_Position.w; }',
       fragmentShader: `varying vec4 vA; void main(){ float d = length(vA.xy), g = max(0., 1. - d), c = smoothstep(.75, .1, d); g = g * g * (.35 + .65 * g);
         vec3 glow = vec3(.13, .55, .06) * g * vA.z, bolt = vec3(.74, .92, .58) * c * (.2 + .95 * vA.z) + vec3(.04, .26, .02) * max(0., 1. - d) * vA.z; gl_FragColor = vec4(mix(glow, bolt, step(.5, vA.w)), 1.); }` }));
     m.name = 'Bolts'; m.frustumCulled = false; m.userData.keep = true; m.userData.nycFx = 1; m.material.userData.nycFx = 1; S.add(m);
@@ -274,5 +337,5 @@
     };
   }
 
-  SC.battleworld = { at: [40.7095, -74.0112], r: 600, sky: 0, build, noClear: true, bare: true, building: 'Building a world' };
+  SC.battleworld = { at: [40.7095, -74.0112], r: 600, sky: 0, build, noClear: true, bare: true, away: true, beyond: true, building: 'Building a world' };
 })();
