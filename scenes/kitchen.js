@@ -390,13 +390,13 @@
   }
 
   // ---------------------------------------------------------------- street furniture (local positions)
-  function streetlamp(A, x, z, ry, o = {}) {   // NYC cobra-head
+  function streetlamp(A, x, z, ry, o = {}) {   // NYC cobra-head; white LED, as the whole city's have been since about 2018
     const M = A.M, col = o.col || '#5f6366', h = o.h || 9;
     A.at(x, 0, z, ry, () => {
       A.cyl(col, 0, .4, 0, .2, .8, M.iron); A.cyl(col, 0, h / 2, 0, .1, h, M.iron);
       A.rod(col, [0, h - .3, 0], [0, h + .4, .9], .07, M.iron); A.rod(col, [0, h + .4, .9], [0, h + .55, 2.4], .06, M.iron);
       A.box(col, 0, h + .55, 2.75, .45, .22, .95, M.paint);
-      A.box(o.lamp || '#ffb066', 0, h + .42, 2.75, .32, .05, .7, M.lit);
+      A.box(o.lamp || '#fff0d8', 0, h + .42, 2.75, .32, .05, .7, M.lit);
     });
   }
   function hydrant(A, x, z, col = '#1b1c1e', cap = '#b4b8bc') {   // the city's own: black barrel, aluminium-painted bonnet
@@ -808,7 +808,7 @@
     await SC._h.pause();
     // sidewalk dressing
     const lamps = [[-9.8, 5.0, half], [9.7, -5.4, -half], [-9.8, 31, half], [9.7, 30, -half]];
-    for (const [x, z, ry] of lamps) { streetlamp(A, x, z, ry); const lx = x + (x < 0 ? 2.75 : -2.75); k.light('#ffab55', 2.6, 24, lx, 8.9, z); k.glow('#ffb366', 4, lx, 9.3, z, .5); }
+    for (const [x, z, ry] of lamps) { streetlamp(A, x, z, ry); const lx = x + (x < 0 ? 2.75 : -2.75); k.light('#ffe2bd', 2.6, 24, lx, 8.9, z); k.glow('#ffe6c8', 4, lx, 9.3, z, .5); }
     streetSign(A, -10.2, 5.4, 'W 47 St', '10 Av', 0);
     hydrant(A, -9.9, 23.5); hydrant(A, 9.6, -20);
     mailbox(A, -10, -7.8, half);
@@ -855,7 +855,7 @@
     k.mist([[-6, .6, 16], [-1, .5, 22], [4, .6, 10], [-10, .6, 28], [0, .6, -10], [-30, .6, 1], [20, .6, 1]], '#7d889a', 16, .16);
     await SC._h.pause();
     // the rain itself comes with the look's weather (sky.js)
-    { const eye = w(14, 15, 0).toArray(); for (const [x, z, c, o] of [[-6.95, 5, '#ffa24a', .5], [6.85, -5.4, '#ffa24a', .5], [-6.95, 31, '#ffa24a', .4], [6.85, 30, '#ffa24a', .4], [3.6, 18.5, '#ff2a3a', .5], [-2.5, 33.5, '#3a6aff', .45], [2, 36.5, '#d8e4ff', .4]]) k.streak(c, x, z, .07, 12, 2.2, eye, o); }
+    { const eye = w(14, 15, 0).toArray(); for (const [x, z, c, o] of [[-6.95, 5, '#ffdfb8', .5], [6.85, -5.4, '#ffdfb8', .5], [-6.95, 31, '#ffdfb8', .4], [6.85, 30, '#ffdfb8', .4], [3.6, 18.5, '#ff2a3a', .5], [-2.5, 33.5, '#3a6aff', .45], [2, 36.5, '#d8e4ff', .4]]) k.streak(c, x, z, .07, 12, 2.2, eye, o); }
 
     S.label('Daredevil', ...w(DD[0], 8.4, DD[2]).toArray());
     S.label('Anti-Vigilante Task Force checkpoint', ...w(0, 4.5, 27.5).toArray());
