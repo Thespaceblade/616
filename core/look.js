@@ -121,13 +121,14 @@ window.LOOK = (() => {
   // exposure for that hour; a scene's declared time of day only chooses the hour. t is local clock time in hours
   // and may be animated (LOOK.setTime), so the engine can run the clock while it zooms from the map into a scene.
   const LAT = 40.7 * Math.PI / 180, DECL = 12 * Math.PI / 180, NOON = 13;   // late spring; solar noon about 1 pm
+  const FALL = -11 * Math.PI / 180;       // late October: the noon sun stands 38 degrees up, not 61
   const MOON = new T.Vector3(.3, .6, -.5).normalize();
   const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   // x east, y up, z south
-  function sunDir(t, out = new T.Vector3()) {
+  function sunDir(t, out = new T.Vector3(), decl = DECL) {
     const H = (t - NOON) * 15 * Math.PI / 180;
-    return out.set(-Math.cos(DECL) * Math.sin(H), Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H),
-      -(Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H))).normalize();
+    return out.set(-Math.cos(decl) * Math.sin(H), Math.sin(LAT) * Math.sin(decl) + Math.cos(LAT) * Math.cos(decl) * Math.cos(H),
+      -(Math.cos(LAT) * Math.sin(decl) - Math.sin(LAT) * Math.cos(decl) * Math.cos(H))).normalize();
   }
   // Colour keys against the sun's elevation in degrees: night, dusk, golden hour, day.
   // The golden key is the front-page hero's light (the old 'dusk' rig, sun 18 degrees up): every day scene leans to it as its sun drops.
@@ -152,12 +153,12 @@ window.LOOK = (() => {
   const WEATHER = { clear: {}, overcast: { overcast: 1 }, broken: { overcast: .5 },
     brooding: { overcast: .3, brood: 1 },   // a broken storm sky: slate to near black away from the sun, gold low toward it (the village's ship)
     rain: { rain: 1 }, snow: { snow: 1 }, smoke: { smoke: 1 } };
-  function world(t, wx, out) {
+  function world(t, wx, out, decl) {
     if (!BLACK) colours();
     const w = out || { sunDir: new T.Vector3(), keyDir: new T.Vector3(), sun: new T.Color(), sky: new T.Color(), ground: new T.Color(),
       top: new T.Color(), mid: new T.Color(), bot: new T.Color(), fog: new T.Color(), disc: new T.Color() };
     const x = typeof wx === 'string' ? WEATHER[wx] || {} : wx || {}, oc = x.overcast || 0, rain = x.rain || 0, snow = x.snow || 0, smoke = x.smoke || 0, brood = x.brood || 0;
-    sunDir(t, w.sunDir);
+    sunDir(t, w.sunDir, decl);
     const e = Math.asin(w.sunDir.y) * 180 / Math.PI, [si, sk] = keyAt(e), [i, k] = keyAt(e, AIR), day = ss(-6, 6, e);
     for (const n in tc) { if (SUNLIT[n]) w[n].copy(tc[n][si]).lerp(tc[n][si + 1], sk); else w[n].copy(tc[n][i]).lerp(tc[n][i + 1], k); }
     w.t = t; w.weather = { overcast: oc, rain, snow, smoke }; if (brood) w.weather.brood = brood; w.elevation = e; w.day = day;
@@ -168,7 +169,7 @@ window.LOOK = (() => {
     w.stars = (1 - day) * (1 - oc) * (1 - rain) * (1 - snow);
     // Weather lies over the same sky.
     if (oc) { const g = oc * day; for (const n of ['top', 'mid', 'bot', 'fog', 'sky', 'ground', 'sun']) w[n].lerp(GREY[n], g * (n === 'sun' ? .8 : 1));
-      w.key *= 1 - .42 * oc * day; w.hemi *= 1 + .75 * oc * day; w.exposure *= 1 + .22 * oc * day; w.disc.lerp(BLACK, oc); }
+      w.key *= 1 - .42 * oc * day; w.hemi *= 1 + .75 * oc * day; w.exposure *= 1 + .32 * oc * day; w.disc.lerp(BLACK, oc); }
     if (brood) { const g = brood * day; for (const n in BROOD) w[n].lerp(BROOD[n], g * (n === 'sun' ? .7 : .85)); w.key *= 1 + .18 * g; w.hemi *= 1 - .2 * g; }
     if (smoke) { w.fog.lerp(SMOKE, .8 * smoke * day); w.mid.lerp(SMOKE, .6 * smoke * day); w.key *= 1 - .15 * smoke; }
     if (rain) { w.fog.lerp(RAINFOG, rain * (1 - day)); w.exposure *= 1 + .04 * rain; }
@@ -188,7 +189,7 @@ window.LOOK = (() => {
     kitchen: [N, 'rain'], josie: [N, 'rain'],                          // josie.md: night, wet street; both builders rain
     times: [14, 'overcast'],                                           // times.md: daytime, bright overcast, dry
     battle: [14.6, 'clear'], heist: [14.6, 'clear'], centralpark: [12.2, 'clear'], damage: [14.5, 'smoke'],
-    sanctum: [13, 'overcast'],                                         // sanctum.md: daytime, grey overcast autumn light
+    sanctum: [13, 'overcast', FALL],                                   // sanctum.md: daytime, grey overcast autumn light
     village: [11.5, 'overcast'],                                         // they arrive in the daytime: late morning, flat grey light and dust
     thor: [13, 'clear'], gargantos: [12, 'clear'], queens: [11, 'clear'],
     ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
@@ -201,7 +202,7 @@ window.LOOK = (() => {
   function nameAt(key) {
     const tw = TIMES[key]; if (!tw) return null;
     if (key === 'today') return 'map';
-    const e = Math.asin(sunDir(tw[0]).y) * 180 / Math.PI, wx = tw[1];
+    const e = Math.asin(sunDir(tw[0], undefined, tw[2]).y) * 180 / Math.PI, wx = tw[1];
     if (e < 0) return wx === 'rain' ? 'wetNight' : wx === 'snow' ? 'snow' : 'night';
     return wx === 'overcast' ? 'overcast' : wx === 'smoke' ? 'smoke' : e < 20 ? 'dusk' : e < 28 ? 'golden' : 'midday';
   }
@@ -248,13 +249,13 @@ window.LOOK = (() => {
     let hemi = S.hemiLight || lights.find(o => o.isHemisphereLight);
     if (!hemi) { hemi = new T.HemisphereLight('#ffffff', '#444444', 1); S.scene.add(hemi); }
     for (const o of lights) if (o !== sun && o !== hemi && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) o.intensity = 0;
-    const [t, wx] = TIMES[S.key || key] || declared(S._pre) || hourOf(S, look, sun);
-    S._w = { sun, hemi, t, wx: { ...(WEATHER[wx] || {}) }, state: world(t, wx), dist: sun ? sun.position.distanceTo(sun.target.position) : 0 };
+    const [t, wx, decl] = TIMES[S.key || key] || declared(S._pre) || hourOf(S, look, sun);
+    S._w = { sun, hemi, t, decl, wx: { ...(WEATHER[wx] || {}) }, state: world(t, wx, null, decl), dist: sun ? sun.position.distanceTo(sun.target.position) : 0 };
     rigged.add(S);
     applyWorld(S, true);
   }
   function applyWorld(S, env) {
-    const r = S._w, w = world(r.t, r.wx, r.state); w.skyline = SKYLINE[S.key];
+    const r = S._w, w = world(r.t, r.wx, r.state, r.decl); w.skyline = SKYLINE[S.key];
     const sky = S.skyMesh && S.skyMesh.material.uniforms;
     if (r.sun) { r.sun.intensity = w.key; r.sun.color.copy(w.sun); r.sun.position.copy(r.sun.target.position).addScaledVector(w.keyDir, r.dist); }
     r.hemi.intensity = w.hemi; r.hemi.color.copy(w.sky); r.hemi.groundColor.copy(w.ground);
