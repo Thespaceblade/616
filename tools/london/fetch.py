@@ -2,7 +2,7 @@
 """Downloads what the London set is built from into .cache/london (never committed). Safe to run again: a file
 already there is kept.
 
-  python3 tools/london/fetch.py [--survey] [site ...]          (default: every site and the light layer)
+  python3 tools/london/fetch.py [--survey] [site ...]          (default: every site)
 
   OpenStreetMap, through Overpass                    ODbL 1.0
   Environment Agency LiDAR Composite, 1 m, through its open WCS: ground (DTM), first and last return surfaces
@@ -15,7 +15,7 @@ import json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
 os.environ['PROJ_NETWORK'] = 'ON'              # OSTN15, the Ordnance Survey's own transformation (else 2 m out)
 import pyproj
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sites import SITES, FAR
+from sites import SITES
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 CACHE = os.path.join(ROOT, '.cache', 'london')
@@ -86,14 +86,8 @@ def tiles(site, bbox):
 
 def main():
     os.makedirs(CACHE, exist_ok=True)
-    survey = '--survey' in sys.argv; want = [a for a in sys.argv[1:] if a != '--survey'] or list(SITES) + ['far']
+    survey = '--survey' in sys.argv; want = [a for a in sys.argv[1:] if a != '--survey'] or list(SITES)
     for site in want:
-        if site == 'far':
-            b = ','.join(map(str, FAR))
-            overpass('far-water.json', f'[out:json][timeout:170];(way["natural"="water"]({b});way["waterway"="riverbank"]({b});relation["natural"="water"]({b}););out geom({b});way["waterway"="river"]["name"="River Thames"]({b});out geom;')
-            overpass('far-tall.json', f'[out:json][timeout:170];(way["building"]["height"]({b});way["building:part"]["height"]({b});way["building"]["building:levels"]({b}););out tags geom;')
-            overpass('far-big.json', f'[out:json][timeout:170];way["building"]({b})(if: length() > 90);out tags geom;')
-            continue
         b = ','.join(map(str, SITES[site]['bbox']))
         overpass(site + '-ways.json', f'[out:json][timeout:170];(way({b});relation["type"="multipolygon"]({b}););out body geom({b});')
         overpass(site + '-nodes.json', f'[out:json][timeout:170];node({b})[~"."~"."];out body;')

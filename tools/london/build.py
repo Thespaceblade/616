@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-""".cache/london (fetch.py) -> data/london/<site>.json and data/london/far.json
+""".cache/london (fetch.py) -> data/london/<site>.json
 
-  python3 tools/london/build.py [site ... | far]
+  python3 tools/london/build.py [site ...]
 
-Every coordinate is whole decimetres, x east and z south: a site's own from its origin (`o` places that origin in the
-London frame, sites.py), the light layer's from the London frame's. Heights are decimetres above the site's datum.
+Every coordinate is whole decimetres from the site's own origin (sites.py), x east and z south. Heights are decimetres above
+the site's datum.
 
-site   o [x, z] m        win [x0, z0, x1, z1] m of the detailed area      water: the Thames' height, m
+site   win [x0, z0, x1, z1] m of the modelled area      water: the Thames' height, m
   g    { x0, z0, cell, nx, nz, h }   terrain, base64 Int16 heights, rows west to east from the north
   b    buildings  [base, eaves, ridge, kind, levels, year built (0 unknown), [ring], [hole] ...]
   mark { name: index into b }        the buildings districts/london.js replaces with its own models
@@ -16,8 +16,6 @@ site   o [x, z] m        win [x0, z0, x1, z1] m of the detailed area      water:
   pave squares and paved areas [surface, ring]          lawn, wood, sand rings
   wet  water [level, tidal, ring, holes ...]            wall lines: [kind, height, line]
   tree [x, z, height, crown width] flat                 lamp, bench, bollard: flat x, z     pier rings      lock gate lines
-far    b   [x, z, length, width, turn (hundredths of a degree), base, height, year, kind]
-  thames rings, docks rings, mark { name: [x, z, height, year] }
 
 Geometry and heights only: no names of businesses are kept.
 """
@@ -29,7 +27,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import polygonize, split, unary_union
 from shapely.prepared import prep
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sites import FAR, KX, KZ, ORIGIN, SITES, WATER, latlon, xz
+from sites import SITES, WATER, latlon, xz
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 CACHE, OUT = os.path.join(ROOT, '.cache', 'london'), os.path.join(ROOT, 'data', 'london')
@@ -61,9 +59,9 @@ def rings(p): return [flat(p.exterior.coords[:-1])] + [flat(h.coords[:-1]) for h
 
 
 class Osm:
-    """Overpass elements as shapes, in metres from (ox, oz) of the London frame."""
-    def __init__(self, els, ox=0, oz=0, win=None):
-        self.o = (ox, oz); self.ways, self.areas = [], []
+    """Overpass elements as shapes, in metres from the site's origin."""
+    def __init__(self, els, at, win=None):
+        self.o = at; self.ways, self.areas = [], []
         for e in els:
             t = e.get('tags', {})
             if e['type'] == 'way' and e.get('geometry'):
@@ -80,19 +78,19 @@ class Osm:
                 out, inn = list(polygonize(unary_union(part('outer')))) if part('outer') else [], list(polygonize(unary_union(part('inner')))) if part('inner') else []
                 if out: self.areas.append((t, self.fix(unary_union(out).difference(unary_union(inn))), -e['id']))
 
-    def p(self, q): x, z = xz(q['lat'], q['lon']); return (round(x - self.o[0], 2), round(z - self.o[1], 2))
+    def p(self, q): x, z = xz(self.o, q['lat'], q['lon']); return (round(x, 2), round(z, 2))
     @staticmethod
     def fix(g): return g if g.is_valid else g.buffer(0)
 
 
-def thames(els, ox, oz, win):
-    """The river inside win. Its outline comes as open lines cut at the bbox: close them with the window's edge and keep
-    the faces the river's own centre line runs through."""
-    osm = Osm([], ox, oz); lines, mid = [], []
+def channel(els, at, win, kind='river', bed=None):
+    """The river (or canal) inside win. Its outline comes as open lines cut at the bbox: close them with the window's edge, and
+    keep the faces whose ground lies below the tide (bed) or, for a canal, that its centre line runs through."""
+    osm = Osm([], at); lines, mid = [], []
     for e in els:
         t = e.get('tags', {})
-        if e['type'] == 'way' and t.get('waterway') == 'river': mid.append(LineString([osm.p(q) for q in e['geometry'] if q])); continue
-        big = t.get('water') in ('river', 'tidal') or t.get('waterway') == 'riverbank' or 'Thames' in t.get('name', '')
+        if e['type'] == 'way' and t.get('waterway') == kind: mid.append(LineString([osm.p(q) for q in e['geometry'] if q])) if sum(q is not None for q in e['geometry']) > 1 else None; continue
+        big = t.get('water') in (('river', 'tidal') if kind == 'river' else ('canal', 'lock')) or kind == 'river' and (t.get('waterway') == 'riverbank' or 'Thames' in t.get('name', ''))
         if not big: continue
         for g in ([e['geometry']] if e['type'] == 'way' else [m.get('geometry') or [] for m in e['members'] if m['type'] == 'way']):
             run = []
@@ -103,14 +101,15 @@ def thames(els, ox, oz, win):
                     run = []
     cut = [l.intersection(win) for l in lines] + [win.exterior]
     faces = list(polygonize(unary_union([c for c in cut if not c.is_empty])))
+    if bed: return unary_union([f for f in faces if f.area > 400 and np.median(bed(f)) < WATER - .6])
     line = unary_union(mid).intersection(win)
-    return unary_union([f for f in faces if f.intersection(line).length > .3 * math.sqrt(f.area) * .2 and f.intersection(line).length > 60])
+    return unary_union([f for f in faces if f.intersection(line).length > .3 * math.sqrt(f.area) * .2 and f.intersection(line).length > (60 if kind == 'river' else 3)])
 
 
 class Lidar:
     """1 m rasters of a site read at points of the local frame."""
-    def __init__(self, site, ox, oz):
-        self.o = (ox, oz); self.r = {}
+    def __init__(self, site, at):
+        self.o = at; self.r = {}
         for kind in ('dtm', 'dsm', 'top'):
             tiles = []
             for f in os.listdir(CACHE):
@@ -126,7 +125,7 @@ class Lidar:
         self.tr = pyproj.Transformer.from_crs(4326, 27700, always_xy=True)
         # OSTN15 varies by centimetres across a site: an affine fit is enough, and fast
         c = [(x, z) for x in (-900, 0, 900) for z in (-900, 0, 900)]
-        en = [self.tr.transform(*latlon(x + ox, z + oz)[::-1]) for x, z in c]
+        en = [self.tr.transform(*latlon(at, x, z)[::-1]) for x, z in c]
         A = np.array([[x, z, 1] for x, z in c]); self.E, self.N = np.linalg.lstsq(A, np.array(en), rcond=None)[0].T
 
     def at(self, kind, x, z):
@@ -144,22 +143,22 @@ class Lidar:
 class Tiles:
     """The same ground from the 3 m tiles (fetch.py tiles()), for a site without the 1 m survey: no surfaces, so no roofs or
     trees measured from above. 'dsm' and 'top' answer with nothing and build() falls back on what the map says."""
-    def __init__(self, ox, oz):
+    def __init__(self, at):
         from PIL import Image
         t = {}
         for f in os.listdir(CACHE):
             m = re.match(r'terrain-(\d+)-(\d+)\.png$', f)
             if m: a = np.asarray(Image.open(os.path.join(CACHE, f)).convert('RGB')).astype('f8'); t[int(m[1]), int(m[2])] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
-        lat, lon = latlon(ox, oz); X, Y = self.px(lat, lon); near = {k: v for k, v in t.items() if abs(k[0] * 256 - X) < 1500 and abs(k[1] * 256 - Y) < 1500}
+        lat, lon = at; X, Y = self.px(lat, lon); near = {k: v for k, v in t.items() if abs(k[0] * 256 - X) < 1500 and abs(k[1] * 256 - Y) < 1500}
         self.x0, self.y0 = min(k[0] for k in near), min(k[1] for k in near); w, h = max(k[0] for k in near) - self.x0 + 1, max(k[1] for k in near) - self.y0 + 1
-        self.a = np.full((h * 256, w * 256), np.nan); self.o = (ox, oz); self.r = {}
+        self.a = np.full((h * 256, w * 256), np.nan); self.o = at; self.r = {}
         for (x, y), v in near.items(): self.a[(y - self.y0) * 256:(y - self.y0 + 1) * 256, (x - self.x0) * 256:(x - self.x0 + 1) * 256] = v
     @staticmethod
     def px(lat, lon): k = 2 ** 15 * 256; return (lon + 180) / 360 * k, (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * k
     def at(self, kind, x, z):
         x, z = np.asarray(x, 'f8'), np.asarray(z, 'f8')
         if kind != 'dtm': return np.full(x.shape, np.nan)
-        X, Y = self.px(*latlon(x + self.o[0], z + self.o[1])); c = [Y - self.y0 * 256 - .5, X - self.x0 * 256 - .5]
+        X, Y = self.px(*latlon(self.o, x, z)); c = [Y - self.y0 * 256 - .5, X - self.x0 * 256 - .5]
         return ndimage.map_coordinates(self.a, [np.ravel(v) for v in c], order=1, cval=np.nan).reshape(x.shape)
     def inside(self, kind, poly): return Lidar.inside(self, kind, poly, 2.0) if kind == 'dtm' else np.zeros(0)
 
@@ -178,26 +177,19 @@ WIDTH = {'motorway': 14, 'trunk': 13, 'primary': 12, 'secondary': 10, 'tertiary'
 MARKS = {
     'greenwich': {'kingcharles': 'King Charles Court|King Charles Building', 'queenanne': 'Queen Anne Court|Queen Anne Building', 'kingwilliam': 'King William Court|King William Building|Painted Hall',
                   'queenmary': 'Queen Mary Court|Queen Mary Building|Chapel of St Peter', 'queenshouse': "Queen's House|The Queen's House", 'flamsteed': 'Flamsteed House', 'cuttysark': 'Cutty Sark', 'foottunnel': 'Greenwich Foot Tunnel'},
-    'bridge': {'towerbridge': 'Tower Bridge', 'whitetower': 'White Tower|The White Tower', 'cityhall': 'City Hall', 'belfast': 'HMS Belfast', 'shard': 'The Shard', 'fenchurch20': '20 Fenchurch Street', 'gherkin': '30 St Mary Axe'},
+    'bridge': {'towerbridge': 'Tower Bridge', 'whitetower': 'White Tower|The White Tower', 'cityhall': 'City Hall', 'belfast': 'HMS Belfast'},
     'camden': {},
 }
-TOWERS = {'shard': 'The Shard|Shard London Bridge', 'gherkin': '30 St Mary Axe|The Gherkin', 'fenchurch20': '20 Fenchurch Street|Sky Garden', 'leadenhall': 'The Leadenhall Building', 'tower42': 'Tower 42',
-          'bishopsgate110': '110 Bishopsgate|Heron Tower|Salesforce Tower', 'bishopsgate22': '22 Bishopsgate( Tower)?|TwentyTwo', 'scalpel': 'The Scalpel|52 Lime Street', 'canada1': 'One Canada Square|1 Canada Square',
-          'canada8': '8 Canada Square|HSBC Tower|HSBC UK', 'canada25': '25 Canada Square|Citigroup Centre|Citigroup Tower|Citi', 'guys': "Guy's Tower|Guy's Hospital Tower|Tower Wing", 'stpauls': "St Paul's Cathedral"}
-# Finished in the year given: tall buildings the map has no date for, so that a year shows only what stood then.
-YEARS = {5986754: 1991, 498820075: 2018, 717332347: 2020, 952004363: 1974, 1136851840: 2023, 665615923: 2019, 536917658: 2021, 362219033: 2020, 365809822: 2020, 365809829: 2017, 366741338: 2017, 373827544: 2018, 381545886: 2020,
-         272698776: 2017, 489800170: 2018, 489800175: 2018, 489800176: 2018, 499615258: 2020, 499615259: 2020, 532616070: 2020, 534219762: 2020, 534219763: 2021, 535308531: 2018, 389881291: 2018, 791658610: 2023, 792032033: 2023,
-         791658595: 2023, 140129371: 2003, 140144145: 2003, 1485983092: 2020, 511760789: 2017, 527051892: 2020, 531655892: 2016, 964724670: 2022, 1330247335: 2022}
-HEIGHTS = {952004363: 148}
+FALL = 2.44                                    # Hampstead Road and Hawley locks each drop 8 feet (published); the ground tiles blur the step
 named = lambda t, pat: any(re.fullmatch(pat, t.get(k, ''), re.I) for k in ('name', 'alt_name', 'old_name', 'addr:housename'))
 
 
 def build(site):
-    cfg = SITES[site]; ox, oz = xz(*cfg['at']); s, w, n, e = cfg['bbox']; datum = cfg['datum']
-    (x0, z1), (x1, z0) = [(p[0] - ox, p[1] - oz) for p in (xz(s, w), xz(n, e))]
-    win = box(x0, z0, x1, z1); osm = Osm(load(site + '-ways.json'), ox, oz, win); survey = any(f.startswith(site + '-top-') for f in os.listdir(CACHE)); L = Lidar(site, ox, oz) if survey else Tiles(ox, oz)
-    river = thames(load('far-water.json'), ox, oz, win.buffer(60, join_style=2)).intersection(win) if site != 'camden' else Polygon()
-    out = dict(o=[round(ox, 2), round(oz, 2)], win=[round(v, 1) for v in (x0, z0, x1, z1)], datum=datum, water=round(WATER - datum, 2))
+    cfg = SITES[site]; at = cfg['at']; s, w, n, e = cfg['bbox']; datum = cfg['datum']
+    (x0, z1), (x1, z0) = xz(at, s, w), xz(at, n, e)
+    win = box(x0, z0, x1, z1); els = load(site + '-ways.json'); osm = Osm(els, at, win); survey = any(f.startswith(site + '-top-') for f in os.listdir(CACHE)); L = Lidar(site, at) if survey else Tiles(at)
+    river = channel(els, at, win, bed=lambda f: L.inside('dtm', f)) if site != 'camden' else Polygon()
+    out = dict(win=[round(v, 1) for v in (x0, z0, x1, z1)], datum=datum, water=round(WATER - datum, 2))
 
     # ---- buildings
     bs = [(t, p, i) for t, p, i in osm.areas if (t.get('building') not in (None, 'no', 'demolished', 'construction') or t.get('name') == 'City Hall') and p.area > 9 and p.intersects(win) and num(t.get('layer')) >= 0 and t.get('location') != 'underground']
@@ -248,14 +240,17 @@ def build(site):
     wet = []
     for p in polys(river.simplify(.2)): wet.append([dm(WATER - datum), 1] + rings(p))
     still = [p for t, g, i in osm.areas if (t.get('natural') == 'water' or t.get('waterway') in ('dock', 'riverbank')) and num(t.get('layer')) >= 0 for p in polys(g.intersection(win).difference(river)) if p.area > 25]
+    if site == 'camden': still = [p for p in polys(unary_union(still + [channel(els, at, win, 'canal')]).buffer(0)) if p.area > 25]
     # a canal is mapped in one piece through its locks: part it at the gates, so that each pound has its own level
     gates = []
     for t, g, i in osm.ways:
         if t.get('waterway') == 'lock_gate':
             (a, b), (c, d) = g[0], g[-1]; l = math.hypot(c - a, d - b) or 1; u, v = (c - a) / l * 26, (d - b) / l * 26; gates.append(LineString([(a - u, b - v), *g, (c + u, d + v)]))
     for l in gates: still = [q for p in still for q in (polys(split(p, l)) if p.intersects(l) else [p]) if q.area > 6]
+    if site == 'camden': top_pound = max(float(np.percentile(L.inside('dtm', p.buffer(-1.2)), 30)) for p in still if p.area > 200)
     for p in still:
         v = L.inside('dtm', p.buffer(-1.2) if p.area > 200 else p); lvl = float(np.percentile(v, 30)) if len(v) else WATER
+        if site == 'camden': x = p.centroid.x; lvl = top_pound - FALL * ((x > 28) + (x > 148))
         wet.append([dm(lvl - datum), 0] + rings(p.simplify(.15)))
     out['wet'] = wet; water = unary_union([river] + still); pw = prep(water)
 
@@ -295,7 +290,9 @@ def build(site):
             lanes = num(t.get('lanes')); wid = num(t.get('width')) or (max(WIDTH[h] if not t.get('oneway') == 'yes' else 5.5, lanes * 3.2) if h != 'service' else 4.5)
             for q in cut(g): out['road'].append([h, dm(min(wid, 22)), lay, flat(q)] + deck(q, lay, 'road'))
         elif h in ('footway', 'path', 'steps', 'cycleway', 'bridleway') and t.get('area') != 'yes' and t.get('footway') not in ('sidewalk', 'crossing'):
-            for q in cut(g): out['path'].append(['tow' if 'towpath' in t.get('name', '').lower() or t.get('towpath') == 'yes' else h, dm(num(t.get('width')) or (4 if h == 'steps' else 3)), lay, flat(q)] + deck(q, lay, 'path'))
+            for q in cut(g):
+                if lay > 0: l_ = LineString(q); q = [l_.interpolate(u, normalized=True).coords[0] for u in np.linspace(0, 1, max(2, int(l_.length / 2.5)))]
+                out['path'].append(['tow' if 'towpath' in t.get('name', '').lower() or t.get('towpath') == 'yes' else h, dm(num(t.get('width')) or (4 if h == 'steps' else 3)), lay, flat(q)] + deck(q, lay, 'path'))
         elif t.get('railway') in ('rail', 'light_rail', 'subway') and t.get('tunnel') != 'yes' and lay >= 0:
             for q in cut(g): out['rail'].append([lay, flat(q)] + deck(q, lay, 'rail'))
         elif t.get('barrier') in ('wall', 'city_wall', 'retaining_wall', 'fence', 'railing') or t.get('historic') == 'citywalls':
@@ -342,34 +339,10 @@ def build(site):
     print({k: len(v) for k, v in out.items() if hasattr(v, '__len__')}, 'marks', {k: v for k, v in marks.items()})
 
 
-def far():
-    s, w, n, e = FAR; a, b = xz(s, w), xz(n, e); win = box(a[0], b[1], b[0], a[1]); els = load('far-water.json')
-    river = thames(els, 0, 0, win); osm = Osm([q for q in els if q.get('tags', {}).get('waterway') != 'river'])
-    docks = [p for t, g, i in osm.areas if 'Thames' not in t.get('name', '') for p in polys(g.intersection(win).difference(river.buffer(1)).simplify(1)) if p.area > 2500]
-    out = dict(thames=[rings(p) for p in polys(river.simplify(.8))], docks=[rings(p) for p in docks], b=[], mark={})
-    seen = set(); near = [xz(*SITES[k]['at']) for k in ('bridge', 'greenwich')]; bld = Osm(load('far-tall.json') + load('far-big.json'))
-    for t, g, i in bld.areas:
-        if i in seen or not t.get('building') and not num(t.get('height')): continue
-        seen.add(i); yr = year(t) or YEARS.get(i, 0); h = HEIGHTS.get(i) or num(t.get('height')) or num(t.get('building:levels')) * 3.4 or 0; A = g.area; c = g.centroid
-        for k, pat in TOWERS.items():
-            if named(t, pat) and (k not in out['mark'] or out['mark'][k][2] < dm(h)): out['mark'][k] = [dm(c.x), dm(c.y), dm(h), yr, i]
-        if t.get('building') == 'demolition': continue
-        dist = min(math.hypot(c.x - q[0], c.y - q[1]) for q in near)
-        if h < 45 and (A < (300 if dist < 1300 else 700 if dist < 2300 else 1500)): continue
-        if not h: h = 13 if A > 1500 else 11
-        r = g.minimum_rotated_rectangle
-        if r.geom_type != 'Polygon': continue
-        q = list(r.exterior.coords); l, wd = math.dist(q[0], q[1]), math.dist(q[1], q[2]); fill = math.sqrt(min(1, A / max(1, r.area)))
-        ang = math.degrees(math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]))
-        if num(t.get('min_height')) > 3 and h < 60: continue
-        out['b'].append([dm(c.x), dm(c.y), dm(l * fill), dm(wd * fill), int(round(ang * 100)), dm(num(t.get('min_height'))), dm(h), yr, 1 if kind_of(t) in ('office', 'b') else 0])
-    write('far', out); print({k: len(v) for k, v in out.items()}, out['mark'])
-
-
 def write(name, out):
     os.makedirs(OUT, exist_ok=True); p = os.path.join(OUT, name + '.json')
     with open(p, 'w') as f: json.dump(out, f, separators=(',', ':'))
     print(name, round(os.path.getsize(p) / 1024), 'KB')
 
 
-for a in sys.argv[1:] or list(SITES) + ['far']: far() if a == 'far' else build(a)
+for a in sys.argv[1:] or list(SITES): build(a)

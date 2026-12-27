@@ -7,9 +7,10 @@ Built by `tools/london/build.py` from what `tools/london/fetch.py` downloads int
 | `greenwich.json` | The Old Royal Naval College and its surroundings |
 | `bridge.json` | Tower Bridge, the Pool of London and the Tower |
 | `camden.json` | Camden Lock and the Regent's Canal |
-| `far.json` | The light layer between them: the Thames, and the skyline with the year each tower was finished where known |
 
-Positions are decimetres in one London frame (`tools/london/sites.py`): +x east, +z south. Each file is a translation of that frame, and its y = 0 is the site's own ground level above Ordnance Datum.
+Each file covers only a few hundred metres and has its own origin (`tools/london/sites.py`). Positions are decimetres: +x east, +z south, and y = 0 is the site's own ground level above Ordnance Datum. The sites are not placed relative to each other.
+
+Past the edge of each file the views show a plain backdrop: shorelines, building rows and skyline towers. Those are short lists kept by hand in `scenes/london.js`, read from OpenStreetMap to about 20 m, so they are under the same licence. The building rows are filler, not real buildings.
 
 ## Sources and licences
 
@@ -26,4 +27,5 @@ Required on any page that shows this data:
 
 - Building heights come from a mapped height or storey count where there is one (about one in five). The rest are typical heights for the kind and size of building.
 - Terrain Tiles give ground only, at about 3 m. `fetch.py --survey` fetches the Agency's 1 m survey, which has rooftops too, and `build.py` is written to use it when present. The service was refusing requests (HTTP 429) when this was built, so that path has not been run.
-- Naval College heights follow storey counts and the dome height is judged by eye. Tower Bridge follows its published dimensions.
+- Naval College heights follow storey counts and the dome height is judged by eye. Tower Bridge follows its published dimensions. The road ramps at each end of the bridge are fitted by eye.
+- The canal's three levels at Camden come from the published 8-foot drop at each lock ([Hawley Lock](https://en.wikipedia.org/wiki/Hawley_Lock), [Hampstead Road Lock](https://en.wikipedia.org/wiki/Camden_Lock)), since 3 m ground data blurs the step.
