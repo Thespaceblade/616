@@ -527,56 +527,15 @@
   // The trees round the corner, in place of the city's faceted ones (this scene only): a bent trunk, limbs and forks,
   // and a crown of leaf sprays on cards whose normals follow the crown, so it shades as one soft mass. Near ones get
   // the full tree; further ones fewer, larger sprays. Two meshes in all.
-  let leafT = null;
-  function leafTex() {
-    return leafT || (leafT = (() => { const t = K.tex(K.cv(256, 256, g => {
-      const R = rng(52); g.clearRect(0, 0, 256, 256);
-      // twigs, then leaves in loose sprays, darker ones first
-      g.strokeStyle = 'rgba(70,62,50,1)'; g.lineWidth = 2.5; for (let i = 0; i < 7; i++) { const a = R() * 6.283; g.beginPath(); g.moveTo(128, 128); g.quadraticCurveTo(128 + Math.cos(a) * 50 + (R() - .5) * 40, 128 + Math.sin(a) * 50 + (R() - .5) * 40, 128 + Math.cos(a) * 104, 128 + Math.sin(a) * 104); g.stroke(); }
-      for (let i = 0; i < 300; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 112, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, v = (i < 110 ? .52 : i < 220 ? .78 : 1) * (.85 + R() * .3);
-        g.fillStyle = rgba(168 * v, 196 * v, 138 * v); g.save(); g.translate(x, y); g.rotate(R() * 6.283); g.beginPath(); g.ellipse(0, 0, 9 + R() * 6, 4.2 + R() * 2.6, 0, 0, 2 * PI); g.fill(); g.restore(); }
-    })); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; })());
-  }
   const KIND = { platanus: [1.2, 1.15, '#55703f'], gleditsia: [1.1, 1.03, '#74893f'], pyrus: [.78, 1.02, '#476437'], zelkova: [1.1, .94, '#516b40'], tilia: [.94, 1.09, '#4f6a3c'], ginkgo: [.7, 1.2, '#6f8a42'], styphnolobium: [1.05, .96, '#5b7740'], ulmus: [1.12, 1.03, '#526c3d'], quercus: [1.15, 1.05, '#4c6638'] };
   // list: [x, z, trunk diameter (inches), genus, distance from the opening camera]
   function streetTrees(S, list) {
-    const B = new Faces(), L = new Faces(), up = V(0, 1, 0);
-    for (const [x, z, dbh, genus, dist] of list) {
-      const r = rng(Math.round(x * 31 + z * 17) + 9), [w, hk, leaf] = KIND[genus] || [.92, .98, '#566f44'], near = dist < 70, mid = dist < 135;
-      const rad = Math.max(.07, dbh * .0127), span = clamp(.88 + Math.pow(dbh, .75) * .36, 1.3, 6.45) * w, trunk = clamp(1.82 + dbh * .092, 2.1, 5.35), crown = clamp(1.04 + dbh * .262, 1.9, 10.46) * hk * (.91 + .18 * r());
-      const bark = mulc(lin(['#4c4138', '#5a4c40', '#3f3832'][r() * 3 | 0]), .8 + r() * .4), tint = lin(leaf);
-      // trunk in two lengths with a bend, then a leader, limbs and (near) forks
-      const t0 = [x, 0, z], t1 = [x + (r() - .5) * .3, trunk * .55, z + (r() - .5) * .3], t2 = [x + (r() - .5) * .5, trunk, z + (r() - .5) * .5], ks = near ? 7 : mid ? 5 : 4;
-      B.rod(t0, t1, rad * 1.35, rad, ks, bark); B.rod(t1, t2, rad, rad * .85, ks, bark);
-      const top = [t2[0] + (r() - .5) * span * .3, trunk + crown * .8, t2[2] + (r() - .5) * span * .3]; B.rod(t2, top, rad * .8, rad * .12, near ? 5 : 3, bark);
-      const tips = [top], nl = near ? 6 : mid ? 4 : 2, rot = r() * 6.283;
-      for (let i = 0; i < nl; i++) { const a = rot + i * 6.283 / nl + r() * .5, reach = (.5 + r() * .3) * span, base = [lerp(t2[0], top[0], .25 * i / nl), trunk + crown * .2 * i / nl, lerp(t2[2], top[2], .25 * i / nl)], end = [x + Math.cos(a) * reach, trunk + crown * (.35 + r() * .35), z + Math.sin(a) * reach];
-        if (near) { const m = [lerp(base[0], end[0], .55), lerp(base[1], end[1], .42), lerp(base[2], end[2], .55)]; B.rod(base, m, rad * .55, rad * .36, 5, bark); B.rod(m, end, rad * .36, rad * .1, 4, bark);
-          for (const s of sides) { const fk = [end[0] + Math.cos(a + s) * span * .3, end[1] + crown * (.1 + r() * .25), end[2] + Math.sin(a + s) * span * .3]; B.rod(m, fk, rad * .2, rad * .06, 3, bark); tips.push(fk); } }
-        else B.rod(base, end, rad * .5, rad * .1, 3, bark);
-        tips.push(end); }
-      // the crown: sprays at the branch ends and through an egg round them
-      const c = V(x, trunk + crown * .52, z), n = near ? 150 : mid ? 58 : 24, size = span * (near ? .36 : mid ? .52 : .78);
-      for (let i = 0; i < n; i++) {
-        let p, d;
-        if (i < tips.length * 2) { const tp = tips[i % tips.length]; p = V(tp[0] + (r() - .5) * span * .3, tp[1] + (r() - .3) * span * .3, tp[2] + (r() - .5) * span * .3); d = p.clone().sub(c).normalize(); }
-        else { d = V(r() - .5, r() * 1.25 - .42, r() - .5).normalize(); const k = .5 + .5 * Math.pow(r(), .6); p = c.clone().add(V(d.x * span, d.y * crown * .56, d.z * span).multiplyScalar(k)); }
-        const k = clamp(p.clone().sub(c).length() / Math.max(span, crown * .5), 0, 1), nn = V(d.x + (r() - .5) * 1.1, d.y + (r() - .5) * 1.1 + .25, d.z + (r() - .5) * 1.1).normalize();
-        const e1 = V().crossVectors(nn, Math.abs(nn.y) > .9 ? V(1, 0, 0) : up).normalize(), e2 = V().crossVectors(nn, e1), s = size * (.75 + r() * .6), ang = r() * 6.283;
-        const a1 = e1.clone().multiplyScalar(Math.cos(ang) * s).addScaledVector(e2, Math.sin(ang) * s), a2 = e1.clone().multiplyScalar(-Math.sin(ang) * s).addScaledVector(e2, Math.cos(ang) * s);
-        const P = (i, j) => [p.x + a1.x * i + a2.x * j, p.y + a1.y * i + a2.y * j, p.z + a1.z * i + a2.z * j], shade = lerp(.42, 1.08, k) * lerp(.7, 1.12, .5 + .5 * d.y) * (.84 + r() * .32), cl = mulc(tint, shade);
-        const nv = V(d.x, d.y * .8 + .45, d.z).normalize().toArray();
-        L.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), cl, [[0, 0], [1, 0], [1, 1], [0, 1]], null, nv);
-      }
-    }
-    const leafM = std('#ffffff', .8, 0, { map: leafTex(), alphaTest: .45, side: T.DoubleSide, vertexColors: true });
-    // both faces of a spray take the crown's normal (the default turns it over on the back face, which goes black)
-    leafM.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize( vNormal );'); };
-    leafM.customProgramCacheKey = () => 'village-leaf';
-    const bm = B.mesh(std('#ffffff', .95, 0, { vertexColors: true })), lm = L.mesh(leafM);
-    for (const m of [bm, lm]) { m.castShadow = m.receiveShadow = true; m.userData.dynamic = true; m.userData.noContact = true; S.add(m); }
-    bm.name = 'Street trees (wood)'; lm.name = 'Street trees (leaves)';
-    return { wood: B.tris, leaves: L.tris };
+    const made = K.nature.plant(S, list.map(([x, z, dbh, genus, dist]) => {
+      const r = rng(Math.round(x * 31 + z * 17) + 9), [w, hk, leaf] = KIND[genus] || [.92, .98, '#566f44'], span = clamp(.88 + Math.pow(dbh, .75) * .36, 1.3, 6.45) * w, trunk = clamp(1.82 + dbh * .092, 2.1, 5.35), crown = clamp(1.04 + dbh * .262, 1.9, 10.46) * hk * (.91 + .18 * r());
+      return { x, z, h: trunk + crown * 1.12, r: span, kind: genus, col: leaf, lod: dist < 22 ? 0 : dist < 70 ? 1 : dist < 135 ? 3 : 2 };
+    }), { name: 'Street trees' });
+    for (const m of made) m.userData.noContact = true;
+    return { trees: list.length };
   }
   // ---------------------------------------------------------------- the scene
   SC.village.data = 'sanctum';

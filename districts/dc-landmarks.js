@@ -138,5 +138,60 @@
     k.finish(S, { name: 'Bridge steelwork' });
   }
 
-  D.marks = { monument, whiteHouse, girders, distantMonument };
+  // ------------------------------------------------------------------ the buildings round about
+  // An outline in order, without its repeated last point, the way that puts the outside on the left of each side's normal.
+  const tidy = r => { const P = r.filter((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > .3; }); let a = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; }); return a < 0 ? P.reverse() : P; };
+  const sides = P => P.map((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, b, l, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, nx: (b[1] - a[1]) / l, nz: -(b[0] - a[0]) / l, ry: -Math.atan2(b[1] - a[1], b[0] - a[0]) }; });
+  // The outline moved out by d (in: below 0), its corners kept square.
+  const offset = (P, d) => { const L = sides(P); return P.map((p, i) => { const u = L[(i + P.length - 1) % P.length], v = L[i], k = 1 + u.nx * v.nx + u.nz * v.nz, m = Math.min(2.2, 1 / Math.max(.3, k)); return [p[0] + (u.nx + v.nx) * d * m, p[1] + (u.nz + v.nz) * d * m]; }); };
+  const inside = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  // A band between two outlines at two heights: walls (P === Q), sloping roofs, soffits.
+  const band = (b, P, y0, Q, y1, m = 1) => P.forEach((p, i) => { const j = (i + 1) % P.length, q = P[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < .05) return; const A = V(p[0], y0, p[1]), B = V(q[0], y0, q[1]), C2 = V(Q[j][0], y1, Q[j][1]), E = V(Q[i][0], y1, Q[i][1]), n = V().crossVectors(E.clone().sub(A), B.clone().sub(A)).normalize(), h = E.distanceTo(A); quad(b, [B, A, E, C2].map(v => v.toArray()), n.toArray(), [[l / m, 0], [0, 0], [0, h / m], [l / m, h / m]]); });
+  const lid = (b, P, y) => { const s = new T.ShapeGeometry(new T.Shape(P.map(p => new T.Vector2(p[0], -p[1])))), q = b.p.length / 3, a = s.attributes.position; for (let i = 0; i < a.count; i++) { b.p.push(a.getX(i), y, -a.getY(i)); b.n.push(0, 1, 0); b.u.push(a.getX(i) / 4, a.getY(i) / 4); } b.i.push(...[...s.index.array].map(i => i + q)); };
+  const faces = (S, b, mat, name, shadow = true) => { if (!b.i.length) return; const m = meshOf(b, mat, shadow); m.name = name; S.add(m); };
+  const TILE = () => once('roofTile', () => { const t = tex(cv(256, 256, g => { const R = rng(31); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const v = 176 + R() * 60; g.fillStyle = `rgb(${v | 0},${v * .97 | 0},${v * .93 | 0})`; g.fillRect(i * 16, j * 16, 16, 16); g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(i * 16, j * 16 + 13, 16, 3); g.fillRect(i * 16 + 14, j * 16, 2, 16); } })); t.wrapS = t.wrapT = T.RepeatWrapping; return K.shared(t); });
+  // Cornices, parapets and string courses along the walls, plant on the roofs, and tiled roofs on the Federal Triangle.
+  function trim(S, W, L) {
+    const k = kit(), m = std('#ffffff', .88), tile = buf(), slate = [];
+    for (const q of L) {
+      const P = tidy(q.P[0]); if (P.length < 3) continue; const R = rng(Math.abs(q.x * 13 + q.z * 7) | 0), stone = ['#cfc7b4', '#d6cfbf', '#c5bba6', '#cbc5b8'][R() * 4 | 0], col = q.k === 1 ? '#a08c78' : q.k === 3 ? '#8d979c' : stone, near = q.d < 700, y = q.top;
+      const tiled = q.k === 0 && q.h > 16 && q.x > 130 && q.x < 1500 && q.z > -720 && q.z < -225;
+      for (const e of sides(P)) { if (e.l < (near ? 1.5 : 5)) continue;
+        if (q.k === 3) { k.box(m, col, e.x, y, e.z, e.l + .3, .9, .3, e.ry); continue; }
+        const at = (o, y0, h, d) => k.box(m, col, e.x + e.nx * (o + d / 2 - .2), y0, e.z + e.nz * (o + d / 2 - .2), e.l + (o + d) * 1.6, h, d + .2, e.ry);
+        at(0, y - 1.5, .55, .5); at(0, y - .95, .4, .85); at(-.3, y - .55, 1.5, .3); if (near && q.h > 11) { at(0, q.lo + 5, .4, .22); at(0, y - 5.2, .3, .16); } }
+      if (tiled) { const Q = offset(P, -5.5); band(tile, P, y + .7, Q, y + 4.4, 3); band(tile, Q, y + 4.4, offset(P, -11), y + .7, 3); }
+      let A = 0, cx = 0, cz = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length], c = a[0] * b[1] - b[0] * a[1]; A += c / 2; cx += (a[0] + b[0]) * c / 6; cz += (a[1] + b[1]) * c / 6; }); cx /= A; cz /= A; A = Math.abs(A); if (A < 260 || q.h < 9 || tiled) continue;
+      const long = sides(P).sort((a, b) => b.l - a.l)[0], w = Math.min(34, Math.sqrt(A) * .42), d = w * (.4 + R() * .3), c = Math.cos(long.ry), s = Math.sin(long.ry), ok = (u, v) => inside(cx + u * c + v * s, cz - u * s + v * c, P) && !q.P.slice(1).some(r => inside(cx + u * c + v * s, cz - u * s + v * c, r));
+      if ([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0]].every(p => ok(...p))) { k.box(m, q.k === 3 ? '#7d868b' : '#a9a498', cx, y - .1, cz, w, 3.6 + R() * 1.6, d, long.ry); if (near) k.box(m, '#8b8a85', cx, y + 3, cz, w * .7, 2.6, d * .6, long.ry); }
+      if (near) for (let i = 0; i < 7; i++) { const u = (R() - .5) * long.l * .8, v = (R() - .5) * Math.sqrt(A) * .8; if (ok(u, v) && (Math.abs(u) > w * .6 || Math.abs(v) > d * .7)) k.box(m, ['#8f9294', '#b4b2ab', '#777b7e'][i % 3], cx + u * c + v * s, y - .1, cz - u * s + v * c, 1.6 + R() * 2.6, 1.2 + R() * 1.2, 1.4 + R() * 1.4, long.ry); }
+    }
+    k.finish(S, { shadow: false, name: 'Backdrop trim' }); const t = TILE(); faces(S, tile, std('#9a5c46', .95, 0, { map: t, side: T.DoubleSide }), 'Backdrop roofs', false);
+  }
+  // Four neighbours in their own shapes, on the survey's outlines. x, z: a point within each; ring and h come from the data (districts/dc.js build).
+  function outlines(W) {
+    const { S, ox, oz } = W, spot = (x, z, build) => ({ x: x - ox, z: z - oz, build }), foot = P => Math.min(...P.map(p => W.ground(...p))), white = () => stone('white', '#e9e6de', .6, 6, ashlar('white', 4, 6, 2, 10, 12), .008), pale = () => std('#ffffff', .85);
+    const posts = (P, step, f) => { for (const e of sides(P)) { const n = Math.max(1, Math.round(e.l / step)); for (let i = 0; i < n; i++) f(e.a[0] + (e.b[0] - e.a[0]) * i / n, e.a[1] + (e.b[1] - e.a[1]) * i / n, e); } };
+    const L = [
+      // The Kennedy Center, 1971: a marble box under a deep flat roof, thin bronze columns all round it.
+      spot(-1780, -712, ({ ring }) => { const P = tidy(ring), y = foot(P), I = offset(P, -9), k = kit(), b = buf(), g = buf(), w = white(), top = y + 30; band(b, I, y - 3, I, top - 4); band(b, P, top - 4.2, P, top); band(b, I, top - 4.2, P, top - 4.2); lid(b, P, top); { const e = sides(P).sort((u, v) => v.l - u.l)[0], n = P.length, cx = P.reduce((q, p) => q + p[0], 0) / n, cz = P.reduce((q, p) => q + p[1], 0) / n; k.box(w, '#ffffff', cx, top - .1, cz, 118, 6.5, 34, e.ry); } const base = offset(P, 5); band(b, base, y - 4, base, y + 2.4); lid(b, base, y + 2.4);
+        for (const e of sides(I)) for (let i = 1, n = Math.round(e.l / 12); i < n; i++) { const u = i / n; k.box(std('#2a2622', .2, .3), '#ffffff', e.a[0] + (e.b[0] - e.a[0]) * u + e.nx * .1, y + 2.4, e.a[1] + (e.b[1] - e.a[1]) * u + e.nz * .1, 4.4, 21, .5, e.ry); }
+        posts(offset(P, -2), 5.6, (x, z) => k.pole(once('bronzePost', () => std('#ffffff', .4, .55)), '#a08a58', x, y + 2.4, z, .34, 23.6)); k.finish(S, { shadow: false, name: 'Kennedy Center' }); faces(S, b, w, 'Kennedy Center'); }),
+      // The National Museum of African American History and Culture, 2016: three bronze tiers leaning outward over a glass floor.
+      spot(220, -175, ({ ring }) => { const P = tidy(ring), y = foot(P), b = buf(), g = buf(), I = offset(P, -7), O = offset(P, -4); band(g, I, y - 2, I, y + 6); for (let i = 0; i < 3; i++) { const y0 = y + 5 + i * 7.3; band(b, O, y0, P, y0 + 7.2, 3); lid(b, P, y0 + 7.2); }
+        const lace = once('lace', () => { const t = tex(cv(256, 256, c => { const R = rng(2016); c.fillStyle = '#6a5a4a'; c.fillRect(0, 0, 256, 256); c.lineCap = 'round'; for (let i = 0; i < 64; i++) { const x = (i % 8) * 32 + 16, z = (i >> 3) * 32 + 16; c.strokeStyle = `rgb(${182 + R() * 44 | 0},${156 + R() * 38 | 0},${126 + R() * 32 | 0})`; c.lineWidth = 5; for (let j = 0; j < 3; j++) { const a = j * PI / 3 + R() * .2; c.beginPath(); c.moveTo(x - Math.cos(a) * 15, z - Math.sin(a) * 15); c.lineTo(x + Math.cos(a) * 15, z + Math.sin(a) * 15); c.stroke(); } } })); t.wrapS = t.wrapT = T.RepeatWrapping; return K.shared(t); });
+        faces(S, b, std('#a8957c', .6, .2, { map: lace }), 'Museum'); faces(S, g, std('#26323a', .12, .4), 'Museum'); }),
+      // The Treasury, begun in 1836: granite, a tall colonnade on a basement.
+      spot(79, -900, ({ ring, h }) => { const P = tidy(ring), y = foot(P), k = kit(), b = buf(), top = y + Math.max(21, h); band(b, P, y - 3, P, top); lid(b, P, top); const m = pale(), dark = std('#23282d', .25, .2);
+        for (const e of sides(P)) { if (e.l < 3) continue; const at = (o, y0, hh, d, c) => k.box(m, c, e.x + e.nx * o, y0, e.z + e.nz * o, e.l + o * 2, hh, d, e.ry); at(.5, y + 5, .7, 1.8, '#cfcabd'); at(.6, top - 3.4, 1.6, 1.9, '#d6d1c4'); at(.9, top - 1.8, .8, 2.6, '#d6d1c4'); at(-.1, top - 1, 1.9, .5, '#cfcabd'); const n = Math.max(1, Math.round(e.l / 3.9)); for (let i = 0; i < n; i++) { const u = (i + .5) / n, x = e.a[0] + (e.b[0] - e.a[0]) * u, z = e.a[1] + (e.b[1] - e.a[1]) * u; for (const [v, hh] of [[1.4, 2.4], [6.8, 3.6], [12, 3]]) k.box(dark, '#ffffff', x + e.nx * .02, y + v, z + e.nz * .02, 1.4, hh, .24, e.ry); if (e.l > 14) { const c = i / n; k.pole(m, '#d9d4c8', e.a[0] + (e.b[0] - e.a[0]) * c + e.nx * .95, y + 5.7, e.a[1] + (e.b[1] - e.a[1]) * c + e.nz * .95, .55, top - y - 9.1); } } }
+        k.finish(S, { shadow: false, name: 'Treasury' }); faces(S, b, stone('granitePale', '#c9c4b8', .8, 5, ashlar('white', 4, 6, 2, 10, 12), .01), 'Treasury'); const t = buf(); band(t, P, top, offset(P, -7), top + 3); faces(S, t, std('#7d8482', .7, .1, { side: T.DoubleSide }), 'Treasury', false); }),
+      // The Eisenhower building, 1888: grey granite, tier on tier of columns, steep slate roofs and tall chimneys.
+      spot(-301, -897, ({ ring, h }) => { const P = tidy(ring), y = foot(P), k = kit(), b = buf(), t = buf(), top = y + 24, m = pale(), dark = std('#1f2429', .25, .2); band(b, P, y - 3, P, top); band(t, offset(P, -.6), top, offset(P, -3.2), top + 7.5, 3); lid(t, offset(P, -3.2), top + 7.5);
+        for (const e of sides(P)) { if (e.l < 2) continue; for (const v of [4.6, 9.6, 14.6, 19.4, 23.4]) k.box(m, '#b9b7b0', e.x + e.nx * .4, y + v, e.z + e.nz * .4, e.l + .8, v > 23 ? 1 : .5, v > 23 ? 1.5 : 1, e.ry); const n = Math.max(1, Math.round(e.l / 3.2)); for (let i = 0; i < n; i++) { const u = (i + .5) / n, c = i / n, x = e.a[0] + (e.b[0] - e.a[0]) * u, z = e.a[1] + (e.b[1] - e.a[1]) * u; for (const v of [1.2, 6, 11, 16]) { k.box(dark, '#ffffff', x + e.nx * .02, y + v, z + e.nz * .02, 1.25, 2.7, .24, e.ry); if (v > 5 && e.l > 5) k.pole(m, '#c3c1ba', e.a[0] + (e.b[0] - e.a[0]) * c + e.nx * .55, y + v - .9, e.a[1] + (e.b[1] - e.a[1]) * c + e.nz * .55, .26, 4.5); }
+          if (i % 2 && e.l > 9) { k.box(m, '#b9b7b0', x - e.nx * 1.3, top + .8, z - e.nz * 1.3, 1.9, 3.4, 1.9, e.ry); k.box(dark, '#ffffff', x - e.nx * .3, top + 1.4, z - e.nz * .3, 1, 2, .2, e.ry); } if (i % 5 === 2 && e.l > 14) k.box(m, '#a9a69e', x - e.nx * 4.6, top + 5, z - e.nz * 4.6, 1.3, 6.5, 2.2, e.ry); } }
+        k.finish(S, { shadow: false, name: 'Eisenhower building' }); faces(S, b, stone('graniteGrey', '#aeaca5', .85, 5, ashlar('white', 4, 6, 2, 10, 12), .01), 'Eisenhower building'); faces(S, t, std('#59616a', .75, .1, { map: TILE(), side: T.DoubleSide }), 'Eisenhower building'); }),
+    ];
+    return L;
+  }
+  D.marks = { monument, whiteHouse, girders, distantMonument, trim, outlines };
 })();

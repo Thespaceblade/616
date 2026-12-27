@@ -12,66 +12,13 @@
   const angle = f => Math.atan2(f.nx,f.nz);
   const seed = (x,z) => rng(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663));
 
-  // Leaves: a drawn spray of twigs and leaves in neutral tones (each tree's own colour tints it), on cards
-  // turned every way through a unit ball. The cards take the ball's normals, so a clump shades as one soft mass.
-  let leaves, leafMat;
-  function foliage() {
-    if(leafMat)return leafMat;
-    leaves=shared(tex(cv(256,256,g=>{
-      const r=rng(52);
-      g.clearRect(0,0,256,256);g.fillStyle='rgba(190,196,178,.03)';g.fillRect(0,0,256,256);
-      // seven twigs of uneven length, each forking, with leaves set along them: a ragged outline with sky between
-      const twigs=[];
-      for(let i=0;i<7;i++){
-        const a=i*.9+r()*.5,l=66+r()*54,bend=(r()-.5)*.9;
-        twigs.push([128,128,a,l,bend]);
-        for(const s of [-1,1]){const u=.35+r()*.3;twigs.push([128+cos(a+bend*u*u)*l*u,128+sin(a+bend*u*u)*l*u,a+s*(.55+r()*.4),l*(.36+r()*.22),(r()-.5)*.6]);}
-      }
-      const at=([x,y,a,l,b],u)=>[x+cos(a+b*u*u)*l*u,y+sin(a+b*u*u)*l*u,a+b*u*u];
-      g.strokeStyle='rgb(112,100,84)';g.lineWidth=2.5;
-      for(const t of twigs){g.beginPath();for(let k=0;k<=5;k++){const [x,y]=at(t,k/5);k?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}
-      for(let pass=0;pass<3;pass++)for(const t of twigs){
-        const n=Math.round(t[3]/11);
-        for(let k=0;k<=n;k++)for(const s of [-1,1]){
-          const [x,y,a]=at(t,min(1,.14+.86*(k+r()*.6)/n)),ang=a+s*(.5+r()*.7),len=7+r()*5.5,v=[.62,.82,1][pass]*(.88+r()*.28)*250;
-          g.fillStyle=`rgb(${v*.97|0},${v|0},${v*.86|0})`;
-          g.save();g.translate(clamp(x+cos(ang)*len*.9,14,242),clamp(y+sin(ang)*len*.9,14,242));g.rotate(ang);g.beginPath();g.ellipse(0,0,len,len*.46,0,0,2*PI);g.fill();g.restore();
-        }
-      }
-    })));
-    leaves.wrapS=leaves.wrapT=T.ClampToEdgeWrapping;
-    leafMat=shared(K.std(white,.86,0,{map:leaves,alphaTest:.38,side:T.DoubleSide,vertexColors:true}));
-    const before=leafMat.onBeforeCompile;
-    leafMat.onBeforeCompile=function(sh,...a){before?.call(this,sh,...a);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal = normalize( vNormal );');};
-    leafMat.customProgramCacheKey=()=>'nyc-leaf';
-    return leafMat;
-  }
-  function leafClump(n) {
-    const r=rng(n*7+3),pos=[],nor=[],uv=[],col=[],idx=[],up=V(0,1,0),size=n>20?.4:n>10?.6:.72;
-    for(let i=0;i<n;i++){
-      // even directions over the ball, then loosened
-      const y=1-2*(i+.5)/n,a=i*2.39996+r()*.7,h=Math.sqrt(1-y*y),d=V(cos(a)*h,y,sin(a)*h),lobe=.5+.5*sin(3.1*d.x+1.7)*cos(2.7*d.z-.6)+.22*sin(5.3*d.y+4*d.x),k=i%4===3?.3:.42+.46*clamp(lobe,0,1)+r()*.14,c=d.clone().multiplyScalar(k);
-      const nn=V(d.x+(r()-.5)*1.2,d.y+(r()-.5)*1.2,d.z+(r()-.5)*1.2).normalize(),e1=V().crossVectors(nn,Math.abs(nn.y)>.9?V(1,0,0):up).normalize(),e2=V().crossVectors(nn,e1),w=size*(.85+r()*.4),t=r()*2*PI;
-      const u=e1.clone().multiplyScalar(cos(t)*w).addScaledVector(e2,sin(t)*w),v=e1.clone().multiplyScalar(-sin(t)*w).addScaledVector(e2,cos(t)*w);
-      const b=pos.length/3,s=(.74+.42*min(1,k/.8))*(.94+.24*d.y)*(.88+r()*.24),m=V(d.x,d.y*.8+.4,d.z).normalize();
-      for(const [p,q] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-        pos.push(c.x+u.x*p+v.x*q,c.y+u.y*p+v.y*q,c.z+u.z*p+v.z*q);nor.push(m.x,m.y,m.z);uv.push((p+1)/2,(q+1)/2);col.push(s,s,s*.95);
-      }
-      idx.push(b,b+1,b+2,b,b+2,b+3);
-    }
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);
-    return g;
-  }
-
   // All batches are local to their parent so folding / cloning a block
   // carries its shops, cornices and rooftop equipment with it.
   function workshop(parent, title) {
     const groups = new Map(), shapes = new Map(), finishes = {
       paint: K.std(white,.79), metal: K.std(white,.42,.46),
       glass: K.std(white,.2,.35), lamp: new T.MeshBasicMaterial(),
-      foliage: foliage()
+      foliage: K.leaves.mat, bark: K.nature.barkMat(), crown: K.nature.leafMat(1)
     };
     // Flat-coloured parts take the walls' grain, soot and streaks; dark iron rusts (facades.js).
     if(K.facades?.weather){ K.facades.weather(finishes.paint,{grain:.34}); K.facades.weather(finishes.metal,{grain:.22,dirt:.8,rust:1}); }
@@ -93,6 +40,7 @@
         else if(name==='tank') g=new T.CylinderGeometry(1,1,1,far?8:14);
         else if(name==='pipe') g=new T.CylinderGeometry(1,1,1,far?5:8);
         else if(name==='branch') g=new T.CylinderGeometry(.47,1,1,far?3:5,1,true);
+        else if(name[0]==='~') { const [,k,v,lod,part]=name.split(' '); g=K.nature.unit(k,+v,+lod)[part]; }
         else {
           g=far?K.leaves.far:K.leaves.clump(name==='spray');
         }
@@ -129,7 +77,7 @@
         const mesh=new T.InstancedMesh(shape(kind,!shadow && list.length>200),finishes[finish],list.length);
         list.forEach(([mat,col],i)=>{ mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col); });
         mesh.name='NYC '+title+' '+kind;
-        if(finish==='foliage')mesh.renderOrder=1;   // after the solid walls, so leaves behind them are skipped
+        if(finish==='foliage' || finish==='crown')mesh.renderOrder=1;   // after the solid walls, so leaves behind them are skipped
         mesh.castShadow=shadow && finish!=='lamp';
         mesh.receiveShadow=finish!=='lamp';
         parent.add(mesh);
@@ -868,52 +816,20 @@
     unknown:[.91,.97,'#546d44','#584b40',5]
   };
   function tree(A,p,season) {
-    const {x,z,dbh,genus,dist,ground}=p, r=seed(x,z), close=dist<110, near=dist<251;
-    const [w,h,summer,bark,n]=species[genus]||species.unknown;
+    const {x,z,dbh,genus,dist,ground}=p, r=seed(x,z);
+    const [w,h,summer,bark]=species[genus]||species.unknown;
     const evergreen=genus==='pinus'||genus==='picea'||genus==='ilex';
     const bare=season==='winter' && !evergreen;
     const col=season==='fall' && !evergreen ?
       (genus==='ginkgo'?'#d6b633':pick(['#b39540','#a56132','#7b8539','#a84529'],r)):summer;
-    const radius=dbh*.0127, span=clamp(.88+Math.pow(dbh,.75)*.36,1.22,6.45)*w;
+    const span=clamp(.88+Math.pow(dbh,.75)*.36,1.22,6.45)*w;
     const trunk=ground+clamp(1.82+dbh*.092,1.97,5.35);
     const height=clamp(1.04+dbh*.262,1.53,10.46)*h*(.91+.18*r());
     A.near(dist<150);
-    // At breast height the straight bole has the survey diameter.
-    A.part(bark,x,(ground+trunk)/2,z,radius,trunk-ground,radius,0,'paint',near?'pipe':'branch');
-    if(!near){
-      if(!bare)A.part(col,x,trunk+height*.68,z,span,height*.93,span*.92,r()*6,'foliage','leaf');
-      else for(let i=0;i<3;i++){
-        const a=i*2.09;
-        A.rod(bark,[x,trunk,z],[x+cos(a)*span*.72,trunk+height,z+sin(a)*span*.72],radius*.62);
-      }
-      return;
-    }
-    const rot=r()*6.28, sparse=genus==='gleditsia';
-    const tip=[x,trunk+height*1.2,z];
-    A.rod(bark,[x,trunk-.14,z],tip,radius*.79);
-    const leaf=(a,b,c,size,v)=>{
-      const k=.76+r()*.47;
-      A.part(C(col).multiplyScalar(k),a,b,c,span*size,height*v,span*size*.9,r()*6.28,'foliage',close&&size>.32?'spray':'leaf',r()*.4-.2);
-    };
-    if(!bare)leaf(...tip,sparse?.38:.54,.51);
-    for(let i=0;i<n;i++){
-      const a=rot+i*6.283/n+r()*.46, reach=(.48+r()*.27)*span;
-      const base=[x,trunk+height*.25*i/n,z];
-      const mid=[x+cos(a)*reach*.56,trunk+height*(.23+r()*.31),z+sin(a)*reach*.56];
-      const end=[x+cos(a)*reach,trunk+height*(.58+r()*.48),z+sin(a)*reach];
-      if(close || bare){
-        A.rod(bark,base,mid,radius*.59);
-        A.rod(bark,mid,end,radius*.33);
-      } else A.rod(bark,base,end,radius*.5);
-      if(!bare)leaf(...end,sparse?.36:.49,.47+r()*.13);
-      if(close || bare)for(const j of [-1,1]){
-        const fork=[end[0]+span*.34*cos(a+j),end[1]+height*(.09+r()*.41),end[2]+span*.34*sin(a+j)];
-        A.rod(bark,end,fork,radius*.16);
-        if(bare){
-          for(const k of [-1,1])A.rod(bark,fork,[fork[0]+cos(a+k)*span*.23,fork[1]+height*.31,fork[2]+sin(a+k)*span*.23],radius*.064);
-        }else leaf(...fork,.22+r()*.09,.22+r()*.13);
-      }
-    }
+    // The grown trees of core/nature.js, to the survey's size.
+    const lod=K.nature.lodAt(dist),[form,v]=K.nature.pick(genus,r()*6|0,lod),top=trunk+height*1.12-ground,ry=r()*6.28,id=`~ ${form} ${v} ${lod} `;
+    A.part(bark,x,ground,z,span,top,span,ry,'bark',id+'wood');
+    if(!bare)A.part(C(col).multiplyScalar(.86+r()*.3),x,ground,z,span,top,span,ry,'crown',id+'leaf');
   }
 
   function planting(A,D,edges,s,year,season,keep) {
@@ -1024,8 +940,5 @@
   }
   function streets(...a){const it=streetsParts(...a);while(!it.next().done);}
 
-  // One clump of leaves for every tree on the site: few (12 cards) or full (36); far off, 8 larger ones.
-  const clumps={};
-  K.leaves={get mat(){return foliage();},get far(){return clumps[2]||=shared(leafClump(8));},clump:(full)=>clumps[full?1:0]||=shared(leafClump(full?36:12))};
   K.detail={buildings,streets,buildingsParts,streetsParts};
 })();
