@@ -127,7 +127,7 @@
     if (tower) { const own = new Map(); tower.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (!m0 || !m0.isMeshStandardMaterial) return; let m = own.get(m0); if (!m) { m = m0.clone(); m.userData.voidRim = true; own.set(m0, m); } o.material = m; }); }
     // Grand Central, the viaduct and the Chrysler Building are the city's own (districts/gct.js); the stopped traffic and the crowd are this scene's
     await H.pause();
-    K.districts.use(S, D, 'gct', { without: ['traffic', 'crowd'] });
+    const mid = K.districts.use(S, D, 'gct', { without: ['traffic', 'crowd'] });
     const P2 = (e, u) => mg(met, e, u), W3 = (e, y, u) => { const q = P2(e, u); return new T.Vector3(q[0], y, q[1]); };
     const faceTo = (from, to) => Math.atan2(to[0] - from[0], to[1] - from[1]);
 
@@ -469,8 +469,8 @@
       else if (k === 1) { r.arms[1].reach(.06, .84, .3, 1, .2, -1); r.arms[0].reach(-.28, .2, .2); }
       else { r.arms[0].reach(-.03, .72, .26, -1, -1, -.5); r.arms[1].reach(.04, .66, .24, 1, -1, -.5); }
     }));
-    // traffic stopped where it stood, some of it slewed across the lanes
-    { const Rc = rng(77); K.cars(S, H.spots(ix, 90, F.x, F.z, 330, Rc, 2.6).filter(c => !busy.some(b => Math.hypot(b[0] - c[0], b[1] - c[1]) < 9)).map(c => [c[0], c[1], c[2] + (Rc() < .5 ? Math.PI : 0) + (Rc() < .25 ? (Rc() - .5) * 1.2 : 0), 0])); }
+    // traffic stopped where it stood, some of it slewed across the lanes; each faces the way its street runs
+    { const Rc = rng(77), wrong = c => { const p = mid.local([c[0], 0, c[1]]); return mid.anchors.way(p[0], p[2], Math.cos(c[2]), -Math.sin(c[2])) < 0; }; K.cars(S, H.spots(ix, 90, F.x, F.z, 330, Rc, 2.6).filter(c => !busy.some(b => Math.hypot(b[0] - c[0], b[1] - c[1]) < 9)).map(c => { const coin = Rc() < .5, w = wrong(c), w2 = wrong([c[0], c[1], c[2] + Math.PI]); return [c[0], c[1], c[2] + (w ? Math.PI : w2 ? 0 : coin ? Math.PI : 0) + (Rc() < .25 ? (Rc() - .5) * 1.2 : 0), 0]; })); }
     // shadow imprints: on the street where each person was taken, and on the walls they ran past
     const silM = new T.MeshBasicMaterial({ map: K.silhouette(), color: '#030303', transparent: true, alphaTest: .45, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); silM.userData.noVoid = true;
     const flatG = new T.PlaneGeometry(.82, 1.9); flatG.translate(0, .95, 0); flatG.rotateX(-Math.PI / 2);   // lies on the ground, feet at origin, head toward -z
@@ -596,11 +596,11 @@
       for (let e = 12; e <= 24; e += 12) k.lamp(e + (sg < 0 ? 3 : -2), zk, sg < 0 ? Math.PI : 0, 7.5, '#2b3a33');   // none near the camera: seen from under, a lamp arm crosses the whole frame
       k.signpost(6.5, zk, sg * Math.PI / 2, '#b3261e'); k.bin(13.5, zk);
     }
-    k.hydrant(-1.5, Z(kS) + .7); k.newsbox(2.2, Z(kS) + .8, Math.PI, '#24427c'); k.newsbox(2.9, Z(kS) + .8, Math.PI, '#b3261e'); k.bikeRack(9, Z(kS) + .9, Math.PI / 2, 3);
+    k.hydrant(-1.5, Z(kS) + .7, '#1b1c1e'); k.newsbox(2.2, Z(kS) + .8, Math.PI, '#24427c'); k.newsbox(2.9, Z(kS) + .8, Math.PI, '#b3261e'); k.bikeRack(9, Z(kS) + .9, Math.PI / 2, 3);
     k.bike(-12.5, Z(kS) + .9, .3, '#8a2f1c', 1.35); k.sandwich(-3.8, Z(kS) + 1.6, .4); k.planter(15.5, Z(kS) + 1.7); k.planter(-17.5, Z(kS) + 1.7);
     k.trafficCone(-3.4, Z(kN) + 1.2); k.trafficCone(-1.2, Z(kN) + 1.4, 1); k.barrier(1.5, Z(kN) + 1.3, .3, 'steel'); k.bags(12, Z(kN) - .8, 5);
-    // traffic left where it stopped, doors open: a cab and a van this side of him, a car beyond
-    k.car(-13.5, Z(kN) + 3.2, Math.PI / 2 + .12, { type: 'taxi' }); k.car(13, Z(kS) - 3, -Math.PI / 2 - .2, { type: 'van', col: '#e8e6e0' }); k.car(21, Z(kN) + 3.4, Math.PI / 2, { type: 'sedan' });
+    // traffic left where it stopped, doors open: a cab and a van this side of him, a car beyond. E 45th Street runs west.
+    k.car(-13.5, Z(kN) + 3.2, -Math.PI / 2 + .12, { type: 'taxi' }); k.car(13, Z(kS) - 3, -Math.PI / 2 - .2, { type: 'van', col: '#e8e6e0' }); k.car(21, Z(kN) + 3.4, -Math.PI / 2, { type: 'sedan' });
     k.pop();
     k.finish('E 45th Street, still').children.forEach(m => { if (m.material) { m.material = m.material.clone(); } });   // their own copies: the dark patches what it draws on
     // the people the dark has reached: shadows on the road under him and up the wall on the downtown side

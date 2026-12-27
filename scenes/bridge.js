@@ -160,11 +160,11 @@
   }
 
   // ------------------------------------------------------------------ Doctor Octopus's arms
-  // Four telescoping arms of stacked machined vertebrae (steel with darker gaps and a gold collar every few links),
+  // Four telescoping arms of stacked machined vertebrae (dark steel with darker gaps and a bronze collar every few links),
   // thick at the harness and tapering to the claw: a flared housing, three hinged pincers and the central "eye" lamp
   // (red while the arms run him; blue once Spider-Man's nanotech has them). The suit's red-and-gold nanotech creeps
   // up from the claw.
-  const NANO_R = new T.Color('#a8141f'), NANO_G = new T.Color('#c99a35'), STEEL_A = new T.Color('#9aa1a6'), STEEL_B = new T.Color('#646b70'), GOLDC = new T.Color('#b58d3e');
+  const NANO_R = new T.Color('#a8141f'), NANO_G = new T.Color('#c99a35'), STEEL_A = new T.Color('#535e69'), STEEL_B = new T.Color('#2c333a'), GOLDC = new T.Color('#70482f');
   const vert = new T.CylinderGeometry(1, 1, 1, 12, 1).toNonIndexed();
   { const p = vert.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (Math.abs(y) > .49) { p.setX(i, p.getX(i) * .86); p.setZ(i, p.getZ(i) * .86); } } vert.computeVertexNormals(); }
   const gapG = new T.CylinderGeometry(1, 1, 1, 10, 1, true);
@@ -174,16 +174,16 @@
     parent.add(mSeg, mGap);
     const claw = new T.Group(); parent.add(claw);
     const ck = kit();
-    ck.cyl(Mt.metal, '#5c6267', 0, .06, 0, .15, .14); ck.cyl(Mt.metal, '#b58d3e', 0, .14, 0, .17, .04);
-    ck.part(new T.CylinderGeometry(.22, .15, .22, 12, 1, true), Mt.metal, '#7d8489', ck.mat(0, .27, 0, 1, 1, 1));
+    ck.cyl(Mt.metal, '#2b3138', 0, .06, 0, .15, .14); ck.cyl(Mt.metal, '#70482f', 0, .14, 0, .17, .04);
+    ck.part(new T.CylinderGeometry(.22, .15, .22, 12, 1, true), Mt.metal, '#3a424b', ck.mat(0, .27, 0, 1, 1, 1));
     const fingers = [];
     ck.finish(claw, true);
     for (let i = 0; i < 3; i++) {
       const a = i * pi * 2 / 3, hinge = new T.Group(); hinge.position.set(Math.sin(a) * .17, .36, Math.cos(a) * .17); hinge.rotation.y = a; claw.add(hinge);
       const fk = kit();
-      fk.box(Mt.metal, '#8b9297', 0, .17, 0, .07, .36, .09); fk.box(Mt.metal, '#b58d3e', 0, .01, 0, .09, .05, .1);
+      fk.box(Mt.metal, '#3f4851', 0, .17, 0, .07, .36, .09); fk.box(Mt.metal, '#70482f', 0, .01, 0, .09, .05, .1);
       const tipG = new T.Group(); tipG.position.set(0, .34, 0); hinge.add(tipG);
-      const tk = kit(); tk.box(Mt.metal, '#6f767b', 0, .14, -.02, .06, .3, .07, -.25); tk.box(Mt.metal, '#3b4045', 0, .3, -.07, .045, .08, .05, -.6); tk.finish(tipG, true);
+      const tk = kit(); tk.box(Mt.metal, '#5a636b', 0, .14, -.02, .06, .3, .07, -.25); tk.box(Mt.metal, '#a3adb4', 0, .3, -.07, .045, .08, .05, -.6); tk.finish(tipG, true);
       fk.finish(hinge, true); fingers.push([hinge, tipG]);
     }
     const eyeM = new T.MeshBasicMaterial({ color: '#ff3018', toneMapped: false }); eyeM.userData.noShadow = true;
@@ -473,9 +473,11 @@
     });
     await SC._h.pause();
     // moving traffic on the riverside roads (the jam is up on the Cross Bronx)
+    // [offset from the bank, Manhattan side?, +1 south / -1 north]. Both roads keep right: on the Harlem River Drive the
+    // river-side roadway runs north and the inland one south; on the Major Deegan the river side runs south.
     const flows = [];
     {
-      const types = ['sedan', 'suv', 'crossover', 'compact'], lanesF = [[11, true, 1], [7.3, true, 1], [15, true, -1], [18.7, true, -1], [26.4, false, 1], [31, false, 1], [35.6, false, 1], [40.4, false, -1], [45, false, -1], [49.6, false, -1]];
+      const types = ['sedan', 'suv', 'crossover', 'compact'], lanesF = [[11, true, -1], [7.3, true, -1], [15, true, 1], [18.7, true, 1], [26.4, false, 1], [31, false, 1], [35.6, false, 1], [40.4, false, -1], [45, false, -1], [49.6, false, -1]];
       const fleet = new CARS.Fleet(); root.add(fleet);
       for (const [off, man, sgn] of lanesF) for (let i = 0; i < 9; i++) {
         const ty = types[R() * types.length | 0], id = fleet.add(ty, { col: PAINT[R() * PAINT.length | 0], len: LEN[ty] });

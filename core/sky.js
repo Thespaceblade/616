@@ -116,13 +116,18 @@
     const cl = p.clouds;
     // look.js's 'brooding' weather: a heavy, dark-based storm deck with breaks in it, its edges lit hard from the low sun
     const brood = (x.brood || 0) > .5 && day > .5 ? { clouds: { kind: 'storm', cover: .9, cirrus: 0, base: 1000, thick: 1100 }, ambTop: '#566578', ambBot: '#252c37', li: .16, silver: 3.4, gain: p.gain * .8 } : null;
+    // Reflections see the street as well as the sky: ground and walls carry this hour's own light, half of it lost to
+    // the shade of the blocks. Out on the water or a beach (skyline 0 or low) little stands in the way.
+    const sunUp = w.moon ? 0 : w.key * Math.max(0, w.keyDir.y), sunOn = w.moon ? 0 : w.key * .5, line = w.skyline ?? .34, open = 1 - Math.min(1, line / .34) * .5;
+    const under = (al, tint, sun) => C(tint).multiplyScalar(al).multiply(w.sky.clone().multiplyScalar(w.hemi * .8).add(w.sun.clone().multiplyScalar(sun))).add(C('#ffd2a0').multiplyScalar(.03 * (1 - day) * (line ? 1 : .2)));
+    const street = { ground: under(.24, '#c9c4ba', sunUp * open), wall: under(.34, '#cdbba6', sunOn * .7), wallSun: w.moon ? 0 : sunOn / (sunOn + w.hemi), skyline: line, windows: .55 * (1 - day) };
     // by night the scattering is dark and the world's own gradient carries the sky
     return { ...p, time: e < -3 ? 'night' : NAMES[k > .5 ? i + 1 : i], art: (p.art ?? .4) + (1 - (p.art ?? .4)) * (1 - day),
       top: w.top, mid: w.mid, sunDir: w.sunDir.toArray(), sunTrue: w.sunDir.toArray(), lightDir: w.keyDir.toArray(), moonDir: w.moon ? w.keyDir.toArray() : undefined,
       sc: w.moon ? TIME.night.sc : w.sun, stars: w.stars ?? p.stars, moon: (w.stars ?? 1) > .5 && day < .5 ? 1 : 0,
       clouds: kind === 'cumulus' ? { kind, cover: +cl.cover.toFixed(2), cirrus: +(cl.cirrus || 0).toFixed(2) } : { kind, cirrus: 0 },
       weather: x.rain > .5 ? 'rain' : x.snow > .5 ? 'snow' : x.smoke > .5 ? 'ash' : 'none',
-      fog: { haze: p.fog.haze, height: p.fog.height, bank: p.fog.bank || 0, tint: p.fog.tint }, ...brood, ...extra };
+      fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: p.fog.bank || 0, tint: p.fog.tint }, ...street, ...brood, ...extra };
   }
   // The options lib.js K.sky(S, o) takes, as a preset here.
   const fromLegacy = (o, extra) => fromLook(null, { sky: o }, extra);
@@ -190,6 +195,10 @@
     uniform vec4 M;    // cos moon radius, phase, moon brightness, stars
     uniform vec4 D;    // sun disc brightness, cos sun radius, shafts, city glow on cloud bases
     uniform vec4 G2;   // sky contrast, saturation, how far cloud shade takes the sky's colour
+    #ifdef ENV_SKY
+    uniform vec4 Y;    // the skyline in reflections: height, how much of its light is the sun's, lit windows
+    uniform vec3 wall;
+    #endif
     uniform vec2 wind;
     varying vec3 v;
     const mat2 R2 = mat2( 1.6, 1.2, -1.2, 1.6 );
@@ -291,7 +300,19 @@
         col = col * ( 1. - ck.a ) + cl;
       }
       #ifdef ENV_SKY
+        // The dome is painted a deeper blue than it lights: shade under it is cool grey, not navy.
+        col = mix( col, vec3( dot( col, vec3( .2126, .7152, .0722 ) ) ), .5 * smoothstep( .05, .5, ( col.b - col.r ) / max( col.b, 1e-4 ) ) );
         col = mix( ground, col, smoothstep( - .03, .02, y ) );
+        // What stands round every street: a broken line of buildings, sunlit where they face the sun, their windows
+        // on at night. Paint, glass and wet ground mirror this edge, not an empty horizon.
+        if ( Y.x > 0. ) {
+          float az = atan( d.z, d.x ) * 6.3661977, id = floor( az ), h = hash3( vec3( id, 3.7, 1.3 ) ), top = Y.x * ( .3 + .7 * h * h );
+          float face = max( - dot( normalize( d.xz + 1e-5 ), normalize( ld.xz + 1e-5 ) ), 0. );
+          vec3 b = wall * ( .75 + .5 * hash3( vec3( id, 9.1, 4.2 ) ) ) * ( 1. - Y.y + 2. * Y.y * face );
+          vec2 w = vec2( az * 5., y * 34. );
+          b += vec3( 1., .78, .52 ) * Y.z * step( .62, hash3( vec3( floor( w ), 5.5 ) ) ) * step( .25, fract( w.x ) ) * step( .35, fract( w.y ) );
+          col = mix( col, b, smoothstep( top + .012, top - .012, y ) * smoothstep( - .03, .0, y ) );
+        }
       #endif
       gl_FragColor = vec4( col, 1. );
       #include <tonemapping_fragment>
@@ -326,7 +347,8 @@
       fogTint: U(new T.Vector3(...(fog.tint || [1, 1, 1]))), bR: U(bR), bM: U(bM),
       nTop: U(C(o.nTop || '#000')), nMid: U(C(o.nMid || '#000')), glow: U(C(o.glow || '#000')),
       ambTop: U(C(o.ambTop)), ambBot: U(C(o.ambBot)), aTop: U(C(o.top || '#000')), aMid: U(C(o.mid || '#000')),
-      ground: U(C(o.ground || fog.color || '#555').multiplyScalar(.55)),
+      ground: U(C(o.ground || fog.color || '#555').multiplyScalar(o.ground ? 1 : .55)),
+      wall: U(C(o.wall || '#000')), Y: U(new T.Vector4(o.skyline || 0, o.wallSun || 0, o.windows || 0, 0)),
       P: U(new T.Vector4(sunE, fade, o.g, o.gain)),
       Q: U(new T.Vector4(o.night, o.top && o.mid ? o.art ?? .4 : 0, 0, o.band ?? .1)),
       G2: U(new T.Vector4(o.contrast ?? 1, o.sat ?? 1, o.ambSky ?? .25, o.sunSide ?? (o.time === 'golden' || o.time === 'dusk' ? 1 : .3))),

@@ -84,7 +84,7 @@
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGsY;').replace('#include <project_vertex>', '#include <project_vertex>\nvGsY = (modelMatrix * vec4(transformed, 1.)).y;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGsY;')
         .replace('#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D(map, vec2(vUv.x, vGsY / 27.6));
-          diffuseColor *= sampledDiffuseColor;`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vColor * 1.15;');
+          diffuseColor *= sampledDiffuseColor;`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(.92, .9, .84), vColor, .4) * 1.15;');   // SoHo's iron fronts are painted pale: cream, stone, grey. The lot's own colour only tints the paint.
     };
     m.customProgramCacheKey = () => 'soho-cast-iron';
     ironMat = m; return m;
@@ -238,21 +238,9 @@
   }
 
   // The bus: an MTA 40 ft low-floor bus in today's white, blue-band livery, built as two lengthwise halves so
-  // the spell can saw it through the middle. Nose at -x.
+  // the spell can saw it through the middle, its seats and poles laid open (core/cars.js). Nose at -x.
   function busHalf(side) {
-    const g = new T.Group(), L = 12.1;
-    const cutT = canvasTex(1024, 256, cx => {
-      cx.fillStyle = '#3a3e42'; cx.fillRect(0, 0, 1024, 256);
-      cx.fillStyle = '#6d7276'; cx.fillRect(0, 200, 1024, 56);
-      for (let x = 30; x < 1000; x += 70) { cx.fillStyle = '#1f4a8a'; cx.fillRect(x, 120, 46, 80); cx.fillRect(x - 4, 150, 54, 16); }
-      cx.fillStyle = '#c9a428'; for (let x = 10; x < 1014; x += 112) cx.fillRect(x, 20, 6, 180);
-      cx.fillStyle = '#b8bcc0'; cx.fillRect(0, 0, 1024, 14); cx.fillStyle = '#d6d9d6'; cx.fillRect(0, 14, 1024, 4);
-      const R = rng(side + 3); cx.strokeStyle = '#ffb648'; cx.lineWidth = 3; for (let i = 0; i < 40; i++) { const x = R() * 1024, y = R() * 256; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 6, y + 10); cx.stroke(); }
-    });
-    // the body's outline across the cut: a floor pan, the raked nose and tail, the roof's rounded ends
-    const sh = new T.Shape(); [[-6.02, .42], [-6.02, 1.5], [-5.86, 2.78], [-5.55, 2.98], [5.75, 2.98], [5.98, 2.78], [6.02, .42]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
-    const cg = new T.ShapeGeometry(sh), p = cg.attributes.position, uv = cg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / L + .5, (p.getY(i) - .42) / 2.56);
-    const face = new T.Mesh(cg, std('#ffffff', .8, .2, { map: cutT, side: T.DoubleSide })); face.position.z = side * .012; face.castShadow = face.receiveShadow = true; g.add(face);
+    const g = new T.Group();
     const shell = CARS.cut('bus', 'x', side, { col: '#f2f3f1', lit: .5, wreck: .12 }); shell.rotation.y = -Math.PI / 2; g.add(shell);   // (nose to -x: the bus's own left side comes to +z)
     return g;
   }
@@ -457,10 +445,9 @@
       const back = R() < .22;
       k.person(x, zz, back ? Math.PI / 2 + rn(-.4, .4) : -Math.PI / 2 + rn(-.4, .4), { into, pose: back ? (R() < .5 ? 'crouch' : 'watch') : 'run' }); n++;
     }
-    // kerbs
+    // kerbs (a black hydrant, as the city's are; no single-space parking meters: Manhattan's went in 2011)
     for (const [s, zk] of [[-1, -4.1], [1, 4.1]]) {
-      k.hydrant(-14 + s * 3, zk - s * .1); k.bin(-13.5 + s * 2, zk + s * .5); k.bin(-28 - s * 2, zk + s * .5); k.signpost(-12.5 + s * 1.5, zk + s * .3, s > 0 ? 0 : Math.PI, '#1f6a3a', 2.8);
-      for (const x of [-31, -26, -9, -4]) k.meter(x + s, zk + s * .35);
+      k.hydrant(-14 + s * 3, zk - s * .1, '#1b1c1e'); k.bin(-13.5 + s * 2, zk + s * .5); k.bin(-28 - s * 2, zk + s * .5); k.signpost(-12.5 + s * 1.5, zk + s * .3, s > 0 ? 0 : Math.PI, '#1f6a3a', 2.8);
       k.bikeRack(-24 + s * 2, zk + s * 1.6, Math.PI / 2, 3); k.bike(-24 + s * 2, zk + s * 1.9, Math.PI / 2 + .1, s > 0 ? '#2f5d8a' : '#8a2a2a'); k.planter(-7 + s * 2, zk + s * 1.8, 1); k.planter(-30 + s, zk + s * 1.8, 1);
     }
     k.cafe(-11.5, 5.9, 0, 1); k.cafe(-9.6, 6.3, .8, 0); k.cafe(-13.2, 6.2, 2, 1); k.sandwich(-8.2, 5.4, 1.2); k.newsbox(-12, -4.5, Math.PI, '#b3261e'); k.newsbox(-11.2, -4.5, Math.PI, '#24427c');

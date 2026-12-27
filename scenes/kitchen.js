@@ -390,18 +390,18 @@
   }
 
   // ---------------------------------------------------------------- street furniture (local positions)
-  function streetlamp(A, x, z, ry, o = {}) {   // NYC cobra-head
+  function streetlamp(A, x, z, ry, o = {}) {   // NYC cobra-head; white LED, as the whole city's have been since about 2018
     const M = A.M, col = o.col || '#5f6366', h = o.h || 9;
     A.at(x, 0, z, ry, () => {
       A.cyl(col, 0, .4, 0, .2, .8, M.iron); A.cyl(col, 0, h / 2, 0, .1, h, M.iron);
       A.rod(col, [0, h - .3, 0], [0, h + .4, .9], .07, M.iron); A.rod(col, [0, h + .4, .9], [0, h + .55, 2.4], .06, M.iron);
       A.box(col, 0, h + .55, 2.75, .45, .22, .95, M.paint);
-      A.box(o.lamp || '#ffb066', 0, h + .42, 2.75, .32, .05, .7, M.lit);
+      A.box(o.lamp || '#fff0d8', 0, h + .42, 2.75, .32, .05, .7, M.lit);
     });
   }
-  function hydrant(A, x, z, col = '#c8b232') {
-    const M = A.M; A.cyl(col, x, .35, z, .14, .7, M.paint); A.cyl(col, x, .74, z, .1, .12, M.paint, 0, 0, A.G.dome);
-    A.cyl(col, x, .78, z, .03, .1, M.paint); A.cyl(col, x, .45, z, .07, .5, M.paint, half); A.cyl(col, x, .02, z, .2, .05, M.paint);
+  function hydrant(A, x, z, col = '#1b1c1e', cap = '#b4b8bc') {   // the city's own: black barrel, aluminium-painted bonnet
+    const M = A.M; A.cyl(col, x, .35, z, .14, .7, M.paint); A.cyl(cap, x, .74, z, .1, .12, M.paint, 0, 0, A.G.dome);
+    A.cyl(cap, x, .78, z, .03, .1, M.paint); A.cyl(col, x, .45, z, .07, .5, M.paint, half); A.cyl(col, x, .02, z, .2, .05, M.paint);
   }
   function trash(A, x, z, n, R) {
     for (let i = 0; i < n; i++) { const a = R() * 6.28, r = R() * .8; A.oval(R() < .8 ? '#0b0b0c' : '#d5d2c8', x + Math.cos(a) * r, .28 + (i > 4 ? .35 : 0), z + Math.sin(a) * r, .42 + R() * .12, .34, .38, A.M.wet, 0, R() * 3); }
@@ -575,10 +575,11 @@
         m.rotation.order = 'YXZ'; m.rotation.set(-half, Math.atan2(d.x, d.z), 0); m.position.copy(p).addScaledVector(d, len / 2 - .3); m.renderOrder = 3; S.add(m); return m;
       },
 // Police light bars, given in the scene's own street frame. A bar's red and blue are never lit together,
-      // so each pair shares one lamp that changes colour with them.
-      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? new T.PointLight(f.col, 5, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).clone(), ph: n }); }); },
+      // so each pair shares one lamp that changes colour with them. The bars run out of step, so a frozen moment holds
+      // both colours, and what they throw on the street is paler and weaker than the lamps themselves.
+      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? new T.PointLight(f.col, 1.2, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).lerp(C('#ffffff'), .22), ph: n }); }); },
     };
-    S.up(t => flashers.forEach((f, i) => { const on = Math.sin(t * 9 + (i % 2) * PI + (i >> 1) * .7) > 0; f.m.material.opacity = on ? .95 : .06; if (f.l && on) f.l.color.copy(f.col); }));
+    S.up(t => flashers.forEach((f, i) => { const on = Math.sin(t * 9 + (i % 2) * PI + (i >> 1) * 2.4) > 0; f.m.material.opacity = on ? .95 : .06; if (f.l && on) f.l.color.copy(f.col); }));
     return k;
   }
   function puddleMap() {
@@ -808,7 +809,7 @@
     await SC._h.pause();
     // sidewalk dressing
     const lamps = [[-9.8, 5.0, half], [9.7, -5.4, -half], [-9.8, 31, half], [9.7, 30, -half]];
-    for (const [x, z, ry] of lamps) { streetlamp(A, x, z, ry); const lx = x + (x < 0 ? 2.75 : -2.75); k.light('#ffab55', 2.6, 24, lx, 8.9, z); k.glow('#ffb366', 4, lx, 9.3, z, .5); }
+    for (const [x, z, ry] of lamps) { streetlamp(A, x, z, ry); const lx = x + (x < 0 ? 2.75 : -2.75); k.light('#ffe2bd', 2.6, 24, lx, 8.9, z); k.glow('#ffe6c8', 4, lx, 9.3, z, .5); }
     streetSign(A, -10.2, 5.4, 'W 47 St', '10 Av', 0);
     hydrant(A, -9.9, 23.5); hydrant(A, 9.6, -20);
     mailbox(A, -10, -7.8, half);
@@ -838,7 +839,7 @@
     officer(S, w(-12.1, .17, 19.7), F.ry(half + .4), 'grab');
     await SC._h.pause();
     // Daredevil in the season-two black suit, mid-leap off the landing, club raised, diving at them.
-    const ddBlack = hex => hex === '#4b0f1c' ? '#141114' : hex === '#842638' ? '#c3121f' : hex === '#4d141b' ? '#1e1517' : null;
+    const ddBlack = hex => hex === '#7a1019' ? '#141114' : hex === '#641019' || hex === '#4a0a12' ? '#1d181b' : hex === '#4d0a11' ? '#c3121f' : hex === '#4d141b' ? '#1e1517' : null;
     const dd = pose(S, 'daredevil', w(...DD), F.ry(half + .15), {
       paint: ddBlack,
       set: r => {
@@ -855,7 +856,7 @@
     k.mist([[-6, .6, 16], [-1, .5, 22], [4, .6, 10], [-10, .6, 28], [0, .6, -10], [-30, .6, 1], [20, .6, 1]], '#7d889a', 16, .16);
     await SC._h.pause();
     // the rain itself comes with the look's weather (sky.js)
-    { const eye = w(14, 15, 0).toArray(); for (const [x, z, c, o] of [[-6.95, 5, '#ffa24a', .5], [6.85, -5.4, '#ffa24a', .5], [-6.95, 31, '#ffa24a', .4], [6.85, 30, '#ffa24a', .4], [3.6, 18.5, '#ff2a3a', .5], [-2.5, 33.5, '#3a6aff', .45], [2, 36.5, '#d8e4ff', .4]]) k.streak(c, x, z, .07, 12, 2.2, eye, o); }
+    { const eye = w(14, 15, 0).toArray(); for (const [x, z, c, o] of [[-6.95, 5, '#ffdfb8', .5], [6.85, -5.4, '#ffdfb8', .5], [-6.95, 31, '#ffdfb8', .4], [6.85, 30, '#ffdfb8', .4], [3.6, 18.5, '#ff2a3a', .5], [-2.5, 33.5, '#3a6aff', .45], [2, 36.5, '#d8e4ff', .4]]) k.streak(c, x, z, .07, 12, 2.2, eye, o); }
 
     S.label('Daredevil', ...w(DD[0], 8.4, DD[2]).toArray());
     S.label('Anti-Vigilante Task Force checkpoint', ...w(0, 4.5, 27.5).toArray());

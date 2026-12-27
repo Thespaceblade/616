@@ -44,7 +44,7 @@
   // ---------------------------------------------------------------- finishes
   const concreteTex = canvasTex(256, 256, g => { const R = rng(3); g.fillStyle = '#b9b3a8'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${R() < .5 ? '80,76,70' : '240,236,228'},${R() * .1})`; g.fillRect(R() * 256, R() * 256, 1 + R() * 3, 1 + R() * 3); } for (let y = 0; y < 256; y += 64) { g.fillStyle = 'rgba(70,66,60,.25)'; g.fillRect(0, y, 256, 2); } });
   const dirtTex = canvasTex(256, 256, g => { const R = rng(8); g.fillStyle = '#6e5a43'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${R() < .5 ? '40,30,20' : '160,140,110'},${R() * .25})`; g.fillRect(R() * 256, R() * 256, 1 + R() * 4, 1 + R() * 3); } });
-  const fenceTex = canvasTex(256, 128, g => { g.fillStyle = '#25456b'; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 2, 128); g.fillStyle = '#e8e4da'; g.font = '700 18px Roboto Condensed, Arial'; g.fillText('POST NO BILLS', 70, 70); });
+  const fenceTex = canvasTex(256, 128, g => { g.fillStyle = '#23533a'; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 2, 128); g.fillStyle = '#e8e4da'; g.font = '700 18px Roboto Condensed, Arial'; g.fillText('POST NO BILLS', 70, 70); });
   const bannerTex = canvasTex(128, 256, g => { g.fillStyle = '#1f4f8f'; g.fillRect(0, 0, 128, 256); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 96, 34, 0, tau); g.stroke(); g.lineWidth = 3; g.beginPath(); g.ellipse(64, 96, 14, 34, 0, 0, tau); g.stroke(); g.beginPath(); g.moveTo(30, 96); g.lineTo(98, 96); g.stroke(); g.fillStyle = '#ffffff'; g.font = '700 30px Roboto Condensed, Arial'; g.textAlign = 'center'; g.fillText('GRC', 64, 178); });
   const lineTex = canvasTex(256, 32, g => { g.fillStyle = '#f2d21b'; g.fillRect(0, 0, 256, 32); g.fillStyle = '#111'; g.font = '700 20px Arial'; g.fillText('POLICE LINE  DO NOT CROSS', 6, 23); });
   // One soldier-pile bay of the pit wall, 2.4 m wide by 14 m deep: concrete cap beam, timber lagging between the
@@ -72,7 +72,6 @@
   wallTex.wrapS = T.RepeatWrapping;
   const M = {
     wall: std('#ffffff', .92, 0, { map: wallTex }), pile: std('#5a4636', .6, .55), lagging: std('#6d5238', .9),
-    truckBody: std('#30353a', .45, .55), truckTrim: std('#1b1e21', .5, .5), chrome: std('#b9bec2', .25, .9), amber: emis('#ffae2a', 2.2), grille: std('#0f1012', .6, .6), hub: std('#8d939a', .35, .8),
     deckSteel: std('#6e7a82', .55, .6), bridgeBlue: std('#7c8f99', .5, .55), roadway: std('#3d3f42', .9), rail: std('#a9b1b6', .4, .6),
     concrete: std('#ffffff', .85, 0, { map: concreteTex }), concreteDk: std('#8f8a80', .9), bronze: new T.MeshPhysicalMaterial({ color: '#3a3226', metalness: .6, roughness: .18, clearcoat: .3 }),
     lobby: std('#d9c9a4', .2, .1, { emissive: '#e9d6a8', emissiveIntensity: .35 }), lobbyGlass: new T.MeshPhysicalMaterial({ color: '#7d8c92', roughness: .05, metalness: .2, transparent: true, opacity: .45 }),
@@ -193,7 +192,8 @@
     for (let lv = 0; lv < 4; lv++) { const y = -Dp + lv * 3.5; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.rod(M.scaffold, [15 + a * 1.2, y, -11 + b * 1.2], [15 + a * 1.2, y + 3.5, -11 + b * 1.2], .05); k.box(M.plank, [15, y + 3.4, -11], [2.4, .06, 2.4]); k.span(M.scaffold, [13.8, y, -9.8], [16.2, y + 3.5, -12.2], .05); }
     for (let i = 0; i < 7; i++) k.box(M.steelBeam, [2 + (i % 2) * .2, -Dp + .25 + i * .45, -9], [10, .4, .35], [0, .02 * i, 0]);
     for (let i = 0; i < 8; i++) k.drum(M.puddle, [(R() - .5) * 26, -Dp + .02, (R() - .5) * 18], [.8 + R() * 1.6, .01, .6 + R() * 1.2]);
-    // street edge: plywood fence (blue, as the city's construction fences are), smashed open where the truck went through
+    // street edge: plywood fence (hunter green, the colour the Building Code has required of the city's solid construction
+    // fences since 2014), smashed open where the truck went through
     for (const s of [-1, 1]) for (let xx = -Lx / 2; xx < Lx / 2; xx += 2.44) { if (s < 0 && xx > -6 && xx < 4) continue; k.box(M.fence, [xx + 1.22, 1.22, s * (Lz / 2 + .3)], [2.4, 2.44, .05]); }
     for (const s of [-1, 1]) for (let zz = -Lz / 2; zz < Lz / 2; zz += 2.44) k.box(M.fence, [s * (Lx / 2 + .3), 1.22, zz + 1.22], [.05, 2.44, 2.4]);
     for (let i = 0; i < 6; i++) k.box(M.fence, [-5 + i * 1.7, .3 + R() * .4, -Lz / 2 - 1.6 - R() * 2], [2.4, .05, 1.2], [R() * .4, R() * 3, R() * .4]);
@@ -227,58 +227,8 @@
   }
 
   // ---------------------------------------------------------------- vehicles of the fight
-  function armouredTruck(k, m4) {
-    // ~7.4 m armoured cash-in-transit style truck: conventional cab with a sloped hood, a steel box with chamfered
-    // top edges, gun ports, rear doors, dual rear wheels. Local x forward, y up, z across; the origin is on the ground.
-    k.push(m4);
-    const B = M.truckBody, D = M.truckTrim;
-    // chassis, rails, bumpers
-    k.box(D, [0, .78, 0], [7.2, .28, 1.1]); k.box(D, [3.72, .72, 0], [.22, .34, 2.5]); k.box(M.chrome, [3.84, .72, 0], [.04, .1, 2.3]);
-    for (const s of [-1, 1]) k.box(D, [3.86, .6, s * .7], [.12, .12, .1]);
-    k.box(D, [-3.68, .74, 0], [.2, .26, 2.46]);
-    // hood, grille, fenders, headlamps
-    k.box(B, [3.05, 1.32, 0], [1.3, .82, 2.06]); k.box(B, [3.05, 1.76, 0], [1.24, .08, 1.96], [0, 0, -.12]);
-    k.box(M.grille, [3.71, 1.3, 0], [.05, .62, 1.3]); for (let i = 0; i < 6; i++) k.box(M.chrome, [3.74, 1.04 + i * .105, 0], [.02, .025, 1.28]);
-    for (const s of [-1, 1]) {
-      k.box(B, [2.95, 1.08, s * 1.12], [1.5, .5, .32]); k.box(D, [2.95, .92, s * 1.14], [1.3, .26, .3]);
-      k.box(M.headL, [3.73, 1.32, s * .84], [.03, .22, .3]); k.box(M.amber, [3.72, 1.08, s * 1.08], [.03, .1, .16]);
-      k.box(M.chrome, [3.73, 1.32, s * .84], [.02, .26, .34]);
-    }
-    // cab: armoured doors with slit windows, slanted windscreen, roof lights, mirrors, steps
-    k.box(B, [1.6, 1.95, 0], [1.6, 2.1, 2.36]); k.box(B, [1.7, 3.04, 0], [1.4, .1, 2.3]);
-    k.box(M.winGlass, [2.42, 2.38, 0], [.06, .72, 1.96], [0, 0, .32]); k.box(D, [2.43, 2.38, 0], [.08, .06, 2.06], [0, 0, .32]);
-    for (const s of [-1, 1]) {
-      k.box(M.winGlass, [1.75, 2.42, s * 1.185], [.95, .48, .02]); k.box(D, [1.62, 1.65, s * 1.19], [1.3, 1.25, .02]);
-      k.box(M.chrome, [1.15, 1.9, s * 1.2], [.18, .04, .03]);
-      k.box(D, [1.6, .6, s * 1.15], [.6, .05, .25]); k.box(D, [1.6, .32, s * 1.12], [.6, .05, .22]);
-      k.span(D, [2.35, 2.5, s * 1.18], [2.55, 2.45, s * 1.45], .04); k.box(D, [2.56, 2.25, s * 1.46], [.08, .42, .2]); k.box(M.winGlass, [2.6, 2.25, s * 1.46], [.01, .36, .16]);
-    }
-    for (let i = -2; i <= 2; i++) k.box(M.amber, [2.2, 3.12, i * .32], [.12, .07, .14]);
-    // the box: walls, chamfered roof edges, roof hatch and vents, gun ports, seam lines, rub rails
-    k.box(B, [-1.35, 2.0, 0], [4.6, 2.3, 2.5]); k.box(B, [-1.35, 3.23, 0], [4.5, .16, 2.06]);
-    for (const s of [-1, 1]) {
-      k.box(B, [-1.35, 3.08, s * 1.13], [4.56, .36, .3], [s * -.6, 0, 0]);
-      k.box(D, [-1.35, 1.0, s * 1.27], [4.6, .1, .04]); k.box(D, [-1.35, 2.75, s * 1.265], [4.5, .04, .02]);
-      for (let i = 0; i < 4; i++) { const x = -3.1 + i * 1.15; k.box(D, [x, 2.2, s * 1.262], [.02, 2.0, .02]); k.box(M.grille, [x + .55, 2.3, s * 1.262], [.18, .1, .02]); k.box(D, [x + .55, 2.3, s * 1.27], [.26, .18, .01]); }
-      for (let i = 0; i < 16; i++) k.oval(M.chrome, [-3.55 + i * .29, 1.15, s * 1.27], [.018, .018, .01]);
-      k.box(M.amber, [-3.4, 1.25, s * 1.27], [.1, .06, .02]); k.box(M.tailL, [-1.3, 1.25, s * 1.27], [.1, .06, .02]);
-      k.drum(D, [.15, .98, s * .9], [.24, .7, .24], [pi / 2, 0, 0]); k.box(D, [-.6, .95, s * 1.0], [.5, .4, .3]);
-    }
-    k.box(D, [-1.6, 3.33, 0], [.8, .06, .8]); k.box(M.grille, [-.4, 3.34, .5], [.4, .1, .3]); k.box(M.grille, [-2.6, 3.34, -.5], [.4, .1, .3]);
-    // rear doors, hinges, handles, lights
-    k.box(D, [-3.66, 1.95, 0], [.04, 2.1, 2.3]); k.box(B, [-3.67, 1.95, .58], [.03, 2.0, 1.1]); k.box(B, [-3.67, 1.95, -.58], [.03, 2.0, 1.1]);
-    for (const s of [-1, 1]) { for (const y of [1.2, 2.0, 2.8]) k.box(M.chrome, [-3.69, y, s * 1.14], [.03, .14, .06]); k.box(M.chrome, [-3.7, 1.9, s * .08], [.03, .3, .04]); k.box(M.tailL, [-3.72, 1.15, s * 1.0], [.03, .22, .16]); k.box(M.amber, [-3.72, 1.42, s * 1.0], [.03, .1, .16]); }
-    k.box(M.grille, [-3.7, 2.55, .58], [.02, .12, .2]); k.box(M.grille, [-3.7, 2.55, -.58], [.02, .12, .2]);
-    // wheels: single front, dual rear, with fenders, hubs, lug rings and mudflaps
-    const wheel = (x, s, dual) => {
-      const z = s * (dual ? .92 : 1.02);
-      k.tyre(M.tyre, [x, .52, z], .52, .32); if (dual) k.tyre(M.tyre, [x, .52, z + s * .34], .52, .3);
-      const zo = z + s * (dual ? .5 : .17); k.tyre(M.rim, [x, .52, zo], .3, .02); k.tyre(M.hub, [x, .52, zo + s * .01], .14, .03);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * tau; k.oval(M.chrome, [x + Math.cos(a) * .21, .52 + Math.sin(a) * .21, zo + s * .015], [.022, .022, .015]); }
-    };
-    for (const s of [-1, 1]) { wheel(2.75, s, false); wheel(-2.1, s, true); wheel(-3.0, s, true); k.box(D, [-2.55, 1.15, s * 1.18], [2.0, .08, .3]); k.box(D, [-3.62, .6, s * 1.05], [.04, .5, .4]); k.box(D, [2.0, .6, s * 1.08], [.04, .4, .3]); }
-    k.pop();
-  }
+  // The GRC's armoured prisoner transport (core/cars.js). Local x forward, the origin on the ground.
+  function armouredTruck(k, m4, o) { k.push(m4); k.car('hauler', { col: '#30353a', ...o }); k.pop(); }
   function heli(k, m4, police) {
     k.push(m4);
     const body = police ? M.heliW : M.heliBody;
@@ -310,13 +260,9 @@
     if (map) dress(f, map); if (extra) extra(f); return f;
   }
   // Sam's Captain America suit: CH's 'falcon' is already the Wakandan suit (white, navy, red-and-white stripes, red goggles).
-  // On top: the navy chest panel behind a white star, and the wings repainted white.
+  // On top: the wings repainted white.
   function sam(S, x, y, z, ry, o, push) {
-    return person(S, 'falcon', x, y, z, ry, o, { '#c6cfd1': '#eceef0', '#283645': '#33435c', '#20468b': '#f4f2ec' }, f => {
-      const t = f.rig.trunk, prof = [[.2, .34], [.236, .43], [.236, .537], [.16, .6]].map(([r, yy]) => new T.Vector2(r * 1.035, yy));
-      const plate = new T.Mesh(new T.LatheGeometry(prof, 16, -.95, 1.9), std('#1f3567', .55, .05)); plate.scale.z = .70 * 1.04; plate.castShadow = true; t.add(plate);
-      const st = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * tau + pi / 2, r = i % 2 ? .034 : .085; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-      const sm = new T.Mesh(new T.ExtrudeGeometry(st, { depth: .006, bevelEnabled: false }), std('#f4f2ec', .4, .1)); sm.position.set(0, .468, .178); t.add(sm);
+    return person(S, 'falcon', x, y, z, ry, o, { '#c6cfd1': '#eceef0', '#283645': '#33435c' }, f => {
       if (push) S.up(() => push(f));
     });
   }
@@ -459,12 +405,12 @@
     const tipA = .86, edge = -P0.Lz / 2;
     const T1 = new T.Matrix4().compose(v(pw(-1, 0, edge)), new T.Quaternion().setFromEuler(new T.Euler(0, pr(-pi / 2), 0, 'YXZ')), v(1, 1, 1))
       .multiply(new T.Matrix4().makeRotationZ(-tipA)).multiply(new T.Matrix4().makeTranslation(1.6, 0, 0));
-    armouredTruck(k, T1);
+    armouredTruck(k, T1, { lit: 1 });
     const bumper = v(5.4, .9, 0).applyMatrix4(T1).toArray();
     await SC._h.pause();
-    // The second truck, set alight on the street, doors open, hostages out.
+    // The second truck, set alight on the street, rear doors open, hostages out.
     const T2 = new T.Matrix4().compose(v(pw(-15, 0, edge - 13)), new T.Quaternion().setFromEuler(new T.Euler(0, pr(.35), 0)), v(1, 1, 1));
-    armouredTruck(k, T2);
+    armouredTruck(k, T2, { doors: 'RL', lit: .4, burnt: .3 });
     const fireAt = v(-1, 2, 0).applyMatrix4(T2).toArray();
     k.drum(M.scorch, [fireAt[0], .03, fireAt[2]], [4.5, .02, 3.5]);
     await SC._h.pause();
@@ -538,7 +484,7 @@
     }));
     await SC._h.pause();
     // John Walker, homemade shield up, under a pile of Flag Smashers.
-    add(person(S, 'cap', ...(p => [p[0], -P0.Dp, p[2]])(pw(-6, 0, -3.5)), pr(2.6), { pose: 'fight' }, { '#245ca8': '#1a2236', '#c21c28': '#6e2228', '#a72435': '#6e2228', '#b51c30': '#7a2228', '#eee9dc': '#b4b1aa', '#182c49': '#141b2a', '#acbdc9': '#8f9498' }));
+    add(person(S, 'cap', ...(p => [p[0], -P0.Dp, p[2]])(pw(-6, 0, -3.5)), pr(2.6), { pose: 'fight' }, { '#203c69': '#1a2236', '#c21c28': '#6e2228', '#7d1c28': '#6e2228', '#b51c30': '#7a2228', '#eee9dc': '#b4b1aa', '#182c49': '#141b2a', '#acbdc9': '#8f9498' }));
     await SC._h.pause();
     // Flag Smashers: black hoods with the red handprint across the face (CH heads span about +-.14 x .17 m),
     // in their own mixed, makeshift dark clothes: work jackets, hoodies, cargo trousers, jeans.
@@ -587,11 +533,11 @@
       });
       sk.push(C[0], 0, C[1], ryP);
       // the edge the truck went over: kerb broken away, fence boards and posts going down with it, the wall scraped
-      for (let i = 0; i < 9; i++) { sk.push(-4.5 + i * .95 + rnd(-.3, .3), -1 - rnd(7), edge + .6 + rnd(2.6), rnd(6), 1, rnd(-1.2, 1.2), rnd(-1.2, 1.2)); i % 3 ? sk.box('paint', '#2f5f9a', 0, 0, 0, rnd(.5, 1.3), .04, rnd(.3, .7)) : sk.rock('matte', '#7d7a74', 0, 0, 0, rnd(.25, .6), rnd(.2, .4), rnd(.25, .5)); sk.pop(); }
+      for (let i = 0; i < 9; i++) { sk.push(-4.5 + i * .95 + rnd(-.3, .3), -1 - rnd(7), edge + .6 + rnd(2.6), rnd(6), 1, rnd(-1.2, 1.2), rnd(-1.2, 1.2)); i % 3 ? sk.box('paint', '#2c6647', 0, 0, 0, rnd(.5, 1.3), .04, rnd(.3, .7)) : sk.rock('matte', '#7d7a74', 0, 0, 0, rnd(.25, .6), rnd(.2, .4), rnd(.25, .5)); sk.pop(); }
       for (let i = 0; i < 14; i++) sk.rock('matte', sk.pick(['#7d7a74', '#5f5c57', '#8f8a80']), -3.4 + rnd(5), -rnd(.5), edge + rnd(.1, .5), rnd(.2, .7), rnd(.15, .4), rnd(.2, .5), rnd(6));
       // what has already hit the floor under it
       sk.push(0, -P0.Dp, 0); sk.rubble(-1, edge + 2.6, 3.2, 46, ['#7d7a74', '#5f5c57', '#8f8a80', '#6d5a48'], { dust: false, heap: .25, big: .5 });
-      for (let i = 0; i < 7; i++) sk.box('paint', '#2f5f9a', -4 + rnd(6), .05 + i * .02, edge + 1 + rnd(4), rnd(.8, 2.2), .04, rnd(.5, 1.1), rnd(6), rnd(-.1, .1), rnd(-.1, .1));
+      for (let i = 0; i < 7; i++) sk.box('paint', '#2c6647', -4 + rnd(6), .05 + i * .02, edge + 1 + rnd(4), rnd(.8, 2.2), .04, rnd(.5, 1.1), rnd(6), rnd(-.1, .1), rnd(-.1, .1));
       sk.shards(-1, edge + 3, 3.5, 60); sk.pop();
       sk.pop();
       const d0 = pw(-1, 0, edge + 1.2); sk.dust(d0[0], d0[2], 3, 10, { y: -5, h: 4.5, size: 2.4, shade: .5, alpha: .13 });
