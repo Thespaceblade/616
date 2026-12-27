@@ -105,5 +105,5 @@ window.EVENTS = [
   // Filed under Avengers: Doomsday, but the planet is a fan's design, modelled on a fan edit. It goes unnamed on the pages.
   { id: 'battleworld', where: 'beyond', y: 2028, year: '???', title: '???', film: 'Avengers: Doomsday', rel: '2026',
     text: 'After the last worlds collide, one is left: New York, Latveria and jagged pieces of every other Earth, wedged together where they do not fit.',
-    after: 'A gash is torn across the middle, full of green energy. It runs on through the seams between the pieces, and on the night side it is the only light there is.' },
+    after: 'A gash is torn across the middle, open down into the dark. Strands of green energy stretch across it and hold the pieces together, and on the night side they are the only light there is.' },
 ];
