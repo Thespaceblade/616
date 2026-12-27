@@ -473,9 +473,11 @@
     });
     await SC._h.pause();
     // moving traffic on the riverside roads (the jam is up on the Cross Bronx)
+    // [offset from the bank, Manhattan side?, +1 south / -1 north]. Both roads keep right: on the Harlem River Drive the
+    // river-side roadway runs north and the inland one south; on the Major Deegan the river side runs south.
     const flows = [];
     {
-      const types = ['sedan', 'suv', 'crossover', 'compact'], lanesF = [[11, true, 1], [7.3, true, 1], [15, true, -1], [18.7, true, -1], [26.4, false, 1], [31, false, 1], [35.6, false, 1], [40.4, false, -1], [45, false, -1], [49.6, false, -1]];
+      const types = ['sedan', 'suv', 'crossover', 'compact'], lanesF = [[11, true, -1], [7.3, true, -1], [15, true, 1], [18.7, true, 1], [26.4, false, 1], [31, false, 1], [35.6, false, 1], [40.4, false, -1], [45, false, -1], [49.6, false, -1]];
       const fleet = new CARS.Fleet(); root.add(fleet);
       for (const [off, man, sgn] of lanesF) for (let i = 0; i < 9; i++) {
         const ty = types[R() * types.length | 0], id = fleet.add(ty, { col: PAINT[R() * PAINT.length | 0], len: LEN[ty] });
