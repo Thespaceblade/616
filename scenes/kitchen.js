@@ -576,7 +576,7 @@
       },
 // Police light bars, given in the scene's own street frame. A bar's red and blue are never lit together,
       // so each pair shares one lamp that changes colour with them.
-      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? new T.PointLight(f.col, 5, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).clone(), ph: n }); }); },
+      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? new T.PointLight(f.col, 2.2, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).clone(), ph: n }); }); },
     };
     S.up(t => flashers.forEach((f, i) => { const on = Math.sin(t * 9 + (i % 2) * PI + (i >> 1) * .7) > 0; f.m.material.opacity = on ? .95 : .06; if (f.l && on) f.l.color.copy(f.col); }));
     return k;
