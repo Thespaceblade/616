@@ -819,19 +819,22 @@ window.LOOK = (() => {
     }`, { tSrc: U(null), tAdd: U(null), scale: U(v2()), texel: U(v2()), uvMax: U(v2()), scaleAdd: U(v2()), maxAdd: U(v2()), spread: U(.85) });
   const DEPTH = `uniform sampler2D tDepth; uniform vec2 sDepth, mDepth; uniform float logFar; uniform vec2 zLin; uniform vec4 proj;
     float rawDepth( vec2 uv ) { return textureLod( tDepth, min( uv * sDepth, mDepth ), 0. ).x; }
+    // The middle of the depth texel that a point falls in. A depth belongs to that spot, not to the point asked for: half
+    // a pixel of error on a wall seen at a slant came out as stripes of false shade.
+    vec2 mid( vec2 uv ) { vec2 s = vec2( textureSize( tDepth, 0 ) ) * sDepth; return ( floor( uv * s ) + .5 ) / s; }
     // View distance from a depth sample: logarithmic depth buffer (logFar > 0), or the standard one.
     float zOf( float d ) { return logFar > 0. ? exp2( d * logFar ) - 1. : zLin.x / ( zLin.y - d ); }
     vec3 posAt( vec2 uv, float z ) { return vec3( ( ( uv * 2. - 1. ) + proj.zw ) * proj.xy * z, -z ); }`;
   const mAO = pass(`${DEPTH} uniform vec2 res; uniform float pxScale; varying vec2 vUv;
     void main() {
-      float d = rawDepth( vUv );
+      vec2 c = mid( vUv ); float d = rawDepth( c );
       if ( d > .99999 ) { gl_FragColor = vec4( 1. ); return; }
-      float z = zOf( d ); vec3 P = posAt( vUv, z );
-      vec2 e = 1. / res;
-      float zr = zOf( rawDepth( vUv + vec2( e.x, 0. ) ) ), zl = zOf( rawDepth( vUv - vec2( e.x, 0. ) ) );
-      float zu = zOf( rawDepth( vUv + vec2( 0., e.y ) ) ), zd = zOf( rawDepth( vUv - vec2( 0., e.y ) ) );
-      vec3 dx = abs( zr - z ) < abs( z - zl ) ? posAt( vUv + vec2( e.x, 0. ), zr ) - P : P - posAt( vUv - vec2( e.x, 0. ), zl );
-      vec3 dy = abs( zu - z ) < abs( z - zd ) ? posAt( vUv + vec2( 0., e.y ), zu ) - P : P - posAt( vUv - vec2( 0., e.y ), zd );
+      float z = zOf( d ); vec3 P = posAt( c, z );
+      vec2 e = 1. / res, ex = vec2( e.x, 0. ), ey = vec2( 0., e.y ), r1 = mid( c + ex ), l1 = mid( c - ex ), u1 = mid( c + ey ), d1 = mid( c - ey );
+      float zr = zOf( rawDepth( r1 ) ), zl = zOf( rawDepth( l1 ) );
+      float zu = zOf( rawDepth( u1 ) ), zd = zOf( rawDepth( d1 ) );
+      vec3 dx = abs( zr - z ) < abs( z - zl ) ? posAt( r1, zr ) - P : P - posAt( l1, zl );
+      vec3 dy = abs( zu - z ) < abs( z - zd ) ? posAt( u1, zu ) - P : P - posAt( d1, zd );
       vec3 N = normalize( cross( dx, dy ) );
       // About 1.3 m of reach close up, a fixed share of the picture further out, so blocks shade each other from far away too.
       float rpx = clamp( 2.4 * pxScale / z, .03 * pxScale, .1 * pxScale );
@@ -840,7 +843,7 @@ window.LOOK = (() => {
       float sum = 0.;
       for ( int i = 0; i < AO_TAPS; i ++ ) {
         float fi = float( i ), th = n + fi * 2.39996323, r = sqrt( ( fi + .5 ) / float( AO_TAPS ) );
-        vec2 uv = vUv + r * rpx * vec2( cos( th ), sin( th ) ) * e;
+        vec2 uv = mid( c + r * rpx * vec2( cos( th ), sin( th ) ) * e );
         vec3 v = ( posAt( uv, zOf( rawDepth( uv ) ) ) - P ) / rw;
         float vv = dot( v, v );
         sum += max( dot( v, N ) - .06, 0. ) / ( vv + .08 ) * max( 0., 1. - vv * .55 );
