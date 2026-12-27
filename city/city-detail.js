@@ -47,7 +47,7 @@
     return leafMat;
   }
   function leafClump(n) {
-    const r=rng(n*7+3),pos=[],nor=[],uv=[],col=[],idx=[],up=V(0,1,0),size=n>20?.4:.6;
+    const r=rng(n*7+3),pos=[],nor=[],uv=[],col=[],idx=[],up=V(0,1,0),size=n>20?.4:n>10?.6:.72;
     for(let i=0;i<n;i++){
       // even directions over the ball, then loosened
       const y=1-2*(i+.5)/n,a=i*2.39996+r()*.7,h=Math.sqrt(1-y*y),d=V(cos(a)*h,y,sin(a)*h),lobe=.5+.5*sin(3.1*d.x+1.7)*cos(2.7*d.z-.6)+.22*sin(5.3*d.y+4*d.x),k=i%4===3?.3:.42+.46*clamp(lobe,0,1)+r()*.14,c=d.clone().multiplyScalar(k);
@@ -75,10 +75,13 @@
     };
     // Flat-coloured parts take the walls' grain, soot and streaks; dark iron rusts (facades.js).
     if(K.facades?.weather){ K.facades.weather(finishes.paint,{grain:.34}); K.facades.weather(finishes.metal,{grain:.22,dirt:.8,rust:1}); }
-    function shape(name) {
-      if (!shapes.has(name)) {
+    // Parts that cast no shadow stand some 150 m off or more: round ones take fewer sides there, trees fewer cards
+    // (only where there are many: a shape kept the same can share a draw with the near ones).
+    function shape(name,far) {
+      const id=name+(far?' far':'');
+      if (!shapes.has(id)) {
         let g;
-        if (name==='box') g=new T.BoxGeometry();
+        if (name==='box') { g=new T.BoxGeometry(); if(far){ g.setIndex([...g.index.array].filter((_,i)=>i<18||i>23)); g.clearGroups(); } }   // far: no underside
         else if(name==='stripe') g=new T.PlaneGeometry().rotateX(-PI/2);
         else if(name==='curb') {
           // The sidewalk and road cover the back, ends and underside.
@@ -86,16 +89,16 @@
           g.setIndex(Array.from(g.index.array.slice(12,18)).concat(Array.from(g.index.array.slice(24,30))));
           g.clearGroups();
         }
-        else if(name==='cap') g=new T.ConeGeometry(1,1,14);
-        else if(name==='tank') g=new T.CylinderGeometry(1,1,1,14);
-        else if(name==='pipe') g=new T.CylinderGeometry(1,1,1,8);
-        else if(name==='branch') g=new T.CylinderGeometry(.47,1,1,5,1,true);
+        else if(name==='cap') g=new T.ConeGeometry(1,1,far?8:14);
+        else if(name==='tank') g=new T.CylinderGeometry(1,1,1,far?8:14);
+        else if(name==='pipe') g=new T.CylinderGeometry(1,1,1,far?5:8);
+        else if(name==='branch') g=new T.CylinderGeometry(.47,1,1,far?3:5,1,true);
         else {
-          g=K.leaves.clump(name==='spray');
+          g=far?K.leaves.far:K.leaves.clump(name==='spray');
         }
-        shapes.set(name,g);
+        shapes.set(id,g);
       }
-      return shapes.get(name);
+      return shapes.get(id);
     }
     const M=new T.Matrix4(), e=new T.Euler(), q=new T.Quaternion(), up=V(0,1,0);
     let shadow=true;
@@ -123,7 +126,7 @@
     }
     function finish() {
       for(const {kind,finish,shadow,list} of groups.values()) {
-        const mesh=new T.InstancedMesh(shape(kind),finishes[finish],list.length);
+        const mesh=new T.InstancedMesh(shape(kind,!shadow && list.length>200),finishes[finish],list.length);
         list.forEach(([mat,col],i)=>{ mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col); });
         mesh.name='NYC '+title+' '+kind;
         if(finish==='foliage')mesh.renderOrder=1;   // after the solid walls, so leaves behind them are skipped
@@ -798,7 +801,7 @@
 
   // Two clipped halves of one soft footprint. Different elevations keep
   // the light on pavement either side of the curb without new point lights.
-  function lightPools(parent) {
+  function lightPools(parent, col) {
     const batch=new Batch();
     function add(f){
       for(const pavement of [true,false]){
@@ -811,7 +814,7 @@
     }
     function finish(){
       if(!batch.i.length)return;
-      const mesh=batch.mesh(new T.MeshBasicMaterial({color:'#ffbb73',map:K.glowTex,
+      const mesh=batch.mesh(new T.MeshBasicMaterial({color:col,map:K.glowTex,
         transparent:true,opacity:.315,depthWrite:false,blending:T.AdditiveBlending,
         polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),false);
       mesh.name='NYC lamplight';parent.add(mesh);
@@ -819,7 +822,14 @@
     return {add,finish};
   }
 
-  function lamp(A,f,night,old) {
+  // The city went from orange sodium to white LED street lamps borough by borough: Brooklyn from 2015, Queens in 2016,
+  // Manhattan and the rest by 2018 (NYC DOT). Before 1960, incandescent.
+  function lampColour(D,year) {
+    const boro=D?.c && K.facades?.borough ? K.facades.borough(D.c[0],D.c[1]) : 'MN';
+    if(year>=({BK:2016,QN:2017}[boro]||2018))return {head:'#fff2dc',pool:'#ffe4c2'};
+    return year<1960 ? {head:'#ffdf9f',pool:'#ffca8c'} : {head:'#ffc684',pool:'#ffb469'};
+  }
+  function lamp(A,f,night,old,col) {
     const B=A.local(f), pole=old?iron:'#81878a', h=old?5.85:8.8;
     B(pole,0,h/2+.16,0,.087,h,.087,'metal','pipe');
     B(pole,0,.55,0,.15,.8,.15,'metal','pipe');
@@ -828,7 +838,7 @@
     B(pole,0,h+.81,2.47,.1,.11,.87,'metal');
     if(!old) B(pole,0,h-.17,.97,.064,.07,2.7,'metal','box',-.71);
     B(pole,0,h+.72,2.93,.49,.22,old?.46:1.03,'metal');
-    B(night?'#ffdf9f':'#dadcd5',0,h+.564,2.93,.41,old?.4:.115,old?.41:.8,night?'lamp':'glass');
+    B(night?col:'#dadcd5',0,h+.564,2.93,.41,old?.4:.115,old?.41:.8,night?'lamp':'glass');
   }
 
   function hydrant(A,f) {
@@ -959,7 +969,7 @@
     const s=survey(D),edges=curbs(D),year=o.year??S.year??2025;
     const A=workshop(parent,'streets'),signals=[];
     const season=o.season||S.season||(S.key==='rockefeller'?'winter':S.key==='bridge'?'fall':'summer');
-    const night=(S.sunLight?.intensity??2)<1, pools=lightPools(parent);
+    const night=(S.sunLight?.intensity??2)<1, glow=lampColour(D,year), pools=lightPools(parent,glow.pool);
     // Leave an apron for hand-modelled foreground sets. A builder may
     // supply explicit exclusion circles with S.streetCut or streets({cut}).
     const cut=o.cut||S.streetCut||[[0,0,S.key==='rebirth'?100:S.key==='expo'?245:9]];
@@ -995,7 +1005,7 @@
         if(hypot(x,z)>252 || !free(x,z,2.2))continue;
         A.near(hypot(x,z)<142);
         const pt={...f,x,z};
-        lamp(A,pt,night,year<1960);occupied.push(pt);
+        lamp(A,pt,night,year<1960,glow.head);occupied.push(pt);
         if(night)pools.add(pt);
       }
       for(let u=4+r()*11;u<f.len-2;u+=63+r()*22){
@@ -1014,8 +1024,8 @@
   }
   function streets(...a){const it=streetsParts(...a);while(!it.next().done);}
 
-  // One clump of leaves for every tree on the site: few (12 cards) or full (36).
+  // One clump of leaves for every tree on the site: few (12 cards) or full (36); far off, 8 larger ones.
   const clumps={};
-  K.leaves={get mat(){return foliage();},clump:(full)=>clumps[full?1:0]||=shared(leafClump(full?36:12))};
+  K.leaves={get mat(){return foliage();},get far(){return clumps[2]||=shared(leafClump(8));},clump:(full)=>clumps[full?1:0]||=shared(leafClump(full?36:12))};
   K.detail={buildings,streets,buildingsParts,streetsParts};
 })();

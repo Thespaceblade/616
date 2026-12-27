@@ -104,7 +104,8 @@ window.SANCTUM = (() => {
     let parent = new T.Matrix4();
     const groups = new Map(), signs = new Map(), walls = new Map();
     const cube = once('g-cube', () => new T.BoxGeometry()), drum = once('g-drum', () => new T.CylinderGeometry(1, 1, 1, 14)),
-      drum6 = once('g-drum6', () => new T.CylinderGeometry(1, 1, 1, 6)), egg = once('g-egg', () => new T.SphereGeometry(1, 14, 10)),
+      drum6 = once('g-drum6', () => new T.CylinderGeometry(1, 1, 1, 6)), bar6 = once('g-bar6', () => new T.CylinderGeometry(1, 1, 1, 6, 1, true)),   // bar6: no end caps, for bars a few centimetres thick
+      egg = once('g-egg', () => new T.SphereGeometry(1, 14, 10)),
       cone = once('g-cone', () => new T.CylinderGeometry(.02, 1, 1, 12)), wheel = once('g-wheel', () => new T.CylinderGeometry(1, 1, 1, 16).rotateX(half)),
       wedge = once('g-wedge', () => { const g = new T.BufferGeometry(); const p = [-.5, -.5, -.5, .5, -.5, -.5, .5, -.5, .5, -.5, -.5, .5, -.5, .5, -.5, .5, .5, -.5];
         const idx = [0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 1, 3, 2, 5, 3, 5, 4, 0, 3, 4, 1, 5, 2]; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(idx); const n = g.toNonIndexed(); n.computeVertexNormals(); return n; });
@@ -141,7 +142,7 @@ window.SANCTUM = (() => {
     function rod(col, a, b, r, m) {
       const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return;
       const q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize());
-      part(drum6, mat(m), col, new T.Matrix4().compose(A.lerp(B, .5), q, V(r, L, r)));
+      part(r < .03 ? bar6 : drum6, mat(m), col, new T.Matrix4().compose(A.lerp(B, .5), q, V(r, L, r)));
     }
     // A painted sign on a thin board; lit signs glow.
     function sign(text, x, y, z, w, h, o2 = {}) {
@@ -196,6 +197,14 @@ window.SANCTUM = (() => {
     }
     function finish(shadow = true) {
       const out = [];
+      // Shapes used only a few times, of one plain finish, become a single mesh with the colours in its vertices (a draw and a shadow draw each otherwise).
+      const few = new Map(); for (const [k, G] of groups) if (G.list.length < 5 && G.m.isMeshStandardMaterial && !G.m.map && G.g.attributes.normal) few.has(G.m) ? few.get(G.m).push(k) : few.set(G.m, [k]);
+      for (const [m, keys] of few) if (keys.length > 1) {
+        const P = [], N = [], c = []; for (const k of keys) { const { g, list } = groups.get(k); groups.delete(k); for (const [a, b] of list) { const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = q.attributes.position.count; i--;) c.push(b.r, b.g, b.b); q.dispose(); } }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+        const w = m.userData.welded || (m.userData.welded = m.clone()); w.userData = {}; w.vertexColors = true;
+        const mesh = new T.Mesh(g, w); mesh.castShadow = mesh.receiveShadow = shadow; S.add(mesh); out.push(mesh);
+      }
       for (const { g, m, list } of groups.values()) {
         const mesh = new T.InstancedMesh(g, m, list.length);
         list.forEach(([a, b], i) => { mesh.setMatrixAt(i, a); mesh.setColorAt(i, b); });

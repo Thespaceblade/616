@@ -193,7 +193,8 @@ window.SC = (() => {
     // bridge as a Leviathan comes over Park Avenue low enough to fill the sky. (The swoop and the circle shot of
     // the animated version are battleBeats above.)
     if (K.still && !heist) {
-      S.still = 28; S.cam = cam(fr(-2.5, 2.4, -7.5), fr(2, 7, 30), 60); S.orbit = { az: [-.5, .5], dist: [.45, 1.05], polar: [1.05, Math.PI * .62] };
+      // On a wide screen it stands clear of the Vanderbilt statue's pedestal, whose bare side would fill the left of the view.
+      S.still = 28; S.cam = innerWidth < innerHeight * .8 ? cam(fr(-2.5, 2.4, -7.5), fr(2, 7, 30), 60) : cam(fr(-3, 2.5, -5.3), fr(8.5, 7, 30), 60); S.orbit = { az: [-.5, .5], dist: [.45, 1.05], polar: [1.05, Math.PI * .62] };
       if (window.STK) { await pause(); battleStill(S, fr, deckY); STK.hold(S); }
     }
     if (K.still && heist) {

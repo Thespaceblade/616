@@ -240,7 +240,7 @@
     await SC._h.pause();
     // ---------------- the street
     const lamps = [[9.3, -17, -half], [31, -5.5, 0], [9.3, 6.2, -half], [-12.6, -14, half]];
-    for (const [x, z, ry] of lamps) { HK.streetlamp(A, x, z, ry); const p = new T.Vector3(0, 9.2, 2.75).applyAxisAngle(new T.Vector3(0, 1, 0), ry).add(new T.Vector3(x, 0, z)); k.light('#ffa24a', 2.8, 26, p.x, p.y - .3, p.z); k.glow('#ffad5a', 4.2, p.x, p.y, p.z, .5); }
+    for (const [x, z, ry] of lamps) { HK.streetlamp(A, x, z, ry); const p = new T.Vector3(0, 9.2, 2.75).applyAxisAngle(new T.Vector3(0, 1, 0), ry).add(new T.Vector3(x, 0, z)); k.light('#ffe2bd', 2.8, 26, p.x, p.y - .3, p.z); k.glow('#ffe6c8', 4.2, p.x, p.y, p.z, .5); }
     HK.streetSign(A, 9.7, -6.1, 'W 48 St', '11 Av', 0);
     HK.hydrant(A, 9.5, -14.5); HK.mailbox(A, 9.6, -24, -half);
     HK.trash(A, 33, -9.6, 8, R); HK.trash(A, 12.3, -31.5, 6, R);
@@ -320,7 +320,7 @@
     const eye = w(-16, 17, 25).toArray();
     k.streak('#ff2a2a', X0 + 7, Z1 + 1.4, .19, 7, 2.6, eye, .8); k.streak('#ff2a2a', X0 - 1.4, Z1 - 9, .19, 6, 2.4, eye, .7);
     k.streak('#ff5a3a', X0 - .6, Z1 + .9, .19, 6, 1.2, eye, .6);
-    for (const [x, z] of [[6.55, -17], [31, -2.75], [6.55, 6.2]]) k.streak('#ffa24a', x, z, .07, 11, 2.0, eye, .6);
+    for (const [x, z] of [[6.55, -17], [31, -2.75], [6.55, 6.2]]) k.streak('#ffdfb8', x, z, .07, 11, 2.0, eye, .6);
     k.streak('#ffd9a0', X0 + 4.9, Z1 + 1, .19, 4, 3.2, eye, .25); k.streak('#ffd9a0', X0 - 1, Z1 - 3.1, .19, 4, 3.2, eye, .22);
     k.mist([[18, .6, -6], [26, .5, -3], [6, .6, -8], [3, .6, 4], [12, .6, 14], [30, .6, 2], [-4, .7, -12], [40, .7, -4], [-6, .8, 10], [20, 1.2, 0], [0, 1.4, -20]], '#87909f', 16, .32);
 
