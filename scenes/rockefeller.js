@@ -499,10 +499,12 @@
 
     await SC._h.pause();
     // ---------------- vehicles: cabs and cars on Fifth Avenue, 49th and 50th Streets; Trust-A-Bro trucks
+    // All three are one-way: Fifth Avenue runs south (downtown), West 50th Street (north of the rink) east and
+    // West 49th Street west. A car's front is +x, so ry = -90 deg heads it south and ry = 180 deg west.
     const veh = [];
     const cabCol = '#f7b500', carCols = ['#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246'];
-    for (let z = -80; z < 80; z += 7 + R() * 9) { const lane = 112 + Math.floor(R() * 4) * 3.2; if (Math.abs(z - AX) < 6 && R() < .5) continue; const taxi = R() < .55; veh.push({ x: lane, z, ry: Math.PI / 2, kind: taxi && R() < .35 ? 'nv' : 'sedan', taxi, col: taxi ? cabCol : carCols[(R() * 6) | 0] }); }
-    for (const zs of [-40, 35]) for (let x = -150; x < 100; x += 8 + R() * 14) { if (x > -14 && x < 8) continue; if (zs > 0 && x > -40 && x < -2) continue; const taxi = R() < .5; veh.push({ x, z: zs + (R() < .5 ? -1.6 : 1.6), ry: R() < .5 ? 0 : Math.PI, kind: taxi && R() < .3 ? 'nv' : 'sedan', taxi, col: taxi ? cabCol : carCols[(R() * 6) | 0] }); }
+    for (let z = -80; z < 80; z += 7 + R() * 9) { const lane = 112 + Math.floor(R() * 4) * 3.2; if (Math.abs(z - AX) < 6 && R() < .5) continue; const taxi = R() < .55; veh.push({ x: lane, z, ry: -Math.PI / 2, kind: taxi && R() < .35 ? 'nv' : 'sedan', taxi, col: taxi ? cabCol : carCols[(R() * 6) | 0] }); }
+    for (const zs of [-40, 35]) for (let x = -150; x < 100; x += 8 + R() * 14) { if (x > -14 && x < 8) continue; if (zs > 0 && x > -40 && x < -2) continue; const taxi = R() < .5; veh.push({ x, z: zs + (R() < .5 ? -1.6 : 1.6), ry: zs < 0 ? 0 : Math.PI, kind: taxi && R() < .3 ? 'nv' : 'sedan', taxi, col: taxi ? cabCol : carCols[(R() * 6) | 0] }); }
     vehicles(A, veh);
     const bigTruck = truck(root, -6.8, 16, -Math.PI / 2 - .12);
     const truck2 = truck(root, -7, -31, Math.PI / 2 + .15);
