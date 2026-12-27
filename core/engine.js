@@ -25,9 +25,13 @@
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'],
+    world: ['core/world.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld'];
-  if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...(k === 'battleworld' ? { at: [40.7095, -74.0112], r: 600, sky: 0 } : null), build() { throw new Error(k + ' is not loaded'); } };
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'world'];
+  // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
+  // (core/world.js); beyond: not on this world at all.
+  const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, world: { at: [0, 0], r: 1000, bare: true } };
+  if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
   const ver = p => { const h = window.V616 && V616.f && V616.f[p]; return h ? p + '?v=' + h : p; };
   const scripts = new Map();
@@ -41,7 +45,7 @@
   }
   // Fetched into the cache without running, for a scene that may come next (the next event in line).
   const soon = key => { if (key === 'today' || !SC[key] && !NEED[key]) return; for (const src of KIT.concat(NEED[key] || [])) if (!scripts.has(src) && !document.querySelector(`link[data-src="${src}"]`)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = ver(src); l.dataset.src = src; document.head.appendChild(l); } };
-  const need = key => key === 'today' || !SC[key] && !NEED[key] ? Promise.resolve() : Promise.all(KIT.concat(NEED[key] || []).map(script));
+  const need = key => key === 'today' || !SC[key] && !NEED[key] ? Promise.resolve() : Promise.all((key === 'world' ? [] : KIT).concat(NEED[key] || []).map(script));
 
   // ---------- stills
   // Every event is one frozen moment. A scene is built as before, its updates are run in small fixed steps up to
@@ -147,7 +151,7 @@
   function evict(keep) {
     const busy = new Set(views.map(v => v.key).concat(keep));
     for (const v of views) if (v.trip) { busy.add(v.trip.S.key); if (v.trip.fade) busy.add(v.trip.fade.S.key); }
-    const extra = [...built.keys()].filter(k => !busy.has(k) && k !== 'today');
+    const extra = [...built.keys()].filter(k => !busy.has(k) && k !== 'today' && k !== 'world');
     while (extra.length > 4) { const k = extra.shift(), S = built.get(k); built.delete(k); drop(S); }
   }
   // S.dispose (lib.js) lets go of materials and textures; the geometry is let go here, all but what a scene still
@@ -163,7 +167,11 @@
   function dolly(v, k) {
     if (!v.controls) return;
     const c = v.controls, off = v.cam.position.clone().sub(c.target);
-    off.setLength(T.MathUtils.clamp(off.length() * k, c.minDistance, c.maxDistance));
+    const d = off.length(), want = d * k, to = T.MathUtils.clamp(want, c.minDistance, c.maxDistance);
+    // Kept up past the end of its range, a zoom asks the page for the next view out or in.
+    v.push = Math.abs(to - d) > d * 1e-3 ? 0 : (v.push || 0) + Math.log(k);
+    if (Math.abs(v.push) > .55 && v.opts.onEdge) { const out = v.push > 0; v.push = 0; if (v.opts.onEdge(out) === true) return; }
+    off.setLength(to);
     v.cam.position.copy(c.target).add(off); c.autoRotate = false; v.fly = null; v.swing = 0;
   }
   function resetView(v) {
@@ -255,6 +263,7 @@
     v.labels.classList.remove('close'); if (S.pins) S.pins.visible = true;
     if (v.load) v.load.hidden = true; v.state = 'ready';
     if (S.flys) { v.controls.minDistance = 40; v.controls.maxDistance = 40000; }
+    if (S.dist) [v.controls.minDistance, v.controls.maxDistance] = S.dist;
     v.opts.onReady?.(v);
     if (S.flys) soonPaint();
     if (!skyWarm) setTimeout(() => idle(warmSky), 600);
@@ -380,11 +389,14 @@
   }
 
   // ---------- one world: flights between the whole-city map and the scenes
-  // Every scene is a place in the same city. A scene is built around its own origin; S.org is that origin on
+  // Most scenes are places in the same city. A scene is built around its own origin; S.org is that origin on
   // the map, so one camera pose (kept in map metres) can be handed from the map to a scene and back.
   const MAP0 = { c: [40.7128, -74.0060] };
   const whereIs = key => { const def = SC[key]; return key === 'today' ? MAP0.c : def && (def.at || K.city.SCENES[def.data]) || EV_LL[key]; };
-  const ground = (key, at) => { at = at || whereIs(key); return key === 'today' || !at ? [0, 0, 0] : [K.ll(MAP0, at[0], at[1])[0], 0, K.ll(MAP0, at[0], at[1])[1]]; };
+  // New York is one map; every place outside it has a map of its own, with its scene at the middle, and the globe
+  // has the world's. A pose belongs to one of them (zone), and is given afresh when a flight changes from one to another.
+  const zone = key => key === 'world' ? key : SC[key] && SC[key].away ? key : 'nyc';
+  const ground = (key, at) => { at = at || whereIs(key); return key === 'today' || !at || zone(key) !== 'nyc' ? [0, 0, 0] : [K.ll(MAP0, at[0], at[1])[0], 0, K.ll(MAP0, at[0], at[1])[1]]; };
   // A pose is a point looked at (q), and the camera's distance, elevation and bearing from it.
   const pose = (p, q, fov) => { const o = p.clone().sub(q), d = o.length() || 1; return { q: q.clone(), d, el: Math.asin(T.MathUtils.clamp(o.y / d, -1, 1)), az: Math.atan2(o.x, o.z), fov }; };
   const shot = (f, S) => pose(new T.Vector3(...f.p).add(S.org), new T.Vector3(...f.t).add(S.org), f.fov);
@@ -392,6 +404,12 @@
   // Above a scene, on the bearing of its opening shot: where the map hands over to it.
   const hover = S => { const h = shot(S.cam, S); h.d = T.MathUtils.clamp(h.d * 2, 600, 1200); h.el = Math.max(h.el, .62); h.fov = 40; return h; };
   const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // On the globe: straight above a scene's place (above New York for any scene there); out in space for a scene
+  // that is not on this world. A bearing there is a longitude and an elevation a latitude.
+  const GLOBE = 1000, above = key => { const def = SC[key] || {}, [la, lo] = zone(key) === 'nyc' ? MAP0.c : whereIs(key);
+    return def.beyond ? { q: new T.Vector3(), d: GLOBE * 13, el: .5, az: -.2, fov: 36 } : { q: new T.Vector3(), d: GLOBE * 1.16, el: la * Math.PI / 180, az: lo * Math.PI / 180, fov: 36 }; };
+  // On the ground: where a flight to or from the globe takes hold of a scene or of the map.
+  const aloft = S => { if (SC[S.key]?.beyond) { const h = shot(S.cam, S); h.d *= 2.6; return h; } if (S.key === 'today') return { ...shot(S.cam, S), d: 36000, el: 1.2 }; const h = hover(S); h.d *= 1.8; return h; };
   function leg(a, b, dur, last) {
     const run = Math.hypot(b.q.x - a.q.x, b.q.z - a.q.z);
     const size = Math.max(Math.abs(Math.log(b.d / a.d)) / 1.6, run / (a.d + b.d) * 1.2, Math.abs(turn(b.az - a.az)) / 1.6, Math.abs(b.el - a.el) / .9);
@@ -429,10 +447,11 @@
     v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.hold = false; v.key = key; v.state = 'trip';
     if (v.load) v.load.hidden = true;
     v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
-      direct: key !== 'today' && cur.key !== 'today' && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1500, clock: cur.key === 'today' && key !== 'today' };
+      far: zone(cur.key) !== zone(key), direct: key !== 'today' && cur.key !== 'today' && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1500, clock: cur.key === 'today' && key !== 'today' && zone(key) === 'nyc' };
     const fail = e => { if (v.trip && v.trip.to === key) { console.error(e); show(v, key); } };
     if (!built.has(key)) produce(key).catch(fail);
-    if (key !== 'today' && cur.key !== 'today' && !v.trip.direct && !built.has('today')) produce('today').catch(fail);
+    const by = v.trip.far ? 'world' : 'today';
+    if (key !== by && cur.key !== by && (v.trip.far || !v.trip.direct) && !built.has(by)) produce(by).catch(fail);
   }
   // Build a scene ahead of the flight that will need it.
   // With `ready`, its first frames are also drawn out of sight, a few milliseconds a frame, while nothing is
@@ -449,9 +468,15 @@
     if (S && (S.drawn || S.costly)) line.shift(); else warm(k, true, true);
   }
   // Hand the picture to another scene at the same pose; the old one fades out over it.
-  function swap(v, S) {
+  // Between the globe and the ground each keeps a pose of its own (to), and the old one flies on as it fades (go).
+  function swap(v, S, to) {
     const tr = v.trip, old = tr.S;
     tr.fade = { S: old, k: 0 }; tr.S = S;
+    if (to) {
+      const p = tr.fade.pose = { ...tr.pose, q: tr.pose.q.clone() }, out = SC[old.key]?.beyond || old.key !== 'world' || SC[S.key]?.beyond;
+      tr.fade.go = dt => { p.d = out ? p.d * Math.exp(dt * 1.1) : GLOBE + (p.d - GLOBE) * Math.exp(-dt * 1.6); };
+      tr.pose = to;
+    }
     window.LOOK?.finish?.(S, S.key);
     if (S.key === 'today') { clock(S, old, 0); if (tr.to === 'today') clock(S, null, 2.5); else tr.clock = true; }
   }
@@ -846,6 +871,19 @@
   const set = (key, ms = 9) => { const S = built.get(key); if (S && !S.drawn) prime(S, ms); return S && S.drawn ? S : undefined; };
   function nextLeg(v) {
     const tr = v.trip, cur = tr.S, to = tr.to, here = tr.pose, Sto = set(to, 16);
+    if (zone(cur.key) !== zone(to)) {
+      if (cur.key !== 'world') {   // up and out, to the globe
+        if (!tr.up) { tr.up = true; const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else if (!SC[cur.key].beyond) h.el = Math.max(h.el, 1.05); return leg(here, h, 1.5); }
+        const W = set('world', 16); if (!W) return null;
+        swap(v, W, above(cur.key)); return nextLeg(v);
+      }
+      if (!tr.near) {   // round it, rising with the distance, and down
+        tr.near = true; const b = above(to), g = leg(here, b, 2.6), f = (p, w) => Math.cos(p.el) * Math.cos(w.el) * Math.cos(p.az - w.az) + Math.sin(p.el) * Math.sin(w.el);
+        g.rise = SC[to]?.beyond ? 0 : GLOBE * Math.max(0, Math.min(1.7, Math.acos(T.MathUtils.clamp(f(here, b), -1, 1)) * 1.5) - Math.max(0, (Math.max(here.d, b.d) / GLOBE - 1.3) * .6)); return g;
+      }
+      if (!Sto) return null;
+      swap(v, Sto, aloft(Sto)); return nextLeg(v);
+    }
     if (cur.key === to) return leg(here, to !== 'today' ? shot(cur.cam, cur) : shot(tr.pin ? pinShot(EV_LL[tr.pin]) : cur.cam, cur), to === 'today' ? 2.2 : 2, true);
     if (cur.key !== 'today') {
       if (!tr.up) { tr.up = true; return leg(here, hover(cur), 1.3); }
@@ -865,12 +903,12 @@
       // connection slow enough to take many seconds does get one).
       if (!tr.leg) {
         const k = Math.min(1, (tr.wait += dt) / .8);
-        tr.pose.az += dt * .07 * k; if (tr.pose.d > 620) tr.pose.d *= Math.exp(-dt * .09 * k);
+        if (tr.S.key !== 'world') tr.pose.az += dt * .07 * k; if (tr.pose.d > 620 && tr.S.key !== 'world') tr.pose.d *= Math.exp(-dt * .09 * k);
         tr.speed *= Math.exp(-dt * 4); if (v.load) v.load.hidden = tr.wait < 9; return;
       }
       tr.wait = 0; if (v.load) v.load.hidden = true;
     }
-    const g = tr.leg, ahead = !g.last && !!set(tr.S.key !== 'today' && !tr.direct ? 'today' : tr.to);
+    const g = tr.leg, ahead = !g.last && !!set(zone(tr.S.key) !== zone(tr.to) ? tr.S.key === 'world' ? tr.to : 'world' : tr.S.key !== 'today' && !tr.direct ? 'today' : tr.to);
     // Ease to a stop only where the flight has to wait; otherwise run on into the next leg.
     const want = ahead ? 1 : Math.min(1, Math.max(.16, Math.sqrt(Math.max(0, 1 - g.k) / .2)));
     tr.speed += (want - tr.speed) * (1 - Math.exp(-dt * (want < tr.speed ? 14 : 4)));
@@ -893,15 +931,15 @@
     renderer.setViewport(r.left, y, r.width, r.height);
     renderer.setScissor(r.left, sy, r.width, Math.max(0, st));
     shift(v, r, dt);
-    const see = S => {
+    const see = (S, at = tr.pose) => {
       const t0 = performance.now();
       if (S.frame !== frame) { S.frame = frame; if (S.frozen) late(S); else { S.t += dt; for (const f of S.ups) f(S.t, dt); } }
       const t1 = performance.now();
       let cam = tr.cams.get(S); if (!cam) tr.cams.set(S, cam = new T.PerspectiveCamera(40, 1, S.near || 1, S.far || 9000));
-      eye(tr.pose, cam.position).sub(S.org); cam.lookAt(aim.copy(tr.pose.q).sub(S.org)); cam.fov = tr.pose.fov;
-      if (S.flys) mapFog(S, tr.pose.d, Math.sin(tr.pose.el));
+      eye(at, cam.position).sub(S.org); cam.lookAt(aim.copy(at.q).sub(S.org)); cam.fov = at.fov;
+      if (S.flys) mapFog(S, at.d, Math.sin(at.el));
       // The pins belong to the overview: up close they are red columns across the picture.
-      if (S.pins) S.pins.visible = tr.to === 'today' && tr.pose.d > 3000;
+      if (S.pins) S.pins.visible = S.key === 'world' ? at.d > 2100 : tr.to === 'today' && at.d > 3000;
       clip(S, cam, aim); lens(v, r, cam); paint(S, cam, aim, r);
       if (S.ms && S.ms.draw1 == null) { S.ms.ups1 = t1 - t0; S.ms.draw1 = performance.now() - t1; S.ms.programs1 = renderer.info.programs.length;  }
     };
@@ -909,7 +947,7 @@
     // The picture can only be kept when the whole stage is on the canvas.
     if (f && r.left >= 0 && y >= 0 && r.right <= W + .5 && r.top >= -.5) {
       const w = Math.floor(r.width * dpr), h = Math.floor(r.height * dpr);
-      see(f.S);
+      f.go?.(dt); see(f.S, f.pose);
       if (!snap || snap.image.width !== w || snap.image.height !== h) { snap?.dispose(); snap = new T.FramebufferTexture(w, h, T.RGBAFormat); mixM.uniforms.t.value = snap; }
       renderer.copyFramebufferToTexture(mixAt.set(Math.floor(r.left * dpr), Math.floor(y * dpr)), snap);
       see(tr.S);
@@ -925,7 +963,7 @@
   }
 
   // ---------- the whole city, today
-  const EV_LL = { rebirth: [40.6765, -74.0130], expo: [40.7461, -73.84485], harlem: [40.81002, -73.95005], times: [40.758, -73.9855], battle: [40.75272, -73.97723], sanctum: [40.72906, -74.00057], ferry: [40.684, -74.026], coney: [40.5745, -73.981], village: [40.73082, -73.99754], heist: [40.7535, -73.9765], grc: [40.7115, -74.0155], reveal: [40.7505, -73.9905], liberty: [40.68925, -74.0445], rockefeller: [40.75874, -73.9787], gargantos: [40.72362, -74.0000], kitchen: [40.762, -73.9925], void: [40.7545, -73.9745], incursion: [40.7127, -74.0134], battleworld: [40.7035, -74.0165], roosevelt: [40.7705, -73.9420], dodc: [40.7154, -74.0044], expo43: [40.7448, -73.8462], centralpark: [40.77404, -73.97086], damage: [40.7518, -73.9780], ultron: [40.7537, -73.9762], queens: [40.718, -73.844], bridge: [40.8466, -73.9286], josie: [40.7618, -73.9922] };
+  const EV_LL = { rebirth: [40.6765, -74.0130], expo: [40.7461, -73.84485], harlem: [40.81002, -73.95005], times: [40.758, -73.9855], battle: [40.75272, -73.97723], sanctum: [40.72906, -74.00057], ferry: [40.684, -74.026], coney: [40.5745, -73.981], village: [40.73082, -73.99754], heist: [40.7535, -73.9765], grc: [40.7115, -74.0155], reveal: [40.7505, -73.9905], liberty: [40.68925, -74.0445], rockefeller: [40.75874, -73.9787], gargantos: [40.72362, -74.0000], kitchen: [40.762, -73.9925], void: [40.7545, -73.9745], incursion: [40.7127, -74.0134], roosevelt: [40.7705, -73.9420], dodc: [40.7154, -74.0044], expo43: [40.7448, -73.8462], centralpark: [40.77404, -73.97086], damage: [40.7518, -73.9780], ultron: [40.7537, -73.9762], queens: [40.718, -73.844], bridge: [40.8466, -73.9286], josie: [40.7618, -73.9922] };
   const pinShot = ll => { const p = K.ll(MAP0, ll[0], ll[1]); return { p: [p[0] - 900, 700, p[1] + 1100], t: [p[0], 0, p[1]], fov: 40 }; };
   function fly(v, key) {
     const S = v.S; if (!S || !S.flys || !S.flys[key]) return;
@@ -1310,27 +1348,27 @@
         v.ctlW = r.width; v.ctlH = r.height; const c = v.ctl;
         v.ctlBox = [c.offsetLeft, c.offsetTop, c.offsetLeft + c.offsetWidth, c.offsetTop + c.offsetHeight];
       }
-      const taken = v.ctlBox ? [v.ctlBox] : [], laid = [];
+      const taken = v.ctlBox ? [v.ctlBox] : [], laid = [], kept = !!(S.flys || S.sees);
       // opts.avoid(): page UI drawn over the stage (viewport rects). A spot under it cannot be pointed at.
       v.opts.avoid?.().forEach(b => { if (b && b.width) taken.push([b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]); });
-      // Scenes show the one label being pointed at. The city map keeps its labels up: the one pointed at is placed
+      // Scenes show the one label being pointed at. The city map and the globe keep their labels up: the one pointed at is placed
       // first, then every other that fits.
       const place = (l, i) => {
         const el = v.labelEls[i]; if (!el) return;
         const hot = v.hot === i; if (el._hot !== hot) { el._hot = hot; el.classList.toggle('hot', hot); el._w = 0; }
         if (l.o) { l.o.getWorldPosition(l.p); l.p.y += l.dy; }
         vp.copy(l.p).project(v.cam);
-        let vis = (!l.pin || S.pins?.visible) && vp.z >= -1 && vp.z < 1 && Math.abs(vp.x) < 1.02 && Math.abs(vp.y) < 1.02;
+        let vis = (!l.pin || S.pins?.visible) && (!S.sees || S.sees(l, v.cam)) && vp.z >= -1 && vp.z < 1 && Math.abs(vp.x) < 1.02 && Math.abs(vp.y) < 1.02;
         const x = (vp.x + 1) / 2 * r.width, y = (1 - vp.y) / 2 * r.height;
         vis = vis && x >= 0 && x <= r.width && y >= 0 && y <= r.height && !taken.some(t => x > t[0] && x < t[2] && y > t[1] && y < t[3]);
         v.spots[i] = vis ? [x, y, !!l.pin] : null;
-        vis = vis && (hot || !!S.flys);
+        vis = vis && (hot || kept);
         if (vis) {
           const w = el._w || (el._w = el.offsetWidth), h = el._h || (el._h = el.offsetHeight);
           const left = T.MathUtils.clamp(x - 1, 0, Math.max(0, r.width - w)), up = Math.max(2, y - h - 11);
-          if (S.flys && (y - h - 11 < 0 || taken.concat(laid).some(t => left < t[2] + 4 && left + w > t[0] - 4 && up < t[3] + 3 && up + h > t[1] - 3))) vis = false;
+          if (kept && (y - h - 11 < 0 || taken.concat(laid).some(t => left < t[2] + 4 && left + w > t[0] - 4 && up < t[3] + 3 && up + h > t[1] - 3))) vis = false;
           else {
-            if (S.flys) laid.push([left, up, left + w, up + h]);
+            if (kept) laid.push([left, up, left + w, up + h]);
             el.style.setProperty('--anchor', (x - left).toFixed(1) + 'px');
             el.style.transform = `translate(${left.toFixed(1)}px,${up.toFixed(1)}px)`;
           }
