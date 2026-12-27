@@ -1,5 +1,6 @@
 {
  "scenes": {
+  "world": { "local": { "tris": 45033, "calls": 9, "secs": 5.8 } },
   "rebirth": { "local": { "tris": 2930360, "calls": 377, "secs": 5.4 }, "ci": { "tris": 2779017, "calls": 370, "secs": 180.1 } },
   "expo": { "local": { "tris": 1902578, "calls": 280, "secs": 6.6 }, "ci": { "tris": 1857624, "calls": 264, "secs": 198.7 } },
   "harlem": { "local": { "tris": 1372266, "calls": 338, "secs": 11.8 }, "ci": { "tris": 1293198, "calls": 316, "secs": 180.1 } },

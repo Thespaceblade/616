@@ -18,7 +18,7 @@
 </h3>
 
 <p align="center">
-  Every time the Marvel Cinematic Universe came to New York, from Brooklyn in 1943 to the Incursion over Lower Manhattan.<br>
+  The big moments of the Marvel Cinematic Universe, built where they happened: most of them in New York, and now beyond it.<br>
   Each event is a 3D scene you can look around, set where it happened on a model of the real city.
 </p>
 
@@ -116,6 +116,9 @@ Then open http://localhost:8616.
 
 - **Scene code loads on demand.** The pages load the shared kit only; `core/engine.js` loads a scene's own files
   (and `characters.js` / `chitauri.js`) just before that scene is built, and prefetches the neighbours'.
+  A scene outside New York says `away: true` (or `beyond: true` for another world), builds its own ground and sky
+  (`bare: true`), and its event in `pages/data.js` names a place in `PLACES`. Flights to it cross the globe
+  (`core/world.js`, from `data/world.webp`, made by `tools/world/coast.py`).
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash

@@ -337,5 +337,5 @@
     };
   }
 
-  SC.battleworld = { at: [40.7095, -74.0112], r: 600, sky: 0, build, noClear: true, bare: true, building: 'Building a world' };
+  SC.battleworld = { at: [40.7095, -74.0112], r: 600, sky: 0, build, noClear: true, bare: true, away: true, beyond: true, building: 'Building a world' };
 })();

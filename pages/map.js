@@ -4,6 +4,11 @@
   const strip = document.getElementById('strip'), stripNav = strip.parentElement, ctl = document.getElementById('mapctl');
   strip.innerHTML = E.map(e => `<a href="#${e.id}" data-id="${e.id}"><b>${e.year.replace('c. ', '')}</b><span>${e.title}</span>${UI.badge(e, 'sm')}</a>`).join('');
   UI.glass();
+  // The strip, and Previous and Next, keep to one place's events when a place is chosen.
+  const place = UI.places(document.getElementById('places'), k => { keepTo(k); strip.scrollTo({ left: 0 }); });
+  const shown = () => { const k = place.get(), L = E.filter(e => !k || UI.whereOf(e) === k); return L; };
+  function keepTo(k) { strip.querySelectorAll('a').forEach(a => { a.hidden = !!k && UI.whereOf(E.find(e => e.id === a.dataset.id)) !== k; }); }
+  const beside = e => { const L = shown().includes(e) ? shown() : E, i = L.indexOf(e); return [L[i - 1] || L[L.length - 1], L[i + 1] || L[0]]; };
   // The event sheet sits on top of the strip, whatever height the strip wraps to.
   const measure = () => document.body.style.setProperty('--strip-h', stripNav.offsetHeight + 'px');
   measure(); window.ResizeObserver && new ResizeObserver(measure).observe(stripNav);
@@ -24,12 +29,22 @@
   const cover = [panel, back, flyRow, document.querySelector('header .mark'), ctl, stripNav];
   const view = N.makeView(document.getElementById('map-stage'), 'today', {
     wheel: true,
-    onPick: id => { location.hash = id; },
+    // A pin on the globe stands for a place ('@nyc'): down to the city, or to that place's first event.
+    onPick: id => {
+      if (id[0] !== '@') { location.hash = id; return; }
+      const e = E.find(e => UI.whereOf(e) === id.slice(1));
+      if (id === '@nyc') toCity(); else if (e) location.hash = e.id;
+    },
+    // Zoomed out past the whole city: up to the globe. Zoomed in past the globe: down to the city, when it is below.
+    onEdge: out => {
+      if (out && view.key === 'today') { location.hash = 'world'; return true; }
+      if (!out && view.key === 'world') { const p = view.cam.position, la = Math.asin(p.y / p.length()) * 57.3, lo = Math.atan2(p.x, p.z) * 57.3; if (Math.hypot(la - 40.7, (lo + 74) * .76) < 16) { toCity(); return true; } }
+    },
     // Opened straight on an event: fetch the map behind it, so the flight out has somewhere to go.
-    onReady: v => { if (v.key !== 'today') setTimeout(() => N.warm('today'), 2500); },
+    onReady: v => { if (v.key !== 'today') setTimeout(() => N.warm(v.key === 'world' || !outside(v.key) ? 'today' : 'world'), 2500); },
     // Keep the subject out from under the event panel: beside it on wide screens, above it on narrow ones.
     inset: r => {
-      if (panel.hidden) return null;
+      if (panel.hidden) return view.key === 'world' ? { l: 0, r: 0, t: 50, b: stripNav.offsetHeight } : null;
       const p = panel.getBoundingClientRect();
       return p.top > r.height * .3 ? { l: 0, r: 0, t: 64, b: r.bottom - p.top } : { l: p.right, r: 0, t: 0, b: 0 };
     },
@@ -39,7 +54,12 @@
   ctl.querySelector('[data-r]').addEventListener('click', () => { if (view.key === 'today') { N.fly(view, 'city'); setFly('city'); } else N.resetView(view); });
 
   function setFly(key) { flyRow.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fly === key)); }
-  flyRow.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { N.fly(view, b.dataset.fly); setFly(b.dataset.fly); }));
+  flyRow.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { 
+    if (b.dataset.fly === 'world') { location.hash = 'world'; return; }
+    if (view.key === 'today') { N.fly(view, b.dataset.fly); setFly(b.dataset.fly); } else toCity();
+  }));
+  const outside = id => { const e = E.find(x => x.id === id); return !!e && UI.whereOf(e) !== 'nyc'; };
+  const toCity = () => { history.pushState(null, '', location.pathname + location.search); route(); };
 
   // The panel is a card beside the map on wide screens and a bottom sheet on narrow ones.
   // The sheet starts as a short bar (year, title) and opens on a tap or an upward drag.
@@ -58,7 +78,7 @@
     <p>${e.text}</p>
     <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
-    <div class="nav2"><a class="btn" href="#${(E[E.findIndex(x => x.id === e.id) - 1] || E[E.length - 1]).id}">Previous</a><a class="btn" href="#${(E[E.findIndex(x => x.id === e.id) + 1] || E[0]).id}">Next</a></div>
+    <div class="nav2"><a class="btn" href="#${beside(e)[0].id}">Previous</a><a class="btn" href="#${beside(e)[1].id}">Next</a></div>
     </div>`;
   {
     let y0 = null, dragged = false;
@@ -85,8 +105,8 @@
   // sight now, so the flight has nothing left to wait for.
   let intent = 0;
   const lean = ev => {
-    const a = ev.target.closest && ev.target.closest('[data-id], [data-href], a[href^="#"]'); clearTimeout(intent);
-    const id = a && (a.dataset.id || a.dataset.href || a.getAttribute('href').slice(1));
+    const a = ev.target.closest && ev.target.closest('[data-id], [data-href], a[href^="#"], [data-fly="world"]'); clearTimeout(intent);
+    const id = a && (a.dataset.fly || a.dataset.id || a.dataset.href || a.getAttribute('href').slice(1));
     if (id && id !== view.key && UI.hasScene(id)) intent = setTimeout(() => N.warm(id, true), ev.type === 'pointerdown' ? 0 : 60);
   };
   if (matchMedia('(hover: hover)').matches) document.addEventListener('pointerover', lean);
@@ -99,17 +119,20 @@
     strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id));
     if (e) {
       panel.innerHTML = copy(e); panel.hidden = false; back.hidden = false; flyRow.hidden = true; setOpen(open);
+      document.getElementById('back-to').textContent = outside(id) ? ' to the world' : ' to the city';
       travel(id);
       // Previous and Next are the likely next stops: have their scene code in the cache.
-      const i = E.indexOf(e), beside = [E[i + 1] || E[0], E[i - 1] || E[E.length - 1]].map(n => n.id);
+      const near = beside(e).reverse().map(n => n.id);
       clearTimeout(after); N.next([]);
-      after = setTimeout(() => { beside.forEach(id => N.soon?.(id)); if (roomy) N.next(beside.filter(UI.hasScene)); }, 2500);
+      after = setTimeout(() => { near.forEach(id => N.soon?.(id)); if (roomy) N.next(near.filter(UI.hasScene)); }, 2500);
       strip.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
     } else {
       clearTimeout(after); N.next([]);
       panel.hidden = true; back.hidden = true; flyRow.hidden = false;
-      N.travel(view, 'today');
-      setFly('city');
+      const world = id === 'world';
+      N.travel(view, world ? 'world' : 'today');
+      setFly(world ? 'world' : 'city');
+      if (world) return;
       // Over the city: the first few events in sight on the timeline.
       if (roomy) after = setTimeout(() => {
         const s = strip.getBoundingClientRect(), seen = [...strip.children].filter(a => { const r = a.getBoundingClientRect(); return r.left >= s.left - 4 && r.right <= Math.min(s.right, innerWidth) + 4; });
@@ -117,13 +140,13 @@
       }, 4000);
     }
   }
-  back.addEventListener('click', () => { history.pushState(null, '', location.pathname); route(); });
+  back.addEventListener('click', () => { if (outside(location.hash.slice(1))) location.hash = 'world'; else toCity(); });
   addEventListener('hashchange', route);
   addEventListener('keydown', ev => {
     if (ev.target.closest('input,textarea') || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
     const i = E.findIndex(x => x.id === location.hash.slice(1));
     if (ev.key === 'Escape' && i >= 0) back.click();
-    if (i >= 0 && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) location.hash = (E[i + (ev.key === 'ArrowRight' ? 1 : -1)] || E[ev.key === 'ArrowRight' ? 0 : E.length - 1]).id;
+    if (i >= 0 && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) location.hash = beside(E[i])[ev.key === 'ArrowRight' ? 1 : 0].id;
   });
   route();
 }
