@@ -25,7 +25,7 @@
   "dodc": { "local": { "tris": 1801416, "calls": 353, "secs": 7.8 }, "ci": { "tris": 1524351, "calls": 322, "secs": 437.5 } },
   "roosevelt": { "local": { "tris": 3269950, "calls": 397, "secs": 7.4 }, "ci": { "tris": 2609476, "calls": 336, "secs": 253 } },
   "incursion": { "local": { "tris": 845956, "calls": 175, "secs": 6.2 }, "ci": { "tris": 845956, "calls": 175, "secs": 120.7 } },
-  "battleworld": { "local": { "tris": 91928, "calls": 17, "secs": 6.2 } }
+  "battleworld": { "local": { "tris": 349427, "calls": 17, "secs": 7 } }
  },
  "note": "Per scene and environment: triangles and draw calls of the opening shot and seconds until the scene shows. Written by node tools/perf/run.mjs --update [--ci] [keys]. targets: where scenes should get to (not checked).",
  "targets": {

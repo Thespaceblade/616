@@ -28,8 +28,6 @@ window.FILMS = {
   'Daredevil: Born Again': { look: 'daredevil', t: 'Daredevil', sub: 'Born Again', c: '#070607', k: '#e8262b' },
   'Thunderbolts*': { look: 'thunderbolts', t: 'Thunderbolts*', c: '#0a0a09', k: '#f5e11c' },
   'Avengers: Doomsday': { look: 'avengers', t: 'Avengers', sub: 'Doomsday', finish: 'doom', c: '#04140b', k: '#4be27f' },
-  // Not a film: the site's own epilogue.
-  'A fan-made epilogue': { t: 'Fan-made epilogue', c: '#e3ad1c', k: '#fff2bd', ink: '#2b1e00' },
 };
 window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
@@ -104,8 +102,8 @@ window.EVENTS = [
   { id: 'incursion', y: 2027.6, year: 'c. 2027', title: 'The Incursion', place: 'One World Trade Center, Lower Manhattan', boro: 'Manhattan', film: 'Avengers: Doomsday', rel: '2026',
     text: 'Night over Lower Manhattan. One World Trade Center and the Financial District are lit as on any other evening, and the harbor beyond them is dark. Two other Earths hang in the sky above the skyline, one to the left and one to the right, both mostly in shadow.',
     after: 'The final trailer shows nothing more of New York, and Marvel has not said which worlds these are. Doctor Strange in the Multiverse of Madness gave the sight its name: an incursion, two universes colliding until one or both are destroyed.' },
-  // The one entry that did not come from a film: a scene made for this site, modelled on a fan edit of the planet.
-  { id: 'battleworld', where: 'beyond', y: 2028, year: 'After', title: 'Battleworld', place: '???', film: 'A fan-made epilogue', rel: 'Epilogue',
-    text: 'A fan\'s Battleworld, modelled on a fan edit, not the film\'s design. After the last worlds collide, one is left: New York, Latveria and jagged pieces of every other Earth, wedged together where they do not fit.',
+  // Filed under Avengers: Doomsday, but the planet is a fan's design, modelled on a fan edit. It goes unnamed on the pages.
+  { id: 'battleworld', where: 'beyond', y: 2028, year: 'After', title: '???', place: '???', film: 'Avengers: Doomsday', rel: '2026',
+    text: 'A fan\'s design, modelled on a fan edit, not the film\'s. After the last worlds collide, one is left: New York, Latveria and jagged pieces of every other Earth, wedged together where they do not fit.',
     after: 'A gash is torn across the middle, full of green energy. It runs on through the seams between the pieces, and on the night side it is the only light there is.' },
 ];
