@@ -70,6 +70,13 @@ header nav a:hover{color:var(--hi);background:#fffdf7}
 .ctl{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;gap:6px}
 .ctl button{background:rgba(255,253,247,.9)}
 .fly{display:flex;flex-wrap:wrap;gap:6px}
+/* One place's events, or all of them (ui.js places). */
+.places{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.places::-webkit-scrollbar{display:none}
+.places button{flex:none;background:rgba(255,253,247,.9)}
+.places button[aria-pressed=true]{background:var(--gilt);border-color:#c18c0c;color:#241900}
+.tl-head .places{margin-top:14px}
+.places i{font-style:normal;opacity:.72;margin-left:7px}
 
 /* ---------- front page */
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;font:700 15px 'Roboto Condensed',sans-serif;text-decoration:none;color:var(--ink);background:#fffdf7;border:1px solid #e2bd55;border-radius:2px}
@@ -179,6 +186,8 @@ header.over .back{margin-left:auto;background:var(--gilt);border-color:#c18c0c;c
 .nav2{display:flex;gap:8px}
 .mapctl{position:fixed;right:max(2vw,12px);bottom:calc(var(--strip-h,120px) + 6px);z-index:9}
 .strip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:linear-gradient(rgba(250,246,236,0),rgba(250,246,236,.94) 30%);padding:16px 0 16px}
+.strip .places{padding:0 max(2vw,12px) 8px}
+.strip .places button{min-height:34px;padding:0 12px;font-size:13px}
 .strip .scroll{display:flex;gap:6px;padding:0 max(2vw,12px)}
 .strip a{flex:none;display:flex;flex-direction:column;align-items:flex-start;width:176px;min-height:44px;text-decoration:none;background:rgba(255,253,247,.9);border:1px solid #e2bd55;padding:8px 10px}
 .strip a:hover{border-color:var(--accent)}
@@ -220,7 +229,7 @@ footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
   .tl-stage,.tl-still{height:clamp(300px,52svh,560px)}
   /* Map: controls sit in the top row, out of the scene; the event is a sheet above the strip. */
   header.over{flex-wrap:nowrap;gap:10px}
-  header.over .fly{display:none}
+  header.over .fly button:not([data-fly=world]){display:none}
   .mapctl{top:calc(var(--jid-bar-h,0px) + 10px);left:calc(max(2vw,12px) + 58px);right:auto;bottom:auto;z-index:11}
   .mapctl button{padding:0 10px}
   .panel{border-image:none;filter:none;left:0;right:0;top:auto;bottom:var(--strip-h,120px);width:auto;max-height:none;overflow:visible;padding:0;border:0;border-top:1px solid #e2bd55;box-shadow:0 -5px 0 var(--lead),0 -6px 0 rgba(196,142,10,.32),0 -18px 40px rgba(120,86,8,.22);background:repeating-linear-gradient(90deg,#dba520 0 3px,#fffdf7 3px 21px,#dba520 21px 24px,#fbf0cc 24px 40px,#dba520 40px 43px,#fffdf7 43px 60px,#dba520 60px 63px,#f6e2a2 63px 77px,#dba520 77px 80px,#e3ad1c 80px 88px) 0 0/100% 9px no-repeat,linear-gradient(var(--lead),var(--lead)) 0 9px/100% 3px no-repeat,rgba(255,253,247,.95)}

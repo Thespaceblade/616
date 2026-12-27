@@ -7,11 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@700&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png"><link rel="icon" href="assets/icon-512.png" sizes="512x512" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="description" content="Every time the Marvel Cinematic Universe came to New York, from Brooklyn in 1943 to the Incursion over Lower Manhattan, rebuilt in 3D on the real city.">
+<meta name="description" content="The big moments of the Marvel Cinematic Universe, rebuilt in 3D where they happened: New York on the real city, and places beyond it.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JasonInData">
 <meta property="og:title" content="The map · 616 · JasonInData">
-<meta property="og:description" content="Every time the Marvel Cinematic Universe came to New York, rebuilt in 3D on the real city.">
+<meta property="og:description" content="The big moments of the Marvel Cinematic Universe, rebuilt in 3D where they happened: New York on the real city, and places beyond it.">
 <meta property="og:url" content="https://616nyc.jasonindata.com/map.html">
 <meta property="og:image" content="https://616nyc.jasonindata.com/assets/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="616: every MCU moment in New York, rebuilt in 3D on the real city">
@@ -33,24 +33,25 @@
 <header class="over">
   <a class="mark" href="index.html" aria-label="616, front page"><span class="box">616</span></a>
   <div class="fly" id="fly" role="group" aria-label="Fly to">
+    <button data-fly="world" aria-pressed="false">World</button>
     <button data-fly="city" aria-pressed="true">Whole city</button>
     <button data-fly="sanctum" aria-pressed="false">Sanctum Sanctorum</button>
     <button data-fly="tower" aria-pressed="false">New Avengers Tower</button>
     <button data-fly="liberty" aria-pressed="false">Statue of Liberty</button>
   </div>
-  <button class="back" id="back" hidden>Back<span> to the city</span></button>
+  <button class="back" id="back" hidden>Back<span id="back-to"> to the city</span></button>
 </header>
 
 <aside class="panel" id="panel" hidden aria-live="polite"></aside>
 
 <div class="mapctl ctl" id="mapctl"><button data-z="0.75" aria-label="Zoom in">+</button><button data-z="1.33" aria-label="Zoom out">−</button><button data-r aria-label="Reset view">Reset</button></div>
 
-<nav class="strip" aria-label="Events in order"><div class="scroll" id="strip"></div></nav>
+<nav class="strip" aria-label="Events in order"><div class="places" id="places"></div><div class="scroll" id="strip"></div></nav>
 <footer class="credit">
   <div>Adapted from <a href="https://data.cityofnewyork.us/d/tnru-abg2">NYC OTI</a> ·
     <a href="https://www.fisheries.noaa.gov/inport/item/64728">NYC DoITT / NOAA 2017 LiDAR</a>
     (<a href="https://creativecommons.org/licenses/by/1.0/">CC BY 1.0</a>) ·
-    © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL)</div>
+    © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a></div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
