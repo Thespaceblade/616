@@ -575,10 +575,11 @@
         m.rotation.order = 'YXZ'; m.rotation.set(-half, Math.atan2(d.x, d.z), 0); m.position.copy(p).addScaledVector(d, len / 2 - .3); m.renderOrder = 3; S.add(m); return m;
       },
 // Police light bars, given in the scene's own street frame. A bar's red and blue are never lit together,
-      // so each pair shares one lamp that changes colour with them.
-      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? new T.PointLight(f.col, 2.2, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).clone(), ph: n }); }); },
+      // so each pair shares one lamp that changes colour with them. The bars run out of step, so a frozen moment holds
+      // both colours, and what they throw on the street is paler and weaker than the lamps themselves.
+      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? new T.PointLight(f.col, 1.2, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).lerp(C('#ffffff'), .22), ph: n }); }); },
     };
-    S.up(t => flashers.forEach((f, i) => { const on = Math.sin(t * 9 + (i % 2) * PI + (i >> 1) * .7) > 0; f.m.material.opacity = on ? .95 : .06; if (f.l && on) f.l.color.copy(f.col); }));
+    S.up(t => flashers.forEach((f, i) => { const on = Math.sin(t * 9 + (i % 2) * PI + (i >> 1) * 2.4) > 0; f.m.material.opacity = on ? .95 : .06; if (f.l && on) f.l.color.copy(f.col); }));
     return k;
   }
   function puddleMap() {

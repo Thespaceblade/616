@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-23-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 23">
+  <img src="https://img.shields.io/badge/events-25-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 25">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 23 events, in order. Click one to fly there.
+The 23 New York events, in order. Click one to fly there.
 
 <table>
   <tr>
@@ -87,8 +87,8 @@ All 23 events, in order. Click one to fly there.
 ## Run it locally
 
 ```bash
-git clone https://github.com/Thespaceblade/616-nyc.git
-cd 616-nyc
+git clone https://github.com/Thespaceblade/616.git
+cd 616
 python3 -m http.server 8616
 ```
 
@@ -124,11 +124,14 @@ Then open http://localhost:8616.
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.
   Pages are committed unstamped (`node tools/stamp.mjs --clean` restores that form).
+- **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
+  three at once; removing the label or closing the pull request frees its place.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
   draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
   software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
-  Until a `ci` budget is seeded (`node tools/perf/run.mjs --ci --update` on Linux), CI checks triangles and
-  calls against the Mac's. After an intended change, `--update [keys…]` rewrites the scenes it ran.
+  After an intended change, `--update [keys…]` rewrites the `local` budget of the scenes it ran. CI splits the
+  scenes over five runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
+  pass them to `node tools/perf/run.mjs --update --from <files…>`: the highest number of each scene counts.
 
 </details>
 

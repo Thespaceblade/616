@@ -6,6 +6,9 @@ window.UI = (() => {
   // The front page leads with this event. Until its scene builder is registered the cover shows FALLBACK instead.
   const FEATURED = 'battleworld', FALLBACK = 'sanctumToday';
   const hasScene = k => !!(window.SC && Object.prototype.hasOwnProperty.call(window.SC, k) && window.SC[k] && window.SC[k].build);
+  // The front page's window goes through these in turn.
+  const REEL = ['newavengers', 'incursion', 'battleworld'];
+  const reel = () => { const L = REEL.filter(hasScene); return L.length ? L : [FALLBACK]; };
   const featuredScene = () => hasScene(FEATURED) ? FEATURED : FALLBACK;
 
   // ---------- film badges
@@ -90,7 +93,7 @@ window.UI = (() => {
       const fill = b.lin('m', [[0, '#ffffff'], [.46, '#cfd5dc'], [.54, '#4f5863'], [.66, '#9aa4ae'], [1, '#eef1f4']]);
       if (sm) return b.t('CAPTAIN AMERICA', { f: 'sairab', cap: 9.5, x: 58, y: 15.8, w: 106, sp: 1, anchor: 'middle', fill, stroke: '#04060b', sw: 1 }).out();
       return b.t('CAPTAIN AMERICA', { f: 'sairab', cap: 13, x: 78, y: 21, w: 142, sp: 1, anchor: 'middle', fill, stroke: '#04060b', sw: 1.2 })
-        .t('THE FIRST AVENGER', { f: 'roboto', cap: 4.2, x: 78, y: 31, w: 116, sp: 1, anchor: 'middle', fill: '#cdd3db' }).out();
+        .t((f.sub || 'The First Avenger').toUpperCase(), { f: 'roboto', cap: 4.2, x: 78, y: 31, w: 116, sp: 1, anchor: 'middle', fill: '#cdd3db' }).out();
     },
     ironman(f, sm) {
       const b = art(sm ? 84 : 130, sm ? 22 : 40), s = sm ? .62 : 1;
@@ -630,5 +633,5 @@ window.UI = (() => {
   }
   if (typeof document !== 'undefined') ornaments();
 
-  return { FEATURED, FALLBACK, hasScene, featuredScene, badge, glass, draw, script, bands, letters, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, script, bands, letters, places, whereOf };
 })();

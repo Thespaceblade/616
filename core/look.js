@@ -196,6 +196,7 @@ window.LOOK = (() => {
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night
     reveal: [18.5, 'clear'],
+    newavengers: [N, 'clear'],                                         // the front page's tower, lit up
     dodc: [9.4, 'clear'], roosevelt: [18.6, 'clear'],                  // Brand New Day: the scenes' own declared morning and dusk (time not confirmed, brand-new-day.md)                                           // reveal.md: late afternoon into dusk, clear
   };
   // The preset name (window lights, bloom rules, grade) that goes with a scene's hour and weather.

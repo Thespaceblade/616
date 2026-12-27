@@ -16,7 +16,12 @@ concurrency:
 jobs:
   budget:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
+    # Every scene on one runner takes about an hour: five runners take a fifth of the scenes each.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,9 +33,9 @@ jobs:
       - name: Pages are committed unstamped
         run: node tools/stamp.mjs --clean && git diff --exit-code -- index.html map.html
       - name: Scenes within budget
-        run: node tools/perf/run.mjs --ci --out perf.json
+        run: node tools/perf/run.mjs --ci --shard ${{ matrix.shard }}/5 --out perf-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: perf
-          path: perf.json
+          name: perf-${{ matrix.shard }}
+          path: perf-${{ matrix.shard }}.json
