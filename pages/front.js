@@ -18,31 +18,79 @@
     const say = n => n < 20 ? words[n] : tens[Math.floor(n / 10)] + (n % 10 ? '-' + words[n % 10] : '');
     const h = $('tl-title'), n = say(E.filter(e => e.id !== 'battleworld').length);
     if (h) h.textContent = h.textContent.replace(/^\S+/, n[0].toUpperCase() + n.slice(1));
+    $('cover-count').textContent = `${n[0].toUpperCase() + n.slice(1)} of its events`;
   }
 
-  // The cover: the featured event on its plate, and through the window the scenes of UI.reel(), one fading into the next.
-  const feat = E.find(e => e.id === UI.FEATURED) || E[E.length - 1];
-  $('feat').innerHTML = `
-    ${UI.script(feat.title, 14)}
-    <p class="yr">${feat.year}</p>
-    <h2>${feat.title}</h2>
-    ${feat.place ? `<p class="meta"><span>${feat.place}</span></p>` : ''}
-    <div class="feat-go">${UI.badge(feat)}<a class="btn" href="map.html#${feat.id}">See it on the map</a></div>`;
+  // The cover: through the window the scenes of UI.reel(), one fading into the next; below it the 616 plate and, in a
+  // round window, the Earth in stained glass.
   N.makeReel($('cover-stage'), UI.reel(), { rest: UI.featuredScene() });
-  // The rose sits in the open glass: between the two plates on a wide cover, behind the title on a narrow one.
-  const cover = $('cover-glass');
-  cover.rose = (W, H) => {
-    const c = cover.getBoundingClientRect(), a = document.querySelector('.cover-copy').getBoundingClientRect(), b = $('feat').getBoundingClientRect();
-    if (b.top < a.bottom - 1) {
-      const gap = b.left - a.right, top = Math.min(a.top, b.top), bottom = Math.max(a.bottom, b.bottom);
-      const r = Math.min(gap / 2 - 10, (c.bottom - top) / 2 - 12);
-      return r > 50 ? { x: (a.right + b.left) / 2 - c.left, y: (top + c.bottom) / 2 - c.top - 4, r } : null;
-    }
-    const h = document.querySelector('.cover-copy h1').getBoundingClientRect();
-    return { x: W - 58, y: h.top + h.height / 2 - c.top, r: Math.min(96, h.height * 1.15) };
-  };
+  const cover = $('cover-glass'), orb = $('orb');
+  cover.rose = () => { const c = cover.getBoundingClientRect(), o = orb.getBoundingClientRect(); return { x: o.left + o.width / 2 - c.left, y: o.top + o.height / 2 - c.top, r: o.width / 2 }; };
   UI.glass(); UI.bands();
   document.fonts?.ready.then(() => { cover._w = 0; UI.draw(cover); });
+  if (matchMedia('(pointer: coarse)').matches) $('orb-verb').textContent = 'Tap';
+
+  // Into the glass: the stained-glass Earth becomes the real one, the window opens round it, and the page turns into
+  // the map (map.html) without a page load. Both pages load the same scripts but their own, so the map's markup is all
+  // that is missing. If anything is late or fails, or motion is unwelcome, the link is an ordinary link.
+  {
+    let page = null, off = false;
+    const ready = () => { page = page || fetch('map.html').then(r => r.ok ? r.text() : Promise.reject(new Error('map.html ' + r.status))).then(t => new DOMParser().parseFromString(t, 'text/html')); page.catch(() => { page = null; }); if (!N.has('world')) N.warm('world'); return page; };
+    const sleep = ms => new Promise(r => setTimeout(r, ms)), ease = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    orb.addEventListener('pointerenter', ready); orb.addEventListener('focus', ready); orb.addEventListener('pointerdown', ready);
+    if (!navigator.connection?.saveData) addEventListener('load', () => setTimeout(ready, 4000));   // the globe is small: have it waiting
+    async function into() {
+      const go = () => { location.href = 'map.html'; }, t0 = performance.now();
+      orb.classList.add('going');
+      let doc; try { doc = await ready(); } catch { return go(); }
+      N.warm('world', true);
+      while (!N.drawn('world')) { if (performance.now() - t0 > 15000) return go(); await sleep(40); }
+      // What the page's 3D windows show now stays in them as a picture while the canvas goes to the globe.
+      const seen = [...document.querySelectorAll('.stage')].filter(el => { const r = el.getBoundingClientRect(); return !el.hidden && r.bottom > 0 && r.top < innerHeight; });
+      await Promise.race([Promise.all(seen.map(async el => { const c = await N.picture(el); c.className = 'kept'; el.prepend(c); })), sleep(600)]);
+      const main = document.querySelector('main'), head = document.querySelector('header'), o = orb.getBoundingClientRect(), box = { x: o.left + o.width / 2, y: o.top + o.height / 2, R: o.width / 2 * 200 / 202 };
+      // The front page stays where it is on screen, under the map.
+      const pin = (el, z) => { const r = el.getBoundingClientRect(); Object.assign(el.style, { position: 'fixed', top: r.top + 'px', left: 0, right: 0, zIndex: z }); return r; };
+      const m = pin(main, 0); pin(head, 10);
+      const rest = [...document.body.children].filter(el => el !== main && el !== head && !/^(SCRIPT|JID-BAR)$/.test(el.tagName));
+      const ring = document.createElement('div'), pane = document.createElement('div'); ring.className = 'swoop-ring'; pane.className = 'swoop-pane';
+      ring.innerHTML = orb.querySelector('svg').outerHTML; ring.querySelector('.rose-earth').remove(); ring.querySelector('.rose-field').remove();
+      pane.innerHTML = `<svg viewBox="-100 -100 200 200" width="100%" height="100%">${UI.earthDisc()}</svg>`;
+      const canvas = document.getElementById('gl'); canvas.style.clipPath = 'circle(0)'; canvas.style.opacity = 0;
+      N.takeOver();
+      rest.forEach(el => el.remove());
+      document.body.classList.add('mapp', 'swooping');
+      history.pushState(null, '', 'map.html'); document.title = doc.title;
+      // The map's own page, less what is here already.
+      const at = document.querySelector('body > script'); for (const el of [...doc.body.children]) if (!/^(SCRIPT|JID-BAR|CANVAS)$/.test(el.tagName)) document.body.insertBefore(document.importNode(el, true), at);
+      // Both lie exactly over the medallion before they are shown.
+      const r0 = box.R * UI.EARTH_R / 100;
+      Object.assign(pane.style, { left: box.x + 'px', top: box.y + 'px', transform: `translate(-50%,-50%) scale(${r0 / 100})` }); Object.assign(ring.style, { left: box.x + 'px', top: box.y + 'px', width: 2 * box.R * 1.01 + 'px', height: 2 * box.R * 1.01 + 'px' });
+      document.body.append(pane, ring);
+      const f = window.V616?.f?.['pages/map.js'], s = document.createElement('script'); s.src = 'pages/map.js' + (f ? '?v=' + f : ''); 
+      await new Promise((ok, no) => { s.onload = ok; s.onerror = no; document.head.append(s); }).catch(go);
+      const v = N.views[0]; while (!v || v.state !== 'ready') { if (performance.now() - t0 > 25000) return location.reload(); await sleep(16); }
+      main.style.transformOrigin = `${box.x}px ${box.y - m.top}px`;
+      const far = Math.hypot(Math.max(box.x, innerWidth - box.x), Math.max(box.y, innerHeight - box.y)) * 1.06;
+      let gone = false;
+      await N.swoop(v, { x: box.x, y: box.y, r: r0 }, { each: (k, d) => {
+        // The pane melts off the real Earth; the ring round it rushes out past the edges of the window.
+        const melt = ease(.05, .30, k), open = ease(.10, .52, k) ** 1.6, hole = box.R * UI.RING_R / 100, R = hole + (far - hole) * open;
+        canvas.style.opacity = ease(0, .09, k); canvas.style.clipPath = open >= 1 ? 'none' : `circle(${R.toFixed(1)}px at ${box.x}px ${box.y}px)`;
+        pane.style.opacity = 1 - melt; pane.style.transform = `translate(-50%,-50%) translate(${(d.x - box.x).toFixed(1)}px,${(d.y - box.y).toFixed(1)}px) scale(${(d.r / 100).toFixed(4)})`;
+        ring.style.transform = `translate(-50%,-50%) scale(${(R / hole).toFixed(4)}) rotate(${(open * 50).toFixed(2)}deg)`;
+        if (open < 1) main.style.transform = `scale(${(1 + open * 1.1).toFixed(4)})`; else if (!gone) { gone = true; main.remove(); head.remove(); ring.remove(); pane.remove(); }
+        if (k > .8) document.body.classList.remove('swooping');
+      } });
+      canvas.style.opacity = canvas.style.clipPath = ''; document.body.classList.remove('front', 'swooping'); scrollTo(0, 0);
+    }
+    orb.addEventListener('click', ev => {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      ev.preventDefault(); if (off) return; off = true; into().catch(e => { console.error(e); location.href = 'map.html'; });
+    });
+    // The plate's button leads the same way.
+    document.querySelector('.cta .go').addEventListener('click', ev => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault(); orb.click(); });
+  }
 
   // Timeline rail and list, all of it or one place's part.
   const place = UI.places($('tl-places'), () => filter()), shown = () => E.filter(e => !place.get() || UI.whereOf(e) === place.get());

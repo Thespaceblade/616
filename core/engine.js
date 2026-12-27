@@ -7,7 +7,7 @@
   renderer.setScissorTest(true);
   window.LOOK?.init(renderer);
   const pmrem = new T.PMREMGenerator(renderer), environments = new Map();
-  const header = document.querySelector('header'), overlay = document.body.dataset.overlay != null;
+  const header = document.querySelector('header'); let overlay = document.body.dataset.overlay != null;
   const fmt = n => n.toLocaleString('en-US');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -262,8 +262,8 @@
     c.autoRotate = !reduce && !S.swing && !S.frozen; c.autoRotateSpeed = S.spin || .35; c.maxPolarAngle = S.maxPolar || Math.PI * .49;   // a still may look up from the street (S.maxPolar); the loop keeps its camera over S.camFloor
     const d = v.cam.position.distanceTo(c.target); c.minDistance = d * .25; c.maxDistance = d * 2.4;
     // A still says how far its hero shot can be left: S.orbit = { az: [left, right] in radians from the hero bearing, dist: [in, out] as factors, polar: [min, max] }.
-    if (S.frozen && S.orbit) {
-      const o = S.orbit, a0 = Math.atan2(v.cam.position.x - c.target.x, v.cam.position.z - c.target.z);
+    if (S.frozen && S.orbit || S.turns) {
+      const o = S.turns || S.orbit, a0 = Math.atan2(v.cam.position.x - c.target.x, v.cam.position.z - c.target.z);
       if (o.az) { c.minAzimuthAngle = a0 + o.az[0]; c.maxAzimuthAngle = a0 + o.az[1]; }
       if (o.dist) { c.minDistance = d * o.dist[0]; c.maxDistance = d * o.dist[1]; }
       if (o.polar) { c.minPolarAngle = o.polar[0]; c.maxPolarAngle = o.polar[1]; }
@@ -291,7 +291,8 @@
     if (v.load) v.load.hidden = true; v.state = 'ready';
     if (S.flys) { v.controls.minDistance = 40; v.controls.maxDistance = 40000; }
     if (S.dist) [v.controls.minDistance, v.controls.maxDistance] = S.dist;
-    v.opts.onReady?.(v);
+    v.opts.onReady?.(v); v.opts.onScene?.(S.key);
+    if (!fogWarm && !v.opts.passive) { fogWarm = true; setTimeout(() => idle(() => renderer.compile(fogS, mixC)), 1500); }
     if (S.flys) soonPaint();
     if (!skyWarm) setTimeout(() => idle(warmSky), 600);
     if (v.pin) { const id = v.pin; v.pin = null; if (S.flys) flyToEvent(v, id); }
@@ -300,7 +301,7 @@
   // The facade atlas (facades.js) is painted the first time a scene's buildings need it, a seventh of a second
   // inside the scene's build, and sent to the GPU in its first frame. With the map on screen and idle, do both
   // ahead, in three separate moments, so the flight into the first scene does not carry them.
-  let painted = false;
+  let painted = false, fogWarm = false;
   const idle = f => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : f(), 400);
   function soonPaint() {
     if (painted || !K.facades?.init) return; painted = true;
@@ -446,10 +447,27 @@
   function along(g, k, out) {
     const a = g.a, b = g.b, hump = Math.sin(Math.PI * k);
     out.q.lerpVectors(a.q, b.q, k);
-    out.d = Math.exp(T.MathUtils.lerp(Math.log(a.d), Math.log(b.d), k)) + g.rise * hump;
-    out.el = T.MathUtils.lerp(a.el, b.el, k) + (g.rise ? .12 * hump : 0);
-    out.az = a.az + turn(b.az - a.az) * k;
+    // Over the globe it is the height that grows or shrinks evenly, not the distance from the middle of the Earth.
+    const base = g.globe ? GLOBE : 0;
+    out.d = base + Math.exp(T.MathUtils.lerp(Math.log(a.d - base), Math.log(b.d - base), k)) + g.rise * hump;
+    // Coming down, it is over the place well before it reaches the cloud; going up, it leaves the place late.
+    const turned = !g.globe || Math.abs(Math.log((a.d - base) / (b.d - base))) < 1 ? k : b.d < a.d ? 1 - (1 - k) ** 2.6 : k ** 2.6;
+    out.el = T.MathUtils.lerp(a.el, b.el, turned) + (g.rise && !g.globe ? .12 * hump : 0);
+    out.az = a.az + turn(b.az - a.az) * turned;
     out.fov = T.MathUtils.lerp(a.fov, b.fov, k);
+  }
+  // Between the ground and the globe the camera goes through the cloud: a leg that ends in it (g.into) thickens to
+  // white, the picture changes hands in there, and the next leg (g.from) comes out on the other side. If the next
+  // scene is not ready, the flight stays in the cloud until it is. veil: 0 clear, 1 nothing but cloud.
+  const cloudy = key => key === 'world' || !SC[key]?.beyond, smooth = T.MathUtils.smoothstep;
+  function clouds(tr, dt) {
+    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, .62) : 0);
+    const v = tr.veil || 0, most = dt / .4; tr.veil = v + T.MathUtils.clamp(want - v, -most, most);
+    // How it streams past: out of the middle on the way down, into it on the way up. By day white, by night slate.
+    const up = tr.S.key === 'world' ? !!(g && g.from && tr.to === 'world') || !!(tr.up && !tr.near) : zone(tr.S.key) !== zone(tr.to);
+    tr.flow = (tr.flow || 0) + dt * (up ? -1 : 1) * (g ? .55 : .3);
+    const S = built.get(tr.S.key === 'world' ? tr.to : tr.S.key), day = S && S._w && S._w.state ? S._w.state.day ?? 1 : 1;
+    tr.day = tr.day == null ? day : tr.day + (day - tr.day) * (1 - Math.exp(-dt * 4));
   }
   // The map's clock runs to the hour of the scene it is flying to (look.js), and back to its own.
   function clock(M, S, dur) {
@@ -473,7 +491,7 @@
     v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.fly = null; v.swing = 0; v.hold = false; v.pin = null;
     v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.hold = false; v.key = key; v.state = 'trip';
     if (v.load) v.load.hidden = true;
-    v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
+    v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, veil: v.trip ? v.trip.veil : 0, flow: v.trip ? v.trip.flow : 0, day: v.trip ? v.trip.day : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
       far: zone(cur.key) !== zone(key), direct: key !== 'today' && cur.key !== 'today' && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1500, clock: cur.key === 'today' && key !== 'today' && zone(key) === 'nyc' };
     const fail = e => { if (v.trip && v.trip.to === key) { console.error(e); show(v, key); } };
     if (!built.has(key)) produce(key).catch(fail);
@@ -498,8 +516,10 @@
   // Between the globe and the ground each keeps a pose of its own (to), and the old one flies on as it fades (go).
   function swap(v, S, to) {
     const tr = v.trip, old = tr.S;
-    tr.fade = { S: old, k: 0 }; tr.S = S;
-    if (to) {
+    tr.fade = tr.cloud ? null : { S: old, k: 0 }; tr.S = S;   // in the cloud there is nothing to fade
+    tr.out = tr.cloud; tr.cloud = false; v.opts.onScene?.(S.key);
+    if (to && !tr.fade) tr.pose = to;
+    else if (to) {
       const p = tr.fade.pose = { ...tr.pose, q: tr.pose.q.clone() }, out = SC[old.key]?.beyond || old.key !== 'world' || SC[S.key]?.beyond;
       tr.fade.go = dt => { p.d = out ? p.d * Math.exp(dt * 1.1) : GLOBE + (p.d - GLOBE) * Math.exp(-dt * 1.6); };
       tr.pose = to;
@@ -900,18 +920,23 @@
     const tr = v.trip, cur = tr.S, to = tr.to, here = tr.pose, Sto = set(to, 16);
     if (zone(cur.key) !== zone(to)) {
       if (cur.key !== 'world') {   // up and out, to the globe
-        if (!tr.up) { tr.up = true; const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else if (!SC[cur.key].beyond) h.el = Math.max(h.el, 1.05); return leg(here, h, 1.5); }
-        const W = set('world', 16); if (!W) return null;
+        if (!tr.up) { tr.up = true; const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else if (!SC[cur.key].beyond) h.el = Math.max(h.el, 1.05);
+          const g = leg(here, h, 2); g.into = tr.cloud = cloudy(cur.key); return g; }
+        const W = set('world', 16); if (!W || tr.cloud && tr.veil < .99) return null;
         swap(v, W, above(cur.key)); return nextLeg(v);
       }
       if (!tr.near) {   // round it, rising with the distance, and down
-        tr.near = true; const b = above(to), g = leg(here, b, 2.6), f = (p, w) => Math.cos(p.el) * Math.cos(w.el) * Math.cos(p.az - w.az) + Math.sin(p.el) * Math.sin(w.el);
-        g.rise = SC[to]?.beyond ? 0 : GLOBE * Math.max(0, Math.min(1.7, Math.acos(T.MathUtils.clamp(f(here, b), -1, 1)) * 1.5) - Math.max(0, (Math.max(here.d, b.d) / GLOBE - 1.3) * .6)); return g;
+        tr.near = true; const b = above(to), g = leg(here, b, 3), f = (p, w) => Math.cos(p.el) * Math.cos(w.el) * Math.cos(p.az - w.az) + Math.sin(p.el) * Math.sin(w.el);
+        g.rise = SC[to]?.beyond ? 0 : GLOBE * Math.max(0, Math.min(1.7, Math.acos(T.MathUtils.clamp(f(here, b), -1, 1)) * 1.5) - Math.max(0, (Math.max(here.d, b.d) / GLOBE - 1.3) * .6));
+        g.globe = !SC[to]?.beyond; g.from = tr.out; tr.out = false; g.into = tr.cloud = cloudy(to); if (g.from && g.into) g.dur = Math.max(g.dur, 4.4); return g;
       }
-      if (!Sto) return null;
+      if (!Sto || tr.cloud && tr.veil < .99) return null;
       swap(v, Sto, aloft(Sto)); return nextLeg(v);
     }
-    if (cur.key === to) return leg(here, to !== 'today' ? shot(cur.cam, cur) : shot(tr.pin ? pinShot(EV_LL[tr.pin]) : cur.cam, cur), to === 'today' ? 2.2 : 2, true);
+    if (cur.key === to) {
+      const g = leg(here, to !== 'today' ? shot(cur.cam, cur) : shot(tr.pin ? pinShot(EV_LL[tr.pin]) : cur.cam, cur), to === 'today' ? 2.2 : to === 'world' ? 3.2 : 2, true);
+      g.globe = to === 'world' && here.d > GLOBE && here.d < GLOBE * 3; g.from = tr.out; tr.out = false; if (g.from) g.dur = Math.max(g.dur, 2.2); return g;
+    }
     if (cur.key !== 'today') {
       if (!tr.up) { tr.up = true; return leg(here, hover(cur), 1.3); }
       const S = tr.direct ? Sto : set('today', 16); if (!S) return null;
@@ -957,11 +982,31 @@
     k = Math.min(1, k); mixM.uniforms.a.value = 1 - k * k * (3 - 2 * k);
     const auto = renderer.autoClear; renderer.autoClear = false; renderer.render(mixS, mixC); renderer.autoClear = auto;
   }
+  // The cloud itself, laid over the picture: three sheets of it at a time, each growing as it comes past the camera.
+  const fogM = new T.ShaderMaterial({ uniforms: { a: { value: 0 }, z: { value: 0 }, asp: { value: 1 }, day: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `uniform float a, z, asp, day; varying vec2 u;
+      float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1,0)), f.x), mix(h(i + vec2(0,1)), h(i + vec2(1,1)), f.x), f.y); }
+      float puff(vec2 p){ return n(p) * .5 + n(p * 2.1 + 7.3) * .28 + n(p * 4.3 + 1.7) * .15 + n(p * 9.1) * .07; }
+      void main(){
+        vec2 p = u * vec2(asp, 1.); float d = 0., w = 0.;
+        for (int i = 0; i < 3; i++) { float k = z + float(i) / 3., f = fract(k), s = sin(f * 3.14159); d += puff(p * mix(3.4, .7, f) + floor(k) * 17.3 + float(i) * 41.7) * s; w += s; }
+        d /= w;
+        float body = smoothstep(.62 - a * .62, .95 - a * .62, d + a * .22);
+        vec3 lit = mix(vec3(.075, .095, .15), vec3(.80, .855, .91), day), top = mix(vec3(.17, .20, .28), vec3(.985, .99, 1.), day);
+        gl_FragColor = vec4(mix(lit, top, smoothstep(.32, .66, d + (u.y * .05))), mix(body * smoothstep(0., .25, a), 1., smoothstep(.8, 1., a)));
+      }` });
+  const fogS = new T.Scene(); { const m = new T.Mesh(new T.PlaneGeometry(2, 2), fogM); m.frustumCulled = false; fogS.add(m); }
+  function fog(tr, r) {
+    const u = fogM.uniforms, auto = renderer.autoClear; u.a.value = tr.veil; u.z.value = tr.flow + 100; u.asp.value = r.width / r.height; u.day.value = tr.day ?? 1;
+    renderer.autoClear = false; renderer.render(fogS, mixC); renderer.autoClear = auto;
+  }
   function drawTrip(v, r, dt, W, H, top) {
     const tr = v.trip;
     // The flight keeps real time through slow frames (the loop's own step is capped for the scenes' motion).
     const clk = performance.now(), real = Math.min(.12, (clk - (tr.at || clk)) / 1000) || dt; tr.at = clk;
-    if (!tr.hold) advance(v, real);
+    if (!tr.hold) { advance(v, real); clouds(tr, real); }
     const y = H - r.bottom, sy = Math.max(y, 0), st = Math.min(r.bottom, H) - Math.max(r.top, top);
     renderer.setViewport(r.left, y, r.width, r.height);
     renderer.setScissor(r.left, sy, r.width, Math.max(0, st));
@@ -974,7 +1019,7 @@
       eye(at, cam.position).sub(S.org); cam.lookAt(aim.copy(at.q).sub(S.org)); cam.fov = at.fov;
       if (S.flys) mapFog(S, at.d, Math.sin(at.el));
       // The pins belong to the overview: up close they are red columns across the picture.
-      if (S.pins) S.pins.visible = S.key === 'world' ? at.d > 2100 : tr.to === 'today' && at.d > 3000;
+      if (S.pins && S.key !== 'world') S.pins.visible = tr.to === 'today' && at.d > 3000;
       clip(S, cam, aim); lens(v, r, cam); paint(S, cam, aim, r);
       if (S.ms && S.ms.draw1 == null) { S.ms.ups1 = t1 - t0; S.ms.draw1 = performance.now() - t1; S.ms.programs1 = renderer.info.programs.length;  }
     };
@@ -986,10 +1031,52 @@
       keep(r, y, w, h, dpr); see(tr.S); layOver(f.k);
     } else see(tr.S);
     if (f && !tr.hold && (f.k += dt / .9) >= 1) tr.fade = null;
+    if (tr.veil > .002) fog(tr, r);
     if (tr.done) {
       const S = tr.S, end = tr.pose; v.trip = null; if (v.load) v.load.hidden = true;
       finish(v, S);
       if (S.flys) { eye(end, v.cam.position); v.controls.target.copy(end.q); v.cam.fov = end.fov; if (tr.pin) v.controls.autoRotate = false; }
+    }
+  }
+
+  // ---------- in from the front page
+  // The front page's round window holds a stained-glass Earth. swoop() starts the globe's view as that very disc, `from`
+  // { x, y, r } in window px, and brings it round and in to the opening view: once round the world, low over it and up
+  // again. each(k, disc) tells the page where the globe is on screen, from k = 0 to 1, so it can open the window round it.
+  function swoop(v, from, { dur = 4.2, each } = {}) {
+    return new Promise(done => { v.swing = 0; v.controls.enabled = false; v.labels.style.opacity = 0; v.swoop = { t0: 0, from, dur, each, done }; redraw(3); });
+  }
+  const orbit = new T.Vector3();
+  function swooping(v, r, now) {
+    const s = v.swoop, H = v.home, half = Math.tan(H.fov * Math.PI / 360), ins = v.opts.inset?.(r);
+    if (!s.t0) { s.t0 = now; s.last = now; s.k = 0; }
+    s.k = Math.min(1, s.k + Math.min(.05, (now - s.last) / 1000) / s.dur); s.last = now;   // a slow frame does not skip ahead
+    const k = s.k, e = k * k * k * (k * (k * 6 - 15) + 10), hump = Math.sin(Math.PI * e);
+    const home = Math.log(H.p.length() - GLOBE), start = Math.log(GLOBE / Math.sin(Math.atan(s.from.r * 2 * half / r.height)) - GLOBE);
+    const d = GLOBE + Math.exp(start + (home - start) * e - 1.15 * Math.sin(Math.PI * e ** 1.35) ** 2);
+    const el = Math.asin(H.p.y / H.p.length()) - .42 * hump, az = Math.atan2(H.p.x, H.p.z) - (1 - e) * Math.PI * 2;
+    v.cam.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d);
+    v.controls.target.set(0, 0, 0); v.cam.fov = H.fov; v.cam.lookAt(orbit.set(0, 0, 0)); v.cam.rotateZ(-.34 * hump);
+    const ox = ins ? (ins.l - ins.r) / 2 : 0, oy = ins ? (ins.t - ins.b) / 2 : 0, ax = s.from.x - r.left - r.width / 2, ay = s.from.y - r.top - r.height / 2;
+    v.ofs = { x: ax + (ox - ax) * e, y: ay + (oy - ay) * e };
+    s.each?.(k, { x: r.left + r.width / 2 + v.ofs.x, y: r.top + r.height / 2 + v.ofs.y, r: Math.tan(Math.asin(GLOBE / d)) / half * r.height / 2 });
+    if (k < 1) return;
+    v.swoop = null; v.cam.position.copy(H.p); v.cam.up.set(0, 1, 0); v.controls.enabled = true; v.controls.update(); v.labels.style.opacity = '';
+    v.swing = reduce ? 0 : v.S.swing; v.swingStart = v.S.t; s.done();
+  }
+  // The front page becomes the map in place: its views are let go, and the canvas covers the window.
+  function takeOver() {
+    for (const v of views) { v.controls?.dispose(); v.controls = null; v.S = null; v.trip = null; v.key = null; v.state = 'gone'; }
+    views.length = 0; reels.length = 0; overlay = true; scrolls = false; canvas.style.transform = ''; document.body.append(canvas); redraw(3);
+  }
+  // A stage's picture as it is on screen now, as a canvas of its own (taken as the next frame is drawn).
+  const asked = [];
+  const picture = el => new Promise(ok => { asked.push([el, ok]); redraw(3); });
+  function hand() {
+    const k = renderer.getPixelRatio();
+    for (const [el, ok] of asked.splice(0)) {
+      const r = el.getBoundingClientRect(), c = document.createElement('canvas'); c.width = Math.max(1, r.width * k); c.height = Math.max(1, r.height * k);
+      c.getContext('2d').drawImage(canvas, -r.left * k, -r.top * k); ok(c);
     }
   }
 
@@ -1235,7 +1322,7 @@
   const vp = new T.Vector3(); let last = performance.now(), frame = 0, sizeW = 0, sizeH = 0, sizeDpr = 0, shiftY = null;
   // On scrolling pages the canvas lives in the document and is moved to the viewport each frame.
   // When the browser scrolls between two of our frames the canvas then moves with the stages instead of lagging behind them.
-  const scrolls = !overlay && canvas.parentElement.classList.contains('gl-clip');
+  let scrolls = !overlay && canvas.parentElement.classList.contains('gl-clip');
   // Label sizes only change with fonts and text, so measure once instead of forcing layout every frame.
   const remeasure = () => views.forEach(v => v.labelEls?.forEach(el => { el._w = el._h = 0; }));
   document.fonts?.addEventListener?.('loadingdone', remeasure); document.fonts?.ready.then(remeasure);
@@ -1354,7 +1441,8 @@
       // A passive view's camera is the scene's own: k runs from -1 to 1 over its turn in a reel, 0 when it stands still.
       if (v.opts.passive && S.cover) { v.cam.aspect = r.width / r.height; S.cover(v.cam, v.controls.target, R ? v.u / R.hold * 2 - 1 : 0); v.cam.updateMatrixWorld(); }
       if (S.flys) { const d = v.cam.position.distanceTo(v.controls.target); mapFog(S, d, (v.cam.position.y - v.controls.target.y) / d); }
-      shift(v, r, dt); clip(S, v.cam, v.controls.target); lens(v, r, v.cam);
+      if (v.swoop) { swooping(v, r, now); live = true; } else shift(v, r, dt);
+      clip(S, v.cam, v.controls.target); lens(v, r, v.cam);
       if (!v.sig) { v.sig = new Float64Array(NSIG); v.sig0 = new Float64Array(NSIG).fill(NaN); }
       sigOf(v, r, top, v.sig);
       if (!v.shown || (S._w && S._w.anim) || pendingBatch(S) || !sigSame(v.sig, v.sig0)) live = true;
@@ -1418,7 +1506,8 @@
       if (S.labels[v.hot]) place(S.labels[v.hot], v.hot);
       S.labels.forEach((l, i) => { if (i !== v.hot) place(l, i); });
     }
+    if (asked.length) hand();
   }
   requestAnimationFrame(loop);
-  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, views, EV_LL, events: E };
+  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, swoop, takeOver, picture, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }
