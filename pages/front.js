@@ -5,7 +5,7 @@
     ${UI.script(e.title, 15)}
     <p class="yr">${e.year}</p>
     <h2>${e.title}</h2>
-    <p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>
+    ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
     <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
@@ -26,7 +26,7 @@
     ${UI.script(feat.title, 14)}
     <p class="yr">${feat.year}</p>
     <h2>${feat.title}</h2>
-    <p class="meta"><span>${feat.place}</span></p>
+    ${feat.place ? `<p class="meta"><span>${feat.place}</span></p>` : ''}
     <div class="feat-go">${UI.badge(feat)}<a class="btn" href="map.html#${feat.id}">See it on the map</a></div>`;
   N.makeReel($('cover-stage'), UI.reel(), { rest: UI.featuredScene() });
   // The rose sits in the open glass: between the two plates on a wide cover, behind the title on a narrow one.
