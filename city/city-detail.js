@@ -75,7 +75,8 @@
     };
     // Flat-coloured parts take the walls' grain, soot and streaks; dark iron rusts (facades.js).
     if(K.facades?.weather){ K.facades.weather(finishes.paint,{grain:.34}); K.facades.weather(finishes.metal,{grain:.22,dirt:.8,rust:1}); }
-    // Parts that cast no shadow stand some 150 m off or more: round ones take fewer sides there, trees fewer cards.
+    // Parts that cast no shadow stand some 150 m off or more: round ones take fewer sides there, trees fewer cards
+    // (only where there are many: a shape kept the same can share a draw with the near ones).
     function shape(name,far) {
       const id=name+(far?' far':'');
       if (!shapes.has(id)) {
@@ -125,7 +126,7 @@
     }
     function finish() {
       for(const {kind,finish,shadow,list} of groups.values()) {
-        const mesh=new T.InstancedMesh(shape(kind,!shadow),finishes[finish],list.length);
+        const mesh=new T.InstancedMesh(shape(kind,!shadow && list.length>200),finishes[finish],list.length);
         list.forEach(([mat,col],i)=>{ mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col); });
         mesh.name='NYC '+title+' '+kind;
         if(finish==='foliage')mesh.renderOrder=1;   // after the solid walls, so leaves behind them are skipped

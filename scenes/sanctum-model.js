@@ -197,6 +197,14 @@ window.SANCTUM = (() => {
     }
     function finish(shadow = true) {
       const out = [];
+      // Shapes used only a few times, of one plain finish, become a single mesh with the colours in its vertices (a draw and a shadow draw each otherwise).
+      const few = new Map(); for (const [k, G] of groups) if (G.list.length < 5 && G.m.isMeshStandardMaterial && !G.m.map && G.g.attributes.normal) few.has(G.m) ? few.get(G.m).push(k) : few.set(G.m, [k]);
+      for (const [m, keys] of few) if (keys.length > 1) {
+        const P = [], N = [], c = []; for (const k of keys) { const { g, list } = groups.get(k); groups.delete(k); for (const [a, b] of list) { const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = q.attributes.position.count; i--;) c.push(b.r, b.g, b.b); q.dispose(); } }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+        const w = m.userData.welded || (m.userData.welded = m.clone()); w.userData = {}; w.vertexColors = true;
+        const mesh = new T.Mesh(g, w); mesh.castShadow = mesh.receiveShadow = shadow; S.add(mesh); out.push(mesh);
+      }
       for (const { g, m, list } of groups.values()) {
         const mesh = new T.InstancedMesh(g, m, list.length);
         list.forEach(([a, b], i) => { mesh.setMatrixAt(i, a); mesh.setColorAt(i, b); });
