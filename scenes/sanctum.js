@@ -6,7 +6,7 @@
   'use strict';
   const { T, std } = K;
   const { base, cam, P } = SC._h;
-  const PI = Math.PI, half = PI / 2;
+  const PI = Math.PI, half = PI / 2, HYD = '#1b1c1e';
 
   P.sanctum16 = { ...P.grey, sky: { ...P.grey.sky, top: '#7d8790', mid: '#bcc2c5', bot: '#8a8f92', fog: '#b4b9bc', near: 300, far: 2300 },
     li: { ...P.grey.li, sun: 1.45, hemi: 1.4, dir: [.25, .85, .35] }, lit: .22, exp: 1.02 };
@@ -170,20 +170,22 @@
       for (const [x, z, w, d] of [[-9, cS - 1.1, 2.6, .8], [3.5, cN + 1, 3.2, .9], [-17, cN + 1.2, 2.2, .7], [16, cS - 1, 3, .8], [-12.5, 11.6, 1.6, .6]]) k.puddle(x, z, w, d);
       for (let i = 0; i < 9; i++) k.crack(-4.5 + Math.sin(i * .7) * .3, 10.5 + Math.cos(i * .7) * .3, 2.5 + rnd(3.5), i * .7 + rnd(-.2, .2));
       k.shards(-4.5, 10.5, 3.2, 160); k.shards(2.5, 7.5, 2.6, 90); k.rubble(-4.5, 10.5, 1.5, 26, ['#4a4c4f', '#3d3f42', '#57595c'], { heap: .1, dust: false });
-      // parked along both curbs, clear of the sight line from the far sidewalk to the stoop
+      // parked along both curbs, clear of the sight line from the far sidewalk to the stoop. Bleecker runs one way,
+      // east-bound (+x here), so the cars at both kerbs face east.
       const cars = [[-25, cN + 1.05, 'sedan', '#2d3f5e'], [-19.6, cN + 1.05, 'suv', '#1d1f23'], [9.6, cN + 1.05, 'sedan', '#7a1a1c'], [15, cN + 1.1, 'van', '#e4e2da'], [21.4, cN + 1.05, 'taxi'], [27, cN + 1.05, 'sedan', '#c9ccd1'], [33, cN + 1.05, 'suv', '#3d4246'], [39.5, cN + 1.05, 'sedan', '#22344f'],
         [-26, cS - 1.05, 'sedan', '#c9ccd1'], [-1.6, cS - 1.05, 'taxi'], [4.2, cS - 1.05, 'sedan', '#2f4a3a'], [10.2, cS - 1.1, 'suv', '#6b0f14'], [17, cS - 1.05, 'sedan', '#1d1f23'], [23, cS - 1.1, 'truck', '#b8442c'], [31, cS - 1.05, 'sedan', '#e8e6e0'], [37, cS - 1.05, 'sedan', '#7a8087'], [44, cS - 1.05, 'taxi']];
-      for (const [x, z, type, col] of cars) k.car(x, z, (z < 9 ? PI / 2 : -PI / 2) + rnd(-.03, .03), { type, col, lit: 0 });
+      for (const [x, z, type, col] of cars) k.car(x, z, PI / 2 + rnd(-.03, .03), { type, col, lit: 0 });
       // the far sidewalk, round the camera: a cafe's tables, a bike rack, news boxes, a bin and the day's rubbish
+      // (no parking meters: Manhattan's last single-space meter came out in 2011. The city's hydrants are black.)
       k.push(0, SW, 0);
       k.cafe(-9.2, 16.9, .2); k.cafe(-6.6, 17, 1.2, 1); k.cafe(-4.2, 16.9, -.4); k.sandwich(-11.2, 15.4, .5); k.planter(-12.2, 17.3, .9); k.planter(-2.6, 17.3, .9, '#6f6a62', '#8a5a2a');
       k.awning('#7a2a26', -6.8, 3.4, 18, 8.6, 1.5, PI, '#e6dfcf'); k.awning('#22443a', 6, 3.3, 18, 5.4, 1.3, PI); k.awning('#2a3350', 15.5, 3.3, 18, 6, 1.3, PI);
       k.bikeRack(1.5, 14.6, PI / 2, 3); k.bike(1.1, 14.6, .1, '#8a2f1c'); k.bike(2.7, 14.7, -.1, '#2f5d8a', -.1); k.bike(-14.8, 17.5, 1.5, '#3a3d40', .3);
-      k.newsbox(5.2, cS + .5, PI, '#b3261e'); k.newsbox(5.75, cS + .5, PI, '#2a5a9a'); k.newsbox(6.3, cS + .5, PI, '#d6b21e'); k.bin(8.2, cS + .6); k.hydrant(-13.6, cS + .5); k.meter(-3.2, cS + .35); k.meter(12.5, cS + .35); k.meter(19, cS + .35);
+      k.newsbox(5.2, cS + .5, PI, '#b3261e'); k.newsbox(5.75, cS + .5, PI, '#2a5a9a'); k.newsbox(6.3, cS + .5, PI, '#d6b21e'); k.bin(8.2, cS + .6); k.hydrant(-13.6, cS + .5, HYD);
       k.bags(11.4, cS + .7, 5); k.bags(-21, 17.4, 4); k.signpost(-17.5, cS + .4, PI / 2); k.signpost(14, cS + .4, PI / 2, '#b3261e'); k.crate(-13, 17.5, .2, .45); k.crate(-13.1, 17.5, .5, .4, '#7a5c3a', .45);
       k.scaffold(27, 17.9, PI, 13, 3.3, 2.1); k.papers(-8, 15.6, 3, 9); k.papers(3, 15, 4, 8);
       // the Sanctum's side: bins and bags at the areaway rails, a hydrant, bikes on the signposts
-      k.hydrant(6.9, cN - .5); k.bin(-8.4, cN - .6); k.bags(8.6, 1.1, 4); k.bags(-13, 1, 3); k.signpost(-10.5, cN - .4, -PI / 2); k.signpost(11.8, cN - .4, -PI / 2, '#b3261e'); k.bike(-10.9, cN - .7, 1.4, '#2f4a3a', .25); k.meter(15, cN - .35); k.meter(21, cN - .35); k.meter(-22, cN - .35);
+      k.hydrant(6.9, cN - .5, HYD); k.bin(-8.4, cN - .6); k.bags(8.6, 1.1, 4); k.bags(-13, 1, 3); k.signpost(-10.5, cN - .4, -PI / 2); k.signpost(11.8, cN - .4, -PI / 2, '#b3261e'); k.bike(-10.9, cN - .7, 1.4, '#2f4a3a', .25);
       k.newsbox(-15.2, cN - .5, 0, '#2f6a3a'); k.planter(12.6, 1.2, .8, '#5f5a52', '#a8522a'); k.planter(-11.6, 1.2, .8, '#5f5a52', '#b8742e'); k.papers(-6, 2.5, 3, 6); k.sandwich(17.6, 2, -.4, '#3a2420');
       k.pop();
       // ordinary New Yorkers, a few steps from a fight they cannot see

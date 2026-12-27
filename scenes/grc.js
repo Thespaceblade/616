@@ -44,7 +44,7 @@
   // ---------------------------------------------------------------- finishes
   const concreteTex = canvasTex(256, 256, g => { const R = rng(3); g.fillStyle = '#b9b3a8'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${R() < .5 ? '80,76,70' : '240,236,228'},${R() * .1})`; g.fillRect(R() * 256, R() * 256, 1 + R() * 3, 1 + R() * 3); } for (let y = 0; y < 256; y += 64) { g.fillStyle = 'rgba(70,66,60,.25)'; g.fillRect(0, y, 256, 2); } });
   const dirtTex = canvasTex(256, 256, g => { const R = rng(8); g.fillStyle = '#6e5a43'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${R() < .5 ? '40,30,20' : '160,140,110'},${R() * .25})`; g.fillRect(R() * 256, R() * 256, 1 + R() * 4, 1 + R() * 3); } });
-  const fenceTex = canvasTex(256, 128, g => { g.fillStyle = '#25456b'; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 2, 128); g.fillStyle = '#e8e4da'; g.font = '700 18px Roboto Condensed, Arial'; g.fillText('POST NO BILLS', 70, 70); });
+  const fenceTex = canvasTex(256, 128, g => { g.fillStyle = '#23533a'; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 2, 128); g.fillStyle = '#e8e4da'; g.font = '700 18px Roboto Condensed, Arial'; g.fillText('POST NO BILLS', 70, 70); });
   const bannerTex = canvasTex(128, 256, g => { g.fillStyle = '#1f4f8f'; g.fillRect(0, 0, 128, 256); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 96, 34, 0, tau); g.stroke(); g.lineWidth = 3; g.beginPath(); g.ellipse(64, 96, 14, 34, 0, 0, tau); g.stroke(); g.beginPath(); g.moveTo(30, 96); g.lineTo(98, 96); g.stroke(); g.fillStyle = '#ffffff'; g.font = '700 30px Roboto Condensed, Arial'; g.textAlign = 'center'; g.fillText('GRC', 64, 178); });
   const lineTex = canvasTex(256, 32, g => { g.fillStyle = '#f2d21b'; g.fillRect(0, 0, 256, 32); g.fillStyle = '#111'; g.font = '700 20px Arial'; g.fillText('POLICE LINE  DO NOT CROSS', 6, 23); });
   // One soldier-pile bay of the pit wall, 2.4 m wide by 14 m deep: concrete cap beam, timber lagging between the
@@ -192,7 +192,8 @@
     for (let lv = 0; lv < 4; lv++) { const y = -Dp + lv * 3.5; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.rod(M.scaffold, [15 + a * 1.2, y, -11 + b * 1.2], [15 + a * 1.2, y + 3.5, -11 + b * 1.2], .05); k.box(M.plank, [15, y + 3.4, -11], [2.4, .06, 2.4]); k.span(M.scaffold, [13.8, y, -9.8], [16.2, y + 3.5, -12.2], .05); }
     for (let i = 0; i < 7; i++) k.box(M.steelBeam, [2 + (i % 2) * .2, -Dp + .25 + i * .45, -9], [10, .4, .35], [0, .02 * i, 0]);
     for (let i = 0; i < 8; i++) k.drum(M.puddle, [(R() - .5) * 26, -Dp + .02, (R() - .5) * 18], [.8 + R() * 1.6, .01, .6 + R() * 1.2]);
-    // street edge: plywood fence (blue, as the city's construction fences are), smashed open where the truck went through
+    // street edge: plywood fence (hunter green, the colour the Building Code has required of the city's solid construction
+    // fences since 2014), smashed open where the truck went through
     for (const s of [-1, 1]) for (let xx = -Lx / 2; xx < Lx / 2; xx += 2.44) { if (s < 0 && xx > -6 && xx < 4) continue; k.box(M.fence, [xx + 1.22, 1.22, s * (Lz / 2 + .3)], [2.4, 2.44, .05]); }
     for (const s of [-1, 1]) for (let zz = -Lz / 2; zz < Lz / 2; zz += 2.44) k.box(M.fence, [s * (Lx / 2 + .3), 1.22, zz + 1.22], [.05, 2.44, 2.4]);
     for (let i = 0; i < 6; i++) k.box(M.fence, [-5 + i * 1.7, .3 + R() * .4, -Lz / 2 - 1.6 - R() * 2], [2.4, .05, 1.2], [R() * .4, R() * 3, R() * .4]);
@@ -532,11 +533,11 @@
       });
       sk.push(C[0], 0, C[1], ryP);
       // the edge the truck went over: kerb broken away, fence boards and posts going down with it, the wall scraped
-      for (let i = 0; i < 9; i++) { sk.push(-4.5 + i * .95 + rnd(-.3, .3), -1 - rnd(7), edge + .6 + rnd(2.6), rnd(6), 1, rnd(-1.2, 1.2), rnd(-1.2, 1.2)); i % 3 ? sk.box('paint', '#2f5f9a', 0, 0, 0, rnd(.5, 1.3), .04, rnd(.3, .7)) : sk.rock('matte', '#7d7a74', 0, 0, 0, rnd(.25, .6), rnd(.2, .4), rnd(.25, .5)); sk.pop(); }
+      for (let i = 0; i < 9; i++) { sk.push(-4.5 + i * .95 + rnd(-.3, .3), -1 - rnd(7), edge + .6 + rnd(2.6), rnd(6), 1, rnd(-1.2, 1.2), rnd(-1.2, 1.2)); i % 3 ? sk.box('paint', '#2c6647', 0, 0, 0, rnd(.5, 1.3), .04, rnd(.3, .7)) : sk.rock('matte', '#7d7a74', 0, 0, 0, rnd(.25, .6), rnd(.2, .4), rnd(.25, .5)); sk.pop(); }
       for (let i = 0; i < 14; i++) sk.rock('matte', sk.pick(['#7d7a74', '#5f5c57', '#8f8a80']), -3.4 + rnd(5), -rnd(.5), edge + rnd(.1, .5), rnd(.2, .7), rnd(.15, .4), rnd(.2, .5), rnd(6));
       // what has already hit the floor under it
       sk.push(0, -P0.Dp, 0); sk.rubble(-1, edge + 2.6, 3.2, 46, ['#7d7a74', '#5f5c57', '#8f8a80', '#6d5a48'], { dust: false, heap: .25, big: .5 });
-      for (let i = 0; i < 7; i++) sk.box('paint', '#2f5f9a', -4 + rnd(6), .05 + i * .02, edge + 1 + rnd(4), rnd(.8, 2.2), .04, rnd(.5, 1.1), rnd(6), rnd(-.1, .1), rnd(-.1, .1));
+      for (let i = 0; i < 7; i++) sk.box('paint', '#2c6647', -4 + rnd(6), .05 + i * .02, edge + 1 + rnd(4), rnd(.8, 2.2), .04, rnd(.5, 1.1), rnd(6), rnd(-.1, .1), rnd(-.1, .1));
       sk.shards(-1, edge + 3, 3.5, 60); sk.pop();
       sk.pop();
       const d0 = pw(-1, 0, edge + 1.2); sk.dust(d0[0], d0[2], 3, 10, { y: -5, h: 4.5, size: 2.4, shade: .5, alpha: .13 });
