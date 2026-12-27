@@ -145,7 +145,7 @@ window.CH = (() => {
     const N=nu+2,M=nv+2;
     return grid(N,M,(u,v)=>{const i=Math.round(u*N),j=Math.round(v*M),rim=!i||!j||i===N||j===M,[a,y,o]=fn(clamp01((i-1)/nu),clamp01((j-1)/nv));return on50(a,y,o-(rim?deep:0));});
   }
-  function helmet50(head,red,yellow,dark){
+  function helmet50(head,red,yellow,dark,steel){
     const Q=[[20,10],[10,6],[6,3]][LOD],brow=k=>.0062+.0165*Math.abs(k),mouth=bent([[0,-.099],[.27,-.099],[.4,-.108],[.55,-.104]]),face=.0045,front=.0095;
     mesh(head,shared('h50/shell'+LOD,()=>grid([40,20,12][LOD],[22,11,6][LOD],(u,v)=>shell50((u-.5)*2*pi,.168-.34*(1-Math.cos(v*pi*.94))/(1-Math.cos(pi*.94))))),red);
     mesh(head,shared('h50/gold'+LOD,()=>{
@@ -161,8 +161,16 @@ window.CH = (() => {
       list.push([plate50(LOD?8:16,LOD?1:3,(u,v)=>{const k=2*u-1,a=k*(.54+.12*v);return [a,(mouth(Math.abs(k*.54))-.003)*(1-v)+low(Math.abs(k))*v,face+.0035*(1-smooth(.12,.42,Math.abs(a)))+.001];})]);
       return merge(list);
     }),yellow);
-    // The chin itself: a red block between the prongs.
-    mesh(head,shared('h50/chin'+LOD,()=>plate50(LOD?4:10,LOD?2:5,(u,v)=>{const k=2*u-1;return [k*(.23+.28*v),-.1225-.0445*v,.0045+.0045*smooth(.2,.38,v)*(1-.7*smooth(.8,1,v))*(1-.4*k*k)];})),red);
+    // The vents behind the cheeks. Each has a floor (rows of [height, from, to]), a raised red edge at its back, and
+    // metal inside (runs of [angle, height] with their half width).
+    const vents=[
+      {floor:[[.071,1.2,1.25],[.062,1.19,1.32],[.03,1.16,1.31],[.004,1.11,1.23],[-.012,1.05,1.11]],back:[[1.225,.073],[1.33,.063],[1.32,.03],[1.24,.002],[1.1,-.014]],bars:[[[1.245,.06],[1.225,.03],[1.17,.002],.014],[[1.29,.055],[1.275,.03],[1.23,.01],.009]]},
+      {floor:[[-.047,.78,.84],[-.058,.72,.97],[-.085,.62,.94],[-.1,.57,.87],[-.106,.57,.8],[-.127,.63,.7]],back:[[.82,-.045],[.985,-.057],[.95,-.085],[.87,-.1],[.79,-.107],[.68,-.129]],bars:[[[.76,-.06],[.685,-.088],[.655,-.118],.032],[[.84,-.057],[.775,-.085],[.725,-.108],.014],[[.905,-.06],[.86,-.082],[.81,-.099],.01]]}];
+    const along=(P,t)=>{const k=clamp01(t)*(P.length-1),i=Math.min(P.length-2,Math.floor(k)),f=k-i;return [P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f];};
+    // The chin itself, a red block between the prongs, and the edges of the vents.
+    mesh(head,shared('h50/chin'+LOD,()=>merge([[plate50(LOD?4:10,LOD?2:5,(u,v)=>{const k=2*u-1;return [k*(.23+.28*v),-.1225-.0445*v,.0045+.0045*smooth(.2,.38,v)*(1-.7*smooth(.8,1,v))*(1-.4*k*k)];})],
+      ...sides.flatMap(s=>vents.map(({floor,back})=>{const cy=(floor[0][0]+floor[floor.length-1][0])/2,ca=(floor[1][1]+floor[2][2])/2-.05,n=back.length-1;return [grid(3,n,(u,v)=>{
+        const [a,y]=back[Math.round(v*n)],c=Math.round((s>0?u:1-u)*3),da=(a-ca)*.11,dy=(y-cy)*.45,l=Math.hypot(da,dy)||1,d=[-.0012,0,.0045,.014][c],o=[.0008,.0048,.0044,-.0012][c];return on50(s*(a+da/l*d/.11),y+dy/l*d,o);})];}))])),red);
     // What lies deep: the mouth line, the sockets, the slots in the horns, the vents behind the cheeks.
     const eye=(s,g,o)=>grid(LOD?4:10,1,(u,v)=>{const a=.2-g*4+(.52+g*9)*(s>0?u:1-u),hi=brow(a/.76)+.001,lo=bent([[.2,.0055],[.6,.0068],[.67,.0085],[.72,.0165]])(a)-g;return on50(s*a,hi*(1-v)+Math.min(hi,lo)*v,o);});
     mesh(head,shared('h50/deep'+LOD,()=>{
@@ -170,16 +178,18 @@ window.CH = (() => {
       list.push([grid(LOD?8:18,1,(u,v)=>{const a=(2*u-1)*.54;return on50(a,mouth(Math.abs(a))+.003-.009*v,.0035);})]);
       for(const s of sides){
         const slab=(P,o)=>[grid(2,P.length-1,(u,v)=>{const [y,a,b]=P[Math.round(v*(P.length-1))],w=s>0?u:1-u;return on50(s*(a+(b-a)*w),y,o);})];
-        list.push(slab([[.07,1.21,1.25],[.062,1.2,1.31],[.03,1.17,1.3],[.004,1.12,1.23],[-.01,1.06,1.11]],.002),slab([[-.048,.8,.84],[-.057,.75,.93],[-.09,.62,.9],[-.1,.6,.82],[-.124,.67,.73]],.002));
+        for(const q of vents)list.push(slab(q.floor,.0008));
         if(!LOD)list.push(slab([[.1285,.62,.74],[.1255,.62,.74]],front+.0012));
       }
+      // Under the jaw.
+      list.push([grid(LOD?12:24,2,(u,v)=>{const p=shell50(u*2*pi,-.17),k=.99-.3*v;return [p[0]*k,-.169+.012*v,p[2]*k];})]);
       return merge(list);
     }),dark);
+    if(LOD<2)mesh(head,shared('h50/steel'+LOD,()=>merge(sides.flatMap(s=>vents.flatMap(q=>q.bars.map(b=>[grid(LOD?2:4,LOD?3:7,(u,v)=>{const w=s>0?u:1-u,[a,y]=along(b.slice(0,3),v);return on50(s*(a+(2*w-1)*b[3]*Math.sin(pi*(.12+.8*v))),y,.0008+.0042*Math.sin(pi*u));})]))))),steel);
     if(!materials.has('slit'))materials.set('slit',K.emis('#d8f4ff',1.55));
     mesh(head,shared('h50/eyes'+LOD,()=>merge(sides.map(s=>[eye(s,0,face+.0018)]))),materials.get('slit')).castShadow=false;
-    // Fine seams over the crown and round the back of the jaw; the neck below.
+    // Fine seams over the crown and round the back of the jaw.
     if(LOD<2)mesh(head,shared('h50/seams'+LOD,()=>merge(sides.flatMap(s=>[[[.98,.128],[1.5,.118],[2.2,.106],[2.8,.09],[pi,.086]],[[1.33,.03],[1.7,.016],[2.3,-.03],[2.8,-.05],[pi,-.054]],[[.95,-.075],[1.3,-.07],[1.75,-.04],[2.0,-.005]]].map(P=>{const f=spline(P),a0=P[0][0],a1=P[P.length-1][0];return [grid(LOD?6:16,1,(u,v)=>{const a=a0+(a1-a0)*(s>0?u:1-u);return on50(s*a,f(a)+.0011-.0022*v,.0007);})];})))),dark);
-    mesh(head,shared('h50/neck'+LOD,()=>grid(LOD?14:28,2,(u,v)=>{const p=shell50(u*2*pi,-.168),k=.86-.05*v;return [p[0]*k,-.16-.065*v,p[2]*k-.008*v];})),red);
   }
   // ---- the panel sheet of an armour: fine gaps between plates, for the laid body (upper half) and the helmet (lower).
   function panels(){
@@ -279,7 +289,7 @@ window.CH = (() => {
       gild(q([[1.36,.302],[1.64,.302],[1.9,.33],[1.88,.364],[1.62,.326],[1.38,.322]]));
       // Hips: the plate at the front runs down between the legs.
       cut(q([[.6,.02],[.52,-.03],[.36,-.075],[.2,-.12]]),1.3);cut(q([[.74,.09],[1.1,.09],[1.57,.115],[2.1,.1]]),1.2);cut(q([[.78,.05],[1.15,.045],[1.6,.06]]),.8);
-      gild(q([[.42,.624],[.58,.594],[1.0,.584],[1.26,.602],[1.1,.63],[.8,.652],[.5,.66]]),6);lamp(.6,.614,.007,.011,-.7);
+      gild(q([[.36,.588],[.44,.566],[.7,.547],[.98,.552],[1.06,.574],[.94,.594],[.62,.6]]),6);lamp(.6,.577,.007,.011,-.6);
       // The back: shoulder blades, a spine of short plates, the small of the back.
       gild(q([[2.3,.515],[2.42,.548],[2.66,.552],[2.77,.515],[2.75,.455],[2.65,.345],[2.57,.345],[2.47,.42],[2.32,.468]]),7);wire(q([[2.58,.48],[2.61,.43],[2.61,.37]]));wire(q([[2.58,.51],[2.55,.54]]));lamp(2.58,.495,.008,.013,0);
       seam(q([[2.86,.6],[2.88,.5],[2.8,.4],[2.72,.3],[2.82,.2]]),7);seam(q([[2.62,.35],[2.3,.33],[1.95,.36],[1.7,.42]]),6);
@@ -2222,7 +2232,7 @@ window.CH = (() => {
     const jeans=civ&&outfit==='casual',baggy=civ||is('kingpin','loki-suit','docock','thor-street','wong','strange');
     const top=iron?plated:monster?pelt:cloth(fabric,weave),trews=iron?plated:brute?pelt:cloth(legs,jeans?'denim':monster?'cloth':weave),raw=monster?{tint:hideTint(brute)}:{};
     const seamed=is('thor','cap','cap-ww2','falcon','hawkeye')||spidey;
-    const torso=monster?lay(trunk,top,{k:'torso',y1:brute?.755:.785,y0:.03,...raw}):lay(trunk,top,{k:'torso',y1:garb==='suit'||king?.6:civ?.624:mk50?.664:.644,y0:.05,dip:garb==='suit'||king?.03:civ?.022:0,seam:seamed?4:1});
+    const torso=monster?lay(trunk,top,{k:'torso',y1:brute?.755:.785,y0:.03,...raw}):lay(trunk,top,{k:'torso',y1:garb==='suit'||king?.6:civ?.624:mk50?.617:.644,y0:.05,dip:garb==='suit'||king?.03:civ?.022:0,seam:seamed?4:1});
     trunk.scale.y=1.012;
     // Trousers over the shirt tail, with the seat and the crotch closing between the thighs.
     lay(trunk,trews,{k:'seat',...(brute?raw:{})});
@@ -2473,7 +2483,7 @@ window.CH = (() => {
     }
     if(bound)bone(trunk,gun,[-.125,hold?.278:.145,hold?.33:.284],[.125,hold?.278:.145,hold?.33:.284],.021);
     if(!monster){const neckMat=iron&&!mk50?gun:mk50?shell:spidey||voided||is('bullseye','daredevil')||tac?suit:skin;
-      const bare=neckMat===skin&&!voided;at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):mk50?shell:cloth(neckMat,'tight'));
+      const bare=neckMat===skin&&!voided;at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):mk50?material('#17131a',.45):cloth(neckMat,'tight'));
     }
     const head=group(trunk,0,brute?.724:monster?.792:iron?.784:.777,brute?.171:monster?.064:.018);head.rotation.x=fly?-1.15:casting?-.36:-trunk.rotation.x*.75;
     if(sam&&fly){head.rotation.x=-1.56;head.position.z=-.064;}
@@ -2489,7 +2499,7 @@ window.CH = (() => {
     const shade=!civ?null:(()=>{const v=R3(),k=.75+.6*R3();return v<.13&&who<3?[3.4+k,4.4+k,5.6+k]:v<.3?[k*1.5,k*1.35,k*1.1]:v<.62?[k*.32,k*.36,k*.42]:[k,k,k];})();
     const faceSkin=skinMat(skin);let visage=null,scalpLine;
     const hairColor=voided?skin:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
-    if(mk50)helmet50(head,shell,gilt,material('#17131a',.45));else if(iron)helmet(head,plated,gilt,gun);
+    if(mk50)helmet50(head,shell,gilt,material('#17131a',.45),nanoPlain('#5a606a'));else if(iron)helmet(head,plated,gilt,gun);
     else if(voided)ball(head,skin,0,0,0,.127,.159,.136);
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
     else{
@@ -2620,8 +2630,19 @@ window.CH = (() => {
         mesh(trunk,shield(1.22,.0025),gun);mesh(trunk,shield(1,.0045),light);
         // Placed by the same angle and height as the paint, so that each sits in its housing.
         const shape=trunkShape(B),skinAt=(a,y,off)=>{const q=shape(a,y),n=vnorm([q[0],0,q[2]-TZ]),z=TZ+B.lean*smooth(.52,.72,y),d=onField(rest.flow,[0,y,z],n,Math.max(.02,Math.hypot(q[0],q[2]-TZ)),.05,-off);return [n[0]*d,y,z+n[2]*d];};
+        // The collar stands up to the jaw at the sides and drops to a point at the throat; inside it the neck is a ring
+        // of red pieces with dark gaps, and two steel ones under the jaw.
+        const foot50=bent([[0,.584],[.3,.593],[.6,.608],[1.1,.612],[2,.616],[pi,.62]]),lift=a=>.01+.072*smooth(.32,1.4,a)-.01*smooth(2,3,a);
+        mesh(trunk,shared('collar50/'+B.key+LOD,()=>{
+          const list=[[grid([48,24,12][LOD],6,(u,v)=>{const a=(2*u-1)*pi,m=Math.abs(a),b=skinAt(a,foot50(m),0),h=lift(m),n=vnorm([Math.sin(a),0,Math.cos(a)]),[t,o]=[[-.2,.02],[.06,.0085],[.45,.004],[.95,.0085],[1,.005],[.88,.001],[-.2,-.006]][6-Math.round(v*6)];const k=o>0?.3+.7*smooth(.15,.8,m):1;return [b[0]+n[0]*o*k,b[1]+h*t,b[2]+n[2]*o*k];})]];
+          const k=B.neck,ring=(a,y,o)=>[Math.sin(a)*(.0585*k+o),y,-.015+Math.cos(a)*(.0655*(.5+.5*k)+o)];
+          for(const [c,w,y0,y1] of [[0,.17,.596,.65],[.44,.2,.6,.664],[.94,.22,.61,.672],[1.5,.24,.62,.68]])for(const s of c?sides:[1])
+            list.push([grid(LOD?4:6,LOD?2:4,(u,v)=>{const e=Math.min(u,1-u,v,1-v),q=2*u-1;return ring(s*c+q*w*(.78+.22*Math.sin(pi*v)),y1+(y0-y1)*v-.004*(1-q*q)*v,e<.001?-.002:.006+.0015*(1-q*q));})]);
+          return merge(list);
+        }),shell);
+        if(LOD<2)mesh(trunk,shared('jaw50/'+B.key+LOD,()=>merge(sides.map(s=>[grid(4,2,(u,v)=>{const q=2*u-1,rim=v===0||v===1||Math.abs(q)===1,a=s*.72+q*.3,k=B.neck;return [Math.sin(a)*(.0585*k+.012-(rim?.006:0)),.668-.02*v+.012*(s*q),-.015+Math.cos(a)*(.0655*(.5+.5*k)+.012-(rim?.006:0))];})]))),nanoPlain('#8a909a'));
         const gem=(a,y,rx,ry,tilt)=>[grid(6,2,(u,v)=>{const q=pi/2-u*2*pi,x=rx*(1-v)*Math.cos(q)*1.04,z=ry*(1-v)*Math.sin(q),b=a+(x*Math.cos(tilt)-z*Math.sin(tilt))/.17;return skinAt(b,y+x*Math.sin(tilt)+z*Math.cos(tilt),.0025+.002*v);})];
-        mesh(trunk,merge(sides.flatMap(s=>[gem(s*.665,.343,.0085,.0125,s*-.35),gem(s*.725,.16,.0085,.0125,s*.25),gem(s*.6,.614,.007,.011,s*-.7),gem(s*2.58,.495,.008,.013,0)])),light);
+        mesh(trunk,merge(sides.flatMap(s=>[gem(s*.665,.343,.0085,.0125,s*-.35),gem(s*.725,.16,.0085,.0125,s*.25),gem(s*.6,.577,.007,.011,s*-.6),gem(s*2.58,.495,.008,.013,0)])),light);
       }else{
         // The reactor: a machined ring, a lit core and the bars that cross it.
         const face=lie(0,.45);
