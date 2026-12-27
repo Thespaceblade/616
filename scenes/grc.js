@@ -259,13 +259,9 @@
     if (map) dress(f, map); if (extra) extra(f); return f;
   }
   // Sam's Captain America suit: CH's 'falcon' is already the Wakandan suit (white, navy, red-and-white stripes, red goggles).
-  // On top: the navy chest panel behind a white star, and the wings repainted white.
+  // On top: the wings repainted white.
   function sam(S, x, y, z, ry, o, push) {
-    return person(S, 'falcon', x, y, z, ry, o, { '#c6cfd1': '#eceef0', '#283645': '#33435c', '#20468b': '#f4f2ec' }, f => {
-      const t = f.rig.trunk, prof = [[.2, .34], [.236, .43], [.236, .537], [.16, .6]].map(([r, yy]) => new T.Vector2(r * 1.035, yy));
-      const plate = new T.Mesh(new T.LatheGeometry(prof, 16, -.95, 1.9), std('#1f3567', .55, .05)); plate.scale.z = .70 * 1.04; plate.castShadow = true; t.add(plate);
-      const st = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * tau + pi / 2, r = i % 2 ? .034 : .085; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-      const sm = new T.Mesh(new T.ExtrudeGeometry(st, { depth: .006, bevelEnabled: false }), std('#f4f2ec', .4, .1)); sm.position.set(0, .468, .178); t.add(sm);
+    return person(S, 'falcon', x, y, z, ry, o, { '#c6cfd1': '#eceef0', '#283645': '#33435c' }, f => {
       if (push) S.up(() => push(f));
     });
   }
@@ -487,7 +483,7 @@
     }));
     await SC._h.pause();
     // John Walker, homemade shield up, under a pile of Flag Smashers.
-    add(person(S, 'cap', ...(p => [p[0], -P0.Dp, p[2]])(pw(-6, 0, -3.5)), pr(2.6), { pose: 'fight' }, { '#245ca8': '#1a2236', '#c21c28': '#6e2228', '#a72435': '#6e2228', '#b51c30': '#7a2228', '#eee9dc': '#b4b1aa', '#182c49': '#141b2a', '#acbdc9': '#8f9498' }));
+    add(person(S, 'cap', ...(p => [p[0], -P0.Dp, p[2]])(pw(-6, 0, -3.5)), pr(2.6), { pose: 'fight' }, { '#203c69': '#1a2236', '#c21c28': '#6e2228', '#7d1c28': '#6e2228', '#b51c30': '#7a2228', '#eee9dc': '#b4b1aa', '#182c49': '#141b2a', '#acbdc9': '#8f9498' }));
     await SC._h.pause();
     // Flag Smashers: black hoods with the red handprint across the face (CH heads span about +-.14 x .17 m),
     // in their own mixed, makeshift dark clothes: work jackets, hoodies, cargo trousers, jeans.

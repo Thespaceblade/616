@@ -838,7 +838,7 @@
     officer(S, w(-12.1, .17, 19.7), F.ry(half + .4), 'grab');
     await SC._h.pause();
     // Daredevil in the season-two black suit, mid-leap off the landing, club raised, diving at them.
-    const ddBlack = hex => hex === '#4b0f1c' ? '#141114' : hex === '#842638' ? '#c3121f' : hex === '#4d141b' ? '#1e1517' : null;
+    const ddBlack = hex => hex === '#7a1019' ? '#141114' : hex === '#641019' || hex === '#4a0a12' ? '#1d181b' : hex === '#4d0a11' ? '#c3121f' : hex === '#4d141b' ? '#1e1517' : null;
     const dd = pose(S, 'daredevil', w(...DD), F.ry(half + .15), {
       paint: ddBlack,
       set: r => {
