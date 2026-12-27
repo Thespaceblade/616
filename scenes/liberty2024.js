@@ -74,8 +74,8 @@
     pumpkin: std('#e2741e', .45, .2, { emissive: '#ff6a10', emissiveIntensity: .35 }), carve: emis('#ffe27a', 4),
     // Electro: olive jacket, dark trousers, the arc reactor
     elJacket: std('#4b5233', .8), elTrousers: std('#1e2024', .8), elHair: std('#17120f', .9), elSkin: std('#6a4330', .62), reactor: emis('#fff4c4', 5),
-    // Doc Ock's arms: dark core, dark steel segments, bronze bands, bright claw tips, red-gold nanotech patches from the bridge
-    ockCore: std('#191d21', .5, .6), ockSeg: std('#3f4851', .32, .85), ockGold: std('#70482f', .38, .7), ockTip: std('#a3adb4', .3, .85), ockNano: std('#9e1b24', .3, .7, { emissive: '#3a0508', emissiveIntensity: .5 }), ockEye: emis('#ff1a0a', 3),
+    // Doc Ock's arms: dark core, dark steel segments, bronze bands, bright claw tips (bluer than on the bridge: Electro's yellow light turns a plain grey olive), red-gold nanotech patches from the bridge
+    ockCore: std('#1b1b26', .5, .6), ockSeg: std('#45455f', .32, .85), ockGold: std('#70482f', .38, .7), ockTip: std('#a6a6c4', .3, .85), ockNano: std('#9e1b24', .3, .7, { emissive: '#3a0508', emissiveIntensity: .5 }), ockEye: emis('#ff1a0a', 3),
     kadavus: std('#3b2416', .6), kadavusGold: std('#d9a441', .35, .8),
     box: std('#6b727c', .6, .3), box2: std('#8a3b30', .65, .25), box3: std('#2d5a6e', .65, .25), cabin: std('#d8d5cc', .7),
     glyph: emis('#ffa42b', 5),
