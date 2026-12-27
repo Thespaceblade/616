@@ -42,7 +42,19 @@
     function rod(m, col, a, b, r, g = drum) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(r, L, r))); }
     const geo = (g, m, col) => part(g, m, col, new T.Matrix4());
     const car = (type, o) => (fleet || (fleet = new CARS.Fleet())).add(type, { m: M, ...o });
+    // One-off pieces (deck plates, a stray bollard) of one finish become a single mesh with the colours in its vertices;
+    // as instanced meshes of one each they would cost a draw apiece, and another for the shadow.
+    function weld(m, few) {
+      const parts = few.flatMap(({ g, list }) => list.map(([a, c]) => [(g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a), c])), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let i = 0;
+      for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); g.dispose(); }
+      const o = new T.BufferGeometry(); o.setAttribute('position', new T.BufferAttribute(P, 3)); o.setAttribute('normal', new T.BufferAttribute(N, 3)); o.setAttribute('color', new T.BufferAttribute(C, 3));
+      if (!m.userData.welded) { const w = m.userData.welded = m.clone(); w.userData = { noShadow: m.userData.noShadow }; w.vertexColors = true; }
+      return new T.Mesh(o, m.userData.welded);
+    }
     function finish(parent, shadow = true) {
+      const few = new Map(); for (const G of groups.values()) if (G.list.length < 5) few.has(G.m) ? few.get(G.m).push(G) : few.set(G.m, [G]);
+      for (const [m, l] of few) if (l.length > 1) { const w = weld(m, l); w.castShadow = shadow && !m.userData.noShadow; w.receiveShadow = !m.userData.noShadow; w.frustumCulled = false; parent.add(w); for (const G of l) groups.delete(G.g.uuid + m.uuid); }
       for (const { g, m, list } of groups.values()) {
         const im = new T.InstancedMesh(g, m, list.length);
         list.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, c); });
