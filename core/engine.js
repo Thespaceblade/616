@@ -1214,10 +1214,10 @@
     sun.position.set(-.8, .66, .5); S.add(hemi, sun);
     const shade = groundShade(sun.position);
     S.exposure = .83; S.far = 120000; S.near = 1; S.spin = .12;
-    const land = await getData('data/land.json');
+    const land = await getData('data/land.json'), clip = { value: new T.Vector4() };
     await K.steps(K.landSeaParts(S, { ...land, land: land.ny }, {
       overview: true, shade, rep: 2400, size: 200000, wy: -3, py: .08,
-      water: '#2f4954', land: '#72746f', park: '#63754f'
+      water: '#2f4954', land: '#72746f', park: '#63754f', clip
     }));
     // Every building in the city: the far tiles of the shared city (city.js), 4 km each.
     const far = await K.city.everyBox((g, t) => progress('today', `Loading every building in New York… ${(g / 1048576).toFixed(1)} of ${(t / 1048576 || 7).toFixed(1)} MB`));
@@ -1264,7 +1264,7 @@
         bounds.expandByPoint(point.set(x-r, 0, z-r));
         bounds.expandByPoint(point.set(x+r, h, z+r));
       });
-      cells.push({ im, bounds }); S.add(im);
+      cells.push({ im, bounds, tall: Uint8Array.from(keep, k => c.tall[k]) }); S.add(im);
       await K.breathe();
     }
     const frustum = new T.Frustum(), viewDir = new T.Vector3();
@@ -1298,6 +1298,8 @@
       catch (error) { if (S.scene.children.length === before) throw error; console.warn(site.name + ' details incomplete', error); }
     }
     L.liberty(S, lib[0], lib[1], 1, { ry: -2.4, copper: true });
+    // Up close, the full buildings and streets the scenes stand in take the boxes' place (city.js).
+    S.closeUp = K.city.closeUp(S, { cells, clip, skip: [[...lib, 900]] });
     S.label(MCU.tower.forYear().name, met[0], 330, met[1]);
     S.label('Sanctum Sanctorum', san[0], 25, san[1]);
     S.label('Statue of Liberty, restored copper', lib[0], 97, lib[1]);
@@ -1440,7 +1442,7 @@
       if (S.frozen) keepOut(v, S);
       // A passive view's camera is the scene's own: k runs from -1 to 1 over its turn in a reel, 0 when it stands still.
       if (v.opts.passive && S.cover) { v.cam.aspect = r.width / r.height; S.cover(v.cam, v.controls.target, R ? v.u / R.hold * 2 - 1 : 0); v.cam.updateMatrixWorld(); }
-      if (S.flys) { const d = v.cam.position.distanceTo(v.controls.target); mapFog(S, d, (v.cam.position.y - v.controls.target.y) / d); }
+      if (S.flys) { const d = v.cam.position.distanceTo(v.controls.target); if (!v.swoop) S.closeUp?.(v.cam.position, v.controls.target, v.fly ? v.fly.p1.distanceTo(v.fly.q1) : d, v.fly?.q1); mapFog(S, d, (v.cam.position.y - v.controls.target.y) / d); }
       if (v.swoop) { swooping(v, r, now); live = true; } else shift(v, r, dt);
       clip(S, v.cam, v.controls.target); lens(v, r, v.cam);
       if (!v.sig) { v.sig = new Float64Array(NSIG); v.sig0 = new Float64Array(NSIG).fill(NaN); }
