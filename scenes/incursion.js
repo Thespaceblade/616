@@ -628,7 +628,7 @@
     { const fh = new T.Vector3(B.f.x, 0, B.f.z).normalize(); S.frameAt = (a2, y, b2) => [W[0] - fh.x * b2 + B.r.x * a2, y, W[1] - fh.z * b2 + B.r.z * a2]; }
     S.maxPolar = Math.PI * .4995;
     let coverFit = null;
-    if (K.still && window.STK && window.CH) { await SC._h.pause(); coverFit = stillRoof(S, { W, planets, far }); }
+    if (K.still && window.STK && window.CH) { await SC._h.pause(); coverFit = stillRoof(S, { W, planets, far }); S.cover = (cam, target, k) => coverFit(cam, k); }
     const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const seen = new WeakMap(), vp = new T.Vector4(), fwd = new T.Vector3(), side = new T.Vector3();
     const adopt = v => {
@@ -643,7 +643,7 @@
       const v = window.NYC && NYC.views.find(v => v.cam === cam && v.S === S);
       if (v && v.controls) {
         const s = seen.get(v) || adopt(v);
-        if (K.still) { if (coverFit && v.opts && v.opts.passive) coverFit(cam); } else if (v.swing && !v.fly) {
+        if (!K.still) if (v.swing && !v.fly) {
           if (!s.on) { s.on = true; s.t0 = S.t; }
           const u = still ? 0 : S.t - s.t0, push = 1150 * (1 - Math.exp(-u / 110));
           fwd.copy(v.home.t).sub(v.home.p).normalize();
@@ -749,10 +749,10 @@
     // the front page's window is a wide strip (or, on a phone, nearly square): the same spot, turned up and opened
     // out until the tower and both worlds are inside it
     const box = tall ? { az: 0, el: 15.5, hx: 16, hy: 18.5 } : { az: 0, el: 12.4, hx: 23, hy: 13.4 }, aimV = new T.Vector3();
-    return cam => {
+    return (cam, k) => {
       const f = 2 * Math.atan(Math.max(Math.tan(box.hy * RAD), Math.tan(box.hx * RAD) / cam.aspect)) / RAD;
-      if (Math.abs(cam.fov - f) > 1e-4) { cam.fov = f; cam.updateProjectionMatrix(); }
-      cam.position.set(p[0], p[1], p[2]); cam.lookAt(aimV.copy(sky(box.az, box.el)).multiplyScalar(100).add(cam.position));
+      // a step along the roof and back: the people in front slide past the tower and the two worlds
+      const s = 1.1 * Math.sin(k); cam.fov = f; cam.position.set(p[0] + rt[0] * s, p[1], p[2] + rt[1] * s); cam.lookAt(aimV.copy(sky(box.az, box.el)).multiplyScalar(100).add(cam.position));
     };
   }
 

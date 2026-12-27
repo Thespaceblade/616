@@ -1952,8 +1952,15 @@ window.CH = (() => {
   // What the shader makes of a figure's vertex, for scenes that bake crowds to plain vertex colours: the material's
   // colour times the painted sheet at that vertex and the shading it carries. shade(m, geo)(i, colour) edits colour.
   function shade(m,geo){
-    const C=m.vertexColors&&geo.attributes.color,U=geo.attributes.uv,D=m.defines||{};if(!C)return null;
-    let px=null;const img=m.map&&!D.NYC_HAIR&&m.map.image;
+    const C=m.vertexColors&&geo.attributes.color,U=geo.attributes.uv,D=m.defines||{},img=m.map&&!D.NYC_HAIR&&m.map.image;
+    // A tiled print with no shading painted on it (Spider-Man's web): its average colour, or it would come out white.
+    if(!C){
+      if(!img||!img.getContext)return null;
+      let q=means.get(img);
+      if(!q){const p=img.getContext('2d').getImageData(0,0,img.width,img.height).data;q=[0,0,0];for(let i=0;i<p.length;i+=28)for(let j=0;j<3;j++)q[j]+=lin(p[i+j]);q=q.map(v=>v/Math.ceil(p.length/28));means.set(img,q);}
+      return (i,c)=>{c.r*=q[0];c.g*=q[1];c.b*=q[2];return c;};
+    }
+    let px=null;
     if(img&&img.getContext){let q=sheets.get(img);if(!q)sheets.set(img,q=img.getContext('2d').getImageData(0,0,img.width,img.height).data);px=q;}
     return (i,c)=>{
       let a=1,b=1,d=1;
@@ -1962,7 +1969,7 @@ window.CH = (() => {
       c.r*=a*C.getX(i);c.g*=b*C.getY(i);c.b*=d*C.getZ(i);return c;
     };
   }
-  const sheets=new Map(),lin=v=>Math.pow(v/255,2.2);
+  const sheets=new Map(),means=new Map(),lin=v=>Math.pow(v/255,2.2);
   // A hood lying down: a roll of cloth round the neck, thin at the throat, full and hanging at the back.
   function hoodGeo(B){
     return shared('hood/'+B.key+LOD,()=>{
