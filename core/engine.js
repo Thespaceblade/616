@@ -210,7 +210,8 @@
     });
     // The look first: it puts up the sky that the reflections below are made from.
     window.LOOK?.finish(S, S.key);
-    // Reuse one reflection map per sky preset across all event files.
+    // A sky of sky.js has made its own, clouds and street included. Otherwise reuse one reflection map per sky preset across all event files.
+    if (S._sky && S.scene.environment) { steady(S); return; }
     if (!environments.has(S.skyKey)) {
       const env = new T.Scene(), sk = S.skyMesh.clone();
       sk.material = sk.material.clone();
