@@ -237,10 +237,11 @@ window.CH = (() => {
     // Sleeve and leg: an angle from the front (outwards is above 0), and how far down the limb (0 to 2).
     const limb=x0=>(P)=>P.map(([a,v])=>[(x0+.004+.242*(.5+a/(2*pi)))*W,(.01+.98*v/2.12)*H]),A=limb(0),L=limb(.25);
     const hoop=(q,v,dip,tilt=0)=>q(Array.from({length:25},(_,i)=>{const a=(i/12-1)*pi;return [a,v+dip*Math.cos(a)+tilt*Math.sin(a)];}));
-    for(const v of [.2,.235,.27])cut(hoop(A,v,-.02,.045),v>.26?1.4:.9);
-    steel(A([[-3.2,.31],[-1.5,.3],[0,.3],[1.0,.33],[2.2,.35],[3.2,.31],[3.2,.38],[2.0,.45],[.9,.4],[0,.37],[-1.5,.4],[-3.2,.38]]));
-    gild(A([[.35,.43],[.8,.41],[1.3,.46],[1.35,.58],[1.0,.7],[.8,.86],[.62,.84],[.5,.66],[.25,.55]]));
-    cut(A([[-.4,.4],[-.3,.62],[.1,.82],[.5,.93]]));cut(A([[1.5,.45],[1.7,.66],[1.4,.85],[.9,.95]]));cut(A([[-2.2,.42],[-1.9,.7],[-1.2,.9]]),.8);
+    const edge=(v,k,n=24)=>Array.from({length:n+1},(_,i)=>{const a=(i/(n/2)-1)*pi;return [a,v+k*dipTo(Math.cos(a-1.4))];});
+    for(const [v,k] of [[.128,.128],[.185,.145],[.212,.16],[.236,.175]])cut(A(edge(v,k)),v>.23?1.2:.8);
+    {const e=edge(.24,.185),f=edge(.33,.2).reverse();steel(A([e[0],...e,e[24],f[0],...f,f[24]]));}
+    gild(A([[.25,.46],[.6,.5],[1.1,.565],[1.5,.585],[1.5,.66],[1.1,.77],[.82,.9],[.64,.89],[.48,.72],[.2,.58]]));
+    cut(A([[-.4,.42],[-.3,.62],[.1,.82],[.5,.93]]));cut(A([[1.5,.45],[1.7,.66],[1.4,.85],[.9,.95]]));cut(A([[-2.2,.42],[-1.9,.7],[-1.2,.9]]),.8);
     for(const [v,k] of [[.95,.05],[1.03,.06],[1.11,.07]])seam(hoop(A,v,k,-.03),v>1?4:6);
     gild(A([[.55,1.1],[1.0,1.06],[1.45,1.16],[1.5,1.34],[1.15,1.56],[.95,1.92],[.72,1.94],[.72,1.6],[.8,1.36]]));
     gild(A([[-.85,1.16],[-.5,1.24],[-.2,1.44],[-.28,1.72],[-.42,1.93],[-.62,1.93],[-.6,1.62],[-.8,1.4]]),0);
@@ -1341,7 +1342,7 @@ window.CH = (() => {
   limbForms.legPlate=[{r:[[0,.097],[.14,.108],[.36,.1065],[.66,.095],[.84,.087],[.9,.077],[1,.0755]],f:[[0,.02],[.35,.08],[.8,.03],[1,.03]],b:[[0,.09],[.3,.05],[.8,0],[1,0]]},{r:[[0,.0755],[.07,.0765],[.12,.0865],[.34,.089],[.6,.079],[.84,.064],[.95,.0585],[1.1,.058]],f:[[0,.05],[.2,.03],[1,.04]],b:[[0,0],[.16,.05],[.34,.11],[.6,.06],[1,.05]]}];
   // The nanotech suit follows the muscles under it.
   limbForms.armNano=[{r:[[0,.085],[.18,.09],[.42,.0845],[.7,.073],[.9,.066],[1,.065]],f:limbForms.armSkin[0].f,b:limbForms.armSkin[0].b},{r:[[0,.065],[.14,.0735],[.32,.075],[.6,.062],[.86,.052],[1,.05]],f:limbForms.armSkin[1].f,b:limbForms.armSkin[1].b}];
-  limbForms.legNano=[{r:[[0,.097],[.14,.108],[.34,.107],[.6,.094],[.84,.079],[1,.075]],f:limbForms.legSkin[0].f,b:limbForms.legSkin[0].b},{r:[[0,.075],[.12,.0755],[.3,.082],[.5,.0755],[.76,.0595],[.92,.054],[1.1,.055]],f:limbForms.legSkin[1].f,b:limbForms.legSkin[1].b}];
+  limbForms.legNano=[{r:[[0,.097],[.14,.108],[.34,.107],[.6,.094],[.84,.079],[1,.075]],f:limbForms.legSkin[0].f,b:limbForms.legSkin[0].b},{r:[[0,.075],[.12,.0755],[.3,.082],[.5,.0755],[.76,.0595],[.9,.0545],[.97,.058],[1.06,.066],[1.14,.069]],f:limbForms.legSkin[1].f,b:limbForms.legSkin[1].b}];
   const formTab=n=>shared('form/'+n,()=>limbForms[n].map(q=>({r:table(spline(q.r)),f:table(spline(q.f)),b:table(spline(q.b)),m:q.m})));
   // Distance to a posed limb. `c` is how the garment behaves: {fold: metres, bulk}.
   function limbField(path,form,bulk,c,seed=0,side=1){
@@ -1419,8 +1420,10 @@ window.CH = (() => {
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.BufferAttribute(col,3));g.setIndex(idx);return g;
   }
+  // How an edge dips to one side: a point there, a slight rise opposite.
+  const dipTo=o=>o>0?Math.pow(o,1.6):.4*o;
   // Rings along the limb: [from, to] in limb units. Closed at either end on request.
-  function limbPatch(body,limb,F,s0,s1,rings,around,{ext=.03,sink,cap0=false,cap1=false,region=0,tint,skin=false,band=0,dome=0,lip=0,rag=0,slant=0,arc,webbed,pad}={}){
+  function limbPatch(body,limb,F,s0,s1,rings,around,{ext=.03,sink,cap0=false,cap1=false,region=0,tint,skin=false,band=0,dome=0,lip=0,rag=0,slant=0,arc,webbed,pad,vee}={}){
     const {P,Y,X,Z,L}=limb.path,pos=[],uv=[],idx=[],cols=around+1;
     const centre=s=>{
       const b=.16,A=s<=1?vadd(P[0],Y[0],s*L[0]):vadd(P[1],Y[1],(s-1)*L[1]);if(Math.abs(s-1)>=b)return [A,s<1?0:1];
@@ -1431,6 +1434,7 @@ window.CH = (() => {
       let s=S,[c,t]=centre(s),k=s>1-.16&&s<1+.16?t:s<1?0:1;const x=vnorm(vadd(vadd([0,0,0],X[0],1-k),X[1],k)),z=vnorm(vadd(vadd([0,0,0],Z[0],1-k),Z[1],k));
       for(let i=0;i<=around;i++){
         if(slant){s=S+slant*Math.sin(a0(i))*(1-(S-s0)/(s1-s0));[c,t]=centre(s);}
+        if(vee){s=S+vee[0]*dipTo(Math.cos(a0(i)-vee[1]))*clamp01((S-s0)/(s1-s0));[c,t]=centre(s);}
         // A torn hem: tongues of cloth of uneven length.
         if(torn){const q=i%around;s=S+torn*(.5*Math.sin(q*2.4+S*9)+.35*Math.sin(q*5.3+1)+.3*(q%2?1:-1)*Math.sin(q*1.7+2));[c,t]=centre(s);}
         const o=pad?clamp01((S-s0)/(s1-s0)):0,a=a0(i)+(pad?(arc[0]+arc[1])/2-a0(i):0)*(pad===2?1-Math.sqrt(Math.max(.004,1-(2*o-1)**2)):.42*Math.pow(o,1.8)+.25*Math.pow(1-o,3)),sn=Math.sin(a),cs=Math.cos(a),cb=Math.cos(tip),sb=Math.sin(tip),n=[0,1,2].map(q=>(x[q]*sn+z[q]*cs)*cb-Y[0][q]*sb),r=limb.r(Math.max(0,Math.min(2.3,s)),cs);
@@ -1731,11 +1735,11 @@ window.CH = (() => {
     if(p.k==='seat')return trunkPatch(body,B,body.seat,-.125,B.nano?.05:.093,rows,B.nano?PLATES.torso[LOD][1]:around,{ext:B.giant?.15:.075,close:true,sink:c=>(G?smooth(-.03,-.08,c[1]):.007)*over(Math.max(body.own(body.legs[0],c),body.own(body.legs[1],c))),tint:tc});
     if(p.k==='band')return trunkPatch(body,B,body.wrap,p.y0,p.y1,Math.max(1,Math.round((p.rows||rows)*(p.y0<.02&&!LOD?1.5:1)/(p.rows?1<<LOD:1))),around,{off:p.off,flare:p.flare||0,open:p.open||0,ext:p.y0<.02?.26:.09,hem:p.y0<.02,dip:p.dip,tint:tc});
     if(p.k==='upper')return limbPatch(body,body.arms[i],body.side[i],0,1.0,rows,around,{ext:.03,region:0,skin,dome:[4,2,1][LOD],webbed:p.webbed,sink:c=>(G?1:.0035*(p.seam||1))*over(1-body.own(body.arms[i],c)),tint:tc});
-    if(p.k==='cap')return limbPatch(body,body.arms[i],body.side[i],0,p.s1||.2,[3,2,1][LOD]*(p.s1?2:1),(p.s1?[18,10,6]:[15,8,6])[LOD],{ext:.034+(p.off||0),dome:[4,2,1][LOD],webbed:p.webbed,lip:p.off||.0045,sink:c=>-(p.off||.0045)+.006*(p.off?2.5:1)*(1-body.own(body.arms[i],c)),tint:tc});
+    if(p.k==='cap')return limbPatch(body,body.arms[i],body.side[i],0,p.s1||.2,[3,2,1][LOD]*(p.s1?2:1),(p.s1?[18,10,6]:[15,8,6])[LOD],{ext:.034+(p.off||0),dome:[4,2,1][LOD],webbed:p.webbed,lip:p.off||.0045,vee:p.vee,sink:c=>-(p.off||.0045)+.006*(p.off?2.5:1)*(1-body.own(body.arms[i],c)),tint:tc});
     if(p.k==='fore')return limbPatch(body,body.arms[i],body.side[i],1,p.end||1.985,rows,around,{region:0,skin,cap1:!skin,tint:tc});
     if(p.k==='cuff'){const leg=p.limb==='leg',L=leg?body.legs[i]:body.arms[i],near=p.s0<.6;return limbPatch(body,L,near&&!p.arc?(leg?body.seat:body.side[i]):L,p.s0,p.s1,p.pad===2?[6,4,2][LOD]:p.pad?[10,5,3][LOD]:Math.max(1,Math.ceil((p.s1-p.s0)*[9,5,3][LOD])),(p.pad===2?[4,3,2]:p.pad?[14,7,4]:p.arc?[7,4,3]:p.rag?[36,18,8]:B.armor?[20,10,7]:leg?[18,9,6]:[15,8,6])[LOD],{ext:.04,rag:p.rag,slant:p.slant,arc:p.arc,pad:p.pad,region:leg?.25:0,band:p.off,tint:tc});}
     if(p.k==='thigh')return limbPatch(body,body.legs[i],body.seat,G?.04:.1,1,rows,around,{ext:.035,region:.25,skin,sink:c=>(G?1:.006)*over(1-body.own(body.legs[i],c)),tint:tc});
-    return limbPatch(body,body.legs[i],body.legs[i],1,p.end||2.04,rows,around,{region:.25,skin,cap1:p.hem,tint:tc});
+    return limbPatch(body,body.legs[i],body.legs[i],1,p.end||2.04,rows,around,{region:.25,skin,cap1:p.hem,vee:p.vee,tint:tc});
   }
   const _im=new T.Matrix4(),_v3=new T.Vector3();
   // The joints of a posed figure, in its trunk's frame.
@@ -1754,7 +1758,7 @@ window.CH = (() => {
         const g=layPatch(p,body,spec,B);
         _mm.copy(p.m.parent.matrixWorld).invert().multiply(rig.trunk.matrixWorld);g.applyMatrix4(_mm);
         if(p.own)p.m.geometry.dispose();p.m.geometry=g;p.own=true;
-      }else p.m.geometry=shared(['rest',rig.restKey,p.k,p.i,LOD,p.y0,p.y1,p.off,p.flare,p.open,p.dip,p.skin,p.hem,p.end,p.seam,p.s0,p.s1,p.limb,p.slant,p.arc,p.webbed,p.pad].join('/'),()=>layPatch(p,body,spec,B));
+      }else p.m.geometry=shared(['rest',rig.restKey,p.k,p.i,LOD,p.y0,p.y1,p.off,p.flare,p.open,p.dip,p.skin,p.hem,p.end,p.seam,p.s0,p.s1,p.limb,p.slant,p.arc,p.webbed,p.pad,p.vee].join('/'),()=>layPatch(p,body,spec,B));
     }
     LOD=was;
   }
@@ -1959,6 +1963,26 @@ window.CH = (() => {
         const x=w*spow(s,2/3),y=c<0?h*.5*(1+spow(c,2/3)*.92):h*.5*(1+spow(c,2/2.2));
         return [x,Math.max(.004,y),z];
       });
+    });
+  }
+  // The Mark L's boot: plates that lap one over the next towards the toe, each a little proud where it ends (part 0),
+  // with the dark gaps under their edges and the steel that sweeps round the heel (part 1).
+  function sabaton(part){
+    return shared('sabaton/'+part+LOD,()=>{
+      const half=spline([[-.08,0],[-.076,.02],[-.062,.0365],[-.035,.043],[.02,.0415],[.07,.047],[.115,.0525],[.15,.049],[.178,.036],[.191,.018],[.197,0]]),top=spline([[-.08,.05],[-.072,.082],[-.055,.108],[-.03,.12],[0,.114],[.03,.099],[.07,.075],[.12,.053],[.16,.042],[.185,.033],[.197,.02]]);
+      const on=(z,a,o)=>{const h=Math.max(0,half(z)),t=top(z),k=h>.004?o*smooth(.12,.45,Math.sin(a)):0,lift=z>.11?(z-.11)*.09:0;return [(h+k)*spow(Math.cos(a),.72),.003+lift+(t-.003+k)*Math.pow(Math.max(0,Math.sin(a)),.8),z];};
+      // The edges bow forward over the instep.
+      const bow=(z,a)=>z+.02*smooth(-.04,.02,z)*(1-smooth(.13,.17,z))*(Math.sin(a)-.55),n=[16,10,6][LOD];
+      if(!part){
+        const Z=[[[-.08,0],[-.0785,0],[-.072,0],[-.058,0],[-.035,.001],[-.005,.002],[.024,.006],[.0262,.0005],[.048,.002],[.068,.006],[.0702,.0005],[.09,.002],[.112,.0065],[.1142,.0005],[.135,.001],[.155,.001],[.174,0],[.187,0],[.1945,0],[.197,0]],[[-.08,0],[-.076,0],[-.058,0],[-.01,.002],[.025,.005],[.028,0],[.068,.005],[.071,0],[.112,.006],[.115,0],[.155,0],[.187,0],[.197,0]],[[-.08,0],[-.07,0],[0,0],[.08,0],[.16,0],[.197,0]]][LOD];
+        return grid(n,Z.length-1,(u,v)=>{const a=pi*(1-u),[z,o]=Z[Math.round(v*(Z.length-1))];return on(bow(z,a),a,o);});
+      }
+      const L=[];
+      if(LOD<2)for(const z of [.0255,.0695,.1135])L.push([grid(n,1,(u,v)=>{const a=pi*(.96-.92*u);return on(bow(z+.0045*v,a),a,.0014);})]);
+      // The sweep: high behind the heel, down to the sole and over a small hump, by height above the ground.
+      const m=[20,8,4][LOD],Y=t=>.016+.046*Math.pow(1-t,2.2)+.014*gauss(t-.66,.13),wide=t=>.013*Math.pow(Math.sin(pi*(.06+.88*t)),.5);
+      for(const s of sides)L.push([grid(m,1,(u,v)=>{const z=-.069+.125*u,y=Y(u)+(s>0?v-.5:.5-v)*wide(u),a=Math.asin(Math.min(1,Math.pow(Math.max(0,y-.003)/(top(z)-.003),1.25)));const q=on(z,s>0?a:pi-a,0);return [q[0]+s*(.0025+.004*smooth(-.01,.02,z)),q[1],q[2]-.002*(1-smooth(-.069,-.04,z))];})]);
+      return merge(L);
     });
   }
   // A giant's bare foot: heel, arch, the ball of the foot and five toes with their nails.
@@ -2176,7 +2200,7 @@ window.CH = (() => {
       const lb=monster?1:B.leg;
       const trousered=!monster&&!tac&&(civ||is('kingpin','loki-suit','docock','thor-street'));
       const li=+(s>0);if(tac)gear.push({s,upperLeg,leg,thigh,knee,ankle});
-      lay(upperLeg,trews,{k:'thigh',i:li,...(brute?raw:{})});const over=trousered&&!is('thor-street');lay(leg,monster?pelt:trews,{k:'shin',i:li,hem:over,end:over?2.11:monster?2.16:tac?1.66:2.0,...raw});
+      lay(upperLeg,trews,{k:'thigh',i:li,...(brute?raw:{})});const over=trousered&&!is('thor-street');lay(leg,monster?pelt:trews,{k:'shin',i:li,hem:over,end:over?2.11:monster?2.16:tac?1.66:mk50?2.05:2.0,...(mk50?{vee:[.07,0]}:{}),...raw});
       if(is('hulk'))lay(leg,sided(trews),{k:'cuff',limb:'leg',i:li,s0:.86,s1:1.3,off:.009,rag:.085});
       slim.set(upperLeg,(m,lo,hi,r)=>lay(upperLeg,dressing(m),{k:'cuff',limb:'leg',i:li,s0:lo,s1:hi,off:cuffOff(r,lo,hi,.106,.088)}));
       slim.set(leg,(m,lo,hi,r)=>lay(leg,dressing(m),{k:'cuff',limb:'leg',i:li,s0:1+lo,s1:1+hi,off:cuffOff(r,lo,hi,.092,.06)}));
@@ -2202,7 +2226,7 @@ window.CH = (() => {
         section(upperLeg,gun,thigh,knee,.9,1,.085);section(leg,gun,knee,ankle,0,.09,.085);
         const o=at(leg,cushGeo,shell);o.position.set(knee[0],knee[1]-.004,knee[2]+.062);o.scale.set(.105,.15,.058);const q=at(leg,cushGeo,gilt);q.position.set(knee[0],knee[1]+.052,knee[2]+.074);q.scale.set(.062,.03,.05);}
         if(weld||hover||fly)jet(S,foot.bind,ankle,s);
-        ball(foot.bind,light,ankle[0],ankle[1]-.093,ankle[2]+.049,.047,.006,.077);
+        if(!mk50||weld||hover||fly)ball(foot.bind,light,ankle[0],ankle[1]-.093,ankle[2]+.049,mk50?.03:.047,.006,mk50?.05:.077);
       }
       if(spidey&&!homemade)section(leg,ironSpider||integrated?gold:onyx,knee,ankle,.29,.334,.092);
       if(is('sentry'))section(leg,gold,knee,ankle,.29,.41,.092);
@@ -2214,8 +2238,9 @@ window.CH = (() => {
       if(cap)section(leg,boot,knee,ankle,ww?.09:.27,ww?.17:.36,.093);
       if(is('daredevil','bullseye'))ball(leg,onyx,knee[0],knee[1],knee[2]+.034,.06,.08,.05);
       const shoeAt=[ankle[0],ankle[1]-.092,ankle[2]];
-      at(foot.bind,()=>monster?footGeo(s):shoeGeo(voided?'bare':'shoe'),monster?skinMat(skin):boot).position.set(...shoeAt);
-      if(!monster&&!voided)at(foot.bind,()=>shoeGeo('sole'),homemade?white:iron?gun:spidey&&!homemade?boot:'#1d1b1a').position.set(...shoeAt);
+      if(mk50)at(foot.bind,()=>sabaton(1),nanoPlain('#474b53')).position.set(...shoeAt);
+      at(foot.bind,()=>monster?footGeo(s):mk50?sabaton(0):shoeGeo(voided?'bare':'shoe'),monster?skinMat(skin):boot).position.set(...shoeAt);
+      if(!monster&&!voided&&!mk50)at(foot.bind,()=>shoeGeo('sole'),homemade?white:iron?gun:spidey&&!homemade?boot:'#1d1b1a').position.set(...shoeAt);
       // Rest pose: upper arms hang close to the ribs, elbows soft, hands by the thighs.
       const sx=wide*(monster?.95:king?.92:.845),a=[s*sx,monster?.512:.488,0],e=monster?[s*.425,.235,.02]:[s*(sx+.04),.228,-.028],w=monster?[s*.425,-.014,.11]:[s*(sx+.05),-.07,.05];
       if(fly){
@@ -2250,9 +2275,10 @@ window.CH = (() => {
       plug(ball(fore,sleeve,...e,.066*bulky,.067*bulky,.066*bulky)).scale.multiplyScalar(.88);
       if(iron){
         const trim=(on,s0,s1,off)=>lay(on,gilt,{k:'cuff',limb:'arm',i:+(s>0),s0,s1,off});
-        if(mk50)lay(upper,light,{k:'cuff',limb:'arm',i:+(s>0),s0:.5,s1:.61,off:.006,arc:[-s*.85-.13,-s*.85+.13],pad:2});
+        if(mk50)lay(upper,light,{k:'cuff',limb:'arm',i:+(s>0),s0:.59,s1:.69,off:.006,arc:[-s*.85-.13,-s*.85+.13],pad:2});
         else{trim(upper,.34,.85,.0035);trim(fore,1.14,1.24,.003);trim(fore,1.82,1.88,.003);section(upper,gun,a,e,.89,1,.075);section(fore,gun,e,w,0,.09,.075);}
-        lay(upper,plated,{k:'cap',i:+(s>0),s1:mk50?.29:.31,off:mk50?.012:.014});
+        if(mk50)for(const [s1,off,dip] of [[.26,.01,.19],[.15,.017,.15]])lay(upper,plated,{k:'cap',i:+(s>0),s1,off,vee:[dip,-s*1.4]});
+        else lay(upper,plated,{k:'cap',i:+(s>0),s1:.31,off:.014});
       }
       if(spidey){
         if(homemade)section(fore,black,e,w,.016,.066,.083);
