@@ -300,6 +300,8 @@
         col = col * ( 1. - ck.a ) + cl;
       }
       #ifdef ENV_SKY
+        // The dome is painted a deeper blue than it lights: shade under it is cool grey, not navy.
+        col = mix( col, vec3( dot( col, vec3( .2126, .7152, .0722 ) ) ), .5 * smoothstep( .05, .5, ( col.b - col.r ) / max( col.b, 1e-4 ) ) );
         col = mix( ground, col, smoothstep( - .03, .02, y ) );
         // What stands round every street: a broken line of buildings, sunlit where they face the sun, their windows
         // on at night. Paint, glass and wet ground mirror this edge, not an empty horizon.
