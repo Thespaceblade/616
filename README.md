@@ -87,8 +87,8 @@ All 23 events, in order. Click one to fly there.
 ## Run it locally
 
 ```bash
-git clone https://github.com/Thespaceblade/616-nyc.git
-cd 616-nyc
+git clone https://github.com/Thespaceblade/616.git
+cd 616
 python3 -m http.server 8616
 ```
 
@@ -124,6 +124,8 @@ Then open http://localhost:8616.
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.
   Pages are committed unstamped (`node tools/stamp.mjs --clean` restores that form).
+- **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
+  three at once; removing the label or closing the pull request frees its place.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
   draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
   software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.

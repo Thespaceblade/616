@@ -152,14 +152,17 @@
       float hot = smoothstep(.1, .62, atlas(normalize(p + w * .016)).z + gb(p * 46. + 5., 7) * .3), land = smoothstep(-.0009, .0009, shore);
 
       // LAND. Its own colour from the map; wet low ground is forest, dry ground sand, high ground bare rock, the tops snow.
-      vec3 own = lin(huesOf(0., u)); float green = smoothstep(-.02, .12, own.g - own.r), wet = smoothstep(-.3, .3, gb(p * 27. + 50., 8) + green * .5 - .12 - tall * .35 + .25 * smoothstep(.05, .0, shore) * (1. - torn(p, atlas(u).w))), relief = 1. + 1.5 * s.b / (1. + abs(s.b));
+      // Golden ground is marked by being brighter in the map than any other, and stays lit nearer the night.
+      vec3 own = lin(huesOf(0., u)); float gold = smoothstep(.62, .74, own.r), green = smoothstep(-.02, .12, own.g - own.r), wet = smoothstep(-.3, .3, gb(p * 27. + 50., 8) + green * .5 - .12 - tall * .35 + .25 * smoothstep(.05, .0, shore) * (1. - torn(p, atlas(u).w))), relief = 1. + 1.5 * s.b / (1. + abs(s.b));
+      wet *= 1. - .8 * gold; tall *= 1. - .45 * gold;
       vec3 sand = pow(own, vec3(1.18)) * vec3(1.75, 1.42, 1.05) + vec3(.035, .02, .006), wood = mix(own * vec3(.42, .62, .34), vec3(.018, .055, .014), .55), rock = mix(own, vec3(.17, .12, .085), .4) * .85;
+      sand = mix(sand, own * vec3(1.16, 1.12, .98) * (1. + .5 * gb(p * 70. + 27., 6)), gold);
       vec3 soil = mix(sand, wood, wet * mix(.45, .92, green)); soil = mix(soil, rock, smoothstep(.34, .68, tall)); soil = mix(soil, vec3(.72, .75, .8), smoothstep(.8, .98, tall + gb(p * 180., 4) * .2) * .8);
       soil *= 1. + gb(p * 230., 4) * .55; soil = mix(soil, vec3(.3, .25, .15), smoothstep(.004, .0008, shore) * .5 * (1. - wet) * (1. - torn(p, atlas(u).w)));   // a rim of beach
       float open = torn(p, atlas(u).w), lip = open * smoothstep(.0032, .0, shore); soil = mix(soil, rock * (.9 + .9 * gn(p * 260.)), lip * .7);
       // rivers wind through the low ground to the sea
       vec3 rv = p * 13. + w * .55 + vec3(gn(p * 95.), gn(p * 95. + 4.), 0.) * .06; float river = smoothstep(.011, .003, abs(gn(rv))) * smoothstep(.5, .25, tall) * smoothstep(.0, .012, shore); soil = mix(soil, vec3(.008, .03, .038), river * .75);
-      vec3 ground = soil * relief * mix(1., clamp(rz.x, .6, 1.3), .5) * noon * 1.15 * day;
+      vec3 ground = soil * relief * mix(1., clamp(rz.x, .6, 1.3), .5) * noon * 1.15 * mix(day, max(day, .62) * 1.25, gold);
 
       // SEA. Black-blue where deep, turquoise over the shelf, and the sun on the swell.
       vec3 tone = lin(huesOf(1., u)); float shelf = smoothstep(-.05, .0, shore + gb(p * 60. + 3., 5) * .008), glint = .35 * pow(max(dot(reflect(-sun, normalize(p + vec3(gn(p * 300.), gn(p * 300. + 5.), gn(p * 300. + 9.)) * .035)), V), 0.), 26.);
@@ -170,6 +173,8 @@
       float edge = smoothstep(.0011, .0, abs(d1 - .0036)) + .7 * smoothstep(.0014, .0, abs(d1 - .0112)) + .4 * smoothstep(.002, .0, abs(d1 - .022)), face = clamp(.45 - (texture2D(shape, vU + toSun * .3).a - texture2D(shape, vU - toSun * .3).a) * 70., 0., 1.);
       vec2 crag = terrain(p * 3.4, sd); vec3 stone = mix(mix(vec3(.2, .125, .085), vec3(.1, .092, .09), smoothstep(-.2, .3, gb(p * 33. + 71., 5))), own, .25) * (.35 + crag.x * 1.1) * max(.15, 1. + 1.5 * crag.y / (1. + abs(crag.y)));
       float fall = clamp(bench, 0., 1.); vec3 tear = stone * (bench * bench * (.1 + 1.15 * face) + edge * bench * (.12 + .8 * face)) * noon * day + vec3(.0004, .0008, .0008);
+      // a dim blue-green haze where the picture has one
+      float haze = smoothstep(.002, .012, min(tone.g, tone.b) - tone.r) * (1.25 + 1.5 * gb(p * vec3(15., 7., 15.) + w * .5 + 25., 6)); tear += tone * vec3(.45, 1., 1.05) * max(haze, 0.) * (1. - .5 * fall) * f * day;
       sea = mix(sea, tear, open);
 
       // CLOUD floats above both and throws its shadow away from the sun.
@@ -178,6 +183,11 @@
       float e1 = body - texture2D(shape, vU + toSun * .09).r, e2 = body - texture2D(shape, vU + toSun * .3).r, lit = 1. + .2 * e1 / (.25 + abs(e1)) + .18 * e2 / (.4 + abs(e2));
       vec3 white = lin(clamp(mix(vec3(1.), huesOf(2., p), .72) * (.42 + .62 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .3), 0., 1.)) * (.006 + .994 * day * day) * noon * 1.08;
       vec3 a = mix(under, white, smoothstep(.0, .8, body * (1. - hot)));
+
+      // CHIPS of land adrift in the dark, still catching the sun
+      vec4 near = atlas(normalize(p + w * .007)); float bit = near.y * f * smoothstep(-.001, -.007, near.x), rough = abs(gn(p * 120. + 63.)) * .5 + abs(gn(p * 290. + 17.)) * .32 + abs(gn(p * 610. + 5.)) * .2;
+      float chip = open * (1. - land) * (1. - .8 * day) * smoothstep(.0, .05, bit * 1.15 - .07 - rough);
+      a = mix(a, mix(vec3(.22, .21, .18), vec3(.62, .64, .6), smoothstep(-.15, .3, gb(p * 160. + 81., 4))) * (.3 + 1.3 * bit) * max(.25, 1. + 1.3 * crag.y / (1. + abs(crag.y))), chip);
 
       // THE GASH: cracks of light through dark crust, yellow-white where it is hottest.
       if (hot > .003) {
@@ -379,12 +389,12 @@
     S.maxPolar = PI * .9; S.camFloor = -1e5; S.orbit = { az: [-.7, .7], dist: [.45, 1.6], polar: [.75, 2.3] };
     // the front page's window is a wide strip: the same view, drawn in on the gash
     const mid = view.ex.clone().multiplyScalar(-20).addScaledVector(view.ey, 40);
-    S.scene.onBeforeRender = (renderer, scene, cam) => {
-      const w = window.NYC && NYC.views.find(w => w.cam === cam && w.S === S); if (!w || !w.opts.passive) return;
-      const wide = cam.aspect > 2.2, f = wide ? 15 : 30;
-      if (Math.abs(cam.fov - f) > 1e-4) { cam.fov = f; cam.updateProjectionMatrix(); }
-      cam.position.copy(eye); if (wide) cam.lookAt(mid); else cam.lookAt(0, 0, 0);
-      cam.updateMatrixWorld();
+    // and turning slowly past it while it is on show (engine.js makeReel)
+    const up = new T.Vector3(0, 1, 0);
+    S.cover = (cam, target, k) => {
+      const wide = cam.aspect > 2.2, a = -.42 * Math.sin(k);
+      cam.fov = wide ? 15 : 30; if (wide) target.copy(mid).applyAxisAngle(up, a); else target.set(0, 0, 0);
+      cam.position.copy(eye).applyAxisAngle(up, a); cam.lookAt(target);
     };
   }
 
