@@ -98,7 +98,7 @@ window.EVENTS = [
     text: 'Night over Lower Manhattan. One World Trade Center and the Financial District are lit as on any other evening, and the harbor beyond them is dark. Two other Earths hang in the sky above the skyline, one to the left and one to the right, both mostly in shadow.',
     after: 'The final trailer shows nothing more of New York, and Marvel has not said which worlds these are. Doctor Strange in the Multiverse of Madness gave the sight its name: an incursion, two universes colliding until one or both are destroyed.' },
   // Filed under Avengers: Doomsday, but the planet is a fan's design, modelled on a fan edit. It goes unnamed on the pages.
-  { id: 'battleworld', where: 'beyond', y: 2028, year: 'After', title: '???', place: '???', film: 'Avengers: Doomsday', rel: '2026',
-    text: 'A fan\'s design, modelled on a fan edit, not the film\'s. After the last worlds collide, one is left: New York, Latveria and jagged pieces of every other Earth, wedged together where they do not fit.',
+  { id: 'battleworld', where: 'beyond', y: 2028, year: '???', title: '???', film: 'Avengers: Doomsday', rel: '2026',
+    text: 'After the last worlds collide, one is left: New York, Latveria and jagged pieces of every other Earth, wedged together where they do not fit.',
     after: 'A gash is torn across the middle, full of green energy. It runs on through the seams between the pieces, and on the night side it is the only light there is.' },
 ];
