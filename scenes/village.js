@@ -453,6 +453,13 @@
       g.fillStyle = '#9fd0ff'; g.beginPath(); g.arc(48, 150, 26, 0, 2 * Math.PI); g.fill(); g.fillStyle = '#16294f'; g.fillRect(0, 196, 96, 44);
     })));
   }
+  // A street-name blade as the city hangs them at every corner: white mixed-case lettering on green.
+  function bladeTex(name) {
+    return K.tex(K.cv(256, 56, g => {
+      g.fillStyle = '#0d6b3c'; g.fillRect(0, 0, 256, 56); g.strokeStyle = '#f4f4f0'; g.lineWidth = 3; g.strokeRect(2.5, 2.5, 251, 51);
+      g.fillStyle = '#f4f4f0'; g.font = 'bold 30px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 128, 30);
+    }));
+  }
   function oneWayTex() {
     return oneWayT || (oneWayT = K.tex(K.cv(240, 84, g => {
       g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 240, 84); g.fillStyle = '#111'; g.fillRect(4, 4, 232, 76); g.fillStyle = '#f4f4f0';
@@ -654,9 +661,15 @@
     pole(147.2, 12, 8.5); pole(156.6, 34, 8.5); pole(147.2, 62, 8.5); pole(156.6, 86, 8.5);
     const banners = [banner(147.2, 12, 5.4), banner(156.6, 34, 5.4), banner(147.2, 62, 5.4), banner(156.6, 86, 5.4)];
     { const sg = new T.Mesh(new T.PlaneGeometry(.92, .32), new T.MeshStandardMaterial({ map: oneWayTex(), roughness: .6, side: T.DoubleSide })); const [x, , z] = st(156.6, 0, 33.85); sg.position.set(x, 2.7, z); sg.rotation.y = ry; S.add(sg); }
-    const mast = pole(157.2, 11, 6.8); { const c = st(151.4, 6.6, 11); A.box('#3b3f3d', c[0], 6.6, c[2], 11.6, .16, .16, 'metal', 0, ry, 0); }
+    // (the arm reaches from its pole on the north-east corner to mid-roadway, as the city's mast arms do, not across to the far kerb)
+    const mast = pole(157.2, 11, 6.8); { const c = st(153.8, 6.6, 11); A.box('#3b3f3d', c[0], 6.6, c[2], 6.8, .16, .16, 'metal', 0, ry, 0); }
+    // the corner's street-name blades on that pole: white on green, each parallel to the street it names
+    for (const [name, y, rot] of [['Bleecker St', 4.25, ry], ['Thompson St', 4.55, ry + half]]) {
+      const bm = new T.MeshStandardMaterial({ map: bladeTex(name), roughness: .6 }), bg = new T.PlaneGeometry(1.15, .25);
+      for (const a of [0, PI]) { const b = new T.Mesh(bg, bm); b.position.set(...st(157.2, y, 11)); b.rotation.y = rot + a; b.name = 'Street name'; S.add(b); }
+    }
     const sig = new T.Group(); { const Ak = SANCTUM.kit({ add: m => sig.add(m) });
-      for (const a of [0, PI / 2, PI, -PI / 2]) { const dx = Math.sin(a) * .26, dz = Math.cos(a) * .26; Ak.box('#b5672e', dx, -.62, dz, .34, 1.05, .34, 'matte', 0, a, 0); for (let k = 0; k < 3; k++) Ak.cyl(k === 0 ? '#ff3a24' : '#2a1a12', dx * 1.75, -.28 - k * .34, dz * 1.75, .1, .05, k === 0 ? 'lit' : 'matte', PI / 2, 0, 10); }
+      for (const a of [0, PI / 2, PI, -PI / 2]) { const dx = Math.sin(a) * .26, dz = Math.cos(a) * .26; Ak.box('#d9a31c', dx, -.62, dz, .34, 1.05, .34, 'matte', 0, a, 0); for (let k = 0; k < 3; k++) Ak.cyl(k === 0 ? '#ff3a24' : '#2a1a12', dx * 1.75, -.28 - k * .34, dz * 1.75, .1, .05, k === 0 ? 'lit' : 'matte', PI / 2, 0, 10); }
       Ak.box('#3b3f3d', 0, -.04, 0, .06, .1, .06, 'metal'); Ak.finish(false); }
     { const c = st(153.5, 0, 11); sig.position.set(c[0], 6.52, c[2]); sig.rotation.y = ry; S.add(sig); }
     await SC._h.pause();
@@ -822,11 +835,11 @@
       k.person(x, z, back ? (onT ? up : east) + rn(-.3, .3) : (onT ? dn : west) + rn(-.3, .3), { pose: back ? (R() < .5 ? 'watch' : 'crouch') : 'run' }); n++;
     }
     // the kerbs: what stands on a Village corner, and what the wind has done to it
+    // (a black hydrant, as the city's are; no parking meters: Manhattan's single-space meters were gone by 2011)
     const side = s => TU + s * 4.9;
-    k.hydrant(...w(side(-1), 6.5)); k.mailbox(...w(side(1), 5.2), west); k.bin(...w(side(1), 7.4)); k.bin(...w(side(-1), 21));
+    k.hydrant(...w(side(-1), 6.5), '#1b1c1e'); k.mailbox(...w(side(1), 5.2), west); k.bin(...w(side(1), 7.4)); k.bin(...w(side(-1), 21));
     k.newsbox(...w(side(-1), 9), east, '#24427c'); k.newsbox(...w(side(-1), 9.8), east, '#d9a21c');
     k.signpost(...w(side(1), 3.6), dn, '#1f6a3a', 2.9); k.signpost(...w(side(-1), 14), dn, '#b3261e', 2.6);
-    for (const v of [12, 17, 23, 29]) { k.meter(...w(side(1), v)); k.meter(...w(side(-1), v + 2.4)); }
     k.bikeRack(...w(side(1) + 1.2, 11), up, 3); k.bike(...w(side(1) + 1.2, 11.3), up + .15, '#2f5d8a'); k.bike(...w(side(1) + .6, 14.4), up + 1.3, '#8a2a2a', 1.4);
     k.cafe(...w(side(-1) - 1.6, 12.4), up, 1); k.cafe(...w(side(-1) - 1.4, 15.2), up + .7, 0); k.cafe(...w(side(-1) - 1.9, 18), up + 2, 1);
     k.sandwich(...w(side(-1) - 1.2, 8), up + 1.9); k.planter(...w(side(1) + 1.6, 19), 1); k.planter(...w(side(1) + 1.6, 26), 1);
