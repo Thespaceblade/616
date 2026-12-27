@@ -80,10 +80,10 @@
     const right = new T.Vector3(0, 1, 0).cross(home).normalize(), rise = home.clone().cross(right).normalize();
     const beyond = right.clone().multiplyScalar(small ? 640 : 1640).addScaledVector(rise, small ? 1330 : 560);
 
-    // ---------- pins: one for each place
+    // ---------- pins: one for each place, all drawn together (a stem, a head and a ring, however many places there are)
     S.pins = S.add(new T.Group());
     const red = new T.MeshBasicMaterial({ color: new T.Color('#d8141b'), toneMapped: false }), gold = new T.MeshBasicMaterial({ color: new T.Color('#b07f00'), toneMapped: false, side: T.DoubleSide });
-    const heads = [];
+    const spots = [];
     const Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
     for (const [id, P] of Object.entries(window.PLACES || {})) {
       const here = (window.EVENTS || []).filter(e => (e.where || 'nyc') === id); if (!here.length) continue;
@@ -98,15 +98,16 @@
         S.labels.push({ t: name, p: beyond.clone().add(new T.Vector3(0, 125, 0)), href: '@' + id, pin: 1, sky: 1 });
         continue;
       }
-      const n = at(...P.at).normalize(), stem = new T.Mesh(new T.CylinderGeometry(2.6, 1.2, 92, 10), red), head = new T.Mesh(new T.SphereGeometry(13, 24, 16), red), ring = new T.Mesh(new T.RingGeometry(12, 16, 40), gold);
-      stem.position.copy(n).multiplyScalar(R + 46); stem.quaternion.setFromUnitVectors(Y, n);
-      head.position.copy(n).multiplyScalar(R + 96);
-      ring.position.copy(n).multiplyScalar(R + 2.5); ring.quaternion.setFromUnitVectors(Z, n);
-      S.pins.add(stem, head, ring); heads.push(head, ring);
+      const n = at(...P.at).normalize(); spots.push(n);
       S.labels.push({ t: name, p: n.clone().multiplyScalar(R + 112), href: '@' + id, pin: 1 });
     }
     // Pins keep to much the same size on screen as the camera comes down.
-    S.cull = cam => { const k = Math.min(1, Math.max(.16, (cam.position.length() - R) / 2600)); for (const h of heads) h.scale.setScalar(k); };
+    const all = (geo, mat) => { const m = new T.InstancedMesh(geo, mat, spots.length); m.frustumCulled = false; m.userData.dynamic = true; S.pins.add(m); return m; };
+    const stems = all(new T.CylinderGeometry(2.6, 1.2, 92, 10), red), heads = all(new T.SphereGeometry(13, 24, 16), red), rings = all(new T.RingGeometry(12, 16, 40), gold), O = new T.Object3D();
+    const put = (mesh, i, up, from, k) => { O.position.copy(spots[i]).multiplyScalar(R + up); if (from) O.quaternion.setFromUnitVectors(from, spots[i]); else O.quaternion.identity(); O.scale.setScalar(k); O.updateMatrix(); mesh.setMatrixAt(i, O.matrix); mesh.instanceMatrix.needsUpdate = true; };
+    spots.forEach((n, i) => put(stems, i, 46, Y, 1));
+    let size = 0;
+    S.cull = cam => { const k = Math.min(1, Math.max(.16, (cam.position.length() - R) / 2600)); if (k === size) return; size = k; spots.forEach((n, i) => { put(heads, i, 96, null, k); put(rings, i, 2.5, Z, k); }); };
     // Is a spot in sight, or behind the globe?
     S.sees = (l, cam) => l.sky ? true : l.p.dot(cam.position) / l.p.length() > R * .97;
 
