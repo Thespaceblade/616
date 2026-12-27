@@ -449,7 +449,7 @@
 
     S.near = .25; S.far = 12000; S.camPlanned = true; S.swing = 0; S.still = .5; S.maxPolar = PI * .62; S.camFloor = .35; S.solid = () => 0;
     const cam = (a, b, fov) => ({ p: W(...a), t: W(...b), fov });
-    S.cam = tall ? cam([GX + .2, .85, 11.6], [GX + .25, 2.75, 0], 60) : cam([GX + .1, .6, 9.3], [GX - .85, 2.3, 0], 56);
+    S.cam = tall ? cam([GX + .1, .95, 14.6], [GX + .1, 3.0, 0], 60) : cam([GX + .1, .6, 9.3], [GX - .85, 2.3, 0], 56);
     if (q.get('lcam')) { const c = q.get('lcam').replace(/m/g, '-').split('_').map(Number); c[0] += GX; c[3] += GX; S.cam = cam(c.slice(0, 3), c.slice(3, 6), c[6] || 45); }
     S.orbit = { az: [-.55, .55], dist: [.55, 2], polar: [1.0, 1.79] };
     for (const n in run) S.anchors[n] = run[n];
