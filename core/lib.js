@@ -1747,6 +1747,6 @@ window.K = (() => {
   const GRID = -0.506, UP = [Math.sin(.506), -Math.cos(.506)], EAST = [Math.cos(.506), Math.sin(.506)];
   const mg = (o, east, up) => [o[0] + EAST[0] * east + UP[0] * up, o[1] + EAST[1] * east + UP[1] * up];
 
-  return { realCity, realCityParts, lotLook, streets, streetsParts, lod2, landSea, landSeaParts, overviewRoof, ll, mg, GRID, UP, EAST, pickStyle, extrude, polyShape, toPts, area,
+  return { realCity, realCityParts, lotLook, streets, streetsParts, lod2, landSea, landSeaParts, overviewRoof, ll, mg, GRID, UP, EAST, pickStyle, extrude, polyShape, toPts, area, surfaces: { road: asphaltTex, walk: concreteTex },
     T, rng, cv, tex, C, OUT, shared, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, water, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
 })();
