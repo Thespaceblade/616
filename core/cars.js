@@ -35,11 +35,11 @@ window.CARS = (() => {
     ['core', '#dfe5ea', .12, .3, 1], ['tail', '#5c0508', .12, .1, 1], ['amber', '#c4640c', .15, .1, 1], ['print', '#ffffff', .45, .05, .5], ['steel', '#a9aeb2', .36, .5, 0],
     ['white', '#e9ebea', .4, .05, 1], ['blue', '#1b3f8c', .4, .1, 1], ['orange', '#d4541a', .45, .05, .8], ['sign', '#e9e2c8', .4, 0, .5], ['beaconR', '#8a0f12', .15, 0, 1],
     ['beaconB', '#12308f', .15, 0, 1], ['floor', '#0b0b0c', .95, 0, 0], ['led', '#120b04', .4, 0, .4], ['hose', '#a08a4a', .9, 0, 0], ['whitewall', '#d8d5ca', .8, 0, 0],
-    ['reflect', '#b3141a', .3, 0, .6], ['back', '#c9ced2', .12, .2, 1], ['decal', '#ffffff', .42, .28, 1],
+    ['reflect', '#b3141a', .3, 0, .6], ['back', '#c9ced2', .12, .2, 1], ['decal', '#ffffff', .42, .28, 1], ['yellow', '#e2ab1f', .4, .05, .7],
   ];
   const ID = Object.fromEntries(SURF.map((s, i) => [s[0], i]));
   // Parts an instance switches on (bits of its mask).
-  const PART = { taxi: 1, police: 2, rails: 4, FL: 8, FR: 16, RL: 32, ad: 64, mast: 128, whole: 256, check: 512, wheel: 1024 };
+  const PART = { taxi: 1, police: 2, rails: 4, FL: 8, FR: 16, RL: 32, ad: 64, mast: 128, alt: 256, check: 512, wheel: 1024 };
 
   // ---------------------------------------------------------------- lettering: one small atlas
   const ATLAS = {};
@@ -215,7 +215,64 @@ window.CARS = (() => {
       gh: [[1.35, .72, 'b'], [1.22, .62, 'g'], [.33, .28, 'b'], [.21, .17, 'g'], [-.5, -.47, 'p'], [-.72, -.62, '']], cowl: .12, back: .02, seams: [1.15, .27, -.52], roof: 1.83, tail: [.82, .12], head: .56, bed: [-2.76, -.78] },
   };
 
+  // Front ends, two to a body; each vehicle wears one of them (part 'alt' is the second). Rows count down the nose from
+  // the hood's edge, as in carBody. lamp: its rows; grille: [first row, last row, half width]; low: the opening under it.
+  const FACE = {
+    classic: { lamp: [3, 5], light: 'twin', grille: [4, 6, .46], fill: 'bars', low: 'slot' },
+    swept: { lamp: [3, 5], light: 'swept', grille: [5, 9, .4], fill: 'mesh', low: 'pods' },
+    slim: { lamp: [3, 4], light: 'led', grille: [3, 4, 1], fill: 'strip', low: 'wide' },
+    tall: { lamp: [3, 6], light: 'block', grille: [2, 8, .4], fill: 'frame', low: 'pods' },
+    slab: { lamp: [3, 6], light: 'stack', grille: [3, 7, .6], fill: 'slab', low: 'slot' },
+    round: { lamp: [0, 0], light: 'round', grille: [5, 6, .4], fill: 'plain', low: 'wide' },
+  };
+  const WEARS = { sedan: ['classic', 'swept'], compact: ['round', 'slim'], suv: ['tall', 'slim'], minivan: ['swept', 'classic'], mini: ['slim', 'classic'], van: ['tall', 'slab'], pickup: ['slab', 'tall'] };
+  for (const n in WEARS) CAR[n].faces = WEARS[n].map(k => FACE[k]);
+
   const pick = (rows, keep) => keep.map(i => rows[i]);
+  // What sits on the nose of a car: lamps, grille, the openings under it.
+  function faceOf(b, F, { c, hi, hl, lo, fy, xf0, bow, skin, nose, keep, xs }) {
+    const L = c.head + .13, bend = fn => b.at(p => [p[0], p[1], p[2] - bow * (p[0] / xf0) ** 2], fn);
+    const rowY = r => { let i = keep.indexOf(r); if (i < 0) i = keep.findIndex(k => k > r); return nose[i][1]; };
+    const zAt = y => { for (let i = 1; i < nose.length; i++) if (nose[i][1] <= y) { const p = nose[i - 1], n = nose[i]; return lerp(p[2], n[2], clamp((p[1] - y) / ((p[1] - n[1]) || 1), 0, 1)); } return hl; };
+    const long = (y, w, h, d, sf, z = zAt(y), n = 4) => bend(() => { for (let k = -n; k < n; k++) b.box((k + .5) * w / n / 2, y, z, w / n / 2 + .001, h, d, sf, 0, 1, '01'); });   // a bar that follows the bow of the nose
+    const [r0, r1, reach] = F.grille, gw = .985 * xs.reduce((m, x, i) => i && (x + xs[i - 1]) / 2 < reach ? x : m, 0), y0 = rowY(r0), y1 = rowY(r1), ly = fy - .115;
+    if (!hi) {   // from across the street: the lamps' shape and a hint of the grille
+      const h = { twin: .07, swept: .05, led: .035, block: .16, stack: .19, round: .12 }[F.light], w = F.light === 'round' ? .13 : .24, y = F.light === 'block' || F.light === 'stack' ? fy - .15 : F.light === 'led' ? fy - .085 : ly, x = Math.min(c.head + .16, xf0);
+      for (const s of SIDES) b.box(s * (c.head + .16), y, hl - bow * (x / xf0) ** 2 - .06, w, h, .03, 'core', 0, 1, '01234'.replace(/[23]/g, ''));
+      if (F.fill === 'bars' || F.fill === 'slab') b.box(0, (y0 + y1) / 2, zAt((y0 + y1) / 2) - .005, gw * 1.6, F.fill === 'slab' ? .06 : .02, .03, 'chrome', 0, 1, '014'); return;
+    }
+    // ---- lamps
+    const lens = (x, y, k, r, ring = 'chrome', n = 14) => { const z = skin(x + k * .8, r) - .004; for (const s of SIDES) b.lathe([s * x, y, z], 'z', [[-.05, k + .008], [.016, k + .008], [.02, k], [-.01, k * .72], [.004, k * .62], [.02, k * .3], [.022, 0]], n, i => i < 2 ? ring : i < 4 ? 'alloy' : 'core'); };
+    const line = (y, w, h, x = L, dz = .012) => { const z = skin(Math.min(x + w * .3, xf0), 4) + dz; for (const s of SIDES) b.at(p => [p[0], p[1], p[2] - (Math.abs(p[0]) - x) * .35], () => b.box(s * x, y, z, w, h, .03, 'core')); };
+    if (F.light === 'twin') { lens(c.head + .09, ly, .052, 4); lens(c.head + .22, ly, .046, 4); line(fy - .155, .26, .014); }
+    if (F.light === 'swept') {   // one projector inboard, a light line running under it and up at the outer end
+      lens(c.head + .07, ly + .008, .048, 4, 'gloss'); line(fy - .166, .3, .02, L + .01, .02); for (const s of SIDES) b.at(p => [p[0] + s * (p[1] - fy + .12) * .5, p[1], p[2]], () => b.box(s * (L + .15), fy - .125, skin(L + .15, 4) + .005, .02, .085, .03, 'core')); line(ly + .012, .1, .035, L + .06, .008);
+    }
+    if (F.light === 'led') { line(fy - .068, .3, .013, L, .012); for (let i = 0; i < 3; i++) line(fy - .094, .062, .026, c.head + .045 + i * .085, .006); }
+    if (F.light === 'block') {   // two square lenses side by side over an amber strip
+      for (const i of [0, 1]) for (const s of SIDES) { const x = c.head + .065 + i * .15, z = skin(x + .05, 4); b.box(s * x, fy - .12, z, .125, .1, .05, 'chrome', .012, 1); b.box(s * x, fy - .12, z + .02, .1, .075, .02, 'core', .012, 1); }
+      line(fy - .2, .29, .022, L, .01); for (const s of SIDES) b.box(s * (L + .02), fy - .232, skin(L, 5) + .004, .25, .02, .02, 'amber');
+    }
+    if (F.light === 'stack') {   // a C of light round two stacked lenses
+      for (const y of [fy - .095, fy - .19]) for (const s of SIDES) { b.box(s * (L + .02), y, skin(L + .02, 4) + .002, .2, .07, .05, 'chrome', .012, 1); b.box(s * (L + .02), y, skin(L + .02, 4) + .022, .17, .048, .02, 'core', .01, 1); }
+      for (const s of SIDES) b.box(s * (c.head + .025), fy - .143, skin(c.head + .03, 4) + .012, .022, .17, .03, 'core'); line(fy - .243, .24, .016, L, .01);
+    }
+    if (F.light === 'round') { const k = .088, x = L + .01, z = skin(x + .03, 4); for (const s of SIDES) { b.lathe([s * x, ly - .012, z], 'z', [[-.09, k + .03], [-.015, k + .03], [.018, k + .016], [.022, k]], 22, 'gloss'); b.lathe([s * x, ly - .012, z], 'z', [[.022, k], [.026, k - .016]], 22, 'core'); b.lathe([s * x, ly - .012, z], 'z', [[.026, k - .016], [-.012, k * .6], [.012, k * .48], [.022, k * .2], [.023, 0]], 18, i => i < 1 ? 'alloy' : 'core'); } }
+    // ---- grille
+    const emblem = (y, w = .1, h = .06, z = zAt(y) + .012) => b.box(0, y, z, w, h, .02, 'chrome', .008, 1), mid = (y0 + y1) / 2;
+    const rim = (w, t, sf) => { long(y0, w * 2, t, .05, sf, zAt(y0) - .01); long(y1, w * 2, t, .05, sf, zAt(y1) - .006); bend(() => { for (const s of SIDES) for (let i = 0; i < 5; i++) { const y = lerp(y0, y1, i / 5), v = lerp(y0, y1, (i + 1) / 5), P = (x, k) => [s * x, k, zAt(k) + .02]; b.face([[P(w - t, y), P(w + t * .3, y)], [P(w - t, v), P(w + t * .3, v)]], sf, [0, 0, 1]); } }); };
+    if (F.fill === 'bars') { for (let i = 0; i < 5; i++) { const y = lerp(y0 - .015, y1 + .005, (i + .5) / 5); long(y, gw * 2, .016, .03, 'chrome', zAt(y) - .002); } emblem(mid); }
+    if (F.fill === 'mesh') { for (let i = 0; i < 5; i++) { const y = lerp(y0, y1, (i + .5) / 5); long(y, gw * 2, .01, .02, 'gloss', zAt(y) - .004, 3); } bend(() => { for (let i = -5; i <= 5; i++) { const x = i * gw / 5.5; b.quad([x - .006, y1, zAt(y1) + .004], [x + .006, y1, zAt(y1) + .004], [x + .006, y0, zAt(y0) + .004], [x - .006, y0, zAt(y0) + .004], 'gloss'); } }); long(y0, gw * 2, .018, .04, 'chrome', zAt(y0) - .004); emblem(y0 + .055, .09, .05); }
+    if (F.fill === 'strip') { long(y0 - .01, c.head * 2, .012, .02, 'core', zAt(y0 - .01) + .002); emblem(y1 - .05, .085, .05); }
+    if (F.fill === 'frame') { rim(gw, .028, 'chrome'); for (let i = 1; i < 7; i++) { const y = lerp(y0, y1, i / 7); long(y, gw * 2 - .04, .02, .02, 'gloss', zAt(y) - .002, 3); } emblem(lerp(y0, y1, .32), .15, .07); }
+    if (F.fill === 'slab') { rim(gw - .03, .03, 'chrome'); for (const u of [.36, .66]) { const y = lerp(y0, y1, u); long(y, gw * 2 - .08, .05, .05, 'chrome', zAt(y) + .002); } emblem(lerp(y0, y1, .5), .2, .1, zAt(mid) + .035); }
+    if (F.fill === 'plain') { long(mid, gw * 2, .014, .02, 'chrome', zAt(mid) + .001, 3); emblem(y0 + .05, .08, .05); }
+    // ---- below
+    if (F.low === 'slot') for (let i = 0; i < 3; i++) long(lo + .13 + i * .055, 1.1, .012, .03, 'trim', hl - .03, 2);
+    if (F.low === 'wide') { for (let i = 0; i < 4; i++) long(lo + .11 + i * .045, 1.12, .01, .02, 'trim', hl - .02, 2); long(rowY(9) + .004, 1.15, .02, .05, 'alloy', zAt(rowY(9)) - .008, 2); }
+    if (F.low === 'pods') for (const s of SIDES) { const x = .53, z = skin(x + .045, 7) + .03; b.lathe([s * x, lerp(rowY(7), rowY(9), .5), z], 'z', [[-.03, .045], [.004, .045], [.008, .036], [0, 0]], 12, i => i < 2 ? 'chrome' : 'core'); }
+  }
+
   // the body of a car: a ribbon of panels round the plan outline (nose, corners, flanks, tail) with the wheel arches cut out,
   // the hood and boot lids, and the greenhouse (screens, side windows between pillars, roof). q: 3 close, 2 street.
   function carBody(b, c, q, o = {}) {
@@ -255,22 +312,27 @@ window.CARS = (() => {
     const keep = hi ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 3, 5, 7, 9, 11];
     const ribbon = cols.map(p => pick(rowsAt(p), keep)), zCowl = c.gh[0][0], zBack = c.gh[c.gh.length - 1][0];
     const isArch = p => p.side && axles.some(a => Math.abs(p.z - a) < Ra);
-    const skinSurf = (i, j) => {
+    const faces = c.faces, dressed = (fn, k) => k ? b.part('alt', fn) : b.less('alt', fn);
+    const skinSurf = (i, j, F = faces[0]) => {
       const p = cols[i], n = cols[i + 1], r = keep[j], z = (p.z + n.z) / 2, x = (p.x + n.x) / 2, front = p.wF > .4 && n.wF > .12, rear = n.wR > .3 && p.wR > .05;
       if (p.seam && r < 9 && r > 0) return 'void';
       if (r === 0 && hi) return z > zCowl - .1 || z < zBack + .05 ? 'void' : c.cargo && z < c.gh[2][0] ? 'paint' : 'trim';
-      if (front && x > c.head - .01 && r >= 3 && r < 5) return 'head';
+      if (front && x > c.head - .01 && r >= F.lamp[0] && r < F.lamp[1]) return 'head';
       if (rear && x > c.tail[0] - .01 && r >= 3 && r < 5) return 'tail';
-      if (z > hl - .3 && x < .46 && r >= 4 && r < 6 && p.wF === 1) return 'void';
-      if (z > hl - .35 && x < xf0 && p.wF === 1 && r >= 7 && r < 9 && hi) return x < .6 ? r === 7 ? 'void' : 'trim' : 'paint';
-      if (z > hl - .35 && x < xf0 && p.wF === 1 && r === 7) return 'void';
+      if (z > hl - .35 && p.wF === 1 && n.wF === 1) {
+        if (x < F.grille[2] && r >= F.grille[0] && r < F.grille[1]) return F.fill === 'strip' ? 'gloss' : 'void';
+        if (F.low === 'slot' && r >= 7 && r < 9) return x < .6 || !hi ? r === 7 ? 'void' : hi ? 'trim' : 'paint' : 'paint';
+        if (F.low === 'wide' && r >= 7 && r < 9) return x < .6 ? 'void' : 'paint';
+        if (F.low === 'pods' && r >= 7 && r < 9 && x > .44) return 'void';
+      }
       if ((p.wF > .3 || p.wR > .3) && r >= 9) return 'trim';
       if (r >= 10) return 'trim';
       if (c.clad && r >= 9) return 'trim';
       if ((c.clad || c.sill) && r === 8 && !isArch(p) && !isArch(n) && p.side) return 'trim';
       return 'paint';
     };
-    b.grid(ribbon, skinSurf, false, true, c.open && ((i, j, m) => cols[i].side && cols[i + 1].side && keep[j] < 9 && !cols[i].seam ? doorBits((cols[i].z + cols[i + 1].z) / 2, m) : 0));
+    b.grid(ribbon, (i, j) => skinSurf(i, j), false, true, (i, j, m) => skinSurf(i, j) !== skinSurf(i, j, faces[1]) ? PART.alt : c.open && cols[i].side && cols[i + 1].side && keep[j] < 9 && !cols[i].seam ? doorBits((cols[i].z + cols[i + 1].z) / 2, m) : 0);
+    b.part('alt', () => b.grid(ribbon, (i, j) => { const f = skinSurf(i, j, faces[1]); return f !== skinSurf(i, j) ? f : null; }));
     // the lip of the arch and the dark well behind it
     for (const a of axles) {
       const lim = Math.asin(clamp((c.yb - c.r) / Ra, -1, 1)), n = hi ? 14 : 7, A = [], B = [], C = [];
@@ -335,9 +397,7 @@ window.CARS = (() => {
     // lamps
     const skin = (x, r) => { const J = keep.indexOf(r); for (let i = 1; i < ribbon.length; i++) { const p = ribbon[i - 1][J], n = ribbon[i][J]; if (n[0] >= x && n[2] > 0) return lerp(p[2], n[2], clamp((x - p[0]) / ((n[0] - p[0]) || 1), 0, 1)); } return hl - .3; };
     both(s => {
-      if (hi) for (const [x, k] of [[c.head + .09, .052], [c.head + .22, .046]]) b.at(p => p, () => b.lathe([s * x, fy - .115, skin(x + k, 4) - .004], 'z', [[-.05, k + .008], [.016, k + .008], [.02, k], [-.01, k * .72], [.004, k * .62], [.02, k * .3], [.022, 0]], 16, i => i < 2 ? 'chrome' : i < 4 ? 'alloy' : 'core'));
-      else b.box(s * (c.head + .16), fy - .115, face(Math.min(c.head + .16, xf0), .06), .24, .07, .03, 'core');
-      if (hi) { b.at(p => [p[0], p[1], p[2] - bow * (p[0] / xf0) ** 2], () => b.box(s * (c.head + .13), fy - .155, hl - .055, .26, .014, .03, 'core')); b.box(s * .34, lo + .2, zR + .035, .16, .03, .03, 'reflect'); }
+      if (hi) b.box(s * .34, lo + .2, zR + .035, .16, .03, .03, 'reflect');
       const zs = c.seams[0] + .1, m = E(zs - .02);   // mirrors
       onDoor(s, zs - .02, () => { b.box(s * (m[0] + .13), m[1] + .1, zs - .02, .2, .135, .1, 'paint', hi ? .045 : 0, 2); b.box(s * (m[0] + .13), m[1] + .1, zs - .073, .165, .1, .012, 'chrome'); b.box(s * (m[0] + .03), m[1] + .045, zs, .08, .035, .05, 'trim'); });
       if (hi) {
@@ -346,17 +406,15 @@ window.CARS = (() => {
       }
     });
     if (hi) {
-      const gy0 = fy - .1, gy1 = lo + .33, n = 5;
-      for (let i = 0; i < n; i++) { const y = lerp(gy0, gy1, (i + .5) / n), zg = lerp(.05, .015, i / n); b.at(p => [p[0], p[1], p[2] - bow * (p[0] / xf0) ** 2], () => { for (let k = -4; k < 4; k++) b.box((k + .5) * .113, y, hl - zg - .012, .113, .016, .03, o.grille || 'chrome', 0, 1, '01'); }); }
-      b.at(p => [p[0], p[1], p[2] - bow * (p[0] / xf0) ** 2], () => { b.box(0, lerp(gy0, gy1, .45), hl - .015, .1, .06, .02, 'chrome', .008, 1); for (let i = 0; i < 3; i++) b.box(0, lo + .13 + i * .055, hl - .03, 1.1, .012, .03, 'trim'); });
       b.box(0, lo + .11, zR + .02, .9, .12, .06, 'trim');
       for (const s of [-.52, .16]) b.rod([s, cowlC[1] + .035, zCowl + c.cowl + .02], [s + .5, cowlC[1] + .075, zCowl + c.cowl - .1], .009, 4, 'void');
       if (!c.cargo && !c.bed) { b.box(0, c.H + .02, zt + .16, .035, .05, .14, 'gloss', .012, 1); b.box(0, c.rear + .03 > c.H - .2 ? c.H - .02 : c.rear - .055, zR + .02, .16, .02, .02, 'chrome'); }
       if (!c.cargo && !c.bed) both(s => b.lathe([s * .55, lo + .06, zR + .02], 'z', [[-.03, .032], [-.03, .038], [.05, .038]], 10, 'chrome'));
       if (c.cargo) { for (let i = 0; i < 5; i++) both(s => b.box(s * (rail(-.2)[0] + .02), 1.75, -.35 - i * .5, .012, .7, .035, 'paint', 0)); b.box(0, 1.72, zR + .03, .012, 1.2, .03, 'void'); b.box(.12, 1.25, zR + .005, .16, .03, .03, 'trim'); }
     }
+    faces.forEach((F, n) => dressed(() => faceOf(b, F, { c, hi, hl, lo, fy, xf0, bow, skin, nose: ribbon[0], keep, xs }), n));
     const pl = (n, y, z, s = 1) => { const w = .155, h = .078; s > 0 ? b.quad([-w, y - h, z], [w, y - h, z], [w, y + h, z], [-w, y + h, z], 'print', uvOf(n)) : b.quad([w, y - h, z], [-w, y - h, z], [-w, y + h, z], [w, y + h, z], 'print', uvOf(n)); };
-    const py = c.bed || c.cargo ? lo + .42 : c.rear - .3; pl('plate', py > lo + .5 ? py : lo + .5, zR + .004 - (c.cargo ? .006 : .008), -1); if (hi) pl('plate', lo + .27, hl + .012);
+    const py = c.bed || c.cargo ? lo + .42 : c.rear - .3; pl('plate', py > lo + .5 ? py : lo + .5, zR + .004 - (c.cargo ? .006 : .008), -1); if (hi) faces.forEach((F, n) => dressed(() => pl('plate', lo + .27, hl + (F.fill === 'slab' ? .055 : .014)), n));
     if (c.rails) b.part('rails', () => both(s => { const a = rail(zh - .1), d = rail(zt + .1), x = a[0] - .06; if (hi) b.rod([s * x, c.H + .03, zh - .12], [s * x, c.H + .02, zt + .12], .016, 5, 'trim'); for (const z of [zh - .14, (zh + zt) / 2, zt + .14]) b.box(s * x, c.H - .005, z, .035, .07, .07, 'trim'); void d; }));
     // open doors: the panel on its hinge with a trimmed inner face and a framed window, and the cabin through the opening
     doors.forEach((d, n) => {
@@ -480,6 +538,60 @@ window.CARS = (() => {
     if (md) { plate('z', -1, hl, 0, 1.15, 1.9, .8, 'trim', .04, .004); if (hi) for (let i = 0; i < 8; i++) b.box(0, .82 + i * .09, -hl - .012, 1.8, .025, .02, 'gloss'); plate('z', -1, hl, 0, 2.15, 2.0, .95, 'gloss', .1, .004); text('busno', 'z', -1, hl, .0, 1.62, .5, .13); text('plate', 'z', -1, hl, .62, .71, .31, .155, 'print'); }
     mirror(hw - .02, 2.25, hl + .12, .44); if (hi) { const z = hl + .1; b.box(0, .78, z + .02, 1.5, .04, .06, 'steel', .01, 1); }   // bike rack folded up
     if (md) b.box(0, y0 - .02, 0, 2.1, .14, hl * 2 - 1, 'floor');
+  }
+
+  // Inside a city bus, for the one that is sawn down the aisle: lining, seats, poles, the driver's place, and the
+  // section through floor, roof and engine that the cut lays bare. The windows are holes (its skin has no back).
+  function busInside(b) {
+    const X = 1.2, zF = 5.72, zR = -5.5, zStep = -1.6, F0 = .44, F1 = .82, C = 2.78, fl = z => z < zStep ? F1 : F0;
+    const q = (P, sf, to) => b.face([[P[0], P[1]], [P[3], P[2]]], sf, to);
+    const wall = (s, z0, z1, y0, y1, sf) => q([[s * X, y0, z0], [s * X, y0, z1], [s * X, y1, z1], [s * X, y1, z0]], sf, [-s, 0, 0]);
+    const flat = (x0, x1, y, z0, z1, sf, up) => q([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], sf, [0, up, 0]);
+    // floor, the step up over the engine, ceiling and its coves
+    flat(-X, X, F0, zStep, zF, 'trim', 1); flat(-X, X, F1, zR, zStep, 'trim', 1); q([[-X, F0, zStep], [X, F0, zStep], [X, F1, zStep], [-X, F1, zStep]], 'steel', [0, 0, 1]); b.box(0, F1 + .004, zStep - .03, .8, .012, .06, 'yellow');
+    flat(-.86, .86, C, zR, zF, 'white', -1);
+    for (const s of SIDES) {
+      const n = 14; for (let i = 0; i < n; i++) { const z0 = lerp(zR, 4.4, i / n), z1 = lerp(zR, 4.4, (i + 1) / n); q([[s * .86, C, z0], [s * .86, C, z1], [s * X, 2.52, z1], [s * X, 2.52, z0]], 'white', [-s, -1, 0]); q([[s * .9, C - .035, z0 + .05], [s * .9, C - .035, z1 - .05], [s * 1.17, 2.535, z1 - .05], [s * 1.17, 2.535, z0 + .05]], ['blue', 'sign', 'orange', 'white', 'steel'][(i * 3 + (s > 0 ? 1 : 0)) % 5], [-s, -1, 0]); }   // (car cards)
+      b.box(s * .72, C - .02, -.5, .13, .03, 9.4, 'core');
+      // the sides: panel, windows, pillars, doors on the kerb side
+      const w = 10.4 / 7, doors = s < 0 ? [4.95, -.35] : [], at = z => doors.find(d => Math.abs(d - z) < .67), Z = [zF, 5.4]; for (let i = 0; i < 7; i++) Z.push(5.4 - i * w - .08, 5.4 - (i + 1) * w + .08); Z.push(-5, zR);
+      const cuts = [...Z, ...doors.flatMap(d => [d + .67, d - .67]), zStep].sort((a, c) => c - a);
+      for (let i = 1; i < cuts.length; i++) { const z0 = cuts[i], z1 = cuts[i - 1], z = (z0 + z1) / 2; if (z1 - z0 < .01) continue; const u = (5.4 - z) / w, k = u - Math.floor(u), open = u > 0 && u < 7 && k > .055 && k < .945;
+        if (at(z) != null) { wall(s, z0, z1, 2.6, C, 'trim'); continue; }
+        wall(s, z0, z1, fl(z), 1.58, 'white'); wall(s, z0, z1, 2.52, 2.62, 'white'); if (!open) wall(s, z0, z1, 1.58, 2.52, 'trim'); }
+      for (const d of doors) { for (const z of [d - .67, d, d + .67]) b.box(s * (X - .01), 1.5, z, .05, 2.16, z === d ? .07 : .05, 'trim'); for (const z of [d - .56, d + .56]) b.rod([s * 1.08, .9, z], [s * 1.08, 2.0, z], .017, 6, 'yellow'); }
+      b.box(s * (X - .015), 1.58, .2, .03, .035, 10.3, 'steel'); b.rod([s * (X - .02), 2.36, 4], [s * (X - .02), 2.36, -5], .006, 4, 'yellow');   // sill, bell cord
+      b.box(s * .96, .74, 3.75, .5, .62, 1.24, 'white', .05, 2); b.box(s * .88, .98, -2.9, .66, .4, 1.3, 'white', .04, 2);   // wheel housings
+      // rails and poles down the aisle
+      for (const [z0, z1] of [[-5.2, 4.3]]) b.rod([s * .42, 2.3, z0], [s * .42, 2.3, z1], .017, 6, 'yellow');
+      for (const z of [2.75, 1.15, -1.45, -3.4, -4.9]) b.rod([s * .42, fl(z), z], [s * .42, C, z], .018, 8, 'yellow');
+      for (let i = 0; i < 9; i++) { const z = 3.8 - i * 1.0; b.rod([s * .42, 2.3, z], [s * .42, 2.12, z], .009, 4, 'trim'); b.box(s * .42, 2.09, z, .1, .06, .02, 'trim', .008, 1); }
+    }
+    // seats: a moulded shell, a pad, a grab rail along the top, on a leg to the wall
+    const seat = (x, z, y, ry = 0) => { const S = Math.sin(ry), K = Math.cos(ry); b.at(p => [x + p[0] * K + p[2] * S, y + p[1], z - p[0] * S + p[2] * K], () => {
+      b.box(0, .43, .02, .42, .055, .42, 'blue', .025, 2); b.box(0, .462, .03, .35, .02, .33, 'trim', .008, 1);
+      b.at(p => [p[0], p[1], p[2] - (p[1] - .45) * .2], () => { b.box(0, .73, -.19, .42, .6, .05, 'blue', .024, 2); b.box(0, .74, -.158, .34, .46, .02, 'trim', .008, 1); });
+    }); };
+    const pair = (s, z) => { const y = fl(z); for (const x of [.62, 1.0]) seat(s * x, z, y); b.rod([s * .42, y + 1.05, z - .31], [s * 1.18, y + 1.05, z - .31], .015, 6, 'yellow'); b.rod([s * .42, y + 1.05, z - .31], [s * .44, y + .7, z - .25], .013, 5, 'yellow'); b.box(s * .81, y + .2, z - .02, .07, .42, .1, 'steel'); };
+    for (const z of [2.5, 1.72, .94, .16, -.62, -1.28]) pair(1, z); for (const z of [2.5, 1.72, .94, -1.28]) pair(-1, z);
+    for (const s of SIDES) { for (const z of [-2.0, -3.85, -4.6]) pair(s, z); for (const z of [-2.62, -3.12]) seat(s * .92, z, F1 + .12, -s * PI / 2); for (const z of [3.42, 3.88]) seat(s * .92, z, F0 + .3, -s * PI / 2); }
+    for (let i = -2; i <= 2; i++) seat(i * .44, -5.2, F1);
+    q([[-X, F1, zR], [X, F1, zR], [X, C, zR], [-X, C, zR]], 'white', [0, 0, 1]); b.box(0, 2.1, zR + .02, 1.7, .5, .02, 'trim', .008, 1);
+    q([[-X, F0, 5.93], [X, F0, 5.93], [X, 1.2, 5.93], [-X, 1.2, 5.93]], 'trim', [0, 0, -1]); flat(-X, X, 1.18, 5.6, 6.0, 'trim', 1);
+    // the driver's place (on the left), the fare box, the header over the screen
+    b.box(0, .86, 5.78, 2.3, .84, .34, 'trim', .06, 2); b.at(p => [p[0], p[1] + (p[2] - 5.5) * .3, p[2]], () => { b.box(.62, 1.26, 5.56, .9, .12, .36, 'trim', .04, 2); for (const x of [.4, .62, .84]) b.box(x, 1.33, 5.52, .15, .02, .1, 'led'); });
+    { const c = [.62, 1.27, 5.2], a = .95, P = (t, r) => [c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r * Math.sin(1.57 - a), c[2] - Math.sin(t) * r * -Math.cos(1.57 - a)]; for (let i = 0; i < 18; i++) b.rod(P(i / 18 * PI * 2, .24), P((i + 1) / 18 * PI * 2, .24), .016, 5, 'void'); for (const t of [.3, 2.8, 4.7]) b.rod(c, P(t, .24), .012, 4, 'void'); b.rod(c, [.62, .8, 5.55], .035, 8, 'trim'); }
+    b.box(.62, .72, 4.72, .3, .3, .3, 'trim', .03, 1); b.box(.62, .93, 4.75, .5, .12, .5, 'trim', .05, 2); b.box(.62, 1.35, 4.5, .5, .8, .12, 'trim', .05, 2); b.box(.62, 1.84, 4.48, .28, .2, .09, 'trim', .04, 2);
+    b.box(.8, 1.25, 4.28, .78, 1.6, .04, 'steel', .015, 1); b.box(.8, 1.7, 4.255, .66, .6, .01, 'trim'); b.rod([.41, F0, 4.28], [.41, C, 4.28], .02, 8, 'yellow');
+    b.box(-.12, .95, 5.3, .24, 1.0, .28, 'steel', .02, 1); b.box(-.12, 1.47, 5.3, .2, .06, .22, 'blue', .015, 1);
+    b.box(0, 2.66, 5.72, 2.3, .3, .36, 'trim', .04, 1); b.box(0, 2.66, 5.52, .8, .12, .02, 'led');
+    // the cut itself: bright torn metal round a dark core
+    const cap = (z0, z1, y0, y1, sf, d = 0) => { for (const s of SIDES) q([[s * (.004 + d), y0, z0], [s * (.004 + d), y0, z1], [s * (.004 + d), y1, z1], [s * (.004 + d), y1, z0]], sf, [-s, 0, 0]); };
+    const slab = (z0, z1, y0, y1, t = .025) => { cap(z0, z1, y0, y1, 'steel', .004); cap(z0 + t, z1 - t, y0 + t, y1 - t, 'trim'); };
+    slab(-5.98, 5.98, C, 3.0); slab(-4.28, -.92, 3.0, 3.18); slab(1.62, 3.18, 3.0, 3.1); slab(-6.0, zStep, .36, F1); slab(zStep, 6.0, .35, F0, .018); slab(-6.03, zR, F1, C); slab(5.92, 6.03, F0, 1.18); slab(5.55, 5.98, 2.5, C);
+    for (const [z, y, r] of [[-5.75, 1.0, .13], [-5.72, 1.4, .1], [-5.0, .58, .14], [-4.4, .6, .1], [-3.6, .58, .12]]) for (const s of SIDES) b.lathe([s * .012, y, z], 'x', s > 0 ? [[-.02, 0], [-.02, r], [.02, r]] : [[-.02, r], [.02, r], [.02, 0]], 14, 'steel');
+    for (let i = 0; i < 9; i++) { const z = -5.6 + i * 1.32; cap(z, z + .07, C + .03, 2.97, 'alloy', -.002); }
+    for (const s of SIDES) for (let i = 0; i < 26; i++) { const h = Math.abs(Math.sin(i * 12.9898 + s) * 43758.5453) % 1, z = -5.9 + i * .465, top = i % 2; b.tri([s * .006, top ? C : fl(z), z], [s * .006, top ? C : fl(z), z + .1 + h * .16], [-s * (.02 + h * .1) + s * .13, top ? C - .06 - h * .14 : fl(z) + .05 + h * .12, z + .06 + h * .1], 'steel'); }   // bent edges
   }
 
   // The cab of a medium truck: short sloping hood, raked screen, two doors. zf: its nose, zb: its back wall.
@@ -675,13 +787,75 @@ window.CARS = (() => {
   }
 
   // ---------------------------------------------------------------- the catalogue
+  // An armoured prisoner transport, 7.7 m: a bluff conventional cab with slit windows and a plated box with chamfered
+  // top edges, gun ports and two rear doors (part RL: they stand open on a bare cell with a bench down each side).
+  function hauler(b, q) {
+    const { hi, md, plate, win, text, axle, lamp, mirror } = big(b, q), hw = 1.13, bw = 1.25, zf = 3.72, zs = 2.52, zb = .86, H = 2.96, z0 = -3.66, z1 = .92, y0 = .92, yc = 2.86, y1 = 3.28, tw = 1.0;
+    const Q = (P, sf, to) => b.face([[P[0], P[1]], [P[3], P[2]]], sf, to);
+    // cab
+    b.at(p => { const t = clamp((p[1] - 1.75) / (H - 1.75), 0, 1); return [p[0] * (1 - .1 * t), p[1], p[2] > zs - .3 ? p[2] - .5 * t : p[2]]; }, () => {
+      b.box(0, (.66 + H) / 2, (zs + zb) / 2, hw * 2, H - .66, zs - zb, 'paint', .09, n0(q));
+      if (md) plate('z', 1, zs, 0, 2.3, 2.02, .74, 'trim', .06, .01); for (const s of SIDES) plate('z', 1, zs, s * .49, 2.3, .88, .58, 'glass', .05, .018);
+      for (const s of SIDES) {
+        const zd = zs - .74; if (md) { plate('x', s, hw, zd, 1.66, 1.12, 1.86, 'void', .07, .004); plate('x', s, hw, zd, 1.66, 1.08, 1.82, 'paint', .06, .022); plate('x', s, hw, zd + .06, 2.24, .76, .54, 'trim', .05, .03); } plate('x', s, hw, zd + .06, 2.24, .64, .42, 'glass', .04, .036);
+        if (hi) { b.box(s * (hw + .045), 1.72, zd - .38, .04, .05, .2, 'steel', .012, 1); for (const y of [1.05, 2.3]) b.cyl([s * (hw + .035), y, zd + .55], 'y', .025, .16, 8, 'steel'); b.cyl([s > 0 ? hw + .02 : -hw - .05, 1.86, zd + .06], 'x', .06, .03, 12, 'steel', 'void'); for (let i = 0; i < 6; i++) for (const e of [-.49, .49]) b.box(s * (hw + .024), .88 + i * .31, zd + e, .012, .026, .026, 'steel'); }
+      }
+    });
+    // hood, falling to the nose, over a slatted grille
+    b.at(p => { const t = clamp((p[2] - zs) / (zf - zs), 0, 1), u = clamp((p[1] - .9) / .8, 0, 1); return [p[0] * (1 - .12 * t * t), p[1] - .22 * t * u - .06 * t * t * u, p[2]]; }, () => {
+      b.box(0, 1.24, (zs + zf) / 2 - .1, hw * 2 - .06, 1.02, zf - zs + .2, 'paint', .1, n0(q)); if (md) { b.box(0, 1.765, 3.05, 1.05, .05, .92, 'paint', .02, 1); if (hi) for (let i = 0; i < 5; i++) for (const s of SIDES) b.box(s * .26, 1.795, 2.8 + i * .09, .36, .012, .035, 'void'); }
+    });
+    plate('z', 1, zf, 0, 1.1, 1.16, .56, 'trim', .07, .01); plate('z', 1, zf, 0, 1.1, 1.02, .44, 'void', .05, .018); if (md) for (let i = 0; i < (hi ? 11 : 6); i++) b.box(-.45 + i * .9 / (hi ? 10 : 5), 1.1, zf + .03, hi ? .035 : .05, .44, .035, 'steel');
+    for (const s of SIDES) {
+      if (hi) { b.box(s * .79, 1.12, zf - .01, .33, .3, .07, 'trim', .04, 2); b.lathe([s * .79, 1.14, zf + .02], 'z', [[0, .115], [.03, .11], [.012, .085], [.03, .03], [.031, 0]], 18, i => i < 1 ? 'chrome' : 'core'); b.box(s * .79, .985, zf + .03, .22, .025, .02, 'amber'); } else lamp(s * .79, 1.12, zf, .24, .2, 'core');
+      // squared-off arches of dark steel over the wheels
+      for (const [z, r] of [[2.72, .52], [-1.95, .52], [-3.05, .52]]) if (md) { const x = z > 0 ? hw - .02 : bw - .02, R = r + .12, A = [], n = hi ? 14 : 8; for (let i = 0; i <= n; i++) { const t = lerp(-.05, PI + .05, i / n), c = Math.cos(t) * R, k = Math.sin(t) * R, g = 1.1; A.push([[s * (x + .13), r + k, z + c], [s * (x + .15), r + k * 1.04, z + c * 1.04], [s * (x + .13), r + k * g, z + c * g], [s * x, r + k * 1.16, z + c * 1.16]]); } b.face(A, 'trim', [s * 9, 9, z]); }
+      b.box(s * (hw + .02), .5, zs - .74, .26, .07, .95, 'steel', hi ? .02 : 0, 1); b.box(s * (hw - .1), .62, zs - .74, .1, .26, .95, 'trim');
+    }
+    b.box(0, .72, zf + .14, 2.36, .34, .26, 'trim', hi ? .05 : 0, 2); if (md) { for (const s of SIDES) { b.box(s * .52, 1.02, zf + .22, .08, .78, .08, 'trim', .015, 1); b.box(s * .85, .56, zf + .29, .1, .1, .08, 'steel', .02, 1); } for (const y of [1.0, 1.36]) b.rod([-.86, y, zf + .24], [.86, y, zf + .24], .035, hi ? 8 : 5, 'trim'); }
+    if (hi) text('plate', 'z', 1, zf + .27, 0, .73, .31, .155, 'print', .01);
+    mirror(hw - .03, 2.12, zs - .06, .44);
+    // the box
+    const sec = z => [[-bw, y0, z], [-bw, yc, z], [-tw, y1, z], [tw, y1, z], [bw, yc, z], [bw, y0, z]], S0 = sec(z0), S1 = sec(z1); b.face([S0, S1], 'paint', [0, 1, 0]);
+    for (let i = 1; i < 5; i++) b.tri(S1[0], S1[i + 1], S1[i], 'paint');
+    b.box(0, y0 - .03, (z0 + z1) / 2, bw * 2 + .04, .12, z1 - z0 + .04, 'trim', hi ? .02 : 0, 1);
+    for (const s of SIDES) {
+      if (md) {
+        for (let i = 0; i <= 4; i++) { const z = lerp(z0 + .05, z1 - .05, i / 4); b.box(s * (bw + .014), (y0 + yc) / 2, z, .03, yc - y0, .1, 'paint', hi ? .008 : 0, 1); Q([[s * (bw + .02), yc, z - .05], [s * (bw + .02), yc, z + .05], [s * (tw + .02), y1 + .015, z + .05], [s * (tw + .02), y1 + .015, z - .05]], 'paint', [s, 1, 0]); }
+        b.box(s * (bw + .02), 1.36, (z0 + z1) / 2, .04, .1, z1 - z0, 'trim', hi ? .01 : 0, 1);
+        for (let i = 0; i < 4; i++) { const z = lerp(z0 + .05, z1 - .05, (i + .5) / 4); if (i % 2) { plate('x', s, bw, z, 2.36, .66, .34, 'trim', .05, .02); plate('x', s, bw, z, 2.36, .54, .22, 'glass', .03, .028); } else { plate('x', s, bw, z, 2.4, .5, .24, 'trim', .02, .008); if (hi) for (let k = 0; k < 4; k++) b.box(s * (bw + .014), 2.32 + k * .055, z, .02, .018, .46, 'steel'); }
+          if (hi) b.cyl([s > 0 ? bw : -bw - .04, 1.86, z], 'x', .075, .04, 14, 'steel', 'void'); }
+        if (hi) for (let i = 0; i <= 4; i++) for (let k = 0; k < 8; k++) b.box(s * (bw + .032), 1.02 + k * .25, lerp(z0 + .05, z1 - .05, i / 4), .012, .03, .03, 'steel');
+        plate('x', s, bw, z0 + .16, 1.14, .16, .07, 'reflect', 0, .03); plate('x', s, bw, z1 - .16, 1.14, .16, .07, 'amber', 0, .03);
+      }
+      b.box(s * .98, .6, -.45, .46, .46, 1.3, 'trim', hi ? .05 : 0, 2);   // tool lockers between the axles
+      if (hi) { b.box(s * 1.215, .62, -.45, .02, .36, 1.16, 'steel', .008, 1); b.box(s * .95, .5, z0 + .03, .5, .5, .02, 'rubber'); }
+    }
+    if (md) { b.box(0, y1 + .03, -.9, .86, .07, .86, 'paint', .02, 1); if (hi) { b.cyl([-.25, y1 + .06, -.9], 'x', .02, .5, 6, 'steel'); for (const [x, z] of [[.5, .3], [-.5, -2.5]]) { b.box(x, y1 + .05, z, .42, .1, .34, 'trim', .03, 1); for (let i = 0; i < 4; i++) b.box(x, y1 + .105, z - .1 + i * .066, .34, .012, .02, 'void'); } } for (let i = -2; i <= 2; i++) b.box(i * .36, y1 - .02, z1 + .02, .13, .05, .06, 'amber', hi ? .012 : 0, 1); b.box(0, H + .03, 1.5, 1.2, .07, .2, 'trim', .02, 1); }
+    // the back: a frame, the two doors in it or swung out from it
+    const ow = 1.02, oy = 1.04, ot = 2.92, back = (x0, x1, a, d) => Q([[x0, a, z0], [x1, a, z0], [x1, d, z0], [x0, d, z0]], 'paint', [0, 0, -1]);
+    back(-bw, bw, y0, oy); for (const s of SIDES) { back(...(s > 0 ? [ow, bw] : [-bw, -ow]), oy, yc); lamp(s * 1.14, 1.3, z0 - .005, .12, .34, 'tail'); if (md) lamp(s * 1.14, 1.62, z0 - .005, .12, .12, 'amber'); } b.tri([-bw, yc, z0], [-tw, y1, z0], [tw, y1, z0], 'paint'); b.tri([-bw, yc, z0], [tw, y1, z0], [bw, yc, z0], 'paint'); back(-ow, ow, ot - .06, yc);
+    const leaf = s => { b.box(s * ow / 2, (oy + ot) / 2, z0 - .03, ow - .012, ot - oy, .07, 'paint', hi ? .015 : 0, 1); if (md) { plate('z', -1, -z0 + .065, s * ow / 2, 2.38, .5, .3, 'trim', .04, .006); plate('z', -1, -z0 + .065, s * ow / 2, 2.38, .38, .19, 'glass', .03, .014); plate('z', 1, z0 + .005, s * ow / 2, 1.98, ow - .16, 1.7, 'steel', .03, .004); b.rod([s * .1, oy + .1, z0 - .1], [s * .1, ot - .1, z0 - .1], .018, 6, 'steel'); b.box(s * .16, 1.7, z0 - .11, .2, .05, .04, 'steel', .01, 1); for (const y of [1.25, 1.98, 2.7]) b.box(s * (ow - .06), y, z0 - .075, .22, .09, .03, 'steel', .01, 1); } };
+    b.less('RL', () => { for (const s of SIDES) leaf(s); });
+    if (md) b.part('RL', () => {
+      const a = 1.95, S = Math.sin(a), K = Math.cos(a), zi = .7, E = [-ow, ow], y9 = ot, y8 = oy - .02;
+      for (const s of SIDES) b.at(p => { const dx = p[0] - s * ow, dz = p[2] - z0; return [s * ow + dx * K - s * dz * S, p[1], z0 + s * dx * S + dz * K]; }, () => leaf(s));
+      Q([[E[0], y8, z0], [E[1], y8, z0], [E[1], y8, zi], [E[0], y8, zi]], 'steel', [0, 1, 0]); Q([[E[0], y9, z0], [E[1], y9, z0], [E[1], y9, zi], [E[0], y9, zi]], 'steel', [0, -1, 0]); Q([[E[0], y8, zi], [E[1], y8, zi], [E[1], y9, zi], [E[0], y9, zi]], 'steel', [0, 0, -1]);
+      for (const s of SIDES) { Q([[s * ow, y8, z0], [s * ow, y8, zi], [s * ow, y9, zi], [s * ow, y9, z0]], 'steel', [-s, 0, 0]); b.box(s * .8, 1.46, -1.5, .4, .07, 4.1, 'trim', .015, 1); for (let i = 0; i < 5; i++) { const z = z0 + .4 + i * .85; b.box(s * .78, 1.24, z, .34, .4, .05, 'trim'); b.rod([s * .98, 1.95, z + .2], [s * .98, 2.12, z + .2], .02, 5, 'yellow'); } b.rod([s * .72, 2.6, z0 + .3], [s * .72, 2.6, zi - .2], .018, 6, 'yellow'); }
+      b.box(0, ot - .03, -1.5, .16, .04, 3.4, 'core');
+    });
+    b.box(0, .74, z0 - .1, 2.3, .16, .24, 'trim', hi ? .03 : 0, 1); if (md) text('plate', 'z', -1, -z0 + .22, .72, .75, .31, .155, 'print', .01);
+    b.box(0, .66, 0, 1.5, .3, 7.1, 'floor'); axle(2.72, .52, hw + .04); axle(-1.95, .52, bw, 'truck', 1); axle(-3.05, .52, bw, 'truck', 1);
+  }
+
   // cab: belt, roof, half width and middle of the cabin, for what is seen through the glass
   const SHAPE = {
     bus: { L: 12.1, W: 2.56, H: 3.2, fn: bus, cab: [1.5, 2.6, 1.2, 0], hv: 1, crush: .35 }, truck: { L: 8.2, W: 2.4, H: 3.42, fn: truck, cab: [1.5, 2.2, 1, 2.6], hv: 1, crush: .4 }, flatbed: { L: 12.4, W: 2.5, H: 2.7, fn: flatbed, cab: [1.5, 2.2, 1, 4.7], hv: 1, crush: .4 },
     semi: { L: 19.3, W: 2.6, H: 4.05, fn: semi, cab: [1.95, 2.7, 1.02, 7.35], hv: 1, crush: .4 }, ambulance: { L: 6.8, W: 2.36, H: 2.85, fn: ambulance, cab: [1.5, 2.1, .95, 1.9], hv: 1, crush: .5 }, fire: { L: 9.6, W: 2.48, H: 3.1, fn: fire, cab: [1.7, 2.6, 1.15, 3], hv: 1, crush: .3 },
-    armored: { L: 6.0, W: 2.4, H: 2.8, fn: armored, cab: [1.95, 2.5, 1.05, 1], hv: 1, crush: .3 }, old: { ...OLD, fn: old, cab: [1.2, 1.6, .66, -.2], crush: .8 },
+    hauler: { L: 7.7, W: 2.5, H: 3.35, fn: hauler, cab: [1.95, 2.6, 1.02, 1.7], hv: 1, crush: .3 }, armored: { L: 6.0, W: 2.4, H: 2.8, fn: armored, cab: [1.95, 2.5, 1.05, 1], hv: 1, crush: .3 }, old: { ...OLD, fn: old, cab: [1.2, 1.6, .66, -.2], crush: .8 },
   };
   for (const n in CAR) { const c = CAR[n]; SHAPE[n] = { L: c.L, W: c.W, H: c.H, car: c, cab: [curve(c.top, 0), c.roof, c.W / 2 - .12, (c.gh[0][1] + c.gh[2][1]) / 2], crush: 1 }; SHAPE[n + '+'] = { ...SHAPE[n], car: { ...c, open: 1 } }; }   // (+ the one whose doors can open: it costs half as much again)
+  SHAPE['bus+'] = { ...SHAPE.bus, fn: (b, q) => { bus(b, q); busInside(b); } };   // (+ with everything inside it, for cut())
   const NAME = {
     taxi: ['sedan', PART.taxi, '#f2b60f'], police: ['sedan', PART.police, '#eef0f1'], nypd: ['suv', PART.police, '#eef0f1'], minitaxi: ['mini', PART.taxi, '#f2b60f'], nv200: ['mini', PART.taxi, '#f2b60f'], crossover: ['suv', 0],
     suv: ['suv', PART.rails], newsvan: ['van', PART.mast, '#eef0ee'], ems: ['ambulance', 0, '#eceeee'], ambulance: ['ambulance', 0, '#eceeee'], fire: ['fire', 0, '#a81712'], bus: ['bus', 0, '#dfe3e6'], oldtaxi: ['old', PART.taxi | PART.check, '#e8a51c'], hatch: ['compact', 0],
@@ -841,7 +1015,8 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
     const k = o.len ? o.len / s.L : 1, u = clamp(k, .94, 1.06), fit = new T.Vector3(o.wid ? o.wid / s.W : u, o.hei ? o.hei / s.H : u, k);   // (the wheels stay all but round)
     let mask = nm ? nm[1] : 0; if (o.doors) for (const d of o.doors.split(' ')) mask |= PART[d] || 0; if (o.ad) mask |= PART.ad; if (o.mast) mask |= PART.mast; if (o.police) mask |= PART.police; if (o.taxi) mask |= PART.taxi;
     const seed = o.seed != null ? o.seed % 1 : ((i * .618034 + .37) % 1), c = new T.Color(o.col || (nm && nm[2]) || '#c9ccd1'), c2 = new T.Color(o.col2 || '#dcdad3');
-    return { shape, s, fit, col: c, m: m.clone().scale(fit), lod: -1, fx: [mask, o.lit ?? 0, o.wreck || 0, seed, o.burnt || 0, o.dirt ?? .3, Math.min(.99, o.snow || 0) + (o.brake ? 2 : 0), s.crush, c2.r, c2.g, c2.b, ...s.cab, (made++ * .7548777 + .21) % 1], r: Math.hypot(s.L, s.W, s.H) / 2 };
+    const num = (made++ * .7548777 + .21) % 1; if (s.car && (o.face != null ? o.face : mask & PART.taxi ? 0 : mask & PART.police ? 1 : num * 7 % 1 > .5)) mask |= PART.alt;   // (cabs and police cars all alike)
+    return { shape, s, fit, col: c, m: m.clone().scale(fit), lod: -1, fx: [mask, o.lit ?? 0, o.wreck || 0, seed, o.burnt || 0, o.dirt ?? .3, Math.min(.99, o.snow || 0) + (o.brake ? 2 : 0), s.crush, c2.r, c2.g, c2.b, ...s.cab, num], r: Math.hypot(s.L, s.W, s.H) / 2 };
   }
   class Fleet extends T.Object3D {
     constructor() { super(); this.isLOD = true; this.autoUpdate = true; this.name = 'Vehicles'; this.userData.keep = true; this.list = []; this.sets = new Map(); this.cast = {}; this.dirty = true; this.cam = new Float32Array(33); }
@@ -899,9 +1074,9 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
     }
   }
   // A piece of one vehicle, cut through by a plane across an axis ('x' or 'z') at `at`; side 1 keeps what is beyond it.
-  // For the story's sawn bus and torn squad car; the caller closes the open face.
+  // For the story's sawn bus, which has its inside modelled, and torn squad car, whose open face the caller closes.
   function cut(type, axis, side, o = {}, at = 0) {
-    const e = entry(type, o, 0), g0 = geo(e.shape, 0), N = ['position', 'normal', 'uv', 'aSurf'], A = N.map(k => g0.attributes[k]), out = N.map(() => []), ax = axis === 'x' ? 0 : 2, ix = g0.index.array;
+    const e = entry(type, o, 0), g0 = geo(e.shape === 'bus' ? 'bus+' : e.shape, 0), N = ['position', 'normal', 'uv', 'aSurf'], A = N.map(k => g0.attributes[k]), out = N.map(() => []), ax = axis === 'x' ? 0 : 2, ix = g0.index.array;
     const at3 = i => A.map(a => { const r = []; for (let c = 0; c < a.itemSize; c++) r.push(a.array[i * a.itemSize + c] / (a.normalized ? { Int8Array: 127, Int16Array: 32767, Uint8Array: 255, Uint16Array: 65535 }[a.array.constructor.name] : 1)); return r; });
     for (let i = 0; i < ix.length; i += 3) {
       const P = [at3(ix[i]), at3(ix[i + 1]), at3(ix[i + 2])], D = P.map(v => side * (v[0][ax] - at)), Q = [];

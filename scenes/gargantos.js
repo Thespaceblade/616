@@ -238,21 +238,9 @@
   }
 
   // The bus: an MTA 40 ft low-floor bus in today's white, blue-band livery, built as two lengthwise halves so
-  // the spell can saw it through the middle. Nose at -x.
+  // the spell can saw it through the middle, its seats and poles laid open (core/cars.js). Nose at -x.
   function busHalf(side) {
-    const g = new T.Group(), L = 12.1;
-    const cutT = canvasTex(1024, 256, cx => {
-      cx.fillStyle = '#3a3e42'; cx.fillRect(0, 0, 1024, 256);
-      cx.fillStyle = '#6d7276'; cx.fillRect(0, 200, 1024, 56);
-      for (let x = 30; x < 1000; x += 70) { cx.fillStyle = '#1f4a8a'; cx.fillRect(x, 120, 46, 80); cx.fillRect(x - 4, 150, 54, 16); }
-      cx.fillStyle = '#c9a428'; for (let x = 10; x < 1014; x += 112) cx.fillRect(x, 20, 6, 180);
-      cx.fillStyle = '#b8bcc0'; cx.fillRect(0, 0, 1024, 14); cx.fillStyle = '#d6d9d6'; cx.fillRect(0, 14, 1024, 4);
-      const R = rng(side + 3); cx.strokeStyle = '#ffb648'; cx.lineWidth = 3; for (let i = 0; i < 40; i++) { const x = R() * 1024, y = R() * 256; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 6, y + 10); cx.stroke(); }
-    });
-    // the body's outline across the cut: a floor pan, the raked nose and tail, the roof's rounded ends
-    const sh = new T.Shape(); [[-6.02, .42], [-6.02, 1.5], [-5.86, 2.78], [-5.55, 2.98], [5.75, 2.98], [5.98, 2.78], [6.02, .42]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
-    const cg = new T.ShapeGeometry(sh), p = cg.attributes.position, uv = cg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / L + .5, (p.getY(i) - .42) / 2.56);
-    const face = new T.Mesh(cg, std('#ffffff', .8, .2, { map: cutT, side: T.DoubleSide })); face.position.z = side * .012; face.castShadow = face.receiveShadow = true; g.add(face);
+    const g = new T.Group();
     const shell = CARS.cut('bus', 'x', side, { col: '#f2f3f1', lit: .5, wreck: .12 }); shell.rotation.y = -Math.PI / 2; g.add(shell);   // (nose to -x: the bus's own left side comes to +z)
     return g;
   }

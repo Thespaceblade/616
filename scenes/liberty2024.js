@@ -313,11 +313,6 @@
   // ---- the three Spider-Men, each mid-swing on his own line
   function spiderMan(S, root, k, kind, com, anchor, face, o = {}) {
     const { h, f, at } = chFig(S, kind, { pose: 'swing', phase: o.phase || 0 });
-    if (kind === 'spiderman-integrated') {
-      // The final suit is red, black and gold: CH's navy insets go to black.
-      const black = finishLike => { const m = finishLike.clone(); m.color.set('#16161b'); return m; };
-      repaint(f, { '#18396c': black });
-    }
     const hand = at(f.rig.hands[1]), c = v([0, 1.05, 0]);
     aim(h, c, hand.clone().sub(c), com, v(anchor).sub(v(com)), face);
     root.add(h);

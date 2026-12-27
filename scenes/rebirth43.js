@@ -696,9 +696,10 @@
     const wire=K.lines(S,wires,'#251d19',.88,false); wire.applyMatrix4(origin);
     at(-.62,0,-10,0,()=>sign('PIER  13',0,3.25,.23,1.91,.47,paint));
     // Storm drains, cast-iron hydrants and mooring hardware.
+    // The city's hydrants are black with an aluminium-painted bonnet (the O'Brien pattern, on the streets since 1904).
     function hydrant(x,z){
-      cyl(red,x,.66,z,.163,.87,metal);
-      oval(red,x,1.09,z,.198,.166,.198,metal);
+      cyl(iron,x,.66,z,.163,.87,metal);
+      oval('#aeb3b2',x,1.09,z,.198,.166,.198);
       cyl(iron,x,.74,z,.102,.56,metal,0,half);
     }
     for(const [x0,x1] of BX)for(const z of [-158,-79,0,79])hydrant(x1-8,z-4.95);
@@ -706,9 +707,7 @@
       const z=j*18+4.7;
       box(iron,-9.54,.057,z,.49,.033,.87);
       for(let i=-4;i<=4;i++)box('#5f625e',-9.54,.077,z+i*.086,.49,.02,.024);
-      cyl(red,-10.64,.66,z,.163,.87,metal);
-      oval(red,-10.64,1.09,z,.198,.166,.198,metal);
-      cyl(iron,-10.64,.74,z,.102,.56,metal,0,half);
+      hydrant(-10.64,z);
     }
   }
 
@@ -748,13 +747,14 @@
     const colors=['#722b23','#173631','#293748','#43322c','#74624e','#14181e','#5c5f5a'];
     const R=rng(66); let n=0;
     const park=(x,z,a)=>sedan(x,z,a,colors[n++%7]);
-    for(let j=0;j<15;j++)if(j%3!==1)park(-8.67,-13-j*9.2,PI);
-    for(let j=0;j<8;j++)if(j%3)park(-2.44,32+j*11,0);
+    // Kerb on the right of every parked car (front is +z: 0 heads it along +z, PI along -z).
+    for(let j=0;j<15;j++)if(j%3!==1)park(-8.67,-13-j*9.2,0);
+    for(let j=0;j<8;j++)if(j%3)park(-2.44,32+j*11,PI);
     // Cars at the kerb on the shop street, fewer on the side streets.
     for(const [x0,x1] of BX)for(const z of [-158,-79,0,79])for(const s of sides)
       for(let x=x0+7;x<x1-6;x+=7.4)if(R()<(z?.2:.62)&&!(K.still&&!z&&x>106&&x<127))park(x,z+s*3.2,s*half);   // (the still's camera stands at this kerb)
     for(const x of AVE)for(const [z0,z1] of BZ)for(let z=z0+8;z<z1-7;z+=7.6)
-      if(R()<.3&&!(x>100&&z>PIT.z0-12&&z<0))park(x+3.3,z,0);
+      if(R()<.3&&!(x>100&&z>PIT.z0-12&&z<0))park(x+3.3,z,PI);
     for(let i=0;i<6;i++)if(i!==3)park(LOT.x0+4+i*3.4,LOT.z0+5,0);
     for(let i=0;i<3;i++)park(LOT.x0+5.5+i*3.6,LOT.z1-12,PI);
   }
