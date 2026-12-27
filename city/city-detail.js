@@ -798,7 +798,7 @@
 
   // Two clipped halves of one soft footprint. Different elevations keep
   // the light on pavement either side of the curb without new point lights.
-  function lightPools(parent) {
+  function lightPools(parent, col) {
     const batch=new Batch();
     function add(f){
       for(const pavement of [true,false]){
@@ -811,7 +811,7 @@
     }
     function finish(){
       if(!batch.i.length)return;
-      const mesh=batch.mesh(new T.MeshBasicMaterial({color:'#ffbb73',map:K.glowTex,
+      const mesh=batch.mesh(new T.MeshBasicMaterial({color:col,map:K.glowTex,
         transparent:true,opacity:.315,depthWrite:false,blending:T.AdditiveBlending,
         polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),false);
       mesh.name='NYC lamplight';parent.add(mesh);
@@ -819,7 +819,14 @@
     return {add,finish};
   }
 
-  function lamp(A,f,night,old) {
+  // The city went from orange sodium to white LED street lamps borough by borough: Brooklyn from 2015, Queens in 2016,
+  // Manhattan and the rest by 2018 (NYC DOT). Before 1960, incandescent.
+  function lampColour(D,year) {
+    const boro=D?.c && K.facades?.borough ? K.facades.borough(D.c[0],D.c[1]) : 'MN';
+    if(year>=({BK:2016,QN:2017}[boro]||2018))return {head:'#fff2dc',pool:'#ffe4c2'};
+    return year<1960 ? {head:'#ffdf9f',pool:'#ffca8c'} : {head:'#ffc684',pool:'#ffb469'};
+  }
+  function lamp(A,f,night,old,col) {
     const B=A.local(f), pole=old?iron:'#81878a', h=old?5.85:8.8;
     B(pole,0,h/2+.16,0,.087,h,.087,'metal','pipe');
     B(pole,0,.55,0,.15,.8,.15,'metal','pipe');
@@ -828,7 +835,7 @@
     B(pole,0,h+.81,2.47,.1,.11,.87,'metal');
     if(!old) B(pole,0,h-.17,.97,.064,.07,2.7,'metal','box',-.71);
     B(pole,0,h+.72,2.93,.49,.22,old?.46:1.03,'metal');
-    B(night?'#ffdf9f':'#dadcd5',0,h+.564,2.93,.41,old?.4:.115,old?.41:.8,night?'lamp':'glass');
+    B(night?col:'#dadcd5',0,h+.564,2.93,.41,old?.4:.115,old?.41:.8,night?'lamp':'glass');
   }
 
   function hydrant(A,f) {
@@ -959,7 +966,7 @@
     const s=survey(D),edges=curbs(D),year=o.year??S.year??2025;
     const A=workshop(parent,'streets'),signals=[];
     const season=o.season||S.season||(S.key==='rockefeller'?'winter':S.key==='bridge'?'fall':'summer');
-    const night=(S.sunLight?.intensity??2)<1, pools=lightPools(parent);
+    const night=(S.sunLight?.intensity??2)<1, glow=lampColour(D,year), pools=lightPools(parent,glow.pool);
     // Leave an apron for hand-modelled foreground sets. A builder may
     // supply explicit exclusion circles with S.streetCut or streets({cut}).
     const cut=o.cut||S.streetCut||[[0,0,S.key==='rebirth'?100:S.key==='expo'?245:9]];
@@ -995,7 +1002,7 @@
         if(hypot(x,z)>252 || !free(x,z,2.2))continue;
         A.near(hypot(x,z)<142);
         const pt={...f,x,z};
-        lamp(A,pt,night,year<1960);occupied.push(pt);
+        lamp(A,pt,night,year<1960,glow.head);occupied.push(pt);
         if(night)pools.add(pt);
       }
       for(let u=4+r()*11;u<f.len-2;u+=63+r()*22){

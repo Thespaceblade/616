@@ -1180,9 +1180,35 @@ window.K = (() => {
     return n > 0;
   }
   // Roadbed and sidewalks from the NYC Planimetric Database.
-  const asphaltTex = (() => { const R = rng(21); const t = tex(cv(256, 256, c => { c.fillStyle = '#3a3b3e'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 9000; i++) { const v = 40 + R() * 50 | 0; c.fillStyle = `rgba(${v},${v},${v + 3},.35)`; c.fillRect(R() * 256, R() * 256, 1 + R() * 2, 1 + R() * 2); } for (let i = 0; i < 14; i++) { c.strokeStyle = 'rgba(20,20,22,.35)'; c.lineWidth = 1 + R() * 2; c.beginPath(); let x = R() * 256, y = R() * 256; c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - .5) * 60; y += (R() - .5) * 60; c.lineTo(x, y); } c.stroke(); } })); t.repeat.set(1, 1); return t; })();
-  const concreteTex = (() => { const R = rng(22); const t = tex(cv(256, 256, c => { c.fillStyle = '#9d9a93'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 6000; i++) { const v = 130 + R() * 60 | 0; c.fillStyle = `rgba(${v},${v - 2},${v - 6},.3)`; c.fillRect(R() * 256, R() * 256, 2, 2); } c.strokeStyle = 'rgba(60,58,54,.45)'; c.lineWidth = 2; for (let k = 0; k <= 256; k += 64) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, 256); c.stroke(); c.beginPath(); c.moveTo(0, k); c.lineTo(256, k); c.stroke(); } })); return t; })();
-  [asphaltTex, concreteTex].forEach(shared);
+  // Both are painted the first time a street needs them: 9 mm of road to a pixel on a computer, 35 mm on a phone.
+  const PAVE = window.LOOK && LOOK.state.tier === 'full' ? 1024 : 256, paveTex = {};
+  // Stones of the mix and sand between them, over a base colour: [r, g, b], how far the stones stray from it, how many show.
+  const speckle = (c, R, N, base, spread, part) => {
+    const im = c.createImageData(N, N), d = im.data, k = N / 256;
+    const soft = new Float32Array(65 * 65); for (let i = 0; i < soft.length; i++) soft[i] = R() - .5;
+    for (let y = 0; y < 65; y++) soft[y * 65 + 64] = soft[y * 65]; for (let x = 0; x < 65; x++) soft[64 * 65 + x] = soft[x];
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i += 4) {
+      const u = x / N * 64, v = y / N * 64, a = u | 0, b = v | 0, p = u - a, q = v - b, m = b * 65 + a;
+      const broad = (soft[m] * (1 - p) + soft[m + 1] * p) * (1 - q) + (soft[m + 65] * (1 - p) + soft[m + 66] * p) * q;
+      const n = (R() - .5) * spread * .7 + broad * spread * .5; d[i] = base[0] + n; d[i + 1] = base[1] + n; d[i + 2] = base[2] + n; d[i + 3] = 255;
+    }
+    c.putImageData(im, 0, 0);
+    for (let i = 0; i < 9000 * part * Math.sqrt(k); i++) {
+      const t = (R() - .42) * spread * 1.6, r = .8 + R() * 1.5; c.fillStyle = `rgba(${base.map(v => Math.max(0, v + t) | 0)},.6)`;
+      c.beginPath(); c.ellipse(R() * N, R() * N, r, r * (.6 + R() * .4), R() * 3, 0, 6.283); c.fill();
+    }
+  };
+  const asphaltTex = () => paveTex.road || (paveTex.road = shared(tex(cv(PAVE, PAVE, c => {
+    const R = rng(21), k = PAVE / 256; speckle(c, R, PAVE, [61, 62, 64], 36, 1);
+    c.scale(k, k); for (let i = 0; i < 14; i++) { c.strokeStyle = 'rgba(20,20,22,.4)'; c.lineWidth = .5 + R() * 1.1; c.beginPath(); let x = R() * 256, y = R() * 256; c.moveTo(x, y); for (let j = 0; j < 22; j++) { x += (R() - .5) * 18; y += (R() - .5) * 18; c.lineTo(x, y); } c.stroke(); }
+  }))));
+  const concreteTex = () => paveTex.walk || (paveTex.walk = shared(tex(cv(PAVE, PAVE, c => {
+    const R = rng(22), k = PAVE / 256; speckle(c, R, PAVE, [155, 152, 145], 34, .5);
+    // Each flag was poured on its own day; old gum lies in dark spots.
+    c.scale(k, k); for (let x = 0; x < 256; x += 64) for (let y = 0; y < 256; y += 64) { const v = R() < .5 ? 0 : 255; c.fillStyle = `rgba(${v},${v},${v},${R() * .06})`; c.fillRect(x, y, 64, 64); }
+    for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(52,50,47,${.15 + R() * .35})`; c.beginPath(); c.ellipse(R() * 256, R() * 256, .5 + R() * .7, .5 + R() * .5, R() * 3, 0, 6.283); c.fill(); }
+    c.strokeStyle = 'rgba(60,58,54,.55)'; c.lineWidth = k > 1 ? .8 : 2; for (let j = 0; j <= 256; j += 64) { c.beginPath(); c.moveTo(j, 0); c.lineTo(j, 256); c.stroke(); c.beginPath(); c.moveTo(0, j); c.lineTo(256, j); c.stroke(); }
+  }))));
   // streets in steps, as realCityParts below.
   function* streetsParts(S, D, o = {}) {
     const mk = (list, map, rep, col, y, rough) => {
@@ -1193,7 +1219,7 @@ window.K = (() => {
       // Sidewalk slabs follow the dominant local curb, even where the
       // Village streets turn away from the Manhattan grid. ShapeGeometry
       // emits a separate group of triangle indices for each polygon.
-      if (map === concreteTex) for (const group of g.groups) {
+      if (map === paveTex.walk) for (const group of g.groups) {
         const ring=toPts(list[group.materialIndex][0]);
         let len=0, c=1, s=0;
         ring.forEach(([x,z],j)=>{
@@ -1206,12 +1232,12 @@ window.K = (() => {
         }
       }
       const mt = new T.MeshStandardMaterial({ map, color: col, roughness: rough, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-      if (o.wet) { if (window.LOOK && map === asphaltTex) LOOK.wet(mt); else { mt.roughness = .18; mt.metalness = .25; } }
+      if (window.LOOK) { if (o.wet) LOOK.wet(mt, map === paveTex.walk ? .4 : 1); else LOOK.worn(mt); } else if (o.wet) { mt.roughness = .18; mt.metalness = .25; }
       const m = new T.Mesh(g, edgeMist(mt,D)); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; S.add(m); return m;
     };
-    const road = mk(D.road, asphaltTex, 9, o.road || '#ffffff', .04, .93);
+    const road = mk(D.road, asphaltTex(), 9, o.road || '#ffffff', .04, .93);
     yield;
-    const walk = mk(D.walk, concreteTex, 6, o.walk || '#ffffff', .16, .9);
+    const walk = mk(D.walk, concreteTex(), 6, o.walk || '#ffffff', .16, .9);
     const parts = { road, walk };
     const det = window.K.detail;
     if (det?.streetsParts) { yield; yield* det.streetsParts(S,D,o,parts); } else det?.streets(S,D,o,parts);

@@ -119,7 +119,7 @@
   }
 
   function half(S, s, R, parts) {
-    const root = new T.Group(), k = kit(), lamps = [];
+    const root = new T.Group(), k = kit();
     const geo = (g, m, col) => k.geo(g, m, col);
     // Hull, guard belt and boot-top
     geo(slab(s, 10.55, HB, -5.4, 6.8), Mt.paint, ORANGE);
@@ -143,22 +143,23 @@
         k.box(Mt.paint, ORANGE, 0, (y0 + wy - wh / 2) / 2, 0, L + .02, wy - wh / 2 - y0, .2);
         k.box(Mt.paint, ORANGE, 0, (wy + wh / 2 + y1) / 2, 0, L + .02, y1 - wy - wh / 2, .2);
         k.box(Mt.paint, CREAM, 0, (y0 + y1) / 2, s * .14, L, h, .05);
-        const on = R() < win.lit, c = on ? ['#ffe2ad', '#fff0cf', '#ffd99b'][(R() * 3) | 0] : '#2b3440';
-        k.box(on ? Mt.lit : Mt.glass, c, 0, wy, 0, L - .22, wh, .08);
+        // By day the saloon windows are dark glass, no two quite alike.
+        const c = R() < win.tint ? ['#3a444d', '#303a45', '#444a4e'][(R() * 3) | 0] : '#2b3440';
+        k.box(Mt.glass, c, 0, wy, 0, L - .22, wh, .08);
         k.box(Mt.paint, DARK, L / 2 - .05, wy, 0, .12, wh + .04, .24);
         k.box(Mt.paint, RAIL, 0, wy + wh / 2 + .05, s * .06, L, .06, .26);
       });
     });
-    wall(1.48, 5.0, 10.35, -41, 41, { at: .62, h: .36, lit: .55 });
-    wall(5.4, 8.45, 10.25, -43.6, 43.6, { at: .55, h: .5, lit: .9 });
-    wall(8.85, 11.85, 10.05, -39.5, 39.5, { at: .55, h: .5, lit: .85 });
+    wall(1.48, 5.0, 10.35, -41, 41, { at: .62, h: .36, tint: .55 });
+    wall(5.4, 8.45, 10.25, -43.6, 43.6, { at: .55, h: .5, tint: .9 });
+    wall(8.85, 11.85, 10.05, -39.5, 39.5, { at: .55, h: .5, tint: .85 });
     // Saloon end walls across the promenades, with double doors
     for (const [y0, y1, zc] of [[5.4, 8.45, 43.6], [8.85, 11.85, 39.5]]) for (const e of [-1, 1]) {
       const z = e * zc, w = halfW(z, 10.25) - .1;
       for (let x = .3; x < w; x += 1.6) {
         const L = Math.min(1.6, w - x), door = x < 2;
         k.box(Mt.paint, ORANGE, s * (x + L / 2), (y0 + y1) / 2 + (door ? 1.2 : .9), z, L, door ? .6 : 1.2, .2);
-        k.box(door ? Mt.glass : Mt.lit, door ? '#28323d' : '#ffe6b8', s * (x + L / 2), door ? y0 + 1.1 : (y0 + y1) / 2 + .35, z, L - .2, door ? 2.2 : 1.1, .08);
+        k.box(Mt.glass, door ? '#28323d' : '#38424b', s * (x + L / 2), door ? y0 + 1.1 : (y0 + y1) / 2 + .35, z, L - .2, door ? 2.2 : 1.1, .08);
         if (!door) k.box(Mt.paint, ORANGE, s * (x + L / 2), y0 + .55, z, L, 1.1, .2);
       }
     }
@@ -213,13 +214,12 @@
       k.box(Mt.paint, RAIL, s * 3.2, 15.03, z, 6.6, .14, 7);
       k.box(Mt.lit, '#3d6b52', s * 3, 13.45, z + e * 2.4, 3.5, .1, .6);
       k.box(Mt.paint, '#141414', s * 6.45, 14.1, z - e * 1.2, .08, .8, 1.4);
-      k.box(Mt.lit, s > 0 ? '#ff2a1e' : '#22ff7a', s * 6.52, 14.1, z - e * 1.2, .04, .3, .3);
-      lamps.push([s * 6.6, 14.1, z - e * 1.2, s > 0 ? '#ff3a2a' : '#3dff8a', 1.4]);
+      k.box(Mt.paint, s > 0 ? '#a8261c' : '#1f8f52', s * 6.52, 14.1, z - e * 1.2, .04, .3, .3);
       k.cyl(Mt.metal, '#d0d4d6', s * 1.2, 15.4, z, .25, .5);
     }
-    if (s > 0) for (const e of [-1, 1]) { k.rod(Mt.paint, RAIL, [.5, 15.1, e * 37], [.5, 21, e * 37], .09); k.box(Mt.lit, '#ffffff', .5, 21.1, e * 37, .16, .16, .16); lamps.push([.5, 21.2, e * 37, '#ffffff', 1.1]); k.box(Mt.paint, RAIL, .5, 19.5, e * 37, 2.6, .07, .07); }
-    // Exterior deck lamps under the overhangs
-    for (const y of [4.75, 8.2, 11.6]) along(10.8, HB, -42, 42, s, 7.5, (x, z) => { k.box(Mt.lit, '#ffe9c4', x, y, z, .25, .08, .25); lamps.push([x * 1.03, y - .1, z, '#ffd9a0', .9]); });
+    if (s > 0) for (const e of [-1, 1]) { k.rod(Mt.paint, RAIL, [.5, 15.1, e * 37], [.5, 21, e * 37], .09); k.box(Mt.paint, '#e9ebea', .5, 21.1, e * 37, .16, .16, .16); k.box(Mt.paint, RAIL, .5, 19.5, e * 37, 2.6, .07, .07); }
+    // Exterior deck lamps under the overhangs, off in daylight
+    for (const y of [4.75, 8.2, 11.6]) along(10.8, HB, -42, 42, s, 7.5, (x, z) => { k.box(Mt.paint, '#dcd8cc', x, y, z, .25, .08, .25); });
     // The cut face: char on the decks, white-hot to cherry edges, torn frames and dangling cable
     const cx = z => s * cutX(z);
     for (const [y, b] of [[1.48, HB - 1], [5.4, HB - .6], [8.85, HB - 1.6], [12.25, HB - 4]]) {
@@ -257,7 +257,7 @@
     const sc = new T.Mesh(new T.PlaneGeometry(2 * HB - 4, 13), new T.MeshBasicMaterial({ map: M.scorch, transparent: true, opacity: .55, depthWrite: false, color: '#000' }));
     sc.rotation.set(0, s > 0 ? -pi / 2 : pi / 2, 0); sc.position.set(s * (cutX(0) - .03), 6.2, 0); root.add(sc);
     k.finish(root, true);
-    return { root, lamps };
+    return { root };
   }
 
   // ------------------------------------------------------------------ the people aboard
@@ -394,33 +394,28 @@
     const F = K.ll(D, 40.6890, -74.0270), lib = K.ll(D, 40.68925, -74.04450);
     const ferry = new T.Group(); ferry.position.set(F[0], 0, F[1]); ferry.rotation.y = HEAD;
     const toW = p => V(...p).applyAxisAngle(V(0, 1, 0), HEAD).add(V(F[0], 0, F[1])).toArray();
-    const B = await SC._h.baseA(S, D, 'night', { shadow: 70, at: toW([0, 0, 10]), cut: [[lib[0], lib[1], 110]], land: { water: '#0b1824', park: '#1d2a24' } });
+    const B = await SC._h.baseA(S, D, 'midday', { shadow: 70, at: toW([0, 0, 10]), cut: [[lib[0], lib[1], 110]], land: { water: '#0b1824', park: '#1d2a24' } });
     S.scene.fog.near = 700; S.scene.fog.far = 7600; S.near = .2;
     S.add(ferry);
     await SC._h.pause();
     // In 2016 the statue still wears its green patina. She faces south-east down the harbour.
     L.liberty(S, lib[0], lib[1], 1, { ry: .575 });
-    K.glow(S, '#ffd9a0', 70, lib[0], 96, lib[1], .55);
-    const libLight = new T.PointLight('#ffd7a0', 2.5, 160, 1.4); libLight.position.set(lib[0] + 30, 20, lib[1] + 30); S.add(libLight);
     await SC._h.pause();
-    // One World Trade Center's beacon
+    // One World Trade Center's spire
     const w = K.ll(D, 40.71274, -74.01338), lot = B.lots.filter(l => Math.hypot(l.x - w[0], l.z - w[1]) < 150).sort((a, b) => b.h - a.h)[0];
     if (lot) {
       const top = lot.h > 460 ? lot.h : lot.h + 120;
       if (lot.h <= 460) { const sp = K.cyl(.9, 3, 120, std('#9cacc4', .4, .5), 8); sp.position.set(lot.x, lot.h + 60, lot.z); S.add(sp); }
-      const beacon = K.glow(S, '#f4f8ff', 50, lot.x, top + 2, lot.z, .9);
-      S.up(t => { beacon.material.opacity = .45 + .45 * (Math.sin(t * 1.6) > .2 ? 1 : 0); });
       S.label('Lower Manhattan', lot.x, top + 30, lot.z);
     }
 
     await SC._h.pause();
     // The two halves, hinged at the Manhattan end (z = -HB) where Iron Man has already closed them up.
-    const R = rng(616), parts = { fall: [] }, halves = [], lampPts = [];
+    const R = rng(616), parts = { fall: [] }, halves = [];
     for (const s of [-1, 1]) {
       const yaw = new T.Group(); yaw.position.set(0, WL, -HB); ferry.add(yaw);
       const heel = new T.Group(); yaw.add(heel);
       const h = half(S, s, rng(s > 0 ? 11 : 29), parts); h.root.position.set(0, -WL, HB); heel.add(h.root);
-      h.lamps.forEach(l => lampPts.push({ l, s }));
       figures(S, h.root, s, rng(s > 0 ? 5 : 9));
       halves.push({ s, yaw, heel, root: h.root });
     }
@@ -432,18 +427,9 @@
     });
     pose(0); S.up(pose);
     await SC._h.pause();
-    // Deck lamps and nav lights as one cloud of soft blooms per half
-    for (const h of halves) {
-      const pts = lampPts.filter(q => q.s === h.s).map(q => q.l);
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flatMap(l => l.slice(0, 3)), 3));
-      g.setAttribute('color', new T.Float32BufferAttribute(pts.flatMap(l => new T.Color(l[3]).toArray()), 3));
-      const o = new T.Points(g, new T.PointsMaterial({ map: K.glowTex, vertexColors: true, size: 2.2, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false }));
-      o.frustumCulled = false; h.root.add(o);
-    }
-    await SC._h.pause();
     // Interior and cut light
     for (const h of halves) {
-      for (const [y, z] of [[7, 20], [10.3, -8]]) { const l = new T.PointLight('#ffe2b0', 2.2, 30, 1.6); l.position.set(h.s * 5, y, z); h.root.add(l); }
+      for (const [y, z] of [[7, 20], [10.3, -8]]) { const l = new T.PointLight('#ffe2b0', .8, 30, 1.6); l.position.set(h.s * 5, y, z); h.root.add(l); }
     }
     const gapLight = new T.PointLight('#ff7a2a', 2, 34, 1.6); gapLight.position.set(0, 4.5, 18); ferry.add(gapLight);
 
@@ -581,14 +567,12 @@
     const flare2 = K.glow({ add: o => ferry.add(o) }, '#ff9a3c', 9, 0, weldY, -HB - .3, .55);
     const weldL = new T.PointLight('#ffe9c8', 2.4, 16, 1.7); weldL.position.set(.4, weldY + .3, -HB - 1.2); ferry.add(weldL);
     await SC._h.pause();
-    // the crew's work lights: two floodlights clamped to the bow rail on the main deck, swung down onto the seam and the
-    // armour (practical lights; the shared night preset does the rest)
+    // the crew's work lights: two floodlights clamped to the bow rail on the main deck, swung down onto the seam and
+    // switched off: it is broad day
     { const fk = kit();
       for (const x of [-5.6, 1.8]) {
         const p = V(x, 5.75, -HB + (x < 0 ? 1.6 : .9)), aim = IMP.clone().add(V(0, 1.2, 0)), d = aim.clone().sub(p).normalize(), ry = Math.atan2(d.x, d.z), rx = -Math.asin(d.y);
-        fk.at(p.x, p.y, p.z, ry, () => { fk.box(Mt.metal, '#2a2d31', 0, 0, 0, .5, .36, .26); fk.box(Mt.lit, '#fff4dc', 0, 0, .14, .42, .28, .02); fk.box(Mt.metal, '#2a2d31', 0, -.3, -.05, .06, .4, .06); }, rx);
-        K.glow({ add: o => ferry.add(o) }, '#fff1d6', 1.6, p.x + d.x * .25, p.y + d.y * .25, p.z + d.z * .25, .85);
-        const L = new T.SpotLight('#fff0d8', 3.6, 34, .5, .6, 1.2); L.position.copy(p).addScaledVector(d, .3); const tg = new T.Object3D(); tg.position.copy(aim); ferry.add(L, tg); L.target = tg;
+        fk.at(p.x, p.y, p.z, ry, () => { fk.box(Mt.metal, '#2a2d31', 0, 0, 0, .5, .36, .26); fk.box(Mt.glass, '#8d959b', 0, 0, .14, .42, .28, .02); fk.box(Mt.metal, '#2a2d31', 0, -.3, -.05, .06, .4, .06); }, rx);
       }
       fk.finish(ferry, false); }
 
@@ -633,25 +617,13 @@
     S.up(t => { foamMat.opacity = .5 + .08 * Math.sin(t * 1.3); });
 
     await SC._h.pause();
-    // ---- the harbour around them: police launches, searchlights, a fill of reflected city light
-    const lk = kit(), flash = [], beams = [];
-    const beamTex = tex(cv(4, 128, g => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); }));
-    const targets = [[0, 6, 30], [0, 8, -10]];
-    [[-62, 70, 2.5], [58, 40, -2.2]].forEach(([x, z, ry], i) => {
-      const lp = launch(lk, x, z, ry, flash);
-      const tgt = V(...targets[i]), from = V(...lp), d = tgt.clone().sub(from), L = d.length();
-      const beam = new T.Mesh(new T.CylinderGeometry(.25, 3.2, L, 18, 1, true), new T.MeshBasicMaterial({ map: beamTex, color: '#e9f1ff', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
-      beam.position.copy(from.clone().lerp(tgt, .5)); beam.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); ferry.add(beam);
-      K.glow({ add: o => ferry.add(o) }, '#f2f6ff', 4, lp[0], lp[1], lp[2], .9);
-      beams.push(beam);
-    });
+    // ---- the harbour around them: two police launches
+    const lk = kit(), flash = [];
+    for (const [x, z, ry] of [[-62, 70, 2.5], [58, 40, -2.2]]) launch(lk, x, z, ry, flash);
     lk.finish(ferry, false);
     const fl = flash.map(f => ({ ...f, s: K.glow({ add: o => ferry.add(o) }, f.c, 5, ...f.p, 1) }));
     S.up(t => fl.forEach(f => { f.s.material.opacity = Math.sin(t * 7 + f.ph) > 0 ? .95 : .08; }));
     await SC._h.pause();
-    // A searchlight's pool where it lands on the hull
-    targets.forEach(p => { const l = new T.PointLight('#e6eeff', 1.2, 14, 1.6); l.position.set(p[0] + (p[2] > 0 ? -6 : 6), p[1], p[2]); ferry.add(l); });
-
     await SC._h.pause();
     // Labels
     S.label('Staten Island Ferry', ...toW([0, 24, -10]));
