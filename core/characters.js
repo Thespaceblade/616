@@ -275,7 +275,7 @@ window.CH = (() => {
     both(s=>{
       const q=P=>T_(s,P),lamp=(a,y,rx,ry,tilt)=>house((x,z)=>{const X=x*rx,Z=z*ry,C=Math.cos(tilt),D=Math.sin(tilt);return t(s*(a+(X*C-Z*D)/.17),y+X*D+Z*C);});
       cut(q([[1.12,.41],[1.3,.45],[1.42,.5],[1.5,.56]]),1.3);
-      cut(q([[.62,.56],[.95,.53],[1.2,.49],[1.32,.44]]),.8);
+      cut(q([[1.0,.535],[1.2,.49],[1.32,.44]]),.8);
       // Fingers of plate round the ribs, and the long seams that sweep up behind them.
       for(let i=0;i<4;i++)cut(q([[.86+i*.13,.372+i*.012],[.92+i*.13,.335+i*.012],[1.12+i*.13,.312+i*.018],[1.3+i*.12,.33+i*.02]]),1);
       seam(q([[.44,.29],[.6,.262],[.95,.262],[1.35,.31],[1.62,.37]]),7);seam(q([[.42,.25],[.6,.222],[.95,.22],[1.4,.262],[1.75,.33]]),5);
@@ -289,7 +289,6 @@ window.CH = (() => {
       gild(q([[1.36,.302],[1.64,.302],[1.9,.33],[1.88,.364],[1.62,.326],[1.38,.322]]));
       // Hips: the plate at the front runs down between the legs.
       cut(q([[.6,.02],[.52,-.03],[.36,-.075],[.2,-.12]]),1.3);cut(q([[.74,.09],[1.1,.09],[1.57,.115],[2.1,.1]]),1.2);cut(q([[.78,.05],[1.15,.045],[1.6,.06]]),.8);
-      gild(q([[.36,.588],[.44,.566],[.7,.547],[.98,.552],[1.06,.574],[.94,.594],[.62,.6]]),6);lamp(.6,.577,.007,.011,-.6);
       // The back: shoulder blades, a spine of short plates, the small of the back.
       gild(q([[2.3,.515],[2.42,.548],[2.66,.552],[2.77,.515],[2.75,.455],[2.65,.345],[2.57,.345],[2.47,.42],[2.32,.468]]),7);wire(q([[2.58,.48],[2.61,.43],[2.61,.37]]));wire(q([[2.58,.51],[2.55,.54]]));lamp(2.58,.495,.008,.013,0);
       seam(q([[2.86,.6],[2.88,.5],[2.8,.4],[2.72,.3],[2.82,.2]]),7);seam(q([[2.62,.35],[2.3,.33],[1.95,.36],[1.7,.42]]),6);
@@ -2232,7 +2231,7 @@ window.CH = (() => {
     const jeans=civ&&outfit==='casual',baggy=civ||is('kingpin','loki-suit','docock','thor-street','wong','strange');
     const top=iron?plated:monster?pelt:cloth(fabric,weave),trews=iron?plated:brute?pelt:cloth(legs,jeans?'denim':monster?'cloth':weave),raw=monster?{tint:hideTint(brute)}:{};
     const seamed=is('thor','cap','cap-ww2','falcon','hawkeye')||spidey;
-    const torso=monster?lay(trunk,top,{k:'torso',y1:brute?.755:.785,y0:.03,...raw}):lay(trunk,top,{k:'torso',y1:garb==='suit'||king?.6:civ?.624:mk50?.617:.644,y0:.05,dip:garb==='suit'||king?.03:civ?.022:0,seam:seamed?4:1});
+    const torso=monster?lay(trunk,top,{k:'torso',y1:brute?.755:.785,y0:.03,...raw}):lay(trunk,top,{k:'torso',y1:garb==='suit'||king?.6:civ?.624:mk50?.617:.644,y0:.05,dip:garb==='suit'||king?.03:civ?.022:mk50?.02:0,seam:seamed?4:1});
     trunk.scale.y=1.012;
     // Trousers over the shirt tail, with the seat and the crotch closing between the thighs.
     lay(trunk,trews,{k:'seat',...(brute?raw:{})});
@@ -2636,13 +2635,38 @@ window.CH = (() => {
         mesh(trunk,shared('collar50/'+B.key+LOD,()=>{
           const list=[[grid([48,24,12][LOD],6,(u,v)=>{const a=(2*u-1)*pi,m=Math.abs(a),b=skinAt(a,foot50(m),0),h=lift(m),n=vnorm([Math.sin(a),0,Math.cos(a)]),[t,o]=[[-.2,.02],[.06,.0085],[.45,.004],[.95,.0085],[1,.005],[.88,.001],[-.2,-.006]][6-Math.round(v*6)];const k=o>0?.3+.7*smooth(.15,.8,m):1;return [b[0]+n[0]*o*k,b[1]+h*t,b[2]+n[2]*o*k];})]];
           const k=B.neck,ring=(a,y,o)=>[Math.sin(a)*(.0585*k+o),y,-.015+Math.cos(a)*(.0655*(.5+.5*k)+o)];
-          for(const [c,w,y0,y1] of [[0,.17,.596,.65],[.44,.2,.6,.664],[.94,.22,.61,.672],[1.5,.24,.62,.68]])for(const s of c?sides:[1])
-            list.push([grid(LOD?4:6,LOD?2:4,(u,v)=>{const e=Math.min(u,1-u,v,1-v),q=2*u-1;return ring(s*c+q*w*(.78+.22*Math.sin(pi*v)),y1+(y0-y1)*v-.004*(1-q*q)*v,e<.001?-.002:.006+.0015*(1-q*q));})]);
+          // Each piece: its top and bottom edge as [from, to, height at each end, how proud]. They overlap towards the front and run in to a V.
+          const piece=([a0,a1,ya,yb,o],[b0,b1,yc,yd,q])=>{for(const f of a0<0?[1]:sides)list.push([grid(LOD?3:6,LOD?2:5,(u,v)=>{const w=f>0?u:1-u,e=Math.min(u,1-u,v,1-v),mix=(p,r)=>p+(r-p)*v;return ring(f*mix(a0+(a1-a0)*w,b0+(b1-b0)*w),mix(ya+(yb-ya)*w,yc+(yd-yc)*w),e<.001?-.003:mix(o,q)+.0025*Math.sin(pi*w));})]);};
+          piece([1.3,1.95,.684,.69,.004],[1.0,1.7,.61,.62,.006]);
+          piece([.78,1.3,.674,.682,.006],[.5,.95,.6,.608,.008]);
+          piece([.3,.74,.655,.663,.008],[.17,.45,.592,.6,.01]);
+          piece([-.22,.22,.655,.655,.009],[-.1,.1,.586,.586,.013]);
+          if(LOD<2){piece([.12,.66,.626,.646,.011],[.09,.5,.604,.624,.0165]);piece([-.13,.13,.668,.668,.012],[-.09,.09,.654,.654,.018]);}
+          // The floor between neck and collar.
+          list.push([grid(LOD?14:28,1,(u,v)=>{const a=(2*u-1)*pi,m=Math.abs(a),b=skinAt(a,foot50(m)+.004,-.004),k=B.neck;return v?b:[Math.sin(a)*.05*k,.555,-.015+Math.cos(a)*.055*(.5+.5*k)];})]);
           return merge(list);
         }),shell);
-        if(LOD<2)mesh(trunk,shared('jaw50/'+B.key+LOD,()=>merge(sides.map(s=>[grid(4,2,(u,v)=>{const q=2*u-1,rim=v===0||v===1||Math.abs(q)===1,a=s*.72+q*.3,k=B.neck;return [Math.sin(a)*(.0585*k+.012-(rim?.006:0)),.668-.02*v+.012*(s*q),-.015+Math.cos(a)*(.0655*(.5+.5*k)+.012-(rim?.006:0))];})]))),nanoPlain('#8a909a'));
+        if(LOD<2)mesh(trunk,shared('jaw50/'+B.key+LOD,()=>merge(sides.map(s=>[grid(4,2,(u,v)=>{const q=2*u-1,rim=v===0||v===1||Math.abs(q)===1,a=s*.66+q*.34,k=B.neck,o=.021-(rim?.009:0);return [Math.sin(a)*(.0585*k+o),.668-.022*v+.013*(s*q),-.015+Math.cos(a)*(.0655*(.5+.5*k)+o)];})]))),nanoPlain('#8a909a'));
+        // Gold beside the collar: a wide foot on the chest with a light in it, then a strip that narrows as it follows
+        // the collar over the shoulder. Laid by angle and by how far out from the collar it lies (d), in the form of the body.
+        const cols=new Map(),ys=[.52,.535,.55,.565,.58,.592,.602,.612,.622,.634],column=i=>{let c=cols.get(i);if(!c)cols.set(i,c=ys.map(y=>{const p=skinAt(i*.1,y,0);return [Math.hypot(p[0],p[2]-TZ),p];}));return c;};
+        const down=(i,R)=>{const c=column(i);let k=1;while(k<c.length-1&&c[k][0]>R)k++;const f=(R-c[k-1][0])/(c[k][0]-c[k-1][0]||1);return c[k][1].map((v,n)=>c[k-1][1][n]+(v-c[k-1][1][n])*Math.max(-.5,Math.min(1.5,f)));};
+        const rim50=i=>{const a=i*.1,m=Math.abs(a),b=skinAt(a,foot50(m),0);return Math.hypot(b[0]+Math.sin(a)*.02,b[2]-TZ+Math.cos(a)*.02);},rims=new Map(),rimAt=i=>{let v=rims.get(i);if(v===undefined)rims.set(i,v=rim50(i));return v;};
+        const flat=(a,d)=>{const x=a/.1,i=Math.floor(x),f=x-i,p=down(i,rimAt(i)+d),q=down(i+1,rimAt(i+1)+d);return p.map((v,n)=>v+(q[n]-v)*f);};
+        const out50=(a,d,o)=>{const p=flat(a,d),u=flat(a+.03,d),v=flat(a,d+.004),e=u.map((c,n)=>c-p[n]),f=v.map((c,n)=>c-p[n]),n=vnorm([e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]]),k=n[1]<0?-o:o;return p.map((c,i)=>c+n[i]*k);};
+        // How far out the plate reaches, and where its lower end starts.
+        const far=spline([[.8,.07],[.94,.058],[1.03,.043],[1.2,.027],[1.5,.017],[1.9,.011],[2.2,.007]]),chest=i=>{const c=column(i);return c[1][0]+(c[2][0]-c[1][0])*.55-rimAt(i);},reach=a=>{const x=a/.1,i=Math.floor(x);return Math.min(far(a),chest(i)+(chest(i+1)-chest(i))*(x-i));},from=.27,to=2.15,lampA=.72,lampD=.03;
+        const plate=(o,g,sunk,nu,nv)=>s=>[grid(nu,nv,(u,v)=>{const w=s>0?u:1-u,i=Math.round(w*nu),j=Math.round(v*nv),edge=!i||i===nu||!j||j===nv,t=clamp01((i-1)/(nu-2)),b=clamp01((j-1)/(nv-2)),a=from-g*8+(to-from+g*16)*Math.pow(t,1.35),A=a+(1-smooth(0,.35,t))*.3*(1-b)**1.5,d=.002-g+(reach(A)-.002+2*g)*b,q=out50(A,d,o-(edge?sunk:0));return [s*q[0],q[1],q[2]];})];
+        const stroke=(P,w,o)=>s=>[grid(LOD?6:16,1,(u,v)=>{const k=(s>0?u:1-u)*(P.length-1),i=Math.min(P.length-2,Math.floor(k)),f=k-i,a=P[i][0]+(P[i+1][0]-P[i][0])*f,d=P[i][1]+(P[i+1][1]-P[i][1])*f,q=out50(a,d+(v-.5)*w,o);return [s*q[0],q[1],q[2]];})];
+        const lampAt=(k,o,dome)=>s=>[grid(6,2,(u,v)=>{const t=pi/2-u*2*pi,q=out50(lampA-s*Math.cos(t)*.0068*k*(1-v)*-1/.1,lampD+-Math.sin(t)*.0105*k*(1-v),o+dome*v);return [s*q[0],q[1],q[2]];})];
+        mesh(trunk,shared('gold50/'+B.key+LOD,()=>merge([plate(.0034,0,.0045,[30,16,9][LOD],[7,5,3][LOD]),...(LOD?[]:[lampAt(1.6,.0046,0)])].flatMap(f=>sides.map(f)))),gilt);
+        mesh(trunk,shared('deep50/'+B.key+LOD,()=>merge([
+          ...[plate(.0012,.0014,.003,[24,12,8][LOD],3),lampAt(1.85,.004,0),lampAt(1.22,.0052,0),...(LOD?[]:[stroke([[.62,.0095],[.95,.0105],[1.3,.0085],[1.8,.0055]],.0012,.0041),stroke([[.8,.0185],[.98,.0175],[1.3,.0125],[1.7,.008]],.0012,.0041)])].flatMap(f=>sides.map(f)),
+          // The seam along the top of the chest plate.
+          [grid(LOD?12:28,1,(u,v)=>{const a=(2*u-1)*1.0;return skinAt(a,.5385-.0022*v,.0009);})]])),material('#17131a',.45));
+        mesh(trunk,shared('lamp50/'+B.key+LOD,()=>merge(sides.map(lampAt(1,.0056,.0016)))),light);
         const gem=(a,y,rx,ry,tilt)=>[grid(6,2,(u,v)=>{const q=pi/2-u*2*pi,x=rx*(1-v)*Math.cos(q)*1.04,z=ry*(1-v)*Math.sin(q),b=a+(x*Math.cos(tilt)-z*Math.sin(tilt))/.17;return skinAt(b,y+x*Math.sin(tilt)+z*Math.cos(tilt),.0025+.002*v);})];
-        mesh(trunk,merge(sides.flatMap(s=>[gem(s*.665,.343,.0085,.0125,s*-.35),gem(s*.725,.16,.0085,.0125,s*.25),gem(s*.6,.577,.007,.011,s*-.6),gem(s*2.58,.495,.008,.013,0)])),light);
+        mesh(trunk,merge(sides.flatMap(s=>[gem(s*.665,.343,.0085,.0125,s*-.35),gem(s*.725,.16,.0085,.0125,s*.25),gem(s*2.58,.495,.008,.013,0)])),light);
       }else{
         // The reactor: a machined ring, a lit core and the bars that cross it.
         const face=lie(0,.45);
