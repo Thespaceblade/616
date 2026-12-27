@@ -252,17 +252,19 @@
     for (let i = 0; i < 3; i++) A.rod('#888', [10, 0, -34 - i * 1.1], [10, .85, -34.2 - i * 1.1], .03, M.metal);
     await SC._h.pause();
     // parked cars; a cruiser rolling up the avenue, lights going
+    // (West 48th Street runs east; Eleventh Avenue has been one-way downtown from 57th to 44th Street since 2019,
+    // so everything at its kerbs faces south. A car's front is +x: ry = -90 deg heads it south.)
     const pal = ['#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246', '#7a7f85'];
     const pc = (x, z, ry) => HK.car(A, x, z, ry, { col: pal[R() * pal.length | 0], type: R() < .3 ? 'suv' : 'sedan', lights: false });
     for (let x = 31; x < 120; x += 5.6 + R() * 1.4) pc(x, -3.9, 0);
     for (let x = 14; x < 120; x += 5.6 + R() * 1.4) if (x < 24 || x > 30) pc(x, 4.0, 0);
-    for (let z = -16; z > -120; z -= 5.6 + R() * 1.4) pc(7.4, z, half);
-    for (let z = 14; z < 80; z += 5.6 + R() * 1.4) pc(7.4, z, half);
+    for (let z = -16; z > -120; z -= 5.6 + R() * 1.4) pc(7.4, z, -half);
+    for (let z = 14; z < 80; z += 5.6 + R() * 1.4) pc(7.4, z, -half);
     const flash = [];
     flash.push(...HK.car(A, -2.5, 22, half - .12, { type: 'nypd', col: '#f2f2ee' }));
     flash.push(...HK.car(A, 4.2, -2.6, half + 1.1, { type: 'nypd', col: '#f2f2ee' }));
     k.flash(flash);
-    HK.car(A, -6.5, -30, half, { type: 'taxi', col: '#f2c318' });
+    HK.car(A, -6.5, -30, -half, { type: 'taxi', col: '#f2c318' });
 
     await SC._h.pause();
     // ---------------- across 48th Street: Bullseye's nest on the roof of the low building
