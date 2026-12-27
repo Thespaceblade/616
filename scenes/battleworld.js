@@ -1,11 +1,12 @@
 // 616 — Battleworld: a fan-made epilogue, modelled on a fan edit of the planet.
-// One world from space, lit from the upper left, wedged together from pieces of other worlds. A gash full of green
-// energy is torn across it and runs on over the night side as branching light. Nothing on it is labelled.
+// One world from space, lit from the upper left, wedged together from pieces of other worlds. It is torn open across the
+// middle, down into the dark, and strands of green energy stretched from rock to rock over the hole hold it together;
+// they run on over the night side as branching light. Nothing on it is labelled.
 //
 // The side that faces the opening camera is a drawing (data/s/battleworld.json): brightness as nested contour lines,
 // colour as a small soft picture, and the bolts as lines. It is thrown onto the sphere from that camera, so the opening
 // shot matches the drawing exactly. The ground there is really raised and sunk (heights()): clouds and land stand up, the
-// gash is cut in. Every point is moved only along its line of sight from that camera, so the drawing stays put in the
+// gashes are deep holes. Every point is moved only along its line of sight from that camera, so the drawing stays put in the
 // opening shot and the depth shows as the view turns. The rest of the sphere, which shows only when the view is turned, is worked out
 // per pixel: jagged pieces, each with its own ground and weather.
 (() => {
@@ -31,9 +32,11 @@
     void main(){
       vec3 p = normalize(vB), V = normalize(cameraPosition - vP); float z = dot(p, eye), k = smoothstep(.15, .22, z);
       // both are read whichever is shown, so that the choice between them leaves no line
-      vec3 a = texture2D(near, flat_(p, 1.) / span.x * .5 + .5).rgb, b = texture2D(back, flat_(p, -1.) / span.y * .5 + .5).rgb, c = lin(mix(b, a, k));
+      vec4 t = mix(texture2D(back, flat_(p, -1.) / span.y * .5 + .5), texture2D(near, flat_(p, 1.) / span.x * .5 + .5), k); vec3 c = lin(t.rgb);
       // air, thickening toward the limb: the one thing here that depends on where the camera is
-      float rim = pow(1. - max(dot(p, V), 0.), 6.); c = mix(c, vec3(.42, .8, 1.) * smoothstep(-.05, .6, dot(p, sun)) * 1.1, rim * .8 * smoothstep(-.2, .15, dot(p, sun)));
+      float rim = pow(1. - max(dot(p, V), 0.), 6.);
+      rim *= mix(mix(.2, 1., t.a), 1., smoothstep(.35, .85, rim));   // a hole stays dark: the air over it is thin until the very edge
+      c = mix(c, vec3(.42, .8, 1.) * smoothstep(-.05, .6, dot(p, sun)) * 1.1, rim * .8 * smoothstep(-.2, .15, dot(p, sun)));
       gl_FragColor = vec4(c, 1.);
       #include <encodings_fragment>
     }`;
@@ -169,10 +172,16 @@
       vec3 sea = (vec3(.0014, .0056, .0165) + tone * vec3(.3, .5, .6) + vec3(.004, .034, .044) * pow(shelf, 2.6) + vec3(.05, .07, .09) * glint) * day + vec3(.0001, .0003, .0008);
 
       // THE TEAR. Walls of broken rock in ledges, lit where they face the sun, falling away into the black.
-      float down = max(-shore, 0.), jag = abs(gn(p * 74. + 12.)) * .0075 + abs(gn(p * 190. + 31.)) * .003, d1 = down - jag, bench = .62 * smoothstep(.0052, .0044, d1) + .27 * smoothstep(.0135, .0122, d1) + .11 * smoothstep(.026, .0235, d1 - gb(p * 40., 4) * .008);
+      float down = max(-shore, 0.), jag = abs(gn(p * 74. + 12.)) * .0075 + abs(gn(p * 190. + 31.)) * .003, d1 = (down - jag) * .62, bench = .62 * smoothstep(.0052, .0044, d1) + .27 * smoothstep(.0135, .0122, d1) + .11 * smoothstep(.026, .0235, d1 - gb(p * 40., 4) * .008);
+      // columns: rock split from the rim straight down, so each point of a wall is told by the point of the rim above it
+      vec2 up2 = vec2(texture2D(shape, vU + vec2(.006, 0.)).a - texture2D(shape, vU - vec2(.006, 0.)).a, texture2D(shape, vU + vec2(0., .006)).a - texture2D(shape, vU - vec2(0., .006)).a);
+      vec3 brow = ball(at + up2 / max(length(up2), 1e-4) * down) + p * down * .35; float column = clamp(.5 + abs(gn(brow * 120.)) * 1.1 - abs(gn(brow * 47. + 9.)) * 1.3 + gn(brow * 300.) * .35, 0., 1.4);
       float edge = smoothstep(.0011, .0, abs(d1 - .0036)) + .7 * smoothstep(.0014, .0, abs(d1 - .0112)) + .4 * smoothstep(.002, .0, abs(d1 - .022)), face = clamp(.45 - (texture2D(shape, vU + toSun * .3).a - texture2D(shape, vU - toSun * .3).a) * 70., 0., 1.);
       vec2 crag = terrain(p * 3.4, sd); vec3 stone = mix(mix(vec3(.2, .125, .085), vec3(.1, .092, .09), smoothstep(-.2, .3, gb(p * 33. + 71., 5))), own, .25) * (.35 + crag.x * 1.1) * max(.15, 1. + 1.5 * crag.y / (1. + abs(crag.y)));
-      float fall = clamp(bench, 0., 1.); vec3 tear = stone * (bench * bench * (.1 + 1.15 * face) + edge * bench * (.12 + .8 * face)) * noon * day + vec3(.0004, .0008, .0008);
+      float fall = clamp(bench, 0., 1.);
+      // further down, ledge under ledge, seen only by the light of the strands
+      float strata = smoothstep(.5, .9, abs(fract(d1 * 95. + gb(p * 26., 5) * .9) * 2. - 1.)) * smoothstep(.0, .012, down), sunk = smoothstep(.0, .006, down) * exp(-down * 34.) * smoothstep(.1, .04, down);
+      vec3 tear = stone * (bench * bench * (.1 + 1.15 * face) + edge * bench * (.12 + .8 * face) + sunk * column * .16 * (.35 + face)) * noon * day + vec3(.0004, .0008, .0008);
       // a dim blue-green haze where the picture has one
       float haze = smoothstep(.002, .012, min(tone.g, tone.b) - tone.r) * (1.25 + 1.5 * gb(p * vec3(15., 7., 15.) + w * .5 + 25., 6)); tear += tone * vec3(.45, 1., 1.05) * max(haze, 0.) * (1. - .5 * fall) * f * day;
       sea = mix(sea, tear, open);
@@ -182,7 +191,7 @@
       vec3 under = mix(sea, ground, land) * (1. - .66 * shade);
       float e1 = body - texture2D(shape, vU + toSun * .09).r, e2 = body - texture2D(shape, vU + toSun * .3).r, lit = 1. + .2 * e1 / (.25 + abs(e1)) + .18 * e2 / (.4 + abs(e2));
       vec3 white = lin(clamp(mix(vec3(1.), huesOf(2., p), .72) * (.42 + .62 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .3), 0., 1.)) * (.006 + .994 * day * day) * noon * 1.08;
-      vec3 a = mix(under, white, smoothstep(.0, .8, body * (1. - hot)));
+      vec3 a = mix(under, white, smoothstep(.0, .8, body));
 
       // CHIPS of land adrift in the dark, still catching the sun
       vec4 near = atlas(normalize(p + w * .007)); float bit = near.y * f * smoothstep(-.001, -.007, near.x), rough = abs(gn(p * 120. + 63.)) * .5 + abs(gn(p * 290. + 17.)) * .32 + abs(gn(p * 610. + 5.)) * .2;
@@ -190,20 +199,20 @@
       a = mix(a, mix(vec3(.22, .21, .18), vec3(.62, .64, .6), smoothstep(-.15, .3, gb(p * 160. + 81., 4))) * (.3 + 1.3 * bit) * max(.25, 1. + 1.3 * crag.y / (1. + abs(crag.y))), chip);
 
       // THE GASH: cracks of light through dark crust, yellow-white where it is hottest.
-      if (hot > .003) {
+      hot *= land; if (hot > .003) {
         float l = atlas(u).z; vec3 b = p * 17. + vec3(gb(p * 21., 6), gb(p * 21. + 7., 6), gb(p * 21. + 13., 6)) * .7; float web = 0., k = 1.; for (int i = 0; i < 6; i++) { float v = abs(gn(b)); web += k * (.026 / (v + .013) + smoothstep(.03, .0, v) * .9); k *= .6; b = M3 * b * 1.97 + 2.3; }
         float crust = smoothstep(-.2, .22, gb(p * 60. + 8., 8)), heat = (.16 + .84 * l) * (.42 + .36 * crust) * (.4 + .72 * web);
         float knot = smoothstep(.1, .5, gb(p * 24. + 40., 6) + l * .5 - .22); vec3 g = mix(mix(vec3(.03, .3, .018), vec3(.13, .6, .045), l), vec3(.42, .72, .07), knot * .5) * heat * 1.3 * mix(1., relief, .4) + mix(vec3(.38, .95, .13), vec3(.95, .95, .38), knot) * pow(max(heat - .36, 0.), 1.25) * 1.25;
-        a = mix(a, g + ground * .35 * (1. - l), hot);
+        a = mix(a, a * .8 + g * .8, hot * smoothstep(.03, .0, shore));
       }
       // and its light on whatever stands beside it
-      a += vec3(.022, .21, .008) * (f > 0. ? texture2D(high, onto(q)).b * f : 0.) * (1. - hot) * (.1 + .6 * land * relief + .5 * body + 1.1 * open * (1. - land) * (.2 + fall * (.3 + crag.x))) * .55;
-      gl_FragColor = vec4(unlin(a / (1. + .12 * a)), 1.);
+      a += vec3(.022, .21, .008) * (f > 0. ? texture2D(high, onto(q)).b * f : 0.) * (1. - hot) * (.1 + .6 * land * relief + .5 * body + open * (1. - land) * (1.5 * fall * (.3 + crag.x) + sunk * column * (.55 + .8 * strata) * (.4 + crag.x) * 1.5 + .006)) * .55;
+      gl_FragColor = vec4(unlin(a / (1. + .12 * a)), 1. - open * (1. - land));   // alpha: 0 over a hole
     }`;
 
   // ---------- the drawing
   // The planet, read off the picture part by part (one square under another): maps = how far inland, how much cloud, how
-  // hot the gash, where the ground is torn open and not under water; colours = the ground's own, the sea's, the cloud's, each carried on beneath whatever hides it.
+  // hot the gash, where the ground is torn open and not under water; the body of the energy over it; colours = the ground's own, the sea's, the cloud's, each carried on beneath whatever hides it.
   async function load() {
     const v = window.V616 && V616.d ? '?v=' + V616.d : '', res = await fetch('data/s/battleworld.json' + v); if (!res.ok) throw new Error('battleworld HTTP ' + res.status);
     const d = await res.json(), open = async src => { const img = new Image(); img.src = src; await img.decode(); return img; };
@@ -236,7 +245,7 @@
 
   // How high the ground stands over the ball at each point of the drawing, as a share of its radius. r the height, g the height round about,
   // b how much green light there is round about.
-  const TALL = .013, DEEP = .024, RENT = .026;
+  const TALL = .013, RENT = .085;
   async function heights(d, small) {
     const n = small ? 512 : 1024, N = n * n, read = k => bytes(square(d, k, n));
     const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, tmp = new Float32Array(N), px = n / 1024;
@@ -244,13 +253,13 @@
         for (let j = 0; j < n; j++) { const o = j * n; let s = a[o] * (r + 1); for (let i = 0; i < r; i++) s += a[o + i]; for (let i = 0; i < n; i++) { s += a[o + Math.min(n - 1, i + r)] - (i > r ? a[o + i - r - 1] : a[o]); tmp[o + i] = s / w; } }
         const s = new Float32Array(n); for (let i = 0; i < n; i++) { s[i] = tmp[i] * (r + 1); for (let j = 0; j < r; j++) s[i] += tmp[j * n + i]; } for (let j = 0; j < n; j++) { const add = Math.min(n - 1, j + r) * n, sub = Math.max(0, j - r - 1) * n, o = j * n; for (let i = 0; i < n; i++) { s[i] += tmp[add + i] - tmp[sub + i]; a[o + i] = s[i] / w; } } } return a; };
     const A = read(0), B = read(1), C = read(2), D = read(3), rent = new Float32Array(N), cloud = new Float32Array(N), land = new Float32Array(N), hot = new Float32Array(N); await SC._h.pause();
-    for (let i = 0; i < N; i++) { const h = step(.1, .5, C[i * 4] / 255), s = step(118, 150, A[i * 4]); hot[i] = h; rent[i] = step(0, 1, (126 - A[i * 4]) / 44) * step(.4, .6, D[i * 4] / 255) * (1 - h); land[i] = s * (1 - h); cloud[i] = (1 - h) * B[i * 4] / 255; }
-    // cloud heaps up toward its middle; land is a table with a clear edge; the gash is deepest along its own middle
+    for (let i = 0; i < N; i++) { const h = step(.1, .5, C[i * 4] / 255), s = step(118, 150, A[i * 4]); hot[i] = h; rent[i] = step(0, 1, (127 - A[i * 4]) / 52) * step(.4, .6, D[i * 4] / 255); land[i] = s; cloud[i] = B[i * 4] / 255 * (1 - rent[i]); }
+    // cloud heaps up toward its middle; land is a table with a clear edge; a gash falls away from its rim, the further the deeper
     const c1 = blur(cloud, 2), c2 = blur(cloud, 6), c3 = blur(cloud, 16), l1 = blur(land, 3), l2 = blur(land, 12); await SC._h.pause();
-    const r1 = blur(rent, 2), h2 = blur(hot, 12), h3 = blur(hot, 30), out = new Float32Array(N); await SC._h.pause();
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * n + i, r = Math.hypot((i + .5) / n * 2 - 1, (j + .5) / n * 2 - 1) * 1.03, x = (i + .5) / n;
-      const up = c1[o] * (.24 + .3 * c2[o]) + c2[o] * .24 + c3[o] * .2 + l1[o] * (.3 + .2 * l2[o]), pit = step(.12, .75, h2[o]), down = pit * (.45 + .75 * h3[o]) * (1 - .6 * step(.6, .7, x));
-      out[o] = (up * TALL * (1 - .85 * pit) - down * DEEP - r1[o] * RENT) * (1 - step(.8, .93, r)); }
+    const r1 = blur(rent, 2), h3 = blur(hot, 30), out = new Float32Array(N); await SC._h.pause();
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * n + i, r = Math.hypot((i + .5) / n * 2 - 1, (j + .5) / n * 2 - 1) * 1.03;
+      const up = c1[o] * (.24 + .3 * c2[o]) + c2[o] * .24 + c3[o] * .2 + l1[o] * (.3 + .2 * l2[o]);
+      out[o] = (up * TALL - r1[o] * RENT) * (1 - step(.8, .93, r)); }
     const round = blur(out, 14), half = T.DataUtils.toHalfFloat, data = new Uint16Array(N * 4); await SC._h.pause();
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = j * n + i, o = ((n - 1 - j) * n + i) * 4; data[o] = half(out[s]); data[o + 1] = half(round[s]); data[o + 2] = half(h3[s]); }
     const tex = new T.DataTexture(data, n, n, T.RGBAFormat, T.HalfFloatType); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
@@ -337,33 +346,63 @@
     m.material.userData.nycFx = 1; m.name = 'Stars'; m.frustumCulled = false; S.add(m);
   }
 
-  // The bolts: each a thin bright ribbon on the ground along its drawn line, broken finer than it was drawn, with soft
-  // patches of glow laid along it.
+  // The energy: each strand a thin bright ribbon, broken finer than it was drawn, with soft patches of glow laid along it.
+  // The bolts lie on the ground and pass level over the holes. The ties hang in the gash, from knot to knot and from knot to
+  // rock, each at a depth of its own (z, a share of the radius), and end in the ground on either side.
   function bolts(S, d, view) {
-    const rnd = K.rng(3131), rib = { p: [], a: [], i: [] }, glow = { p: [], a: [], i: [] }, side = new T.Vector3(), way = new T.Vector3();
+    const rnd = K.rng(3131), kind = [], rib = { p: [], a: [], i: [] }, glow = { p: [], a: [], i: [] }, side = new T.Vector3(), way = new T.Vector3();
     // from the picture plane back onto the ball, and from the ball onto the raised ground
     const land = (x, y) => { const v = new T.Vector3(); for (let k = 1; ; k -= .004) if (Math.hypot(x, y) * k < .998 && sight(view, x * k, y * k, 0, v)) return v.normalize(); };
-    const over = p => { const a = p.clone().addScaledVector(view.eye, -view.far), z = a.dot(view.look), m = view.frame, x = (a.dot(view.ex) / z - m.x) / m.z, y = (a.dot(view.ey) / z - m.y) / m.w; return Math.hypot(x, y) < .97 ? sight(view, x, y, view.high.at(x, y, d.e), a).multiplyScalar(R) : a.copy(p).multiplyScalar(R); };
-    const patch = (p, r, k) => { const t = new T.Vector3(p.y, p.z, p.x).cross(p).normalize(), b = new T.Vector3().crossVectors(p, t), n = glow.p.length / 3, g = over(p); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { glow.p.push(g.x + (t.x * x + b.x * y) * r, g.y + (t.y * x + b.y * y) * r, g.z + (t.z * x + b.z * y) * r); glow.a.push(x, y, k); } glow.i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+    const over = (p, z0 = 0) => { const a = p.clone().addScaledVector(view.eye, -view.far), z = a.dot(view.look), m = view.frame, x = (a.dot(view.ex) / z - m.x) / m.z, y = (a.dot(view.ey) / z - m.y) / m.w; return Math.hypot(x, y) < .97 ? sight(view, x, y, Math.max(z0, view.high.at(x, y, d.e)), a).multiplyScalar(R) : a.copy(p).multiplyScalar(R); };
+    const patch = (p, r, k, z) => { const t = new T.Vector3(p.y, p.z, p.x).cross(p).normalize(), b = new T.Vector3().crossVectors(p, t), n = glow.p.length / 3, g = over(p, z); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { glow.p.push(g.x + (t.x * x + b.x * y) * r, g.y + (t.y * x + b.y * y) * r, g.z + (t.z * x + b.z * y) * r); glow.a.push(x, y, k); } glow.i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
     const split = (a, b, n) => { if (!n) return [a]; const m = a.p.clone().add(b.p).multiplyScalar(.5), l = a.p.distanceTo(b.p); side.crossVectors(m, way.copy(b.p).sub(a.p)).normalize(); m.addScaledVector(side, (rnd() - .5) * Math.min(.007, l * .34)).normalize(); const c = { p: m, k: (a.k + b.k) / 2 * (.9 + rnd() * .2) }; return [...split(a, c, n - 1), ...split(c, b, n - 1)]; };
-    for (const line of d.bolts) {
-      const q = line.map(([x, y, k]) => ({ p: land(x / 1000, y / 1000), k: Math.pow(k / 255, 1.25) })), P = []; for (let i = 0; i + 1 < q.length; i++) P.push(...split(q[i], q[i + 1], q[i].p.distanceTo(q[i + 1].p) > .03 ? 3 : 2)); P.push(q[q.length - 1]);
+    for (const { z, p: line, tie } of [...d.bolts.map(p => ({ z: 0, p })), ...d.ties.map(t => ({ ...t, tie: 1 }))]) {
+      const q = line.map(([x, y, k]) => ({ p: land(x / 1000, y / 1000), k: Math.pow(k / 255, 1.25) * (tie ? .82 : 1) })), P = []; for (let i = 0; i + 1 < q.length; i++) P.push(...split(q[i], q[i + 1], (l => tie ? (l > .024 ? 2 : 1) : l > .03 ? 3 : 2)(q[i].p.distanceTo(q[i + 1].p)))); P.push(q[q.length - 1]);
       P.forEach(({ p, k }, i) => {
-        const a = P[Math.max(0, i - 1)].p, b = P[Math.min(P.length - 1, i + 1)].p, v = rib.p.length / 3, end = Math.min(1, .35 + Math.min(i, P.length - 1 - i) * .16), w = (3.4 + 8.5 * k * k) * end * (.8 + .4 * rnd()); side.crossVectors(p, way.copy(b).sub(a)).normalize(); const g = over(p);
-        for (const s of [-1, 1]) { rib.p.push(g.x + side.x * w * s, g.y + side.y * w * s, g.z + side.z * w * s); rib.a.push(s, 0, k * end); }
+        const a = P[Math.max(0, i - 1)].p, b = P[Math.min(P.length - 1, i + 1)].p, v = rib.p.length / 3, end = Math.min(1, .35 + Math.min(i, P.length - 1 - i) * .16), w = (tie ? 2.4 + 6.5 * k * k : 3.4 + 8.5 * k * k) * end * (.8 + .4 * rnd()); side.crossVectors(p, way.copy(b).sub(a)).normalize(); const g = over(p, z);
+        for (const s of [-1, 1]) { rib.p.push(g.x + side.x * w * s, g.y + side.y * w * s, g.z + side.z * w * s); rib.a.push(s, 0, k * end); kind.push(tie ? 2 : 1); }
         if (i + 1 < P.length) rib.i.push(v, v + 1, v + 3, v, v + 3, v + 2);
-        if (i % 3 === 0) { patch(p, 18 + 46 * k, k * k * .1); patch(p, 40 + 105 * k, k * k * .035); };
+        if (i % (tie ? 5 : 3) === 0) { const m = tie ? .5 : 1; patch(p, 18 + 46 * k, k * k * .1 * m, z); patch(p, 40 + 105 * k, k * k * .035 * m, z); }
+        // the knots, where strands meet, burn hottest
+        if (tie && i === 0) patch(p, 16 + 34 * k, k * k * .3, z);
       });
     }
     // one mesh for both: a = across, along (glow only), strength, and which of the two it is
-    const n = glow.p.length / 3, a = [], g = new T.BufferGeometry(); for (const [l, k] of [[glow.a, 0], [rib.a, 1]]) for (let i = 0; i < l.length; i += 3) a.push(l[i], l[i + 1], l[i + 2], k);
+    const n = glow.p.length / 3, a = [], g = new T.BufferGeometry(); for (const [l, k] of [[glow.a, 0], [rib.a, 1]]) for (let i = 0; i < l.length; i += 3) a.push(l[i], l[i + 1], l[i + 2], k && kind[i / 3]);
     g.setAttribute('position', new T.Float32BufferAttribute(glow.p.concat(rib.p), 3)); g.setAttribute('a', new T.Float32BufferAttribute(a, 4)); g.setIndex(glow.i.concat(rib.i.map(i => i + n)));
     const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
       // tested against the ground as if a little nearer, so a rise beside it does not cut into its glow
-      vertexShader: SETTLE + 'attribute vec4 a; varying vec4 vA; void main(){ vA = a; vec4 v = modelViewMatrix * vec4(a.w > .5 ? settle(position) : position, 1.); gl_Position = projectionMatrix * v; v.xyz *= 1. - mix(60., 9., a.w) / length(v.xyz); v = projectionMatrix * v; gl_Position.z = v.z / v.w * gl_Position.w; }',
-      fragmentShader: `varying vec4 vA; void main(){ float d = length(vA.xy), g = max(0., 1. - d), c = smoothstep(.75, .1, d); g = g * g * (.35 + .65 * g);
+      vertexShader: SETTLE + 'attribute vec4 a; varying vec4 vA; void main(){ vA = a; vec4 v = modelViewMatrix * vec4(a.w > .5 ? settle(position) : position, 1.); gl_Position = projectionMatrix * v; v.xyz *= 1. - mix(60., 9., min(a.w, 1.)) / length(v.xyz); v = projectionMatrix * v; gl_Position.z = v.z / v.w * gl_Position.w; }',
+      fragmentShader: `varying vec4 vA; void main(){ float d = length(vA.xy), g = max(0., 1. - d), c = vA.w > 1.5 ? smoothstep(.34, .04, d) : smoothstep(.75, .1, d); g = g * g * (.35 + .65 * g);
         vec3 glow = vec3(.13, .55, .06) * g * vA.z, bolt = vec3(.74, .92, .58) * c * (.2 + .95 * vA.z) + vec3(.04, .26, .02) * max(0., 1. - d) * vA.z; gl_FragColor = vec4(mix(glow, bolt, step(.5, vA.w)), 1.); }` }));
     m.name = 'Bolts'; m.frustumCulled = false; m.userData.keep = true; m.userData.nycFx = 1; m.material.userData.nycFx = 1; S.add(m);
+  }
+
+  // The body of the energy: see-through curtains hung over the gash one under another, drawn out from rock to rock, with the
+  // dark showing between their folds.
+  function curtains(S, d, view) {
+    const n = 72, P = [], Q = [], I = [], v = new T.Vector3(), m = bytes(square(d, 4, n)), on = (i, j) => m[(Math.min(n - 1, Math.max(0, n - 1 - j)) * n + Math.min(n - 1, Math.max(0, i))) * 4] > 2;
+    [-.05, -.026, -.004].forEach((z, k) => {
+      const id = new Map(), at = (i, j) => { const o = j * (n + 1) + i; if (id.has(o)) return id.get(o); const x = (i / n * 2 - 1) * d.e, y = (j / n * 2 - 1) * d.e; if (Math.hypot(x, y) > .97 || !sight(view, x, y, z, v)) return -1; id.set(o, P.length / 3); P.push(v.x * R, v.y * R, v.z * R); Q.push(x, y, k); return id.get(o); };
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!on(i, j) && !on(i - 1, j) && !on(i + 1, j) && !on(i, j - 1) && !on(i, j + 1)) continue; const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), e = at(i + 1, j + 1); if (Math.min(a, b, c, e) < 0) continue; I.push(a, b, e, a, e, c); }
+    });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('q', new T.Float32BufferAttribute(Q, 3)); g.setIndex(I);
+    const o = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false, uniforms: { lattice: { value: LATTICE }, veil: { value: picture(square(d, 4, 512), false) }, reach: { value: d.e } },
+      vertexShader: SETTLE + 'attribute vec3 q; varying vec3 vQ; void main(){ vQ = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(settle(position), 1.); }',
+      fragmentShader: `precision highp float; varying vec3 vQ; uniform sampler2D veil; uniform float reach; ${NOISE}
+        void main(){
+          vec2 q = vQ.xy; float k = vQ.z, z = k * 5.3 + 2.; vec2 w = vec2(fb(vec3(q * 6., z), 4), fb(vec3(q * 6. + 9., z), 4)) - .5;
+          float v = texture2D(veil, (q + w * .07) / (2. * reach) + .5).r; if (v < .012) discard;
+          vec2 s = vec2(dot(q, vec2(.667, -.745)), dot(q, vec2(.745, .667)));   // along the gash, and across it
+          vec3 a = vec3(s.x * 15. + w.x * 7., s.y * 4.2 + w.y * 5., z);
+          float fold = fb(a + 4., 6), fine = fb(a * vec3(3.4, 1.7, 1.) + 21., 5), body = smoothstep(.47, .72, fold * .72 + fine * .28 + v * .07);
+          // threads of light in the folds, sharp on one side and fading off the other
+          float r1 = abs(vn(a * vec3(1.1, .9, 1.) + w.xyx * 2.) - .5), r2 = abs(vn(a * vec3(2.6, 1.7, 1.) + w.yxy * 4. + 7.) - .5);
+          float l = (.0055 / (r1 + .011) + .0035 / (r2 + .012)) * smoothstep(.1, .75, v) * (.25 + body);
+          vec3 c = vec3(.012, .15, .022) * v * (.12 + 1.5 * body * (.4 + fine)) + mix(vec3(.05, .42, .05), vec3(.62, .9, .3), smoothstep(.25, .75, v * (.4 + l))) * l * .62;
+          gl_FragColor = vec4(c * (k > 1.5 ? 1.45 : k > .5 ? .85 : .6), 1.);
+        }` }));
+    o.name = 'Curtains'; o.frustumCulled = false; o.userData.keep = true; o.userData.nycFx = 1; o.material.userData.nycFx = 1; S.add(o);
   }
 
   async function build(S, D) {
@@ -383,7 +422,7 @@
     }
     await SC._h.pause();
     const d = await load();
-    await world(S, d, view, small); air(S); stars(S, small); bolts(S, d, view);
+    await world(S, d, view, small); air(S); stars(S, small); curtains(S, d, view); bolts(S, d, view);
 
     S.still = 1; S.camPlanned = true; S.swing = 0; S.spin = .2;
     S.maxPolar = PI * .9; S.camFloor = -1e5; S.orbit = { az: [-.7, .7], dist: [.45, 1.6], polar: [.75, 2.3] };
