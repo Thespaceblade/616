@@ -465,7 +465,7 @@
   // A figure in a static, hand-set pose: built in the rig's bind pose, then joints turned by set(rig).
   function pose(S, kind, p, ry, o = {}) {
     if (!window.CH) return null;
-    const f = CH.figure(S, kind, p.x, p.z, { y: p.y, ry, pose: o.pose || 'stand', outfit: o.outfit || '', scale: o.scale || 1, phase: o.phase || 0 });
+    const f = CH.figure(S, kind, p.x, p.z, { y: p.y, ry, pose: o.pose || 'stand', outfit: o.outfit || '', armor: o.armor || '', scale: o.scale || 1, phase: o.phase || 0 });
     if (o.paint) repaint(f, o.paint);
     if (o.set) o.set(f.rig, f);
     if (o.live) S.up(t => o.live(f.rig, t, f));
@@ -475,11 +475,10 @@
   function attach(parent, mesh, x, y, z, rx = 0, ry = 0, rz = 0) { mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); mesh.castShadow = true; parent.add(mesh); return mesh; }
   const PARTS = {};
   function parts() {
-    if (PARTS.box) return PARTS;
-    PARTS.box = new T.BoxGeometry(); PARTS.cyl = new T.CylinderGeometry(1, 1, 1, 10); PARTS.dome = new T.SphereGeometry(1, 16, 8, 0, PI * 2, 0, half * 1.05); PARTS.ball = new T.SphereGeometry(1, 14, 10);
-    PARTS.black = std('#101113', .55, .1); PARTS.gear = std('#1b1c1f', .8); PARTS.gun = std('#16171a', .4, .6); PARTS.helmet = std('#151618', .35, .2);
-    PARTS.skull = std(white, .6, 0, { map: skullTex(), transparent: true, alphaTest: .4 });
-    PARTS.visor = std('#0b0c0e', .05, .4);
+    if (PARTS.gun) return PARTS;
+    PARTS.ball = new T.SphereGeometry(1, 14, 10); PARTS.gun = std('#16171a', .4, .6);
+    // The badge is a patch, the skull on dark cloth: opaque, so a still draws all of them at once.
+    PARTS.skull = std(white, .7, 0, { map: once('skullpatch', () => tex(cv(256, 256, g => { g.fillStyle = '#25282d'; g.fillRect(0, 0, 256, 256); g.drawImage(skullTex().image, 14, 14, 228, 228); }))) });
     return PARTS;
   }
   const mk = (g, m, s) => { const o = new T.Mesh(g, m); o.scale.set(...s); return o; };
@@ -497,40 +496,37 @@
       g.fillStyle = '#2a4f9a'; g.fillRect(86, 196, 84, 6); g.fillStyle = '#b3192b'; g.fillRect(86, 210, 84, 6); g.fillRect(86, 224, 84, 6);
     })));
   }
-  // A Task Force officer in the figures' own style: black fatigues, plate carrier with the skull,
-  // helmet and balaclava, carbine. stance: 'aim' | 'aimUp' | 'ready' | 'kneel' | 'grab' | 'point'.
+  // The carbine, one mesh along +z: a side profile given thickness, with the barrel, sight and lamp on it.
+  function carbine() {
+    return once('carbine', () => {
+      const P = [], N = [], put = (g, m) => { g = g.index ? g.toNonIndexed() : g.clone(); if (m) g.applyMatrix4(m); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); };
+      const slab = (pts, w, bevel = .003) => { const s = new T.Shape(); pts.forEach(([z, y], i) => i ? s.lineTo(z, y) : s.moveTo(z, y)); const g = new T.ExtrudeGeometry(s, { depth: w - 2 * bevel, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 1 }); g.translate(0, 0, bevel - w / 2); g.rotateY(-half); put(g); };
+      const rod = (z0, z1, rad, x = 0, y = 0, n = 8) => { const g = new T.CylinderGeometry(rad, rad, z1 - z0, n); g.rotateX(half); g.translate(x, y, (z0 + z1) / 2); put(g); };
+      slab([[-.15, -.03], [.03, -.034], [.04, -.046], [.1, -.046], [.14, -.032], [.14, .03], [-.15, .03]], .044);            // receiver and magazine well
+      slab([[-.36, .024], [-.35, .03], [-.21, .026], [-.21, -.004], [-.25, -.02], [-.3, -.066], [-.345, -.082], [-.36, -.076]], .036);   // stock
+      rod(-.22, -.14, .015, 0, .01);
+      slab([[-.1, -.028], [-.052, -.03], [-.07, -.118], [-.112, -.112]], .03);                                              // grip
+      slab([[.044, -.04], [.096, -.04], [.107, -.105], [.126, -.17], [.078, -.182], [.057, -.11]], .025);                   // magazine
+      slab([[-.052, -.062], [.03, -.062], [.036, -.04], [.03, -.04], [.026, -.056], [-.048, -.056]], .01, .001);           // trigger guard
+      rod(.14, .43, .025, 0, .002, 8);                                                                                      // handguard
+      slab([[.15, .024], [.42, .024], [.42, .034], [.15, .034]], .02, .001);                                                // rail
+      rod(.42, .6, .0085, 0, .002); rod(.59, .66, .0135, 0, .002);                                                          // barrel, muzzle
+      slab([[-.03, .03], [.07, .03], [.066, .048], [.075, .054], [.075, .088], [-.036, .088], [-.036, .054], [-.026, .048]], .036, .005);   // red-dot sight
+      slab([[.39, .024], [.42, .024], [.41, .066], [.402, .066]], .008, .001);                                              // front sight
+      rod(.33, .43, .0155, .036, 0);                                                                                        // weapon light
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g;
+    });
+  }
+  // A Task Force officer: the figures' tactical outfit, the skull on the front plate, a carbine.
+  // stance: 'aim' | 'aimUp' | 'ready' | 'kneel' | 'grab' | 'point'. visor: goggles down.
   function officer(S, p, ry, stance = 'aim', o = {}) {
     const Pp = parts();
-    const f = pose(S, 'civilian', p, ry, {
-      outfit: 'uniform',
-      paint: hex => SKIN.has(hex) ? null : (o.tan && /^#[3-6]/.test(hex) ? '#3b3a33' : '#141518'),
-    });
+    const f = pose(S, 'civilian', p, ry, { outfit: 'tactical', armor: o.visor ? 'goggles' : '' });
     if (!f) return null;
     const r = f.rig, tr = r.trunk, hd = r.head;
-    // body armour
-    attach(tr, mk(Pp.box, Pp.gear, [.42, .36, .31]), 0, .4, .01);
-    attach(tr, mk(Pp.box, Pp.skull, [.2, .2, 1]), 0, .43, .162);
-    for (const s of [-1, 0, 1]) attach(tr, mk(Pp.box, Pp.gear, [.09, .1, .06]), s * .11, .25, .17);
-    attach(tr, mk(Pp.box, Pp.gear, [.4, .06, .26]), 0, .07, 0);
-    attach(tr, mk(Pp.box, Pp.black, [.06, .08, .08]), .14, .62, .1);   // radio
-    // head: balaclava, helmet, NVG mount. The balaclava replaces the face and hair (the sculpted head is
-    // deeper at the back than the old head ball, so it would show through).
-    hd.children.forEach(m => { if (m.isMesh) m.visible = false; });
-    attach(hd, mk(Pp.ball, Pp.black, [.134, .166, .152]), 0, 0, -.014);
-    attach(tr, mk(Pp.cyl, Pp.black, [.074, .2, .072]), 0, .68, 0);   // the balaclava's neck
-    attach(hd, mk(Pp.dome, Pp.helmet, [.165, .15, .175]), 0, .025, -.01);
-    attach(hd, mk(Pp.box, Pp.helmet, [.06, .05, .04]), 0, .12, .17);
-    if (o.visor) attach(hd, mk(Pp.box, Pp.visor, [.2, .06, .05]), 0, .03, .13);
-    // carbine in trunk space, pointing along +z
+    if (r.patch) r.patch(Pp.skull, .15, .345, .5);
     const gun = new T.Group(); tr.add(gun);
-    gun.add(mk(Pp.box, Pp.gun, [.05, .08, .36]), mk(Pp.box, Pp.gun, [.04, .05, .3]));
-    gun.children[1].position.set(0, .01, .3);
-    const brl = mk(Pp.cyl, Pp.gun, [.012, .22, .012]); brl.rotation.x = half; brl.position.set(0, .015, .55); gun.add(brl);
-    const mag = mk(Pp.box, Pp.gun, [.035, .14, .06]); mag.position.set(0, -.09, .06); mag.rotation.x = .25; gun.add(mag);
-    const stock = mk(Pp.box, Pp.gun, [.04, .09, .2]); stock.position.set(0, -.01, -.24); gun.add(stock);
-    const sight = mk(Pp.box, Pp.gun, [.03, .04, .09]); sight.position.set(0, .07, .04); gun.add(sight);
-    const lamp = mk(Pp.cyl, Pp.gun, [.018, .05, .018]); lamp.rotation.x = half; lamp.position.set(.035, -.01, .4); gun.add(lamp);
-    gun.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    const arm = new T.Mesh(carbine(), Pp.gun); arm.castShadow = true; gun.add(arm);
     const set = {
       aim: () => { gun.position.set(.07, .5, .2); gun.rotation.set(0, -.06, 0); r.arms[1].reach(.09, .46, .16, 1, -1, -.5); r.arms[0].reach(.02, .47, .45, -1, -1, -.2); hd.rotation.y = .05; },
       aimUp: () => { gun.position.set(.06, .54, .17); gun.rotation.set(-.62, -.05, 0); r.arms[1].reach(.08, .45, .12, 1, -1, -.5); r.arms[0].reach(.02, .66, .4, -1, -1, -.2); hd.rotation.x = -.45; tr.rotation.x = -.12; },
@@ -541,7 +537,7 @@
     };
     (set[stance] || set.aim)();
     if (stance !== 'kneel') { r.legs[0].rotation.x = -.28; r.knees[0].rotation.x = .3; r.legs[1].rotation.x = .2; r.knees[1].rotation.x = .2; r.feet[0].rotation.x = 0; r.body.position.y = -.035; }
-    if (o.light) { const sl = new T.SpotLight('#eef4ff', 6, 30, .32, .5, 1.4); sl.position.copy(lamp.position); gun.add(sl); sl.target.position.set(.035, -.01, 6); gun.add(sl.target); }
+    if (o.light) { const sl = new T.SpotLight('#eef4ff', 6, 30, .32, .5, 1.4); sl.position.set(.036, 0, .43); gun.add(sl); sl.target.position.set(.036, 0, 6); gun.add(sl.target); }
     return f;
   }
 
