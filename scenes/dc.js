@@ -3,11 +3,12 @@
 //   dcmonument    the Washington Monument                       Spider-Man: Homecoming
 //   dcwhitehouse  the White House from the south lawn           Captain America: Brave New World
 //   dchains       Hains Point, East Potomac Park, in blossom    Captain America: Brave New World
-// The places as they are, with nobody in them. Not on the timeline or the map; dev/dc.html opens them.
+//   dcdredge      Hains Point again: "The Dredge comes ashore", an original scene, from no film (scenes/dc-dredge.js)
+// The first four are the places as they are, with nobody in them. Not on the timeline or the map; dev/dc.html opens them.
 (() => {
   'use strict';
   const PI = Math.PI;
-  // at: the middle of the set. cam: metres about it; p and t heights are above the ground (or the river) under them. tall: a phone held upright.
+  // at: the middle of the set. cam: metres about it; p and t heights are above the ground (or the river) under them. tall: a phone held upright (upright: the width over height below which it is used).
   // dress(W, S): what stands here beyond the ground, the water and the backdrop that K.dc.build lays.
   const VIEWS = {
     // Low on the water off Little Island, the wooded south end of the island ahead and the bridge going over.
@@ -47,12 +48,41 @@
         for (const l of W.shore()) { const P = []; W.along(l, 1, (x, z, nx, nz) => { P.push([x - nx * .32, z - nz * .32]); }); if (P.length > 8) W.rail(P); let i = 0; W.along(l, 11, (x, z, nx, nz) => { i++; if (i % 3 === 0) lamps.push([x - nx * 4.6, z - nz * 4.6]); else if (i % 3 === 1) seats.push([x - nx * 4.5, z - nz * 4.5, Math.atan2(nx, nz)]); }); }
         W.lamps(lamps.filter(([x, z]) => W.kind(x, z) !== 3)); W.benches(seats.filter(([x, z]) => W.kind(x, z) === 1));
       } },
+    // An original scene: the Dredge hauls itself over the sea wall and Halyard has one of its grabs in her lines.
+    dcdredge: { place: 'hains', at: [38.857956, -77.022909], name: 'The Dredge comes ashore', season: 'spring', look: 'gold', shadow: 90, mirror: { chop: .3 }, upright: 1.3,
+      cam: { p: [-5.4, 1.05, 13.2], t: [-11.7, 4.1, 2], fov: 62 }, tall: { p: [.6, 1.3, 9.8], t: [-13, 3.2, 4.6], fov: 78 }, orbit: { az: [-.45, .7], dist: [.55, 1.35], polar: [1.2, 1.68] },
+      labels: [['The Dredge', 38.857956, -77.022909 - .00021, 11], ['Halyard', 38.857956 - .00006, -77.022909 - .00008, 3]],
+      dress(W, S) {
+        const q = K.rng(2611), ry = Math.atan2(.92, -.39), foot = [-22.3, 3], gap = (x, z) => Math.hypot(x - foot[0], z - foot[1]) < 5.6, C = K.dc.cast, loc = (x, z) => [foot[0] + x * Math.cos(ry) + z * Math.sin(ry), foot[1] - x * Math.sin(ry) + z * Math.cos(ry)];
+        const D = C.dredge(S, W, foot, ry), k = STK.kit(S, { seed: 91 });
+        W.trees({ close: 70, skip: (x, z) => Math.hypot(x - foot[0] - 5, z - foot[1] + 2) < 13 || Math.hypot(x + 6, z - 9) < 7.5 }); W.quay({ skip: gap }); W.petals({ n: 11000, r: 20 }); W.tufts({ n: 13000, r: 15 });
+        // the railing up to the gap, its broken ends bent; lamps left standing
+        const lamps = []; for (const l of W.shore()) { let P = []; const end = () => { if (P.length > 8) W.rail(P); P = []; }; W.along(l, 1, (x, z, nx, nz) => { if (gap(x, z)) end(); else P.push([x - nx * .32, z - nz * .32]); }); end(); let i = 0; W.along(l, 11, (x, z, nx, nz) => { if (++i % 3 === 0 && !gap(x, z)) lamps.push([x - nx * 4.6, z - nz * 4.6]); }); } W.lamps(lamps);
+        for (let i = 0; i < 7; i++) { const [x, z] = loc(-5.6 + q() * 11, .6 + q() * 3), y = W.ground(x, z); k.add('metal', 'cyl8', '#2d3639', x, y + .05 + q() * .3, z, .055, 1.6 + q() * 1.8, .055, 1.2 + q() * .5, q() * 6.3, q() * .5); }
+        // coping stones thrown inland, rubble in the breach, turf torn up by the grab and the ladder
+        for (let i = 0; i < 26; i++) { const [x, z] = loc(-6 + q() * 12, .4 + q() * q() * 9), y = W.ground(x, z), s = .5 + q(); k.add('matte', 'box', ['#cfc8ba', '#b9b1a2', '#a79f90'][i % 3], x, y - .12, z, 1.1 * s, .24 + .2 * q(), .55 * s, (q() - .5) * .9, q() * 6.3, (q() - .5) * .9); }
+        for (let i = 0; i < 170; i++) { const [x, z] = loc(-6.5 + q() * 13, -.6 + q() * 4.2), y = W.ground(x, z), s = .1 + q() * q() * .7; k.add('matte', 'rock', ['#b8b0a1', '#8f887b', '#a39b8c', '#6f695f'][i % 4], x, y - .05, z, s, s * .8, s * 1.1, q(), q() * 6, q()); }
+        const churn = (x0, z0, r, n) => { for (let i = 0; i < n; i++) { const a = q() * 6.3, d = Math.pow(q(), .6) * r, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d, s = .1 + q() * q() * .55; k.add('matte', q() < .3 ? 'box' : 'rock', q() < .25 ? '#5b7a35' : ['#5a4632', '#4a3929', '#6b553d'][i % 3], x, W.ground(x, z) - .06 + (r - d) * .12 * q(), z, s * 1.3, s * .8, s, q() * 2, q() * 6, q()); } };
+        churn(D.end[0], D.end[2], 2.6, 420); churn(D.planted[0], D.planted[2], 2.3, 240);
+        // Halyard, and the furrows her heels have cut
+        const [near, far] = D.hook, at = loc(-9.6, 14.6), H = C.halyard(S, W, at, far[1]), pull = [at[0] - far[1][0], at[1] - far[1][2]], pl = Math.hypot(...pull), px = pull[0] / pl, pz = pull[1] / pl;
+        for (const s of [-.13, .13]) for (let i = 0; i < 26; i++) { const t = -.5 + i * .13, x = at[0] - px * (t + .55) - pz * s, z = at[1] - pz * (t + .55) + px * s; k.add('matte', 'rock', ['#4a3929', '#5a4632'][i % 2], x, W.ground(x, z) - .05, z, .17, .1, .17, q(), q() * 6, 0); }
+        for (let i = 0; i < 60; i++) { const s = q() < .5 ? -1 : 1, t = q() * .9, x = at[0] - px * (.35 + t) - pz * s * (.24 + q() * .12), z = at[1] - pz * (.35 + t) + px * s * (.24 + q() * .12); k.add('matte', 'rock', ['#4a3929', '#5b7a35', '#5a4632'][i % 3], x, W.ground(x, z) - .02, z, .07 + q() * .1, .07, .09, q(), q() * 6, q()); }
+        C.line(S, [...far, H.hands[0], H.hands[1], H.reel], H.rope); C.line(S, [...near, [H.hands[0].x, H.hands[0].y + .02, H.hands[0].z]], H.rope);
+        // two visitors getting clear, one looking back
+        for (const [x, z, r, o] of [[13, -1, 1.5, { pose: 'run', outfit: 'casual', phase: .3 }], [12, 1.6, 1.2, { pose: 'run', outfit: 'student', phase: .75 }]]) { const [a, b] = loc(x * .5, z + 17); k.person(a, b, ry + (r - 1.2), { ...o, y: W.ground(a, b) }); }
+        // spray off the hull and the wall, dust at the ladder's foot, blossom torn loose and carried across
+        const puff = []; for (let i = 0; i < 26; i++) { const [x, z] = loc(-7 + q() * 14, -3.5 + q() * 2.5); puff.push([x, 1 + q() * 2.6, z, 1.4 + q() * 1.4, .95, .16]); } for (let i = 0; i < 12; i++) puff.push([D.end[0] + (q() - .5) * 3, D.end[1] + q() * 1, D.end[2] + (q() - .5) * 3, 1.5, .5, .14]); k.smoke(puff);
+        const drops = [], g = new THREE.BufferGeometry(); for (let i = 0; i < (W.lite ? 2500 : 9000); i++) { const s = q() < .5 ? -1 : 1, a = q(), [x, z] = loc(s * (3.5 + a * 5.5 + q() * 1.6), -2.5 + (q() - .5) * 5), h = 6.4 * a * (1.25 - a) * (.45 + q() * .7); drops.push(x, .3 + h, z); } g.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3)); const sp = new THREE.Points(g, new THREE.PointsMaterial({ map: K.dotTex, color: '#f3f8f9', size: .055, transparent: true, opacity: .6, depthWrite: false })); sp.name = 'Spray'; S.add(sp);
+        const pg = new THREE.CircleGeometry(.5, 6); pg.scale(1, .7, 1); const air = []; for (let i = 0; i < (W.lite ? 700 : 2200); i++) { const u = q(), [x, z] = loc(-12 + q() * 24, 1 + u * 19), y = 1.2 + Math.pow(q(), 1.4) * 8.5; air.push({ p: [x, y, z], ry: q() * 6.3, rx: q() * 6.3, s: .035 + q() * .035, c: ['#fbdfe8', '#fff3f5', '#f4c3d2'][i % 3] }); } W.fill(pg, K.std('#ffffff', .8, 0, { side: THREE.DoubleSide }), air, p => p, { dry: true, name: 'Petals' });
+        k.finish('Breach'); STK.hold(S);
+      } },
   };
   const q = new URLSearchParams(location.search);
   for (const [key, v] of Object.entries(VIEWS)) SC[key] = {
     at: v.at, r: 900, sky: 0, bare: true, away: true, building: 'Building ' + v.name,
     async build(S) {
-      const c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
+      const c = innerWidth < innerHeight * (v.upright || .8) ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
       const W = await K.dc.build(S, { ...v, season, look: q.get('light') || v.look, blossom: b == null ? undefined : b !== '0', eye: [c.p[0], c.p[2]] });
       await v.dress(W, S);
       const up = a => [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];

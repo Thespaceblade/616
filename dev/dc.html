@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Washington, D.C. set (development)</title>
-<!-- The D.C. views (scenes/dc.js) on their own page: dev/dc.html#dcriver, #dcmonument, #dcwhitehouse, #dchains.
+<!-- The D.C. views (scenes/dc.js) on their own page: dev/dc.html#dcriver, #dcmonument, #dcwhitehouse, #dchains, #dcdredge (an original scene).
      Options: ?blossom=0|1  ?season=summer|spring  ?light=day|gold|dusk|grey -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
@@ -36,6 +36,9 @@
 <script src="scenes/scenes.js"></script>
 <script src="districts/dc.js"></script>
 <script src="districts/dc-landmarks.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/stillkit.js"></script>
+<script src="scenes/dc-dredge.js"></script>
 <script src="scenes/dc.js"></script>
 <script src="core/engine.js"></script>
 <script>
@@ -45,6 +48,7 @@
     dcmonument: ['Monument', 'The Washington Monument, 169 metres of marble, finished in 1884. Spider-Man: Homecoming (2017) has a rescue here.'],
     dcwhitehouse: ['White House', 'The White House from the South Lawn, with the East Wing as it stood until 2025. The last fight of Captain America: Brave New World (2025) begins here.'],
     dchains: ['Hains Point', 'The foot of East Potomac Park, lined with cherry trees. The last fight of Captain America: Brave New World (2025) moves on to here.'],
+    dcdredge: ['The Dredge', 'The Dredge comes ashore. A scrapped river dredger walks out of the Potomac at Hains Point, and the rescuer Halyard has one of its grabs in her lines. An original scene, from no film.'],
   };
   const at = location.pathname + location.search, bar = document.getElementById('dcbar'), key = NOTE[location.hash.slice(1)] ? location.hash.slice(1) : 'dcriver';
   bar.innerHTML = Object.entries(NOTE).map(([k, [n]]) => `<a href="${at}#${k}"${k === key ? ' aria-current="page"' : ''}>${n}</a>`).join('');
