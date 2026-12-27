@@ -345,7 +345,7 @@
     anchors.duffy = [TKc[0], 0, TKc[1]];
 
     if (near) {
-      // ---- plaza furniture: café tables and chairs with steel planters (2009-15), long granite benches after
+      // ---- plaza furniture: café tables with red and grey folding chairs and steel planters (2009-15), long granite benches after
       if (year >= 2009) for (let k = 0; k < 64; k++) {
         const s = PLAZA[k % PLAZA.length], a = s[0], b = s[s.length - 1], u = .12 + R() * .76, off = (R() * 2 - 1) * (HALF - 1.8), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const x = a[0] + (b[0] - a[0]) * u - (b[1] - a[1]) / d * off, z = a[1] + (b[1] - a[1]) * u + (b[0] - a[0]) / d * off;
@@ -354,7 +354,8 @@
         if (k % 5 === 0) { Af.at(x, gy, z, GRID, () => { Af.box(M.metal, '#56595c', 0, .45, 0, 1.3, .9, 3.6); Af.ball(M.matte, '#3e6a2e', 0, 1.05, 0, .75, .45, 1.7); }); continue; }
         Af.at(x, gy, z, R() * 6, () => {
           Af.cyl(M.metal, '#b9bcbe', 0, .72, 0, .38, .03); Af.cyl(M.metal, '#8d9094', 0, .36, 0, .03, .72);
-          for (let j = 0; j < 3; j++) { const q = j * 2.1; Af.at(Math.sin(q) * .75, 0, Math.cos(q) * .75, q + pi, () => { Af.box(M.metal, '#a7aaad', 0, .45, 0, .42, .03, .42); Af.box(M.metal, '#a7aaad', 0, .7, -.2, .42, .5, .03); }); }
+          const chair = k % 3 ? '#c4332b' : '#8f9296';      // the plazas' folding chairs were red, with some grey
+          for (let j = 0; j < 3; j++) { const q = j * 2.1; Af.at(Math.sin(q) * .75, 0, Math.cos(q) * .75, q + pi, () => { Af.box(M.paint, chair, 0, .45, 0, .42, .03, .42); Af.box(M.paint, chair, 0, .7, -.2, .42, .5, .03); }); }
         });
       }
       // ---- theatre fronts on the side streets: a canopy with a lit soffit, the title on its fascia, a blade sign
