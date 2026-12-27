@@ -63,18 +63,20 @@
     vec2 flat_(vec3 p){ return vec2(dot(p, ax) * side, dot(p, ay)) * sqrt(2. / max(1. + side * dot(p, eye), .02)); }
     // How far the picture is to be believed here: all of it on the side it shows, nothing at its limb and beyond.
     float known(vec3 p){ float z = dot(p, eye), k = sqrt(far * far - 1.) / (far - z); return (1. - smoothstep(.92, .985, k * length(p - eye * z))) * smoothstep(1. / far, 1. / far + .1, z); }
-    // the maps, smoothly between their points: x how far inland (radii), y cloud, z the gash's heat
-    vec3 chart(vec2 u){
+    // the maps, smoothly between their points: x how far inland (radii), y cloud, z the gash's heat, w how surely the ground is torn open there, not under water
+    vec4 chart(vec2 u){
       vec2 s = u / texel - .5, f = fract(s), i = floor(s); vec2 a = (1. - f) * (1. - f) * (1. - f) / 6., b = (4. - 6. * f * f + 3. * f * f * f) / 6., d = f * f * f / 6., c = 1. - a - b - d, g0 = a + b, g1 = c + d; vec2 h0 = (i - .5 + b / g0) * texel, h1 = (i + 1.5 + d / g1) * texel;
-      vec3 m = (texture2D(maps, h0).rgb * g0.x + texture2D(maps, vec2(h1.x, h0.y)).rgb * g1.x) * g0.y + (texture2D(maps, vec2(h0.x, h1.y)).rgb * g0.x + texture2D(maps, h1).rgb * g1.x) * g1.y; return vec3((m.r - .50196) * .24094, m.gb);
+      vec4 m = (texture2D(maps, h0) * g0.x + texture2D(maps, vec2(h1.x, h0.y)) * g1.x) * g0.y + (texture2D(maps, vec2(h0.x, h1.y)) * g0.x + texture2D(maps, h1) * g1.x) * g1.y; return vec4((m.r - .50196) * .24094, m.gba);
     }
     // The same maps for the whole globe: where the picture ends, others take over, and coasts and cloud run on through.
-    vec3 atlas(vec3 p){
-      float f = known(p); vec3 m = f > 0. ? chart(onto(plane(p))) : vec3(0.); if (f >= 1.) return m;
+    vec4 atlas(vec3 p){
+      float f = known(p); vec4 m = f > 0. ? chart(onto(plane(p))) : vec4(0.); if (f >= 1.) return m;
       vec3 w = vec3(gb(p * 2.1 + 9., 4), gb(p * 2.1 + 23., 4), gb(p * 2.1 + 41., 4)), s = p + w * .34;
       float bank = smoothstep(-.12, .42, gb(s * 3.1 + 60., 5)), front = smoothstep(.02, .42, gb(s * vec3(3.4, 10., 4.6) + 12., 5));
-      return mix(vec3((gb(p * 1.75 + w * .25 + 3.3, 5) - .02) * .42, clamp(bank * .8 + front * .75 + .04 + .38 * smoothstep(.55, 0., abs(dot(p, eye) - .1)) * smoothstep(.1, .5, dot(p, sun)), 0., .95), 0.), m, f);
+      float gap = abs(gb(p * 1.25 + w * .12 + 90., 5));   // long canyons
+      return mix(vec4(min((gb(p * 1.75 + w * .25 + 3.3, 5) - .02) * .42, (gap - .03) * .6), clamp(bank * .8 + front * .75 + .04 + .38 * smoothstep(.55, 0., abs(dot(p, eye) - .1)) * smoothstep(.1, .5, dot(p, sun)), 0., .95), 0., smoothstep(.085, .035, gap)), m, f);
     }
+    float torn(vec3 p, float k){ return smoothstep(.45, .55, k + gb(p * 9. + 45., 7) * .42); }
     vec3 colourOf(float k, vec2 u){ return texture2D(colours, vec2(u.x, (clamp(u.y, .004, .996) + 2. - k) / 3.)).rgb; }
     vec3 huesOf(float k, vec3 p){
       float f = known(p), a = gb(p * 2.6 + 80., 5), b = gb(p * 3.3 + 120., 5); vec3 c = k > 1.5 ? vec3(.96, .975, 1.) : k > .5 ? vec3(.03, .1, .16) : mix(mix(vec3(.55, .44, .29), vec3(.31, .4, .18), smoothstep(-.1, .16, a)), vec3(.5, .3, .22), smoothstep(.1, .3, b));
@@ -127,13 +129,18 @@
       vec3 p = ball((vU - .5) * 2. * wide), sd = normalize(sun - p * dot(p, sun));
       vec3 w = vec3(gb(p * 20., 7), gb(p * 20. + 9., 7), gb(p * 20. + 19., 7));
       // bays and headlands, then coves, then rocks
-      float shore = atlas(normalize(p + w * .02)).x + gb(p * 15. + 31., 5) * .036 + rag(p * 46. + 21., 7) * .013;
+      vec4 m = atlas(normalize(p + w * .02)); float open = torn(p, m.w), shore = m.x + mix(gb(p * 15. + 31., 5) * .036 + rag(p * 46. + 21., 7) * .013,
+        // where the ground is torn, no coves: splinters and notches
+        (abs(gn(p * 17. + w * .5)) - .28) * .046 + (abs(gn(p * 45. + 3.)) - .28) * .02 + rag(p * 90. + 5., 5) * .005, open);
+      // cracks run on from the tear into the land, thinner the further they go
+      vec3 z = p * 8. + w * .42 + 70.; float c1 = abs(gn(z)) / 9. - .0088 * smoothstep(.125, .0, m.x), c2 = abs(gn(z * 2.3 + w * .5 + 9.)) / 21. - .0034 * smoothstep(.09, .0, m.x);
+      shore = min(shore, min(c1, c2) + (1. - open) * .2 + smoothstep(.07, .12, m.x) * .2);
       vec3 p1 = normalize(p + w * .012); float l = atlas(p1).y, along = run(p1).w; vec3 st = streaks(normalize(p + w * .01), w * .006);
       // where the cloud lies thick and where it is torn: broad bands along its run, then ever finer tears
       float band = (st.x * .55 + st.y * .7) * (.4 + .6 * along), tears = rag(p * 44. + w * 1.6, 6), hair = st.z * .62 * (.3 + .7 * along), n = 1. / (1. + exp(-(band * 1.15 + tears * 2.3 + hair * 1.25) * 1.3));
       // as much of the sky is covered as the map says, and every edge is a real edge
       float c = 1.08 * pow(l, .8) - .03, thick = smoothstep(n - .1, n + .3, c), deep = clamp((c - n) * 1.5, 0., 1.), veil = smoothstep(n - .5, n + .3, c);
-      vec2 g = terrain(p, sd); float inland = smoothstep(-.002, .05, shore);
+      vec2 g = terrain(p, sd); float inland = max(smoothstep(-.002, .05, shore), open * .8);
       gl_FragColor = vec4((thick * (.4 + .6 * deep) + veil * .26 * (1. - thick)) * smoothstep(.02, .16, l), g.x * (.25 + .75 * inland), g.y * (.3 + .7 * inland), shore);
     }`;
   const LIGHT = PAINT + `
@@ -145,10 +152,11 @@
       float hot = smoothstep(.1, .62, atlas(normalize(p + w * .016)).z + gb(p * 46. + 5., 7) * .3), land = smoothstep(-.0009, .0009, shore);
 
       // LAND. Its own colour from the map; wet low ground is forest, dry ground sand, high ground bare rock, the tops snow.
-      vec3 own = lin(huesOf(0., u)); float green = smoothstep(-.02, .12, own.g - own.r), wet = smoothstep(-.3, .3, gb(p * 27. + 50., 8) + green * .5 - .12 - tall * .35 + .25 * smoothstep(.05, .0, shore)), relief = 1. + 1.5 * s.b / (1. + abs(s.b));
+      vec3 own = lin(huesOf(0., u)); float green = smoothstep(-.02, .12, own.g - own.r), wet = smoothstep(-.3, .3, gb(p * 27. + 50., 8) + green * .5 - .12 - tall * .35 + .25 * smoothstep(.05, .0, shore) * (1. - torn(p, atlas(u).w))), relief = 1. + 1.5 * s.b / (1. + abs(s.b));
       vec3 sand = pow(own, vec3(1.18)) * vec3(1.75, 1.42, 1.05) + vec3(.035, .02, .006), wood = mix(own * vec3(.42, .62, .34), vec3(.018, .055, .014), .55), rock = mix(own, vec3(.17, .12, .085), .4) * .85;
       vec3 soil = mix(sand, wood, wet * mix(.45, .92, green)); soil = mix(soil, rock, smoothstep(.34, .68, tall)); soil = mix(soil, vec3(.72, .75, .8), smoothstep(.8, .98, tall + gb(p * 180., 4) * .2) * .8);
-      soil *= 1. + gb(p * 230., 4) * .55; soil = mix(soil, vec3(.3, .25, .15), smoothstep(.004, .0008, shore) * .5 * (1. - wet));   // a rim of beach
+      soil *= 1. + gb(p * 230., 4) * .55; soil = mix(soil, vec3(.3, .25, .15), smoothstep(.004, .0008, shore) * .5 * (1. - wet) * (1. - torn(p, atlas(u).w)));   // a rim of beach
+      float open = torn(p, atlas(u).w), lip = open * smoothstep(.0032, .0, shore); soil = mix(soil, rock * (.9 + .9 * gn(p * 260.)), lip * .7);
       // rivers wind through the low ground to the sea
       vec3 rv = p * 13. + w * .55 + vec3(gn(p * 95.), gn(p * 95. + 4.), 0.) * .06; float river = smoothstep(.011, .003, abs(gn(rv))) * smoothstep(.5, .25, tall) * smoothstep(.0, .012, shore); soil = mix(soil, vec3(.008, .03, .038), river * .75);
       vec3 ground = soil * relief * mix(1., clamp(rz.x, .6, 1.3), .5) * noon * 1.15 * day;
@@ -156,6 +164,13 @@
       // SEA. Black-blue where deep, turquoise over the shelf, and the sun on the swell.
       vec3 tone = lin(huesOf(1., u)); float shelf = smoothstep(-.05, .0, shore + gb(p * 60. + 3., 5) * .008), glint = .35 * pow(max(dot(reflect(-sun, normalize(p + vec3(gn(p * 300.), gn(p * 300. + 5.), gn(p * 300. + 9.)) * .035)), V), 0.), 26.);
       vec3 sea = (vec3(.0014, .0056, .0165) + tone * vec3(.3, .5, .6) + vec3(.004, .034, .044) * pow(shelf, 2.6) + vec3(.05, .07, .09) * glint) * day + vec3(.0001, .0003, .0008);
+
+      // THE TEAR. Walls of broken rock in ledges, lit where they face the sun, falling away into the black.
+      float down = max(-shore, 0.), jag = abs(gn(p * 74. + 12.)) * .0075 + abs(gn(p * 190. + 31.)) * .003, d1 = down - jag, bench = .62 * smoothstep(.0052, .0044, d1) + .27 * smoothstep(.0135, .0122, d1) + .11 * smoothstep(.026, .0235, d1 - gb(p * 40., 4) * .008);
+      float edge = smoothstep(.0011, .0, abs(d1 - .0036)) + .7 * smoothstep(.0014, .0, abs(d1 - .0112)) + .4 * smoothstep(.002, .0, abs(d1 - .022)), face = clamp(.45 - (texture2D(shape, vU + toSun * .3).a - texture2D(shape, vU - toSun * .3).a) * 70., 0., 1.);
+      vec2 crag = terrain(p * 3.4, sd); vec3 stone = mix(mix(vec3(.2, .125, .085), vec3(.1, .092, .09), smoothstep(-.2, .3, gb(p * 33. + 71., 5))), own, .25) * (.35 + crag.x * 1.1) * max(.15, 1. + 1.5 * crag.y / (1. + abs(crag.y)));
+      float fall = clamp(bench, 0., 1.); vec3 tear = stone * (bench * bench * (.1 + 1.15 * face) + edge * bench * (.12 + .8 * face)) * noon * day + vec3(.0004, .0008, .0008);
+      sea = mix(sea, tear, open);
 
       // CLOUD floats above both and throws its shadow away from the sun.
       float shade = clamp(texture2D(shape, vU + toSun * .3).r * .6 + texture2D(shape, vU + toSun * .6).r * .5 - body * .25, 0., 1.) * day;
@@ -172,13 +187,13 @@
         a = mix(a, g + ground * .35 * (1. - l), hot);
       }
       // and its light on whatever stands beside it
-      a += vec3(.022, .21, .008) * (f > 0. ? texture2D(high, onto(q)).b * f : 0.) * (1. - hot) * (.1 + .6 * land * relief + .5 * body) * .55;
+      a += vec3(.022, .21, .008) * (f > 0. ? texture2D(high, onto(q)).b * f : 0.) * (1. - hot) * (.1 + .6 * land * relief + .5 * body + 1.1 * open * (1. - land) * (.2 + fall * (.3 + crag.x))) * .55;
       gl_FragColor = vec4(unlin(a / (1. + .12 * a)), 1.);
     }`;
 
   // ---------- the drawing
   // The planet, read off the picture part by part (one square under another): maps = how far inland, how much cloud, how
-  // hot the gash; colours = the ground's own, the sea's, the cloud's, each carried on beneath whatever hides it.
+  // hot the gash, where the ground is torn open and not under water; colours = the ground's own, the sea's, the cloud's, each carried on beneath whatever hides it.
   async function load() {
     const v = window.V616 && V616.d ? '?v=' + V616.d : '', res = await fetch('data/s/battleworld.json' + v); if (!res.ok) throw new Error('battleworld HTTP ' + res.status);
     const d = await res.json(), open = async src => { const img = new Image(); img.src = src; await img.decode(); return img; };
@@ -188,8 +203,8 @@
   function square(d, k, n) { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; x.imageSmoothingQuality = 'high'; x.drawImage(d.maps, 0, k * d.n, d.n, d.n, 0, 0, n, n); return c; }
   const bytes = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   function sheet(d) {
-    const n = d.n, a = [0, 1, 2].map(k => bytes(square(d, k, n))), out = new Uint8Array(n * n * 4);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = (j * n + i) * 4, o = ((n - 1 - j) * n + i) * 4; out[o] = a[0][s]; out[o + 1] = a[1][s]; out[o + 2] = a[2][s]; out[o + 3] = 255; }
+    const n = d.n, a = [0, 1, 2, 3].map(k => bytes(square(d, k, n))), out = new Uint8Array(n * n * 4);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = (j * n + i) * 4, o = ((n - 1 - j) * n + i) * 4; out[o] = a[0][s]; out[o + 1] = a[1][s]; out[o + 2] = a[2][s]; out[o + 3] = a[3][s]; }
     const x = new T.DataTexture(out, n, n, T.RGBAFormat); x.minFilter = x.magFilter = T.LinearFilter; x.needsUpdate = true; return x;
   }
   // Which way the cloud runs at each point, read off its map: r, g the direction (as twice its angle), b how
@@ -211,21 +226,21 @@
 
   // How high the ground stands over the ball at each point of the drawing, as a share of its radius. r the height, g the height round about,
   // b how much green light there is round about.
-  const TALL = .013, DEEP = .024;
+  const TALL = .013, DEEP = .024, RENT = .026;
   async function heights(d, small) {
     const n = small ? 512 : 1024, N = n * n, read = k => bytes(square(d, k, n));
     const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, tmp = new Float32Array(N), px = n / 1024;
     const blur = (src, r) => { r = Math.max(1, Math.round(r * px)); const a = src.slice(), w = 2 * r + 1; for (let k = 0; k < 2; k++) {
         for (let j = 0; j < n; j++) { const o = j * n; let s = a[o] * (r + 1); for (let i = 0; i < r; i++) s += a[o + i]; for (let i = 0; i < n; i++) { s += a[o + Math.min(n - 1, i + r)] - (i > r ? a[o + i - r - 1] : a[o]); tmp[o + i] = s / w; } }
         const s = new Float32Array(n); for (let i = 0; i < n; i++) { s[i] = tmp[i] * (r + 1); for (let j = 0; j < r; j++) s[i] += tmp[j * n + i]; } for (let j = 0; j < n; j++) { const add = Math.min(n - 1, j + r) * n, sub = Math.max(0, j - r - 1) * n, o = j * n; for (let i = 0; i < n; i++) { s[i] += tmp[add + i] - tmp[sub + i]; a[o + i] = s[i] / w; } } } return a; };
-    const A = read(0), B = read(1), C = read(2), cloud = new Float32Array(N), land = new Float32Array(N), hot = new Float32Array(N); await SC._h.pause();
-    for (let i = 0; i < N; i++) { const h = step(.1, .5, C[i * 4] / 255), s = step(118, 150, A[i * 4]); hot[i] = h; land[i] = s * (1 - h); cloud[i] = (1 - h) * B[i * 4] / 255; }
+    const A = read(0), B = read(1), C = read(2), D = read(3), rent = new Float32Array(N), cloud = new Float32Array(N), land = new Float32Array(N), hot = new Float32Array(N); await SC._h.pause();
+    for (let i = 0; i < N; i++) { const h = step(.1, .5, C[i * 4] / 255), s = step(118, 150, A[i * 4]); hot[i] = h; rent[i] = step(0, 1, (126 - A[i * 4]) / 44) * step(.4, .6, D[i * 4] / 255) * (1 - h); land[i] = s * (1 - h); cloud[i] = (1 - h) * B[i * 4] / 255; }
     // cloud heaps up toward its middle; land is a table with a clear edge; the gash is deepest along its own middle
     const c1 = blur(cloud, 2), c2 = blur(cloud, 6), c3 = blur(cloud, 16), l1 = blur(land, 3), l2 = blur(land, 12); await SC._h.pause();
-    const h1 = blur(hot, 3), h2 = blur(hot, 12), h3 = blur(hot, 30), out = new Float32Array(N); await SC._h.pause();
+    const r1 = blur(rent, 2), h2 = blur(hot, 12), h3 = blur(hot, 30), out = new Float32Array(N); await SC._h.pause();
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * n + i, r = Math.hypot((i + .5) / n * 2 - 1, (j + .5) / n * 2 - 1) * 1.03, x = (i + .5) / n;
       const up = c1[o] * (.24 + .3 * c2[o]) + c2[o] * .24 + c3[o] * .2 + l1[o] * (.3 + .2 * l2[o]), pit = step(.12, .75, h2[o]), down = pit * (.45 + .75 * h3[o]) * (1 - .6 * step(.6, .7, x));
-      out[o] = (up * TALL * (1 - .85 * pit) - down * DEEP) * (1 - step(.8, .93, r)); }
+      out[o] = (up * TALL * (1 - .85 * pit) - down * DEEP - r1[o] * RENT) * (1 - step(.8, .93, r)); }
     const round = blur(out, 14), half = T.DataUtils.toHalfFloat, data = new Uint16Array(N * 4); await SC._h.pause();
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = j * n + i, o = ((n - 1 - j) * n + i) * 4; data[o] = half(out[s]); data[o + 1] = half(round[s]); data[o + 2] = half(h3[s]); }
     const tex = new T.DataTexture(data, n, n, T.RGBAFormat, T.HalfFloatType); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
@@ -254,17 +269,18 @@
     g.deleteSync(f);
   }
   // Paints each half of the globe in two passes, a tile at a time so the page stays alive, and hands back the two pictures.
-  // The near half is all the opening view shows, so the scene is up once that is done; the far half follows behind it.
+  // The opening view shows only the near half, so the scene is up once that is done, with a small picture of the far half to
+  // stand in until the full one is ready.
   const SPAN = [1.32, 1.68];   // how much of the globe each half takes in: they overlap by some degrees
-  async function surface(S, d, view, small, high) {
-    const gl = NYC.renderer, max = gl.capabilities.maxTextureSize, tile = 1024, sizes = small ? [2048, 1536] : [Math.min(4096, max), 3072];
+  async function surface(S, d, view, small, high, ready) {
+    const gl = NYC.renderer, max = gl.capabilities.maxTextureSize, tile = 1024, sizes = small ? [2048, 1536, 512] : [Math.min(4096, max), 3072, 768];
     const outs = sizes.map(n => { const o = new T.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); o.texture.anisotropy = 8; return o; });
     const uniforms = { sun: { value: SUN }, lattice: { value: LATTICE }, grads: { value: GRADS }, maps: { value: sheet(d) }, colours: { value: picture(d.colours, false) }, flow: { value: currents(square(d, 1, d.n)) }, high: { value: high.tex }, shape: { value: null },
       eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, texel: { value: 1 / d.n }, reach: { value: d.e }, ax: { value: view.ax }, ay: { value: view.ay }, side: { value: 1 }, wide: { value: 1 } };
     const scene = new T.Scene(), cam = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), mats = [SHAPE, LIGHT].map(fragmentShader => new T.ShaderMaterial({ uniforms, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })); quad.frustumCulled = false; scene.add(quad);
     let gone = false;
     const run = async (h, pause) => {
-      const n = sizes[h], out = outs[h], shape = new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); uniforms.side.value = h ? -1 : 1; uniforms.wide.value = SPAN[h];
+      const n = sizes[h], out = outs[h], shape = new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); uniforms.side.value = h ? -1 : 1; uniforms.wide.value = SPAN[Math.min(h, 1)];
       for (const [m, to] of [[mats[0], shape], [mats[1], out]]) {
         quad.material = m; uniforms.shape.value = to === out ? shape.texture : null; to.scissorTest = true;
         for (let y = 0; y < n; y += tile / 2) for (let x = 0; x < n; x += tile) {
@@ -275,18 +291,18 @@
       }
       uniforms.shape.value = null; shape.dispose();
     };
-    await run(0, true);
-    let job = run(1, true).then(() => NYC.redraw(3)); const tidy = () => { mats.forEach(m => m.dispose()); quad.geometry.dispose(); for (const k of ['maps', 'colours', 'flow', 'high']) uniforms[k].value.dispose(); }; job.then(tidy);
+    await run(0, true); await run(2, true);
+    let job = run(1, true).then(() => { if (gone) return; ready(outs[1].texture); outs[2].dispose(); NYC.redraw(3); }); const tidy = () => { mats.forEach(m => m.dispose()); quad.geometry.dispose(); for (const k of ['maps', 'colours', 'flow', 'high']) uniforms[k].value.dispose(); }; job.then(tidy);
     // a phone may drop the graphics memory of a page left in the background: the pictures are painted again when it is back
     const again = () => { job = job.then(async () => { await run(0, false); await run(1, false); NYC.redraw(3); }); }; gl.domElement.addEventListener('webglcontextrestored', again);
     const off = S.dispose; S.dispose = function () { gone = true; gl.domElement.removeEventListener('webglcontextrestored', again); outs.forEach(o => o.dispose()); return off ? off.apply(this, arguments) : undefined; };
-    return outs.map(o => o.texture);
+    return [outs[0].texture, outs[2].texture];
   }
 
   async function world(S, d, view, small) {
     view.ax = new T.Vector3(0, 1, 0).cross(view.eye).normalize(); view.ay = view.eye.clone().cross(view.ax);
-    const high = view.high = await heights(d, small), [near, back] = await surface(S, d, view, small, high);
-    const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, near: { value: near }, back: { value: back }, eye: { value: view.eye }, ax: { value: view.ax }, ay: { value: view.ay }, span: { value: new T.Vector2(...SPAN) } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
+    const high = view.high = await heights(d, small), full = { value: null }, [near, back] = await surface(S, d, view, small, high, x => { full.value = x; }); full.value = full.value || back;
+    const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, near: { value: near }, back: full, eye: { value: view.eye }, ax: { value: view.ax }, ay: { value: view.ay }, span: { value: new T.Vector2(...SPAN) } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
     m.name = 'The world'; m.frustumCulled = false; m.userData.keep = true; S.add(m);
   }
 
