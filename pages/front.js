@@ -1,5 +1,7 @@
 {
   const E = window.EVENTS, N = window.NYC, UI = window.UI;
+  // This page and the map turn into each other in place (below, and map.js), so what each listens for on the window ends with it.
+  const mine = window.PAGE = new AbortController(), signal = mine.signal;
   const $ = id => document.getElementById(id);
   const copy = e => `
     ${UI.script(e.title, 15)}
@@ -50,7 +52,21 @@
       return rim.made;
     }
     orb.addEventListener('pointerenter', ready); orb.addEventListener('focus', ready); orb.addEventListener('pointerdown', ready);
-    if (!navigator.connection?.saveData) addEventListener('load', () => setTimeout(ready, 1200));   // the globe is small: have it waiting
+    if (!navigator.connection?.saveData) { const soon = () => setTimeout(() => signal.aborted || ready(), 1200); if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { signal }); }   // the globe is small: have it waiting
+    // The window opening round the globe, or closing: the ring grows from the medallion's own size to past the corners of the
+    // screen. box is the medallion on screen; wide(on) says when the page is wholly out of sight, and when it is not.
+    function opening(box, main, ring, wide) {
+      const hole = box.R * HOLE, far = Math.hypot(Math.max(box.x, innerWidth - box.x), Math.max(box.y, innerHeight - box.y)) * 1.06; let was = null;
+      Object.assign(ring.style, { left: box.x + 'px', top: box.y + 'px', width: 2 * box.R + 'px', height: 2 * box.R + 'px', transform: '' }); ring.className = 'swoop-ring';
+      return { r: hole / UI.EARTH_RIM, each(k, d) {
+        const open = ease(0, .50, k) ** 1.5, R = Math.max(hole + (far - hole) * open, Math.hypot(d.x - box.x, d.y - box.y) + d.r * (UI.EARTH_RIM + .004)), out = R >= far;
+        if (out !== was) wide(was = out);
+        if (out) return null;
+        ring.style.transform = `translate(-50%,-50%) scale(${(R / hole).toFixed(4)}) rotate(${(open * 60).toFixed(2)}deg)`; main.style.transform = `scale(${(1 + open * 1.1).toFixed(4)})`;
+        return { x: box.x, y: box.y, r: R + 1 };
+      } };
+    }
+    window.FRONT = { orb, surround, opening, get ring() { return rim.c; }, settle: () => { spread(); reveal(list.querySelector('[aria-current]'), true); } };
     async function into() {
       const go = () => { location.href = 'map.html'; }, t0 = performance.now();
       orb.classList.add('going');
@@ -58,7 +74,7 @@
       while (!N.drawn('world')) { if (performance.now() - t0 > 15000) return go(); N.warm('world', true); await sleep(40); }
       // What the page's 3D windows show now stays in them as a picture while the canvas goes to the globe.
       const seen = [...document.querySelectorAll('.stage')].filter(el => { const r = el.getBoundingClientRect(); return !el.hidden && r.bottom > 0 && r.top < innerHeight; });
-      await Promise.race([Promise.all(seen.map(async el => { const c = await N.picture(el); c.className = 'kept'; el.prepend(c); })), sleep(600)]);
+      await Promise.race([Promise.all(seen.map(async el => { const c = await N.picture(el); c.className = 'kept'; el.prepend(c); if (el.id === 'cover-stage') window.KEPT = c; })), sleep(600)]);
       const main = document.querySelector('main'), head = document.querySelector('header'), o = orb.getBoundingClientRect(), box = { x: o.left + o.width / 2, y: o.top + o.height / 2, R: o.width / 2 };
       // The front page stays where it is on screen, under the map. It is painted once more and from then on only scaled.
       const pin = (el, z) => { const r = el.getBoundingClientRect(); Object.assign(el.style, { position: 'fixed', top: r.top + 'px', left: 0, right: 0, zIndex: z }); return r; };
@@ -66,7 +82,7 @@
       const m = pin(main, 0); pin(head, 10); if (below) line.style.display = 'none';
       main.style.transformOrigin = `${box.x}px ${box.y - m.top}px`; main.style.willChange = 'transform';
       const rest = [...document.body.children].filter(el => el !== main && el !== head && !/^(SCRIPT|JID-BAR)$/.test(el.tagName));
-      const ring = rim.c; ring.className = 'swoop-ring';
+      const ring = rim.c; mine.abort();
       const canvas = document.getElementById('gl'); canvas.style.opacity = 0;
       N.takeOver();
       rest.forEach(el => el.remove());
@@ -74,21 +90,16 @@
       history.pushState(null, '', 'map.html'); document.title = doc.title;
       // The map's own page, less what is here already.
       const at = document.querySelector('body > script'); for (const el of [...doc.body.children]) if (!/^(SCRIPT|JID-BAR|CANVAS)$/.test(el.tagName)) document.body.insertBefore(document.importNode(el, true), at);
-      // It lies exactly over the medallion's own before it is shown.
-      Object.assign(ring.style, { left: box.x + 'px', top: box.y + 'px', width: 2 * box.R + 'px', height: 2 * box.R + 'px' });
+      // The ring lies exactly over the medallion's own before it is shown.
+      const lens = opening(box, main, ring, on => { if (on) { main.remove(); head.remove(); ring.remove(); } });
       document.body.append(ring);
       const f = window.V616?.f?.['pages/map.js'], s = document.createElement('script'); s.src = 'pages/map.js' + (f ? '?v=' + f : ''); 
       await new Promise((ok, no) => { s.onload = ok; s.onerror = no; document.head.append(s); }).catch(go);
       const v = N.views[0]; while (!v || v.state !== 'ready') { if (performance.now() - t0 > 25000) return location.reload(); await sleep(16); }
-      const hole = box.R * HOLE, r0 = hole / UI.EARTH_RIM, far = Math.hypot(Math.max(box.x, innerWidth - box.x), Math.max(box.y, innerHeight - box.y)) * 1.06;
-      let gone = false;
-      await N.swoop(v, { x: box.x, y: box.y, r: r0 }, { each: (k, d) => {
+      await N.swoop(v, { x: box.x, y: box.y, r: lens.r }, { each: (k, d) => {
         canvas.style.opacity = '';
-        const open = ease(0, .50, k) ** 1.5, R = Math.max(hole + (far - hole) * open, Math.hypot(d.x - box.x, d.y - box.y) + d.r * (UI.EARTH_RIM + .004));
-        if (R >= far) { if (!gone) { gone = true; main.remove(); head.remove(); ring.remove(); } }
-        else { ring.style.transform = `translate(-50%,-50%) scale(${(R / hole).toFixed(4)}) rotate(${(open * 60).toFixed(2)}deg)`; main.style.transform = `scale(${(1 + open * 1.1).toFixed(4)})`; }
         if (k > .8) document.body.classList.remove('swooping');
-        return gone ? null : { x: box.x, y: box.y, r: R + 1 };
+        return lens.each(k, d);
       } });
       document.body.classList.remove('front', 'swooping'); scrollTo(0, 0);
     }
@@ -96,6 +107,8 @@
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       ev.preventDefault(); if (off) return; off = true; into().catch(e => { console.error(e); location.href = 'map.html'; });
     });
+    // Forward again to the map, from a front page that came of it.
+    const path = location.pathname; addEventListener('popstate', () => { if (location.pathname !== path) location.reload(); }, { signal });
     // The plate's button leads the same way.
     document.querySelector('.cta .go').addEventListener('click', ev => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault(); orb.click(); });
   }
@@ -121,13 +134,14 @@
   const list = $('tl-list');
   list.innerHTML = E.map(e => `<li><button data-id="${e.id}"><b>${e.year.replace('c. ', '')}</b><span>${e.title}</span>${UI.badge(e, 'sm')}</button></li>`).join('');
 
+  const items = [...rail.querySelectorAll('[data-id]'), ...list.querySelectorAll('[data-id]')];
   const stage = $('tl-stage'), still = $('tl-still'), view = N.makeView(stage, null);
   const out = $('tl-copy');
   let current = null;
   function pick(id, scroll) {
     const e = E.find(x => x.id === id); if (!e) return;
     current = id;
-    document.querySelectorAll('[data-id]').forEach(b => b.toggleAttribute('aria-current', b.dataset.id === id));
+    items.forEach(b => b.toggleAttribute('aria-current', b.dataset.id === id));
     out.innerHTML = copy(e);
     $('tl-pos').textContent = `${shown().indexOf(e) + 1} / ${shown().length}`;
     // An event whose scene is not built yet gets a still window in place of the stage.
@@ -151,7 +165,7 @@
       if (dy) list.scrollBy({ top: dy, behavior });
     }
   }
-  document.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => pick(b.dataset.id, b.classList.contains('dot'))));
+  items.forEach(b => b.addEventListener('click', () => pick(b.dataset.id, b.classList.contains('dot'))));
   const step = d => { const L = shown(), i = L.findIndex(e => e.id === current); pick(L[(i + d + L.length) % L.length].id, true); };
   function filter() {
     const L = shown(), ids = new Set(L.map(e => e.id));

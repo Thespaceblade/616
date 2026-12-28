@@ -21,7 +21,7 @@
   const EARTH = `
     precision highp float; uniform sampler2D glass, came; uniform float dusk; varying vec3 vP, vN, vW;
     #ifdef PIECES
-    uniform vec3 mid, hot, body; uniform sampler2D cuts; uniform float crack, flash, pull, time, emerge, rad; varying float vKind, vAng, vHeld;
+    uniform vec3 mid, hot, body; uniform sampler2D cuts; uniform float crack, flash, pull, time, emerge, rad, dawn; varying float vKind, vAng, vHeld;
     ${INCURSION.GROUND}
     #endif
     #ifdef OTHER
@@ -88,17 +88,17 @@
       #ifdef PIECES
       vec3 to = normalize(mid - vW); float cold = smoothstep(.0, .5, pull), run = crack * 3.7 - vAng, w = .004 + .010 * crack;
       vec2 rift = texture2DGradEXT(cuts, uv, dx, dy).rg * .08;   // to the nearest cut, and to the nearest real gap, in radians
-      vec3 seam = mix(hot, vec3(.22, 1., .30), cold);
-      if (vKind > .5) c = mix(body, seam, vKind < 1.5 ? .30 + .5 * pow(1. - face, 2.) : .06) * (.35 + .5 * max(dot(N, to), 0.) + 1.1 * flash);   // the broken edge, and the back
+      vec3 seam = mix(hot, vec3(.22, 1., .30), cold * (1. - dawn)), held = mix(vec3(.10, .75, .16), vec3(1., .66, .20), dawn);   // green while it is held, gold when it is let go
+      if (vKind > .5) c = mix(body, seam, vKind < 1.5 ? .30 + .5 * pow(1. - face, 2.) : .06) * (.35 + .5 * max(dot(N, to), 0.) + 1.1 * flash) * (1. + 1.5 * (1. - dusk));   // the broken edge, and the back
       float line = exp(-rift.x * rift.x / (w * w)) * smoothstep(0., .25, run) * step(vKind, .5) * (1. - vHeld), live = .7 + .3 * sin(vAng * 30. - time * 9.);
       c += seam * line * (1.5 * live + 2.2 * smoothstep(.45, 0., abs(run - .12)));
       c += hot * flash * 260000. / (260000. + dot(mid - vW, mid - vW)) * (.25 + max(dot(N, to), 0.));
       c = mix(vec3(.022, .002, .003), c, emerge);   // still far off in the red, it is a shape
       // held, it turns into the ground it is to be, a green burn running over it from one side to the other
       float turn_ = vHeld * 1.55 - .55 * noise(p * 6.) - .12 * noise(p * 31.), real = smoothstep(.62, .88, turn_), burn = smoothstep(.45, .74, turn_) * (1. - smoothstep(.74, 1., turn_));
-      c = mix(c, c * vec3(.45, .66, .48) + vec3(.02, .22, .04) * pow(1. - face, 2.), vHeld * .6);
-      vec3 was = vKind < .5 ? ground(p, V) + seam * exp(-rift.y * rift.y / .00012) * .7 * (1. - set) : vec3(.012, .016, .013) + vec3(.02, .15, .03) * max(dot(N, to), 0.) * (1. - set);
-      c = mix(c, was, real) + vec3(.10, .75, .16) * burn * (.35 + .9 * noise(p * 44.)) * step(vKind, .5) * (1. - set);
+      c = mix(c, mix(c * vec3(.45, .66, .48), c, dawn) + held * .26 * pow(1. - face, 2.), vHeld * .6);
+      vec3 was = vKind < .5 ? ground(p, V) + seam * exp(-rift.y * rift.y / .00012) * .7 * (1. - set) : vec3(.012, .016, .013) + held * .2 * (1. + 2. * dawn) * max(dot(N, to), 0.) * (1. - set);
+      c = mix(c, was, real) + held * burn * (.35 + .9 * noise(p * 44.)) * step(vKind, .5) * (1. - set);
       #endif
       #ifdef OTHER
       float turned = fwidth(face); c = mix(c, mix(vec3(.45, .24, .02), vec3(.95, .66, .17), smoothstep(.0, .25, face)) * (.6 + .5 * max(up, 0.)), smoothstep(.40 + turned, .40 - turned, face) * ring);
@@ -109,7 +109,7 @@
   // The ceiling: plaster white, with the great circles of the sky ruled on it in worn gold. The globe's gilt rim is drawn here too:
   // it follows the edge of the disc from whatever side it is seen, so it belongs to the line of sight and not to a place.
   const CEILING = `
-    varying vec3 vP; uniform float fall, red, rimmed, bare; uniform vec3 axis;
+    varying vec3 vP; uniform float fall, red, rimmed, bare, dawn; uniform vec3 axis;
     ${LIGHT}
     void main(){
       vec3 p = normalize(vP), q = vec3(p.x, p.y * .917 - p.z * .399, p.y * .399 + p.z * .917);
@@ -129,7 +129,8 @@
       // an incursion (core/incursion.js): the sky goes red from the side the other world is on, then out
       vec3 look = normalize(d + 1e-5); float side = dot(look, normalize(axis * 1900. - cameraPosition)), cloud = noise(p * 7. + 3.) * .6 + noise(p * 19.) * .4;
       vec3 night = vec3(.0009, .0012, .0022) + red * (vec3(.20, .014, .006) * pow(smoothstep(.70, 1., side), 2.2) * smoothstep(.12, .85, cloud + .18 * noise(p * 46.)) * 1.25 + vec3(.030, .003, .006) * smoothstep(.2, .9, cloud)) + vec3(.16, .085, .012) * max(grid, belt) * wear * (1. - fall * .75) * (1. - bare);
-      float gone = smoothstep(0., 1., clamp(fall * 1.9 - (1. - smoothstep(.55, 1., side)) * .5 - cloud * .4, 0., 1.)); c = mix(c, night, gone);
+      float gone = smoothstep(0., 1., clamp(fall * 1.9 - mix(1. - smoothstep(.55, 1., side), smoothstep(.2, 1., side) * 1.1, dawn) * .5 - cloud * .4, 0., 1.)); c = mix(c, night, gone);
+      c += dawn * vec3(1., .50, .12) * gone * (1. - gone) * (2.6 + 1.4 * cloud);   // and it comes back from the middle, as a dawn
       c = mix(c, gilt, smoothstep(w + px, w - px, h) * far * rimmed);
       gl_FragColor = vec4(c, 1.);
       #include <encodings_fragment>
@@ -167,7 +168,7 @@
     const cutting = fetch('data/earth-pieces.json' + (window.V616 && V616.d ? '?v=' + V616.d : '')).then(r => { if (!r.ok) throw new Error('earth-pieces HTTP ' + r.status); return r.json(); }); cutting.catch(() => {});
     const [glass, came, cuts] = await Promise.all(['earth-glass', 'earth-came', 'earth-cuts'].map(picture)), pieces = await cutting;
     const own = (m, name) => { m.name = name; m.userData.nycFx = 1; m.material.userData.nycFx = 1; return S.add(m); };
-    const dusk = { value: 0 }, sky_ = { fall: { value: 0 }, red: { value: 0 }, rimmed: { value: 1 }, bare: { value: 0 }, axis: { value: new T.Vector3(1, 0, 0) } };
+    const dusk = { value: 0 }, sky_ = { fall: { value: 0 }, red: { value: 0 }, rimmed: { value: 1 }, bare: { value: 0 }, dawn: { value: 0 }, axis: { value: new T.Vector3(1, 0, 0) } };
     const poured = (vertexShader, uniforms, defines, more) => new T.ShaderMaterial({ uniforms: { glass: { value: glass }, came: { value: came }, dusk, ...uniforms }, defines: defines || {}, vertexShader, fragmentShader: EARTH, extensions: { derivatives: true, shaderTextureLOD: true }, toneMapped: false, ...more });
     const ceiling = own(new T.Mesh(new T.SphereGeometry(40000, 48, 32), new T.ShaderMaterial({ uniforms: sky_, side: T.BackSide, depthWrite: false, toneMapped: false, extensions: { derivatives: true }, vertexShader: PASS, fragmentShader: CEILING })), 'Ceiling'); ceiling.renderOrder = -9;
     const earth = own(new T.Mesh(new T.SphereGeometry(R, 160, 100), poured(PASS)), 'The Earth');
@@ -201,7 +202,7 @@
     const eye = new T.Vector3();
     if (others.length) S.show = INCURSION(S, { tall, pieces, cuts, earth, other: others[0][0],
       glass: (vertexShader, uniforms, other) => poured(vertexShader, { ...uniforms, dusk: uniforms.dusk }, other ? { PIECES: 1, OTHER: 1 } : { PIECES: 1 }, { side: T.DoubleSide }),
-      dusk: (fall, red, axis, rimmed, bare) => { sky_.bare.value = sky.material.uniforms.bare.value = bare; dusk.value = fall; sky_.fall.value = fall; sky_.red.value = red; sky_.rimmed.value = rimmed; sky_.axis.value.copy(axis); },
+      dusk: (fall, red, axis, rimmed, bare, dawn = 0) => { sky_.dawn.value = dawn; sky_.bare.value = sky.material.uniforms.bare.value = bare; dusk.value = fall; sky_.fall.value = fall; sky_.red.value = red; sky_.rimmed.value = rimmed; sky_.axis.value.copy(axis); },
       beside: (p, out) => spot(eye.set(Math.sin(p.az) * Math.cos(p.el), Math.sin(p.el), Math.cos(p.az) * Math.cos(p.el)), out) });
     // Pins keep to much the same size on screen as the camera comes down.
     const all = (geo, mat) => { const m = new T.InstancedMesh(geo, mat, spots.length); m.frustumCulled = false; m.userData.dynamic = true; S.pins.add(m); return m; };

@@ -5,14 +5,16 @@
 // hold of some of the pieces of each. The pieces are cut along the gaps in Battleworld's own ground (tools/world/pieces.py):
 // fragments join into its landmasses, turning into the ground scenes/battleworld.js has there, and the landmasses close in
 // until only the real gaps are left between them. So the finished ball is that world, to the pixel, and the scene can change
-// unseen; its air, stars and energy come up after (its S.wake). Played backward it is the way home.
+// unseen; its air, stars and energy come up after (its S.wake).
+// The way home is not that played backward: the worlds are given back. Light breaks out along the gaps, the landmasses lift
+// off it and fall apart into glass, each fragment goes to the Earth it came from, the cracks close and the sky dawns.
 //
 // It is one clock, T in seconds, 0 to END: apply() puts the scene at any moment of it and pose() the camera, so it can run
-// either way and turn round anywhere. HOLD is where it waits, adrift, for a Battleworld that is not ready (extra).
+// either way and turn round anywhere. The way home has its own, H, 0 to HOME, and T counts for nothing while H is set. HOLD is where it waits, adrift, for a Battleworld that is not ready (extra).
 // Every piece is moved in the vertex shader. All the worlds are cut alike, and each landmass of the finished ball comes from
 // one of them. What lay over the gaps is in no landmass: it falls into the middle.
 (() => {
-  const T = THREE, TOUCH = 3.1, HOLD = 5.0, END = 9.0, SLAB = .055, TURN = -1.5;
+  const T = THREE, TOUCH = 3.1, HOLD = 5.0, END = 9.0, HOME = 6.8, SLAB = .055, TURN = -1.5;
   // The other Earths are white and gold as ours is, each a little apart from it: the colour of their sea, land and cames, of the
   // light in their cracks, and of a broken edge. The first is ours; then bronze on ivory, rose gold on pearl, old gold on cream.
   const TONES = [
@@ -60,7 +62,7 @@
   // plate is the landmass it belongs to: its middle, and the world it is taken from. q is chance for the landmass, r for the piece.
   const PLACE = `
     attribute vec3 seed; attribute vec4 rnd, plate, prnd;
-    uniform vec3 ctr, hit, mid; uniform float rad, since, pull, turn, aim, other, shut;
+    uniform vec3 ctr, hit, mid; uniform float rad, since, pull, turn, aim, other, shut, loose;
     vec3 ry(vec3 v, float a){ float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
     vec3 about(vec3 v, vec3 k, float a){ return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1. - cos(a)); }
     float chosen(){ return step(abs(plate.w - other), .5); }
@@ -74,7 +76,9 @@
       vec3 seat = 1000. * (at * (1. + (.09 + .20 * q.x) * k) + about(ry(seed, aim) - at, tip, lean));
       vec3 rel = ry(ctr + rad * s + push - mid, .05 * b + 1.5 * e), goal = mix(ry(seed, aim) * 400., seat, mine);
       float size = mix(rad, mix(200., 1000., mine), e), spin = b * (.25 + 1.1 * r.x) * (1. - e); lean *= e * mine;
-      w = mid + mix(rel, goal, e) + size * about(about(ry(p, a0) - s, ax, spin), tip, lean); n = about(about(ry(nn, a0), ax, spin), tip, lean);
+      // going home there was no blast to throw it: it lifts off, wheels round and comes down where it belongs
+      vec3 c = mix(rel, goal, e); float arc = 4. * e * (1. - e) * loose; c = ry(c, arc * (.35 + .55 * r.z)); c += normalize(c + .01) * arc * (260. + 900. * r.x); spin += arc * (r.y - .5) * 5.;
+      w = mid + c + size * about(about(ry(p, a0) - s, ax, spin), tip, lean); n = about(about(ry(nn, a0), ax, spin), tip, lean);
     }`;
   const SHARD = `
     attribute vec3 norm; attribute float kind;
@@ -99,19 +103,20 @@
     void main(){ float y = abs(vU.y), core = smoothstep(.34, .0, y), a = vA * glow * (core + .35 * pow(1. - y, 2.)); gl_FragColor = vec4(mix(vec3(.06, .85, .12), vec3(.80, 1., .72), core * .8) * a, 1.); }`;
   // Splinters: the glass too small to be a piece.
   const DUST_V = `
-    attribute vec4 rnd; uniform vec3 mid, axis; uniform float since, pull, dpr; varying vec3 vC;
+    attribute vec4 rnd; uniform vec3 mid, axis; uniform float since, pull, dpr, dawn, spark; varying vec3 vC;
     void main(){
       float b = max(0., since - rnd.w * .5), f = 1. - exp(-b * .9); vec3 d = normalize(position + axis * (rnd.x - .5) * 1.2);
       vec3 p = mid + d * f * (500. + 2900. * rnd.x) * (1. - smoothstep(.1, 1., pull) * .72) + axis * (rnd.y - .5) * 900.;
-      float glint = pow(.5 + .5 * sin(b * (3. + 9. * rnd.z) + rnd.y * 40.), 6.); vC = mix(vec3(1., .72, .24), vec3(.30, 1., .42), max(step(.6, rnd.z), smoothstep(.2, .9, pull))) * (.25 + 1.3 * glint) * smoothstep(0., .15, b) * (1. - smoothstep(.75, 1., pull));
+      float glint = pow(.5 + .5 * sin(b * (3. + 9. * rnd.z) + rnd.y * 40.), 6.); vC = mix(vec3(1., .72, .24), vec3(.30, 1., .42), max(step(.6, rnd.z), smoothstep(.2, .9, pull)) * (1. - dawn)) * spark * (.25 + 1.3 * glint) * smoothstep(0., .15, b) * (1. - smoothstep(.75, 1., pull));
       vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = dpr * clamp((5. + 12. * rnd.w) * 1500. / -v.z, 1., 9.);
     }`;
   const DUST_F = 'varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vC * smoothstep(1., .1, d), 1.); }';
   // What shows in the gaps: the dark, with the light that holds it along the edges of the land and in threads across. It cools into what Battleworld has there.
-  const CORE_F = `varying vec3 vP, vW; uniform sampler2D cuts; uniform float time, glow, shut; ${GROUND}
+  const CORE_F = `varying vec3 vP, vW; uniform sampler2D cuts; uniform float time, glow, shut, dawn; ${GROUND}
     float w(vec3 p){ return sin(p.x * 5. + sin(p.y * 7. + time) * 1.6) + sin(p.y * 6. + p.z * 5. - time * .7) + .4 * sin(p.x * 17. + p.y * 13.) + .25 * sin(p.z * 31. - p.y * 23. + time * 2.); }
     void main(){ vec3 p = normalize(vP), V = normalize(cameraPosition - vW); float a = abs(w(p)), d = texture2D(cuts, vec2(atan(p.x, p.z) / 6.2831853 + .5, .5 - asin(clamp(p.y, -1., 1.)) / 3.14159265), -8.).g, face = max(dot(p, V), 0.);
       vec3 lit = (vec3(.003, .030, .006) + vec3(.02, .16, .035) * exp(-a * 2.6) + vec3(.07, .52, .12) * exp(-d * 5.) * (.25 + .75 * shut) + vec3(.40, 1., .42) * exp(-a * a * 520.) * (.35 + .65 * exp(-d * 3.))) * (.35 + .65 * face) * glow;
+      float y = dot(lit, vec3(.25, .6, .15)); lit = mix(lit, (vec3(1., .60, .16) * (y * 2.6 + .09) + vec3(1., .9, .7) * y * y * 3.) * glow, dawn);
       gl_FragColor = vec4(set > 0. ? mix(lit, ground(p, V), smoothstep(.0, .85, set)) : lit, 1.);
       #include <encodings_fragment>
     }`;
@@ -120,7 +125,7 @@
   // for pieces, pieces, cuts: how they are cut (data/earth-pieces.json, earth-cuts.webp), dusk(fall, red, axis, rim): the sky's say, beside(position): where the other world hangs for a camera there, tall }
   const INCURSION = window.INCURSION = (S, o) => {
     const { g, shards } = cut(o.pieces), v3 = () => ({ value: new T.Vector3() }), num = v => ({ value: v });
-    const all = { mid: v3(), pull: num(0), dusk: num(0), flash: num(0), time: num(0), reach: num(0), glow: num(0), axis: v3(), dpr: num(1), set: num(0), shut: num(0), swing: num(0), cuts: { value: o.cuts } }, skin = { gNear: num(null), gBack: num(null), gEye: v3(), gX: v3(), gY: v3(), gSun: v3(), gSpan: { value: new T.Vector2(1, 1) } };
+    const all = { mid: v3(), pull: num(0), dusk: num(0), flash: num(0), time: num(0), reach: num(0), glow: num(0), axis: v3(), dpr: num(1), set: num(0), shut: num(0), swing: num(0), dawn: num(0), loose: num(0), cuts: { value: o.cuts } }, spark = num(1), since = num(0), skin = { gNear: num(null), gBack: num(null), gEye: v3(), gX: v3(), gY: v3(), gSun: v3(), gSpan: { value: new T.Vector2(1, 1) } };
     const mark = (m, name, order = 0) => { m.name = name; m.visible = false; m.frustumCulled = false; m.renderOrder = order; m.userData.nycFx = 1; m.userData.keep = true; m.material.userData.nycFx = 1; return S.add(m); };
     const light = { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide };
     const worlds = [0, 1, 2, 3].map(k => {
@@ -134,7 +139,7 @@
     const dust = (() => { let s = 77; const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296, N = 1500, P = new Float32Array(N * 3), Q = new Float32Array(N * 4), p = new T.Vector3();
       for (let i = 0; i < N; i++) { do p.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (p.lengthSq() > 1 || p.lengthSq() < .01); p.normalize().toArray(P, i * 3); for (let k = 0; k < 4; k++) Q[i * 4 + k] = r(); }
       const d = new T.BufferGeometry(); d.setAttribute('position', new T.BufferAttribute(P, 3)); d.setAttribute('rnd', new T.BufferAttribute(Q, 4));
-      return mark(new T.Points(d, new T.ShaderMaterial({ ...light, uniforms: { ...all, since: worlds[0].own.since }, vertexShader: DUST_V, fragmentShader: DUST_F })), 'Splinters', 6); })();
+      return mark(new T.Points(d, new T.ShaderMaterial({ ...light, uniforms: { ...all, since, spark }, vertexShader: DUST_V, fragmentShader: DUST_F })), 'Splinters', 6); })();
     const core = mark(new T.Mesh(new T.SphereGeometry(1, 160, 100), new T.ShaderMaterial({ uniforms: { ...all, ...skin }, vertexShader: 'varying vec3 vP, vW; void main(){ vP = position; vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CORE_F, toneMapped: false })), 'What holds it');
 
     const step = T.MathUtils.smoothstep, mix = T.MathUtils.lerp, axis = all.axis.value, mid = all.mid.value, q = new T.Vector3();
@@ -143,7 +148,7 @@
     // the two that come late: which way from the middle, when they are first seen, and when they strike
     const late = [{ k: 2, at: TOUCH + .75, way: new T.Vector3() }, { k: 3, at: TOUCH + 1.3, way: new T.Vector3() }];
     const show = {
-      T: 0, extra: 0, TOUCH, HOLD, END, GLOW: .34, flares: [], dark: false,
+      T: 0, H: null, extra: 0, TOUCH, HOLD, END, HOME, GLOW: .34, flares: [], dark: false,
       // here: the camera's pose as it sets out (looking at the Earth).
       begin(here) {
         from = { ...here, q: here.q.clone() }; to = null; show.extra = 0; o.beside(from, q); P0 = q.length(); axis.copy(q).normalize(); mid.copy(axis).multiplyScalar(930);
@@ -157,19 +162,45 @@
         worlds.forEach((w, k) => { const t0 = turned(k, HOLD); w.own.aim.value = d + 2 * Math.PI * Math.round((t0 - d) / (2 * Math.PI)); });
         for (const [k, n] of [['gNear', 'near'], ['gBack', 'back'], ['gEye', 'eye'], ['gX', 'ax'], ['gY', 'ay'], ['gSun', 'sun'], ['gSpan', 'span']]) skin[k].value = lent[n].value;
       },
+      // From the finished ball, home. What is there already is as it was at END.
+      leave() { show.H = 0; show.T = 1; },
       pose() {
+        if (show.H != null) {
+          const h = show.H, a = step(h, .2, HOME), far = Math.sin(Math.PI * Math.min(1, h / HOME)) ** 2;
+          return { q: new T.Vector3().lerpVectors(to.q, from.q, step(h, .6, HOME - .6)), d: Math.exp(mix(Math.log(to.d), Math.log(from.d), a)) * (1 + (o.tall ? .9 : .5) * far), el: mix(to.el, from.el, a), az: mix(to.az, from.az, a), fov: mix(to.fov, from.fov, a) };
+        }
         const t = show.T, a = step(t, 0, 3), b = to ? step(t, HOLD, END - .1) : 0, wide = o.tall ? 10800 : 6500;
         const p = { q: new T.Vector3().lerpVectors(from.q, mid, a), d: Math.exp(mix(Math.log(from.d), Math.log(wide), a)) * mix(1, 1.24, step(t, TOUCH, HOLD)), el: mix(from.el, from.el * .45, a), az: from.az + .46 * step(t, .3, 6.4) + .012 * show.extra, fov: mix(from.fov, 36, a) };
         if (b) { p.q.lerp(to.q, b); p.d = Math.exp(mix(Math.log(p.d), Math.log(to.d), b)); p.el = mix(p.el, to.el, b); p.az = mix(p.az, to.az, b); p.fov = mix(p.fov, to.fov, b); }
         return p;
       },
+      home() {
+        const h = show.H, [E, O] = worlds, un = (a, b) => 1 - step(h, a, b), F = show.flares; F.length = 0;
+        all.dawn.value = step(h, .15, 1.5); all.loose.value = 1; all.set.value = un(.1, 1.1); all.shut.value = un(.5, 2.6); all.pull.value = un(1.5, 5); all.dusk.value = un(2.4, 4.9);
+        all.glow.value = step(h, .1, .8) * (1 + 1.3 * step(h, .8, 1.9)); all.reach.value = 0; all.time.value = END + h; all.flash.value = .8 * step(h, 1.1, 1.8) * un(1.9, 3.6); all.dpr.value = window.NYC ? NYC.renderer.getPixelRatio() : 1;
+        for (const { own } of worlds) { own.since.value = 0; own.crack.value = un(3.8, 5.9); own.emerge.value = 1; }
+        E.own.rad.value = 1000; E.own.ctr.value.set(0, 0, 0); E.own.hit.value.copy(axis); E.own.turn.value = 0;
+        // the one beside ours draws off until it is where it hangs; the two behind go back where they came from
+        const r = 120 * Math.exp(Math.log(620 / 120) * un(3.4, HOME)); O.own.rad.value = r; O.own.ctr.value.copy(axis).multiplyScalar(1000 + r + mix(420, P0 - 1120, step(h, 3.4, HOME))); O.own.hit.value.copy(axis).negate(); O.own.turn.value = TURN + .6 * un(3, HOME);
+        for (const { k, way } of late) { const W = worlds[k].own; W.rad.value = 620 * un(3.6, HOME - .3); W.ctr.value.copy(mid).addScaledVector(way, 1900 + 7500 * step(h, 2.4, HOME) ** 1.5); W.hit.value.copy(way).negate(); W.turn.value = turned(k, 3 + h * .4); worlds[k].glass.visible = h < HOME - .3; }
+        o.earth.visible = h > 5.05; o.earth.scale.setScalar(.994); o.other.visible = false; E.glass.visible = O.glass.visible = true; for (const w of worlds) w.strands.visible = false;
+        since.value = Math.max(0, h - 1.5); spark.value = un(3, 4.6); dust.visible = h > 1.5 && h < 4.6;
+        const c = un(2, 4); core.visible = c > .002; core.position.copy(mid); core.scale.setScalar(Math.max(c, .001) * mix(985, 1000, all.set.value));
+        S.pinned = step(h, HOME - .7, HOME); show.dark = h < 3.5;
+        o.dusk(un(2.2, 5), 0, axis, step(h, 5.3, 6.4), un(2.4, 4.6), 1);
+        const s = Math.max(0, h - 1.7), g = show.GLOW * un(0, .9), b = step(h, .3, 1.9) * un(2, 4.4);
+        if (g > .01) F.push({ p: mid.clone(), r: 620, a: g, tint: [.16, .85, .22], ring: 0, ringA: 0 });
+        if (b > .01 || s && s < 4) F.push({ p: mid.clone(), r: mix(420, 1150, step(h, .3, 2.2)), a: b * .86, tint: [1, .76, .36], ring: s ? 6400 * (1 - Math.exp(-s * .9)) : 0, ringA: s ? .9 * Math.exp(-s * 1.3) : 0 });
+      },
       apply() {
+        if (show.H != null) return show.home();
+        all.dawn.value = all.loose.value = 0; spark.value = 1;
         const t = show.T, on = t > 0, near = Math.min(1, t / TOUCH), whole = t < TOUCH, after = at => t > at ? t - at + show.extra : 0, bump = at => Math.exp(-Math.pow((t - at) / (t < at ? .5 : 1.1), 2));
         // the other Earth: from its small self beside ours, faster and faster, until they touch; then on into it
         const r = 120 * Math.exp(Math.log(930 / 120) * step(near, 0, 1.04) ** 1.15), gap = mix(P0 - 1120, 0, near ** 2.4) - 190 * (1 - Math.exp(-Math.max(0, t - TOUCH) * 1.6));
         const [E, O] = worlds;
         O.own.rad.value = r; O.own.ctr.value.copy(axis).multiplyScalar(1000 + r + gap); O.own.hit.value.copy(axis).negate(); E.own.hit.value.copy(axis); O.own.turn.value = turned(1, t);
-        E.own.since.value = O.own.since.value = after(TOUCH); E.own.crack.value = O.own.crack.value = step(t, 1.4, TOUCH + .1);
+        E.own.since.value = O.own.since.value = since.value = after(TOUCH); E.own.crack.value = O.own.crack.value = step(t, 1.4, TOUCH + .1);
         // the two behind: out of the red, small and dark, and into what is left of the first
         for (const { k, at, way } of late) {
           const W = worlds[k].own, n = Math.min(1, Math.max(0, (t - 1.2) / (at - 1.2)));
@@ -188,7 +219,7 @@
         strike(TOUCH, axis.clone().multiplyScalar(1000), 1, [1, .80, .50]); for (const { k, at, way } of late) strike(at, mid.clone().addScaledVector(way, 500), .62, TONES[k].hot);
         const g = step(t, HOLD - .9, HOLD) * .5 * (1 - step(t, HOLD + .5, HOLD + 1.6)) + show.GLOW * step(t, END - 2, END - .4); if (g > .01) F.push({ p: mid.clone(), r: mix(90, 620, step(t, HOLD + .5, END - .4)), a: g, tint: [.16, .85, .22], ring: 0, ringA: 0 });
       },
-      reset() { if (show.T || !o.other.visible) { show.T = show.extra = 0; from = from || { q: new T.Vector3(), d: 5000, el: .4, az: 0, fov: 36 }; show.apply(); show.flares.length = 0; } },
+      reset() { if (show.T || !o.other.visible) { show.T = show.extra = 0; show.H = null; from = from || { q: new T.Vector3(), d: 5000, el: .4, az: 0, fov: 36 }; show.apply(); show.flares.length = 0; } },
     };
     return show;
   };

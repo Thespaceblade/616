@@ -606,5 +606,5 @@ window.UI = (() => {
   }
   if (typeof document !== 'undefined') ornaments();
 
-  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH_R, EARTH_RIM, script, bands, letters, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH, EARTH_R, EARTH_RIM, script, bands, letters, places, whereOf };
 })();

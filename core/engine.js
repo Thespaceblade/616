@@ -7,7 +7,7 @@
   renderer.setScissorTest(true);
   window.LOOK?.init(renderer);
   const pmrem = new T.PMREMGenerator(renderer), environments = new Map();
-  const header = document.querySelector('header'); let overlay = document.body.dataset.overlay != null;
+  let header = document.querySelector('header'), overlay = document.body.dataset.overlay != null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- scene code, fetched when a scene is about to be built
@@ -965,7 +965,7 @@
           const g = leg(here, h, 2); g.into = tr.cloud = true; return g;
         }
         if (!W || !inside(tr)) return null;
-        if (gone) { W.show.begin(shot(W.cam, W)); W.show.end(shot(cur.cam, cur), cur.skin); W.show.T = W.show.END; W.show.apply(); swap(v, W, W.show.pose()); tr.light = 0; return nextLeg(v); }
+        if (gone) { W.show.begin(shot(W.cam, W)); W.show.end(shot(cur.cam, cur), cur.skin); W.show.leave(); W.show.apply(); swap(v, W, W.show.pose()); tr.light = 0; return nextLeg(v); }
         swap(v, W, above(cur.key)); return nextLeg(v);
       }
       if (beyond) { const g = leg(here, shot(cur.cam, cur), 2.6); g.globe = true; g.rise = 0; g.from = tr.out; tr.out = false; return g; }
@@ -990,10 +990,13 @@
     if (!Sto || !inside(tr)) return null;
     swap(v, Sto); return nextLeg(v);
   }
-  // The incursion's clock. It stops adrift until Battleworld can be drawn; back to the Earth it runs faster.
+  // The incursion's clock. It stops adrift until Battleworld can be drawn; turned back on the way there, it runs faster. The
+  // way home from Battleworld has a clock of its own (show.H), which can be turned back too.
   function incur(v, dt) {
     const tr = v.trip, s = tr.S.show, on = tr.leg.show > 0, Sto = set(tr.to, 4); dt = Math.min(dt, .05);
-    if (on) { if (Sto) s.end(shot(Sto.cam, Sto), Sto.skin); const lim = Sto ? s.END : s.HOLD; if (s.T >= lim && !Sto) s.extra += dt; s.T = Math.min(lim, s.T + dt); if (s.T >= s.END) tr.leg = null; }
+    if (s.H != null) {
+      s.H += on ? -dt * 1.4 : dt; if (s.H <= 0) { s.H = null; s.T = s.END; tr.leg = null; } else if (s.H >= s.HOME) { s.H = null; s.T = 0; tr.leg = null; tr.speed = 0; }
+    } else if (on) { if (Sto) s.end(shot(Sto.cam, Sto), Sto.skin); const lim = Sto ? s.END : s.HOLD; if (s.T >= lim && !Sto) s.extra += dt; s.T = Math.min(lim, s.T + dt); if (s.T >= s.END) tr.leg = null; }
     else { s.T = Math.max(0, s.T - dt * 1.55); if (!s.T) { tr.leg = null; tr.speed = 0; } }
     s.apply(); tr.pose = s.pose(); tr.day = s.dark ? 0 : 1; if (s.dark !== tr.dark) v.opts.onSky?.(tr.dark = s.dark);
   }
@@ -1121,30 +1124,36 @@
     }
   }
 
-  // ---------- in from the front page
+  // ---------- in from the front page, and back out to it
   // The front page's round window holds a picture of the globe. swoop() starts the globe's view as that very disc, `from`
   // { x, y, r } in window px, and brings it round and in to the opening view: once round the world, low over it and up
   // again. each(k, disc) tells the page where the globe is on screen, from k = 0 to 1, so it can open the window round it;
   // it answers with that opening { x, y, r }, outside which the canvas is left clear, or with nothing once it is wide open.
-  function swoop(v, from, { dur = 4.2, each } = {}) {
-    return new Promise(done => { v.mist = v.past = null; v.swing = 0; v.controls.enabled = false; v.labels.style.opacity = 0; v.swoop = { t0: 0, from, dur, each, done }; redraw(3); });
+  // back: the same the other way, k from 1 to 0, from wherever the globe has been turned to. It stays on that disc until handBack().
+  function swoop(v, from, { dur = 4.2, each, back = false } = {}) {
+    return new Promise(done => { v.mist = v.past = v.fly = null; v.swing = 0; v.controls.enabled = v.controls.autoRotate = false; v.labels.style.opacity = 0; v.swoop = { t0: 0, from, dur, each, done, back }; redraw(3); });
   }
   const orbit = new T.Vector3();
   function swooping(v, r, now) {
     const s = v.swoop, H = v.home, half = Math.tan(H.fov * Math.PI / 360), ins = v.opts.inset?.(r);
     if (!s.t0) { s.t0 = now; s.last = now; s.k = 0; }
     s.k = Math.min(1, s.k + Math.min(.05, (now - s.last) / 1000) / s.dur); s.last = now;   // a slow frame does not skip ahead
-    const k = s.k, e = k * k * k * (k * (k * 6 - 15) + 10), hump = Math.sin(Math.PI * e);
+    const k = s.back ? 1 - s.k : s.k, e = k * k * k * (k * (k * 6 - 15) + 10), hump = Math.sin(Math.PI * e);
     const home = Math.log(H.p.length() - GLOBE), start = Math.log(GLOBE / Math.sin(Math.atan(s.from.r * 2 * half / r.height)) - GLOBE);
-    const d = GLOBE + Math.exp(start + (home - start) * e - 1.15 * Math.sin(Math.PI * e ** 1.35) ** 2);
-    const el = Math.asin(H.p.y / H.p.length()) - .42 * hump, az = Math.atan2(H.p.x, H.p.z) - (1 - e) * Math.PI * 2;
+    let d = GLOBE + Math.exp(start + (home - start) * e - 1.15 * Math.sin(Math.PI * e ** 1.35) ** 2);
+    let el = Math.asin(H.p.y / H.p.length()) - .42 * hump, az = Math.atan2(H.p.x, H.p.z) - (1 - e) * Math.PI * 2;
+    if (s.back) {   // from where the camera was, into that path
+      const p = v.cam.position, a0 = Math.atan2(H.p.x, H.p.z), c = s.cur || (s.cur = { d: p.length(), el: Math.asin(p.y / p.length()), az: a0 + Math.atan2(Math.sin(Math.atan2(p.x, p.z) - a0), Math.cos(Math.atan2(p.x, p.z) - a0)), fov: v.cam.fov }), b = smooth(s.k, 0, .42);
+      d = Math.exp(Math.log(c.d) + (Math.log(d) - Math.log(c.d)) * b); el = c.el + (el - c.el) * b; az = c.az + (az - c.az) * b;
+    }
     v.cam.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d);
     v.S.pinned = smooth(k, .72, .96);   // its pins come up at the end
     v.controls.target.set(0, 0, 0); v.cam.fov = H.fov; v.cam.lookAt(orbit.set(0, 0, 0)); v.cam.rotateZ(-.34 * hump);
     const ox = ins ? (ins.l - ins.r) / 2 : 0, oy = ins ? (ins.t - ins.b) / 2 : 0, ax = s.from.x - r.left - r.width / 2, ay = s.from.y - r.top - r.height / 2;
     v.ofs = { x: ax + (ox - ax) * e, y: ay + (oy - ay) * e };
     v.iris = s.each?.(k, { x: r.left + r.width / 2 + v.ofs.x, y: r.top + r.height / 2 + v.ofs.y, r: Math.tan(Math.asin(GLOBE / d)) / half * r.height / 2 });
-    if (k < 1) return;
+    if (s.back && s.k >= 1 && !s.over) { s.over = true; s.done(); }
+    if (s.back || k < 1) return;
     v.swoop = v.iris = null; v.cam.position.copy(H.p); v.cam.up.set(0, 1, 0); v.controls.enabled = true; v.controls.update(); v.labels.style.opacity = '';
     v.swing = reduce ? 0 : v.S.swing; v.swingStart = v.S.t; s.done();
   }
@@ -1160,6 +1169,11 @@
   function takeOver() {
     for (const v of views) { v.controls?.dispose(); v.controls = null; v.S = null; v.trip = v.mist = v.past = null; v.key = null; v.state = 'gone'; }
     views.length = 0; reels.length = 0; overlay = true; scrolls = false; canvas.style.transform = ''; document.body.append(canvas); redraw(3);
+  }
+  // And the map the front page, whose views are already waiting: the globe's is let go, and the canvas scrolls with the page again.
+  function handBack(v) {
+    v.controls?.dispose(); v.controls = null; v.S = null; v.trip = v.mist = v.past = v.swoop = v.iris = v.key = null; v.state = 'gone'; views.splice(views.indexOf(v), 1);
+    overlay = false; scrolls = true; shiftY = -1; header = document.querySelector('header'); document.querySelector('.gl-clip').append(canvas); redraw(3);
   }
   // A stage's picture as it is on screen now, as a canvas of its own (taken as the next frame is drawn).
   const asked = [];
@@ -1482,7 +1496,7 @@
   function loop(now) {
     requestAnimationFrame(loop);
     const step = (now - last) / 1000, dt = Math.min(.05, step); last = now; frame++;
-    const W = innerWidth, H = innerHeight, crisp = overlay && views.length > 0 && views.every(v => v.on && v.S?.crisp);
+    const W = innerWidth, H = innerHeight, lone = views.find(v => v.swoop), crisp = overlay && views.length > 0 && (lone ? !!lone.S?.crisp : views.every(v => v.on && v.S?.crisp));
     // A light scene drawn by hand (S.crisp) gets every pixel of the screen; the others stop a little short of it.
     const dpr = Math.min(devicePixelRatio, crisp ? 2 : 1.75) * (window.LOOK?.state.scale || 1);
     // Size the buffer and the element together, in px: 100vh is not innerHeight on mobile.
@@ -1502,6 +1516,7 @@
     let live = busy || priming || late1 || ALWAYS;
     for (const v of views) {
       const r = v.r = v.el.getBoundingClientRect(); v.on = v.wrapped = false;
+      if (lone && v !== lone) { v.shown = false; continue; }   // the page under a swoop waits its turn
       if (v.mist && v.state !== 'error') { misty(v, Math.min(.12, step), r.width > 0 && r.height > 0 && r.bottom > top && r.top < H && v.el.getClientRects().length > 0); live = true; }
       const near = r.bottom > -H * 1.2 && r.top < H * 2.2;
       const R = v.opts.reel;
@@ -1609,5 +1624,5 @@
     if (asked.length) hand();
   }
   requestAnimationFrame(loop);
-  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, swoop, takeOver, picture, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
+  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, swoop, takeOver, handBack, picture, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }
