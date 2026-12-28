@@ -11,7 +11,7 @@ const root = join(fileURLToPath(new URL('.', import.meta.url)), '..'), dir = joi
 const ASCII = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i));
 // [family, weight as the page declares it, Google's axes, letters]. No letters: the whole Latin set, for the page's own text.
 const PAGE = [
-  ['Anton', '400'], ['Cinzel', '700', 'wght@700'],
+  ['Anton', '400'], ['Bebas Neue', '400'], ['Cinzel', '500 700', 'wght@500..700'], ['Spectral', '400'],
   ['Roboto', '400 500', 'wght@400..500'], ['Roboto Condensed', '400 700', 'wght@400..700'],
 ];
 const FILM = [
