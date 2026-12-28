@@ -56,8 +56,9 @@
       }
       groups.clear();
     }
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry));   // K.nature.tree's put
     const crown = (col, x, y, z, w, h) => part(K.leaves.clump(true), K.leaves.mat, col, mat(x, y, z, w, h, w, 0, x));
-    return { at, box, cyl, ball, crown, rod, finish };
+    return { any, at, box, cyl, ball, crown, rod, finish };
   }
 
   // ------------------------------------------------------------------ signs: one atlas of invented advertisements
@@ -384,7 +385,7 @@
         });
       });
       // ---- street trees the survey has
-      pts(DATA.trees).forEach(([x, z]) => { if (STRIPS.some(r => pip(x, z, r))) return; Af.cyl(M.matte, '#4a3a2c', x, 1.6, z, .12, 3.2); if (ctx.season === 'winter') for (let i = 0; i < 4; i++) { const a = i * 1.57 + x; Af.rod(M.matte, '#4a3a2c', [x, 2.8, z], [x + Math.cos(a) * 1.3, 5.2 + (i & 1) * .7, z + Math.sin(a) * 1.3], .05); } else Af.crown('#4f7a3a', x, 4.6, z, 1.7, 1.9); });
+      pts(DATA.trees).forEach(([x, z]) => { if (STRIPS.some(r => pip(x, z, r))) return; K.nature.tree(Af.any, x, 0, z, 6.6, 2, { col: '#5a7440', bare: ctx.season === 'winter', lod: 3 }); });
 
       // ---- the living street: cabs and cars on Seventh Avenue and the cross streets, people on the plazas
       const life = K.districts.life;
