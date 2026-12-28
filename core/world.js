@@ -121,8 +121,18 @@
     const home = at(...HOME, tall ? 7200 : 4650);
     // Worlds that are not on this one hang beside it, whichever way it is turned: to the right of the view, above it on a narrow screen.
     const others = [], side = new T.Vector3(), rise = new T.Vector3();
+    // A flight to or from one holds them where they are (S.moor), or they would keep out of its way; let go, they drift back to their place.
+    let held = null, freed = 0;
     const beside = cam => { side.set(0, 1, 0).cross(cam.position).normalize(); rise.copy(cam.position).cross(side).normalize();
-      for (const [orb, p] of others) { orb.position.copy(side).multiplyScalar(tall ? 520 : 1640).addScaledVector(rise, tall ? 1190 : 560); p.copy(orb.position).addScaledVector(rise, 125); } };
+      const k = !held ? 0 : freed ? 1 - T.MathUtils.smoothstep((performance.now() - freed) / 1200, 0, 1) : 1; if (!k) held = null;
+      others.forEach(([orb, p], i) => { orb.position.copy(side).multiplyScalar(tall ? 520 : 1640).addScaledVector(rise, tall ? 1190 : 560); if (held) orb.position.lerp(held[i], k); p.copy(orb.position).addScaledVector(rise, 125); }); };
+    // Holds them, as they are now or (opening) as the opening view has them, and says where the world of a scene is and how large. null lets go.
+    S.moor = (key, opening) => {
+      if (!key) { if (held && !freed) freed = performance.now(); return null; }
+      if (opening) { held = null; beside({ position: home }); }
+      held = others.map(([orb]) => orb.position.clone()); freed = 0;
+      const where = (window.EVENTS || []).find(e => e.id === key)?.where, i = Math.max(0, others.findIndex(o => o[2] === where)); return { at: held[i].clone(), r: 120 };
+    };
 
     // ---------- pins: one for each place, all drawn together (a stem, a head and a ring, however many places there are)
     S.pins = S.add(new T.Group());
@@ -140,7 +150,7 @@
           #include <encodings_fragment>
         }` }));
         orb.name = P.name; orb.userData.nycFx = 1; orb.material.userData.nycFx = 1; S.add(orb);
-        const p = new T.Vector3(); others.push([orb, p]); beside({ position: home });
+        const p = new T.Vector3(); others.push([orb, p, id]); beside({ position: home });
         S.labels.push({ t: name, p, href: '@' + id, pin: 1, sky: 1 });
         continue;
       }
@@ -169,5 +179,5 @@
   }
 
   const N616 = { dpr: () => window.NYC ? NYC.renderer.getPixelRatio() : 1 };
-  SC.world = { at: [0, 0], r: R, bare: true, noClear: true, batch: false, build, building: 'Turning the globe' };
+  SC.world = { at: [0, 0], r: R, bare: true, noClear: true, batch: false, build };
 })();

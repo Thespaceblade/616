@@ -279,7 +279,7 @@
     steady(S);
   }
   function finish(v, S) {
-    v.pins = S.pins;
+    v.pins = S.pins; S.moor?.(null);
     // Shown before its out-of-sight first frame finished (prime, below): put back what that had hidden.
     if (S.warm) unprime(S);
     dress(S);
@@ -469,12 +469,15 @@
   // Above a scene, on the bearing of its opening shot: where the map hands over to it.
   const hover = S => { const h = shot(S.cam, S); h.d = T.MathUtils.clamp(h.d * 2, 600, 1200); h.el = Math.max(h.el, .62); h.fov = 40; return h; };
   const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-  // On the globe: straight above a scene's place (above New York for any scene there); out in space for a scene
-  // that is not on this world. A bearing there is a longitude and an elevation a latitude.
-  const GLOBE = 1000, above = key => { const def = SC[key] || {}, [la, lo] = zone(key) === 'nyc' ? MAP0.c : whereIs(key);
-    return def.beyond ? { q: new T.Vector3(), d: GLOBE * 13, el: .5, az: -.2, fov: 36 } : { q: new T.Vector3(), d: GLOBE * 1.16, el: la * Math.PI / 180, az: lo * Math.PI / 180, fov: 36 }; };
+  // On the globe: straight above a scene's place (above New York for any scene there); close by the little world that
+  // hangs beside the Earth for a scene that is not on this one, seen from the side `from` is on, or else the opening
+  // view's. A bearing there is a longitude and an elevation a latitude.
+  const GLOBE = 1000, above = (key, from) => { const def = SC[key] || {}, [la, lo] = zone(key) === 'nyc' ? MAP0.c : whereIs(key);
+    if (def.beyond) { const W = built.get('world'), o = W.moor(key, !from), f = from || shot(W.cam, W); return { q: o.at, d: o.r * 4.2, el: f.el * .5, az: f.az + .35, fov: 36 }; }
+    return { q: new T.Vector3(), d: GLOBE * 1.16, el: la * Math.PI / 180, az: lo * Math.PI / 180, fov: 36 }; };
+  const astray = p => p.q.lengthSq() > 1;   // on the globe, but looking at another world
   // On the ground: where a flight to or from the globe takes hold of a scene or of the map.
-  const aloft = S => { if (SC[S.key]?.beyond) { const h = shot(S.cam, S); h.d *= 2.6; return h; } if (S.key === 'today') return { ...shot(S.cam, S), d: 36000, el: 1.2 }; const h = hover(S); h.d *= 1.8; return h; };
+  const aloft = S => { if (SC[S.key]?.beyond) { const h = shot(S.cam, S); h.d *= 1.8; return h; } if (S.key === 'today') return { ...shot(S.cam, S), d: 36000, el: 1.2 }; const h = hover(S); h.d *= 1.8; return h; };
   function leg(a, b, dur, last) {
     const run = Math.hypot(b.q.x - a.q.x, b.q.z - a.q.z);
     const size = Math.max(Math.abs(Math.log(b.d / a.d)) / 1.6, run / (a.d + b.d) * 1.2, Math.abs(turn(b.az - a.az)) / 1.6, Math.abs(b.el - a.el) / .9);
@@ -483,29 +486,33 @@
   }
   function along(g, k, out) {
     const a = g.a, b = g.b, hump = Math.sin(Math.PI * k);
-    out.q.lerpVectors(a.q, b.q, k);
     // Over the globe it is the height that grows or shrinks evenly, not the distance from the middle of the Earth.
     const base = g.globe ? GLOBE : 0;
     out.d = base + Math.exp(T.MathUtils.lerp(Math.log(a.d - base), Math.log(b.d - base), k)) + g.rise * hump;
+    // To another world, or away from one (g.keep): it stays in the picture all the way, however close.
+    out.q.lerpVectors(a.q, b.q, !g.keep ? k : b.d < a.d ? 1 - (1 - k) * out.d / a.d : k * out.d / b.d);
     // Coming down, it is over the place well before it reaches the cloud; going up, it leaves the place late.
     const turned = !g.globe || Math.abs(Math.log((a.d - base) / (b.d - base))) < 1 ? k : b.d < a.d ? 1 - (1 - k) ** 2.6 : k ** 2.6;
     out.el = T.MathUtils.lerp(a.el, b.el, turned) + (g.rise && !g.globe ? .12 * hump : 0);
     out.az = a.az + turn(b.az - a.az) * turned;
     out.fov = T.MathUtils.lerp(a.fov, b.fov, k);
   }
-  // Between the ground and the globe the camera goes through the cloud: a leg that ends in it (g.into) thickens to
-  // white, the picture changes hands in there, and the next leg (g.from) comes out on the other side. If the next
+  // Between the ground and the globe the camera goes through the cloud: a leg that ends in it (g.into) thickens until
+  // there is nothing else, the picture changes hands in there, and the next leg (g.from) comes out on the other side. If the next
   // scene is not ready, the flight stays in the cloud until it is. veil: 0 clear, 1 nothing but cloud.
-  const cloudy = key => key === 'world' || !SC[key]?.beyond, smooth = T.MathUtils.smoothstep;
+  const smooth = T.MathUtils.smoothstep;
   function clouds(tr, dt) {
-    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, .62) : 0);
+    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, g.keep ? .72 : .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, g.keep ? .4 : .62) : 0);
     const v = tr.veil || 0, most = dt / .4; tr.veil = v + T.MathUtils.clamp(want - v, -most, most);
     // How it streams past: out of the middle on the way down, into it on the way up. By day white, by night slate.
     const up = tr.S.key === 'world' ? !!(g && g.from && tr.to === 'world') || !!(tr.up && !tr.near) : zone(tr.S.key) !== zone(tr.to);
     tr.flow = (tr.flow || 0) + dt * (up ? -1 : 1) * (g ? .55 : .3);
-    const S = built.get(tr.S.key === 'world' ? tr.to : tr.S.key), day = S && S._w && S._w.state ? S._w.state.day ?? 1 : 1;
-    tr.day = tr.day == null ? day : tr.day + (day - tr.day) * (1 - Math.exp(-dt * 4));
+    // Another world is in the dark and the globe in the light: that cloud turns from one to the other once it has closed.
+    const land = tr.S.key === 'world' ? tr.to : tr.S.key, S = built.get(land), next = tr.S.key === 'world' || zone(tr.S.key) === zone(tr.to) ? tr.to : 'world';
+    const day = SC[land]?.beyond ? dayOf(tr.cloud && tr.veil > .4 ? next : tr.S.key) : S && S._w && S._w.state ? S._w.state.day ?? 1 : 1;
+    tr.day = tr.day == null ? day : tr.day + (day - tr.day) * (1 - Math.exp(-dt * 4)); tr.dusk = Math.abs(day - tr.day) > .1;
   }
+  const inside = tr => !tr.cloud || tr.veil >= .99 && !tr.dusk;   // nothing but cloud, and in the right light: the picture can change hands
   // The map's clock runs to the hour of the scene it is flying to (look.js), and back to its own.
   function clock(M, S, dur) {
     const L = window.LOOK || K.look; if (!L || !L.setTime || !M || !M._w) return;
@@ -551,17 +558,13 @@
     if (S && (S.drawn || S.costly)) line.shift(); else warm(k, true, true);
   }
   // Hand the picture to another scene at the same pose; the old one fades out over it.
-  // Between the globe and the ground each keeps a pose of its own (to), and the old one flies on as it fades (go).
+  // Between the globe and the ground the new one is given a pose of its own (to); that is always in the cloud.
   function swap(v, S, to) {
     const tr = v.trip, old = tr.S;
     tr.fade = tr.cloud ? null : { S: old, k: 0 }; tr.S = S;   // in the cloud there is nothing to fade
     tr.out = tr.cloud; tr.cloud = false; v.opts.onScene?.(S.key);
-    if (to && !tr.fade) tr.pose = to;
-    else if (to) {
-      const p = tr.fade.pose = { ...tr.pose, q: tr.pose.q.clone() }, out = SC[old.key]?.beyond || old.key !== 'world' || SC[S.key]?.beyond;
-      tr.fade.go = dt => { p.d = out ? p.d * Math.exp(dt * 1.1) : GLOBE + (p.d - GLOBE) * Math.exp(-dt * 1.6); };
-      tr.pose = to;
-    }
+    if (to) tr.pose = to;
+    if (old.moor && to) old.moor(null);
     window.LOOK?.finish?.(S, S.key);
     if (S.key === 'today') { clock(S, old, 0); if (tr.to === 'today') clock(S, null, 2.5); else tr.clock = true; }
   }
@@ -959,29 +962,35 @@
     if (zone(cur.key) !== zone(to)) {
       if (cur.key !== 'world') {   // up and out, to the globe
         if (!tr.up) { tr.up = true; const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else if (!SC[cur.key].beyond) h.el = Math.max(h.el, 1.05);
-          const g = leg(here, h, 2); g.into = tr.cloud = cloudy(cur.key); return g; }
-        const W = set('world', 16); if (!W || tr.cloud && tr.veil < .99) return null;
+          const g = leg(here, h, 2); g.into = tr.cloud = true; return g; }
+        const W = set('world', 16); if (!W || !inside(tr)) return null;
         swap(v, W, above(cur.key)); return nextLeg(v);
       }
+      // To a world beside this one, or back from it, the way goes by the opening view: never through the Earth.
+      const beyond = SC[to]?.beyond;
+      if (!tr.near && !tr.via && (beyond ? !astray(here) && here.d < GLOBE * 2 : astray(here))) {
+        tr.via = true; const g = leg(here, shot(cur.cam, cur), 2.6); g.globe = !(g.keep = astray(here)); g.rise = 0; g.from = tr.out; tr.out = false; return g;
+      }
+      if (!tr.near && beyond) { tr.near = true; const g = leg(here, above(to, here), 3.4); g.rise = 0; g.keep = g.into = tr.cloud = true; return g; }
       if (!tr.near) {   // round it, rising with the distance, and down
         tr.near = true; const b = above(to), g = leg(here, b, 3), f = (p, w) => Math.cos(p.el) * Math.cos(w.el) * Math.cos(p.az - w.az) + Math.sin(p.el) * Math.sin(w.el);
-        g.rise = SC[to]?.beyond ? 0 : GLOBE * Math.max(0, Math.min(1.7, Math.acos(T.MathUtils.clamp(f(here, b), -1, 1)) * 1.5) - Math.max(0, (Math.max(here.d, b.d) / GLOBE - 1.3) * .6));
-        g.globe = !SC[to]?.beyond; g.from = tr.out; tr.out = false; g.into = tr.cloud = cloudy(to); if (g.from && g.into) g.dur = Math.max(g.dur, 4.4); return g;
+        g.rise = GLOBE * Math.max(0, Math.min(1.7, Math.acos(T.MathUtils.clamp(f(here, b), -1, 1)) * 1.5) - Math.max(0, (Math.max(here.d, b.d) / GLOBE - 1.3) * .6));
+        g.globe = true; g.from = tr.out; tr.out = false; g.into = tr.cloud = true; if (g.from && g.into) g.dur = Math.max(g.dur, 4.4); return g;
       }
-      if (!Sto || tr.cloud && tr.veil < .99) return null;
+      if (!Sto || !inside(tr)) return null;
       swap(v, Sto, aloft(Sto)); return nextLeg(v);
     }
     if (cur.key === to) {
       const g = leg(here, to !== 'today' ? shot(cur.cam, cur) : shot(tr.pin ? pinShot(EV_LL[tr.pin]) : cur.cam, cur), to === 'today' ? 2.2 : to === 'world' ? 3.2 : 2, true);
-      g.globe = to === 'world' && here.d > GLOBE && here.d < GLOBE * 3; g.from = tr.out; tr.out = false; if (g.from) g.dur = Math.max(g.dur, 2.2); return g;
+      g.globe = to === 'world' && !astray(here) && here.d > GLOBE && here.d < GLOBE * 3; g.keep = to === 'world' && astray(here); g.from = tr.out; tr.out = false; if (g.from) g.dur = Math.max(g.dur, 2.2); return g;
     }
     if (cur.key !== 'today') {
       if (!tr.up) { tr.up = true; return leg(here, hover(cur), 1.3); }
-      const S = tr.direct ? Sto : set('today', 16); if (!S || tr.cloud && tr.veil < .99) return null;
+      const S = tr.direct ? Sto : set('today', 16); if (!S || !inside(tr)) return null;
       swap(v, S); return nextLeg(v);
     }
     if (!tr.over) { tr.over = true; const q = ground(to), g = leg(here, Sto ? hover(Sto) : { q: new T.Vector3(...q), d: 1100, el: .7, az: here.az, fov: 40 }, 1.4); g.from = tr.out; tr.out = false; return g; }
-    if (!Sto || tr.cloud && tr.veil < .99) return null;
+    if (!Sto || !inside(tr)) return null;
     swap(v, Sto); return nextLeg(v);
   }
   function advance(v, dt) {
@@ -1070,7 +1079,7 @@
     // The picture can only be kept when the whole stage is on the canvas.
     if (f && r.left >= 0 && y >= 0 && r.right <= W + .5 && r.top >= -.5) {
       const w = Math.floor(r.width * dpr), h = Math.floor(r.height * dpr);
-      f.go?.(dt); see(f.S, f.pose);
+      see(f.S);
       keep(r, y, w, h, dpr); see(tr.S); layOver(f.k);
     } else see(tr.S);
     if (f && !tr.hold && (f.k += dt / .9) >= 1) tr.fade = null;
