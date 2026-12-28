@@ -179,7 +179,7 @@
         continue;
       }
       const n = at(...P.at).normalize(); spots.push(n);
-      S.labels.push({ t: name, p: n.clone().multiplyScalar(R + 112), href: '@' + id, pin: 1 });
+      S.labels.push({ t: name, p: n.clone().multiplyScalar(R + 112), href: '@' + id, pin: 1, left: P.left });
     }
     // The way to the other world, and back from it.
     const eye = new T.Vector3();

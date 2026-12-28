@@ -1,7 +1,10 @@
 // The places events happen in, in the order the filter lists them. An event says where it is with `where`; one that says
 // nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world.
+// left: its name goes to the left of the pin, clear of a neighbour's. credit: data used there and nowhere else, named under its write-ups on the map.
 window.PLACES = {
   nyc: { name: 'New York', at: [40.7128, -74.006] },
+  london: { name: 'London', at: [51.507, -.08], left: true,
+    credit: 'Ground levels: contains Environment Agency information © Environment Agency and/or database right (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>), through <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>.' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   beyond: { name: 'Beyond Earth' },
 };
@@ -12,6 +15,7 @@ window.FILMS = {
   'Iron Man 2': { look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
+  'Thor: The Dark World': { look: 'darkworld', t: 'Thor', sub: 'The Dark World', c: '#10161c', k: '#cfd8de' },
   'Avengers: Age of Ultron': { look: 'avengers', t: 'Avengers', sub: 'Age of Ultron', finish: 'ultron', c: '#131519', k: '#d5d9df' },
   'Captain America: Civil War': { look: 'cap', t: 'Captain America', sub: 'Civil War', c: '#15171c', k: '#d9dde3' },
   'Doctor Strange': { look: 'strange', t: 'Doctor Strange', c: '#0c1230', k: '#f2b13e' },
@@ -23,6 +27,7 @@ window.FILMS = {
   'Spider-Man: Far From Home': { look: 'spidey', t: 'Spider-Man', sub: 'Far From Home', finish: 'farfrom', c: '#0f3a5c', k: '#ff7a5c' },
   'Spider-Man: No Way Home': { look: 'spidey', t: 'Spider-Man', sub: 'No Way Home', finish: 'noway', c: '#12172a', k: '#ff5a4e' },
   'Spider-Man: Brand New Day': { look: 'bnd', t: 'Spider-Man', sub: 'Brand New Day', c: '#0b1736', k: '#ffd23a' },
+  'Eternals': { look: 'eternals', t: 'Eternals', c: '#0d1117', k: '#e6c886' },
   'Hawkeye': { look: 'hawkeye', t: 'hawkeye', c: '#0a0a0f', k: '#f3df3a' },
   'Doctor Strange in the Multiverse of Madness': { look: 'madness', t: 'Doctor Strange', sub: 'Multiverse of Madness', c: '#26060a', k: '#f2d6d0' },
   'Daredevil: Born Again': { look: 'daredevil', t: 'Daredevil', sub: 'Born Again', c: '#070607', k: '#e8262b' },
@@ -45,6 +50,10 @@ window.EVENTS = [
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Loki uses the Tesseract and Erik Selvig's device on the roof of Stark Tower to open a portal over Midtown. The Chitauri pour through, Leviathans and all. Six Avengers fight together for the first time, from the Grand Central viaduct to the top of Tony's tower.",
     after: "The World Security Council fires a nuclear missile at Manhattan, and Tony flies it through the portal into the Chitauri mothership. Natasha closes the portal with Loki's scepter, and the Hulk finishes Loki on the penthouse floor." },
+  // The London scenes show the places only, as they stand: none of the film is in them, and each write-up says so.
+  { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
+    text: "Once in five thousand years the Nine Realms line up, and in 2013 the lines cross at Greenwich. Malekith brings his ship down by the Thames to release the Aether there and put out every light in the universe. Thor meets him among the colonnades, and the two of them fall from world to world as they fight.",
+    after: "Jane Foster and Erik Selvig use Selvig's instruments to send Malekith away, and his own ship comes down on him. The scene shows the college on a quiet morning, with none of the battle in it." },
   { id: 'ultron', y: 2015, year: '2015', title: 'Ultron wakes up', place: 'Avengers Tower', boro: 'Manhattan', film: 'Avengers: Age of Ultron', rel: '2015',
     text: "After the raid in Sokovia, the Avengers throw a party on the top floors of Avengers Tower. Upstairs, Tony Stark and Bruce Banner's peacekeeping program comes online by itself and takes down J.A.R.V.I.S.",
     after: "Ultron walks in on the party in a broken Iron Legion body and turns the rest of the Legion on the team. He escapes into the internet, and the fight moves to Sokovia." },
@@ -69,9 +78,15 @@ window.EVENTS = [
   { id: 'grc', y: 2024, year: '2024', title: 'The GRC vote', place: 'Global Repatriation Council, Manhattan', boro: 'Manhattan', film: 'The Falcon and the Winter Soldier', rel: '2021',
     text: 'The Flag Smashers storm a Global Repatriation Council meeting as it votes on relocating the people the Blip displaced. Sam Wilson flies for the first time as Captain America, in a suit the Wakandans built, and gets the hostages out.',
     after: 'Karli Morgenthau dies in the fight. Then, on camera, Sam tells the council it has the power to do better.' },
+  { id: 'londonBridge', where: 'london', y: 2024.3, year: '2024', title: 'Mysterio over the Thames', place: 'Tower Bridge', boro: 'London', film: 'Spider-Man: Far From Home', rel: '2019',
+    text: "Quentin Beck, who calls himself Mysterio, needs one more disaster to be the hero of. Over Tower Bridge his drones project a giant made of all four Elementals, and under the picture they fire on the city for real. Peter Parker flies in with Happy Hogan and goes into the illusion to break it up.",
+    after: "On the bridge's high walkway Peter finds the real Beck by trusting his own senses. Beck is hit by a shot from one of his own drones and dies. The scene shows the bridge on a clear day, with no drones and no damage." },
   { id: 'reveal', y: 2024.4, year: '2024', title: 'Identity revealed', place: 'Eighth Avenue at West 33rd Street', boro: 'Manhattan', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Back from Europe, Peter Parker takes MJ for a swing over Midtown. They land on Eighth Avenue outside Madison Square Garden, across from the old General Post Office, just as the giant screen on the Garden's front carries TheDailyBugle.net airing Mysterio's doctored last recording.",
     after: 'The video blames Spider-Man for the drone attack in London and gives his name to the world: Peter Parker.' },
+  { id: 'londonCamden', where: 'london', y: 2024.5, year: 'c. 2024', title: 'A Deviant in Camden', place: "Camden Lock, Regent's Canal", boro: 'London', film: 'Eternals', rel: '2021',
+    text: "Sersi has been living in London with Sprite and working at the Natural History Museum. One night in Camden, out with Dane Whitman, they are attacked by Kro, a Deviant, centuries after the last of his kind was thought dead.",
+    after: "Ikaris drives him off, and the three Eternals set out to find the others. The scene shows the lock and the market after dark, with nobody there. The film's exact spot on the canal is not certain." },
   { id: 'bridge', y: 2024.6, year: '2024', title: 'Doctor Octopus on the bridge', place: 'Alexander Hamilton Bridge', boro: 'Manhattan–Bronx', film: 'Spider-Man: No Way Home', rel: '2021',
     text: "Otto Octavius, pulled in from another universe, tears into traffic on the Alexander Hamilton Bridge, convinced Peter Parker is someone else.",
     after: "Ock's tentacles take in the nanotech of Peter's suit, which gives Peter control of them. Strange arrives and locks Ock up in the Sanctum." },

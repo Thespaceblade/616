@@ -1,6 +1,6 @@
 // 616 — three London places, each a small set of its own made from the shared pieces (districts/london.js): an origin,
-// a year, a light, a camera, and the plain backdrop past its edge (shores to about 20 m, read off the map by eye). The places only, as they stand: no film's characters, props or damage. Development views (dev/london.html);
-// not on the timeline or the map.
+// a year, a light, a camera, and the plain backdrop past its edge (shores to about 20 m, read off the map by eye). The places only, as they stand: no film's characters, props or damage. On the timeline and
+// the map each opens at its main view; dev/london.html also has the other standing points.
 (() => {
   const PI = Math.PI;
   // The light of each: the hour and weather look.js runs, with the plain sky and lamps it starts from. Without an hour it takes the one

@@ -16,6 +16,7 @@
   // file must be listed in NEED (with any scene file it borrows from) or it is never loaded; a key only its
   // own file registers (SC.key = {...}) is listed in OWN so the pages know it before the file arrives.
   const KIT = ['core/characters.js', 'core/chitauri.js', 'core/stillkit.js'];
+  const LDN = ['districts/london.js', 'districts/london-spots.js', 'districts/london-light.js', 'scenes/london.js'];
   const NEED = {
     rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
@@ -25,12 +26,15 @@
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['scenes/leipzig.js'],
+    londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
     world: ['core/incursion.js', 'core/world.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
-  const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true }, world: { at: [0, 0], r: 1000, bare: true } };
+  const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
+    londonGreenwich: { at: [51.4829, -.006], r: 600, sky: 0, bare: true, away: true }, londonBridge: { at: [51.5055, -.0754], r: 600, sky: 0, bare: true, away: true }, londonCamden: { at: [51.5413, -.1463], r: 600, sky: 0, bare: true, away: true },
+    world: { at: [0, 0], r: 1000, bare: true } };
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
   const ver = p => { const h = window.V616 && V616.f && V616.f[p]; return h ? p + '?v=' + h : p; };
@@ -1593,7 +1597,7 @@
         vis = vis && (hot || kept);
         if (vis) {
           const w = el._w || (el._w = el.offsetWidth), h = el._h || (el._h = el.offsetHeight);
-          const left = T.MathUtils.clamp(x - 1, 0, Math.max(0, r.width - w)), up = Math.max(2, y - h - 11);
+          const left = T.MathUtils.clamp(l.left ? x + 1 - w : x - 1, 0, Math.max(0, r.width - w)), up = Math.max(2, y - h - 11);
           if (kept && (y - h - 11 < 0 || taken.concat(laid).some(t => left < t[2] + 4 && left + w > t[0] - 4 && up < t[3] + 3 && up + h > t[1] - 3))) vis = false;
           else {
             if (kept) laid.push([left, up, left + w, up + h]);
