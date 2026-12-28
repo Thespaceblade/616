@@ -218,6 +218,7 @@ header.over .back{margin-left:auto;background:var(--gilt);border-color:#c18c0c;c
 .sheet-bar .ttl{display:block;font:700 clamp(28px,2.8vw,40px)/1.05 Cinzel,'Times New Roman',serif}
 .sheet-bar i{display:none}
 .panel p{font-size:15px;line-height:1.45;margin-block:0 10px}
+.panel .data{margin:12px 0 0;font-size:11px;line-height:1.4;color:var(--mute)}
 .panel .sheet-bar{margin-bottom:8px}
 .panel .sheet-bar .yr{font-size:clamp(26px,2.4vw,34px);margin-bottom:2px}
 .panel .sheet-bar .ttl{font-size:clamp(24px,2.3vw,33px)}

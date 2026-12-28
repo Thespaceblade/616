@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-25-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 25">
+  <img src="https://img.shields.io/badge/events-28-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 28">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -77,6 +77,8 @@ The 23 New York events, in order. Click one to fly there.
     <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html#city"><img src=".github/images/map.jpg" width="100%" alt="The whole city on the map"></a><br><b>The whole city</b><br><sub>Every event, pinned on one map</sub></td>
   </tr>
 </table>
+
+The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
 
 ## How it works
 
@@ -151,6 +153,8 @@ Then open http://localhost:8616.
 </details>
 
 ## Credits
+
+London: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels containing Environment Agency information © Environment Agency and/or database right ([Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)), through Terrain Tiles. `data/london/README.md` has the details.
 
 The glass Earth's coastlines are from Natural Earth and its colours from NASA Earth Observatory's Blue Marble.
 
