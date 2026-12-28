@@ -27,7 +27,8 @@
     { sides: [6, 4, 0, 0], every: 4, card: 1.6 },       // 1 across the street
     { sides: [4, 0, 0, 0], every: 22, card: 3.2, seg: 5 },      // 2 across the park
     { sides: [5, 3, 0, 0], every: 12, card: 2.5 },       // 3 between 1 and 2: city streets, where there are hundreds
-    { sides: [3, 0, 0, 0], every: 80, card: 5.5, seg: 2 },      // 4 blocks away
+    { sides: [3, 0, 0, 0], every: 60, card: 4.8, seg: 2 },      // 4 blocks away
+    { sides: [3, 0, 0, 0], every: 220, card: 8.2, seg: 1 },       // 5 the far end of the city: over a thousand at once (cityLod)
   ];
   const SPECIES = {
     oak:      { h: 15, r: .36, clear: .2, limbs: 11, len: .4, a0: 1.25, a1: .45, rise: .16, sub: 5, twig: 4, card: .84, per: 10 },
@@ -96,9 +97,11 @@
     return { wood: fit(g.wood), leaf: fit(g.leaf) };
   });
   // Detail for a distance in metres; many: hundreds of trees share the view.
-  const lodAt = (d, many = true) => { const k = small() ? .6 : 1; return many ? d < 20 * k ? 1 : d < 95 * k ? 3 : d < 150 * k ? 2 : 4 : d < 18 * k ? 0 : d < 60 * k ? 1 : d < 130 * k ? 3 : d < 300 * k ? 2 : 4; };
+  const lodAt = (d, many = true) => { const k = small() ? .6 : 1; return many ? d < 20 * k ? 1 : d < 95 * k ? 3 : d < 260 * k ? 2 : 4 : d < 18 * k ? 0 : d < 60 * k ? 1 : d < 130 * k ? 3 : d < 300 * k ? 2 : 4; };
+  // The same for the city's own street trees, of which a scene draws over a thousand: past 150 m the simplest shape.
+  const cityLod = d => d > 150 ? 5 : lodAt(d);
   // Which shape stands for a tree at a level: every shape is a draw of its own, so far trees share a few. s: any whole number of the tree's own.
-  const pick = (kind, s, lod) => { const f = formOf(kind); return lod === 4 ? ['oak', 1] : lod === 2 ? [f === 'holly' ? 'holly' : 'oak', 1] : [f, lod < 2 && f === 'oak' ? 1 + s % 2 : 1]; };
+  const pick = (kind, s, lod) => { const f = formOf(kind); return lod >= 4 ? ['oak', 1] : lod === 2 ? [f === 'holly' ? 'holly' : 'oak', 1] : [f, lod < 2 && f === 'oak' ? 1 + s % 2 : 1]; };
   const GREEN = ['#4c6331', '#56703a', '#435a2c', '#5f7842', '#495f31'];
   function tree(put, x, y, z, h, r, o = {}) {
     const lod = o.lod ?? 1, s = Math.abs(Math.round(x * 7.3 + z * 3.1)), g = unit(...pick(o.kind, s, lod), lod), ry = o.ry ?? s % 63 / 10;
@@ -172,5 +175,5 @@
     return u;
   }
 
-  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, mirror };
+  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, cityLod, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, mirror };
 })();

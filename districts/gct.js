@@ -581,7 +581,7 @@
           for (let k = -2; k <= 2; k++) Sk.box(M.paint, ['#c8102e', '#f2c400', '#1d4f9c', '#e8e2d2', '#0b6b3a'][k + 2], k * .6, 1.0, 1.02, .5, .34, .06);
         });
       }
-      for (const [x, z] of pts(DATA.trees)) if (open(x, z)) K.nature.tree(Sk.any, x, 0, z, 6.6, 2, { col: '#5a7440', bare: ctx.season === 'winter', lod: 3 });
+      for (const [x, z] of pts(DATA.trees)) if (open(x, z)) K.nature.tree(Sk.any, x, 0, z, 6.6, 2, { col: '#5a7440', bare: ctx.season === 'winter', lod: 4 });
       // bus stops: a glass shelter
       for (const [x, z] of pts(DATA.bus)) if (open(x, z) && some()) Sk.at(x, 0, z, GRID, () => { Sk.box(M.metal, '#3a4046', 0, 2.5, 0, 1.5, .08, 4.2); for (const s of [-2, 2]) Sk.cyl(M.metal, '#3a4046', -.6, 1.25, s, .05, 2.5, 'cyl6'); Sk.box(M.glass, '#33434c', -.68, 1.3, 0, .04, 2.0, 4.0); });
       // lamp posts and signals: a scene's own streets already carry them (city-detail.js); the map's do not
