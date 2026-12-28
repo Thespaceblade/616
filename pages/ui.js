@@ -184,6 +184,22 @@ window.UI = (() => {
       return b.t('THOR', { f: 'unb', cap: 10, x: 66, y: 15, w: 46, anchor: 'middle', fill: gold, stroke: '#6a1606', sw: 1.4 })
         .t('RAGNAROK', { f: 'unb', cap: 12, x: 66, y: 33.5, w: 116, anchor: 'middle', fill: chrome, stroke: '#14103a', sw: 1.6 }).out();
     },
+    darkworld(f, sm) {
+      const b = art(sm ? 92 : 132, sm ? 22 : 40), cx = b.w / 2;
+      b.plate(b.lin('p', [[0, '#2b3842'], [.55, '#131a20'], [1, '#06080a']])).add(`<rect width="${b.w}" height="${b.h}" fill="${b.rad('r', [[0, '#b3202a', .34], [1, '#b3202a', 0]], .5, 1.1, .6)}"/>`);
+      const steel = b.lin('m', [[0, '#ffffff'], [.42, '#c3ccd2'], [.52, '#59646c'], [.66, '#98a4ac'], [1, '#e9eef1']]);
+      if (sm) return b.t('THOR', { f: 'unb', cap: 7.4, x: 4, y: 14.8, w: 36, fill: steel, stroke: '#05070a', sw: 1 })
+        .t('THE DARK', { f: 'cinzel', cap: 4.9, x: 66, y: 9.8, w: 42, sp: 1, anchor: 'middle', fill: '#dbe2e6' }).t('WORLD', { f: 'cinzel', cap: 4.9, x: 66, y: 17.4, w: 42, sp: 1, anchor: 'middle', fill: '#dbe2e6' }).out();
+      return b.t('THOR', { f: 'unb', cap: 15, x: cx, y: 23, w: 92, anchor: 'middle', fill: steel, stroke: '#05070a', sw: 1.4 })
+        .t('THE DARK WORLD', { f: 'cinzel', cap: 5, x: cx, y: 33.5, w: 104, sp: 1, anchor: 'middle', fill: '#dbe2e6' }).out();
+    },
+    eternals(f, sm) {
+      const b = art(sm ? 82 : 132, sm ? 22 : 40), cx = b.w / 2, s = sm ? .56 : 1;
+      b.plate(b.lin('p', [[0, '#1c2733'], [1, '#07090d']]));
+      b.add(`<g fill="none" stroke="#d9b56a" stroke-width="${r1(.7 * s)}" opacity=".5">${[14, 20, 26].map(r => `<circle cx="${cx}" cy="${b.h / 2}" r="${r1(r * s)}"/>`).join('')}<path d="M0,${b.h / 2}H${b.w}"/></g>`);
+      const gold = b.lin('g', [[0, '#fff3cf'], [.5, '#e6c07a'], [1, '#a87832']]);
+      return b.t('ETERNALS', { f: 'jost', cap: sm ? 8 : 13, x: cx, y: sm ? 15 : 26.5, w: sm ? 70 : 112, sp: 1, anchor: 'middle', fill: gold, stroke: '#07090d', sw: sm ? 1.6 : 2.4 }).out();
+    },
     falcon(f, sm) {
       const b = art(sm ? 56 : 92, sm ? 22 : 40);
       b.plate(b.lin('p', [[0, '#121214'], [1, '#050506']]));
