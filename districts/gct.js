@@ -65,6 +65,7 @@
     function at(x, y, z, ry, fn) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, 0, ry, 0)); fn(); parent = prev; }
     function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
     const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => part(GEO[g], m, col, mat(x, y, z, w, h, d, rx, ry, rz));
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry, 0));   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);
     // a box given by its corners
     const blk = (m, col, x0, x1, y0, y1, z0, z1) => put('box', m, col, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
@@ -87,7 +88,7 @@
       }
       groups.clear();
     }
-    return { at, put, box, blk, cyl, ball, rod, finish };
+    return { any, at, put, box, blk, cyl, ball, rod, finish };
   }
   // flat-shaded coloured surfaces: walls, caps, roofs
   function poly() {
@@ -580,7 +581,7 @@
           for (let k = -2; k <= 2; k++) Sk.box(M.paint, ['#c8102e', '#f2c400', '#1d4f9c', '#e8e2d2', '#0b6b3a'][k + 2], k * .6, 1.0, 1.02, .5, .34, .06);
         });
       }
-      for (const [x, z] of pts(DATA.trees)) if (open(x, z)) { Sk.cyl(M.stone, '#4a3a2c', x, 1.6, z, .12, 3.2, 'cyl6'); if (ctx.season === 'winter') for (let i = 0; i < 4; i++) { const a = i * 1.57 + x; Sk.rod(M.stone, '#4a3a2c', [x, 2.8, z], [x + Math.cos(a) * 1.3, 5.2 + (i & 1) * .7, z + Math.sin(a) * 1.3], .05); } else Sk.put('crown', K.leaves.mat, '#4f7a3a', x, 4.6, z, 1.7, 1.9, 1.7, 0, x); }
+      for (const [x, z] of pts(DATA.trees)) if (open(x, z)) K.nature.tree(Sk.any, x, 0, z, 6.6, 2, { col: '#5a7440', bare: ctx.season === 'winter', lod: 4 });
       // bus stops: a glass shelter
       for (const [x, z] of pts(DATA.bus)) if (open(x, z) && some()) Sk.at(x, 0, z, GRID, () => { Sk.box(M.metal, '#3a4046', 0, 2.5, 0, 1.5, .08, 4.2); for (const s of [-2, 2]) Sk.cyl(M.metal, '#3a4046', -.6, 1.25, s, .05, 2.5, 'cyl6'); Sk.box(M.glass, '#33434c', -.68, 1.3, 0, .04, 2.0, 4.0); });
       // lamp posts and signals: a scene's own streets already carry them (city-detail.js); the map's do not
