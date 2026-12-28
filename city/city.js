@@ -509,6 +509,87 @@ window.K.city = (() => {
     return S.cityRest;
   }
 
+  // ---------- the map up close
+  // The whole-city map draws every building as a box. Around the point its camera looks at, once that is near
+  // enough to tell, the boxes give way to the city the scenes stand in: surveyed walls and roofs with their
+  // facades, roadbeds, sidewalks, street furniture and trees, and the skyline's measured towers further out.
+  // One piece of city at a time; the boxes come back when the camera pulls away.
+  //   cells: [{ im, bounds, tall }]  the map's box tiles: instanced boxes in map metres; tall[i]: a skyline tile has it too
+  //   clip:  the uniform that cuts the map's own street strips (lib.js streetSurface)
+  //   skip:  [[x, z, r]] places that keep their own model
+  // Returns at(cam, target, d, target2): called every frame the map is steady. target2 and d: where the camera
+  // is going, and how far from it it will stand. A build stops when the calls do (a flight into a scene).
+  const CLOSE = { r: 750, sky: 1800, build: 2400, show: 3000, hide: 3300, move: 350, lift: .43 };
+  function closeUp(S, { cells, clip, skip = [] }) {
+    const materials = new Map(), zero = new Float32Array(16); zero[15] = 1;
+    let cur = null, job = null, seen = 0;
+    // The boxes this piece stands in for: the same reference point and radii its buildings were chosen by.
+    function boxesOf(c) {
+      const out = [];
+      for (const cell of cells) {
+        const b = cell.bounds;
+        if (Math.hypot(Math.max(b.min.x - c.F.gx, 0, c.F.gx - b.max.x), Math.max(b.min.z - c.F.gz, 0, c.F.gz - b.max.z)) > Math.max(c.near, c.sky)) continue;
+        const a = cell.im.instanceMatrix.array, list = [], keep = [];
+        for (let i = 0, n = cell.im.count; i < n; i++) {
+          const d2 = (a[i * 16 + 12] - c.F.gx) ** 2 + (a[i * 16 + 14] - c.F.gz) ** 2;
+          if (d2 <= c.near ** 2 || (cell.tall[i] && d2 <= c.sky ** 2)) { list.push(i); keep.push(a.slice(i * 16, i * 16 + 16)); }
+        }
+        if (list.length) out.push({ im: cell.im, list, keep });
+      }
+      return out;
+    }
+    function show(c, on) {
+      if (c.on === on) return; c.on = on;
+      c.group.visible = on;
+      for (const { im, list, keep } of c.boxes) {
+        const m = im.instanceMatrix, r = m.updateRange, lo = list[0] * 16, hi = (list[list.length - 1] + 1) * 16;
+        list.forEach((i, k) => m.array.set(on ? zero : keep[k], i * 16));
+        // Another change may still be waiting to go up: cover both.
+        const end = r.count < 0 ? hi : Math.max(hi, r.offset + r.count); r.offset = r.count < 0 ? lo : Math.min(lo, r.offset); r.count = end - r.offset;
+        m.needsUpdate = true;
+      }
+      if (on) clip.value.set(...c.rect); else clip.value.set(0, 0, 0, 0);
+    }
+    function drop(c) {
+      show(c, false); c.group.removeFromParent();
+      c.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
+    }
+    async function build(x, z) {
+      const me = job = { x, z }, live = () => job === me && performance.now() - seen < 1500;
+      const run = async it => { while (!it.next().done) { await K.slice?.(); if (!live()) return false; } return true; };
+      const lat = LAT0 - z / KZ, lon = LON0 + x / KX, group = new T.Group(); group.name = 'The city up close';
+      let kept = false;
+      try {
+        const D = await scene({ at: [lat, lon], r: CLOSE.r, sky: CLOSE.sky }, 'today'); if (!live()) return;
+        const F = D.frame, S2 = Object.create(S); S2.add = (...m) => { group.add(...m); return m[0]; };
+        S2.up = f => S.up(t => { if (group.visible && group.parent) f(t); });
+        const flat = (list, mat, y) => { if (!list.length) return; const m = new T.Mesh(new T.ShapeGeometry(list.map(K.polyShape), 1), mat); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; group.add(m); };
+        flat(D.land, K.std('#5b5d5b', .93), 0); flat(D.parks, K.std('#56683f', .95), .045);
+        if (!await run(K.streetsParts(S2, D, {}))) return;
+        if (!await run(K.realCityParts(S2, D, { lit: .4, materials }))) return;
+        // On the map the boxes cast the shadows: so does what replaces them.
+        const lamps = []; group.traverse(o => { if (o.name === 'Building walls' || o.name === 'Building roofs') o.castShadow = o.receiveShadow = true; if (o.isPointLight || o.isSpotLight) lamps.push(o); });
+        for (const l of lamps) l.removeFromParent();
+        // The scene's metres into the map's, over the map's own ground and parks.
+        group.position.set(F.gx, CLOSE.lift, F.gz); group.scale.x = 1 / F.k;
+        const c = { F, group, x, z, near: D.near, sky: D.sky, on: false, rect: [D.rect[0] / F.k + F.gx, D.rect[1] + F.gz, D.rect[2] / F.k + F.gx, D.rect[3] + F.gz] };
+        group.visible = false; S.scene.add(group); kept = true;
+        // The last piece gives its boxes back before this one looks for its own: the two may overlap.
+        const ready = () => { if (cur) drop(cur); c.boxes = boxesOf(c); group.visible = false; cur = c; if (job === me) job = null; };
+        me.staged = true;
+        if (K.stage) K.stage(S, group, ready); else ready();
+      } catch (e) { console.warn('close-up', e); me.failed = true; }
+      finally { if (!kept && !me.failed && job === me) job = null; }
+    }
+    return (cam, target, d, to = target) => {
+      if (phone()) return;
+      seen = performance.now();
+      if (cur) { const e = Math.hypot(cam.x - cur.x, cam.y, cam.z - cur.z); show(cur, e < (cur.on ? CLOSE.hide : CLOSE.show)); }
+      const far = c => !c || Math.hypot(c.x - to.x, c.z - to.z) > CLOSE.move;
+      if (d < CLOSE.build && far(cur) && far(job) && !(job && job.staged) && !skip.some(([x, z, r]) => Math.hypot(x - to.x, z - to.z) < r)) build(to.x, to.z);
+    };
+  }
+
   // ---------- far boxes
   const boxGeo = (() => {
     let g; return () => {
@@ -733,7 +814,7 @@ window.K.city = (() => {
   }
 
   return {
-    scene, around, standing, sites, ruler, nearOut, mass, LAT0, LON0, index, tile, frame, everyBox, hot, SCENES, HOT, HISTORIC, cfg, XT, OFF,
+    scene, around, closeUp, standing, sites, ruler, nearOut, mass, LAT0, LON0, index, tile, frame, everyBox, hot, SCENES, HOT, HISTORIC, cfg, XT, OFF,
     set registry(f) { registry = f; }, get registry() { return registry; },
     stats: () => ({ tiles: cache.size, bytes: cached }),
   };

@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-23-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 23">
+  <img src="https://img.shields.io/badge/events-25-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 25">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 23 events, in order. Click one to fly there.
+The 23 New York events, in order. Click one to fly there.
 
 <table>
   <tr>
@@ -74,7 +74,7 @@ All 23 events, in order. Click one to fly there.
   <tr>
     <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html#roosevelt"><img src=".github/images/events/roosevelt.jpg" width="100%" alt="The Mindwave"></a><br><b>The Mindwave</b><br><sub>c. 2027 &middot; Spider-Man: Brand New Day</sub></td>
     <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html#incursion"><img src=".github/images/events/incursion.jpg" width="100%" alt="The Incursion"></a><br><b>The Incursion</b><br><sub>c. 2027 &middot; Avengers: Doomsday</sub></td>
-    <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html"><img src=".github/images/map.jpg" width="100%" alt="The whole city on the map"></a><br><b>The whole city</b><br><sub>Every event, pinned on one map</sub></td>
+    <td width="33%" valign="top"><a href="https://616.jasonindata.com/map.html#city"><img src=".github/images/map.jpg" width="100%" alt="The whole city on the map"></a><br><b>The whole city</b><br><sub>Every event, pinned on one map</sub></td>
   </tr>
 </table>
 
@@ -87,8 +87,8 @@ All 23 events, in order. Click one to fly there.
 ## Run it locally
 
 ```bash
-git clone https://github.com/Thespaceblade/616-nyc.git
-cd 616-nyc
+git clone https://github.com/Thespaceblade/616.git
+cd 616
 python3 -m http.server 8616
 ```
 
@@ -99,12 +99,13 @@ Then open http://localhost:8616.
 
 | Path | What it is |
 |---|---|
-| `index.html`, `map.html` | The two pages: the timeline, and the fullscreen city map where picking an event flies to its scene |
+| `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), styles (`site.css`), event list and write-ups (`data.js`) |
 | `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by four small places in Washington, D.C. (`scenes/dc.js`), `dc-landmarks.js` their landmarks; only `dev/dc.html` opens them |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
+| `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings |
 | `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `stamp.mjs` stamps the pages on deploy |
 | `assets/` | Logo, icons and share card |
@@ -118,21 +119,29 @@ Then open http://localhost:8616.
   (and `characters.js` / `chitauri.js`) just before that scene is built, and prefetches the neighbours'.
   A scene outside New York says `away: true` (or `beyond: true` for another world), builds its own ground and sky
   (`bare: true`), and its event in `pages/data.js` names a place in `PLACES`. Flights to it cross the globe
-  (`core/world.js`, from `data/world.webp`, made by `tools/world/coast.py`).
+  (`core/world.js`) and pass through cloud at each end, which hides the change of scene.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
+- **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines, once, for both the map's globe
+  (`data/earth-*.webp`, `core/world.js`) and the front page's stained-glass Earth (`pages/earth-glass.js`). Clicking the glass turns the front page into the map
+  in place (`pages/front.js`, `swoop` in `core/engine.js`).
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.
   Pages are committed unstamped (`node tools/stamp.mjs --clean` restores that form).
+- **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
+  three at once; removing the label or closing the pull request frees its place.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
   draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
   software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
-  Until a `ci` budget is seeded (`node tools/perf/run.mjs --ci --update` on Linux), CI checks triangles and
-  calls against the Mac's. After an intended change, `--update [keys…]` rewrites the scenes it ran.
+  After an intended change, `--update [keys…]` rewrites the `local` budget of the scenes it ran. CI splits the
+  scenes over five runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
+  pass them to `node tools/perf/run.mjs --update --from <files…>`: the highest number of each scene counts.
 
 </details>
 
 ## Credits
+
+The glass Earth's coastlines are from Natural Earth and its colours from NASA Earth Observatory's Blue Marble.
 
 City data from NYC Open Data: building footprints, the NYC DCP 3D building model, planimetric roadbed and sidewalks, and street trees.
 

@@ -3,6 +3,10 @@
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Whatever carries text waits for the fonts, then fades in whole, plate and frame included (fonts.js). */
+.type-wait :is(header>*,footer,.cover-copy,.orb-go,.tl-head>*,.tl-list,.tl-step,.copy,.ctl,.load,.labels,.panel,.strip),.film-wait .film{opacity:0!important}
+@media (prefers-reduced-motion:no-preference){.type-in :is(header>*,footer,.cover-copy,.orb-go,.tl-head>*,.tl-list,.tl-step,.copy,.ctl,.load,.labels,.panel,.strip),.film-in .film{animation:type-up .6s ease-out}}
+@keyframes type-up{from{opacity:0}}
 body{margin:0;background:var(--marble) 0 0/900px,var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 h1,h2,h3{font-family:Cinzel,'Times New Roman',serif;font-weight:700;line-height:1.08;margin:0;letter-spacing:.01em;text-wrap:balance}
@@ -83,8 +87,8 @@ header nav a:hover{color:var(--hi);background:#fffdf7}
 .btn:hover{border-color:var(--accent);color:var(--hi)}
 .btn.go{background:var(--gilt);border-color:#c18c0c;color:#241900}
 .btn.go:hover{background:#f6e2a8;color:#241900}
-/* The cover is one window: the featured event through the clear light above, the title and the event set in the glass below. */
-.cover{position:relative;display:grid;grid-template:"view view" minmax(300px,1fr) "copy feat" auto / minmax(0,1.3fr) minmax(0,1fr);align-items:end;min-height:max(560px,calc(100svh - 60px - var(--jid-bar-h,0px)));background:var(--lead)}
+/* The cover is one window: scenes through the clear light above; below, set side by side in the middle of the glass, the 616 plate and the round window with the Earth. */
+.cover{--orb:clamp(300px,min(33vw,56svh),560px);position:relative;display:grid;grid-template:"view view view view" minmax(260px,1fr) ". copy orb ." auto / minmax(max(5vw,16px),1fr) minmax(0,560px) auto minmax(max(5vw,16px),1fr);column-gap:clamp(28px,5vw,96px);align-items:center;min-height:max(620px,calc(100svh - 60px - var(--jid-bar-h,0px)));background:var(--lead)}
 .cover>.glass{position:absolute;inset:0}
 .cover-view{grid-area:view;position:relative;align-self:stretch;border-bottom:9px solid var(--lead);box-shadow:0 10px 0 -8px #f6d77a}
 .cover-stage{position:absolute;inset:0;cursor:default;background:transparent}
@@ -93,27 +97,53 @@ header nav a:hover{color:var(--hi);background:#fffdf7}
 .cover-view>.glass{position:absolute;inset:0;z-index:4;background:none}
 .cover-view>.glass::after{display:none}
 /* A band of the lancet wall shows above the plates and at their foot. */
-.cover-copy,.feat{position:relative;z-index:5;margin-block:clamp(40px,5.4vw,92px) clamp(22px,2.8vw,44px);padding:clamp(12px,1.3vw,20px) clamp(14px,1.6vw,24px);background:var(--marble) 0 0/900px,rgba(255,253,247,.94);border:1px solid #e8c766;box-shadow:0 0 0 6px var(--lead),0 0 0 7px rgba(196,142,10,.35),0 0 48px rgba(196,142,10,.16)}
-.cover-copy{grid-area:copy;justify-self:start;margin-left:max(5vw,16px);max-width:min(640px,100%)}
-.feat{grid-area:feat;justify-self:end;margin-right:max(5vw,16px);width:min(500px,100%)}
+.cover-copy{position:relative;z-index:5;margin-block:clamp(30px,3.4vw,60px);padding:clamp(12px,1.3vw,20px) clamp(14px,1.6vw,24px);background:var(--marble) 0 0/900px,rgba(255,253,247,.94);border:1px solid #e8c766;box-shadow:0 0 0 6px var(--lead),0 0 0 7px rgba(196,142,10,.35),0 0 48px rgba(196,142,10,.16)}
+.cover-copy{grid-area:copy;justify-self:end;width:100%}
+/* The round window. Its sign is an arrow that points into the glass. */
+.orb{grid-area:orb;position:relative;z-index:5;display:block;width:var(--orb);height:var(--orb);margin-block:clamp(20px,2.4vw,40px);margin-right:clamp(0px,7vw,120px);border-radius:50%;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.orb-glass{position:absolute;inset:0;border-radius:50%;filter:drop-shadow(0 8px 18px rgba(120,86,8,.4))}
+.orb-glass svg{display:block;overflow:visible}
+.orb .rose-earth{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.orb:hover .rose-earth,.orb:focus-visible .rose-earth{transform:scale(1.035)}
+.orb:focus-visible{outline:3px solid var(--hi);outline-offset:4px}
+.orb-go{position:absolute;left:86%;top:50%;height:56px;margin-top:-28px;padding:3px 3px 3px 5px;background:linear-gradient(#a87600,#7d5700);clip-path:polygon(0 50%,34px 0,100% 0,100% 100%,34px 100%);animation:orb-nudge 1.9s ease-in-out infinite}
+.orb-go>span{display:flex;align-items:center;gap:.3em;height:100%;padding:0 20px 0 42px;white-space:nowrap;font:700 18px/1 'Roboto Condensed',sans-serif;color:#241900;background:var(--gilt);clip-path:polygon(0 50%,31px 0,100% 0,100% 100%,31px 100%)}
+.orb-go b{font:inherit}
+.orb:hover .orb-go>span{background:linear-gradient(#fff0b0,#f3c33a 55%,#dfa51c)}
+@keyframes orb-nudge{0%,100%{transform:none}50%{transform:translateX(-12px)}}
+.orb.going .orb-go{animation:none;opacity:0;transition:opacity .25s}
+.orb.going .rose-earth{animation:orb-wait 1.1s ease-in-out infinite alternate}
+@keyframes orb-wait{to{filter:brightness(1.22)}}
+@media (prefers-reduced-motion:reduce){.orb-go,.orb.going .rose-earth{animation:none}}
+/* The page turning into the map (front.js): the canvas and the ring lie over the page, and the map's own controls come in last. */
+.stage>.kept{position:absolute;inset:0;width:100%;height:100%}
+.mapp main .cover-stage>.kept{z-index:3}
+.swooping main #timeline{visibility:hidden}
+.mapp.front #gl{z-index:30}
+.mapp.front #map-stage{z-index:31}
+.swoop-pane,.swoop-ring{position:fixed;z-index:32;pointer-events:none;will-change:transform,opacity}
+.swoop-pane{width:200px;height:200px;transform:translate(-50%,-50%)}
+.swoop-ring{z-index:33;transform:translate(-50%,-50%)}
+.swoop-pane svg,.swoop-ring svg{display:block;overflow:visible}
+.mapp.front header.over,.mapp.front .strip,.mapp.front .mapctl,.mapp.front .credit{z-index:34}
+header.over,.strip,.mapctl,.credit{transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.3,1)}
+.swooping header.over,.swooping .strip,.swooping .mapctl,.swooping .credit{opacity:0;pointer-events:none}
+.swooping header.over{transform:translateY(-16px)}.swooping .strip{transform:translateY(24px)}
+.swooping .load-glass,.swooping .map-stage .load,.swooping .load-bar{display:none}
 .cover-copy p{font-size:clamp(17px,1.4vw,20px);max-width:44ch;margin:14px 0 20px;color:#2f2819}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
 h1{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.005em;font-size:clamp(64px,8vw,124px);display:flex;align-items:center;gap:.12em;line-height:.9}
 h1 .box{padding:.06em .12em .02em}
-.feat .yr{font-size:clamp(34px,3.2vw,48px);margin-bottom:4px}
-.feat h2{font-size:clamp(30px,3.2vw,46px);margin-bottom:8px}
-.feat .meta{margin-bottom:14px}
-.feat-go{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 
 /* The gilt frame (ui.js draws it): plates, the timeline's stage and the map's panel hang in it. */
-.cover-copy,.feat,.panel,.tl-stage::after,.tl-still::after{border:var(--fw,34px) solid transparent;border-image:var(--frame) 60/var(--fw,34px) round;box-shadow:none}
-.cover-copy,.feat,.panel{background-clip:padding-box!important;filter:drop-shadow(0 6px 14px rgba(120,86,8,.28))}
+.cover-copy,.panel,.tl-stage::after,.tl-still::after{border:var(--fw,34px) solid transparent;border-image:var(--frame) 60/var(--fw,34px) round;box-shadow:none}
+.cover-copy,.panel{background-clip:padding-box!important;filter:drop-shadow(0 6px 14px rgba(120,86,8,.28))}
 .tl-stage::after,.tl-still::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;--fw:30px}
 .tl-still{position:relative}
 .tl-stage .ctl{right:38px;bottom:38px;z-index:6}
 /* Script (ui.js): an invented alphabet cut in gold. Decoration only, so it is hidden from screen readers. */
 .script{display:block;color:#b98500;max-width:none}
-.copy>.script,.feat>.script,.sheet-body>.script{max-width:100%;height:auto;margin:0 0 12px}
+.copy>.script,.sheet-body>.script{max-width:100%;height:auto;margin:0 0 12px}
 .script-band{overflow:hidden;height:30px;display:flex;align-items:center;background:linear-gradient(#fffdf7,#fbf0cc);border-block:1px solid #e2bd55;box-shadow:inset 0 2px 0 #fffdf7,inset 0 -2px 0 #f6d77a}
 .script-band .script{flex:none}
 /* The plinth at the foot of the page: three marble steps with gold nosings, each wider than the last. */
@@ -171,6 +201,13 @@ h1 .box{padding:.06em .12em .02em}
 @media (prefers-reduced-motion:reduce){.load-bar.busy i{animation:none;width:100%;opacity:.5}}
 header.over{position:fixed;top:var(--jid-bar-h,0px);left:0;right:0;z-index:10;height:auto;min-height:64px;padding:10px max(2vw,12px);gap:16px;background:linear-gradient(rgba(250,246,236,.88),rgba(250,246,236,0));border:0;box-shadow:none;backdrop-filter:none;flex-wrap:wrap}
 header.over .fly{margin-left:auto}
+/* Out at another world the page is in space: no ivory wash behind the controls. */
+.mapp{transition:background-color .6s}
+.space{background:#03050b}
+.space .map-stage .load{color:#e9dfc4;text-shadow:0 0 10px #03050b}
+.space header.over{background:linear-gradient(rgba(3,5,11,.72),rgba(3,5,11,0))}
+.space .strip{background:linear-gradient(rgba(3,5,11,0),rgba(3,5,11,.86) 34%)}
+.space .credit,.space .credit a{color:#a9b4c6}
 header.over .fly button{background:rgba(255,253,247,.86)}
 header.over .fly button[aria-pressed=true]{background:var(--gilt)}
 header.over .back{margin-left:auto;background:var(--gilt);border-color:#c18c0c;color:#241900}
@@ -204,13 +241,17 @@ footer{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center}
 footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
 
 @media (max-width:900px){
-  .cover-copy,.feat{--fw:24px}
+  .cover-copy{--fw:24px}
   .tl-stage::after,.tl-still::after{--fw:20px}
   .tl-stage .ctl{right:26px;bottom:26px}
-  /* Cover: title first, then the featured view, then the event. */
-  .cover{grid-template:"copy" auto "view" auto "feat" auto / minmax(0,1fr);min-height:0}
+  /* Cover: title first, then the Earth, then the scenes. The sign hangs under the round window and points up. */
+  .cover{--orb:min(78vw,56svh,420px);grid-template:"copy" auto "orb" auto "view" auto / minmax(0,1fr);min-height:0}
   .cover-view{aspect-ratio:16/10;border-top:7px solid var(--lead)}
-  .cover-copy,.feat{justify-self:stretch;width:auto;max-width:none;margin:14px max(4vw,14px)}
+  .cover-copy{justify-self:stretch;width:auto;margin:14px max(4vw,14px)}
+  .orb{justify-self:center;margin:6px 0 72px}
+  .orb-go{left:50%;top:97%;height:62px;margin:0;padding:3px;transform:translateX(-50%);clip-path:polygon(50% 0,calc(50% + 20px) 16px,100% 16px,100% 100%,0 100%,0 16px,calc(50% - 20px) 16px);animation-name:orb-nudge-up}
+  .orb-go>span{padding:16px 24px 0;clip-path:polygon(50% 0,calc(50% + 18px) 16px,100% 16px,100% 100%,0 100%,0 16px,calc(50% - 18px) 16px)}
+  @keyframes orb-nudge-up{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
   .cover-copy{background:linear-gradient(rgba(255,253,247,.3),rgba(255,253,247,.9) 46%);padding:14px 16px 16px}
   .cover-copy h1{filter:drop-shadow(0 2px 10px #fffdf7)}
   .cover-copy p{font-size:16px;margin:12px 0 14px}

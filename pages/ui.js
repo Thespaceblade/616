@@ -3,9 +3,12 @@ window.UI = (() => {
   const F = window.FILMS || {};
 
   // ---------- featured event
-  // The front page leads with this event. Until its scene builder is registered the cover shows FALLBACK instead.
+  // With reduced motion the front page's window shows this event alone. Until its scene builder is registered it shows FALLBACK instead.
   const FEATURED = 'battleworld', FALLBACK = 'sanctumToday';
   const hasScene = k => !!(window.SC && Object.prototype.hasOwnProperty.call(window.SC, k) && window.SC[k] && window.SC[k].build);
+  // The front page's window goes through these in turn.
+  const REEL = ['newavengers', 'incursion', 'battleworld'];
+  const reel = () => { const L = REEL.filter(hasScene); return L.length ? L : [FALLBACK]; };
   const featuredScene = () => hasScene(FEATURED) ? FEATURED : FALLBACK;
 
   // ---------- film badges
@@ -13,17 +16,15 @@ window.UI = (() => {
   // glow and grit drawn as SVG gradients and filters. No copied artwork. FILMS (data.js) names the look; LOOKS draws it.
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const r1 = v => +(+v).toFixed(2);
-  // family, weight, cap height per unit of font size (measured), Google Fonts axis spec. Anton and Roboto Condensed come with the page.
+  // family, weight, cap height per unit of font size (measured). A face new here goes into tools/fonts.mjs too.
   const FONT = {
     anton: ['Anton', 400, .86], roboto: ['Roboto Condensed', 700, .71],
-    archivo: ['Archivo', 900, .69, 'wdth,wght@125,900'], bangers: ['Bangers', 400, .74], caveat: ['Caveat', 600, .72, 'wght@600'],
-    cinzel: ['Cinzel', 700, .70, 'wght@700'], jost: ['Jost', 500, .70, 'wght@400;500'], jostl: ['Jost', 400, .70],
+    archivo: ['Archivo', 900, .69], bangers: ['Bangers', 400, .74], caveat: ['Caveat', 600, .72],
+    cinzel: ['Cinzel', 700, .70], jost: ['Jost', 500, .70], jostl: ['Jost', 400, .70],
     krona: ['Krona One', 400, .76], league: ['League Gothic', 400, .74], michroma: ['Michroma', 400, .75],
-    saira: ['Saira Condensed', 900, .69, 'wght@700;900'], sairab: ['Saira Condensed', 700, .69], teko: ['Teko', 600, .64, 'wght@600'],
-    unb: ['Unbounded', 900, .75, 'wght@900'],
+    saira: ['Saira Condensed', 900, .69], sairab: ['Saira Condensed', 700, .69], teko: ['Teko', 600, .64],
+    unb: ['Unbounded', 900, .75],
   };
-  const PAGE_FONTS = new Set(['Anton', 'Roboto Condensed']);
-  const NEED = {};
   let fid = 0;
   // A small SVG canvas with its own gradient and filter ids.
   function art(w, h) {
@@ -47,8 +48,6 @@ window.UI = (() => {
   // One line of lettering. cap = cap height in px; w = the width it is set to (sp: by spacing only); y = baseline.
   function txt(str, o) {
     const [fam, wt, cap] = FONT[o.f];
-    const need = NEED[fam] || (NEED[fam] = new Set());
-    for (const ch of str) need.add(ch);
     const a = [`font-family="'${fam}',sans-serif"`, `font-weight="${wt}"`, `font-size="${r1(o.size || o.cap / cap)}"`, `fill="${o.fill || '#fff'}"`];
     if (o.w) a.push(`textLength="${r1(o.w)}"`, `lengthAdjust="${o.sp ? 'spacing' : 'spacingAndGlyphs'}"`);
     if (o.anchor) a.push(`text-anchor="${o.anchor}"`);
@@ -90,7 +89,7 @@ window.UI = (() => {
       const fill = b.lin('m', [[0, '#ffffff'], [.46, '#cfd5dc'], [.54, '#4f5863'], [.66, '#9aa4ae'], [1, '#eef1f4']]);
       if (sm) return b.t('CAPTAIN AMERICA', { f: 'sairab', cap: 9.5, x: 58, y: 15.8, w: 106, sp: 1, anchor: 'middle', fill, stroke: '#04060b', sw: 1 }).out();
       return b.t('CAPTAIN AMERICA', { f: 'sairab', cap: 13, x: 78, y: 21, w: 142, sp: 1, anchor: 'middle', fill, stroke: '#04060b', sw: 1.2 })
-        .t('THE FIRST AVENGER', { f: 'roboto', cap: 4.2, x: 78, y: 31, w: 116, sp: 1, anchor: 'middle', fill: '#cdd3db' }).out();
+        .t((f.sub || 'The First Avenger').toUpperCase(), { f: 'roboto', cap: 4.2, x: 78, y: 31, w: 116, sp: 1, anchor: 'middle', fill: '#cdd3db' }).out();
     },
     ironman(f, sm) {
       const b = art(sm ? 84 : 130, sm ? 22 : 40), s = sm ? .62 : 1;
@@ -239,24 +238,7 @@ window.UI = (() => {
   }
   const drawFilm = (f, sm) => (LOOKS[f.look] || plain)(f, sm);
 
-  // Ask Google Fonts for just the letters the badges use, one small file per face.
-  let fontsAsked = false;
-  function askFonts() {
-    if (fontsAsked || typeof document === 'undefined') return;
-    fontsAsked = true;
-    Object.values(F).forEach(f => { drawFilm(f, false); drawFilm(f, true); });
-    const spec = {};
-    Object.values(FONT).forEach(([fam, , , ax]) => { if (ax) spec[fam] = ax; });
-    Object.entries(NEED).forEach(([fam, set]) => {
-      if (PAGE_FONTS.has(fam)) return;
-      const l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = `https://fonts.googleapis.com/css2?family=${fam.replace(/ /g, '+')}${spec[fam] ? ':' + spec[fam] : ''}&text=${encodeURIComponent([...set].sort().join(''))}&display=swap`;
-      document.head.appendChild(l);
-    });
-  }
   function badge(e, cls = '') {
-    askFonts();
     const f = F[e.film] || { t: e.film, c: '#1c2b22', k: '#e6f3ea' }, sm = /\bsm\b/.test(cls);
     return `<span class="film ${cls}" style="--c:${f.c};--k:${f.k}" role="img" aria-label="${esc(e.film)}, ${esc(e.rel)}">` +
       `${drawFilm(f, sm)}<i class="film-y">${esc(e.rel)}</i></span>`;
@@ -495,41 +477,44 @@ window.UI = (() => {
     set('--script-v', uri(`<svg ${ns} width="22" height="${L.length * 19}"><g ${pen(1.1, '#b07f00')}>${L.map((d, i) => `<path transform="translate(6,${i * 19 + 3})" d="${d}"/>`).join('')}</g></svg>`));
   }
 
-  // The emblem: a sun whose disc is a broken world, seven uneven plates fitted back together with gold.
-  // Drawn in a 200 x 200 box about its centre, inside a marble ring cut with script.
-  function sealRose(x, y, R) {
-    const s = R / 100, r = rng(724), P = (q, a) => [q * Math.sin(a), -q * Math.cos(a)], TAU = 2 * Math.PI;
-    const field = sheet(19), rays = sheet(23), world = sheet(31), rings = sheet(43);
-    disc(field, 0, 0, 87, [[.62, 1], [.8, 16, .5], [.93, 32]], (i, k) => ramp(COOL, .66 + i * .1 + (k % 2) * .08));
-    // Sixteen rays, long and short by turns, each split down its spine into a lit and a shaded half.
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * TAU, len = i % 2 ? 62 : 78, w = i % 2 ? .1 : .13, tip = P(len, a), foot = P(42, a);
-      rays.add(pgon([foot, P(42, a - w), tip]), ramp(AMBER, .82)); rays.add(pgon([foot, tip, P(42, a + w)]), ramp(AMBER, .38));
-    }
-    // The plates: wedges off an off-centre crack, with kinked edges, no two the same size.
-    const hub = [-6, 4], cuts = [0, .72, 1.75, 2.45, 3.5, 4.35, 5.45].map(a => a + .3), kink = cuts.map(a => { const e = P(38, a), t = .45 + r() * .2, o = (r() - .5) * 13; return [hub[0] + (e[0] - hub[0]) * t + Math.cos(a) * o, hub[1] + (e[1] - hub[1]) * t + Math.sin(a) * o]; });
-    const tones = [ramp(WARM, 1), ramp(SLATE, .35), ramp(AMBER, .9), ramp(COOL, .75), ramp(SLATE, .1), ramp(WARM, .35), ramp(AMBER, .62)];
-    cuts.forEach((a, i) => {
-      const j = (i + 1) % cuts.length, b = cuts[j] + (j ? 0 : TAU), p = P(38, a), q = P(38, b), f = v => `${n(v[0])},${n(v[1])}`;
-      world.add(`M${f(hub)}L${f(kink[i])}L${f(p)}A38,38 0 0 1 ${f(q)}L${f(kink[j])}Z`, tones[i]);
-    });
-    disc(rings, 0, 0, 100, [[.8, 1], [.83, 48]], (i, k) => i === 0 ? 'none' : ramp(AMBER, .45 + (k % 2) * .4));
-    const edge = `<path d="${circ(0, 0, 83)}${circ(0, 0, 100)}${circ(0, 0, 38)}" fill="none" stroke="${LEAD}" stroke-width="3"/>`;
-    return `<g transform="translate(${n(x)},${n(y)}) scale(${(+s).toFixed(4)})"><g id="%ID%m">${field.out(1)}${rays.out(1)}${world.out(2.6)}${rings.out(1.4)}<path d="${circ(0, 0, 91.5)}" fill="none" stroke="${ramp(WARM, .9)}" stroke-width="17"/>${edge}${scriptRing('New York is the piece that held ', 91.5, 9.5, '#a87600')}</g></g>`;
+  // ---------- the Earth in glass
+  // Earth 616 in the middle of the round window: panes cut along the real coastlines, the sea along meridians and
+  // parallels (earth-glass.js, made by tools/world/earth.py). It is seen from the point the map's globe opens over,
+  // so that the front page can turn the one into the other.
+  // The disc alone, radius 100 about the origin.
+  function earthDisc() {
+    const G = window.EARTH_GLASS, sh = sheet(61), id = 'ea' + (++uid); if (!G) return '';
+    for (const [colour, d] of G.panes) sh.add(d, colour);
+    return `<defs><radialGradient id="${id}" cx="34%" cy="30%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".38" stop-color="#fff" stop-opacity=".06"/><stop offset=".72" stop-color="#7a5200" stop-opacity=".05"/><stop offset="1" stop-color="#8a5c00" stop-opacity=".36"/></radialGradient></defs>` +
+      `<circle r="100" fill="#f9f1dc"/>${sh.out(.95)}<path d="${G.coast}" fill="none" stroke="#7d5400" stroke-width="2.6" stroke-linejoin="round"/><path d="${G.coast}" fill="none" stroke="#e2ab26" stroke-width="1.35" stroke-linejoin="round"/>` +
+      `<circle r="100" fill="url(#${id})"/>`;
   }
+  // The whole medallion in a 200 x 200 box about its centre: the Earth (radius EARTH_R), a corona of short rays, and the
+  // marble ring cut with script, whose inside edge is RING_R.
+  const EARTH_R = 71, RING_R = 84;
+  function earthRose() {
+    const P = (q, a) => [q * Math.sin(a), -q * Math.cos(a)], TAU = 2 * Math.PI, field = sheet(19), rays = sheet(23), rings = sheet(43);
+    disc(field, 0, 0, 87, [[.99, 48, .5]], (i, k) => ramp(WARM, .62 + (k % 3) * .16));
+    for (let i = 0; i < 48; i++) {
+      const a = i / 48 * TAU, big = i % 4 === 0, len = big ? 83.5 : i % 2 ? 77 : 80, w = big ? .058 : .04, tip = P(len, a), foot = P(EARTH_R - 1, a);
+      rays.add(pgon([foot, P(EARTH_R - 1, a - w), tip]), ramp(AMBER, .82)); rays.add(pgon([foot, tip, P(EARTH_R - 1, a + w)]), ramp(AMBER, .38));
+    }
+    disc(rings, 0, 0, 100, [[.8, 1], [.83, 48]], (i, k) => i === 0 ? 'none' : ramp(AMBER, .45 + (k % 2) * .4));
+    return `<g class="rose-field"><circle r="86" fill="${LEAD}"/>${field.out(.7)}${rays.out(.6)}</g>` +
+      `<g class="rose-earth"><circle r="${EARTH_R + 1.6}" fill="#a87600"/><g transform="scale(${EARTH_R / 100})">${earthDisc()}</g><circle r="${EARTH_R + .6}" fill="none" stroke="${LEAD}" stroke-width="2.6"/><circle r="${EARTH_R + .9}" fill="none" stroke="#fff0b0" stroke-width=".7"/></g>` +
+      `<g class="rose-ring"><path d="${circ(0, 0, 91.8)}" fill="none" stroke="${ramp(WARM, .9)}" stroke-width="15.5"/>${rings.out(1.2)}<path d="${circ(0, 0, RING_R)}${circ(0, 0, 99)}" fill="none" stroke="${LEAD}" stroke-width="3"/><path d="${circ(0, 0, RING_R)}${circ(0, 0, 99)}" fill="none" stroke="#fff3cf" stroke-opacity=".7" stroke-width=".7"/>${scriptRing('Earth six one six and every story that happened here ', 91.8, 8, '#a87600')}</g>`;
+  }
+  const medallion = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-101 -101 202 202" width="100%" height="100%" focusable="false">${earthRose()}</svg>`;
 
-  // A whole window: a wall of lancets, with an optional emblem { x, y, r } in px and a light { x, y, r } in fractions.
+  // A whole window: a wall of lancets, with a light { x, y, r } in fractions and, behind a round window set in it, another { x, y, r } in px (rose).
   function windowGlass(W, H, o = {}) {
     const m = Math.max(W, H), lt = o.light || [.6, .3, .75];
     const Ls = [{ x: lt[0] * W, y: lt[1] * H, r: lt[2] * m, k: .92 }], R = o.rose;
     if (R) Ls.push({ x: R.x, y: R.y, r: R.r * 1.7, k: .45 });
     if (W < 700) Ls.push({ x: W * .5, y: H * .12, r: m * .45, k: .5 });
     const w = wall(W, H, Ls, o.seed || 616);
-    let body = `<rect width="${n(W)}" height="${n(H)}" fill="${LEAD}"/>${w.glass}%TEX%${w.tex}${w.tracery}${w.jewels}`;
+    const body = `<rect width="${n(W)}" height="${n(H)}" fill="${LEAD}"/>${w.glass}%TEX%${w.tex}${w.tracery}${w.jewels}`;
     const ids = ['w', 'j'];
-    if (R) {
-      body += `<circle cx="${n(R.x)}" cy="${n(R.y)}" r="${n(R.r + 8)}" fill="${LEAD}"/>` + sealRose(R.x, R.y, R.r);
-    }
     return wrap(W, H, ids, body + '%BLOOM%', { seed: o.seed, vignette: W < 700 ? .3 : .62 });
   }
   // A frieze of short lancets for the bands between sections, with an amber jewel every fifth light.
@@ -613,7 +598,7 @@ window.UI = (() => {
     if (!W || !H || (el._w === W && el._h === H)) return;
     el._w = W; el._h = H;
     const seed = +el.dataset.seed || 616, light = el.dataset.light ? el.dataset.light.split(',').map(Number) : null;
-    el.innerHTML = kind === 'incursion' ? incursionGlass(W, H) : kind === 'arch' ? archGlass(W, H)
+    el.innerHTML = kind === 'earth' ? medallion() : kind === 'incursion' ? incursionGlass(W, H) : kind === 'arch' ? archGlass(W, H)
       : H < 90 ? frieze(W, H, { seed, cell: +el.dataset.cell || 0 })
       : windowGlass(W, H, { rose: el.rose ? el.rose(W, H) : null, seed, light });
   }
@@ -630,5 +615,5 @@ window.UI = (() => {
   }
   if (typeof document !== 'undefined') ornaments();
 
-  return { FEATURED, FALLBACK, hasScene, featuredScene, badge, glass, draw, script, bands, letters, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, earthDisc, EARTH_R, RING_R, script, bands, letters, places, whereOf };
 })();

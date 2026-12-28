@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>616 · JasonInData</title>
-<meta name="claude:search" content="616 is an unofficial fan anthology of the Marvel Cinematic Universe: its big moments from 1943 to the Incursion of Avengers: Doomsday, each rebuilt as a frozen 3D scene where it happened, most of them on the real streets of New York. A front page with a clickable timeline, a globe of every place, and a fullscreen map of every building in New York with event pins and the city's MCU landmarks. Each event carries a badge for the film it comes from. White marble and gold styling with engraved capitals, and a fan-made Battleworld as an epilogue.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@700&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<meta name="claude:search" content="616 is an unofficial atlas of Earth-616, the world of the Marvel Cinematic Universe: its big moments from 1943 to the Incursion of Avengers: Doomsday, each rebuilt as a frozen 3D scene where it happened, most of them on the real streets of New York. A front page with a stained-glass Earth that opens into a realistic globe of every place, a clickable timeline, and a fullscreen map of every building in New York with event pins and the city's MCU landmarks. Each event carries a badge for the film it comes from. White marble and gold styling with engraved capitals, and one last world, ???, as an epilogue.">
+<script src="pages/fonts.js"></script>
 <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png"><link rel="icon" href="assets/icon-512.png" sizes="512x512" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="description" content="The big moments of the Marvel Cinematic Universe, rebuilt in 3D where they happened: New York on the real city, and places beyond it.">
+<meta name="description" content="Earth-616, the world of the Marvel Cinematic Universe: its big moments, rebuilt in 3D where they happened, from New York on the real city to places beyond it.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JasonInData">
 <meta property="og:title" content="616 · JasonInData">
-<meta property="og:description" content="The big moments of the Marvel Cinematic Universe, rebuilt in 3D where they happened: New York on the real city, and places beyond it.">
+<meta property="og:description" content="Earth-616, the world of the Marvel Cinematic Universe: its big moments, rebuilt in 3D where they happened, from New York on the real city to places beyond it.">
 <meta property="og:url" content="https://616.jasonindata.com/">
 <meta property="og:image" content="https://616.jasonindata.com/assets/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="616: every MCU moment in New York, rebuilt in 3D on the real city">
@@ -26,27 +25,30 @@
 <div class="gl-clip" aria-hidden="true"><canvas id="gl"></canvas></div>
 <header>
   <a class="mark" href="#top" aria-label="616, home"><span class="box">616</span></a>
-  <nav class="scroll"><a href="#timeline">Timeline</a><a href="map.html">The map</a></nav>
+  <nav class="scroll"><a href="#timeline">Timeline</a><a href="map.html">The Earth</a></nav>
 </header>
 
 <main id="top">
   <section class="cover">
     <div class="glass" id="cover-glass" data-glass="window" data-light="0.5,0.8,0.55" aria-hidden="true"></div>
-    <div class="cover-copy">
-      <h1><span class="box">616</span></h1>
-      <p>The big moments of the Marvel Cinematic Universe, built where they happened. Most of them are in New York, and now the map goes further.</p>
-      <div class="cta"><a class="btn go" href="map.html">Enter the map</a><a class="btn" href="#timeline">The timeline</a></div>
-    </div>
     <div class="cover-view">
       <div class="stage cover-stage" id="cover-stage" aria-hidden="true"><p class="load"></p><div class="labels"></div></div>
       <div class="glass" data-glass="arch" aria-hidden="true"></div>
     </div>
-    <div class="feat" id="feat"></div>
+    <div class="cover-copy">
+      <h1><span class="box">616</span></h1>
+      <p>Earth-616, the world of the Marvel Cinematic Universe. <span id="cover-count">Its events</span>, from 1943 to the Incursion, are built in 3D where they happened.</p>
+      <div class="cta"><a class="btn go" href="map.html">Explore the Earth</a><a class="btn" href="#timeline">The timeline</a></div>
+    </div>
+    <a class="orb" id="orb" href="map.html" aria-label="Explore the Earth">
+      <span class="orb-glass" data-glass="earth" aria-hidden="true"></span>
+      <span class="orb-go" aria-hidden="true"><span><b id="orb-verb">Click</b> to explore</span></span>
+    </a>
   </section>
 
   <section id="timeline" class="tl">
     <div class="glass glass-strip" data-glass="window" data-cell="26" data-seed="1943" aria-hidden="true"></div>
-    <div class="script-band" data-script="Brooklyn Queens Harlem Manhattan Bronx" aria-hidden="true"></div>
+    <div class="script-band" data-script="Brooklyn Queens Harlem Manhattan Leipzig" aria-hidden="true"></div>
     <div class="band tl-head">
       <h2 id="tl-title">Twenty-three events and an epilogue</h2>
       <div class="places" id="tl-places"></div>
@@ -72,17 +74,19 @@
 <div class="plinth" aria-hidden="true"><div class="script-band" data-script="every world that fell is under this one"></div><i></i><i></i><i></i></div>
 <footer class="band">
   <a class="mark" href="#top" aria-label="616, back to top"><span class="box">616</span></a>
-  <p>Unofficial fan work. Not affiliated with Marvel Studios or The Walt Disney Company.<br>
+  <p>Unofficial. Not affiliated with Marvel Studios or The Walt Disney Company.<br>
     Building geometry adapted from <a href="https://data.cityofnewyork.us/d/tnru-abg2">NYC Open Data · OTI</a>
     and <a href="https://www.fisheries.noaa.gov/inport/item/64728">NYC DoITT · NOAA 2017 LiDAR</a>
     (<a href="https://creativecommons.org/licenses/by/1.0/">CC BY 1.0</a>).
-    District detail © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).</p>
+    District detail © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).
+    Colours of the Earth: <a href="https://science.nasa.gov/earth/earth-observatory/">NASA Earth Observatory</a>.</p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
 <script>window.V616 = {};</script>
 <script src="pages/data.js"></script>
+<script src="pages/earth-glass.js"></script>
 <script src="pages/ui.js"></script>
 <script src="core/look.js"></script>
 <script src="core/lib.js"></script>

@@ -74,8 +74,8 @@
     pumpkin: std('#e2741e', .45, .2, { emissive: '#ff6a10', emissiveIntensity: .35 }), carve: emis('#ffe27a', 4),
     // Electro: olive jacket, dark trousers, the arc reactor
     elJacket: std('#4b5233', .8), elTrousers: std('#1e2024', .8), elHair: std('#17120f', .9), elSkin: std('#6a4330', .62), reactor: emis('#fff4c4', 5),
-    // Doc Ock's arms: dark core, dark steel segments, bronze bands, bright claw tips, red-gold nanotech patches from the bridge
-    ockCore: std('#191d21', .5, .6), ockSeg: std('#3f4851', .32, .85), ockGold: std('#70482f', .38, .7), ockTip: std('#a3adb4', .3, .85), ockNano: std('#9e1b24', .3, .7, { emissive: '#3a0508', emissiveIntensity: .5 }), ockEye: emis('#ff1a0a', 3),
+    // Doc Ock's arms: dark core, dark steel segments, bronze bands, bright claw tips (bluer than on the bridge: Electro's yellow light turns a plain grey olive), red-gold nanotech patches from the bridge
+    ockCore: std('#1b1b26', .5, .6), ockSeg: std('#45455f', .32, .85), ockGold: std('#70482f', .38, .7), ockTip: std('#a6a6c4', .3, .85), ockNano: std('#9e1b24', .3, .7, { emissive: '#3a0508', emissiveIntensity: .5 }), ockEye: emis('#ff1a0a', 3),
     kadavus: std('#3b2416', .6), kadavusGold: std('#d9a441', .35, .8),
     box: std('#6b727c', .6, .3), box2: std('#8a3b30', .65, .25), box3: std('#2d5a6e', .65, .25), cabin: std('#d8d5cc', .7),
     glyph: emis('#ffa42b', 5),
@@ -455,31 +455,51 @@
   }
 
   // ---- Doctor Octopus: CH body, coat, and four tentacles of our own so they can grip the frame
+  // Their parts, each a unit long up +y from -.5 so kit().span can lay it between two points: one machined segment with
+  // bevelled ends, and the claw (flared housing on a bronze collar, three jointed fingers) gripping and open.
+  function join(list) {
+    const pos = [], nor = [];
+    for (const g0 of list) { const g = g0.index ? g0.toNonIndexed() : g0; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return g;
+  }
+  const ring = (r0, y0, r1, y1, n = 14) => new T.CylinderGeometry(r1, r0, y1 - y0, n, 1, true).translate(0, (y0 + y1) / 2 - .5, 0);
+  const inner = (r0, y0, r1, y1) => { const g = ring(r0, y0, r1, y1).toNonIndexed(), p = g.attributes.position, m = g.attributes.normal; for (let i = 0; i < p.count; i += 3) for (const o of [p, m]) { const t = [o.getX(i), o.getY(i), o.getZ(i)]; o.setXYZ(i, o.getX(i + 1), o.getY(i + 1), o.getZ(i + 1)); o.setXYZ(i + 1, ...t); } for (let i = 0; i < m.count; i++) m.setXYZ(i, -m.getX(i), -m.getY(i), -m.getZ(i)); return g; };
+  const ockClaw = grip => {
+    const steel = [ring(.09, 0, .15, .03), ring(.15, .03, .15, .12), ring(.15, .16, .21, .36), ring(.21, .36, .185, .37), inner(.12, .17, .185, .37)], bronze = [ring(.15, .1, .175, .11), ring(.175, .11, .175, .16), ring(.175, .16, .15, .17)], tips = [];
+    for (let i = 0; i < 3; i++) {
+      // a finger: knuckle, first bone leaning out, second bone hooking back in
+      const at = (g, y, z, rx) => g.rotateX(rx).translate(0, y - .5, z).rotateY(i * tau / 3), a = .55 - grip * .4, b = a - .75 - grip * .45;
+      const z1 = .18 + Math.sin(a) * .3, y1 = .33 + Math.cos(a) * .3, z2 = z1 + Math.sin(b) * .27, y2 = y1 + Math.cos(b) * .27;
+      const bone = (l, w0, w1) => new T.CylinderGeometry(w1, w0, l, 4, 1).rotateY(pi / 4).toNonIndexed(), flat = g => { g.computeVertexNormals(); return g; };
+      bronze.push(at(new T.CylinderGeometry(.045, .045, .1, 10).rotateZ(pi / 2), .33, .18, 0), at(new T.CylinderGeometry(.036, .036, .085, 10).rotateZ(pi / 2), y1, z1, 0));
+      steel.push(at(flat(bone(.3, .058, .046)), (.33 + y1) / 2, (.18 + z1) / 2, a));
+      tips.push(at(flat(bone(.29, .044, .008)), (y1 + y2) / 2, (z1 + z2) / 2, b));
+    }
+    return { steel: join(steel), bronze: join(bronze), tips: join(tips) };
+  };
+  const OCK = { seg: join([ring(.8, 0, 1, .12), ring(1, .12, 1, .88), ring(1, .88, .8, 1)]), shut: ockClaw(1), open: ockClaw(.1) };
   function octopus(S, root, k, at, face, grips) {
     const { h, f } = chFig(S, 'docock', { pose: 'fight', externalArms: true, phase: .2 });
     aim(h, v([0, 1, 0]), v([0, 1, 0]), at, v([0, 1, 0]), face);
     root.add(h);
     const sockets = [[-.09, 1.25, -.14], [.09, 1.25, -.14], [-.09, 1.12, -.15], [.09, 1.12, -.15]].map(p => place(h, v(p)));
-    const back = v([0, 0, -1]).applyQuaternion(h.quaternion);
+    const back = v([0, 0, -1]).applyQuaternion(h.quaternion), side = v([1, 0, 0]).applyQuaternion(h.quaternion);
+    const eyes = [];
     grips.forEach((tip, i) => {
-      const a = sockets[i], b = v(tip), mid = a.clone().lerp(b, .5).addScaledVector(back, 1.4).add(v([0, 1.2, 0]));
-      const c = K.curve([a.toArray(), a.clone().addScaledVector(back, .7).add(v([0, .4, 0])).toArray(), mid.toArray(), b.toArray()]);
-      const len = c.getLength(), n = Math.round(len / .14);
-      const tube = new T.Mesh(new T.TubeGeometry(c, n, .05, 8), M.ockCore); tube.castShadow = true; root.add(tube);
+      const a = sockets[i], b = v(tip), mid = a.clone().lerp(b, .5).addScaledVector(back, 1.4).add(v([0, 1.2, 0])).addScaledVector(side, i > 1 ? (i - 2.5) * 1.7 : 0);
+      const pts = [a.toArray(), a.clone().addScaledVector(back, .7).add(v([0, i > 1 ? .2 : .4, 0])).addScaledVector(side, (i % 2 - .5) * (i > 1 ? .75 : .4)).toArray(), mid.toArray(), b.toArray()], c = K.curve(pts);
+      // The segments stop short of the grip, so the claw closes round it. Radius falls from harness to claw, as on the bridge.
+      const len = c.getLength(), u1 = 1 - .52 * FIG / len, n = Math.round(len * u1 / (.15 * FIG)), rad = u => (.125 - .045 * u) * FIG;
+      const core = new T.Mesh(taper(pts, rad(0) * .78, rad(1) * .78, Math.round(n / 2), 10), M.ockCore); core.castShadow = true; root.add(core);
       for (let j = 0; j < n; j++) {
-        const p0 = c.getPointAt(j / n).toArray(), p1 = c.getPointAt((j + .62) / n).toArray(), nano = (j + i * 5) % 16 === 7;
-        k.span(nano ? M.ockNano : j % 4 ? M.ockSeg : M.ockGold, p0, p1, nano ? .15 : .13);
+        const p0 = c.getPointAt(j / n * u1), p1 = c.getPointAt((j + .82) / n * u1), nano = (j + i * 5) % 16 === 7, r = rad(j / n) * (nano ? 1.07 : 1);
+        k.span(nano ? M.ockNano : j % 5 ? M.ockSeg : M.ockGold, p0.toArray(), p1.toArray(), r, r, OCK.seg);
       }
-      // the claw: three fingers round a lens
-      const end = c.getPointAt(1), dir = c.getTangentAt(1), sp = v([0, 1, 0]).cross(dir).normalize(), up = dir.clone().cross(sp);
-      k.oval(M.ockSeg, end.toArray(), [.11, .11, .11]);
-      k.oval(M.ockEye, end.clone().addScaledVector(dir, .1).toArray(), [.05, .05, .05]);
-      for (let m = 0; m < 3; m++) {
-        const a3 = m * tau / 3, off = sp.clone().multiplyScalar(Math.cos(a3)).addScaledVector(up, Math.sin(a3));
-        const p1 = end.clone().addScaledVector(off, .16).addScaledVector(dir, .1), p2 = end.clone().addScaledVector(off, .08).addScaledVector(dir, .32);
-        k.limb(M.ockSeg, end.toArray(), p1.toArray(), .045); k.limb(M.ockTip, p1.toArray(), p2.toArray(), .035);
-      }
+      const end = c.getPointAt(u1), out = c.getPointAt(1).sub(end).normalize().multiplyScalar(FIG).add(end), q = OCK[i < 2 ? 'shut' : 'open'];
+      k.span(M.ockSeg, end.toArray(), out.toArray(), FIG, FIG, q.steel); k.span(M.ockGold, end.toArray(), out.toArray(), FIG, FIG, q.bronze); k.span(M.ockTip, end.toArray(), out.toArray(), FIG, FIG, q.tips);
+      k.oval(M.ockEye, end.clone().lerp(out, .3).toArray(), [.07 * FIG, .07 * FIG, .07 * FIG]); eyes.push(end.clone().lerp(out, .42).toArray());
     });
+    blooms(root, eyes, '#ff2a14', .8 * FIG, .8);
     return h;
   }
 
@@ -900,7 +920,7 @@
     await SC._h.pause();
     // Doctor Octopus hoisted on the frame, two arms locked on the scaffold, two going for Electro.
     const OC = [12.4, 84.6, 11.4], toEl = el.chest.clone().sub(v(OC)).normalize();
-    octopus(S, root, k, OC, toEl.clone().setY(0).add(toCam(OC)), [[9.6, 88, 8.8], [9.6, 80.5, 8.8], v(OC).addScaledVector(toEl, el.chest.clone().distanceTo(v(OC)) - 1.4).add(v([0, -.6, .5])).toArray(), v(OC).addScaledVector(toEl, el.chest.clone().distanceTo(v(OC)) - 1.6).add(v([.4, .6, -.6])).toArray()]);
+    octopus(S, root, k, OC, toEl.clone().setY(0).add(toCam(OC)), [[9.6, 86.1, 8.8], [9.6, 80.5, 8.8], v(OC).addScaledVector(toEl, el.chest.clone().distanceTo(v(OC)) - 1.4).add(v([0, -.6, .5])).toArray(), v(OC).addScaledVector(toEl, el.chest.clone().distanceTo(v(OC)) - 1.6).add(v([.4, .6, -.6])).toArray()]);
 
     await SC._h.pause();
     // Sandman, out of the storm on the tablet side of the fort, reaching for Peter Two.

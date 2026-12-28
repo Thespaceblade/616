@@ -1558,7 +1558,8 @@ window.K = (() => {
   // Citywide street colour layer. One pair of overlapping ribbons per
   // segment, with pavement below asphalt so crossings stay continuous.
   // Endpoints are delta-coded integer metres (tools/overview.py).
-  function streetSurface(S, encoded, shade) {
+  // clip: a uniform { value: Vector4 } (x0, z0, x1, z1) where the map shows real roadbeds instead (city.js closeUp).
+  function streetSurface(S, encoded, shade, clip) {
     const tiles = new Map(), point = new T.Vector3();
     let cursor = 0, x = 0, z = 0;
     function read() {
@@ -1599,6 +1600,12 @@ window.K = (() => {
         vec3 transformed = vec3(p.x,.41+.17*lane,p.y);
       `).replace('#include <color_vertex>', `#include <color_vertex>
         if (section<0.) vColor = vec3(.196,.176,.142);`);
+      if (clip) {
+        shader.uniforms.closeRect = clip;
+        shader.vertexShader = 'varying vec2 closeAt;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n closeAt = transformed.xz;');
+        shader.fragmentShader = 'varying vec2 closeAt; uniform vec4 closeRect;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>',
+          '#include <clipping_planes_fragment>\n if (closeAt.x>closeRect.x && closeAt.y>closeRect.y && closeAt.x<closeRect.z && closeAt.y<closeRect.w) discard;');
+      }
     };
     shade?.apply(mat);
     const corners = [], normals = [], colors = [];
@@ -1739,7 +1746,7 @@ window.K = (() => {
     add(D.beaches, std('#a49a83',.98,0,{map:t}), .22);
     add(D.lakes, std('#263e41',.5,.08,{envMapIntensity:.28}), .29);
     yield;
-    if (D.streets) streetSurface(S,D.streets,o.shade);
+    if (D.streets) streetSurface(S,D.streets,o.shade,o.clip);
   }
   // lat/lon -> scene-local metres
   const ll = (D, lat, lon) => [(lon - D.c[1]) * Math.cos(D.c[0] * Math.PI / 180) * 111320, -(lat - D.c[0]) * 110574];
