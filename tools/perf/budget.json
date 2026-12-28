@@ -12,7 +12,7 @@
   "londonBridge": { "local": { "tris": 918292, "calls": 96, "secs": 10.8 } },
   "londonCamden": { "local": { "tris": 1121583, "calls": 106, "secs": 8.2 } },
   "sanctum": { "local": { "tris": 1692187, "calls": 434, "secs": 11 }, "ci": { "tris": 1734676, "calls": 422, "secs": 248.8 } },
-  "ferry": { "local": { "tris": 2266870, "calls": 274, "secs": 13.2 }, "ci": { "tris": 1642850, "calls": 215, "secs": 838.6 } },
+  "ferry": { "local": { "tris": 2266870, "calls": 274, "secs": 13.2 }, "ci": { "tris": 1906607, "calls": 237, "secs": 838.6 } },
   "coney": { "local": { "tris": 1055410, "calls": 487, "secs": 17.6 }, "ci": { "tris": 1046239, "calls": 1214, "secs": 473.8 } },
   "village": { "local": { "tris": 2532285, "calls": 429, "secs": 7 }, "ci": { "tris": 2112410, "calls": 361, "secs": 327.4 } },
   "heist": { "local": { "tris": 1795351, "calls": 432, "secs": 12.6 }, "ci": { "tris": 1812109, "calls": 432, "secs": 338.5 } },
