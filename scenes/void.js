@@ -214,7 +214,7 @@
     // the building beside the tower, which rains debris onto the pavement where the team has just come out.
     const cb = P2(-100, 80), roof = (ix.inside(cb[0], cb[1]) || { h: 75 }).h, HINGE = 9, LU = 41, CH_H = roof + HINGE + LU, JIB = 46, CJ = 14;
     const tgt = P2(-100, 20), phi = Math.atan2(tgt[0] - cb[0], tgt[1] - cb[1]), jibAz = phi + Math.PI * .5 + .45;
-    const yellow = std('#d9a21b', .5, .35), grey = std('#8d9093', .7, .1), darkM = std('#23272b', .5, .5), glass = std('#1a2a33', .1, .8);
+    const yellow = K.surface('paint', { color: '#d9a21b' }), grey = std('#8d9093', .7, .1), darkM = std('#23272b', .5, .5), glass = std('#1a2a33', .1, .8);
     const lower = Struts(); mast(lower, 0, HINGE); lower.block(0, .4, 0, 7, .8, 7); lower.bar([-3.4, .8, -3.4], [0, 6, 0], .22); lower.bar([3.4, .8, -3.4], [0, 6, 0], .22); lower.bar([3.4, .8, 3.4], [0, 6, 0], .22); lower.bar([-3.4, .8, 3.4], [0, 6, 0], .22);
     const lowG = new T.Group(); lowG.position.set(cb[0], roof, cb[1]); lowG.rotation.y = GRID; lowG.add(lower.mesh(yellow)); S.add(lowG);
     const pivot = new T.Group(); pivot.position.set(cb[0], roof + HINGE, cb[1]); pivot.rotation.y = phi; S.add(pivot);
@@ -321,7 +321,7 @@
     const team = [], south = Math.atan2(-K.UP[0], -K.UP[1]), north = south + Math.PI, east = Math.atan2(K.EAST[0], K.EAST[1]), west = east + Math.PI;
     const MOVE = K.still ? { '-110,63': [-199, 60.4], '-111.4,63.4': [-198, 63.2], '-103,66': [-185, 65], '-93,58.5': [-184.5, 62.3], '-93.6,57.1': [-185.1, 60.9], '-92.3,57.3': [-183.8, 61.1], '-100,56.5': [-184, 57.2], '-99.5,57.15': [-183.5, 57.85], '-86,61': [-180, 61], '-86.6,61.9': [-180.6, 61.9], '-104.6,66.6': [-183, 66.3], '-105.2,65.3': [-181.5, 64] } : {};
     const fig = (kind, e, u, ry, o = {}) => { if (!window.CH) return null; const mv = MOVE[e + ',' + u]; if (mv) [e, u] = mv; const q = P2(e, u); try { return CH.figure(S, kind, q[0], q[1], { ry, ...o }); } catch (err) { console.warn('void cast', kind, err); return null; } };
-    const steelM = std('#9aa3aa', .35, .8);
+    const steelM = K.surface('metal', { color: '#9aa3aa' });
     // Yelena Belova: black tactical suit under a dark olive vest, blonde hair; pointing people west down the street.
     const yel = fig('blackwidow', -110, 63, north - .5, { pose: 'fight' });
     if (yel) {

@@ -71,20 +71,20 @@
   });
   wallTex.wrapS = T.RepeatWrapping;
   const M = {
-    wall: std('#ffffff', .92, 0, { map: wallTex }), pile: std('#5a4636', .6, .55), lagging: std('#6d5238', .9),
-    deckSteel: std('#6e7a82', .55, .6), bridgeBlue: std('#7c8f99', .5, .55), roadway: std('#3d3f42', .9), rail: std('#a9b1b6', .4, .6),
-    concrete: std('#ffffff', .85, 0, { map: concreteTex }), concreteDk: std('#8f8a80', .9), bronze: new T.MeshPhysicalMaterial({ color: '#3a3226', metalness: .6, roughness: .18, clearcoat: .3 }),
+    wall: std('#ffffff', .92, 0, { map: wallTex }), pile: K.surface('iron', { color: '#5a4636' }), lagging: K.surface('timber', { color: '#6d5238' }),
+    deckSteel: K.surface('steelwork', { color: '#6e7a82' }), bridgeBlue: K.surface('steelwork', { color: '#7c8f99' }), roadway: std('#3d3f42', .9), rail: K.surface('metal', { color: '#a9b1b6' }),
+    concrete: K.surface('concrete', { map: concreteTex }), concreteDk: K.surface('concrete', { color: '#8f8a80' }), bronze: new T.MeshPhysicalMaterial({ color: '#3a3226', metalness: .6, roughness: .18, clearcoat: .3 }),
     lobby: std('#d9c9a4', .2, .1, { emissive: '#e9d6a8', emissiveIntensity: .35 }), lobbyGlass: new T.MeshPhysicalMaterial({ color: '#7d8c92', roughness: .05, metalness: .2, transparent: true, opacity: .45 }),
-    granite: std('#8a8680', .45, .1), paving: std('#a8a39a', .8), planter: std('#6f6a63', .8), shrub: std('#3d5a2c', .9), shrubHi: std('#557a37', .9),
-    pole: std('#c9ccce', .3, .8), banner: std('#ffffff', .7, 0, { map: bannerTex, side: T.DoubleSide }),
-    dirt: std('#ffffff', .95, 0, { map: dirtTex }), slurry: std('#7f796f', .9), tieback: std('#5d5850', .7, .3), waler: std('#7b3d24', .6, .5), strut: std('#5f6a73', .5, .6),
-    puddle: std('#56616a', .08, .4), rebar: std('#6b3e26', .7, .4), plywood: std('#b48a5a', .8), fence: std('#ffffff', .8, 0, { map: fenceTex }), scaffold: std('#9aa2a8', .45, .7), plank: std('#7a6347', .9),
-    yellow: std('#e5b31c', .5, .3), cab: std('#26313b', .3, .5), steelBeam: std('#4d555c', .55, .6), crane: std('#d9a21f', .5, .3),
-    armour: std('#2b2f33', .5, .55), armourDk: std('#171a1d', .55, .5), tyre: std('#141414', .9), rim: std('#5b6168', .4, .7), winGlass: std('#0e151b', .08, .9),
-    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeBlue: std('#1d3f8e', .45, .2), white: std('#eef0f2', .45, .1),
-    lightR: emis('#ff2030', 5), lightB: emis('#2050ff', 5), van: std('#f1f1ef', .45, .1), dish: std('#d8dadc', .4, .5), mast: std('#a3a8ad', .35, .8),
-    barrier: std('#1f4fa8', .6, .1), barrierW: std('#ffffff', .6, .1, { map: lineTex }), tape: std('#ffffff', .5, 0, { map: lineTex, side: T.DoubleSide }),
-    scorch: std('#1a1714', .95), smoke: std('#3b3836', 1), heliBody: std('#3a4048', .45, .5), heliW: std('#eef0f2', .4, .3), heliB: std('#1d3f8e', .45, .3), rotor: std('#151515', .5, .5),
+    granite: K.surface('polished', { color: '#8a8680' }), paving: K.surface('stone', { color: '#a8a39a' }), planter: K.surface('concrete', { color: '#6f6a63' }), shrub: std('#3d5a2c', .9), shrubHi: std('#557a37', .9),
+    pole: K.surface('metal', { color: '#c9ccce' }), banner: std('#ffffff', .7, 0, { map: bannerTex, side: T.DoubleSide }),
+    dirt: std('#ffffff', .95, 0, { map: dirtTex }), slurry: std('#7f796f', .9), tieback: K.surface('iron', { color: '#5d5850' }), waler: K.surface('steelwork', { color: '#7b3d24' }), strut: K.surface('steelwork', { color: '#5f6a73' }),
+    puddle: std('#56616a', .08, .4), rebar: K.surface('iron', { color: '#6b3e26' }), plywood: K.surface('timber', { color: '#b48a5a' }), fence: std('#ffffff', .8, 0, { map: fenceTex }), scaffold: K.surface('metal', { color: '#9aa2a8' }), plank: K.surface('timber', { color: '#7a6347' }),
+    yellow: K.surface('paint', { color: '#e5b31c' }), cab: std('#26313b', .3, .5), steelBeam: K.surface('steelwork', { color: '#4d555c' }), crane: K.surface('paint', { color: '#d9a21f' }),
+    armour: std('#2b2f33', .5, .55), armourDk: std('#171a1d', .55, .5), tyre: K.surface('rubber', { color: '#141414' }), rim: K.surface('metal', { color: '#5b6168' }), winGlass: K.surface('glass', { color: '#0e151b' }),
+    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeBlue: K.surface('paint', { color: '#1d3f8e' }), white: K.surface('paint', { color: '#eef0f2' }),
+    lightR: emis('#ff2030', 5), lightB: emis('#2050ff', 5), van: K.surface('paint', { color: '#f1f1ef' }), dish: K.surface('metal', { color: '#d8dadc' }), mast: K.surface('metal', { color: '#a3a8ad' }),
+    barrier: K.surface('paint', { color: '#1f4fa8' }), barrierW: K.surface('paint', { map: lineTex }), tape: std('#ffffff', .5, 0, { map: lineTex, side: T.DoubleSide }),
+    scorch: std('#1a1714', .95), smoke: std('#3b3836', 1), heliBody: K.surface('paint', { color: '#3a4048' }), heliW: K.surface('paint', { color: '#eef0f2' }), heliB: K.surface('paint', { color: '#1d3f8e' }), rotor: std('#151515', .5, .5),
     officeLit: emis('#ffd9a0', 1.1), officeCool: emis('#d6e6ff', .9), workLamp: emis('#fff4dc', 6), beam: new T.MeshBasicMaterial({ color: '#dfe9ff', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
     redwing: std('#d8dadd', .35, .6), redwingR: std('#b51c30', .4, .4),
     flagCols: ['#b22234', '#0a3161', '#009246', '#ffcc00', '#d52b1e', '#ffffff', '#002395', '#ef3340', '#00843d', '#1eb53a'].map(c => std(c, .8, 0, { side: T.DoubleSide })),
@@ -294,7 +294,7 @@
     for (const s of [-1, 1]) k.box(M.concrete, [s * half, 22, 0], [30, 44, 46]);
     k.pop();
     // main cables (catenary) and suspenders
-    const cable = std('#8a979e', .4, .7), cables = [];
+    const cable = K.surface('metal', { color: '#8a979e' }), cables = [];
     for (const w of [-15, -12, 12, 15]) {
       const pts = [];
       for (let i = 0; i <= 80; i++) { const u = -half + i / 80 * L; let y;

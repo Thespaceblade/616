@@ -38,16 +38,16 @@ window.STK = (() => {
     if (g.index) g = g.toNonIndexed();
     return UNIT[name] = { p: g.attributes.position.array, n: g.attributes.normal.array, c: g.attributes.position.count };
   }
-  const MATS = {}, LITE = !!window.LOOK && LOOK.state.tier !== 'full';
-  const mat = sf => MATS[sf] || (MATS[sf] = K.shared ? K.shared(make(sf)) : make(sf));
+  const LITE = !!window.LOOK && LOOK.state.tier !== 'full';
+  const mat = sf => K.surface.once('street ' + sf, () => make(sf));   // one of each to a scene (surfaces.js)
   function make(sf) {
     const o = { vertexColors: true };
     if (sf === 'lit') return new T.MeshBasicMaterial({ ...o });
     // Stone, wood and rubble have the grain of the walls round them; phones draw them plain.
-    if (sf === 'matte') { const m = new T.MeshStandardMaterial({ ...o, roughness: .92, metalness: 0 }); return LITE || !K.facades ? m : K.facades.weather(m, { grain: .5, dirt: .45 }); }
-    if (sf === 'paint') return new T.MeshStandardMaterial({ ...o, roughness: .38, metalness: .25 });
-    if (sf === 'metal') return new T.MeshStandardMaterial({ ...o, roughness: .32, metalness: .85 });
-    if (sf === 'glass') return new T.MeshStandardMaterial({ ...o, roughness: .06, metalness: .7 });
+    if (sf === 'matte') return K.surface('matte', { ...o, roughness: .92, grain: .5, dirt: .45 });
+    if (sf === 'paint') return K.surface('paint', o);
+    if (sf === 'metal') return K.surface('metal', o);
+    if (sf === 'glass') return K.surface('glass', o);
     if (sf === 'wet') return new T.MeshStandardMaterial({ ...o, roughness: .04, metalness: .55, transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     return new T.MeshStandardMaterial({ ...o, roughness: .95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // decal
   }

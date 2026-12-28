@@ -489,7 +489,7 @@
     const W = (x, y, z) => { const p = toW(x, z); return [p[0], y, p[1]]; };
     const R = rng(2022);
     const A = workshop(root);
-    const paint = std('#ffffff', .4, .2), glass = std('#ffffff', .1, .7), tyre = std('#ffffff', .9), lampM = emis('#ffffff', 1.2), redM = emis('#ffffff', .8), ironK = std('#ffffff', .55, .35), stone = std('#ffffff', .85);
+    const paint = K.surface('paint'), glass = K.surface('glass'), tyre = K.surface('rubber'), lampM = emis('#ffffff', 1.2), redM = emis('#ffffff', .8), ironK = K.surface('iron'), stone = K.surface('stone');
 
     await SC._h.pause();
     // ---------------- the block faces between Greene and Mercer (measured lots)

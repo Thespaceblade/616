@@ -28,8 +28,8 @@
     const groups = new Map(), cache = new Map();
     const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 12),
       egg = new T.SphereGeometry(1, 16, 10), cone = new T.CylinderGeometry(.05, 1, 1, 16);
-    const matte = std(white, .84), metal = std(white, .35, .65),
-      glass = std(white, .19, .35, {envMapIntensity: .8}), enamel = std(white, .3, .23);
+    const matte = K.surface('matte'), metal = K.surface('metal'),
+      glass = std(white, .19, .35, {envMapIntensity: .8}), enamel = K.surface('enamel');
     const lit = new T.MeshBasicMaterial({color: white});
     const matrix = (x,y,z,w,h,d,a,b,c) => new T.Matrix4().makeRotationFromEuler(
       new T.Euler(a,b,c,'YXZ')).scale(V(w,h,d)).setPosition(x,y,z);

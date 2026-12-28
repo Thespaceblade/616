@@ -130,7 +130,7 @@
       }
     }
     const roof = new T.Mesh(new T.BoxGeometry(w - .2, .4, d - .2), std('#8d8a84', .95)); roof.position.set((x0 + x1) / 2, y1 + .2, (z0 + z1) / 2); roof.receiveShadow = true; parent.add(roof);
-    const cop = std('#97938b', .8);
+    const cop = K.surface('stone', { color: '#97938b' });
     for (const [cx, cz, cw, cd] of [[x1, (z0 + z1) / 2, .8, d + .8], [x0, (z0 + z1) / 2, .8, d + .8], [(x0 + x1) / 2, z1, w + .8, .8], [(x0 + x1) / 2, z0, w + .8, .8]]) { const c = new T.Mesh(new T.BoxGeometry(cw, .9, cd), cop); c.position.set(cx, y1 + .45, cz); c.castShadow = true; parent.add(c); }
   }
   function finishPiers(parent) {
@@ -155,12 +155,12 @@
     block(site, -12, FRONT, -17, 17, 64, 112, { frontHoles: [jag.map(([z, y]) => [-z, y])], pierCut: z => z > BREACH.z0 - .6 && z < BREACH.z1 + .6 ? [BREACH.y0 - .6, BREACH.y1 + .6] : null });
     block(site, -5, 15, -10, 10, 112, 124, { kind: 'square' });
     // Crown: fins and a lantern stage.
-    const fin = std('#918d85', .82);
+    const fin = K.surface('stone', { color: '#918d85' });
     for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) { const f = new T.Mesh(new T.BoxGeometry(.7, 9, 1.6), fin); f.position.set(5 + i * 2.6, 128.5, s * 10.4); f.castShadow = true; site.add(f); }
     block(site, 0, 10, -5, 5, 124, 133, { kind: 'square' });
     piers.length && finishPiers(site);
     // Entrance: a tall portal with bronze screen, a dark granite base course, steps.
-    const gran = std('#5d5b57', .45, .05), bronze = std('#5a4528', .38, .75);
+    const gran = K.surface('polished', { color: '#5d5b57' }), bronze = K.surface('metal', { color: '#5a4528' });
     const plinth = new T.Mesh(new T.BoxGeometry(.5, 1.2, 72), gran); plinth.position.set(FRONT + .25, .6, 0); site.add(plinth);
     const portal = new T.Mesh(new T.BoxGeometry(.9, 12, 12), std('#97938b', .8)); portal.position.set(FRONT + .45, 6, 0); site.add(portal);
     const screen = new T.Mesh(new T.BoxGeometry(.3, 10, 9), bronze); screen.position.set(FRONT + .95, 5.2, 0); site.add(screen);
@@ -173,7 +173,7 @@
     const glow = new T.PointLight('#ff9a4a', 4, 18, 2); glow.position.set(FRONT - 5, 86, hz); site.add(glow);
     K.glow({ add: o => site.add(o) }, '#ff8c3a', 3.5, FRONT - 3, 86.5, hz, .4);
     // Broken stone and bent rebar round the hole.
-    const rub = std('#8a857c', .9), rust = std('#6b3d22', .7, .4);
+    const rub = K.surface('rubble', { color: '#8a857c' }), rust = K.surface('iron', { color: '#6b3d22' });
     for (let i = 0; i < 30; i++) { const a = R() * TAU, r = 5.2 + R() * 1.2; const m = new T.Mesh(rockGeo(.5 + R() * .9, .3 + R() * .7, .4 + R() * .8, R), rub); m.position.set(FRONT + .2 + R() * .4, 88.7 + Math.sin(a) * r * .85, hz + Math.cos(a) * r); m.rotation.set(R() * 3, R() * 3, R() * 3); m.castShadow = true; site.add(m); }
     for (let i = 0; i < 14; i++) { const a = R() * TAU, r = 5 + R() * .6; const p0 = V(FRONT, 88.7 + Math.sin(a) * r * .85, hz + Math.cos(a) * r); rebar(site, p0, V(R() * 1.6, (R() - .5) * 1.2, (R() - .5) * 1.2), rust, R); }
     return hz;
@@ -213,11 +213,11 @@
     const broken = std('#9a958b', .95, 0, { map: (() => { const m = tex(cv(64, 64, gg => stoneGround(gg, 64, 64, seed))); return m; })() });
     const mesh = new T.Mesh(geo, [broken, broken, broken, broken, stoneMat('main'), broken]); mesh.castShadow = true; g.add(mesh);
     // Window frame and cracked glass on the outer face.
-    const fr = std('#3d4446', .4, .6), gl = new T.MeshStandardMaterial({ color: '#4a5d6b', roughness: .1, metalness: .4, transparent: true, opacity: .75 });
+    const fr = K.surface('metal', { color: '#3d4446' }), gl = new T.MeshStandardMaterial({ color: '#4a5d6b', roughness: .1, metalness: .4, transparent: true, opacity: .75 });
     const fw = Math.min(w * .45, 1.2), fh = Math.min(h * .7, 2.2), fx = (R() - .5) * w * .2;
     for (const [bx, by, bw, bh] of [[fx, fh / 2, fw + .12, .08], [fx, -fh / 2, fw + .12, .08], [fx - fw / 2, 0, .08, fh], [fx + fw / 2, 0, .08, fh], [fx, 0, .05, fh]]) { const b = new T.Mesh(new T.BoxGeometry(bw, bh, .1), fr); b.position.set(bx, by, d / 2 + .02); g.add(b); }
     const pane = new T.Mesh(new T.PlaneGeometry(fw * .48, fh * .9), gl); pane.position.set(fx - fw / 4, 0, d / 2 + .01); g.add(pane);
-    const rust = std('#6b3d22', .7, .4);
+    const rust = K.surface('iron', { color: '#6b3d22' });
     for (let i = 0; i < 5; i++) { const s = R() < .5 ? -1 : 1; rebar(g, V(s * w / 2 * .9, (R() - .5) * h * .8, (R() - .5) * d * .5), V(s * (.4 + R() * .6), (R() - .5) * .5, (R() - .5) * .4), rust, R); }
     // Dust trail: sprites strung out above (it is falling).
     dustTex = dustTex || tex(cv(64, 64, gg => { const r = gg.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = r; gg.fillRect(0, 0, 64, 64); }));
@@ -401,7 +401,7 @@
       S.up(() => { sp.rig.hands[i].getWorldPosition(a); site.worldToLocal(a); b.copy(sl); const d = b.clone().sub(a), L = d.length(); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(.02, L, .02); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); });
     });
     // Falling chips round them.
-    const chip = std('#8c887f', .9);
+    const chip = K.surface('rubble', { color: '#8c887f' });
     for (let i = 0; i < 46; i++) { const m = new T.Mesh(rockGeo(.25 + R() * .4, .2 + R() * .3, .2 + R() * .35, R), chip); m.position.set(FRONT + 1 + R() * 8, hip.y - 14 + R() * 26, hz + (R() - .5) * 12); m.rotation.set(R() * 3, R() * 3, R() * 3); site.add(m); }
     return { H, sp, hip };
   }
@@ -422,7 +422,7 @@
       .forEach(([x, z, r, k]) => vehicle(site, k, x, z, r));
     S.up(t => bars.forEach(([f, i, ph]) => f.flash(i, Math.sin(t * 8 + ph) > .2 ? 1 : Math.sin(t * 8 + ph) < -.2 ? 2 : 3)));
     // Rubble on the pavement under the front.
-    const rub = std('#8e8a81', .9), glass = std('#3a4650', .1, .6);
+    const rub = K.surface('rubble', { color: '#8e8a81' }), glass = K.surface('glass', { color: '#3a4650' });
     for (let i = 0; i < 110; i++) { const s = .15 + R() * R() * 1.5; const m = new T.Mesh(rockGeo(s, s * .6, s * 1.1, R), R() < .12 ? glass : rub); m.position.set(FRONT + 1.5 + R() * 10, s * .25, hz + (R() - .5) * 24); m.rotation.y = R() * 3; m.castShadow = true; site.add(m); }
     // Cordon on the east side of the plaza: NYPD sawhorse barricades, tape, and the crowd behind them
     // (the crowd is inferred).

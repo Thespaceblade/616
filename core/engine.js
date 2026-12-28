@@ -400,6 +400,7 @@
     S.at = D.c; const t0 = performance.now();
     // The city around the scene (city.js) reads what the builder leaves (its fog, its options): it waits for this.
     let built; S.built = new Promise(r => { built = r; });
+    K.surface?.open();   // its own set of finishes (surfaces.js)
     try {
       await def.build(S, D);
     } catch (error) {
@@ -409,7 +410,7 @@
       console.warn('Incomplete scene', key, error);
       const radius = Math.min(D.r, 450);
       S.cam ??= { p: [-.55 * radius, radius, radius], t: [0, 20, 0], fov: 45 };
-    } finally { done(); built(); }
+    } finally { K.surface?.close(); done(); built(); }
     S.ms = { build: performance.now() - t0 };
     // The far ground closes the horizon before the scene shows; the rest of the city is built
     // tile by tile once the scene is on screen (two frames from now).

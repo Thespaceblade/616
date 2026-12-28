@@ -39,8 +39,8 @@
       prism: (() => { const s = new T.Shape([new T.Vector2(-.5, 0), new T.Vector2(.5, 0), new T.Vector2(0, 1)]); const g = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.translate(0, 0, -.5); return g; })(),
     };
     const mat = {
-      matte: std(white, .86), metal: std(white, .38, .62), glass: std(white, .1, .4, { envMapIntensity: 1.2 }),
-      lit: new T.MeshBasicMaterial({ color: white }), cloth: std(white, .95),
+      matte: K.surface('matte'), metal: K.surface('metal'), glass: K.surface('glass'),
+      lit: new T.MeshBasicMaterial({ color: white }), cloth: K.surface('cloth'),
       clear: new T.MeshStandardMaterial({ color: white, roughness: .05, metalness: .1, transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide }),
     };
     const mx = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);

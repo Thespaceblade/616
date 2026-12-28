@@ -131,8 +131,9 @@ Then open http://localhost:8616.
 - **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
   three at once; removing the label or closing the pull request frees its place.
 - **Surfaces.** What things are made of (concrete, steelwork, paint, glass, cloth...) comes from `K.surface(name)` in `core/surfaces.js`:
-  how rough, how worn, and the most light it may give back, so nothing in the sun turns paper white. New scenes should use it
-  instead of materials of their own; the bridge, Hell's Kitchen and the Ultron scene do so far.
+  how rough, how worn, and the most light it may give back, so nothing in the sun turns paper white. Scenes use it for
+  everything ordinary and keep materials of their own only for what is theirs alone (a suit, a hero prop, a painted texture).
+  A finish is shared within one scene, never between scenes: do not change one after asking for it.
 - **Visual check.** `node tools/look/run.mjs [keys…] --before main` photographs scenes from fixed angles next to another branch
   and measures how much of each picture is burnt out or lost in black. It writes `.cache/look/index.html`.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,

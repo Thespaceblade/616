@@ -25,8 +25,8 @@
   const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 14), egg = new T.SphereGeometry(1, 14, 10),
     cone = new T.CylinderGeometry(0, 1, 1, 10, 1, true), tube = new T.CylinderGeometry(1, 1, 1, 6, 1, true);
   const Mt = {
-    paint: std('#fff', .48, .12), metal: std('#fff', .32, .75), matte: std('#fff', .86),
-    glass: std('#fff', .08, .4, { envMapIntensity: 1.4 }),
+    paint: K.surface('paint'), metal: K.surface('metal'), matte: K.surface('matte'),
+    glass: K.surface('glass'),
     lit: new T.MeshBasicMaterial({ color: '#fff' }),
     hot: new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }),
   };

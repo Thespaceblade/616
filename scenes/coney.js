@@ -17,8 +17,8 @@
   const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 14), egg = new T.SphereGeometry(1, 16, 11),
     cone = new T.CylinderGeometry(0, 1, 1, 10), rock = new T.DodecahedronGeometry(1, 0);
   const Mt = {
-    paint: std('#fff', .5, .12), metal: std('#fff', .32, .75), matte: std('#fff', .86), wood: std('#fff', .9),
-    glass: std('#fff', .08, .4, { envMapIntensity: 1.4 }),
+    paint: K.surface('paint'), metal: K.surface('metal'), matte: K.surface('matte'), wood: K.surface('timber'),
+    glass: K.surface('glass'),
     lit: new T.MeshBasicMaterial({ color: '#fff' }), hot: new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }),
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;

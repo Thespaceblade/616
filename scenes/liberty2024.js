@@ -58,9 +58,9 @@
   }
 
   const M = {
-    tube: std('#9aa3ad', .42, .7), dark: std('#4d5562', .55, .5), plank: std('#54483b', .9), toe: std('#a8701f', .55, .3),
+    tube: K.surface('metal', { color: '#9aa3ad' }), dark: K.surface('steelwork', { color: '#4d5562' }), plank: K.surface('timber', { color: '#54483b' }), toe: K.surface('steelwork', { color: '#a8701f' }),
     net: new T.MeshStandardMaterial({ color: '#2f6d86', roughness: .9, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false }),
-    lamp: emis('#ffe3ad', 4), red: emis('#ff3626', 5), crane: std('#e0a12b', .5, .35), cab: std('#2a3442', .4, .4),
+    lamp: emis('#ffe3ad', 4), red: emis('#ff3626', 5), crane: K.surface('paint', { color: '#e0a12b' }), cab: K.surface('paint', { color: '#2a3442' }),
     copper: std('#a8673d', .5, .45), copperHi: std('#c28050', .42, .5), copperLo: std('#86502f', .55, .4),
     line: emis('#e9edf5', 1.3), bolt: emis('#ffb800', 2.6), boltHot: emis('#ffe98a', 4),
     sand: std('#b9986a', .97), sandDk: std('#8f7450', .97),
@@ -77,7 +77,7 @@
     // Doc Ock's arms: dark core, dark steel segments, bronze bands, bright claw tips (bluer than on the bridge: Electro's yellow light turns a plain grey olive), red-gold nanotech patches from the bridge
     ockCore: std('#1b1b26', .5, .6), ockSeg: std('#45455f', .32, .85), ockGold: std('#70482f', .38, .7), ockTip: std('#a6a6c4', .3, .85), ockNano: std('#9e1b24', .3, .7, { emissive: '#3a0508', emissiveIntensity: .5 }), ockEye: emis('#ff1a0a', 3),
     kadavus: std('#3b2416', .6), kadavusGold: std('#d9a441', .35, .8),
-    box: std('#6b727c', .6, .3), box2: std('#8a3b30', .65, .25), box3: std('#2d5a6e', .65, .25), cabin: std('#d8d5cc', .7),
+    box: K.surface('paint', { color: '#6b727c' }), box2: K.surface('paint', { color: '#8a3b30' }), box3: K.surface('paint', { color: '#2d5a6e' }), cabin: K.surface('paint', { color: '#d8d5cc' }),
     glyph: emis('#ffa42b', 5),
   };
   // Restored copper: warm brown-orange, satin rather than mirror, laid in hammered plates with dark seams.

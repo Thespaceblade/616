@@ -320,15 +320,15 @@
 
     await SC._h.pause();
     // materials
-    const granite = std('#ffffff', .78, 0, { map: noiseTex('#8a8580', ['#5d5955', '#b3aea7', '#6f6a64'], 9000, 7) });
-    const graniteDark = std('#ffffff', .7, 0, { map: noiseTex('#4b4846', ['#2e2c2b', '#77726c'], 9000, 8) });
+    const granite = K.surface('stone', { map: noiseTex('#8a8580', ['#5d5955', '#b3aea7', '#6f6a64'], 9000, 7) });
+    const graniteDark = K.surface('stone', { map: noiseTex('#4b4846', ['#2e2c2b', '#77726c'], 9000, 8) });
     const gold = new T.MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: .26, emissive: '#7a4f10', emissiveIntensity: .35, envMapIntensity: 1.6 });
-    const brass = std('#ffffff', .35, .85);
-    const matte = std('#ffffff', .8), shiny = std('#ffffff', .3, .3);
+    const brass = K.surface('metal');
+    const matte = K.surface('matte'), shiny = K.surface('enamel');
     const lit = new T.MeshBasicMaterial({ color: '#ffffff' }); lit.userData.noShadow = true;
     const glass = std('#ffffff', .1, .6, { transparent: true, opacity: .42, envMapIntensity: 1.2 }); glass.userData.noShadow = true;
     const snow = std('#ffffff', .9, 0, { emissive: '#1a1e26', emissiveIntensity: .4 });
-    const mats = { glass: std('#ffffff', .08, .6) };
+    const mats = { glass: K.surface('glass') };
 
     await SC._h.pause();
     // ---------------- the upper plaza deck around the rink (snowy granite), and Rockefeller Plaza

@@ -672,7 +672,7 @@ window.SC = (() => {
     const wtc = ll(D, 40.71274, -74.01338), wl = B.ix.near(wtc[0], wtc[1]);
     if (wl) { const sp = cyl(1.2, 2.5, 124, std('#cfd6dc', .3, .9), 8); sp.position.set(wl.x, wl.h + 62, wl.z); S.add(sp); }
     const sc = new T.Group(); sc.rotation.y = ry; S.add(sc);
-    const pipe = std('#6d7176', .5, .7), sb = new K.Batch();
+    const pipe = K.surface('iron', { color: '#6d7176' }), sb = new K.Batch();
     for (let y = 54; y <= 100; y += 2.4) { sb.box(0, 9, 22, .2, y, .2); sb.box(-11, 4.5, .2, 9, y, .2); sb.box(11, 4.5, .2, 9, y, .2); }
     for (let x = -11; x <= 11; x += 2.2) sb.box(x, 9, .2, .2, 54, 46);
     sc.add(sb.mesh(pipe));
@@ -775,7 +775,7 @@ window.SC = (() => {
   function expo43(S, D) {
     const B = base(S, D, 'night', { filter: (x, z, h, y) => y > 0 && y <= 1943, land: { park: '#22301c' } });
     const u = ll(D, 40.74610, -73.84485), R = rng(19);
-    const cream = std('#e8e0cc', .6), red = emis('#ff4a3a', 2.4), gold = emis('#ffd28a', 2.4);
+    const cream = K.surface('paint', { color: '#e8e0cc' }), red = emis('#ff4a3a', 2.4), gold = emis('#ffd28a', 2.4);
     const hall = new T.Group(); hall.position.set(u[0], 0, u[1] - 40); S.add(hall);
     hall.add(box(70, 16, 30, cream, 0, 8, 0));
     const archS = new T.Shape(); archS.moveTo(-14, 0); archS.lineTo(14, 0); archS.lineTo(14, 30); archS.lineTo(-14, 30); archS.lineTo(-14, 0);
@@ -807,7 +807,7 @@ window.SC = (() => {
     for (const p of D.parks) { const o = K.toPts(p[0]); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; o.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); for (let i = 0; i < 2500 && tp.length < 1400; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (Math.hypot(x - f[0], z - f[1]) > 45 && pip(x, z, o)) tp.push([x, z, 1.1 + R() * .4]); } }
     K.trees(S, tp);
     const lake = toWater(D, f[0], f[1], -UP[0], -UP[1]);
-    const stone = std('#c9b99b', .8), bronze = std('#4f6b5a', .45, .7);
+    const stone = K.surface('stone', { color: '#c9b99b' }), bronze = K.surface('metal', { color: '#4f6b5a' });
     const plaza = new T.Mesh(new T.CircleGeometry(40, 48), std('#b8a88c', .9)); plaza.rotation.x = -Math.PI / 2; plaza.position.set(f[0], .12, f[1]); S.add(plaza);
     const basin = new T.Mesh(new T.CylinderGeometry(16, 16, 1, 48, 1, true), stone); basin.position.set(f[0], .6, f[1]); S.add(basin);
     const wtr = new T.Mesh(new T.CircleGeometry(16, 48), new T.MeshPhysicalMaterial({ color: '#2f4f55', roughness: .05, clearcoat: 1 })); wtr.rotation.x = -Math.PI / 2; wtr.position.set(f[0], .8, f[1]); S.add(wtr);
@@ -887,7 +887,7 @@ window.SC = (() => {
     let w0 = null, w1 = null;
     for (let x = -500; x <= 500; x += 4) { const wet = !inLand(D, x, 0); if (wet && w0 === null) w0 = x; if (!wet && w0 !== null && w1 === null) w1 = x; }
     const cx = w0 !== null ? (w0 + (w1 ?? w0 + 80)) / 2 : 0;
-    const steel = std('#6f7f73', .5, .6), deck = std('#4a4b4e', .85), g = new T.Group(); g.position.set(cx, 0, 0); S.add(g);
+    const steel = K.surface('steelwork', { color: '#6f7f73' }), deck = K.surface('concrete', { color: '#4a4b4e' }), g = new T.Group(); g.position.set(cx, 0, 0); S.add(g);
     g.add(box(760, 2, 34, deck, 0, 31, 0));
     for (const s of [-1, 1]) g.add(box(760, 1.2, .5, steel, 0, 32.6, s * 17));
     const span = 170;
@@ -901,7 +901,7 @@ window.SC = (() => {
     for (let i = 0; i < 60; i++) { const x = cx - 360 + R() * 720, z = (R() - .5) * 28; cl.push([x, z, R() < .5 ? 0 : Math.PI, R() < .15 ? 1.2 : 0]); }
     cars(S, cl, { y: 32 });
     const oc = new T.Group(); oc.position.set(cx + 40, 32, 4); S.add(oc);
-    const metal = std('#8c9298', .25, .95), arms = [];
+    const metal = K.surface('brushed', { color: '#8c9298' }), arms = [];
     for (let k = 0; k < 4; k++) { const root = new T.Group(); root.rotation.y = k * Math.PI / 2 + .4; root.rotation.z = .9; oc.add(root); let par = root; const ch = []; for (let i = 0; i < 12; i++) { const sg = new T.Group(); sg.position.x = i ? 1.6 : 0; const c = cyl(.32 - i * .015, .36 - i * .015, 1.7, metal, 8); c.rotation.z = Math.PI / 2; c.position.x = .8; sg.add(c); par.add(sg); par = sg; ch.push(sg); } const claw = glow(S, k % 2 ? '#ff5a3a' : '#ffcf5a', 4, 0, 0, 0, 1); par.add(claw); claw.position.x = 1.8; arms.push(ch); }
     S.up(t => arms.forEach((ch, k) => ch.forEach((s, i) => { s.rotation.z = Math.sin(t * 1.3 + k * 1.6 + i * .4) * .22 - .05; s.rotation.y = Math.cos(t + k + i * .3) * .15; })));
     oc.add(box(1.2, 2, .8, std('#2b2f2a', .7), 0, 1, 0));
