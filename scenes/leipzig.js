@@ -497,5 +497,5 @@
     for (const n in run) S.anchors[n] = run[n];
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
-  SC.leipzig = { at: [51.41856, 12.22113], r: 3000, bare: true, away: true, noClear: true, build, building: 'Building the airport' };
+  SC.leipzig = { at: [51.41856, 12.22113], r: 3000, bare: true, away: true, noClear: true, build };
 })();
