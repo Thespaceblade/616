@@ -24,9 +24,9 @@
   // How much of a tree is drawn, by level. sides: of the trunk, limbs, branches, twigs (0: left out). seg: lengths the trunk is made of (8). every: one leaf card in so many. card: how much larger the rest are.
   const DETAIL = [
     { sides: [10, 7, 5, 3], every: 1, card: 1 },        // 0 within arm's reach
-    { sides: [6, 4, 0, 0], every: 4, card: 1.6 },       // 1 across the street
-    { sides: [4, 0, 0, 0], every: 22, card: 3.2, seg: 5 },      // 2 across the park
-    { sides: [5, 3, 0, 0], every: 12, card: 2.5 },       // 3 between 1 and 2: city streets, where there are hundreds
+    { sides: [6, 4, 0, 0], every: 2, card: 1.2 },       // 1 across the street
+    { sides: [4, 0, 0, 0], every: 14, card: 2.6, seg: 5 },      // 2 across the park
+    { sides: [5, 3, 0, 0], every: 5, card: 1.7 },       // 3 between 1 and 2: city streets, where there are hundreds
     { sides: [3, 0, 0, 0], every: 60, card: 4.8, seg: 2 },      // 4 blocks away
   ];
   const SPECIES = {
@@ -131,6 +131,7 @@
   function mirror(S, mesh, y, o = {}) {
     const mat = mesh.material, cam = new T.PerspectiveCamera(), rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }), tm = new T.Matrix4(), size = new T.Vector2(), u = { natRT: { value: rt.texture }, natTM: { value: tm }, natT: { value: 0 }, natOn: { value: 0 } };
     let busy = false; cam.layers.set(1);
+    mat.userData.mirrored = true; mat.userData.gloss = 0;   // look.js: it has its reflection, the screen pass adds none
     const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
     mat.onBeforeCompile = function (sh, ren) { before?.call(this, sh, ren);
       Object.assign(sh.uniforms, u); sh.vertexShader = 'varying vec3 natW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nnatW = (modelMatrix * vec4(transformed, 1.)).xyz;');

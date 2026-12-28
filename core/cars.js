@@ -998,6 +998,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
     };
     MAT.customProgramCacheKey = () => 'cars2';
     if (K.shared) K.shared(MAT); MATS = new T.MeshLambertMaterial({ color: '#000000' }); if (K.shared) K.shared(MATS);
+    if (K.surface) K.surface.tame(MAT, .56);   // white trucks and vans in full sun keep their shape
     return MAT;
   }
 

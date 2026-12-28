@@ -185,8 +185,8 @@
       plane: new T.PlaneGeometry(), cone: new T.CylinderGeometry(.02, 1, 1, 14), tube: new T.CylinderGeometry(1, 1, 1, 8, 1, true)
     };
     const M = {
-      matte: std(white, .86), paint: std(white, .55, .05), metal: std(white, .38, .72), iron: std(white, .62, .55),
-      glass: std(white, .22, .05, { envMapIntensity: .6 }), pane: std(white, .3, 0, { envMapIntensity: .08 }), enamel: std(white, .28, .15), rubber: std(white, .92),
+      matte: K.surface('matte'), paint: K.surface('paint'), metal: K.surface('metal'), iron: K.surface('iron'),
+      glass: std(white, .22, .05, { envMapIntensity: .6 }), pane: std(white, .3, 0, { envMapIntensity: .08 }), enamel: K.surface('enamel'), rubber: K.surface('rubber'),
       lit: new T.MeshBasicMaterial({ color: white }),
       see: std(white, .05, .1, { transparent: true, opacity: .2, depthWrite: false, envMapIntensity: 1.5 }),
       brick: gridUV(std(white, .9, 0, { map: brickMap(), bumpMap: brickMap(), bumpScale: .045 }), 2.4),
@@ -550,12 +550,12 @@
       // a warm or cold point light at a local position
       light(col, intensity, dist, x, y, z, decay = 1.6) { const l = new T.PointLight(col, intensity, dist, decay); l.position.copy(F.w(x, y, z)); S.add(l); lights.push(l); return l; },
       glow(col, size, x, y, z, op = 1) { const p = F.w(x, y, z); return K.glow(S, col, size, p.x, p.y, p.z, op); },
-      // rising steam, puffs recycled
+      // rising steam, puffs recycled: thick at the mouth, thinning and leaning with the wind, gone before it leaves the street's light
       steam(S, p, s = 1, col = '#d9dde2') {
-        const n = 7, g = new T.Group(); g.position.copy(p); S.add(g);
+        const n = 14, g = new T.Group(); g.position.copy(p); S.add(g);
         const puffs = [];
         for (let i = 0; i < n; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smoke(), color: col, transparent: true, opacity: .0, depthWrite: false })); g.add(sp); puffs.push(sp); }
-        S.up(t => puffs.forEach((sp, i) => { const u = ((t * .22 + i / n) % 1); sp.position.set(Math.sin(i * 2 + t * .3) * .6 * u * s, u * 7 * s, Math.cos(i * 3) * .4 * u * s); const z = (1.4 + u * 4.5) * s; sp.scale.set(z, z, 1); sp.material.opacity = .45 * Math.sin(u * PI); sp.material.rotation = i + t * .1; }));
+        S.up(t => puffs.forEach((sp, i) => { const u = ((t * .22 + i / n) % 1); sp.position.set((Math.sin(i * 2 + t * .3) * .35 + u * 1.5) * u * s, u * 5.5 * s, Math.cos(i * 3) * .3 * u * s); const z = (.7 + u * 2.5) * s; sp.scale.set(z, z * 1.3, 1); sp.material.opacity = .34 * Math.min(1, u * 9) * (1 - u) ** 1.7; sp.material.rotation = i + t * .1; }));
         return g;
       },
       // ground mist: big soft sprites low over the street

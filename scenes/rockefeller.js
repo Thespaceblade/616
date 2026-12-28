@@ -391,6 +391,7 @@
       color: '#8797a8', roughness: .62, metalness: 0, clearcoat: .12, clearcoatRoughness: .6,
       map: canvasTex(512, 512, g => { const R2 = rng(9); g.fillStyle = '#eef3f8'; g.fillRect(0, 0, 512, 512); g.globalAlpha = .25; for (let i = 0; i < 700; i++) { g.strokeStyle = R2() < .5 ? '#b8c6d4' : '#ffffff'; g.lineWidth = .5 + R2() * 1.5; g.beginPath(); const x = R2() * 512, y = R2() * 512, a = R2() * tau, r = 30 + R2() * 160; g.arc(x, y, r, a, a + .4 + R2()); g.stroke(); } g.globalAlpha = 1; })
     }));
+    ice.material.userData.gloss = .6;
     ice.rotation.x = -Math.PI / 2; ice.position.set((RINK.x0 + RINK.x1) / 2, -PD + .06, (RINK.z0 + RINK.z1) / 2); ice.receiveShadow = true; root.add(ice);
     { // dasher boards: white with a gold cap rail
       const bx = [[RINK.x0, RINK.x1, RINK.z0 - .1, 'x'], [RINK.x0, RINK.x1, RINK.z1 + .1, 'x'], [RINK.z0, RINK.z1, RINK.x0 - .1, 'z'], [RINK.z0, RINK.z1, RINK.x1 + .1, 'z']];

@@ -731,6 +731,13 @@
     let bakedKey = cloudKey();
     const h = {
       preset: o, sky: dome, weather: wx,
+      // For a still, whose clock has stopped: the clouds are drawn a strip a call and come in, nothing else moves. True once they stand.
+      settle() {
+        if (dead || !rdr || !(o.clouds.cover > 0 || o.clouds.cirrus > 0)) return true;
+        if (!baked) { baked = bakeClouds(rdr, o, camY); u.ct.value = baked.rt.texture; }
+        if (u.bake.value.x < 1 && baked.step(false)) u.bake.value.x = Math.min(1, u.bake.value.x + .05);
+        return u.bake.value.x >= 1;
+      },
       update(dt, camera, target) {
         if (dead) return;
         time += dt || 0; u.Q.value.z = time;

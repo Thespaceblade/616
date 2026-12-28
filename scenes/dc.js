@@ -66,8 +66,6 @@
       const up = a => [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];
       S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .12; S.still = 4; S.maxPolar = v.orbit.polar[1]; S.orbit = v.orbit;
       for (const [t, la, lo, h] of v.labels) { const [x, z] = W.ll(la, lo); S.label(t, x, W.ground(x, z) + h, z); }
-      // The still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up.
-      const was = S.onStill; S.onStill = t => { was?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u && u.value) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
       S.dc = W;
     },
   };

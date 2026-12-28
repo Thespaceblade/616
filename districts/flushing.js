@@ -240,7 +240,7 @@
       for (const [x, z] of pts(DATA.flags)) { if (!free(x, z)) continue; Af.cyl(M.metal, '#c9ccd0', x, gy + 6, z, .07, 12, 'cyl6'); if (some()) Af.box(M.paint, ['#b23a3a', '#2f4f9a', '#e6e1d4'][Math.floor(R() * 3)], x + 1, gy + 11, z, 1.9, 1.2, .04); }
       if (ctx.has('trees')) {                                                  // the park's trees (the city's own survey has only street trees)
         const LEAF = ctx.season === 'winter' ? null : ctx.season === 'autumn' ? ['#b8742e', '#c99a3a', '#8a5a2a'] : ['#4f7a3a', '#5a8a42', '#456e34'];
-        pts(DATA.trees).forEach(([x, z], i) => { if (!free(x, z) || !some()) return; const q = rng(i * 7 + 3), h = 8 + q() * 7, r = 3 + q() * 2.2; K.nature.tree(A.any, x, 0, z, h * 1.15, r * 1.1, { kind: i % 4 ? 'oak' : 'elm', col: LEAF && LEAF[i % 3], bare: !LEAF, lod: 2 }); });
+        pts(DATA.trees).forEach(([x, z], i) => { if (!free(x, z) || !some()) return; const q = rng(i * 7 + 3), h = 8 + q() * 7, r = 3 + q() * 2.2; K.nature.tree(A.any, x, 0, z, h * 1.15, r * 1.1, { kind: i % 4 ? 'oak' : 'elm', col: LEAF && LEAF[i % 3], bare: !LEAF, lod: Math.max(2, K.nature.lodAt(ctx.away(x, z))) }); });
       }
       const life = K.districts.life;
       if (life && ctx.has('traffic')) life.traffic(G, ctx, { lines: DATA.motor.map(([lanes, f]) => ({ pts: pts(f), lanes: Math.min(3, lanes || 3), cls: 1, speed: 24, half: 5 })), cars: 56, taxi: .25, buses: 0, parked: [], y: ctx.map ? .6 : .05 });

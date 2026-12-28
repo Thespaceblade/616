@@ -1,6 +1,6 @@
 // 616 — the shared look. One place for what makes a view read as finished:
 // film-accurate light presets, a sun shadow fitted to each view, contact shadows,
-// and (on desktop) the screen passes: ambient occlusion, sun haze, bloom, grade.
+// and (on desktop) the screen passes: ambient occlusion, reflections on wet and polished ground, sun haze, bloom, grade.
 // Load after three.js and before scenes.js.
 window.LOOK = (() => {
   const T = THREE, q = new URLSearchParams(location.search), C = v => new T.Color(v);
@@ -11,7 +11,7 @@ window.LOOK = (() => {
   const L = {
     tier: pinned === 'lite' || pinned === 'full' ? pinned
       : (innerWidth < 760 || (coarse && Math.min(screen.width, screen.height) < 820)) ? 'lite' : 'full',
-    cine: q.get('cine') !== '0', ao: q.get('ao') !== '0', bloom: q.get('bloom') !== '0', blobs: q.get('blobs') !== '0',
+    cine: q.get('cine') !== '0', ao: q.get('ao') !== '0', bloom: q.get('bloom') !== '0', ssr: q.get('ssr') !== '0', wide: q.get('wide') !== '0', blobs: q.get('blobs') !== '0',
     stats: { ms: 0, fps: 0, level: 0 }, scale: 1,
   };
 
@@ -28,7 +28,7 @@ window.LOOK = (() => {
       soft: .04, blob: .3, ao: .85, bloom: [.3, 2.6], glow: .3, env: 1, grade: { sat: 1.04, con: 1.04, gain: [1.01, 1, .99], lift: [0, .003, .01] }, vig: .2 },
     overcast: { sky: { top: '#7c858c', mid: '#b9bec1', bot: '#7e8488', fog: '#b0b5b8', near: 350, far: 2600 },
       li: { sky: '#cfd5d9', ground: '#46443f', hemi: 1.25, sunCol: '#f6f3ea', sun: 1.7, dir: [.38, .72, .4] }, lit: .2, exp: 1,
-      soft: .14, blob: .5, ao: 1, bloom: [.25, 2.2], glow: 0, env: .9, grade: { sat: .94, con: 1.05, gain: [1, 1, 1.01], lift: [0, .002, .006] }, vig: .22 },
+      soft: .14, blob: .64, ao: 1, bloom: [.25, 2.2], glow: 0, env: .9, grade: { sat: .94, con: 1.05, gain: [1, 1, 1.01], lift: [0, .002, .006] }, vig: .22 },
     midday: { sky: { top: '#4f7fb5', mid: '#cdd8e1', bot: '#9aa4ab', sun: [.5, .55, .35], sunCol: '#fff1d6', fog: '#c3ccd3', near: 500, far: 3600 },
       li: { sky: '#d9e4ef', ground: '#4b4439', hemi: 1.15, sunCol: '#fff0d8', sun: 2.7, dir: [.5, .7, .35] }, lit: .1, exp: 1,
       soft: .035, blob: .3, ao: .85, bloom: [.2, 3.2], glow: .08, env: 1, grade: { sat: 1.05, con: 1.04, gain: [1.01, 1, .99], lift: [0, .003, .01] }, vig: .2 },
@@ -327,6 +327,11 @@ window.LOOK = (() => {
   // ---------- shadows: a filter whose penumbra grows with the distance to the caster
   // (crisp where a thing meets the ground, soft at the far end of a long shadow).
   const TAPS = +q.get('taps') || (L.tier === 'full' ? 10 : 5), SEARCH = q.get('search') != null ? +q.get('search') : L.tier === 'full' ? 5 : 0;
+  // On desktop the sun's map holds two pictures from the same direction: a sharp one of what the view looks at and,
+  // in a strip beside it, a coarse one WIDE times as broad, so the street goes on casting shadows past the sharp one.
+  // Both share a centre, so the shader gets from one to the other with these two constants (WIDEZ: depth range).
+  // A light that carries both says so with a negative shadowRadius.
+  const WIDE = 7, WIDEZ = 2;
   function patchShadowChunk() {
     const chunk = T.ShaderChunk.shadowmap_pars_fragment;
     const a = chunk.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = chunk.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )');
@@ -334,7 +339,9 @@ window.LOOK = (() => {
     if (a < 0 || b < a || g < 0 || g > a) return false;
     const helper = `
 	bool nycTurned = false;   // set by the light loop: this surface faces away from the light being worked out
-	float nycCmp( sampler2D m, vec2 uv, float cmp ) { return step( cmp, unpackRGBAToDepth( textureLod( m, uv, 0. ) ) ); }
+	vec4 nycTile = vec4( 1., 1., 0., 0. );   // where in the map the picture being read lies: scale, offset
+	float nycRead( sampler2D m, vec2 uv ) { return unpackRGBAToDepth( textureLod( m, uv * nycTile.xy + nycTile.zw, 0. ) ); }
+	float nycCmp( sampler2D m, vec2 uv, float cmp ) { return step( cmp, nycRead( m, uv ) ); }
 	float nycLerp( sampler2D m, vec2 size, vec2 uv, float cmp ) {
 		vec2 t = uv * size - .5, f = fract( t ), e = 1. / size, o = ( floor( t ) + .5 ) * e;
 		return mix( mix( nycCmp( m, o, cmp ), nycCmp( m, o + vec2( e.x, 0. ), cmp ), f.x ),
@@ -343,24 +350,16 @@ window.LOOK = (() => {
 	`;
     const body = `#if defined( SHADOWMAP_TYPE_PCF )
 			vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
-			// How the receiver's own depth changes across the map, so a wide filter on a surface the sun
-			// only grazes does not shade itself.
-			vec3 nycDx = dFdx( shadowCoord.xyz ), nycDy = dFdy( shadowCoord.xyz );
-			float nycDet = nycDx.x * nycDy.y - nycDx.y * nycDy.x;
-			vec2 nycSlope2 = abs( nycDet ) > 1e-12 ? vec2( nycDy.y * nycDx.z - nycDx.y * nycDy.z, nycDx.x * nycDy.z - nycDy.x * nycDx.z ) / nycDet : vec2( 0. );
 			float nycZ = shadowCoord.z - min( ( abs( nycSlope2.x ) + abs( nycSlope2.y ) ) * texelSize.x, .0012 );
-			float nycN = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
 			// shadowRadius carries two numbers: the widest penumbra in texels, and its growth per unit of depth.
 			float nycMax = max( floor( shadowRadius / 4096. ), 1.25 ), nycGrow = ( shadowRadius - floor( shadowRadius / 4096. ) * 4096. ) * 16.;
 			float nycRad = 1.25, nycHit = 1.;
-			// Turned away from the light, the surface gets none of it: whatever the filter found would be multiplied by 0.
-			if ( nycTurned ) return 0.;
 			#if ${SEARCH} > 0
 				float nycGap = 0.; nycHit = 0.;
 				for ( int i = 0; i < ${SEARCH}; i ++ ) {
 					float fi = float( i ), th = nycN + fi * 2.39996323;
 					vec2 o = sqrt( ( fi + .5 ) / ${SEARCH}. ) * vec2( cos( th ), sin( th ) ) * nycMax * .8 * texelSize;
-					float dz = nycZ + clamp( dot( nycSlope2, o ), -.002, .002 ) - unpackRGBAToDepth( textureLod( shadowMap, shadowCoord.xy + o, 0. ) );
+					float dz = nycZ + clamp( dot( nycSlope2, o ), -.002, .002 ) - nycRead( shadowMap, shadowCoord.xy + o );
 					if ( dz > 0. ) { nycGap += dz; nycHit += 1.; }
 				}
 				if ( nycHit > 0. ) nycRad = clamp( nycGrow * nycGap / nycHit, 1.25, nycMax );
@@ -374,11 +373,44 @@ window.LOOK = (() => {
 				}
 				shadow /= ${TAPS}.;
 			} else shadow = nycLerp( shadowMap, shadowMapSize, shadowCoord.xy, nycZ );
-			// Ease out at the rim of the fitted volume instead of ending on a line.
-			vec2 nycRim = min( shadowCoord.xy, 1. - shadowCoord.xy );
-			shadow = mix( 1., shadow, smoothstep( 0., .06, min( nycRim.x, nycRim.y ) ) );
+			// Ease out at the rim of the fitted volume, into the wide picture, instead of ending on a line.
+			shadow = mix( nycWide, shadow, nycIn );
 		`;
-    T.ShaderChunk.shadowmap_pars_fragment = chunk.slice(0, g) + helper + chunk.slice(g, a) + body + chunk.slice(b);
+    const head = `#if defined( SHADOWMAP_TYPE_PCF )
+			// Turned away from the light, the surface gets none of it: whatever the filter found would be multiplied by 0.
+			if ( nycTurned ) return 0.;
+			// How the receiver's own depth changes across the map, so a wide filter on a surface the sun
+			// only grazes does not shade itself.
+			vec3 nycDx = dFdx( shadowCoord.xyz ), nycDy = dFdy( shadowCoord.xyz );
+			float nycDet = nycDx.x * nycDy.y - nycDx.y * nycDy.x;
+			vec2 nycSlope2 = abs( nycDet ) > 1e-12 ? vec2( nycDy.y * nycDx.z - nycDx.y * nycDy.z, nycDx.x * nycDy.z - nycDy.x * nycDx.z ) / nycDet : vec2( 0. );
+			float nycN = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
+			vec2 nycRim = min( shadowCoord.xy, 1. - shadowCoord.xy );
+			float nycIn = smoothstep( 0., .06, min( nycRim.x, nycRim.y ) ), nycWide = 1.;
+			nycTile = vec4( 1., 1., 0., 0. );
+			if ( shadowRadius < 0. ) {
+				shadowRadius = - shadowRadius;
+				vec3 w = ( shadowCoord.xyz - .5 ) / vec3( ${WIDE}., ${WIDE}., ${WIDEZ}. ) + .5;
+				vec2 wr = min( w.xy, 1. - w.xy ); float wIn = smoothstep( 0., .08, min( wr.x, wr.y ) );
+				if ( nycIn < 1. && wIn > 0. && w.z < 1. ) {
+					nycTile = vec4( 1. / 3., .5, 2. / 3., 0. );
+					vec2 size = shadowMapSize * .5, sl = nycSlope2 * ${(WIDE / WIDEZ).toFixed(2)};
+					float z = w.z - .00006 - min( ( abs( sl.x ) + abs( sl.y ) ) * 1.5 / size.x, .0009 );
+					nycWide = 0.;
+					for ( int i = 0; i < 4; i ++ ) {
+						float fi = float( i ), th = nycN + fi * 2.39996323;
+						nycWide += nycLerp( shadowMap, size, w.xy + sqrt( ( fi + .5 ) / 4. ) * vec2( cos( th ), sin( th ) ) * 1.4 / size, z );
+					}
+					nycWide = mix( 1., nycWide * .25, wIn );
+				}
+				nycTile = vec4( 2. / 3., 1., 0., 0. );
+			}
+			shadow = nycWide;
+		#endif
+		`;
+    const f = chunk.indexOf('bvec4 inFrustumVec', g);
+    if (f < 0 || f > a) return false;
+    T.ShaderChunk.shadowmap_pars_fragment = chunk.slice(0, g) + helper + chunk.slice(g, f) + head + chunk.slice(f, a) + body + chunk.slice(b);
     return true;
   }
   // Materials marked toneMapped: false (signs, glows, neon) were authored as the colour on screen. In the
@@ -471,6 +503,22 @@ window.LOOK = (() => {
 #endif`;
   }
 
+  // Opaque ground that is smooth says how smooth in the picture's alpha (1 = not at all), which nothing else uses in
+  // the linear target; the reflection pass reads it there. Effects drawn over it keep it (see materials()).
+  // NYC_GLOSS (material.userData.gloss) sets it by hand for a surface whose roughness was tuned for another look.
+  function patchGloss() {
+    T.ShaderChunk.output_fragment += `
+	#if defined( STANDARD ) && defined( OPAQUE ) && !defined( TONE_MAPPING )
+	{ float nycUp = smoothstep( .95, .99, dot( normalize( geometryNormal ), viewMatrix[ 1 ].xyz ) );
+	  #ifdef NYC_GLOSS
+	    gl_FragColor.a = 1. - NYC_GLOSS * nycUp;
+	  #else
+	    gl_FragColor.a = 1. - ( 1. - smoothstep( .06, .5, roughnessFactor ) ) * nycUp;
+	  #endif
+	}
+	#endif`;
+  }
+
   let renderer = null, soft = false, canPost = false, maxMap = 2048;
   // A point or spot light adds nothing to a fragment beyond its range (legacy falloff: pow(1 - d/range, decay)
   // is 0 there), when its colour is black (lights dimmed to 0, kept so the program does not change) or, for a
@@ -530,7 +578,8 @@ window.LOOK = (() => {
     canPost = gl2 && !!gl.getExtension('EXT_color_buffer_float');
     if (!canPost) L.tier = 'lite';
     // In the full tier every material writes linear light; the last screen pass does the tone mapping.
-    if (L.tier === 'full') { patchDisplayChunk(); r.toneMapping = T.NoToneMapping; }
+    if (L.tier === 'full') { patchDisplayChunk(); if (L.ssr) patchGloss(); r.toneMapping = T.NoToneMapping; }
+    if (!soft || L.tier !== 'full' || maxMap < 4096 || r.capabilities.maxTextureSize < 8192) L.wide = false;
     L.maxSamples = gl2 ? gl.getParameter(gl.MAX_SAMPLES) : 0;
   }
 
@@ -545,9 +594,9 @@ window.LOOK = (() => {
     r = fit.min * Math.pow(2, Math.ceil(Math.log2(r / fit.min) * 3) / 3);
     r = Math.min(r, fit.max);
     _z.copy(fit.dir); _x.crossVectors(_up, _z).normalize(); _y.crossVectors(_z, _x);
-    const texel = 2 * r / sh.mapSize.x;
-    _c.copy(target); if (fit.ground) _c.y = Math.min(_c.y, r * .5);
-    const sx = Math.round(_c.dot(_x) / texel) * texel, sy = Math.round(_c.dot(_y) / texel) * texel, sz = _c.dot(_z);
+    const texel = 2 * r / sh.mapSize.x, step = fit.wide ? texel * WIDE * 2 : texel;   // whole texels of the wide picture are whole texels of both
+    _c.copy(target); if (!fit.wide) _c.y = Math.min(_c.y, r * .5);   // one picture has to keep the street in it; with the wide one for that, the sharp one stays on a subject high above it
+    const sx = Math.round(_c.dot(_x) / step) * step, sy = Math.round(_c.dot(_y) / step) * step, sz = _c.dot(_z);
     _c.set(0, 0, 0).addScaledVector(_x, sx).addScaledVector(_y, sy).addScaledVector(_z, sz);
     const reach = fit.reach + r;
     d.target.position.copy(_c); d.position.copy(_c).addScaledVector(_z, reach);
@@ -555,19 +604,52 @@ window.LOOK = (() => {
     const cs = sh.camera;
     if (fit.r !== r) {
       fit.r = r;
-      cs.left = -r; cs.right = r; cs.top = r; cs.bottom = -r; cs.near = 5; cs.far = 2 * reach + 100;
+      cs.left = -r; cs.right = r; cs.top = r; cs.bottom = -r; cs.near = fit.wide ? 0 : 5; cs.far = 2 * reach + (fit.wide ? 0 : 100);
       cs.updateProjectionMatrix();
       sh.normalBias = 1.3 * r / sh.mapSize.x;
       sh.bias = -.00002 * 1700 / cs.far;
       // Penumbra, in texels per unit of shadow depth: a slope in metres over the texel size.
       sh.radius = soft ? Math.round(T.MathUtils.clamp(fit.pen / texel, 2.5, 22)) * 4096 + Math.min(4095, Math.round(look.soft * (cs.far - cs.near) / texel / 16)) : 1;
+      if (fit.wide) sh.radius = -sh.radius;
     }
     hold(S, d, texel);
   }
+  // The second, wide picture: drawn first, in the strip beside the sharp one; the matrix left behind is the sharp one's.
+  function widen(sh, fit) {
+    if (sh._wide) return; sh._wide = true;
+    if (sh.map) { sh.map.dispose(); sh.map = null; }
+    sh._frameExtents.set(1.5, 1); sh._viewportCount = 2; sh._viewports = [new T.Vector4(1, 0, .5, .5), new T.Vector4(0, 0, 1, 1)];
+    const base = sh.updateMatrices;
+    const span = (cs, k, kz) => { const r = fit.r * k, mid = fit.reach + fit.r; cs.left = cs.bottom = -r; cs.right = cs.top = r; cs.near = mid - mid * kz; cs.far = mid + mid * kz; cs.updateProjectionMatrix(); };
+    sh.updateMatrices = function (light, vp) {
+      if (vp === 0) span(this.camera, WIDE, WIDEZ);
+      base.call(this, light);
+      if (vp === 0) span(this.camera, 1, 1);
+    };
+  }
   // The city map's buildings do not move, and from high up a shadow texel is wider than anything that does. There the
   // finished shadow map is kept, and drawn again only when the light's volume or the set of casters changes.
+  // A still does not move either: its shadows are drawn again only when the volume or a caster does.
   function hold(S, d, texel) {
     const sh = d.shadow;
+    if (S.sunLight && S.frozen && q.get('hold') !== '0') {
+      let n = 0, a = 0; const e0 = d.position, e1 = d.target.position;
+      (function note(o) {
+        if (!o.visible) return;
+        if (o.castShadow && o.geometry) {
+          const e = o.matrixWorld.elements, at = o.geometry.attributes.position;
+          n = (Math.imul(n, 31) + o.id * 8 + (o.layers.mask & 1) * 1009 + (o.count || 0) + (o.instanceMatrix ? o.instanceMatrix.version : 0) * 131 + (at && at.version || 0) * 17) | 0;
+          a = (a * 1.0001 + e[12] + e[13] * 1.7 + e[14] * 2.3 + e[0] * 3.1 + e[5] * 4.3 + e[8] * 5.9) % 1e7;
+        }
+        for (const c of o.children) note(c);
+      })(S.scene);
+      const key = [n, a, e0.x, e0.y, e0.z, e1.x, e1.y, e1.z, S._fit.r].join();
+      sh.autoUpdate = false;
+      // One more pass after a change: matrices are brought up to date while the frame is drawn, after this ran.
+      if (key !== S._held || !sh.map) { S._held = key; S._again = 2; }
+      if (S._again > 0) { S._again--; sh.needsUpdate = true; }
+      return;
+    }
     if (S.sunLight || texel < 2) { sh.autoUpdate = true; S._held = null; return; }
     let n = 0; const mix = v => { n = (Math.imul(n, 31) + v) | 0; };
     const note = o => mix((o.visible ? 1 : 0) + (o.castShadow ? 2 : 0) + (o.count || 0) * 4 + o.id * 8);
@@ -769,6 +851,9 @@ window.LOOK = (() => {
         // Scenes that made their ground a dark mirror for rain get the same puddled surface as the roads.
         if (rainy && m.isMeshStandardMaterial && m.metalness >= .4 && m.roughness <= .3 && o.isMesh && !o.isInstancedMesh && o.receiveShadow && !o.castShadow && !m.userData.nycWet) wet(m);
         if (m.isMeshStandardMaterial && !m.userData.keepEnv && look.env !== 1 && m.envMapIntensity === 1) m.envMapIntensity = look.env;
+        // Ground worth a reflection pass: a smooth floor, wet road, ice or water (not on the city map: too far up to see it).
+        if (S.sunLight && m.isMeshStandardMaterial && !m.userData.mirrored && !m.transparent && o.isMesh && o.receiveShadow && !o.castShadow && (m.userData.nycWet || m.userData.gloss || m.roughness < .42)) S._mirror = true;
+        if (m.userData.gloss != null && L.tier === 'full' && !(m.defines && m.defines.NYC_GLOSS)) { m.defines = { ...(m.defines || {}), NYC_GLOSS: m.userData.gloss.toFixed(3) }; m.needsUpdate = true; }
         if (L.tier === 'full' && m !== S._blobMat && !m.userData.nycFx) {
           const own = m.isShaderMaterial, chunk = !own || /tonemapping_fragment/.test(m.fragmentShader || '');
           const fxq = q.get('fx') || 'add,veil,gain', add = m.blending === T.AdditiveBlending && fxq.includes('add'), veil = m.blending === T.NormalBlending && m.transparent && m.depthWrite === false && !m.premultipliedAlpha && fxq.includes('veil');
@@ -804,7 +889,8 @@ window.LOOK = (() => {
       const size = S.sunSize || (big ? 1e9 : 520);
       if (sun.shadow.mapSize.x !== maxMap) { sun.shadow.mapSize.setScalar(maxMap); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       const dir = sun.position.clone().sub(sun.target.position).normalize();
-      S._fit = { dir, min: big ? 60 : 38, max: big ? 16000 : Math.min(size, L.tier === 'full' ? 520 : 270), reach: big ? 2500 : Math.min(size, 520) + 500, ground: true, r: 0, pen: big ? 1e9 : .85 };
+      S._fit = { dir, min: big ? 60 : 38, max: big ? 16000 : Math.min(size, L.tier === 'full' ? 520 : 270), reach: big ? 2500 : Math.min(size, 520) + 500, r: 0, pen: big ? 1e9 : .85, wide: !big && L.wide && !NIGHT[look.name] };
+      if (S._fit.wide) widen(sun.shadow, S._fit);
     }
     materials(S, look);
     try { contacts(S, look); } catch (e) { console.warn('contact shadows', e); }
@@ -848,7 +934,7 @@ window.LOOK = (() => {
     float rawDepth( vec2 uv ) { return textureLod( tDepth, min( uv * sDepth, mDepth ), 0. ).x; }
     // The middle of the depth texel that a point falls in. A depth belongs to that spot, not to the point asked for: half
     // a pixel of error on a wall seen at a slant came out as stripes of false shade.
-    vec2 mid( vec2 uv ) { vec2 s = vec2( textureSize( tDepth, 0 ) ) * sDepth; return ( floor( uv * s ) + .5 ) / s; }
+    vec2 mid( vec2 uv ) { vec2 s = vec2( textureSize( tDepth, 0 ) ) * sDepth; return ( floor( uv * s + .25 ) + .5 ) / s; }   // + .25: a half-size pass asks exactly at a corner, where rounding would waver
     // View distance from a depth sample: logarithmic depth buffer (logFar > 0), or the standard one.
     float zOf( float d ) { return logFar > 0. ? exp2( d * logFar ) - 1. : zLin.x / ( zLin.y - d ); }
     vec3 posAt( vec2 uv, float z ) { return vec3( ( ( uv * 2. - 1. ) + proj.zw ) * proj.xy * z, -z ); }`;
@@ -876,9 +962,61 @@ window.LOOK = (() => {
         sum += max( dot( v, N ) - .06, 0. ) / ( vv + .08 ) * max( 0., 1. - vv * .55 );
       }
       gl_FragColor = vec4( vec3( clamp( 1. - 1.25 * sum / float( AO_TAPS ), 0., 1. ) ), 1. );
-    }`, { tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), res: U(v2()), pxScale: U(1) }, { AO_TAPS: 12 });
+    }`, { tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), res: U(v2()), pxScale: U(1) }, { AO_TAPS: 16 });
+  // Reflections of the picture itself in smooth level ground: from each such pixel the mirrored ray is walked through
+  // the depth buffer until it goes behind something. What is off screen or hidden is not found, and the surface keeps
+  // the sky it already reflects. Colour times certainty, and certainty; mOut weighs it by gloss and angle.
+  const mSSR = pass(`${DEPTH} uniform sampler2D tColor; uniform vec3 upV; uniform float zNear, cap; varying vec2 vUv;
+    vec2 scr( vec3 Q ) { return ( Q.xy / ( - Q.z * proj.xy ) - proj.zw ) * .5 + .5; }
+    vec4 pic( vec2 uv ) { return textureLod( tColor, min( uv * sDepth, mDepth ), 0. ); }
+    vec4 ray( vec3 P, vec3 V, float z, float rough, vec2 xi ) {
+      vec3 sx = normalize( cross( upV, V ) ), sy = cross( sx, upV );
+      float a = xi.x * 6.2831853, r = sqrt( xi.y ) * rough;
+      vec3 N = normalize( upV + ( sx * cos( a ) * .55 + sy * sin( a ) ) * r ), D = reflect( V, N );
+      float lift = dot( D, upV ); if ( lift < .01 ) D = normalize( D + upV * ( .01 - lift ) );
+      float t = .04 + .006 * z, was = 0.; t *= .7 + .6 * xi.x;
+      vec2 uv; bool hit = false;
+      for ( int i = 0; i < 34; i ++ ) {
+        vec3 Q = P + D * t;
+        if ( - Q.z < zNear ) break;
+        uv = scr( Q ); if ( uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1. ) break;
+        float gap = - Q.z - zOf( rawDepth( uv ) );
+        if ( gap > 0. && gap < .25 + ( t - was ) * 1.3 ) { hit = true; break; }
+        was = t; t *= 1.22;
+      }
+      if ( !hit ) return vec4( 0. );
+      float lo = was, hi = t;
+      for ( int i = 0; i < 6; i ++ ) {
+        float m = ( lo + hi ) * .5; vec3 Q = P + D * m;
+        if ( - Q.z > zOf( rawDepth( scr( Q ) ) ) ) hi = m; else lo = m;
+      }
+      vec3 Q = P + D * hi; uv = scr( Q );
+      float gap = abs( - Q.z - zOf( rawDepth( uv ) ) );
+      vec4 c = pic( uv );
+      vec2 e = min( uv, 1. - uv );
+      float sure = smoothstep( 0., .07, min( e.x, e.y ) ) * ( 1. - smoothstep( .15 + hi * .03, .4 + hi * .08, gap ) ) * step( .97, c.a );   // level ground cannot mirror itself
+      return c.rgb == c.rgb ? vec4( min( c.rgb, vec3( cap ) ) * sure, sure ) : vec4( 0. );
+    }
+    void main() {
+      gl_FragColor = vec4( 0. );
+      vec2 at = mid( vUv ); float d = rawDepth( at ), gloss = 1. - pic( at ).a;
+      if ( d > .99999 || gloss < .04 ) return;
+      float z = zOf( d ); vec3 P = posAt( at, z ), V = normalize( P );
+      // Sixteen different rays in each block of 4 x 4, averaged when the picture is put together.
+      vec2 g = floor( mod( gl_FragCoord.xy, 4. ) ); float k = g.x * 4. + g.y;
+      vec2 xi = vec2( fract( ( k + .5 ) * .61803399 ), ( k + .5 ) / 16. );
+      float rough = .012 + .1 * ( 1. - gloss );
+      gl_FragColor = .5 * ( ray( P, V, z, rough, xi ) + ray( P, V, z, rough, fract( xi + vec2( .37, .53 ) ) ) );
+    }`, { tDepth: U(null), tColor: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), upV: U(new T.Vector3(0, 1, 0)), zNear: U(.1), cap: U(8) });
+  // Averages whole 4 x 4 blocks, so every one of the sixteen rays counts once and no grain is left; three blocks one
+  // above the other, since rough level ground draws its reflections out downwards.
+  const mSoft = pass(`uniform sampler2D tSrc; uniform vec2 scale, texel, uvMax; varying vec2 vUv;
+    vec4 block( vec2 p ) { return texture2D( tSrc, min( p + texel * vec2( -1.5, -1.5 ), uvMax ) ) + texture2D( tSrc, min( p + texel * vec2( .5, -1.5 ), uvMax ) )
+      + texture2D( tSrc, min( p + texel * vec2( -1.5, .5 ), uvMax ) ) + texture2D( tSrc, min( p + texel * vec2( .5, .5 ), uvMax ) ); }
+    void main() { vec2 p = vUv * scale; gl_FragColor = ( block( p ) * 2. + block( p + vec2( 0., 4. * texel.y ) ) + block( p - vec2( 0., 4. * texel.y ) ) ) / 16.; }`,
+    { tSrc: U(null), scale: U(v2()), texel: U(v2()), uvMax: U(v2()) });
   const mOut = pass(`${DEPTH}
-    uniform sampler2D tColor, tAO, tBloom; uniform vec2 sAO, mAO, eAO, sBloom, mBloom;
+    uniform sampler2D tColor, tAO, tBloom, tSSR; uniform vec2 sAO, mAO, eAO, sBloom, mBloom;
     uniform float exposure, bloomK, aoK, sat, con, vig, glowK, fogNear, fogFar, aspect, air; uniform vec3 hazeCol, aoTint;
     uniform vec3 gain, lift, sunV, sunCol, upV;
     varying vec2 vUv;
@@ -890,7 +1028,7 @@ window.LOOK = (() => {
     }
     void main() {
       vec2 uvC = min( vUv * sDepth, mDepth );
-      vec3 col = texture2D( tColor, uvC ).rgb;
+      vec4 pix = texture2D( tColor, uvC ); vec3 col = pix.rgb;
       if ( !( col == col ) ) col = vec3( 0. );
       #ifdef NYC_SCREEN
       // The scene's own shaders finished this colour for the screen: only the glow and the grade are added.
@@ -904,13 +1042,27 @@ window.LOOK = (() => {
       float far = max( sky, smoothstep( fogNear, fogFar, z ) );
       #ifdef USE_AO
         vec2 a = vUv * sAO;
-        float ao = .25 * ( texture2D( tAO, min( a + eAO * vec2( -1., -1. ), mAO ) ).x + texture2D( tAO, min( a + eAO * vec2( 1., -1. ), mAO ) ).x
-          + texture2D( tAO, min( a + eAO * vec2( -1., 1. ), mAO ) ).x + texture2D( tAO, min( a + eAO, mAO ) ).x );
+        // Only from the same surface: a figure's shading does not leak onto the street behind it, or the other way.
+        vec2 h = eAO / sAO;
+        vec4 az = vec4( zOf( rawDepth( vUv - h ) ), zOf( rawDepth( vUv + h * vec2( 1., -1. ) ) ), zOf( rawDepth( vUv + h * vec2( -1., 1. ) ) ), zOf( rawDepth( vUv + h ) ) );
+        vec4 aw = 1. / ( .02 + abs( az - z ) / z );
+        float ao = dot( aw, vec4( texture2D( tAO, min( a - eAO, mAO ) ).x, texture2D( tAO, min( a + eAO * vec2( 1., -1. ), mAO ) ).x,
+          texture2D( tAO, min( a + eAO * vec2( -1., 1. ), mAO ) ).x, texture2D( tAO, min( a + eAO, mAO ) ).x ) ) / dot( aw, vec4( 1. ) );
         // Light sources are not shaded, and occlusion fades with the haze.
         float l = max( col.r, max( col.g, col.b ) );
         ao = mix( ao, 1., max( far, smoothstep( 1.1, 3., l * exposure ) ) );
         ao = pow( ao, 1.5 * aoK );
         col *= mix( vec3( 1. ), vec3( ao ), aoTint );   // by day the corners stay warm; at night they go cool
+      #endif
+      #ifdef USE_SSR
+      { float gloss = 1. - pix.a;
+        if ( gloss > .04 && sky < .5 ) {
+          vec2 b = vUv * sAO;
+          vec4 rf = .25 * ( texture2D( tSSR, min( b - eAO, mAO ) ) + texture2D( tSSR, min( b + eAO * vec2( 1., -1. ), mAO ) ) + texture2D( tSSR, min( b + eAO * vec2( -1., 1. ), mAO ) ) + texture2D( tSSR, min( b + eAO, mAO ) ) );
+          float c = clamp( - dot( normalize( posAt( vUv, 1. ) ), upV ), 0., 1. );
+          rf *= gloss * mix( .1, .92, pow( 1. - c, 3. ) ) * ( 1. - far );
+          col = col * ( 1. - rf.a ) + rf.rgb;
+        } }
       #endif
       // Air: with distance the colour drains and leans to the sky's, well before the fog proper takes over.
       { float t = air * ( 1. - sky ) * smoothstep( fogNear, fogFar, z );
@@ -939,7 +1091,7 @@ window.LOOK = (() => {
       gl_FragColor = vec4( col, 1. );
     }`, {
     tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()),
-    tColor: U(null), tAO: U(null), tBloom: U(null), sAO: U(v2()), mAO: U(v2()), eAO: U(v2()), sBloom: U(v2()), mBloom: U(v2()),
+    tColor: U(null), tAO: U(null), tBloom: U(null), tSSR: U(null), sAO: U(v2()), mAO: U(v2()), eAO: U(v2()), sBloom: U(v2()), mBloom: U(v2()),
     air: U(0), hazeCol: U(new T.Color(0)), aoTint: U(new T.Vector3(1, 1, 1)), exposure: U(1), bloomK: U(0), aoK: U(0), sat: U(1), con: U(1), vig: U(0), glowK: U(0), fogNear: U(1), fogFar: U(2), aspect: U(1),
     gain: U(new T.Vector3(1, 1, 1)), lift: U(new T.Vector3()), sunV: U(new T.Vector3(0, 1, 0)), sunCol: U(new T.Color(0)), upV: U(new T.Vector3(0, 1, 0)),
   }, {});
@@ -968,13 +1120,13 @@ window.LOOK = (() => {
     R.scene = sceneTarget(W, H, samplesFor(W, H));
     R.scene.scissorTest = true;
     const mk = (i, type) => { const t = new T.WebGLRenderTarget(Math.ceil(W / (1 << i)), Math.ceil(H / (1 << i)), { type, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t.scissorTest = true; return t; };
-    R.ao = mk(1, T.UnsignedByteType);
+    R.ao = mk(1, T.UnsignedByteType); R.ssr = R.soft = null; R.mk = mk;   // R.ssr: made for the first scene that has something to reflect in
     R.down = []; R.up = [];
     for (let i = 1; i <= LEVELS; i++) { R.down.push(mk(i, T.HalfFloatType)); if (i < LEVELS) R.up.push(mk(i, T.HalfFloatType)); }
   }
   function dispose() {
     if (!R.scene) return;
-    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...R.down, ...R.up].forEach(t => t.dispose());
+    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...(R.ssr ? [R.ssr, R.soft] : []), ...R.down, ...R.up].forEach(t => t.dispose());
     R.scene = null;
   }
   // The used corner of a target at level i (0 = full size) for a view w x h.
@@ -1030,7 +1182,9 @@ window.LOOK = (() => {
     if (L.tier !== 'full') return;
     const look = S && (S._look || lookOf(S)), screen = !!(S && (look.screen || S.lookScreen));
     const useAO = L.ao && level < 1 && !screen && (!look || look.ao > 0), useBloom = L.bloom && level < 2 && (!look || look.bloom[0] > 0);
-    const list = [[mOut, outDefines(useAO, useBloom, screen), true]];
+    const useSSR = L.ssr && level < 1 && !screen && !!(S && S._mirror);
+    const list = [[mOut, outDefines(useAO, useBloom, screen, useSSR), true]];
+    if (useSSR) list.push([mSSR, mSSR.defines], [mSoft, mSoft.defines]);
     if (useAO) list.push([mAO, mAO.defines]);
     if (useBloom) list.push([mBright, screen ? { NYC_SCREEN: 1 } : {}], [mDown, mDown.defines], [mUp, mUp.defines]);
     for (const [m, defines, canvas] of list) {
@@ -1040,8 +1194,8 @@ window.LOOK = (() => {
       compile(sc, pCam, !!canvas);
     }
   }
-  function outDefines(useAO, useBloom, screen) {
-    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; return d;
+  function outDefines(useAO, useBloom, screen, useSSR) {
+    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useSSR) d.USE_SSR = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; return d;
   }
 
   function render(rdr, S, cam, target, rect) {
@@ -1081,6 +1235,17 @@ window.LOOK = (() => {
       u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.res.value.set(dst.w, dst.h); u.pxScale.value = dst.h * .5 * pe[5];
       draw(mAO, dst);
     }
+    m3.setFromMatrix4(cam.matrixWorldInverse);
+    const upV = mOut.uniforms.upV.value.set(0, 1, 0).applyMatrix3(m3).normalize();
+    const useSSR = L.ssr && level < 1 && !screen && !!S._mirror;
+    if (useSSR) {
+      if (!R.ssr) { R.ssr = R.mk(1, T.HalfFloatType); R.soft = R.mk(1, T.HalfFloatType); }
+      const u = mSSR.uniforms, raw = used(R.ssr, w, h, 1), b = mSoft.uniforms;
+      u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
+      u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.upV.value.copy(upV); u.zNear.value = zn; u.cap.value = 6 / S.exposure;
+      draw(mSSR, raw);
+      b.tSrc.value = R.ssr.texture; setSrc(b, raw, b.scale, b.uvMax, b.texel); draw(mSoft, used(R.soft, w, h, 1));
+    }
     if (useBloom) {
       let src = full, u = mBright.uniforms;
       u.tSrc.value = R.scene.texture; setSrc(u, src, u.scale, u.uvMax, u.texel); u.th.value = screen ? look.bloom[1] : look.bloom[1] / S.exposure;
@@ -1098,24 +1263,23 @@ window.LOOK = (() => {
     }
     // To the canvas: the engine has already set this view's viewport and scissor.
     const u = mOut.uniforms;
-    if ((mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || !mOut.userData.set) {
+    if ((mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || (mOut.defines.USE_SSR != null) !== useSSR || !mOut.userData.set) {
       mOut.userData.set = true;
-      mOut.defines = outDefines(useAO, useBloom, screen); mOut.needsUpdate = true;
+      mOut.defines = outDefines(useAO, useBloom, screen, useSSR); mOut.needsUpdate = true;
     }
     u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
     u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn));
     const ao = used(R.ao, w, h, 1), bl = used(R.up[0], w, h, 1);
     u.tAO.value = R.ao.texture; setSrc(u, ao, u.sAO, u.mAO, u.eAO);
+    u.tSSR.value = useSSR ? R.soft.texture : null;
     u.tBloom.value = R.up[0].texture; setSrc(u, bl, u.sBloom, u.mBloom);
     u.exposure.value = S.exposure; u.bloomK.value = look.bloom[0] / LEVELS; u.aoK.value = look.ao; if (NIGHT[look.name]) u.aoTint.value.set(1, .97, .9); else u.aoTint.value.set(.88, .95, 1);
     const g = look.grade; u.sat.value = g.sat; u.con.value = g.con; u.gain.value.fromArray(g.gain); u.lift.value.fromArray(g.lift);
     u.vig.value = look.vig; u.aspect.value = w / h;
     u.air.value = fog && L.cine ? look.air : 0; if (fog) u.hazeCol.value.copy(sceneLinear(fog.color.getHexString(), S.exposure));
     u.fogNear.value = fog ? fog.near : 1e6; u.fogFar.value = fog ? fog.far : 2e6;
-    m3.setFromMatrix4(cam.matrixWorldInverse);
     if (sky && sky.sd && look.glow) { u.sunV.value.copy(sky.sd.value).applyMatrix3(m3).normalize(); u.sunCol.value.copy(sky.sc.value); u.glowK.value = look.glow; }
     else u.glowK.value = 0;
-    u.upV.value.set(0, 1, 0).applyMatrix3(m3).normalize();
     draw(mOut, null);
     rdr.autoClear = auto;
   }

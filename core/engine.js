@@ -1422,7 +1422,7 @@
       const S = v.S; v.on = true;
       if (S.frame !== frame) {
         S.frame = frame;
-        if (S.frozen) { if (late(S)) redraw(); }
+        if (S.frozen) { if (late(S)) redraw(); if (S._sky && S._sky.settle && !S._sky.settle()) { redraw(); live = true; } }   // a still's sky is made after its clock stopped
         else { S.t += reduce ? 0 : dt; for (const f of S.ups) f(S.t, reduce ? 0 : dt); live = true; }
       }
       if (v.fly) {

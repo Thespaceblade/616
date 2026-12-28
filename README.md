@@ -107,7 +107,7 @@ Then open http://localhost:8616.
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
 | `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings |
-| `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `stamp.mjs` stamps the pages on deploy |
+| `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `look/` photographs scenes for a visual check; `stamp.mjs` stamps the pages on deploy |
 | `assets/` | Logo, icons and share card |
 
 </details>
@@ -130,6 +130,11 @@ Then open http://localhost:8616.
   Pages are committed unstamped (`node tools/stamp.mjs --clean` restores that form).
 - **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
   three at once; removing the label or closing the pull request frees its place.
+- **Surfaces.** What things are made of (concrete, steelwork, paint, glass, cloth...) comes from `K.surface(name)` in `core/surfaces.js`:
+  how rough, how worn, and the most light it may give back, so nothing in the sun turns paper white. New scenes should use it
+  instead of materials of their own; the bridge, Hell's Kitchen and the Ultron scene do so far.
+- **Visual check.** `node tools/look/run.mjs [keys…] --before main` photographs scenes from fixed angles next to another branch
+  and measures how much of each picture is burnt out or lost in black. It writes `.cache/look/index.html`.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
   draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
   software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
