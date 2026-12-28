@@ -72,6 +72,7 @@
     <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
     <div class="nav2"><a class="btn" href="#${beside(e)[0].id}">Previous</a><a class="btn" href="#${beside(e)[1].id}">Next</a></div>
+    ${window.PLACES[UI.whereOf(e)]?.credit ? `<p class="data">${window.PLACES[UI.whereOf(e)].credit}</p>` : ''}
     </div>`;
   {
     let y0 = null, dragged = false;
