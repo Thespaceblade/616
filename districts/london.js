@@ -214,7 +214,7 @@ window.LONDON = (() => {
     const n = ripples(), mat = new T.MeshPhysicalMaterial({ color: k.night ? '#1d2a27' : '#28302a', roughness: k.night ? .16 : .1, metalness: .05, clearcoat: .3, envMapIntensity: k.night ? 1.5 : 1 });
     if (n) { mat.normalMap = n.clone(); mat.normalMap.needsUpdate = true; mat.normalMap.repeat.set(.11, .11); mat.normalScale.set(.34, .34); S.up(t => mat.normalMap.offset.set(t * .008, t * .004)); }
     // one sheet for each level the locks hold it at
-    for (const y of new Set(flat.map(w => w.y))) { const s = new Solid(); for (const w of flat) if (w.y === y) s.flat(wind(w.r), y, w.holes.map(q => wind(q, true))); const m = s.mesh(mat.clone(), { cast: false, name: 'Still water' }); m.material.normalMap = mat.normalMap; m.userData.keep = true; S.add(m); if (LONDON.mirror) LONDON.mirror(k, m, { y, col: k.night ? '#0a100e' : '#28302a', f: ['.1', '.34', '.027'], a: ['.045', '.022', '.03'], blur: '.022', reach: '14.', res: .75, far: 45 }); }
+    for (const y of new Set(flat.map(w => w.y))) { const s = new Solid(); for (const w of flat) if (w.y === y) s.flat(wind(w.r), y, w.holes.map(q => wind(q, true))); const m = s.mesh(mat.clone(), { cast: false, name: 'Still water' }); m.material.normalMap = mat.normalMap; m.userData.keep = true; S.add(m); if (LONDON.mirror) LONDON.mirror(k, m, { y, col: k.night ? '#0a100e' : '#28302a', f: ['.1', '.34', '.027'], a: ['.045', '.022', '.03'], blur: '.022', reach: '14.', res: .5, far: 45 }); }
   }
   // Embankments: a wall down into the water along every shore, with a coping and (by the tide) a parapet.
   function banks(k, o = {}) {

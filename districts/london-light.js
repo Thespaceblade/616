@@ -2,6 +2,8 @@
 // round them, and sun shadows that reach the whole set. scenes/london.js says how much of each a view gets.
 //   LONDON.mirror(k, mesh, o)   the water in this mesh reflects the scene (o.y its level)
 //   LONDON.lampLight(k, list)   real light from lamp heads: [x, y, z, colour, strength, range, casts a shadow]
+//   LONDON.nearLamps(S)         shadow-casting lamps cost nothing where their light does not reach
+//   LONDON.keepShadow(S)        the sun's or moon's shadow drawn once for each place it covers, for sets where nothing moves
 //   LONDON.sunReach(S, r)       sun shadows out to r metres from whoever is looking
 //   LONDON.bounce(S, col, f)    the light that comes up off pale paving onto undersides, and the sky's fill times f
 //   LONDON.closeSun(S)          a second, fine sun shadow round whoever is looking, so shadows start at the foot of things
@@ -17,18 +19,30 @@
   L_.mirror = (k, mesh, o) => {
     if (plain() || k.o.mirror === false) return false;
     const y = o.y, rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), eye = new T.PerspectiveCamera(), M = new T.Matrix4(), at = new T.Vector3(), to = new T.Vector3(), size = new T.Vector2(), plane = new T.Plane(), cut = new T.Vector4(), q = new T.Vector4(), box = new T.Box3().setFromObject(mesh);
-    const waves = L_.ripples(), u = { uR: { value: rt.texture }, uMir: { value: M }, uW: { value: waves }, uT: { value: 0 }, uLvl: { value: y } };
+    // The part of the picture this water takes up, in -1..1 (its triangles cut at the eye); nothing outside it need be mirrored.
+    const V = []; { const a = mesh.geometry.attributes.position, ix = mesh.geometry.index, v = new T.Vector3(); mesh.updateMatrixWorld(); for (let i = 0; i < (ix ? ix.count : a.count); i++) { v.fromBufferAttribute(a, ix ? ix.getX(i) : i).applyMatrix4(mesh.matrixWorld); V.push(v.x, v.y, v.z); } }
+    const pv = new T.Matrix4(), part = [0, 0, 0, 0], see = cam => {
+      const e = pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, near = .05, c = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; let x0 = 9, y0 = 9, x1 = -9, y1 = -9;
+      const put = (x, y, w) => { x /= w; y /= w; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); };
+      for (let i = 0; i < V.length; i += 9) {
+        for (let j = 0; j < 3; j++) { const x = V[i + 3 * j], y = V[i + 3 * j + 1], z = V[i + 3 * j + 2], q = c[j]; q[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; q[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; q[2] = e[3] * x + e[7] * y + e[11] * z + e[15]; }
+        if (c.every(q => q[0] > q[2]) || c.every(q => q[0] < -q[2]) || c.every(q => q[1] > q[2]) || c.every(q => q[1] < -q[2])) continue;
+        for (let j = 0; j < 3; j++) { const a = c[j], b = c[(j + 1) % 3]; if (a[2] > near) put(...a); if (a[2] > near !== b[2] > near) { const t = (near - a[2]) / (b[2] - a[2]); put(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, near); } }
+      }
+      part[0] = max(-1, x0); part[1] = max(-1, y0); part[2] = min(1, x1); part[3] = min(1, y1); return part[2] > part[0] && part[3] > part[1];
+    };
+    const waves = L_.ripples(), u = { uBox: { value: new T.Vector4(.002, .002, .998, .998) }, uR: { value: rt.texture }, uMir: { value: M }, uW: { value: waves }, uT: { value: 0 }, uLvl: { value: y } };
     const mat = new T.MeshStandardMaterial({ color: o.col, roughness: 1, metalness: 0, envMapIntensity: 0 }); mat.userData.keepEnv = 1;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u); sh.vertexShader = 'varying vec3 vGW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.)).xyz;');
-      sh.fragmentShader = `varying vec3 vGW; uniform sampler2D uR, uW; uniform mat4 uMir; uniform float uT;
+      sh.fragmentShader = `varying vec3 vGW; uniform sampler2D uR, uW; uniform vec4 uBox; uniform mat4 uMir; uniform float uT;
         vec2 slope(vec2 p) { return ((texture2D(uW, p * ${o.f[0]} + uT * .011).xy - .5) * ${o.a[0]} + (texture2D(uW, p.yx * ${o.f[1]} - uT * .017).xy - .5) * ${o.a[1]} + (texture2D(uW, p * ${o.f[2]} + uT * .004).xy - .5) * ${o.a[2]}) * 2.; }
       ` + sh.fragmentShader.replace('#include <output_fragment>', `
         { vec3 V = normalize(cameraPosition - vGW), sum = vec3(0.); float F = 0., n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
           vec2 s0 = slope(vGW.xz);
           for (int i = 0; i < 14; i ++) { float t = (float(i) + n1) * 2.39996, r = sqrt((float(i) + .5) / 14.) * ${o.blur};
             vec3 N = normalize(vec3(s0.x + cos(t) * r, 1., s0.y + sin(t) * r)); float c = max(dot(V, N), .02); vec3 R = reflect(-V, N); R.y = max(R.y, .015);
-            vec4 h = uMir * vec4(vGW + normalize(R) * ${o.reach}, 1.); vec2 uv = clamp(h.xy / h.w, .002, .998); float f = .02 + .98 * pow(1. - c, 5.);
+            vec4 h = uMir * vec4(vGW + normalize(R) * ${o.reach}, 1.); vec2 uv = clamp(h.xy / h.w, uBox.xy, uBox.zw); float f = .02 + .98 * pow(1. - c, 5.);
             sum += min(texture2D(uR, uv).rgb, vec3(2.6)) * f; F += f; }
           outgoingLight = outgoingLight * (1. - F / 14.) + sum / 14.; }
         #include <output_fragment>`); };
@@ -36,8 +50,10 @@
     if (mesh.material) mesh.material.dispose(); mesh.material = mat; mesh.name += ' mirror'; k.S.up(t => { u.uT.value = t; });
     waters.add(mesh); const reach = o.far || 1e9;
     mesh.onBeforeRender = (r, scene, cam) => {
-      if (inside || !cam.isPerspectiveCamera) return; at.setFromMatrixPosition(cam.matrixWorld); if (at.y <= y + .05 || box.distanceToPoint(at) > reach) return;
+      if (inside || !cam.isPerspectiveCamera) return; at.setFromMatrixPosition(cam.matrixWorld); if (at.y <= y + .05 || box.distanceToPoint(at) > reach || !see(cam)) return;
       r.getDrawingBufferSize(size); const w = max(16, Math.round(size.x * (o.res || .6))), h = max(16, Math.round(size.y * (o.res || .6))); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+      // left and right change places in the mirror; the margin is for what the ripples pull in from beside the water
+      { const m = .3, a = max(0, Math.floor((.5 - (part[2] + m) / 2) * w)), b = min(w, Math.ceil((.5 - (part[0] - m) / 2) * w)), c = max(0, Math.floor((.5 + (part[1] - m) / 2) * h)), d = min(h, Math.ceil((.5 + (part[3] + m) / 2) * h)); rt.scissorTest = true; rt.scissor.set(a, c, b - a, d - c); u.uBox.value.set((a + 1.5) / w, (c + 1.5) / h, (b - 1.5) / w, (d - 1.5) / h); }
       eye.position.set(at.x, 2 * y - at.y, at.z); to.set(0, 0, -1).transformDirection(cam.matrixWorld); to.y = -to.y; to.add(eye.position); eye.up.set(0, 1, 0).transformDirection(cam.matrixWorld); eye.up.y = -eye.up.y; eye.lookAt(to); eye.near = cam.near; eye.far = cam.far; eye.updateMatrixWorld(); eye.projectionMatrix.copy(cam.projectionMatrix);
       M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
       // the near plane laid along the water, so nothing under it shows (Lengyel's oblique clipping)
@@ -46,7 +62,9 @@
       const was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, clear = r.autoClear, hid = []; for (const m of waters) if (m.visible) { m.visible = false; hid.push(m); }
       for (const m of k.noMirror || []) if (m.visible) { m.visible = false; hid.push(m); }
       inside = true; r.shadowMap.autoUpdate = false; r.autoClear = true;
-      try { r.setRenderTarget(rt); r.clear(); r.render(scene, eye); } finally { inside = false; r.shadowMap.autoUpdate = auto; r.autoClear = clear; for (const m of hid) m.visible = true; r.setRenderTarget(was); }
+      try { r.setRenderTarget(rt); r.clear(); r.render(scene, eye); } finally { inside = false; r.shadowMap.autoUpdate = auto; r.autoClear = clear; for (const m of hid) m.visible = true; r.setRenderTarget(was);
+        // sky.js turns the haze on with the first thing drawn and off after the last: on again for the rest of this picture
+        for (const m of scene.children) if (m.renderOrder === -1e9) m.onBeforeRender(r, scene, cam); }
     };
     return true;
   };
@@ -58,6 +76,22 @@
       S.add(l); }
     // nothing here moves: each lamp's shadow is drawn while the scene settles, then kept
     let n = 0; const prev = S.cull; S.cull = cam => { if (prev) prev(cam); if (n < 3) { n++; for (const s of own) s.needsUpdate = true; } };
+  };
+
+  // The shared light loop passes over a lamp that is out of reach, but only one without a shadow. Ours read their shadows from plain
+  // pictures with no smaller copies, so they can be passed over too: out of reach, or behind the surface, the light is nought anyway.
+  L_.nearLamps = S => {
+    const c = T.ShaderChunk.lights_fragment_begin, a = c.indexOf('pointLight = pointLights[ i ];'), b = c.indexOf('#pragma unroll_loop_end', a), only = '#if ( UNROLLED_LOOP_INDEX >= NUM_POINT_LIGHT_SHADOWS )', far = 'length( pointLight.position - geometry.position ) < pointLight.distance )';
+    if (a < 0 || b < 0) return; const loop = c.slice(a, b); if (loop.split(only).length !== 3 || loop.split(far).length !== 2) return;
+    const near = c.slice(0, a) + loop.split(only).join('#if 1').replace(far, far + ' && dot( geometry.normal, pointLight.position - geometry.position ) > 0.') + c.slice(b), done = new Set();
+    S.scene.traverse(({ material: m }) => { if (!m || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || done.has(m)) return; done.add(m); patch(m, '-near', sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', near); }); });
+  };
+
+  // look.js has the shadow map drawn again every frame, for the scenes with traffic and people. Here it changes only when the light is
+  // moved to cover another place, or while the set is still being put together.
+  L_.keepShadow = S => {
+    let on = null, was = '', n = 0; const prev = S.cull; S.cull = cam => { if (prev) prev(cam); const l = S._sun; if (!l || l === on) return; on = l; const s = l.shadow, a = l.position, b = l.target.position;
+      Object.defineProperty(s, 'autoUpdate', { configurable: true, set() {}, get() { let k = 0; for (const o of S.scene.children) k += o.visible ? o.id : 0; const key = [a.x, a.y, a.z, b.x, b.y, b.z, s.camera.right, s.mapSize.x, k].join(); if (key !== was) { was = key; n = 4; } return n-- > 0; } }); };
   };
 
   // look.js sets the sky light with the hour, more than once as a scene settles; this goes over it at the last moment
