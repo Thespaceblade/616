@@ -32,7 +32,7 @@
   <section class="cover">
     <div class="glass" id="cover-glass" data-glass="window" data-light="0.5,0.8,0.55" aria-hidden="true"></div>
     <div class="cover-view">
-      <div class="stage cover-stage" id="cover-stage" aria-hidden="true"><p class="load"></p><div class="labels"></div></div>
+      <div class="stage cover-stage" id="cover-stage" aria-hidden="true"><div class="labels"></div></div>
       <div class="glass" data-glass="arch" aria-hidden="true"></div>
     </div>
     <div class="cover-copy">
@@ -59,7 +59,7 @@
       <div class="tl-view">
         <div class="tl-step"><button id="tl-prev" aria-label="Previous event">&#8249;</button><span id="tl-pos"></span><button id="tl-next" aria-label="Next event">&#8250;</button></div>
         <div class="stage tl-stage" id="tl-stage">
-          <p class="load">Loading</p>
+          <p class="load" role="status">Loading</p>
           <div class="labels"></div>
           <div class="ctl"><button data-z="0.8" aria-label="Zoom in">+</button><button data-z="1.25" aria-label="Zoom out">−</button><button data-r aria-label="Reset view">Reset</button></div>
         </div>
@@ -86,7 +86,6 @@
 <script src="vendor/three-0.147.0/OrbitControls.js"></script>
 <script>window.V616 = {};</script>
 <script src="pages/data.js"></script>
-<script src="pages/earth-glass.js"></script>
 <script src="pages/ui.js"></script>
 <script src="core/look.js"></script>
 <script src="core/lib.js"></script>

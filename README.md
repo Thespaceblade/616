@@ -120,10 +120,15 @@ Then open http://localhost:8616.
   A scene outside New York says `away: true` (or `beyond: true` for another world), builds its own ground and sky
   (`bare: true`), and its event in `pages/data.js` names a place in `PLACES`. Flights to it cross the globe
   (`core/world.js`) and pass through cloud at each end, which hides the change of scene.
+  Another world is reached by an incursion instead (`core/incursion.js`): it collides with the Earth, both shatter, and the
+  pieces are fused into it; leaving plays it backward. It is one clock, so it can wait or turn round anywhere.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
-- **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines, once, for both the map's globe
-  (`data/earth-*.webp`, `core/world.js`) and the front page's stained-glass Earth (`pages/earth-glass.js`). Clicking the glass turns the front page into the map
-  in place (`pages/front.js`, `swoop` in `core/engine.js`).
+- **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines for the map's globe
+  (`data/earth-*.webp`, `core/world.js`), and `tools/world/medal.mjs` takes the front page's Earth from that globe
+  (`data/earth-medal.webp`; run it again if the globe's look changes). A click on it puts the globe itself in the same place, so
+  the front page turns into the map in place, with one Earth (`pages/front.js`, `swoop` in `core/engine.js`).
+- **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
+  which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.

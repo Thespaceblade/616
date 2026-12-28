@@ -478,22 +478,13 @@ window.UI = (() => {
   }
 
   // ---------- the Earth in glass
-  // Earth 616 in the middle of the round window: panes cut along the real coastlines, the sea along meridians and
-  // parallels (earth-glass.js, made by tools/world/earth.py). It is seen from the point the map's globe opens over,
-  // so that the front page can turn the one into the other.
-  // The disc alone, radius 100 about the origin.
-  function earthDisc() {
-    const G = window.EARTH_GLASS, sh = sheet(61), id = 'ea' + (++uid); if (!G) return '';
-    for (const [colour, d] of G.panes) sh.add(d, colour);
-    return `<defs><radialGradient id="${id}" cx="34%" cy="30%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".38" stop-color="#fff" stop-opacity=".06"/><stop offset=".72" stop-color="#7a5200" stop-opacity=".05"/><stop offset="1" stop-color="#8a5c00" stop-opacity=".36"/></radialGradient></defs>` +
-      `<circle r="100" fill="#f9f1dc"/>${sh.out(.95)}<path d="${G.coast}" fill="none" stroke="#7d5400" stroke-width="2.6" stroke-linejoin="round"/><path d="${G.coast}" fill="none" stroke="#e2ab26" stroke-width="1.35" stroke-linejoin="round"/>` +
-      `<circle r="100" fill="url(#${id})"/>`;
-  }
   // The whole medallion in a 200 x 200 box about its centre: the Earth (radius EARTH_R), a corona of short rays, and the
   // marble ring cut with script, whose inside edge is RING_R.
-  const EARTH_R = 71, RING_R = 84;
+  // The Earth is a picture of the map's globe as the swoop first shows it (tools/world/medal.mjs), out to the edge of its gilt
+  // rim, EARTH_RIM times its radius: the front page can put the globe itself in its place unseen.
+  const EARTH_R = 71, RING_R = 84, EARTH_RIM = 1.03, EARTH = new URL('data/earth-medal.webp' + (window.V616?.d ? '?v=' + V616.d : ''), location.href).href;
   function earthRose() {
-    const P = (q, a) => [q * Math.sin(a), -q * Math.cos(a)], TAU = 2 * Math.PI, field = sheet(19), rays = sheet(23), rings = sheet(43);
+    const W = EARTH_R * EARTH_RIM, P = (q, a) => [q * Math.sin(a), -q * Math.cos(a)], TAU = 2 * Math.PI, field = sheet(19), rays = sheet(23), rings = sheet(43);
     disc(field, 0, 0, 87, [[.99, 48, .5]], (i, k) => ramp(WARM, .62 + (k % 3) * .16));
     for (let i = 0; i < 48; i++) {
       const a = i / 48 * TAU, big = i % 4 === 0, len = big ? 83.5 : i % 2 ? 77 : 80, w = big ? .058 : .04, tip = P(len, a), foot = P(EARTH_R - 1, a);
@@ -501,7 +492,7 @@ window.UI = (() => {
     }
     disc(rings, 0, 0, 100, [[.8, 1], [.83, 48]], (i, k) => i === 0 ? 'none' : ramp(AMBER, .45 + (k % 2) * .4));
     return `<g class="rose-field"><circle r="86" fill="${LEAD}"/>${field.out(.7)}${rays.out(.6)}</g>` +
-      `<g class="rose-earth"><circle r="${EARTH_R + 1.6}" fill="#a87600"/><g transform="scale(${EARTH_R / 100})">${earthDisc()}</g><circle r="${EARTH_R + .6}" fill="none" stroke="${LEAD}" stroke-width="2.6"/><circle r="${EARTH_R + .9}" fill="none" stroke="#fff0b0" stroke-width=".7"/></g>` +
+      `<g class="rose-earth"><circle r="${EARTH_R}" fill="#f9f1dc"/><image href="${EARTH}" x="${-W}" y="${-W}" width="${2 * W}" height="${2 * W}"/></g>` +
       `<g class="rose-ring"><path d="${circ(0, 0, 91.8)}" fill="none" stroke="${ramp(WARM, .9)}" stroke-width="15.5"/>${rings.out(1.2)}<path d="${circ(0, 0, RING_R)}${circ(0, 0, 99)}" fill="none" stroke="${LEAD}" stroke-width="3"/><path d="${circ(0, 0, RING_R)}${circ(0, 0, 99)}" fill="none" stroke="#fff3cf" stroke-opacity=".7" stroke-width=".7"/>${scriptRing('Earth six one six and every story that happened here ', 91.8, 8, '#a87600')}</g>`;
   }
   const medallion = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-101 -101 202 202" width="100%" height="100%" focusable="false">${earthRose()}</svg>`;
@@ -615,5 +606,5 @@ window.UI = (() => {
   }
   if (typeof document !== 'undefined') ornaments();
 
-  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, earthDisc, EARTH_R, RING_R, script, bands, letters, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH_R, EARTH_RIM, script, bands, letters, places, whereOf };
 })();

@@ -220,7 +220,7 @@ window.LOOK = (() => {
     return [Math.max(6.2, Math.min(19.2, best)), wx];
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // custom sky handling: lights and sky left alone (or set S.lookOwn); same post
@@ -1133,7 +1133,7 @@ window.LOOK = (() => {
     return (performance.now() - t0) / n;
   }
 
-  return { P, SCENES, LEGACY, pick, lookOf, init, finish, render, warm, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
+  return { P, SCENES, LEGACY, pick, lookOf, nameAt, init, finish, render, warm, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
     world: (t, weather) => world(t, weather), sunDir, setTime, get now() { return LOOK_world; },
     // engine.js, when it lets a scene go: the clock no longer holds it (it held every scene ever shown).
     forget: S => { rigged.delete(S); } };
