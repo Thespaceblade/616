@@ -14,10 +14,10 @@
     async function build(S) {
       S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.pick(S, v.light, LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 520, at: [0, 0, 0] }); S.exposure = p.exp; S.near = .5; S.far = 9000;
       const k = await LONDON.site(S, v.site, { year: v.year, night: v.light === 'night', lit: p.lit, ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); };
+      const tall = innerWidth < innerHeight * .8, spot = v.spots && v.spots[LONDON.spot]; S.cam = spot || tall && v.tall || v.cam; k.eye = S.cam.p;
       await v.make(k, step, S); await step(() => k.finish()); S.london = k.sum;
-      const tall = innerWidth < innerHeight * .8; S.cam = tall && v.tall || v.cam; const spot = v.spots && v.spots[LONDON.spot]; if (spot) S.cam = spot;
       // from eye level the camera turns about a point just ahead: a drag looks round, and does not fly off through the houses
-      const eye = S.cam.eye !== 0; if (eye) { const { p, t, fov } = S.cam, d = t.map((q, i) => q - p[i]), l = Math.hypot(...d); S.cam = { p, t: p.map((q, i) => q + d[i] / l * 2.4), fov }; } S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = eye ? 2 : PI * .52; S.camFloor = -20; S.solid = k.solid; LONDON.sunReach(S, v.reach || 110); S.blocked = k.blocked; S.orbit = eye ? { dist: [.4, 1.5], polar: [1.15, 2] } : v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] };
+      const eye = S.cam.eye !== 0; if (eye) { const { p, t, fov } = S.cam, d = t.map((q, i) => q - p[i]), l = Math.hypot(...d); S.cam = { p, t: p.map((q, i) => q + d[i] / l * 2.4), fov }; } if (eye) { await step(() => LONDON.grounded(k, S)); if (!k.night) await step(() => LONDON.closeSun(S)); } S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = eye ? 2 : PI * .52; S.camFloor = -20; S.solid = k.solid; LONDON.sunReach(S, v.reach || 110); S.blocked = k.blocked; S.orbit = eye ? { dist: [.4, 1.5], polar: [1.15, 2] } : v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] };
       if (v.air) S.onStill = () => { S.scene.fog.near = v.air[0]; S.scene.fog.far = v.air[1]; };      // how far this river lets you see
       if (v.fill) LONDON.bounce(S, ...v.fill);
       for (const l of v.labels) S.label(...l);
@@ -53,13 +53,13 @@
   const CAMDEN = { y: -1.4, land: [[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], rows: { r: 430, turn: -.62, h: [9, 17] }, open: [[-420, 96, -160, 170], [236, -104, 460, -52]], woods: [[-330, 90, -170, 170, 18], [245, -110, 420, -60, 12]] };
 
   view('londonGreenwich', {
-    site: 'greenwich', ll: [51.48290, -.00600], year: 2013, light: 'hazy', air: [900, 6500], fill: ['#97928a', .9], building: 'Building Greenwich', o: { at: [35, -37], mirror: false, paint: { base: '#77736a', lawn: '#45552d', pave: '#857f72', path: '#857d6c', bed: 'gravel' } },
+    site: 'greenwich', ll: [51.48290, -.00600], year: 2013, light: 'hazy', air: [900, 6500], fill: ['#97928a', .9], building: 'Building Greenwich', o: { at: [35, -37], mirror: false, paint: { base: '#77736a', lawn: '#3d4e25', mow: [.879, -.477, 2.6], pave: '#857f72', path: '#857d6c', bed: 'gravel' } },
     // the river end of the Grand Square, looking up the axis between the domes to the Queen's House; and from inside
     cam: { p: [-11.7, .9, -107.4], t: [39.5, 9.5, -19.5], fov: 60 }, tall: { p: [-20, 6, -122], t: [38, 13, -22], fov: 62 },
     spots: { colonnade: { p: [19.6, 3.5, -21.6], t: [51.5, 4.4, 37.6], fov: 66 }, court: { p: [70.3, 3.2, 41.5], t: [31.8, 9, -40], fov: 60 }, air: { p: [84, 13, 62], t: [27, 13, -48], fov: 58, eye: 0 } },
     labels: [['Old Royal Naval College, Greenwich', 39, 48, -25], ['Queen\'s House', 156, 20, 190], ['Cutty Sark', -248, 45, 4]],
     async make(k, step) {
-      await step(() => LONDON.navalCollege(k)); await step(() => LONDON.greenwichSpot(k, { grass: [[[-100, 41], 11, 60000], [[70, 42], 11, 60000]] })); await step(() => LONDON.cuttySark(k));
+      await step(() => LONDON.navalCollege(k)); await step(() => LONDON.greenwichSpot(k, { grass: [10, 120000] })); await step(() => LONDON.cuttySark(k));
       await step(() => LONDON.river(k)); await step(() => LONDON.banks(k, { rail: 'black' })); await step(() => LONDON.lamps(k, { r: 420, step: 34 })); await step(() => LONDON.furniture(k)); await step(() => LONDON.edging(k));
       await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k));
       await step(() => LONDON.trees(k, { near: 170, cols: GREENWICH.leaf })); await step(() => LONDON.backdrop(k, GREENWICH));

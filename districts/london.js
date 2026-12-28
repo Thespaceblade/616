@@ -190,16 +190,19 @@ window.LONDON = (() => {
     for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) { const x = min(x1, G.x0 + i * G.cell), z = min(z1, G.z0 + j * G.cell); pos.push(x, H(G.x0 + i * G.cell, G.z0 + j * G.cell), z); uv.push((x - x0) / (x1 - x0), 1 - (z - z0) / (z1 - z0)); if (i && j) { const a = j * G.nx + i; idx.push(a - G.nx - 1, a - 1, a - G.nx, a - G.nx, a - 1, a); } }
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const t = K.tex(c, true); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.anisotropy = 16;
-    const mt = K.tex(mc, false); mt.wrapS = mt.wrapT = T.ClampToEdgeWrapping; const m = new T.MeshStandardMaterial({ map: t, roughness: .95, alphaTest: .5 }); let pools = null;
+    const mt = K.tex(mc, false); mt.wrapS = mt.wrapT = T.ClampToEdgeWrapping; const m = new T.MeshStandardMaterial({ map: t, roughness: .95, alphaTest: .5 }); let pools = null; const turf = LONDON.turf();
     if (k.night && k.pools) { const q = document.createElement('canvas'), n = 1024; q.width = q.height = n; const e = q.getContext('2d'); e.fillStyle = '#000'; e.fillRect(0, 0, n, n); e.globalCompositeOperation = 'lighter'; e.scale(n / (x1 - x0), n / (z1 - z0)); e.translate(-x0, -z0); for (const [x, z, r, col] of k.pools) { const a = e.createRadialGradient(x, z, 0, x, z, r); a.addColorStop(0, col); a.addColorStop(.35, col + '66'); a.addColorStop(1, col + '00'); e.fillStyle = a; e.fillRect(x - r, z - r, 2 * r, 2 * r); } pools = K.tex(q, true); m.emissive = new T.Color('#ffffff'); }
-    m.onBeforeCompile = sh => { worldly(sh); sh.uniforms.uN = { value: skin('noise') }; sh.uniforms.uM = { value: mt }; sh.uniforms.uF = { value: skin('flags') }; sh.uniforms.uC = { value: skin('setts') }; if (pools) sh.uniforms.uP = { value: pools };
-      sh.fragmentShader = NOISE + ' uniform sampler2D uM, uF, uC;' + (pools ? ' uniform sampler2D uP;' : '') + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        { float a = texture2D(uN, vGW.xz * .31).r, b = texture2D(uN, vGW.xz * .023).r, green = smoothstep(.0, .06, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)); diffuseColor.rgb *= mix(1., (.35 + a) * (.42 + .9 * b), .75 + .25 * green);
-          vec3 mk = texture2D(uM, vUv).rgb; float f = texture2D(uF, vGW.xz / 3.2).r / .6, q = texture2D(uC, vGW.xz / 1.7).r / .55, e = texture2D(uN, vGW.xz * 1.9).r / .64, h = texture2D(uN, vGW.zx * vec2(4.3, 3.1)).r / .64;
+    m.onBeforeCompile = sh => { worldly(sh); sh.uniforms.uN = { value: skin('noise') }; sh.uniforms.uM = { value: mt }; sh.uniforms.uF = { value: skin('flags') }; sh.uniforms.uC = { value: skin('setts') }; sh.uniforms.uTf = { value: turf.t }; if (pools) sh.uniforms.uP = { value: pools };
+      sh.fragmentShader = NOISE + ' uniform sampler2D uM, uF, uC, uTf;' + (pools ? ' uniform sampler2D uP;' : '') + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { float a = texture2D(uN, vGW.xz * .31).r, b = texture2D(uN, vGW.xz * .023).r, green = smoothstep(.0, .03, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)); diffuseColor.rgb *= mix(1., (.35 + a) * (.42 + .9 * b), .75 - .45 * green);
+          vec3 mk = smoothstep(.36, .64, texture2D(uM, vUv).rgb); float f = texture2D(uF, vGW.xz / 3.2).r / .6, q = texture2D(uC, vGW.xz / 1.7).r / .55, e = texture2D(uN, vGW.xz * 1.9).r / .64, h = texture2D(uN, vGW.zx * vec2(4.3, 3.1)).r / .64;
           diffuseColor.rgb *= mix(1., f, mk.r * .85) * mix(1., q, mk.g) * mix(1., e * h * h, mk.b * .7);
-          diffuseColor.rgb *= mix(vec3(1.), vec3(.9, 1., .78) * pow(e * h, 2.2), green * .85); }`)
+          // the lawn: drawn blades, laid twice at odds so the repeat does not show, paler and darker by the mower's width
+          vec2 tp = vGW.xz, tq = vec2(tp.x * .82 - tp.y * .57, tp.x * .57 + tp.y * .82); float tk = smoothstep(.5, .74, texture2D(uN, tp * .13).r);
+          vec3 tf = mix(texture2D(uTf, tp / 1.7).rgb, texture2D(uTf, tq / 2.3).rgb, tk) / vec3(${turf.mean.map(v => v.toFixed(4)).join()}); float mow = dot(tp, vec2(${(P.mow || [.7, .7, 2.4]).slice(0, 2).join()})) / ${(P.mow || [0, 0, 2.4])[2].toFixed(2)}; mow = smoothstep(-.35, .35, sin(mow * 3.14159));
+          diffuseColor.rgb *= mix(vec3(1.), tf * mix(.9, 1.1, mow), green); }`)
         .replace('#include <emissivemap_fragment>', pools ? 'totalEmissiveRadiance = diffuseColor.rgb * texture2D(uP, vUv).rgb * 3.2;' : ''); };
-    m.customProgramCacheKey = () => 'london-ground' + (pools ? 'n' : '');
+    m.customProgramCacheKey = () => 'london-ground' + (pools ? 'n' : '') + (P.mow || '');
     const mesh = new T.Mesh(geo, m); mesh.receiveShadow = true; mesh.name = 'Ground'; mesh.userData.keep = true; S.add(mesh);
   }
   // the shared sea's ripples (lib.js keeps them to itself), taken off a sheet of water that is never shown
@@ -388,7 +391,7 @@ window.LONDON = (() => {
   function lampAt(k, x, y, z, h = 4.6) {
     const p = k.paint; p.tint(k.o.lampCol || '#1d2322'); p.turn(x, z, [[.24, y], [.24, y + .35], [.15, y + .5], [.11, y + 1.2], [.07, y + 1.35], [.055, y + h - .95], [.12, y + h - .85], [.05, y + h - .75]], 6);
     p.bar([x - .32, y + h - 1.15, z], [x + .32, y + h - 1.15, z], .035); p.turn(x, z, [[.3, y + h], [.2, y + h + .14], [.06, y + h + .26], [.05, y + h + .42]], 4, { smooth: false, a0: PI / 4 });
-    const g = k.night ? k.glow : k.glass; g.tint(k.night ? '#ffd59a' : '#d8dcd6', k.night ? 2.4 : 1); g.turn(x, z, [[.17, y + h - .72], [.29, y + h]], 4, { smooth: false, a0: PI / 4 });
+    const g = k.night ? k.glow : k.glass; g.tint(k.night ? '#ffd59a' : '#d8dcd6', k.night ? 2.4 : 1); g.turn(x, z, [[.17, y + h - .72], [.29, y + h]], 4, { smooth: false, a0: PI / 4 }); p.turn(x, z, [[.03, y + h - .8], [.19, y + h - .74], [.185, y + h - .7]], 4, { smooth: false, a0: PI / 4 });
   }
   function lamps(k, o = {}) {
     const { D, H, water } = k, list = []; for (let i = 0; i < D.lamp.length; i += 2) list.push([D.lamp[i] / 10, D.lamp[i + 1] / 10]);
