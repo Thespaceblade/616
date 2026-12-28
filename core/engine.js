@@ -8,7 +8,6 @@
   window.LOOK?.init(renderer);
   const pmrem = new T.PMREMGenerator(renderer), environments = new Map();
   const header = document.querySelector('header'); let overlay = document.body.dataset.overlay != null;
-  const fmt = n => n.toLocaleString('en-US');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- scene code, fetched when a scene is about to be built
@@ -82,6 +81,7 @@
   function makeView(el, key, opts = {}) {
     const v = { el, key, opts, labels: el.querySelector('.labels'), load: el.querySelector('.load'), ctl: el.querySelector('.ctl'), state: key ? 'idle' : 'empty' };
     views.push(v);
+    if (key && opts.mist !== false && !built.get(key)?.drawn) mist(v, key);
     el.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => dolly(v, +b.dataset.z)));
     const r = el.querySelector('[data-r]'); if (r) r.addEventListener('click', () => resetView(v));
     if (!opts.passive) pointing(v);
@@ -105,7 +105,7 @@
   function makeReel(el, keys, { hold = 11, fade = 1.8, rest = keys[0] } = {}) {
     if (reduce || keys.length < 2) return makeView(el, reduce ? rest : keys[0], { passive: true });
     const R = { i: 0, hold, fade: null, views: [] };
-    R.views = keys.map(key => Object.assign(makeView(el, key, { passive: true, reel: R }), { u: 0 }));
+    R.views = keys.map((key, i) => Object.assign(makeView(el, key, { passive: true, reel: R, mist: !i }), { u: 0 }));
     R.after = v => { const n = R.views.length, i = R.views.indexOf(v); for (let k = 1; k < n; k++) { const w = R.views[(i + k) % n]; if (w.state !== 'error') return w; } return null; };
     R.due = v => { const a = R.views[R.i]; return v === a || a.state === 'ready' && a.u > 1.2 && v === R.after(a); };
     R.showing = v => v === R.views[R.i] || !!R.fade && v === R.fade.to;
@@ -169,13 +169,42 @@
   // Point a view at another scene. Built scenes are kept, so going back is instant.
   function show(v, key) {
     if (v.key === key && v.state !== 'error') { resetView(v); return; }
+    const tr = v.trip;
+    if (tr) { const cam = tr.cams.get(tr.S); v.past = cam ? { S: tr.S, cam, q: tr.pose.q.clone().sub(tr.S.org) } : null; }
+    else if (v.state === 'ready') v.past = { S: v.S, cam: v.cam, q: v.controls.target.clone() };
+    mist(v, key, tr || v.mist || v.past && { day: dayOf(v.key) });   // it closes in the light of the scene that leaves
     v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.key = key; v.fly = null; v.hold = false; v.trip = null;
-    v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1;
-    if (v.load) { v.load.hidden = false; v.load.textContent = 'Loading'; }
-    if (built.has(key)) finish(v, built.get(key)); else v.state = 'idle';
+    v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.state = 'idle';
+  }
+  // Loading is the cloud the flights go through (fog, below), and nothing else. A view that has to wait for its scene is
+  // wrapped in it: it gathers over the empty stage, or over the picture that is leaving (v.past), and only once there is
+  // nothing but cloud does the work begin; when the scene can be drawn it parts, and the camera sinks the last bit in.
+  // veil, flow, day: as in a flight. open: the scene is there, k: how far the cloud has parted, 0 to 1.
+  const dayOf = key => { const S = built.get(key), L = window.LOOK; return S?._w?.state ? S._w.state.day ?? 1 : SC[key]?.beyond || /night|snow/i.test(L?.nameAt?.(key)) ? 0 : 1; };
+  function mist(v, key, from) {
+    v.mist = { veil: from?.veil || 0, flow: from?.flow || 0, day: from?.day ?? dayOf(key), open: false, k: 0, n: 0 };
+    v.labels.style.opacity = 0; need(key).catch(() => {});   // its files are fetched meanwhile
+    if (v.load) { v.load.hidden = false; v.load.classList.remove('failed'); v.load.textContent = 'Loading'; }
+  }
+  function unmist(v) { v.mist = null; if (v.cam) v.cam.zoom = 1; v.labels.style.opacity = ''; }
+  function misty(v, dt, seen) {
+    const m = v.mist;
+    if (!seen) { v.past = null; if (m.open) unmist(v); else m.veil = 1; return; }   // out of sight there is nothing to ease
+    m.day += (dayOf(v.key) - m.day) * (1 - Math.exp(-dt * 3));
+    if (m.open) {
+      if (m.n++ > 2) m.k += Math.min(dt, .04) / 1.5;   // the scene's first frames may be slow: under full cloud
+      const e = smooth(m.k, 0, 1); m.veil = m.from * (1 - e); if (!reduce) m.flow += dt * (.12 + .5 * e);
+      if (m.k > .6) v.labels.style.opacity = '';
+      if (m.k >= 1) return unmist(v);
+      if (!reduce && !v.opts.passive) v.cam.zoom = 1 - .14 * (1 - e) ** 2;
+      return;
+    }
+    m.veil = Math.min(1, m.veil + dt / .5); if (!reduce) m.flow += dt * .12;
+    if (m.veil >= 1) v.past = null;
   }
   function evict(keep) {
     const busy = new Set(views.map(v => v.key).concat(keep));
+    for (const v of views) if (v.past) busy.add(v.past.S.key);
     for (const v of views) if (v.trip) { busy.add(v.trip.S.key); if (v.trip.fade) busy.add(v.trip.fade.S.key); }
     const extra = [...built.keys()].filter(k => !busy.has(k) && k !== 'today' && k !== 'world');
     while (extra.length > 4) { const k = extra.shift(), S = built.get(k); built.delete(k); drop(S); }
@@ -289,10 +318,11 @@
     // A cached city may have been left mid close-up with its pins hidden.
     v.labels.classList.remove('close'); if (S.pins) S.pins.visible = true;
     if (v.load) v.load.hidden = true; v.state = 'ready';
+    if (v.mist) { v.mist.open = true; v.mist.from = v.mist.veil; }
     if (S.flys) { v.controls.minDistance = 40; v.controls.maxDistance = 40000; }
     if (S.dist) [v.controls.minDistance, v.controls.maxDistance] = S.dist;
     v.opts.onReady?.(v); v.opts.onScene?.(S.key);
-    if (!fogWarm && !v.opts.passive) { fogWarm = true; setTimeout(() => idle(() => renderer.compile(fogS, mixC)), 1500); }
+    if (!fogWarm && !v.opts.passive) { fogWarm = true; setTimeout(() => idle(() => { renderer.compile(fogS, mixC); renderer.compile(layS, mixC); }), 1500); }
     if (S.flys) soonPaint();
     if (!skyWarm) setTimeout(() => idle(warmSky), 600);
     if (v.pin) { const id = v.pin; v.pin = null; if (S.flys) flyToEvent(v, id); }
@@ -302,47 +332,48 @@
   // inside the scene's build, and sent to the GPU in its first frame. With the map on screen and idle, do both
   // ahead, in three separate moments, so the flight into the first scene does not carry them.
   let painted = false, fogWarm = false;
-  const idle = f => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : f(), 400);
+  const idle = f => setTimeout(() => hush() ? idle(f) : window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : f(), 400);
   function soonPaint() {
     if (painted || !K.facades?.init) return; painted = true;
     setTimeout(() => idle(() => { const A = K.facades.init(); idle(() => { renderer.initTexture(A.albedo); idle(() => renderer.initTexture(A.data)); }); }), 1200);
   }
   // Scenes in progress, shared so a view that switches away and back never builds the same scene twice.
   const building = new Map();
-  function progress(key, text) { for (const v of views) if (v.key === key && v.load && v.state !== 'ready') v.load.textContent = text; }
   function produce(key) {
+    if (built.has(key)) return Promise.resolve(built.get(key));
     if (!building.has(key)) building.set(key, (key === 'today' ? buildToday() : buildScene(key))
       .then(async S => { S.key = key; S.org = new T.Vector3(...ground(key, S.at)); if (STILL && key !== 'today' && (S.still ?? SC[key].still) != null) await freeze(S); built.set(key, S); evict(key); redraw(); return S; })
       .finally(() => building.delete(key)));
     return building.get(key);
   }
   async function build(v) {
-    v.state = 'loading'; const key = v.key;
+    v.state = 'loading'; const key = v.key; v.opts.onScene?.(key);
     try {
       // With nothing on screen yet, the sky's and the screen effects' programs start now, beside the download.
       if (!live()) { try { warmSky(); first.push(passes()); } catch (e) { console.warn(e); } }
       const S = await produce(key);
       while (first.length && v.key === key && v.state === 'loading') { if (!first[0] || first[0].done()) { const q = first.shift(); q && q.end(); } else await new Promise(r => setTimeout(r, 30)); }
       if (v.key === key && v.state === 'loading') {
-        // Everything the scene will draw, also what its story reveals later, is drawn once behind the loading
-        // notice: nothing is left to build in the first frame or in the middle of the story.
+        // Everything the scene will draw, also what its story reveals later, is drawn once behind the
+        // cloud: nothing is left to build in the first frame or in the middle of the story.
         try {
           dress(S); await drained();
           prime(S, 1);   // starts the programs on the driver's threads, where it can
           while (S.warm && S.warm.kick && !(S.warm.kick.step(12) && S.warm.kick.done()) && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 30));
           while (!S.drawn && v.key === key && v.state === 'loading') { prime(S, LOAD); const t = await drained(); if (S.warm) S.warm.solos = t < 14 ? Math.min(32, S.warm.solos * 2) : t > 40 ? 1 : S.warm.solos; }
         } catch (e) { console.warn(e); if (S.warm) unprime(S); }
+        while (v.mist && v.mist.veil < 1 && !document.hidden && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 16));   // the cloud closes first
         if (v.key !== key || v.state !== 'loading') return;
         finish(v, S);
       }
     } catch (e) {
       if (v.key !== key) return;
-      console.error(e); if (v.load) v.load.textContent = 'This view could not load.'; v.state = 'error';
+      console.error(e); if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } v.state = 'error'; redraw(2);
     }
   }
   // Long work lets a frame through every few milliseconds while a view is drawing.
   const live = () => views.some(v => v.trip || v.state === 'ready');
-  // While a view shows its loading notice the page is alive too (its bar moves, the timeline scrolls, buttons
+  // While a view waits in its cloud the page is alive too (the cloud drifts, the timeline scrolls, buttons
   // press): long work then lets it draw every LOAD ms, giving way only for as long as the page needs.
   const waiting = () => views.some(v => v.state === 'loading'), LOAD = 24;
   // (a message, not a timer: nested timers wait 4 ms each, and a second each in a tab left in the background)
@@ -357,8 +388,12 @@
     do await (ms() < 3 ? gap() : new Promise(r => setTimeout(r, 2))); while (!gl.isContextLost() && !document.hidden && ms() < 20000 && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED);
     gl.deleteSync(f); return ms();
   }
+  // While the front page opens into the globe (swoop, below), or the cloud parts from a scene, nothing is built behind it:
+  // the picture has every frame to itself.
+  const hush = () => views.some(v => v.swoop || v.mist?.open), hushed = async () => { while (hush()) await new Promise(r => setTimeout(r, 80)); };
   let breath = 0;
   K.breathe = async () => {
+    if (hush()) await hushed();
     if (!live()) { if (waiting() && performance.now() - breath > LOAD) { await gap(); breath = performance.now(); } return; }
     if (performance.now() - breath < 4) return;
     await new Promise(r => { const t = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
@@ -369,6 +404,7 @@
   // K.steps(it) runs a generator (lib.js K.realCityParts, scenes.js base) the same way, slicing between its steps.
   const SLICE = 8; let sliceT = 0;
   K.slice = force => {   // force: a frame now, whatever is left of this one's share
+    if (hush()) return hushed().then(() => { sliceT = performance.now(); });
     if (!live()) return waiting() && performance.now() - sliceT > LOAD ? gap().then(() => { sliceT = performance.now(); }) : undefined;
     if (!force && performance.now() - sliceT < SLICE) return;
     return new Promise(r => { const t = setTimeout(go, 50); function go() { clearTimeout(t); sliceT = performance.now(); r(); } requestAnimationFrame(go); });
@@ -387,8 +423,7 @@
     if (!def) throw new Error('No scene ' + key);
     // The shared city (city.js): the detail tiles around the scene's origin, cached across scenes.
     // A scene that is not in the city (def.bare) has no tiles to wait for.
-    const D = def.bare ? { b: [], c: def.at, r: def.r } : await K.city.scene(def, key, g => progress(key, `Loading real buildings… ${fmt(Math.round(g / 1024))} KB`));
-    progress(key, SC[key].building || `Building ${fmt(D.b.length)} real buildings`);
+    const D = def.bare ? { b: [], c: def.at, r: def.r } : await K.city.scene(def, key);
     await new Promise(r => setTimeout(r, 20));
     // A builder that does not slice (a plain function) runs in one piece: hold it until any flight on screen is
     // hovering. The sliced ones (async, scenes.js) start at once and let the flight's frames through.
@@ -490,10 +525,11 @@
     if (!v.trip && cur.key === key) { if (o.pin) flyToEvent(v, o.pin); else resetView(v); return; }
     const at = v.trip ? v.trip.pose : pose(v.cam.position.clone().add(cur.org), v.controls.target.clone().add(cur.org), v.cam.fov);
     const a = ground(cur.key, cur.at), b = ground(key);
+    const was = v.trip || v.mist; v.mist = v.past = null; v.labels.style.opacity = '';   // off again before the cloud has parted: it goes on from there
     v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.fly = null; v.swing = 0; v.hold = false; v.pin = null;
     v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.hold = false; v.key = key; v.state = 'trip';
     if (v.load) v.load.hidden = true;
-    v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, veil: v.trip ? v.trip.veil : 0, flow: v.trip ? v.trip.flow : 0, day: v.trip ? v.trip.day : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
+    v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, veil: was ? was.veil : 0, flow: was ? was.flow : 0, day: was ? was.day : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
       far: zone(cur.key) !== zone(key), direct: key !== 'today' && cur.key !== 'today' && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1500, clock: cur.key === 'today' && key !== 'today' && zone(key) === 'nyc' };
     const fail = e => { if (v.trip && v.trip.to === key) { console.error(e); show(v, key); } };
     if (!built.has(key)) produce(key).catch(fail);
@@ -941,11 +977,11 @@
     }
     if (cur.key !== 'today') {
       if (!tr.up) { tr.up = true; return leg(here, hover(cur), 1.3); }
-      const S = tr.direct ? Sto : set('today', 16); if (!S) return null;
+      const S = tr.direct ? Sto : set('today', 16); if (!S || tr.cloud && tr.veil < .99) return null;
       swap(v, S); return nextLeg(v);
     }
-    if (!tr.over) { tr.over = true; const g = ground(to); return leg(here, Sto ? hover(Sto) : { q: new T.Vector3(...g), d: 1100, el: .7, az: here.az, fov: 40 }, 1.4); }
-    if (!Sto) return null;
+    if (!tr.over) { tr.over = true; const q = ground(to), g = leg(here, Sto ? hover(Sto) : { q: new T.Vector3(...q), d: 1100, el: .7, az: here.az, fov: 40 }, 1.4); g.from = tr.out; tr.out = false; return g; }
+    if (!Sto || tr.cloud && tr.veil < .99) return null;
     swap(v, Sto); return nextLeg(v);
   }
   function advance(v, dt) {
@@ -953,14 +989,14 @@
     if (tr.clock && tr.S.key === 'today' && built.has(tr.to)) { tr.clock = false; const S = built.get(tr.to); window.LOOK?.finish?.(S, S.key); clock(tr.S, S, 2); }
     if (!tr.leg) {
       tr.leg = nextLeg(v);
-      // The next scene is not ready: keep gliding in and round the place, with no notice, until it is (a
-      // connection slow enough to take many seconds does get one).
+      // The next scene is not ready: keep gliding in and round the place until it is. After a moment the cloud
+      // closes round the camera, and the flight comes out of it into the scene.
       if (!tr.leg) {
         const k = Math.min(1, (tr.wait += dt) / .8);
         if (tr.S.key !== 'world') tr.pose.az += dt * .07 * k; if (tr.pose.d > 620 && tr.S.key !== 'world') tr.pose.d *= Math.exp(-dt * .09 * k);
-        tr.speed *= Math.exp(-dt * 4); if (v.load) v.load.hidden = tr.wait < 9; return;
+        tr.speed *= Math.exp(-dt * 4); if (tr.wait > 1.6) tr.cloud = true; return;
       }
-      tr.wait = 0; if (v.load) v.load.hidden = true;
+      tr.wait = 0;
     }
     const g = tr.leg, ahead = !g.last && !!set(zone(tr.S.key) !== zone(tr.to) ? tr.S.key === 'world' ? tr.to : 'world' : tr.S.key !== 'today' && !tr.direct ? 'today' : tr.to);
     // Ease to a stop only where the flight has to wait; otherwise run on into the next leg.
@@ -985,7 +1021,7 @@
     const auto = renderer.autoClear; renderer.autoClear = false; renderer.render(mixS, mixC); renderer.autoClear = auto;
   }
   // The cloud itself, laid over the picture: three sheets of it at a time, each growing as it comes past the camera.
-  const fogM = new T.ShaderMaterial({ uniforms: { a: { value: 0 }, z: { value: 0 }, asp: { value: 1 }, day: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  const fogM = new T.ShaderMaterial({ uniforms: { a: { value: 0 }, z: { value: 0 }, asp: { value: 1 }, day: { value: 1 } }, blending: T.NoBlending, depthTest: false, depthWrite: false, toneMapped: false,
     vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `uniform float a, z, asp, day; varying vec2 u;
       float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -1000,9 +1036,14 @@
         gl_FragColor = vec4(mix(lit, top, smoothstep(.32, .66, d + (u.y * .05))), mix(body * smoothstep(0., .25, a), 1., smoothstep(.8, 1., a)));
       }` });
   const fogS = new T.Scene(); { const m = new T.Mesh(new T.PlaneGeometry(2, 2), fogM); m.frustumCulled = false; fogS.add(m); }
+  const layM = new T.ShaderMaterial({ uniforms: { t: { value: null } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=texture2D(t,u);}' });
+  const layS = new T.Scene(); let fogT = null; { const m = new T.Mesh(new T.PlaneGeometry(2, 2), layM); m.frustumCulled = false; layS.add(m); }
   function fog(tr, r) {
-    const u = fogM.uniforms, auto = renderer.autoClear; u.a.value = tr.veil; u.z.value = tr.flow + 100; u.asp.value = r.width / r.height; u.day.value = tr.day ?? 1;
-    renderer.autoClear = false; renderer.render(fogS, mixC); renderer.autoClear = auto;
+    const u = fogM.uniforms, auto = renderer.autoClear, w = Math.ceil(r.width / 2.5), h = Math.ceil(r.height / 2.5); u.a.value = tr.veil; u.z.value = tr.flow + 100; u.asp.value = r.width / r.height; u.day.value = tr.day ?? 1;
+    // It is soft: worked out small and laid over large, at a tenth of the cost, so it also moves while a scene is being made.
+    if (!fogT) { fogT = new T.WebGLRenderTarget(w, h, { depthBuffer: false }); fogT.texture.generateMipmaps = false; layM.uniforms.t.value = fogT.texture; } else if (fogT.width !== w || fogT.height !== h) fogT.setSize(w, h);
+    renderer.autoClear = false; renderer.setRenderTarget(fogT); renderer.render(fogS, mixC); renderer.setRenderTarget(null); renderer.render(layS, mixC); renderer.autoClear = auto;
   }
   function drawTrip(v, r, dt, W, H, top) {
     const tr = v.trip;
@@ -1035,18 +1076,19 @@
     if (f && !tr.hold && (f.k += dt / .9) >= 1) tr.fade = null;
     if (tr.veil > .002) fog(tr, r);
     if (tr.done) {
-      const S = tr.S, end = tr.pose; v.trip = null; if (v.load) v.load.hidden = true;
+      const S = tr.S, end = tr.pose; v.trip = null;
       finish(v, S);
       if (S.flys) { eye(end, v.cam.position); v.controls.target.copy(end.q); v.cam.fov = end.fov; if (tr.pin) v.controls.autoRotate = false; }
     }
   }
 
   // ---------- in from the front page
-  // The front page's round window holds a stained-glass Earth. swoop() starts the globe's view as that very disc, `from`
+  // The front page's round window holds a picture of the globe. swoop() starts the globe's view as that very disc, `from`
   // { x, y, r } in window px, and brings it round and in to the opening view: once round the world, low over it and up
-  // again. each(k, disc) tells the page where the globe is on screen, from k = 0 to 1, so it can open the window round it.
+  // again. each(k, disc) tells the page where the globe is on screen, from k = 0 to 1, so it can open the window round it;
+  // it answers with that opening { x, y, r }, outside which the canvas is left clear, or with nothing once it is wide open.
   function swoop(v, from, { dur = 4.2, each } = {}) {
-    return new Promise(done => { v.swing = 0; v.controls.enabled = false; v.labels.style.opacity = 0; v.swoop = { t0: 0, from, dur, each, done }; redraw(3); });
+    return new Promise(done => { v.mist = v.past = null; v.swing = 0; v.controls.enabled = false; v.labels.style.opacity = 0; v.swoop = { t0: 0, from, dur, each, done }; redraw(3); });
   }
   const orbit = new T.Vector3();
   function swooping(v, r, now) {
@@ -1058,17 +1100,26 @@
     const d = GLOBE + Math.exp(start + (home - start) * e - 1.15 * Math.sin(Math.PI * e ** 1.35) ** 2);
     const el = Math.asin(H.p.y / H.p.length()) - .42 * hump, az = Math.atan2(H.p.x, H.p.z) - (1 - e) * Math.PI * 2;
     v.cam.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d);
+    v.S.pinned = smooth(k, .72, .96);   // its pins come up at the end
     v.controls.target.set(0, 0, 0); v.cam.fov = H.fov; v.cam.lookAt(orbit.set(0, 0, 0)); v.cam.rotateZ(-.34 * hump);
     const ox = ins ? (ins.l - ins.r) / 2 : 0, oy = ins ? (ins.t - ins.b) / 2 : 0, ax = s.from.x - r.left - r.width / 2, ay = s.from.y - r.top - r.height / 2;
     v.ofs = { x: ax + (ox - ax) * e, y: ay + (oy - ay) * e };
-    s.each?.(k, { x: r.left + r.width / 2 + v.ofs.x, y: r.top + r.height / 2 + v.ofs.y, r: Math.tan(Math.asin(GLOBE / d)) / half * r.height / 2 });
+    v.iris = s.each?.(k, { x: r.left + r.width / 2 + v.ofs.x, y: r.top + r.height / 2 + v.ofs.y, r: Math.tan(Math.asin(GLOBE / d)) / half * r.height / 2 });
     if (k < 1) return;
-    v.swoop = null; v.cam.position.copy(H.p); v.cam.up.set(0, 1, 0); v.controls.enabled = true; v.controls.update(); v.labels.style.opacity = '';
+    v.swoop = v.iris = null; v.cam.position.copy(H.p); v.cam.up.set(0, 1, 0); v.controls.enabled = true; v.controls.update(); v.labels.style.opacity = '';
     v.swing = reduce ? 0 : v.S.swing; v.swingStart = v.S.t; s.done();
+  }
+  const irisM = new T.ShaderMaterial({ uniforms: { c: { value: new T.Vector3() }, px: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.SrcAlphaFactor,
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform vec3 c;uniform float px;void main(){gl_FragColor=vec4(0.,0.,0.,clamp((c.z-distance(gl_FragCoord.xy/px,c.xy))*px+.5,0.,1.));}' });
+  const irisS = new T.Scene(); { const m = new T.Mesh(new T.PlaneGeometry(2, 2), irisM); m.frustumCulled = false; irisS.add(m); }
+  function iris(o, H) {
+    irisM.uniforms.c.value.set(o.x, H - o.y, o.r); irisM.uniforms.px.value = renderer.getPixelRatio();
+    const auto = renderer.autoClear; renderer.autoClear = false; renderer.render(irisS, mixC); renderer.autoClear = auto;
   }
   // The front page becomes the map in place: its views are let go, and the canvas covers the window.
   function takeOver() {
-    for (const v of views) { v.controls?.dispose(); v.controls = null; v.S = null; v.trip = null; v.key = null; v.state = 'gone'; }
+    for (const v of views) { v.controls?.dispose(); v.controls = null; v.S = null; v.trip = v.mist = v.past = null; v.key = null; v.state = 'gone'; }
     views.length = 0; reels.length = 0; overlay = true; scrolls = false; canvas.style.transform = ''; document.body.append(canvas); redraw(3);
   }
   // A stage's picture as it is on screen now, as a canvas of its own (taken as the next frame is drawn).
@@ -1222,8 +1273,7 @@
       water: '#2f4954', land: '#72746f', park: '#63754f', clip
     }));
     // Every building in the city: the far tiles of the shared city (city.js), 4 km each.
-    const far = await K.city.everyBox((g, t) => progress('today', `Loading every building in New York… ${(g / 1048576).toFixed(1)} of ${(t / 1048576 || 7).toFixed(1)} MB`));
-    progress('today', `Placing ${fmt(far.reduce((n, c) => n + c.n, 0))} buildings`);
+    const far = await K.city.everyBox();
     await new Promise(r => setTimeout(r, 30));
     const small = innerWidth < 760;
     // MCU buildings on real sites come from the one registry (mcu-sites.js), as they stand today.
@@ -1392,7 +1442,7 @@
   const sigSame = (a, b) => { for (let i = 0; i < NSIG; i++) if (Math.abs(a[i] - b[i]) > TOL[i]) return false; return true; };
   function loop(now) {
     requestAnimationFrame(loop);
-    const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
+    const step = (now - last) / 1000, dt = Math.min(.05, step); last = now; frame++;
     const W = innerWidth, H = innerHeight, crisp = overlay && views.length > 0 && views.every(v => v.on && v.S?.crisp);
     // A light scene drawn by hand (S.crisp) gets every pixel of the screen; the others stop a little short of it.
     const dpr = Math.min(devicePixelRatio, crisp ? 2 : 1.75) * (window.LOOK?.state.scale || 1);
@@ -1403,7 +1453,7 @@
     // picture only: frames spent flying, building or drawing a new scene out of sight are not the machine's pace.
     const top = overlay || !header ? 0 : header.getBoundingClientRect().bottom;
     for (const R of reels) R.step(dt, top);
-    let busy = reels.some(R => R.fade) || staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.state === 'loading');
+    let busy = reels.some(R => R.fade) || staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.mist || v.state === 'loading');
     queue();
     const Se = eager && !views.some(v => v.trip) ? built.get(eager) : null;
     if (Se && (Se.drawn || Se.costly && guessed)) eager = null;
@@ -1412,12 +1462,14 @@
     const late1 = stageable();
     let live = busy || priming || late1 || ALWAYS;
     for (const v of views) {
-      const r = v.r = v.el.getBoundingClientRect(); v.on = false;
+      const r = v.r = v.el.getBoundingClientRect(); v.on = v.wrapped = false;
+      if (v.mist && v.state !== 'error') { misty(v, Math.min(.12, step), r.width > 0 && r.height > 0 && r.bottom > top && r.top < H && v.el.getClientRects().length > 0); live = true; }
       const near = r.bottom > -H * 1.2 && r.top < H * 2.2;
       const R = v.opts.reel;
-      if (near && v.state === 'idle' && (!R || R.due(v)) && v.el.getClientRects().length > 0) { build(v); live = true; }
+      if (near && v.state === 'idle' && !(v.mist?.veil < 1) && (!R || R.due(v)) && v.el.getClientRects().length > 0) { build(v); live = true; }
       if (R && !R.showing(v)) { v.shown = false; continue; }
       if (v.trip) { live = true; continue; }
+      if (v.mist && v.state !== 'ready') { v.wrapped = r.width > 0 && r.bottom > top && r.top < H; v.shown = false; continue; }
       if (v.state !== 'ready' || !r.width || !r.height || r.bottom <= top || r.top >= H || !v.el.getClientRects().length) { if (v.shown) { v.shown = false; live = true; } continue; }
       const S = v.S; v.on = true;
       if (S.frame !== frame) {
@@ -1444,7 +1496,7 @@
       if (S.frozen) keepOut(v, S);
       // A passive view's camera is the scene's own: k runs from -1 to 1 over its turn in a reel, 0 when it stands still.
       if (v.opts.passive && S.cover) { v.cam.aspect = r.width / r.height; S.cover(v.cam, v.controls.target, R ? v.u / R.hold * 2 - 1 : 0); v.cam.updateMatrixWorld(); }
-      if (S.flys) { const d = v.cam.position.distanceTo(v.controls.target); if (!v.swoop) S.closeUp?.(v.cam.position, v.controls.target, v.fly ? v.fly.p1.distanceTo(v.fly.q1) : d, v.fly?.q1); mapFog(S, d, (v.cam.position.y - v.controls.target.y) / d); }
+      if (S.flys) { const d = v.cam.position.distanceTo(v.controls.target); if (!v.swoop && !v.mist) S.closeUp?.(v.cam.position, v.controls.target, v.fly ? v.fly.p1.distanceTo(v.fly.q1) : d, v.fly?.q1); mapFog(S, d, (v.cam.position.y - v.controls.target.y) / d); }
       if (v.swoop) { swooping(v, r, now); live = true; } else shift(v, r, dt);
       clip(S, v.cam, v.controls.target); lens(v, r, v.cam);
       if (!v.sig) { v.sig = new Float64Array(NSIG); v.sig0 = new Float64Array(NSIG).fill(NaN); }
@@ -1464,17 +1516,22 @@
     for (const v of views) {
       const r = v.r;
       if (v.trip) { if (r.width && r.height && v.el.getClientRects().length) drawTrip(v, r, dt, W, H, top); v.shown = false; continue; }
-      if (!v.on) continue;
+      if (!v.on && !v.wrapped) continue;
       const S = v.S;
-      v.shown = true; v.sig0.set(v.sig);
+      if (v.on) { v.shown = true; v.sig0.set(v.sig); }
       const y = H - r.bottom, sy = Math.max(y, 0), st = Math.min(r.bottom, H) - Math.max(r.top, top);
       renderer.setViewport(r.left, y, r.width, r.height);
       renderer.setScissor(r.left, sy, r.width, Math.max(0, st));
+      if (v.wrapped) { if (v.past) paint(v.past.S, v.past.cam, v.past.q, r); if (v.mist.veil > .002) fog(v.mist, r); continue; }
       const F = v.opts.reel?.fade;
       if (F && v === F.from) continue;   // drawn below, with the one that fades in over it
       if (F && F.from.on) { const p = F.from, dpr = renderer.getPixelRatio(); paint(p.S, p.cam, p.controls.target, r); keep(r, y, Math.floor(r.width * dpr), Math.floor(r.height * dpr), dpr); }
+      const o = v.iris;
+      if (o) { const x = Math.max(r.left, o.x - o.r - 1), b = Math.max(sy, H - o.y - o.r - 1); renderer.setScissor(x, b, Math.max(0, Math.min(r.right, o.x + o.r + 1) - x), Math.max(0, Math.min(sy + st, H - o.y + o.r + 1) - b)); }
       paint(S, v.cam, v.controls.target, r);
+      if (o) iris(o, H);
       if (F && F.from.on) layOver(F.k);
+      if (v.mist && v.mist.veil > .002) fog(v.mist, r);
       // No label for a spot under the stage's own buttons. Their box only moves when the stage is resized.
       if (v.ctl && (v.ctlW !== r.width || v.ctlH !== r.height)) {
         v.ctlW = r.width; v.ctlH = r.height; const c = v.ctl;

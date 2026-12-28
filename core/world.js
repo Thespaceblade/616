@@ -1,12 +1,12 @@
 // 616 — the world: the Earth from space, with a pin for every place that has events.
 // The engine (engine.js travel) flies through it whenever a flight leaves one place for another, and the map opens on it.
 //
-// It is the front page's stained-glass Earth made solid: the same panes, cut along the real coastlines (data/earth-*.webp and
-// pages/earth-glass.js, all from tools/world/earth.py), in a gilt rim, under an ivory ceiling with gold stars.
+// It is stained glass, cut along the real coastlines (data/earth-*.webp, from tools/world/earth.py), in a gilt rim, under an
+// ivory ceiling with gold stars. The Earth in the front page's round window is a picture of it (tools/world/medal.mjs).
 // Units: the globe's radius is 1000. Longitude 0 faces +z and east is +x, so a camera bearing is a longitude.
 (() => {
   const T = THREE, R = 1000, PI = Math.PI, rad = PI / 180;
-  // What the opening view looks down on: the front page's stained-glass Earth (EARTH_GLASS.centre) is cut from this same point.
+  // What the opening view looks down on, and the front page's round window with it.
   const HOME = [27, -42];
   const at = (lat, lon, r = R) => new T.Vector3(Math.sin(lon * rad) * Math.cos(lat * rad), Math.sin(lat * rad), Math.cos(lon * rad) * Math.cos(lat * rad)).multiplyScalar(r);
 
@@ -131,7 +131,7 @@
     const Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
     for (const [id, P] of Object.entries(window.PLACES || {})) {
       const here = (window.EVENTS || []).filter(e => (e.where || 'nyc') === id); if (!here.length) continue;
-      const name = `<b>${P.name}</b><i> · ${here.length === 1 ? here[0].title : here.length + ' events'}</i>`;
+      const name = `<b>${P.name}</b>`;
       if (!P.at) {   // a world of its own
         const orb = new T.Mesh(new T.SphereGeometry(120, 48, 32), new T.ShaderMaterial({ vertexShader: PASS, toneMapped: false, extensions: { derivatives: true }, fragmentShader: `uniform mat4 modelMatrix; varying vec3 vP; void main(){ vec3 p = normalize(vP); float l = max(dot(p, normalize(vec3(-.7, .55, .45))), 0.);
           float a = sin(p.x * 5. + sin(p.y * 7.) * 1.6) + sin(p.y * 6. + p.z * 5.) + .35 * sin(p.x * 17. + p.y * 13.), w = max(fwidth(a), .02), crack = smoothstep(.10 + w, .02, abs(a)), glow = smoothstep(.7, 0., abs(a));
@@ -155,7 +155,7 @@
     // Coming down toward the ground they shrink away: up close they would be columns across the picture.
     let size = -1;
     S.cull = cam => {
-      const d = cam.position.length(), k = Math.min(1, Math.max(.16, (d - R) / 2600)) * T.MathUtils.smoothstep(d, 1350, 1900);
+      const d = cam.position.length(), k = Math.min(1, Math.max(.16, (d - R) / 2600)) * T.MathUtils.smoothstep(d, 1350, 1900) * (S.pinned ?? 1);
       sky.material.uniforms.dpr.value = N616.dpr(); beside(cam);
       if (Math.abs(k - size) < 1e-4) return; size = k; S.pins.visible = k > .01;
       spots.forEach((n, i) => { put(stems, i, 46 * Math.max(k, .01), Y, k); put(heads, i, 96 * k, null, k); put(rings, i, 2.5, Z, k); });
