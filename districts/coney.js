@@ -72,8 +72,9 @@
       }
       groups.clear(); return out;
     }
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry));   // K.nature.tree's put
     const crown = (col, x, y, z, w, h, full) => part(K.leaves.clump(full), K.leaves.mat, col, mat(x, y, z, w, h, w, 0, x + z));
-    return { at, box, cyl, ball, crown, tip, stone, beam, rod, finish, count: () => { let n = 0; groups.forEach(g => { n += g.list.length; }); return n; } };
+    return { any, at, box, cyl, ball, crown, tip, stone, beam, rod, finish, count: () => { let n = 0; groups.forEach(g => { n += g.list.length; }); return n; } };
   }
   // Merged flat-shaded faces with a colour each: prisms over footprints, ribbons, slopes.
   function poly() {
@@ -985,7 +986,7 @@
       for (const [x, z] of pts(DATA.trees)) {
         if (z < surfZ(x) + 20 || x < -660 || x > 385) continue;       // the surveyed street trees along Surf Avenue stay with the city
         const y = z > walkZ(x) - HALF ? DECK : 0, s = .8 + ((x * 13 + z * 7) % 10 + 10) % 10 * .05;
-        k.cyl(Mt.wood, '#3b2d22', x, y + 1.6 * s, z, .16 * s, 3.2 * s); if (leaf) { k.crown(leaf[(x * 3 | 0) & 3], x, y + 4.6 * s, z, 2.3 * s, 2 * s, true); k.crown(leaf[(z * 5 | 0) & 3], x + .7 * s, y + 5.6 * s, z - .4 * s, 1.5 * s, 1.4 * s); }
+        K.nature.tree(k.any, x, y, z, 7.4 * s, 2.5 * s, { kind: (x * 3 | 0) & 1 ? 'oak' : 'elm', col: leaf && leaf[(x * 3 | 0) & 3], bare: !leaf, lod: 3 });
       }
       // festoons of bulbs over the amusement walks and across the parks
       if (night) {

@@ -37,6 +37,7 @@
     const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
     function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([tr, C(col)]); }
     const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => part(GEO[g], m, col, mat(x, y, z, w, h, d, rx, ry, rz));
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry, 0));   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, g = 'cyl') => put(g, m, col, x, y, z, r, h, r);
     function rod(m, col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A); part(GEO.box, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize()), new T.Vector3(r, u.length(), r))); }
@@ -48,7 +49,7 @@
       }
       groups.clear();
     }
-    return { put, box, cyl, rod, finish };
+    return { any, put, box, cyl, rod, finish };
   }
   function surf() {
     const P = [], Cc = [], N = [], c = new T.Color();
@@ -239,7 +240,7 @@
       for (const [x, z] of pts(DATA.flags)) { if (!free(x, z)) continue; Af.cyl(M.metal, '#c9ccd0', x, gy + 6, z, .07, 12, 'cyl6'); if (some()) Af.box(M.paint, ['#b23a3a', '#2f4f9a', '#e6e1d4'][Math.floor(R() * 3)], x + 1, gy + 11, z, 1.9, 1.2, .04); }
       if (ctx.has('trees')) {                                                  // the park's trees (the city's own survey has only street trees)
         const LEAF = ctx.season === 'winter' ? null : ctx.season === 'autumn' ? ['#b8742e', '#c99a3a', '#8a5a2a'] : ['#4f7a3a', '#5a8a42', '#456e34'];
-        pts(DATA.trees).forEach(([x, z], i) => { if (!free(x, z) || !some()) return; const q = rng(i * 7 + 3), h = 8 + q() * 7, r = 3 + q() * 2.2; A.box(M.stone, '#4a3a2c', x, h * .3, z, .45, h * .6, .45); if (LEAF) A.put('crown', K.leaves.mat, LEAF[i % 3], x, h * .78, z, r, r * .85, r, 0, q() * 6.28); });
+        pts(DATA.trees).forEach(([x, z], i) => { if (!free(x, z) || !some()) return; const q = rng(i * 7 + 3), h = 8 + q() * 7, r = 3 + q() * 2.2; K.nature.tree(A.any, x, 0, z, h * 1.15, r * 1.1, { kind: i % 4 ? 'oak' : 'elm', col: LEAF && LEAF[i % 3], bare: !LEAF, lod: 2 }); });
       }
       const life = K.districts.life;
       if (life && ctx.has('traffic')) life.traffic(G, ctx, { lines: DATA.motor.map(([lanes, f]) => ({ pts: pts(f), lanes: Math.min(3, lanes || 3), cls: 1, speed: 24, half: 5 })), cars: 56, taxi: .25, buses: 0, parked: [], y: ctx.map ? .6 : .05 });

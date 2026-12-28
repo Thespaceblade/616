@@ -35,6 +35,7 @@
     function at(x, y, z, ry, fn) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, 0, ry, 0)); fn(); parent = prev; }
     function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
     const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => part(GEO[g], m, col, mat(x, y, z, w, h, d, rx, ry, rz));
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry, 0));   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, g = 'cyl') => put(g, m, col, x, y, z, r, h, r);
     const ball = (m, col, x, y, z, w, h = w, d = w, g = 'ball') => put(g, m, col, x, y, z, w, h, d);
@@ -47,7 +48,7 @@
       }
       groups.clear();
     }
-    return { at, put, box, cyl, ball, rod, finish };
+    return { any, at, put, box, cyl, ball, rod, finish };
   }
   // surfaces: coloured, optionally textured from an atlas (uv given per quad)
   function surf() {
@@ -312,10 +313,7 @@
       list.forEach(([x, z], i) => {
         if (!near && i % 3) return; if (near && !some()) return;
         const q = rng(i * 7 + 3), hgt = (7 + q() * 6) * scale, rr = (2.6 + q() * 1.8) * scale;
-        A.cyl(M.stone, '#4a3a2c', x, hgt * .3, z, .2 * scale, hgt * .6, 'cyl6');
-        if (!LEAF) { for (let k = 0; k < 3; k++) Af.rod(M.stone, '#4a3a2c', [x, hgt * .55, z], [x + (q() - .5) * rr * 1.6, hgt * (.85 + q() * .2), z + (q() - .5) * rr * 1.6], .1); return; }
-        A.put(ctx.away(x, z) > 130 ? 'leaf' : 'crown', K.leaves.mat, LEAF[i % 3], x, hgt * .75, z, rr, rr * .8, rr, 0, q() * 6.28);
-        if (near) A.put('leaf', K.leaves.mat, LEAF[(i + 1) % 3], x + (q() - .5) * rr, hgt * .95, z + (q() - .5) * rr, rr * .7, rr * .6, rr * .7, 0, q() * 6.28);
+        K.nature.tree(A.any, x, 0, z, hgt * 1.3, rr * 1.15, { kind: ['oak', 'elm', 'oak'][i % 3], col: LEAF && LEAF[i % 3], bare: !LEAF, lod: K.nature.lodAt(ctx.away(x, z)) });
       });
     }
     function benches(f) {

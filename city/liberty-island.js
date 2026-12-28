@@ -150,7 +150,7 @@
   }
   // Repeated parts: one InstancedMesh for each shape and finish.
   const SHAPE = {};
-  const shape = name => SHAPE[name] || (SHAPE[name] = K.shared(({
+  const shape = name => name.isBufferGeometry ? name : SHAPE[name] || (SHAPE[name] = K.shared(({
     box: () => new T.BoxGeometry(1, 1, 1).translate(0, .5, 0),
     post: () => new T.CylinderGeometry(1, 1, 1, 8).translate(0, .5, 0),
     bole: () => new T.CylinderGeometry(.72, 1, 1, 7).translate(0, .5, 0),
@@ -163,7 +163,7 @@
   })[name]()));
   class Inst {
     constructor() { this.m = new Map(); this.o = new T.Object3D(); this.base = null; this.up = new T.Vector3(0, 1, 0); this.d = new T.Vector3(); }
-    list(name, mat) { const k = name + '|' + mat.uuid; let e = this.m.get(k); if (!e) this.m.set(k, e = { name, mat, ms: [], cs: [] }); return e; }
+    list(name, mat) { const k = (name.uuid || name) + '|' + mat.uuid; let e = this.m.get(k); if (!e) this.m.set(k, e = { name, mat, ms: [], cs: [] }); return e; }
     push(e, col) { const o = this.o; o.updateMatrix(); const m = o.matrix.clone(); if (this.base) m.premultiply(this.base); e.ms.push(m); e.cs.push(col || null); }
     put(name, mat, x, y, z, sx, sy, sz, ry = 0, col) { const o = this.o; o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(0, ry, 0); this.push(this.list(name, mat), col); }
     rod(name, mat, a, b, r, col) { const o = this.o, d = this.d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); if (l < 1e-3) return; o.position.set(a[0], a[1], a[2]); o.scale.set(r, l, r); o.quaternion.setFromUnitVectors(this.up, d.divideScalar(l)); this.push(this.list(name, mat), col); o.rotation.set(0, 0, 0); }
@@ -506,25 +506,12 @@
       const r1 = R(), r2 = R(), r3 = R();
       if (!keep(x, z)) continue;
       const genus = avenue ? 'platanus' : r1 < .32 ? 'quercus' : r1 < .58 ? 'tilia' : r1 < .8 ? 'acer' : 'prunus';
-      const [w, h, summer, bark, n] = SPECIES[genus], dbh = avenue ? 15 + r2 * 5 : genus === 'prunus' ? 6 + r2 * 6 : 9 + r2 * 17, ever = genus === 'pinus';
-      const base = o.season === 'fall' && !ever ? FALL[(r3 * FALL.length) | 0] : summer, thin = o.season === 'fall' && !ever ? .5 : 1;
-      const rad = dbh * .0127 * 1.25, span = clamp(.88 + Math.pow(dbh, .75) * .36, 1.22, 6.45) * w * .66, trunk = clamp(1.82 + dbh * .092, 1.97, 5.35), height = clamp(1.04 + dbh * .262, 1.53, 10.46) * h * (.91 + .18 * r3);
+      const [w, h, summer, bark] = SPECIES[genus], dbh = avenue ? 15 + r2 * 5 : genus === 'prunus' ? 6 + r2 * 6 : 9 + r2 * 17, ever = genus === 'pinus';
+      const base = o.season === 'fall' && !ever ? FALL[(r3 * FALL.length) | 0] : summer;
+      const span = clamp(.88 + Math.pow(dbh, .75) * .36, 1.22, 6.45) * w * .66, trunk = clamp(1.82 + dbh * .092, 1.97, 5.35), height = clamp(1.04 + dbh * .262, 1.53, 10.46) * h * (.91 + .18 * r3);
       const tint = k => '#' + col.set(base).multiplyScalar(k).getHexString();
-      farI.put('bole', M.bark, x, GY, z, rad, trunk + height * .4, rad, 0, bark);
-      farI.put('crown', K.leaves.mat, x, GY + trunk + height * .62, z, span * 1.12, height * .56, span * 1.06, r1 * 6, tint(.8 + r2 * .3));
-      if (!near) continue;
-      near.put('bole', M.bark, x, GY, z, rad, trunk + height * .45, rad, 0, bark);
-      const tip = [x, GY + trunk + height * 1.02, z], rot = r1 * 6.28;
-      near.rod('bole', M.bark, [x, GY + trunk, z], tip, rad * .6, bark);
-      if (R() < thin) near.put('leaf', K.leaves.mat, tip[0], tip[1] - height * .12, tip[2], span * .58, height * .3, span * .55, R() * 6, tint(.76 + R() * .47));
-      for (let i = 0; i < n; i++) {
-        const a = rot + i * tau / n + R() * .46, reach = (.48 + R() * .27) * span * 1.25, y0 = GY + trunk + height * .25 * i / n;
-        const end = [x + Math.cos(a) * reach, GY + trunk + height * (.42 + R() * .4), z + Math.sin(a) * reach];
-        near.rod('bole', M.bark, [x, y0, z], end, rad * .42, bark);
-        const k = .76 + R() * .47, s = .5 + R() * .12;
-        if (R() < thin) near.put('leaf', K.leaves.mat, end[0], end[1] + height * .06, end[2], span * s, height * (.24 + R() * .07), span * s * .92, R() * 6, tint(k));
-        if (R() < thin * .8) { const b = a + (R() - .5) * 1.6; near.put('leaf', K.leaves.mat, end[0] + Math.cos(b) * span * .34, end[1] + height * (.12 + R() * .2), end[2] + Math.sin(b) * span * .34, span * .3, height * .16, span * .28, R() * 6, tint(.8 + R() * .4)); }
-      }
+      const put = I => (g, m, c, ...at) => I.put(g, m, ...at, c), t = lod => ({ kind: genus, col: tint(.86 + r2 * .3), bark, lod });
+      K.nature.tree(put(farI), x, GY, z, trunk + height * 1.1, span * 1.45, t(4)); if (near) K.nature.tree(put(near), x, GY, z, trunk + height * 1.1, span * 1.45, t(2));
     }
   }
 

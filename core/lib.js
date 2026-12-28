@@ -840,17 +840,8 @@ window.K = (() => {
   }
 
   function trees(S, pts, o = {}) {
-    const R = rng(o.seed || 11), n = pts.length;
-    const tr = new T.CylinderGeometry(.25, .4, 4, 6); tr.translate(0, 2, 0);
-    const cn = window.K.leaves.clump(true).clone(); cn.scale(3.2, 3.2, 3.2); cn.translate(0, 6, 0);
-    const mt = new T.InstancedMesh(tr, std('#3b2d22', .9), n), mc = new T.InstancedMesh(cn, window.K.leaves.mat, n);
-    const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), Sc = new T.Vector3();
-    const cols = o.cols || ['#3f5b2c', '#4d6a33', '#36502a', '#5a7438'];
-    pts.forEach(([x, z, s = 1], i) => {
-      const k = s * (.8 + R() * .5); Sc.set(k, k * (.9 + R() * .4), k); Q.setFromAxisAngle(new T.Vector3(0, 1, 0), R() * 6); P.set(x, 0, z);
-      M.compose(P, Q, Sc); mt.setMatrixAt(i, M); mc.setMatrixAt(i, M); mc.setColorAt(i, C(cols[(R() * cols.length) | 0]));
-    });
-    mt.castShadow = mc.castShadow = mc.receiveShadow = true; S.add(mt, mc);
+    const R = rng(o.seed || 11);
+    window.K.nature.plant(S, pts.map(([x, z, s = 1]) => { const k = s * (.8 + R() * .5); return { x, z, h: 9.4 * k * (.9 + R() * .3), r: 3.4 * k, col: o.cols && o.cols[(R() * o.cols.length) | 0] }; }), { many: true });
   }
 
   // water with moving normals
@@ -882,6 +873,7 @@ window.K = (() => {
     const m = new T.Mesh(new T.PlaneGeometry(o.w || 8000, o.d || 8000), new T.MeshPhysicalMaterial({ color: o.col || '#0d2230', roughness: o.rough ?? .215, metalness: .08, normalMap: n, normalScale: new T.Vector2(.69, .56), clearcoat: .22, envMapIntensity: .72 }));
     m.rotation.x = -Math.PI / 2; m.position.set(o.x || 0, o.y ?? -.6, o.z || 0); m.receiveShadow = true;
     S.add(m); S.up(t => { n.offset.set(t * .006, t * .01); });
+    if (o.mirror) window.K.nature.mirror(S, m, m.position.y, o.mirror === true ? {} : o.mirror);
     return m;
   }
 
@@ -1695,7 +1687,15 @@ window.K = (() => {
       // depth across it is too coarse to sort against land 3 m above from
       // a low camera, so draw it first and let everything else cover it.
       river.renderOrder = -900;
-    } else edgeMist(river.material,D);
+    } else {
+      edgeMist(river.material,D);
+      // What stands over the harbour shows in it, wherever open water is in view.
+      if (o.mirror !== false) {
+        const rings = (D.land || []).flatMap(P => { const R = P.map(toPts); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of R[0] || []) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } return [{ R, a, b, c, d }]; });
+        const land = (x, z) => rings.some(q => { if (x < q.a || x > q.b || z < q.c || z > q.d) return false; let on = false; for (const r of q.R) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) on = !on; return on; });
+        window.K.nature.mirror(S, river, wy, { chop: .3, land, ...o.mirror });
+      }
+    }
     const shore = new Batch(), edge = [];
     const add = (list, mat, y, coast = false) => {
       if (!list?.length) return;
@@ -1754,6 +1754,6 @@ window.K = (() => {
   const GRID = -0.506, UP = [Math.sin(.506), -Math.cos(.506)], EAST = [Math.cos(.506), Math.sin(.506)];
   const mg = (o, east, up) => [o[0] + EAST[0] * east + UP[0] * up, o[1] + EAST[1] * east + UP[1] * up];
 
-  return { realCity, realCityParts, lotLook, streets, streetsParts, lod2, landSea, landSeaParts, overviewRoof, ll, mg, GRID, UP, EAST, pickStyle, extrude, polyShape, toPts, area,
+  return { realCity, realCityParts, lotLook, streets, streetsParts, lod2, landSea, landSeaParts, overviewRoof, ll, mg, GRID, UP, EAST, pickStyle, extrude, polyShape, toPts, area, surfaces: { road: asphaltTex, walk: concreteTex },
     T, rng, cv, tex, C, OUT, shared, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, water, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
 })();
