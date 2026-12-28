@@ -25,7 +25,7 @@
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['scenes/leipzig.js'],
-    world: ['core/world.js'],
+    world: ['core/incursion.js', 'core/world.js'],
   };
   const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
@@ -168,7 +168,7 @@
   }
   // Point a view at another scene. Built scenes are kept, so going back is instant.
   function show(v, key) {
-    if (v.key === key && v.state !== 'error') { resetView(v); return; }
+    if (v.key === key && v.state !== 'error' && !v.trip) { resetView(v); return; }   // a flight comes here when its scene has failed
     const tr = v.trip;
     if (tr) { const cam = tr.cams.get(tr.S); v.past = cam ? { S: tr.S, cam, q: tr.pose.q.clone().sub(tr.S.org) } : null; }
     else if (v.state === 'ready') v.past = { S: v.S, cam: v.cam, q: v.controls.target.clone() };
@@ -279,7 +279,7 @@
     steady(S);
   }
   function finish(v, S) {
-    v.pins = S.pins; S.moor?.(null);
+    v.pins = S.pins; S.show?.reset();
     // Shown before its out-of-sight first frame finished (prime, below): put back what that had hidden.
     if (S.warm) unprime(S);
     dress(S);
@@ -322,7 +322,7 @@
     if (S.flys) { v.controls.minDistance = 40; v.controls.maxDistance = 40000; }
     if (S.dist) [v.controls.minDistance, v.controls.maxDistance] = S.dist;
     v.opts.onReady?.(v); v.opts.onScene?.(S.key);
-    if (!fogWarm && !v.opts.passive) { fogWarm = true; setTimeout(() => idle(() => { renderer.compile(fogS, mixC); renderer.compile(layS, mixC); }), 1500); }
+    if (!fogWarm && !v.opts.passive) { fogWarm = true; setTimeout(() => idle(() => { renderer.compile(fogS, mixC); renderer.compile(layS, mixC); renderer.compile(glareS, mixC); }), 1500); }
     if (S.flys) soonPaint();
     if (!skyWarm) setTimeout(() => idle(warmSky), 600);
     if (v.pin) { const id = v.pin; v.pin = null; if (S.flys) flyToEvent(v, id); }
@@ -469,15 +469,11 @@
   // Above a scene, on the bearing of its opening shot: where the map hands over to it.
   const hover = S => { const h = shot(S.cam, S); h.d = T.MathUtils.clamp(h.d * 2, 600, 1200); h.el = Math.max(h.el, .62); h.fov = 40; return h; };
   const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-  // On the globe: straight above a scene's place (above New York for any scene there); close by the little world that
-  // hangs beside the Earth for a scene that is not on this one, seen from the side `from` is on, or else the opening
-  // view's. A bearing there is a longitude and an elevation a latitude.
-  const GLOBE = 1000, above = (key, from) => { const def = SC[key] || {}, [la, lo] = zone(key) === 'nyc' ? MAP0.c : whereIs(key);
-    if (def.beyond) { const W = built.get('world'), o = W.moor(key, !from), f = from || shot(W.cam, W); return { q: o.at, d: o.r * 4.2, el: f.el * .5, az: f.az + .35, fov: 36 }; }
-    return { q: new T.Vector3(), d: GLOBE * 1.16, el: la * Math.PI / 180, az: lo * Math.PI / 180, fov: 36 }; };
-  const astray = p => p.q.lengthSq() > 1;   // on the globe, but looking at another world
+  // On the globe: straight above a scene's place (above New York for any scene there). A bearing there is a longitude and
+  // an elevation a latitude.
+  const GLOBE = 1000, above = key => { const [la, lo] = zone(key) === 'nyc' ? MAP0.c : whereIs(key); return { q: new T.Vector3(), d: GLOBE * 1.16, el: la * Math.PI / 180, az: lo * Math.PI / 180, fov: 36 }; };
   // On the ground: where a flight to or from the globe takes hold of a scene or of the map.
-  const aloft = S => { if (SC[S.key]?.beyond) { const h = shot(S.cam, S); h.d *= 1.8; return h; } if (S.key === 'today') return { ...shot(S.cam, S), d: 36000, el: 1.2 }; const h = hover(S); h.d *= 1.8; return h; };
+  const aloft = S => { if (S.key === 'today') return { ...shot(S.cam, S), d: 36000, el: 1.2 }; const h = hover(S); h.d *= 1.8; return h; };
   function leg(a, b, dur, last) {
     const run = Math.hypot(b.q.x - a.q.x, b.q.z - a.q.z);
     const size = Math.max(Math.abs(Math.log(b.d / a.d)) / 1.6, run / (a.d + b.d) * 1.2, Math.abs(turn(b.az - a.az)) / 1.6, Math.abs(b.el - a.el) / .9);
@@ -486,33 +482,30 @@
   }
   function along(g, k, out) {
     const a = g.a, b = g.b, hump = Math.sin(Math.PI * k);
+    out.q.lerpVectors(a.q, b.q, k);
     // Over the globe it is the height that grows or shrinks evenly, not the distance from the middle of the Earth.
     const base = g.globe ? GLOBE : 0;
     out.d = base + Math.exp(T.MathUtils.lerp(Math.log(a.d - base), Math.log(b.d - base), k)) + g.rise * hump;
-    // To another world, or away from one (g.keep): it stays in the picture all the way, however close.
-    out.q.lerpVectors(a.q, b.q, !g.keep ? k : b.d < a.d ? 1 - (1 - k) * out.d / a.d : k * out.d / b.d);
     // Coming down, it is over the place well before it reaches the cloud; going up, it leaves the place late.
     const turned = !g.globe || Math.abs(Math.log((a.d - base) / (b.d - base))) < 1 ? k : b.d < a.d ? 1 - (1 - k) ** 2.6 : k ** 2.6;
     out.el = T.MathUtils.lerp(a.el, b.el, turned) + (g.rise && !g.globe ? .12 * hump : 0);
     out.az = a.az + turn(b.az - a.az) * turned;
     out.fov = T.MathUtils.lerp(a.fov, b.fov, k);
   }
-  // Between the ground and the globe the camera goes through the cloud: a leg that ends in it (g.into) thickens until
-  // there is nothing else, the picture changes hands in there, and the next leg (g.from) comes out on the other side. If the next
+  // Between the ground and the globe the camera goes through the cloud: a leg that ends in it (g.into) thickens to
+  // white, the picture changes hands in there, and the next leg (g.from) comes out on the other side. If the next
   // scene is not ready, the flight stays in the cloud until it is. veil: 0 clear, 1 nothing but cloud.
   const smooth = T.MathUtils.smoothstep;
   function clouds(tr, dt) {
-    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, g.keep ? .72 : .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, g.keep ? .4 : .62) : 0);
+    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, .62) : 0);
     const v = tr.veil || 0, most = dt / .4; tr.veil = v + T.MathUtils.clamp(want - v, -most, most);
     // How it streams past: out of the middle on the way down, into it on the way up. By day white, by night slate.
     const up = tr.S.key === 'world' ? !!(g && g.from && tr.to === 'world') || !!(tr.up && !tr.near) : zone(tr.S.key) !== zone(tr.to);
     tr.flow = (tr.flow || 0) + dt * (up ? -1 : 1) * (g ? .55 : .3);
-    // Another world is in the dark and the globe in the light: that cloud turns from one to the other once it has closed.
-    const land = tr.S.key === 'world' ? tr.to : tr.S.key, S = built.get(land), next = tr.S.key === 'world' || zone(tr.S.key) === zone(tr.to) ? tr.to : 'world';
-    const day = SC[land]?.beyond ? dayOf(tr.cloud && tr.veil > .4 ? next : tr.S.key) : S && S._w && S._w.state ? S._w.state.day ?? 1 : 1;
-    tr.day = tr.day == null ? day : tr.day + (day - tr.day) * (1 - Math.exp(-dt * 4)); tr.dusk = Math.abs(day - tr.day) > .1;
+    const S = built.get(tr.S.key === 'world' ? tr.to : tr.S.key), day = S && S._w && S._w.state ? S._w.state.day ?? 1 : 1;
+    tr.day = tr.day == null ? day : tr.day + (day - tr.day) * (1 - Math.exp(-dt * 4));
   }
-  const inside = tr => !tr.cloud || tr.veil >= .99 && !tr.dusk;   // nothing but cloud, and in the right light: the picture can change hands
+  const inside = tr => !tr.cloud || tr.veil >= .99;   // nothing but cloud: the picture can change hands
   // The map's clock runs to the hour of the scene it is flying to (look.js), and back to its own.
   function clock(M, S, dur) {
     const L = window.LOOK || K.look; if (!L || !L.setTime || !M || !M._w) return;
@@ -558,13 +551,12 @@
     if (S && (S.drawn || S.costly)) line.shift(); else warm(k, true, true);
   }
   // Hand the picture to another scene at the same pose; the old one fades out over it.
-  // Between the globe and the ground the new one is given a pose of its own (to); that is always in the cloud.
+  // Between the globe and the ground the new one is given a pose of its own (to); that is always out of sight.
   function swap(v, S, to) {
     const tr = v.trip, old = tr.S;
-    tr.fade = tr.cloud ? null : { S: old, k: 0 }; tr.S = S;   // in the cloud there is nothing to fade
+    tr.fade = tr.cloud || to ? null : { S: old, k: 0 }; tr.S = S;   // in the cloud, or in the light of an incursion, there is nothing to fade
     tr.out = tr.cloud; tr.cloud = false; v.opts.onScene?.(S.key);
     if (to) tr.pose = to;
-    if (old.moor && to) old.moor(null);
     window.LOOK?.finish?.(S, S.key);
     if (S.key === 'today') { clock(S, old, 0); if (tr.to === 'today') clock(S, null, 2.5); else tr.clock = true; }
   }
@@ -959,19 +951,24 @@
   const set = (key, ms = 9) => { const S = built.get(key); if (S && !S.drawn) prime(S, ms); return S && S.drawn ? S : undefined; };
   function nextLeg(v) {
     const tr = v.trip, cur = tr.S, to = tr.to, here = tr.pose, Sto = set(to, 16);
+    // Between the Earth and a world that is not on it: an incursion (core/incursion.js), one way or the other. It starts from
+    // the opening view, or as far round as the globe has been turned; one that is under way is turned back first.
+    const beyond = SC[to]?.beyond, show = cur.show;
+    if (show && (show.T > 0 ? !beyond || show.T < show.END : beyond && here.d >= GLOBE * 2)) { if (!show.T) show.begin(here); tr.near = false; return { show: beyond ? 1 : -1 }; }
+    if (show && beyond && show.T >= show.END) { if (!Sto) return null; const at = shot(Sto.cam, Sto); at.d *= show.NEAR; swap(v, Sto, at); tr.light = 1; return nextLeg(v); }
     if (zone(cur.key) !== zone(to)) {
       if (cur.key !== 'world') {   // up and out, to the globe
-        if (!tr.up) { tr.up = true; const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else if (!SC[cur.key].beyond) h.el = Math.max(h.el, 1.05);
-          const g = leg(here, h, 2); g.into = tr.cloud = true; return g; }
-        const W = set('world', 16); if (!W || !inside(tr)) return null;
+        const gone = SC[cur.key].beyond, W = set('world', gone ? 6 : 16);
+        if (!tr.up) {
+          tr.up = true; if (gone) { const h = shot(cur.cam, cur); h.d *= 1.22; return Object.assign(leg(here, h, 2.4), { light: 1 }); }
+          const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else h.el = Math.max(h.el, 1.05);
+          const g = leg(here, h, 2); g.into = tr.cloud = true; return g;
+        }
+        if (!W || !inside(tr)) return null;
+        if (gone) { W.show.begin(shot(W.cam, W)); W.show.end(shot(cur.cam, cur)); W.show.T = W.show.END; W.show.apply(); swap(v, W, W.show.pose()); tr.light = 0; return nextLeg(v); }
         swap(v, W, above(cur.key)); return nextLeg(v);
       }
-      // To a world beside this one, or back from it, the way goes by the opening view: never through the Earth.
-      const beyond = SC[to]?.beyond;
-      if (!tr.near && !tr.via && (beyond ? !astray(here) && here.d < GLOBE * 2 : astray(here))) {
-        tr.via = true; const g = leg(here, shot(cur.cam, cur), 2.6); g.globe = !(g.keep = astray(here)); g.rise = 0; g.from = tr.out; tr.out = false; return g;
-      }
-      if (!tr.near && beyond) { tr.near = true; const g = leg(here, above(to, here), 3.4); g.rise = 0; g.keep = g.into = tr.cloud = true; return g; }
+      if (beyond) { const g = leg(here, shot(cur.cam, cur), 2.6); g.globe = true; g.rise = 0; g.from = tr.out; tr.out = false; return g; }
       if (!tr.near) {   // round it, rising with the distance, and down
         tr.near = true; const b = above(to), g = leg(here, b, 3), f = (p, w) => Math.cos(p.el) * Math.cos(w.el) * Math.cos(p.az - w.az) + Math.sin(p.el) * Math.sin(w.el);
         g.rise = GLOBE * Math.max(0, Math.min(1.7, Math.acos(T.MathUtils.clamp(f(here, b), -1, 1)) * 1.5) - Math.max(0, (Math.max(here.d, b.d) / GLOBE - 1.3) * .6));
@@ -982,7 +979,7 @@
     }
     if (cur.key === to) {
       const g = leg(here, to !== 'today' ? shot(cur.cam, cur) : shot(tr.pin ? pinShot(EV_LL[tr.pin]) : cur.cam, cur), to === 'today' ? 2.2 : to === 'world' ? 3.2 : 2, true);
-      g.globe = to === 'world' && !astray(here) && here.d > GLOBE && here.d < GLOBE * 3; g.keep = to === 'world' && astray(here); g.from = tr.out; tr.out = false; if (g.from) g.dur = Math.max(g.dur, 2.2); return g;
+      g.globe = to === 'world' && here.d > GLOBE && here.d < GLOBE * 3; g.from = tr.out; tr.out = false; if (g.from) g.dur = Math.max(g.dur, 2.2); return g;
     }
     if (cur.key !== 'today') {
       if (!tr.up) { tr.up = true; return leg(here, hover(cur), 1.3); }
@@ -992,6 +989,13 @@
     if (!tr.over) { tr.over = true; const q = ground(to), g = leg(here, Sto ? hover(Sto) : { q: new T.Vector3(...q), d: 1100, el: .7, az: here.az, fov: 40 }, 1.4); g.from = tr.out; tr.out = false; return g; }
     if (!Sto || !inside(tr)) return null;
     swap(v, Sto); return nextLeg(v);
+  }
+  // The incursion's clock. It stops adrift until Battleworld can be drawn; back to the Earth it runs faster.
+  function incur(v, dt) {
+    const tr = v.trip, s = tr.S.show, on = tr.leg.show > 0, Sto = set(tr.to, 4); dt = Math.min(dt, .05);
+    if (on) { if (Sto) s.end(shot(Sto.cam, Sto)); const lim = Sto ? s.END : s.HOLD; if (s.T >= lim && !Sto) s.extra += dt; s.T = Math.min(lim, s.T + dt); if (s.T >= s.END) tr.leg = null; }
+    else { s.T = Math.max(0, s.T - dt * 1.55); if (!s.T) { tr.leg = null; tr.speed = 0; } }
+    s.apply(); tr.pose = s.pose(); tr.day = s.dark ? 0 : 1; if (s.dark !== tr.dark) v.opts.onSky?.(tr.dark = s.dark);
   }
   function advance(v, dt) {
     const tr = v.trip;
@@ -1007,12 +1011,15 @@
       }
       tr.wait = 0;
     }
+    if (tr.leg.show) return incur(v, dt);
+    if (tr.light && !tr.leg.light) tr.light = Math.max(0, tr.light - dt / 1.3);
     const g = tr.leg, ahead = !g.last && !!set(zone(tr.S.key) !== zone(tr.to) ? tr.S.key === 'world' ? tr.to : 'world' : tr.S.key !== 'today' && !tr.direct ? 'today' : tr.to);
     // Ease to a stop only where the flight has to wait; otherwise run on into the next leg.
     const want = ahead ? 1 : Math.min(1, Math.max(.16, Math.sqrt(Math.max(0, 1 - g.k) / .2)));
     tr.speed += (want - tr.speed) * (1 - Math.exp(-dt * (want < tr.speed ? 14 : 4)));
     g.k = Math.min(1, g.k + dt / g.dur * Math.max(tr.speed, .02));
     along(g, g.k, tr.pose);
+    if (g.light) tr.light = smooth(g.k, .35, 1);
     if (g.k >= 1) { tr.leg = null; if (g.last) tr.done = true; }
   }
   // The outgoing scene is drawn first and kept as a picture, then laid over the incoming one as it fades.
@@ -1054,6 +1061,26 @@
     if (!fogT) { fogT = new T.WebGLRenderTarget(w, h, { depthBuffer: false }); fogT.texture.generateMipmaps = false; layM.uniforms.t.value = fogT.texture; } else if (fogT.width !== w || fogT.height !== h) fogT.setSize(w, h);
     renderer.autoClear = false; renderer.setRenderTarget(fogT); renderer.render(fogS, mixC); renderer.setRenderTarget(null); renderer.render(layS, mixC); renderer.autoClear = auto;
   }
+  // Light too bright to see through, drawn over a finished picture: at p in the scene, r across, a from 0 to 1 (solid in the
+  // middle at 1), with a ring running out from it. An incursion's: it hides the change of scene, the same on both sides of it.
+  const glareM = new T.ShaderMaterial({ uniforms: { c: { value: new T.Vector2() }, asp: { value: 1 }, r: { value: 1 }, a: { value: 0 }, tint: { value: new T.Vector3() }, ring: { value: 0 }, ringA: { value: 0 }, time: { value: 0 } },
+    depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
+    vertexShader: 'uniform float asp; varying vec2 u; void main(){ u = position.xy * vec2(asp, 1.); gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform vec2 c; uniform float r, a, ring, ringA, time; uniform vec3 tint; varying vec2 u;
+      void main(){
+        vec2 q = u - c; float d = length(q) / r, w = atan(q.y, q.x);
+        float ray = .5 + .5 * sin(w * 7. + time * .7) * sin(w * 13. - time * 1.1 + 2.) , core = smoothstep(1.12 + .10 * ray * a, .62, d), halo = exp(-d * (1.7 - .5 * ray)) * .9;
+        float s = ring > 0. ? length(q) / ring - 1. : 9., wave = exp(-s * s * 260.) * ringA + exp(-s * s * 18.) * step(s, 0.) * ringA * .22;
+        float body = a * a * core; vec3 lit = mix(tint, vec3(1.), .82 * smoothstep(1., .15, d) * a);
+        gl_FragColor = vec4(lit * body + tint * (halo * a * (1. - body) + wave), min(1., body + .35 * wave));
+      }` });
+  const glareS = new T.Scene(); { const m = new T.Mesh(new T.PlaneGeometry(2, 2), glareM); m.frustumCulled = false; glareS.add(m); }
+  function glare(f, cam, r) {
+    vp.copy(f.p).applyMatrix4(cam.matrixWorldInverse); const far = -vp.z; if (far <= 0) return;
+    vp.applyMatrix4(cam.projectionMatrix); const u = glareM.uniforms, k = 1 / (far * Math.tan(cam.fov * Math.PI / 360)), auto = renderer.autoClear;
+    u.asp.value = r.width / r.height; u.c.value.set(vp.x * u.asp.value, vp.y); u.r.value = f.r * k; u.a.value = f.a; u.tint.value.set(...f.tint); u.ring.value = f.ring * k; u.ringA.value = f.ringA; u.time.value = performance.now() / 1000 % 1000;
+    renderer.autoClear = false; renderer.render(glareS, mixC); renderer.autoClear = auto;
+  }
   function drawTrip(v, r, dt, W, H, top) {
     const tr = v.trip;
     // The flight keeps real time through slow frames (the loop's own step is capped for the scenes' motion).
@@ -1083,6 +1110,9 @@
       keep(r, y, w, h, dpr); see(tr.S); layOver(f.k);
     } else see(tr.S);
     if (f && !tr.hold && (f.k += dt / .9) >= 1) tr.fade = null;
+    const cam = tr.cams.get(tr.S);
+    if (tr.S.show) for (const g of tr.S.show.flares) glare(g, cam, r);
+    else if (tr.light > .003) glare({ p: aim.set(0, 0, 0), r: 1160, a: tr.light, tint: [.22, 1, .30], ring: 0, ringA: 0 }, cam, r);
     if (tr.veil > .002) fog(tr, r);
     if (tr.done) {
       const S = tr.S, end = tr.pose; v.trip = null;

@@ -184,13 +184,16 @@ h1 .box{padding:.06em .12em .02em}
 .mapp{overflow:hidden;height:100svh}
 .map-stage{position:fixed;inset:var(--jid-bar-h,0px) 0 0 0;z-index:4;background:transparent}
 .mapp{background:var(--bg)}
-header.over{position:fixed;top:var(--jid-bar-h,0px);left:0;right:0;z-index:10;height:auto;min-height:64px;padding:10px max(2vw,12px);gap:16px;background:linear-gradient(rgba(250,246,236,.88),rgba(250,246,236,0));border:0;box-shadow:none;backdrop-filter:none;flex-wrap:wrap}
+/* The wash behind the controls. Registered as colours so that the page can fade from light to dark as an incursion begins. */
+@property --wash-0{syntax:'<color>';inherits:true;initial-value:rgba(250,246,236,0)}
+@property --wash{syntax:'<color>';inherits:true;initial-value:rgba(250,246,236,.94)}
+@property --wash-top{syntax:'<color>';inherits:true;initial-value:rgba(250,246,236,.88)}
+body{transition:--wash-0 .9s,--wash .9s,--wash-top .9s}
+header.over{position:fixed;top:var(--jid-bar-h,0px);left:0;right:0;z-index:10;height:auto;min-height:64px;padding:10px max(2vw,12px);gap:16px;background:linear-gradient(var(--wash-top),var(--wash-0));border:0;box-shadow:none;backdrop-filter:none;flex-wrap:wrap}
 header.over .fly{margin-left:auto}
 /* Out at another world the page is in space: no ivory wash behind the controls. */
 .mapp{transition:background-color .6s}
-.space{background:#03050b}
-.space header.over{background:linear-gradient(rgba(3,5,11,.72),rgba(3,5,11,0))}
-.space .strip{background:linear-gradient(rgba(3,5,11,0),rgba(3,5,11,.86) 34%)}
+.space{background:#03050b;--wash-0:rgba(3,5,11,0);--wash:rgba(3,5,11,.86);--wash-top:rgba(3,5,11,.72)}
 .space .credit,.space .credit a{color:#a9b4c6}
 header.over .fly button{background:rgba(255,253,247,.86)}
 header.over .fly button[aria-pressed=true]{background:var(--gilt)}
@@ -207,7 +210,7 @@ header.over .back{margin-left:auto;background:var(--gilt);border-color:#c18c0c;c
 .panel .script{margin-bottom:8px}
 .nav2{display:flex;gap:8px}
 .mapctl{position:fixed;right:max(2vw,12px);bottom:calc(var(--strip-h,120px) + 6px);z-index:9}
-.strip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:linear-gradient(rgba(250,246,236,0),rgba(250,246,236,.94) 30%);padding:16px 0 16px}
+.strip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:linear-gradient(var(--wash-0),var(--wash) 32%);padding:16px 0 16px}
 .strip .places{padding:0 max(2vw,12px) 8px}
 .strip .places button{min-height:34px;padding:0 12px;font-size:13px}
 .strip .scroll{display:flex;gap:6px;padding:0 max(2vw,12px)}
