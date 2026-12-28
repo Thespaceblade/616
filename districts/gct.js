@@ -38,6 +38,27 @@
     half: new T.CircleGeometry(1, 20, 0, pi), disc: new T.CircleGeometry(1, 28),
     tri: (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, 0, 1, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); return g; })(),
   };
+  // Lots of parts in one material as one mesh, the colours in the vertices. Each part's footprint is kept for the
+  // contact shadows (look.js), which would otherwise see one large thing.
+  const BAKE = 2500, inked = new WeakMap();
+  function bake(m, lots) {
+    const p = [], n = [], c = [], feet = [], v = new T.Vector3(), nm = new T.Matrix3();
+    for (const { g, list } of lots) {
+      const P = g.attributes.position, N = g.attributes.normal, I = g.index, len = I ? I.count : P.count;
+      if (!g.boundingBox) g.computeBoundingBox();
+      for (const [M, col] of list) {
+        const flip = M.determinant() < 0; nm.getNormalMatrix(M); feet.push(g.boundingBox.clone().applyMatrix4(M));
+        for (let i = 0; i < len; i++) {
+          const j = flip ? i - i % 3 + 2 - i % 3 : i, k = I ? I.getX(j) : j;
+          v.fromBufferAttribute(P, k).applyMatrix4(M); p.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(N, k).applyMatrix3(nm).normalize(); n.push(v.x, v.y, v.z); c.push(col.r, col.g, col.b);
+        }
+      }
+    }
+    const geo = new T.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', n], ['color', c]]) geo.setAttribute(k, new T.Float32BufferAttribute(a, 3));
+    if (!inked.has(m)) { const q = m.clone(); q.vertexColors = true; inked.set(m, q); }
+    const me = new T.Mesh(geo, inked.get(m)); me.userData.feet = feet; return me;
+  }
   function kit() {
     const groups = new Map(); let parent = new T.Matrix4();
     const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
@@ -51,6 +72,14 @@
     const ball = (m, col, x, y, z, w, h = w, d = w, g = 'ball') => put(g, m, col, x, y, z, w, h, d);
     function rod(m, col, a, b, r, g = 'cyl6') { const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A); part(GEO[g], m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize()), new T.Vector3(r, u.length(), r))); }
     function finish(group, name, shadow) {
+      // a draw call for every shape is a lot for a few hundred triangles: the small lots of one material go into one mesh
+      const small = new Map(), count = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+      for (const q of groups.values()) if (!q.m.map && !q.m.userData.flat && count(q.g) * q.list.length <= BAKE) { if (!small.has(q.m)) small.set(q.m, []); small.get(q.m).push(q); }
+      for (const [m, lots] of small) {
+        if (lots.length < 2) continue;
+        const me = bake(m, lots); me.castShadow = !!shadow; me.receiveShadow = true; me.name = name; me.frustumCulled = false; group.add(me);
+        for (const q of lots) groups.delete(q.g.uuid + m.uuid);
+      }
       for (const { g, m, list } of groups.values()) {
         const im = new T.InstancedMesh(g, m, list.length);
         list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
