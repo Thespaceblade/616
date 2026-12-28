@@ -105,7 +105,7 @@ Then open http://localhost:8616.
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), styles (`site.css`), event list and write-ups (`data.js`) |
 | `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
-| `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows |
+| `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by four small places in Washington, D.C. (`scenes/dc.js`), `dc-landmarks.js` their landmarks; only `dev/dc.html` opens them |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
 | `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings |
@@ -153,5 +153,7 @@ London: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 The glass Earth's coastlines are from Natural Earth and its colours from NASA Earth Observatory's Blue Marble.
 
 City data from NYC Open Data: building footprints, the NYC DCP 3D building model, planimetric roadbed and sidewalks, and street trees.
+
+Washington, D.C.: adapted from [D.C. open data](https://opendata.dc.gov/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL) and the USGS 3D Elevation Program. `data/s/dc.bin` holds data from OpenStreetMap and is available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Rebuilt with `tools/dc/`.
 
 An unofficial fan project. Not affiliated with Marvel or Disney.

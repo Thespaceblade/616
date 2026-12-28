@@ -11,5 +11,6 @@ tools/loop/
 shot.html
 *-test.html
 .cache-osm/
-dev/
+dev/*
+!dev/dc.html
 notes/
