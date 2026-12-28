@@ -158,11 +158,12 @@
     // The picture is kept until the camera, its lens, the window or what stands in the scene changes; small street fittings are left out of it.
     // Moves too small to see do not count, but they add up against the last picture. While only the lens moves (the engine eases a
     // scene's zoom and slides its view into the open part of the page), what is mirrored stays true: the next picture waits for it to stop.
-    let last = null, was = null;
+    let last = null, was = null, tick = null, easing = false;   // the engine draws a scene more than once a frame: the lens is judged once in each
     const same = (r, scene, main) => {
       if (!S.frozen) return false; let n = 0; scene.traverse(m => { if (m.isMesh) n++; }); r.getDrawingBufferSize(size);
       const P = main.projectionMatrix.elements, k = { n, w: size.x, h: size.y, at: [...main.matrixWorld.elements], lens: [P[0], P[5], P[8], P[9]] }, px = 1 / size.x;
-      const off = (a, b, by) => a.some((e, i) => Math.abs(e - b[i]) > by), easing = was && off(k.lens, was.lens, 1.2 * px); was = k;
+      const off = (a, b, by) => a.some((e, i) => Math.abs(e - b[i]) > by);
+      if (S.frame !== tick || S.frame == null) { easing = !!was && off(k.lens, was.lens, 1.2 * px); was = k; tick = S.frame; }
       if (last && n === last.n && k.w === last.w && k.h === last.h && !off(k.at, last.at, .001) && (easing || !off(k.lens, last.lens, 3 * px))) return true;
       last = k; return false;
     };
