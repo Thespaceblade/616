@@ -156,9 +156,16 @@
       return wet = n >= (o.least ?? 3);
     };
     // The picture is kept until the camera, its lens, the window or what stands in the scene changes; small street fittings are left out of it.
-    // Moves too small to see (under a pixel: the view easing into its place) do not count, but they add up against the last picture.
-    let last = null;
-    const same = (r, scene, main) => { if (!S.frozen) return false; let n = 0; scene.traverse(m => { if (m.isMesh) n++; }); r.getDrawingBufferSize(size); const k = [n, size.x, size.y, ...main.matrixWorld.elements, ...main.projectionMatrix.elements]; if (last && k.every((e, i) => i < 3 ? e === last[i] : Math.abs(e - last[i]) < .001)) return true; last = k; return false; };
+    // Moves too small to see do not count, but they add up against the last picture. While only the lens moves (the engine eases a
+    // scene's zoom and slides its view into the open part of the page), what is mirrored stays true: the next picture waits for it to stop.
+    let last = null, was = null;
+    const same = (r, scene, main) => {
+      if (!S.frozen) return false; let n = 0; scene.traverse(m => { if (m.isMesh) n++; }); r.getDrawingBufferSize(size);
+      const P = main.projectionMatrix.elements, k = { n, w: size.x, h: size.y, at: [...main.matrixWorld.elements], lens: [P[0], P[5], P[8], P[9]] }, px = 1 / size.x;
+      const off = (a, b, by) => a.some((e, i) => Math.abs(e - b[i]) > by), easing = was && off(k.lens, was.lens, 1.2 * px); was = k;
+      if (last && n === last.n && k.w === last.w && k.h === last.h && !off(k.at, last.at, .001) && (easing || !off(k.lens, last.lens, 3 * px))) return true;
+      last = k; return false;
+    };
     const fitting = m => m.userData.dry || m.name.startsWith('NYC ') && !m.name.includes('~');
     const draw = (r, scene, main) => {
       eye.setFromMatrixPosition(main.matrixWorld); if (eye.y < y + .02 || !inView(main)) { u.natOn.value = 0; return; } u.natOn.value = 1; if (same(r, scene, main)) return;
