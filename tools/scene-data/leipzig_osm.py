@@ -22,8 +22,8 @@ QUERY = f'''[out:json][timeout:150];(
 way["building"]({NEAR});way["aeroway"~"apron|runway|taxiway|parking_position|terminal|hangar|tower"]({WIDE});
 way["railway"="rail"]({WIDE});way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|service)"]({NEAR});
 way["landuse"="forest"]({FAR});way["natural"="wood"]({FAR}););out body geom;'''
-# Known by name: which part of the airport, and a height in metres where the survey has none.
-PARTS = {'Flugsteig': ('pier', 10.5), 'Terminal B': ('terminal', 19), 'Mall': ('mall', 15), 'Zentralterminal': ('central', 24),
+# Known by name: which part of the airport, and a height in metres where the survey has none (mall and central terminal: Structurae; the rest judged).
+PARTS = {'Flugsteig': ('pier', 10.5), 'Terminal B': ('terminal', 19), 'Mall': ('mall', 19), 'Zentralterminal': ('central', 26),
          'Parkhaus Flughafen': ('parking', 17), 'GAT': ('gat', 9), 'DFS Tower': ('tower', 60), 'Campanile Hotel': ('', 17),
          'Gepäckhalle': ('', 11), 'ehem. Terminal C bzw. ehem. Gateway LEJ der DHL': ('', 12)}
 HEIGHTS = {'house': 7, 'detached': 7, 'garage': 3, 'garages': 4, 'cabin': 3, 'roof': 5, 'office': 12, 'hangar': 16, 'warehouse': 11, 'service': 4, 'hotel': 17}
