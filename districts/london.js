@@ -150,12 +150,14 @@ window.LONDON = (() => {
   }
   // one panel of ironwork after another between two points (x, y at the foot, z), h high, each about w long
   function lace(k, a, b, h, w = .95) { const n = max(1, round(hypot(b[0] - a[0], b[2] - a[2]) / w)); k.lace.quad(a, b, [b[0], b[1] + h, b[2]], [a[0], a[1] + h, a[2]], [[0, 0], [n, 0], [n, 1], [0, 1]]); }
+  // no two windows hang quite true: each leans by a hair of its own, so a row of them does not mirror one and the same bit of sky
+  function hung(g) { const p = g.attributes.position, n = g.attributes.normal, r = s => { const f = Math.sin(s * 12.9898) * 43758.5453; return f - floor(f) - .5; }; for (let i = 0; i < p.count; i++) { const j = i - i % 6, s = p.getX(j) * 1.7 + p.getY(j) * 3.1 + p.getZ(j) * 2.3, x = n.getX(i) + r(s) * .09, y = n.getY(i) + r(s + 5) * .12, z = n.getZ(i) + r(s + 9) * .09, l = hypot(x, y, z); n.setXYZ(i, x / l, y / l, z / l); } }
   function finish(k) {
     const S = k.S, std = (map, rough, metal, rep, x = {}, bump) => { let m = null; if (map) { m = skin(map); if (rep !== 1) { m = m.clone(); m.needsUpdate = true; m.repeat.set(1 / rep[0], 1 / rep[1]); } } return new T.MeshStandardMaterial({ map: m, vertexColors: true, roughness: rough, metalness: metal, ...(bump && !small() ? { bumpMap: m, bumpScale: bump } : {}), ...x }); };
-    const put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; S.add(q); } };
+    const put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; if (o && o.hung) hung(q.geometry); S.add(q); } };
     put(k.stone, aged(std('ashlar', .86, 0, [4.4, 3.6], {}, .02), .38), 'Stone'); put(k.plain, aged(std(null, .84, 0, 1, { color: '#ebe8e2' }), .36), 'Dressed stone'); put(k.brick, aged(std('brick', .92, 0, [2.25, 2.4], {}, .012)), 'Brick'); put(k.roof, std('slate', .8, 0, [3.6, 3.2], {}, .014), 'Roofs');
     put(k.wood, std('wood', .78, 0, [1.3, 1.3], {}, .008), 'Timber'); put(k.lace, std('lace', .5, .15, 1, { alphaTest: .4, side: T.DoubleSide }), 'Ironwork');
-    put(k.paint, std(null, .55, .1), 'Painted'); put(k.sash, std('sash', .25, .1, 1, k.night ? { emissiveMap: skin('sash'), emissive: '#3a2a16' } : {}), 'Sashes', { cast: false });
+    put(k.paint, std(null, .55, .1), 'Painted'); put(k.sash, std('sash', .25, .1, 1, k.night ? { emissiveMap: skin('sash'), emissive: '#3a2a16' } : {}), 'Sashes', { cast: false, hung: 1 });
     put(k.glass, std(null, .12, .55), 'Glass'); if (k.glow.p.length) put(k.glow, new T.MeshBasicMaterial({ vertexColors: true }), 'Lights', { cast: false });
     if (k.flag.p.length) put(k.flag, std('flags', .9, 0, [3.2, 3.2], {}, .012), 'Paving'); if (k.tar.p.length) put(k.tar, std('noise', .82, 0, [1.05, 1.05]), 'Road');
     if (k.clear.p.length) put(k.clear, new T.MeshStandardMaterial({ vertexColors: true, roughness: .06, metalness: .2, transparent: true, opacity: .2, depthWrite: false }), 'Clear glass', { cast: false });
@@ -200,14 +202,16 @@ window.LONDON = (() => {
     m.customProgramCacheKey = () => 'london-ground' + (pools ? 'n' : '');
     const mesh = new T.Mesh(geo, m); mesh.receiveShadow = true; mesh.name = 'Ground'; mesh.userData.keep = true; S.add(mesh);
   }
+  // the shared sea's ripples (lib.js keeps them to itself), taken off a sheet of water that is never shown
+  let rip = null; const ripples = () => rip || (rip = K.water({ add() {}, up() {} }, { w: 1, d: 1 }).material.normalMap);
   function river(k) {
     const { S, D } = k, col = k.night ? '#0c1210' : '#2f3329';
-    if (k.name !== 'camden') { const m = K.water(S, { w: 9000, d: 9000, rep: 420, col, y: D.water, rough: .3 }); m.name = 'Thames'; m.material.normalScale.set(.5, .42); m.userData.keep = true; }
+    if (k.name !== 'camden') { const m = K.water(S, { w: 9000, d: 9000, rep: 420, col, y: D.water, rough: .3 }); m.name = 'Thames'; m.material.normalScale.set(.5, .42); m.userData.keep = true; if (LONDON.mirror) LONDON.mirror(k, m, { y: D.water, col: '#3f4236', f: ['.045', '.19', '.011'], a: ['.42', '.24', '.2'], blur: '.13', reach: '45.', res: .5 }); }
     const flat = k.wet.filter(w => !w.tidal); if (!flat.length) return;
-    const s = new Solid(); for (const w of flat) s.flat(wind(w.r), w.y, w.holes.map(q => wind(q, true)));
-    const n = K.waterNormals ? K.waterNormals() : null, mat = new T.MeshPhysicalMaterial({ color: k.night ? '#1d2a27' : '#28302a', roughness: k.night ? .16 : .1, metalness: .05, clearcoat: .3, envMapIntensity: k.night ? 1.5 : 1 });
+    const n = ripples(), mat = new T.MeshPhysicalMaterial({ color: k.night ? '#1d2a27' : '#28302a', roughness: k.night ? .16 : .1, metalness: .05, clearcoat: .3, envMapIntensity: k.night ? 1.5 : 1 });
     if (n) { mat.normalMap = n.clone(); mat.normalMap.needsUpdate = true; mat.normalMap.repeat.set(.11, .11); mat.normalScale.set(.34, .34); S.up(t => mat.normalMap.offset.set(t * .008, t * .004)); }
-    const m = s.mesh(mat, { cast: false, name: 'Still water' }); m.userData.keep = true; S.add(m);
+    // one sheet for each level the locks hold it at
+    for (const y of new Set(flat.map(w => w.y))) { const s = new Solid(); for (const w of flat) if (w.y === y) s.flat(wind(w.r), y, w.holes.map(q => wind(q, true))); const m = s.mesh(mat.clone(), { cast: false, name: 'Still water' }); m.material.normalMap = mat.normalMap; m.userData.keep = true; S.add(m); if (LONDON.mirror) LONDON.mirror(k, m, { y, col: k.night ? '#0a100e' : '#28302a', f: ['.1', '.34', '.027'], a: ['.045', '.022', '.03'], blur: '.022', reach: '14.', res: .75, far: 45 }); }
   }
   // Embankments: a wall down into the water along every shore, with a coping and (by the tide) a parapet.
   function banks(k, o = {}) {
@@ -392,7 +396,9 @@ window.LONDON = (() => {
     if (o.roads !== false) for (const [kind, w, lay, l] of D.road) { if (lay || kind === 'service') continue; const P = pts(l); let u = step / 2, side = 1; for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], L = hypot(b[0] - a[0], b[1] - a[1]); for (; u < L; u += step) { const n = (w / 20 + .6) * side, x = lerp(a[0], b[0], u / L) - (b[1] - a[1]) / L * n, z = lerp(a[1], b[1], u / L) + (b[0] - a[0]) / L * n; side = -side; if (hypot(x - k.at[0], z - k.at[1]) < (o.r || 420) && free(x, z)) list.push([x, z]); } u -= L; } }
     for (const [x, z] of o.extra || []) list.push([x, z]);
     k.lampList = list.filter(([x, z]) => !ramp(x, z) && hypot(x - k.at[0], z - k.at[1]) < (o.r || 420)); k.lampList.forEach(([x, z]) => lampAt(k, x, H(x, z), z, 5));
-    if (k.night) k.pools = (k.pools || []).concat(k.lampList.map(([x, z]) => [x, z, 17, '#ffb872'])); k.sum.lamps = k.lampList.length;
+    // o.lit: the lamps nearest these spots [x, z, casts a shadow] get real light (LONDON.lampLight); the rest a painted pool under them
+    const lit = new Set(); k.lampLit = []; for (const [x, z, shade] of k.night && o.lit || []) { const l = k.lampList.reduce((m, q) => hypot(q[0] - x, q[1] - z) < hypot(m[0] - x, m[1] - z) ? q : m); if (!lit.has(l)) { lit.add(l); k.lampLit.push([l[0], H(...l) + 4.62, l[1], shade]); } }
+    if (k.night) k.pools = (k.pools || []).concat(k.lampList.filter(l => !lit.has(l)).map(([x, z]) => [x, z, 17, '#ffb872'])); k.sum.lamps = k.lampList.length;
   }
   // A low stone edging round every lawn near the middle of the set.
   function edging(k, r = 170, col = '#a7a092') { const s = k.plain; for (const l of k.D.lawn) { const q = wind(pts(l)); if (abs(area(q)) < 25) continue; q.forEach((a, i) => { const b = q[(i + 1) % q.length], L = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, ceil(L / 6)); if (L < .3 || hypot(a[0] - k.at[0], a[1] - k.at[1]) > r) return; for (let j = 0; j < n; j++) { const p = [lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)], c = [lerp(a[0], b[0], (j + 1) / n), lerp(a[1], b[1], (j + 1) / n)], y = k.H(...p), z = k.H(...c); s.tint(col, .92 + .16 * ((i * 7 + j * 3) % 10) / 10); s.bar([p[0], y + .01, p[1]], [c[0], z + .01, c[1]], .16, .2); } }); } }
@@ -657,5 +663,5 @@ window.LONDON = (() => {
       k.wood.tint('#9a7a50'); k.wood.box(c0 + 3, y1 + .05, -.3, c1 - 1.6, y1 + .09, -.05); k.wood.bar([c0 + 2.6, y1 + .13, .1], [c1 - 1, y1 + .13, .16], .05); for (const u of [.35, .55, .72]) { const X = lerp(c0, c1, u); k.wood.tint('#7a5c3d'); k.wood.box(X, y1 + .05, .2, X + .8, y1 + .27, .5); p.tint('#4d6a35'); for (let j = 0; j < 7; j++) p.box(X + .05 + j * .1, y1 + .27, .24 + (j % 3) * .06, X + .14 + j * .1, y1 + .36 + (j * 5 % 4) * .05, .36 + (j % 3) * .04); }
       p.tint('#c9a659'); p.bar([-h + .1, .55, 0], [-h + .1, 1.15, 0], .05); p.bar([-h + .1, 1.15, 0], [-h + 1.25, 1.3, 0], .045); });
   }
-  return { site, ground, river, banks, decks, buildings, backdrop, furniture, edging, trees, lamps, lampAt, walls, towerBridge, navalCollege, cuttySark, belfast, cityHall, towerOfLondon, camdenLock, narrowboat, TB, Solid, clip, inset, rect, wind, area, parts: { pts, inside, near, lerp, clamp, small, skin, frame, lace, archPts, face, string, merlons, hip, column, box4, aged, worldly, gothic, leadRoof } };
+  return { site, ground, river, banks, decks, buildings, backdrop, furniture, edging, trees, lamps, lampAt, walls, towerBridge, navalCollege, cuttySark, belfast, cityHall, towerOfLondon, camdenLock, narrowboat, TB, ripples, Solid, clip, inset, rect, wind, area, parts: { pts, inside, near, lerp, clamp, small, skin, frame, lace, archPts, face, string, merlons, hip, column, box4, aged, worldly, gothic, leadRoof } };
 })();
