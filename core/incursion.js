@@ -1,86 +1,98 @@
 // 616 — the incursion: how the map gets from the Earth to Battleworld, and back.
-// Two worlds cannot share one place. The sky over the glass Earth fails; the other world, dark glass with green light in
-// its cames, is drawn in from beside it; both crack from the side they face each other on; they touch, and shatter. The
-// pieces drift. Then green strands reach out from the middle, take hold of half the pieces of each, and wedge them into
-// one ball, whose seams flare until there is only light, and Battleworld (scenes/battleworld.js) stands in it at the
-// same size and place. Played backward it is the way home.
+// Worlds cannot share one place. The sky over the glass Earth fails; another universe's Earth, the one that hangs beside
+// it, is drawn in, and two more come out of the red behind them. The first two crack from the side they face each other on,
+// touch and shatter; the others run into the wreck. The pieces drift. Then green strands reach out from the middle and take
+// hold of some of the pieces of each. The pieces are cut along the gaps in Battleworld's own ground (tools/world/pieces.py):
+// fragments join into its landmasses, turning into the ground scenes/battleworld.js has there, and the landmasses close in
+// until only the real gaps are left between them. So the finished ball is that world, to the pixel, and the scene can change
+// unseen; its air, stars and energy come up after (its S.wake). Played backward it is the way home.
 //
 // It is one clock, T in seconds, 0 to END: apply() puts the scene at any moment of it and pose() the camera, so it can run
 // either way and turn round anywhere. HOLD is where it waits, adrift, for a Battleworld that is not ready (extra).
-// Every piece is moved in the vertex shader. Both worlds are cut into the same cells, so any choice of pieces from the two
-// closes into a whole ball.
+// Every piece is moved in the vertex shader. All the worlds are cut alike, and each landmass of the finished ball comes from
+// one of them. What lay over the gaps is in no landmass: it falls into the middle.
 (() => {
-  const T = THREE, TOUCH = 3.3, HOLD = 5.1, END = 7.7, CELLS = 210, SLAB = .055;
+  const T = THREE, TOUCH = 3.1, HOLD = 5.0, END = 9.0, SLAB = .055, TURN = -1.5;
+  // The other Earths are white and gold as ours is, each a little apart from it: the colour of their sea, land and cames, of the
+  // light in their cracks, and of a broken edge. The first is ours; then bronze on ivory, rose gold on pearl, old gold on cream.
+  const TONES = [
+    { hot: [1, .74, .30], body: [.62, .36, .07] },
+    { sea: [.84, .74, .55], land: [.74, .33, .055], lead: [.66, .36, .045], hot: [1, .66, .26], body: [.55, .27, .06] },
+    { sea: [.88, .76, .68], land: [.86, .40, .21], lead: [.70, .36, .12], hot: [1, .68, .42], body: [.60, .29, .14] },
+    { sea: [.74, .64, .42], land: [.50, .30, .045], lead: [.58, .36, .05], hot: [1, .78, .34], body: [.46, .29, .06] },
+  ];
+  const tones = k => Object.fromEntries(Object.entries(TONES[k]).map(([n, c]) => [n === 'hot' || n === 'body' ? n : n + 'C', { value: new T.Vector3(...c) }]));
 
-  // ---------- the cut: cells round scattered points on the sphere, each clipped out by its neighbours' halfway planes
-  function cut() {
-    let s = 1610; const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
-    const seeds = []; for (let i = 0; i < CELLS; i++) {
-      const y = 1 - (i + .5) / CELLS * 2, a = i * 2.399963, q = Math.sqrt(1 - y * y), j = .19;
-      seeds.push(new T.Vector3(Math.cos(a) * q + (r() - .5) * j, y + (r() - .5) * j, Math.sin(a) * q + (r() - .5) * j).normalize());
+  // ---------- the pieces, from data/earth-pieces.json: each is given its broken edge and its back
+  function cut(d) {
+    let s = 1610; const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296, R4 = () => [r(), r(), r(), r()];
+    const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, V = new Int16Array(bytes(d.v)), I = new Uint16Array(bytes(d.i));
+    const out = { position: [], norm: [], seed: [], rnd: [], plate: [], prnd: [], kind: [] }, idx = [], shards = [], own = d.plates.map(R4), none = [0, 0, 0, -1];
+    const c = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), side = new T.Vector3(); let v0 = 0, i0 = 0, n = 0;
+    for (const [nv, nt, of] of d.pieces) {
+      const top = [], q = R4(), plate = of < 0 ? none : d.plates[of], pr = of < 0 ? q : own[of]; c.set(0, 0, 0);
+      for (let i = 0; i < nv; i++) { const p = new T.Vector3(V[v0 + i * 3], V[v0 + i * 3 + 1], V[v0 + i * 3 + 2]).normalize(); top.push(p); c.add(p); } c.normalize();
+      const low = top.map(p => p.clone().lerp(c, .10).multiplyScalar(1 - SLAB)), seed = [c.x, c.y, c.z]; shards.push({ seed, rnd: q, plate, prnd: pr });
+      const put = (p, m, k) => { out.position.push(p.x, p.y, p.z); out.norm.push(m.x, m.y, m.z); out.seed.push(...seed); out.rnd.push(...q); out.plate.push(...plate); out.prnd.push(...pr); out.kind.push(k); return n++; };
+      const T0 = n; for (const p of top) put(p, p, 0); const neg = c.clone().negate(), B0 = n; for (const p of low) put(p, neg, 2);
+      const rim = new Map();   // an edge that only one triangle has is on the outline
+      for (let t = 0; t < nt; t++) { const k = [0, 1, 2].map(e => I[i0 + t * 3 + e]); idx.push(T0 + k[0], T0 + k[1], T0 + k[2], B0 + k[0], B0 + k[2], B0 + k[1]); for (let e = 0; e < 3; e++) { const x = k[e], y = k[(e + 1) % 3]; if (!rim.delete(y * 65536 + x)) rim.set(x * 65536 + y, [x, y]); } }
+      for (const [x, y] of rim.values()) { a.copy(top[x]); b.copy(top[y]); side.copy(b).sub(a).cross(a).normalize(); const A = put(a, side, 1), B = put(b, side, 1), C = put(low[y], side, 1), D = put(low[x], side, 1); idx.push(A, D, C, A, C, B); }
+      v0 += nv * 3; i0 += nt * 3;
     }
-    const pos = [], norm = [], seed = [], rnd = [], edge = [], kind = [], idx = [], shards = [];
-    const n = new T.Vector3(), u = new T.Vector3(), w = new T.Vector3(), p = new T.Vector3(), q = new T.Vector3();
-    for (const c of seeds) {
-      const R4 = [r(), r(), r(), r()]; shards.push([c, R4]);
-      u.set(Math.abs(c.y) < .9 ? 0 : 1, Math.abs(c.y) < .9 ? 1 : 0, 0).cross(c).normalize(); w.copy(c).cross(u);
-      let poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => c.clone().addScaledVector(u, a * .5).addScaledVector(w, b * .5));
-      for (const o of seeds) {
-        if (o === c || o.dot(c) < .8) continue; n.copy(c).sub(o);
-        const out = []; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], x = a.dot(n), y = b.dot(n); if (x >= 0) out.push(a); if (x * y < 0) out.push(a.clone().lerp(b, x / (x - y))); }); poly = out;
-      }
-      poly = poly.map(v => v.normalize()).filter((v, i, L) => v.distanceTo(L[(i + 1) % L.length]) > 1e-4);
-      const ring = []; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], m = Math.max(1, Math.ceil(a.distanceTo(b) / .055)); for (let k = 0; k < m; k++) ring.push(a.clone().lerp(b, k / m).normalize()); });
-      const put = (v, nn, e, k) => { pos.push(v.x, v.y, v.z); norm.push(nn.x, nn.y, nn.z); seed.push(c.x, c.y, c.z); rnd.push(...R4); edge.push(e); kind.push(k); return pos.length / 3 - 1; };
-      const far = ring.map((v, i) => { const a = ring[(i + ring.length - 1) % ring.length]; return Math.max(.02, c.distanceTo(v)); }), M = ring.length, G = 4;
-      const mid = put(c, c, Math.min(...far), 0), rows = [];
-      for (let g = 1; g <= G; g++) rows.push(ring.map((v, i) => { p.copy(c).lerp(v, g / G).normalize(); return put(p, p, far[i] * (1 - g / G), 0); }));
-      for (let i = 0; i < M; i++) { const j = (i + 1) % M; idx.push(mid, rows[0][i], rows[0][j]); for (let g = 1; g < G; g++) idx.push(rows[g - 1][i], rows[g][i], rows[g][j], rows[g - 1][i], rows[g][j], rows[g - 1][j]); }
-      // the broken edge, and the back
-      const low = v => q.copy(v).lerp(c, .10).multiplyScalar(1 - SLAB), back = put(low(c).clone(), c.clone().negate(), .1, 2);
-      for (let i = 0; i < M; i++) {
-        const a = ring[i], b = ring[(i + 1) % M], side = b.clone().sub(a).cross(a).normalize(), a1 = low(a).clone(), b1 = low(b).clone(), neg = c.clone().negate();
-        const A = put(a, side, 0, 1), B = put(b, side, 0, 1), C = put(b1, side, .05, 1), D = put(a1, side, .05, 1); idx.push(A, D, C, A, C, B);
-        idx.push(back, put(b1, neg, 0, 2), put(a1, neg, 0, 2));
-      }
-    }
-    const g = new T.BufferGeometry(), at = (name, a, k) => g.setAttribute(name, new T.BufferAttribute(new Float32Array(a), k));
-    at('position', pos, 3); at('norm', norm, 3); at('seed', seed, 3); at('rnd', rnd, 4); at('edge', edge, 1); at('kind', kind, 1); g.setIndex(idx);
+    const g = new T.BufferGeometry(); for (const k in out) g.setAttribute(k, new T.BufferAttribute(new Float32Array(out[k]), out[k].length / n)); g.setIndex(idx);
     return { g, shards };
   }
 
+  // Battleworld's painted ground, as in scenes/battleworld.js, WORLD_F: at rest a piece is that ground, to the pixel. p is in that world's own frame.
+  const GROUND = `
+    uniform sampler2D gNear, gBack; uniform vec3 gEye, gX, gY, gSun; uniform vec2 gSpan; uniform float set, swing;
+    vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+    vec2 flat_(vec3 p, float side){ return vec2(dot(p, gX) * side, dot(p, gY)) * sqrt(2. / max(1. + side * dot(p, gEye), .02)); }
+    vec3 ground(vec3 p, vec3 V){
+      float c = cos(-swing), s = sin(-swing); vec3 v = vec3(c * V.x + s * V.z, V.y, c * V.z - s * V.x);
+      vec4 t = mix(texture2D(gBack, flat_(p, -1.) / gSpan.y * .5 + .5), texture2D(gNear, flat_(p, 1.) / gSpan.x * .5 + .5), smoothstep(.15, .22, dot(p, gEye))); vec3 g = lin(t.rgb);
+      float rim = pow(1. - max(dot(p, v), 0.), 6.); rim *= mix(mix(.2, 1., t.a), 1., smoothstep(.35, .85, rim));
+      return mix(g, vec3(.42, .8, 1.) * smoothstep(-.05, .6, dot(p, gSun)) * 1.1, rim * .8 * smoothstep(-.2, .15, dot(p, gSun)) * smoothstep(.6, 1., set));
+    }`;
+
   // Where a piece is. p is a point of it and nn a normal, both on the unit sphere as cut; e comes back as how far the strands have it.
+  // plate is the landmass it belongs to: its middle, and the world it is taken from. q is chance for the landmass, r for the piece.
   const PLACE = `
-    uniform vec3 ctr, hit, mid; uniform float rad, since, pull, turn, other;
+    attribute vec3 seed; attribute vec4 rnd, plate, prnd;
+    uniform vec3 ctr, hit, mid; uniform float rad, since, pull, turn, aim, other, shut;
     vec3 ry(vec3 v, float a){ float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
     vec3 about(vec3 v, vec3 k, float a){ return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1. - cos(a)); }
-    float chosen(vec4 r){ return abs(other - step(.5, fract(r.y * 7.31 + r.x * 3.7))); }   // every cell is filled from one world or the other
-    void place(vec3 p, vec3 nn, vec3 seed, vec4 r, out vec3 w, out vec3 n, out float e){
-      e = clamp(pull * 1.75 - r.w * .75, 0., 1.); e = e * e * (3. - 2. * e);
-      float a0 = turn * (1. - e), mine = chosen(r); vec3 s = ry(seed, a0);
+    float chosen(){ return step(abs(plate.w - other), .5); }
+    void place(vec3 p, vec3 nn, out vec3 w, out vec3 n, out float e){
+      vec4 r = rnd, q = prnd; e = clamp(pull * 1.75 - q.w * .5 - r.w * .25, 0., 1.); e = e * e * (3. - 2. * e);
+      float a0 = mix(turn, aim, e), mine = chosen(); vec3 s = ry(seed, a0);
       float ang = acos(clamp(dot(ry(seed, turn), hit), -1., 1.)), b = max(0., since - ang * .34 - r.x * .12), f = 1. - exp(-b * 1.05);
       vec3 ax = normalize(r.zxy - .497), push = normalize(s * .85 - hit * .42 + (r.yzx - .5) * .95) * (f * (320. + 1080. * r.z * r.z) + b * 22.);
-      vec3 rel = ry(ctr + rad * s + push - mid, .05 * b + 1.5 * e), goal = seed * 1000. * mix(.4, 1. + (r.x - .5) * .05, mine);
-      float size = mix(rad, 1000. * mix(.2, .965, mine), e), spin = b * (.25 + 1.1 * r.x) * (1. - e) + .13 * (r.z - .5) * e;
-      w = mid + mix(rel, goal, e) + size * about(ry(p, a0) - s, ax, spin); n = about(ry(nn, a0), ax, spin);
+      // the landmass comes in as one, a little proud and a little askew, and closes until the gaps are as wide as they are
+      float k = clamp(shut * 1.6 - q.z * .6, 0., 1.); k = 1. - k * k * (3. - 2. * k); vec3 at = ry(plate.xyz, aim), tip = normalize(q.yzx - .497); float lean = .34 * (q.y - .5) * k;
+      vec3 seat = 1000. * (at * (1. + (.09 + .20 * q.x) * k) + about(ry(seed, aim) - at, tip, lean));
+      vec3 rel = ry(ctr + rad * s + push - mid, .05 * b + 1.5 * e), goal = mix(ry(seed, aim) * 400., seat, mine);
+      float size = mix(rad, mix(200., 1000., mine), e), spin = b * (.25 + 1.1 * r.x) * (1. - e); lean *= e * mine;
+      w = mid + mix(rel, goal, e) + size * about(about(ry(p, a0) - s, ax, spin), tip, lean); n = about(about(ry(nn, a0), ax, spin), tip, lean);
     }`;
   const SHARD = `
-    attribute vec3 seed, norm; attribute vec4 rnd; attribute float edge, kind;
-    varying vec3 vP, vN, vW; varying float vEdge, vKind, vAng, vHeld;
+    attribute vec3 norm; attribute float kind;
+    varying vec3 vP, vN, vW; varying float vKind, vAng, vHeld;
     ${PLACE}
     void main(){
-      vec3 w, n; float e; place(position, norm, seed, rnd, w, n, e); vP = position; vN = n; vW = w; vEdge = edge; vKind = kind; vHeld = e;
+      vec3 w, n; float e; place(position, norm, w, n, e); vP = position; vN = n; vW = w; vKind = kind; vHeld = e;
       vAng = acos(clamp(dot(ry(normalize(position), turn), hit), -1., 1.)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
     }`;
   // A strand from the middle to a piece: a ribbon that faces the camera, and shivers.
   const STRAND_V = `
-    attribute vec3 seed; attribute vec4 rnd; attribute vec2 along; uniform float reach, time; varying vec2 vU; varying float vA, vR;
+    attribute vec2 along; uniform float reach, time; varying vec2 vU; varying float vA, vR;
     ${PLACE}
     vec3 path(vec3 end, float k){ float q = rnd.x * 40. + time * 2.2; vec3 d = end - mid, a = normalize(cross(d, rnd.yzw - .5)), b = normalize(cross(d, a)); float h = sin(3.14159 * k) * length(d) * .09;
       return mid + d * k + h * (a * (sin(k * 9. + q) + .5 * sin(k * 23. - q * 1.7)) + b * (cos(k * 11. - q * 1.3) + .5 * sin(k * 19. + q * 2.1))); }
     void main(){
-      vec3 end, n; float e; place(seed, seed, seed, rnd, end, n, e); vec3 p = path(end, along.x), t = path(end, along.x + .02) - p, s = normalize(cross(t, cameraPosition - p));
-      float go = clamp(reach * 1.8 - rnd.w * .8, 0., 1.); vU = vec2(along.x, along.y); vA = smoothstep(go, go - .12, along.x) * step(.001, go) * chosen(rnd); vR = rnd.z;
+      vec3 end, n; float e; place(seed, seed, end, n, e); vec3 p = path(end, along.x), t = path(end, along.x + .02) - p, s = normalize(cross(t, cameraPosition - p));
+      float go = clamp(reach * 1.8 - prnd.w * .55 - rnd.w * .25, 0., 1.); vU = vec2(along.x, along.y); vA = smoothstep(go, go - .12, along.x) * step(.001, go) * chosen(); vR = rnd.z;
       gl_Position = projectionMatrix * viewMatrix * vec4(p + s * along.y * (9. + 15. * rnd.z), 1.);
     }`;
   const STRAND_F = `uniform float glow; varying vec2 vU; varying float vA, vR;
@@ -95,64 +107,90 @@
       vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = dpr * clamp((5. + 12. * rnd.w) * 1500. / -v.z, 1., 9.);
     }`;
   const DUST_F = 'varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vC * smoothstep(1., .1, d), 1.); }';
-  // What shows between the pieces once they are wedged.
-  const CORE_F = `varying vec3 vP; uniform float time, glow; float w(vec3 p){ return sin(p.x * 5. + sin(p.y * 7. + time) * 1.6) + sin(p.y * 6. + p.z * 5. - time * .7) + .4 * sin(p.x * 17. + p.y * 13.); }
-    void main(){ vec3 p = normalize(vP); float a = abs(w(p)); gl_FragColor = vec4(vec3(.02, .30, .04) + vec3(.12, .95, .20) * smoothstep(.9, 0., a) + vec3(.6, .8, .5) * smoothstep(.22, 0., a), 1.) * glow; gl_FragColor.a = 1.; }`;
+  // What shows in the gaps: the dark, with the light that holds it along the edges of the land and in threads across. It cools into what Battleworld has there.
+  const CORE_F = `varying vec3 vP, vW; uniform sampler2D cuts; uniform float time, glow, shut; ${GROUND}
+    float w(vec3 p){ return sin(p.x * 5. + sin(p.y * 7. + time) * 1.6) + sin(p.y * 6. + p.z * 5. - time * .7) + .4 * sin(p.x * 17. + p.y * 13.) + .25 * sin(p.z * 31. - p.y * 23. + time * 2.); }
+    void main(){ vec3 p = normalize(vP), V = normalize(cameraPosition - vW); float a = abs(w(p)), d = texture2D(cuts, vec2(atan(p.x, p.z) / 6.2831853 + .5, .5 - asin(clamp(p.y, -1., 1.)) / 3.14159265), -8.).g, face = max(dot(p, V), 0.);
+      vec3 lit = (vec3(.003, .030, .006) + vec3(.02, .16, .035) * exp(-a * 2.6) + vec3(.07, .52, .12) * exp(-d * 5.) * (.25 + .75 * shut) + vec3(.40, 1., .42) * exp(-a * a * 520.) * (.35 + .65 * exp(-d * 3.))) * (.35 + .65 * face) * glow;
+      gl_FragColor = vec4(set > 0. ? mix(lit, ground(p, V), smoothstep(.0, .85, set)) : lit, 1.);
+      #include <encodings_fragment>
+    }`;
 
   // S: the globe's scene. o: { earth, other: the two worlds' own meshes, glass(uniforms, other): a material of the globe's glass
-  // for pieces, dusk(fall, red, axis, rim): the sky's say, beside(position): where the other world hangs for a camera there, tall }
-  window.INCURSION = (S, o) => {
-    const { g, shards } = cut(), v3 = () => ({ value: new T.Vector3() }), num = v => ({ value: v });
-    const all = { mid: v3(), since: num(0), pull: num(0), dusk: num(0), crack: num(0), flash: num(0), time: num(0), reach: num(0), glow: num(0), axis: v3(), dpr: num(1) };
+  // for pieces, pieces, cuts: how they are cut (data/earth-pieces.json, earth-cuts.webp), dusk(fall, red, axis, rim): the sky's say, beside(position): where the other world hangs for a camera there, tall }
+  const INCURSION = window.INCURSION = (S, o) => {
+    const { g, shards } = cut(o.pieces), v3 = () => ({ value: new T.Vector3() }), num = v => ({ value: v });
+    const all = { mid: v3(), pull: num(0), dusk: num(0), flash: num(0), time: num(0), reach: num(0), glow: num(0), axis: v3(), dpr: num(1), set: num(0), shut: num(0), swing: num(0), cuts: { value: o.cuts } }, skin = { gNear: num(null), gBack: num(null), gEye: v3(), gX: v3(), gY: v3(), gSun: v3(), gSpan: { value: new T.Vector2(1, 1) } };
     const mark = (m, name, order = 0) => { m.name = name; m.visible = false; m.frustumCulled = false; m.renderOrder = order; m.userData.nycFx = 1; m.userData.keep = true; m.material.userData.nycFx = 1; return S.add(m); };
     const light = { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide };
-    const worlds = [0, 1].map(k => {
-      const own = { ...all, ctr: v3(), hit: v3(), rad: num(1000), turn: num(0), other: num(k) };
-      const glass = mark(new T.Mesh(g, o.glass(SHARD, own, k)), k ? 'Pieces of the other world' : 'Pieces of the Earth');
-      const N = 26, sd = [], rn = [], al = [], ix = []; let n = 0;
-      shards.forEach(([c, r], i) => { if (i % 2) return; for (let j = 0; j <= N; j++) for (const y of [-1, 1]) { sd.push(c.x, c.y, c.z); rn.push(...r); al.push(j / N, y); } for (let j = 0; j < N; j++) { const a = n + j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n += (N + 1) * 2; });
-      const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(new Float32Array(sd), 3)); sg.setAttribute('seed', new T.BufferAttribute(new Float32Array(sd), 3)); sg.setAttribute('rnd', new T.BufferAttribute(new Float32Array(rn), 4)); sg.setAttribute('along', new T.BufferAttribute(new Float32Array(al), 2)); sg.setIndex(ix);
+    const worlds = [0, 1, 2, 3].map(k => {
+      const own = { ...all, ...skin, ...tones(k), ctr: v3(), hit: v3(), rad: num(1000), turn: num(0), aim: num(0), since: num(0), crack: num(0), emerge: num(1), other: num(k) };
+      const glass = mark(new T.Mesh(g, o.glass(SHARD, own, k)), k ? 'Pieces of another Earth' : 'Pieces of the Earth');
+      const N = 26, at = { position: [], seed: [], rnd: [], plate: [], prnd: [], along: [] }, ix = []; let n = 0;
+      for (const c of shards) if (c.plate[3] === k) { for (let j = 0; j <= N; j++) for (const y of [-1, 1]) { at.position.push(...c.seed); at.seed.push(...c.seed); at.rnd.push(...c.rnd); at.plate.push(...c.plate); at.prnd.push(...c.prnd); at.along.push(j / N, y); } for (let j = 0; j < N; j++) { const a = n + j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n += (N + 1) * 2; }
+      const sg = new T.BufferGeometry(); for (const a in at) sg.setAttribute(a, new T.BufferAttribute(new Float32Array(at[a]), at[a].length / n)); sg.setIndex(ix);
       return { own, glass, strands: mark(new T.Mesh(sg, new T.ShaderMaterial({ ...light, uniforms: own, vertexShader: STRAND_V, fragmentShader: STRAND_F })), 'Strands', 5) };
     });
     const dust = (() => { let s = 77; const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296, N = 1500, P = new Float32Array(N * 3), Q = new Float32Array(N * 4), p = new T.Vector3();
       for (let i = 0; i < N; i++) { do p.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (p.lengthSq() > 1 || p.lengthSq() < .01); p.normalize().toArray(P, i * 3); for (let k = 0; k < 4; k++) Q[i * 4 + k] = r(); }
       const d = new T.BufferGeometry(); d.setAttribute('position', new T.BufferAttribute(P, 3)); d.setAttribute('rnd', new T.BufferAttribute(Q, 4));
-      return mark(new T.Points(d, new T.ShaderMaterial({ ...light, uniforms: all, vertexShader: DUST_V, fragmentShader: DUST_F })), 'Splinters', 6); })();
-    const core = mark(new T.Mesh(new T.SphereGeometry(1, 64, 40), new T.ShaderMaterial({ uniforms: all, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CORE_F, toneMapped: false })), 'What holds it');
+      return mark(new T.Points(d, new T.ShaderMaterial({ ...light, uniforms: { ...all, since: worlds[0].own.since }, vertexShader: DUST_V, fragmentShader: DUST_F })), 'Splinters', 6); })();
+    const core = mark(new T.Mesh(new T.SphereGeometry(1, 160, 100), new T.ShaderMaterial({ uniforms: { ...all, ...skin }, vertexShader: 'varying vec3 vP, vW; void main(){ vP = position; vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CORE_F, toneMapped: false })), 'What holds it');
 
     const step = T.MathUtils.smoothstep, mix = T.MathUtils.lerp, axis = all.axis.value, mid = all.mid.value, q = new T.Vector3();
     let from = null, to = null, P0 = 1733;
+    const turned = (k, t) => [0, TURN + .22 * t, 3.4 + .25 * t, 5.1 + .25 * t][k];
+    // the two that come late: which way from the middle, when they are first seen, and when they strike
+    const late = [{ k: 2, at: TOUCH + .75, way: new T.Vector3() }, { k: 3, at: TOUCH + 1.3, way: new T.Vector3() }];
     const show = {
-      T: 0, extra: 0, TOUCH, HOLD, END, flares: [], dark: false,
-      // here: the camera's pose as it sets out (looking at the Earth). last: Battleworld's opening pose, once it is known.
-      begin(here) { from = { ...here, q: here.q.clone() }; to = null; show.extra = 0; o.beside(from, q); P0 = q.length(); axis.copy(q).normalize(); mid.copy(axis).multiplyScalar(930); },
-      end(last) { if (to) return; const a = from.az + .62, d = a - last.az, c = Math.cos(d), s = Math.sin(d), t = last.q; to = { q: new T.Vector3(c * t.x + s * t.z, t.y, c * t.z - s * t.x).add(mid), d: last.d * show.NEAR, el: last.el, az: a, fov: last.fov }; },
-      NEAR: 1.22,   // the hand-over is made this much farther out than the opening shot: the last bit is flown there
+      T: 0, extra: 0, TOUCH, HOLD, END, GLOW: .34, flares: [], dark: false,
+      // here: the camera's pose as it sets out (looking at the Earth).
+      begin(here) {
+        from = { ...here, q: here.q.clone() }; to = null; show.extra = 0; o.beside(from, q); P0 = q.length(); axis.copy(q).normalize(); mid.copy(axis).multiplyScalar(930);
+        const az = from.az + .3, away = new T.Vector3(-Math.sin(az), 0, -Math.cos(az)), up = new T.Vector3().crossVectors(axis, away).normalize(); if (up.y < 0) up.negate();
+        late[0].way.copy(up).multiplyScalar(.40).addScaledVector(axis, -.02).addScaledVector(away, .9).normalize(); late[1].way.copy(up).multiplyScalar(-.50).addScaledVector(axis, .42).addScaledVector(away, .78).normalize();
+      },
+      // last: Battleworld's opening pose, and lent: its ground (S.skin), once they are there. The ball is that world, swung round to face the way the camera comes.
+      end(last, lent) {
+        if (to) return; const a = from.az + .62, d = a - last.az, c = Math.cos(d), s = Math.sin(d), t = last.q; to = { q: new T.Vector3(c * t.x + s * t.z, t.y, c * t.z - s * t.x).add(mid), d: last.d, el: last.el, az: a, fov: last.fov }; all.swing.value = core.rotation.y = d;
+        // each world is swung to it from where it is, the short way
+        worlds.forEach((w, k) => { const t0 = turned(k, HOLD); w.own.aim.value = d + 2 * Math.PI * Math.round((t0 - d) / (2 * Math.PI)); });
+        for (const [k, n] of [['gNear', 'near'], ['gBack', 'back'], ['gEye', 'eye'], ['gX', 'ax'], ['gY', 'ay'], ['gSun', 'sun'], ['gSpan', 'span']]) skin[k].value = lent[n].value;
+      },
       pose() {
-        const t = show.T, a = step(t, 0, 3.1), b = to ? step(t, HOLD, END - .1) : 0, wide = o.tall ? 10800 : 6500;
+        const t = show.T, a = step(t, 0, 3), b = to ? step(t, HOLD, END - .1) : 0, wide = o.tall ? 10800 : 6500;
         const p = { q: new T.Vector3().lerpVectors(from.q, mid, a), d: Math.exp(mix(Math.log(from.d), Math.log(wide), a)) * mix(1, 1.24, step(t, TOUCH, HOLD)), el: mix(from.el, from.el * .45, a), az: from.az + .46 * step(t, .3, 6.4) + .012 * show.extra, fov: mix(from.fov, 36, a) };
         if (b) { p.q.lerp(to.q, b); p.d = Math.exp(mix(Math.log(p.d), Math.log(to.d), b)); p.el = mix(p.el, to.el, b); p.az = mix(p.az, to.az, b); p.fov = mix(p.fov, to.fov, b); }
         return p;
       },
       apply() {
-        const t = show.T, on = t > 0, near = Math.min(1, t / TOUCH), since = t > TOUCH ? t - TOUCH + show.extra : 0, whole = t < TOUCH;
-        // the other world: from its small self beside the Earth, faster and faster, until they touch; then on into it
+        const t = show.T, on = t > 0, near = Math.min(1, t / TOUCH), whole = t < TOUCH, after = at => t > at ? t - at + show.extra : 0, bump = at => Math.exp(-Math.pow((t - at) / (t < at ? .5 : 1.1), 2));
+        // the other Earth: from its small self beside ours, faster and faster, until they touch; then on into it
         const r = 120 * Math.exp(Math.log(930 / 120) * step(near, 0, 1.04) ** 1.15), gap = mix(P0 - 1120, 0, near ** 2.4) - 190 * (1 - Math.exp(-Math.max(0, t - TOUCH) * 1.6));
         const [E, O] = worlds;
-        O.own.rad.value = r; O.own.ctr.value.copy(axis).multiplyScalar(1000 + r + gap); O.own.hit.value.copy(axis).negate(); E.own.hit.value.copy(axis); O.own.turn.value = 2.1 + .22 * t;
-        all.since.value = since; all.pull.value = step(t, HOLD + .1, END - .35); all.dusk.value = step(t, .15, 2.5); all.crack.value = step(t, 1.5, TOUCH + .1); all.time.value = t + show.extra;
-        all.flash.value = Math.exp(-Math.pow((t - TOUCH) / (t < TOUCH ? .5 : 1.1), 2)); all.reach.value = step(t, HOLD - .7, HOLD + .9); all.glow.value = step(t, HOLD - .8, HOLD) * (1 + .5 * step(t, 6.6, END)); all.dpr.value = window.NYC ? NYC.renderer.getPixelRatio() : 1;
-        o.earth.visible = whole; o.earth.scale.setScalar(on ? .994 : 1); o.other.visible = !on; E.glass.visible = O.glass.visible = on; dust.visible = !whole; E.strands.visible = O.strands.visible = all.reach.value > 0;
-        const c = step(t, HOLD + .6, END - .5); core.visible = c > 0; core.position.copy(mid); core.scale.setScalar(955 * Math.max(c, .001));
+        O.own.rad.value = r; O.own.ctr.value.copy(axis).multiplyScalar(1000 + r + gap); O.own.hit.value.copy(axis).negate(); E.own.hit.value.copy(axis); O.own.turn.value = turned(1, t);
+        E.own.since.value = O.own.since.value = after(TOUCH); E.own.crack.value = O.own.crack.value = step(t, 1.4, TOUCH + .1);
+        // the two behind: out of the red, small and dark, and into what is left of the first
+        for (const { k, at, way } of late) {
+          const W = worlds[k].own, n = Math.min(1, Math.max(0, (t - 1.2) / (at - 1.2)));
+          W.rad.value = 800 * step(t, 1.2, 2.6); W.ctr.value.copy(mid).addScaledVector(way, 700 + 6200 * (1 - n ** 2.1) - 260 * (1 - Math.exp(-Math.max(0, t - at) * 1.6))); W.hit.value.copy(way).negate(); W.turn.value = turned(k, t);
+          W.since.value = after(at); W.crack.value = step(t, at - 1.1, at + .1); W.emerge.value = step(t, 1.6, at - .5); worlds[k].glass.visible = t > 1.2;
+        }
+        all.pull.value = step(t, HOLD + .1, END - 1.7); all.shut.value = step(t, END - 2.5, END - .4); all.set.value = step(t, END - 1.3, END - .15); all.dusk.value = step(t, .15, 2.5); all.time.value = t + show.extra;
+        all.flash.value = Math.max(bump(TOUCH), .7 * bump(late[0].at), .7 * bump(late[1].at)); all.reach.value = step(t, HOLD - .7, HOLD + .9); all.glow.value = step(t, HOLD - .8, HOLD) * (1 - step(t, END - 1.3, END - .3)); all.dpr.value = window.NYC ? NYC.renderer.getPixelRatio() : 1;
+        o.earth.visible = whole; o.earth.scale.setScalar(on ? .994 : 1); o.other.visible = !on; E.glass.visible = O.glass.visible = on; dust.visible = !whole; for (const w of worlds) w.strands.visible = all.reach.value > 0 && all.glow.value > 0;
+        const c = step(t, HOLD + .6, END - 1.9); core.visible = c > 0; core.position.copy(mid); core.scale.setScalar(Math.max(c, .001) * mix(985, 1000, all.set.value));
         S.pinned = on ? 1 - step(t, 0, .7) : 1; show.dark = t > 1.4;
-        o.dusk(step(t, .1, 2.6), step(t, .5, 2.4) * (1 - step(t, TOUCH + .4, HOLD + .6)), axis, 1 - step(t, TOUCH - .5, TOUCH));
-        // the light itself is drawn over the picture by the engine (glare), so it can carry on over the next scene
+        o.dusk(step(t, .1, 2.6), step(t, .5, 2.4) * (1 - step(t, HOLD - .4, HOLD + 1.2)), axis, 1 - step(t, TOUCH - .5, TOUCH), step(t, HOLD + .5, END - .6));
+        // the light itself is drawn over the picture by the engine (glare); the last of it carries on over the next scene
         const F = show.flares; F.length = 0;
-        if (all.flash.value > .01) F.push({ p: axis.clone().multiplyScalar(1000), r: 250 + 850 * all.flash.value, a: all.flash.value * .95, tint: [1, .80, .50], ring: since ? 5200 * (1 - Math.exp(-since * 1.1)) : 0, ringA: since ? Math.exp(-since * 1.7) : 0 });
-        if (t > HOLD - .9) F.push({ p: mid.clone(), r: mix(90, 1160, step(t, 6.3, END - .1)), a: Math.max(.5 * step(t, HOLD - .9, HOLD) * (1 - step(t, HOLD + .5, HOLD + 1.6)), step(t, 6.3, END - .15)), tint: [.22, 1, .30], ring: 0, ringA: 0 });
+        const strike = (at, p, k, tint) => { const f = bump(at), s = after(at); if (f > .01) F.push({ p, r: (250 + 850 * f) * k, a: f * .95 * k, tint, ring: s ? 5200 * k * (1 - Math.exp(-s * 1.1)) : 0, ringA: s ? k * Math.exp(-s * 1.7) : 0 }); };
+        strike(TOUCH, axis.clone().multiplyScalar(1000), 1, [1, .80, .50]); for (const { k, at, way } of late) strike(at, mid.clone().addScaledVector(way, 500), .62, TONES[k].hot);
+        const g = step(t, HOLD - .9, HOLD) * .5 * (1 - step(t, HOLD + .5, HOLD + 1.6)) + show.GLOW * step(t, END - 2, END - .4); if (g > .01) F.push({ p: mid.clone(), r: mix(90, 620, step(t, HOLD + .5, END - .4)), a: g, tint: [.16, .85, .22], ring: 0, ringA: 0 });
       },
       reset() { if (show.T || !o.other.visible) { show.T = show.extra = 0; from = from || { q: new T.Vector3(), d: 5000, el: .4, az: 0, fov: 36 }; show.apply(); show.flares.length = 0; } },
     };
     return show;
   };
+  INCURSION.tones = tones; INCURSION.TURN = TURN; INCURSION.GROUND = GROUND;
 })();
