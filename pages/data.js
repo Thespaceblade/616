@@ -10,11 +10,13 @@ window.PLACES = {
   sf: { name: 'San Francisco', at: [37.79, -122.425],
     credit: 'Streets, buildings and trees: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and City and County of San Francisco, <a href="https://data.sf.gov/">DataSF</a> (<a href="https://opendatacommons.org/licenses/pddl/1-0/">PDDL</a>). Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
+  cinder: { name: 'Cinder Pass', at: [24.6, 9.9] },   // made up: the pin only says desert mountains
   beyond: { name: 'Beyond Earth' },
 };
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,
 // c = plate colour, k = colour of the year tag. Lettering is set in open-licence fonts (assets/fonts/LICENSES.md); nothing is copied artwork.
 window.FILMS = {
+  'An original 616 scene': { look: 'lines', t: '616', sub: 'Original scene', c: '#3a2114', k: '#f0b56a' },
   'Captain America: The First Avenger': { look: 'cap', t: 'Captain America', sub: 'The First Avenger', c: '#0d1424', k: '#dfe4ea' },
   'Iron Man 2': { look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
@@ -47,6 +49,10 @@ window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
+  // Not from a film: an original scene, and its write-up says so.
+  { id: 'caveescape', where: 'cinder', y: 2009, year: 'c. 2009', title: 'Breakout at Cinder Pass', place: 'Cinder Pass, a desert valley', boro: 'Cinder Pass', film: 'An original 616 scene', rel: '2026',
+    text: "This one is not from a film. The raiders of Cinder Pass keep Mara Voss, a boilermaker, in a cave to mend their stolen rockets. Out of the scrap she builds the Kiln: a boiler on legs, with a digger's gears for shoulders and a burner for a right hand. One evening it walks out through the steel door.",
+    after: 'She burns the stores first, so that nobody can use them, and the fuel truck goes up with them. The Kiln runs dry a few miles down the wash. She climbs out through the hatch and walks the rest of the way.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Justin Hammer's drone showcase at the Stark Expo turns into an ambush. Ivan Vanko has rewritten the drones and Rhodes's War Machine armor, and they open fire on the crowd. Natasha Romanoff breaks into Hammer Industries and gives Rhodes back control of his suit.",
     after: 'Tony and Rhodes wipe out the drones, then Vanko in his Whiplash armor. The last drones self-destruct across the Expo grounds, and Tony pulls Pepper Potts clear just in time.' },
