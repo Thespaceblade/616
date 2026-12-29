@@ -23,7 +23,7 @@
   }
   function monument(W) {
     const { S } = W, y = W.ground(0, 0), g = new T.Group(); g.name = 'Washington Monument'; g.position.set(0, y, 0); shaft(g, true); S.add(g);
-    const k = kit(), plain = std('#ffffff', .8), t = ashlar('marble', 8, 4, 3, 24, 190), marble = stone('marbleW', '#e6e2d8', .7, 4.9, t, .02), dark = std('#15171a', .25, .3), bronze = std('#5b4a36', .45, .7), glass = std('#26323a', .08, .5, { envMapIntensity: 1.3 }), steel = std('#aab0b4', .35, .7), slab = stone('plaza', '#d8d2c6', .85, 2.4, paving(), .015);
+    const k = kit(), plain = std('#ffffff', .8), t = ashlar('marble', 8, 4, 3, 24, 190), marble = stone('marbleW', '#e6e2d8', .7, 4.9, t, .02), dark = std('#15171a', .25, .3), bronze = std('#5b4a36', .45, .7), glass = std('#a9c2ca', .06, .1, { envMapIntensity: 1.5, transparent: true, opacity: .42, depthWrite: false }), steel = std('#aab0b4', .35, .7), slab = stone('plaza', '#d8d2c6', .85, 2.4, paving(), .015);
     k.at(0, y, 0, 0, () => {
       for (let q = 0; q < 4; q++) k.at(0, 0, 0, q * PI / 2, () => {
         for (const u of [-1.35, 1.35]) { const lean = (S1 - .12) / (H - HS), r = S1 - (153.2 + .35 - HS) * lean; k.box(dark, '#ffffff', u, 153.1, r - .42, .92, .72, .9); k.box(plain, '#cfcac0', u, 152.98, r - .3, 1.1, .12, .86); k.put(k.geo.ball, once('beacon', () => K.shared(std('#a01512', .3, 0, { emissive: C('#ff2a18'), emissiveIntensity: .5 }))), '#ffffff', k.mx(u, 154.25, r - .16, .12, .16, .12)); }
@@ -158,7 +158,7 @@
       const tiled = q.k === 0 && q.h > 16 && q.x > 130 && q.x < 1500 && q.z > -720 && q.z < -225;
       for (const e of sides(P)) { if (e.l < (near ? 1.5 : 5)) continue;
         if (q.k === 3) { k.box(m, col, e.x, y, e.z, e.l + .3, .9, .3, e.ry); continue; }
-        const at = (o, y0, h, d) => k.box(m, col, e.x + e.nx * (o + d / 2 - .2), y0, e.z + e.nz * (o + d / 2 - .2), e.l + (o + d) * 1.6, h, d + .2, e.ry);
+        const ry = e.ry + (e.nx * Math.sin(e.ry) + e.nz * Math.cos(e.ry) < 0 ? PI : 0), at = (o, y0, h, d) => k.put(k.geo.lip, m, col, k.mx(e.x + e.nx * (o + d / 2 - .2), y0 + h / 2, e.z + e.nz * (o + d / 2 - .2), e.l + (o + d) * 1.6, h, d + .2, ry));
         at(0, y - 1.5, .55, .5); at(0, y - .95, .4, .85); at(-.3, y - .55, 1.5, .3); if (near && q.h > 11) { at(0, q.lo + 5, .4, .22); at(0, y - 5.2, .3, .16); } }
       if (tiled) { const Q = offset(P, -5.5); band(tile, P, y + .7, Q, y + 4.4, 3); band(tile, Q, y + 4.4, offset(P, -11), y + .7, 3); }
       let A = 0, cx = 0, cz = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length], c = a[0] * b[1] - b[0] * a[1]; A += c / 2; cx += (a[0] + b[0]) * c / 6; cz += (a[1] + b[1]) * c / 6; }); cx /= A; cz /= A; A = Math.abs(A); if (A < 260 || q.h < 9 || tiled) continue;

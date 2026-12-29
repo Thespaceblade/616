@@ -162,8 +162,10 @@
   // ------------------------------------------------------------------ instanced parts (core/kit.js)
   const lathe = (P, n = 16) => { const g = new T.LatheGeometry(P.map(p => new T.Vector2(...p)), n); g.computeVertexNormals(); return g; };
   const GEO = () => once('geo', () => {
+    // a cube with only some of its sides (right, left, top, underside, front): what is set against a wall shows no back
+    const faced = L => { const g = new T.BoxGeometry(), I = g.index.array; g.setIndex(L.flatMap(f => Array.from(I.slice(f * 6, f * 6 + 6)))); g.clearGroups(); return g; };
     const SH = K.kit.shape, g = { cube: SH.cube, drum: SH.drum(28), col: SH.taper(.84, 24), pole: SH.drum(8), rod: SH.drum(6), ball: SH.ball(16, 12), rock: new T.IcosahedronGeometry(1, 1), boulder: new T.IcosahedronGeometry(1, 5), torus: new T.TorusGeometry(1, .16, 8, 28).rotateX(PI / 2),
-      baluster: lathe([[.5, 0], [.5, .1], [.32, .16], [.5, .3], [.56, .42], [.34, .62], [.28, .76], [.46, .84], [.5, .9], [.5, 1]], 8) };
+      lip: faced([0, 1, 2, 3, 4]), baluster: lathe([[.5, 0], [.5, .1], [.32, .16], [.5, .3], [.56, .42], [.34, .62], [.28, .76], [.46, .84], [.5, .9], [.5, 1]], 8) };
     const wave = (x, y, z, f, q) => Math.sin(x * f + q) * Math.sin(y * f * 1.3 + q * 2.1) * Math.sin(z * f * .9 + q * .7);
     for (const n of ['rock', 'boulder']) { const p = g[n].attributes.position, N = new Map(), v = V(), a = V(), b = V(), c = V(), id = i => [p.getX(i), p.getY(i), p.getZ(i)].map(e => e.toFixed(3)).join();
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const { x, y, z } = v, cut = Math.min(1, .8 / Math.max(.001, x * .8 + y * .5 + z * .33), .84 / Math.max(.001, -x * .55 + y * .7 - z * .45)); v.multiplyScalar(cut * (1 + .2 * wave(x, y, z, 2.3, 1) + .09 * wave(x, y, z, 6.1, 2) + .035 * wave(x, y, z, 15, 3))); p.setXYZ(i, v.x, v.y, v.z); }
@@ -247,11 +249,13 @@
 
   // ------------------------------------------------------------------ one place and its backdrop
   async function build(S, o) {
-    const D = await load(), site = D.place[o.place], [ox, oz] = [(o.at[1] - LON0) * KX, -(o.at[0] - LAT0) * KZ], season = o.season || 'summer', eye = o.eye || [0, 0], lite = small();
+    const D = await load(), site = { ...D.place[o.place] }, [ox, oz] = [(o.at[1] - LON0) * KX, -(o.at[0] - LAT0) * KZ], season = o.season || 'summer', eye = o.eye || [0, 0], lite = small();
     const mv = P => P.map(r => r.map(([x, z]) => [x - ox, z - oz])), ln = L => L.map(([x, z]) => [x - ox, z - oz]), sx = site.x - ox, sz = site.z - oz, r0 = site.r, out = (x, z) => Math.max(Math.abs(x - sx), Math.abs(z - sz)) - r0;      // out < 0: inside the place's square
     const far = terrain(D.wide, ox, oz, 2), near = terrain(site.wide, ox, oz, 2, (x, z, raw) => { const t = clamp(-out(x, z) / 50, 0, 1), k = t * t * (3 - 2 * t); return k > .999 ? raw(x, z) : far.H(x, z) * (1 - k) + raw(x, z) * k; });
     const G = { H: (x, z) => (out(x, z) <= 0 ? near : far).H(x, z) }, R = rng(1790);
     const pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    // turf: points on a surveyed path that is lawn today
+    if (o.turf) { site.ground = site.ground.map(L => [...L]); for (const [x, z] of o.turf) site.ground.forEach((L, c) => { if (c === 1) return; for (let i = L.length; i--;) if (mv(L[i]).every((r, j) => pip(x, z, r) === !j)) site.ground[1].push(...L.splice(i, 1)); }); }
     const river = D.river.map(mv);
     // what the ground is at a point: a small plan drawn once, half a metre to a dot; -1 where there is water or a building
     const n = r0 * 4, plan = (() => { const g = cv(n, n, () => {}).getContext('2d', { willReadFrequently: true }); g.scale(2, 2); g.translate(r0 - sx, r0 - sz); site.ground.forEach((L, c) => { g.fillStyle = `rgb(${(c + 1) * 30},0,0)`; for (const P of L.map(mv)) { g.beginPath(); for (const r of P) { r.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); } g.fill('evenodd'); } }); return g.getImageData(0, 0, n, n).data; })();
@@ -285,10 +289,33 @@
     Object.assign(W, parts(S, W, o)); W.scatter(); return W;
   }
 
+  // ------------------------------------------------------------------ only what is on the screen is drawn
+  // A lawn or a wood is one mesh, drawn whole however little of it is in the picture. Cut into compact pieces (halved again and
+  // again along its longer side), each with its own bounds, the renderer leaves out those behind the camera. The pieces share the
+  // shape's own buffers. most: triangles to a piece. Called once, when everything stands; what moves is left alone.
+  function split(S, most = 9000) {
+    const cut = (L, x, z, weight) => { if (L.length < 2 || L.length * weight <= most) return [L]; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const i of L) { a = Math.min(a, x[i]); b = Math.max(b, x[i]); c = Math.min(c, z[i]); d = Math.max(d, z[i]); } const k = b - a > d - c ? x : z; L.sort((i, j) => k[i] - k[j]); const h = L.length >> 1; return [...cut(L.slice(0, h), x, z, weight), ...cut(L.slice(h), x, z, weight)]; };
+    const like = (m, n) => { n.name = m.name; n.castShadow = m.castShadow; n.receiveShadow = m.receiveShadow; n.renderOrder = m.renderOrder; n.layers.mask = m.layers.mask; Object.assign(n.userData, m.userData); n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); m.parent.add(n); };
+    const share = g => { const n = new T.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setIndex(g.index); return n; }, all = [], M = new T.Matrix4(), s = new T.Sphere(), p = V();
+    S.scene.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && !Array.isArray(m.material) && /^(Grass|Petals|Flowers|Hedges|Undergrowth|Shrubs|Stones|Trees|Railing|Parts|White House|Bridge steelwork|Ground|Backdrop (ground|trim|trees))$/.test(m.name)) all.push(m); });
+    for (const m of all) {
+      const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (n * (m.count || 1) < most * 1.4 || !m.isInstancedMesh && !g.index) continue;
+      if (m.isInstancedMesh) {
+        g.boundingSphere || g.computeBoundingSphere(); const x = [], z = [], c = m.count; for (let i = 0; i < c; i++) { x.push(m.instanceMatrix.array[i * 16 + 12]); z.push(m.instanceMatrix.array[i * 16 + 14]); }
+        const own = new T.Sphere().setFromPoints(Array.from({ length: g.attributes.position.count }, (_, i) => V().fromBufferAttribute(g.attributes.position, i))); if (c < 2) continue;
+        for (const L of cut([...x.keys()], x, z, n)) { const G = share(g), im = new T.InstancedMesh(G, m.material, L.length), b = new T.Box3(); L.forEach((i, j) => { m.getMatrixAt(i, M); im.setMatrixAt(j, M); if (m.instanceColor) { im.instanceColor || (im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(L.length * 3), 3)); im.instanceColor.array.set(m.instanceColor.array.subarray(i * 3, i * 3 + 3), j * 3); } s.copy(own).applyMatrix4(M); b.expandByPoint(p.copy(s.center).addScalar(s.radius)); b.expandByPoint(p.copy(s.center).addScalar(-s.radius)); }); G.boundingSphere = b.getBoundingSphere(new T.Sphere()); im.frustumCulled = true; like(m, im); }   // three starts an instanced mesh with the test off
+      } else {
+        const I = g.index.array, P = g.attributes.position, x = [], z = []; for (let i = 0; i < n; i++) { let a = 0, b = 0; for (let j = 0; j < 3; j++) { a += P.getX(I[i * 3 + j]); b += P.getZ(I[i * 3 + j]); } x.push(a / 3); z.push(b / 3); }
+        for (const L of cut([...x.keys()], x, z, 1)) { const G = share(g), J = new I.constructor(L.length * 3), b = new T.Box3(); L.forEach((i, j) => { for (let q = 0; q < 3; q++) { J[j * 3 + q] = I[i * 3 + q]; b.expandByPoint(p.fromBufferAttribute(P, I[i * 3 + q])); } }); G.setIndex(new T.BufferAttribute(J, 1)); G.boundingSphere = b.getBoundingSphere(new T.Sphere()); like(m, new T.Mesh(G, m.material)); }
+      }
+      m.parent.remove(m);
+    }
+  }
+
   // ------------------------------------------------------------------ the shared parts, placed by each scene
   function parts(S, W, o) {
     const { ground, eye, season, lite } = W, bloom = o.blossom ?? season === 'spring', cols = LEAF[season] || LEAF.summer, R = rng(1890), iron = () => once('iron', () => K.shared(std('#ffffff', .5, .55))), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), col = new T.Color();
-    const fill = (geo, mat, L, f, op = {}) => { if (!L.length) return null; const im = new T.InstancedMesh(geo, mat, L.length); L.forEach((q, i) => { const r = f(q, i); im.setMatrixAt(i, M.compose(V(...r.p), Q.setFromEuler(E.set(r.rx || 0, r.ry || 0, r.rz || 0, 'YXZ')), V(...(r.s.length ? r.s : [r.s, r.s, r.s])))); im.setColorAt(i, col.set(r.c || '#ffffff')); }); im.castShadow = !!op.shadow; im.receiveShadow = op.receive !== false; im.userData.dry = !!op.dry; im.name = op.name || 'Planting'; if (op.sphere) { const G2 = new T.BufferGeometry(); for (const a in geo.attributes) G2.setAttribute(a, geo.attributes[a]); G2.setIndex(geo.index); const b = new T.Box3(); L.forEach((q, i) => b.expandByPoint(V(...f(q, i).p))); G2.boundingSphere = b.expandByScalar(op.sphere).getBoundingSphere(new T.Sphere()); im.geometry = G2; } else im.frustumCulled = false; S.add(im); return im; };
+    const fill = (geo, mat, L, f, op = {}) => { if (!L.length) return null; const im = new T.InstancedMesh(geo, mat, L.length); L.forEach((q, i) => { const r = f(q, i); im.setMatrixAt(i, M.compose(V(...r.p), Q.setFromEuler(E.set(r.rx || 0, r.ry || 0, r.rz || 0, 'YXZ')), V(...(r.s.length ? r.s : [r.s, r.s, r.s])))); im.setColorAt(i, col.set(r.c || '#ffffff')); }); im.castShadow = !!op.shadow; im.receiveShadow = op.receive !== false; im.userData.dry = !!op.dry; im.name = op.name || 'Planting'; if (op.sphere) { const G2 = new T.BufferGeometry(); for (const a in geo.attributes) G2.setAttribute(a, geo.attributes[a]); G2.setIndex(geo.index); const b = new T.Box3(); L.forEach((q, i) => b.expandByPoint(V(...f(q, i).p))); G2.boundingSphere = b.expandByScalar(op.sphere).getBoundingSphere(new T.Sphere()); im.geometry = G2; im.frustumCulled = true; } else im.frustumCulled = false; S.add(im); return im; };
 
     // Every surveyed tree. close, mid: how far out each keeps its twigs, its limbs.
     function trees(op = {}) {
@@ -447,5 +474,5 @@
     return { edges, verge, kerb, meadow, shallows, promenade, litter, tables, slabs, bins, farshore, paved, trees, flowers, jet, scatter, tufts, plants, bushes, hedges, lamps, benches, flags, rail, fence, walls, bank, quay, petals, shore, along, fill, FERN, REED };
   }
 
-  K.dc = { build, load, RIVER, kit, stone, ashlar, paving, granite, scaled, broad, grounds, mirror, world, meshOf, buf, quad, lathe, pediment, solid, GEO, V, clamp, small, once, barkMat, leafMat, credit: 'City of Washington, D.C. open data (CC BY 4.0) · © OpenStreetMap contributors (ODbL) · USGS 3D Elevation Program' };
+  K.dc = { build, load, split, RIVER, kit, stone, ashlar, paving, granite, scaled, broad, grounds, mirror, world, meshOf, buf, quad, lathe, pediment, solid, GEO, V, clamp, small, once, barkMat, leafMat, credit: 'City of Washington, D.C. open data (CC BY 4.0) · © OpenStreetMap contributors (ODbL) · USGS 3D Elevation Program' };
 })();

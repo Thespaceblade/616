@@ -3,7 +3,7 @@
 //   dcmonument    the Washington Monument                       Spider-Man: Homecoming
 //   dcwhitehouse  the White House from the south lawn           Captain America: Brave New World
 //   dchains       Hains Point, East Potomac Park, in blossom    Captain America: Brave New World
-// The places as they are, with nobody in them. Not on the timeline or the map; dev/dc.html opens them.
+// The places as they are, with nobody in them. On the timeline and the map (pages/data.js); dev/dc.html opens them on their own.
 (() => {
   'use strict';
   const PI = Math.PI;
@@ -29,7 +29,7 @@
         W.bins([[14, 41], [-34, 24.5]].filter(([x, z]) => W.kind(x, z) >= 0));
       } },
     // The south lawn, the portico square ahead.
-    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine',
+    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine', turf: [[0, 44]],
       cam: { p: [3, 1.9, 70], t: [0, 9.8, 12], fov: 50 }, tall: { p: [3, 1.9, 78], t: [0, 10.5, 12], fov: 64 }, orbit: { az: [-.95, .95], dist: [.45, 1.5], polar: [1.3, 1.72] },
       labels: [['White House', 38.89768, -77.03655, 27]],
       dress(W, S) {
@@ -45,7 +45,7 @@
         for (const p of W.pools) W.jet(p);
       } },
     // The path along the sea wall under the trees, the Monument at the end of it.
-    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62,
+    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],
       cam: { p: [-9.4, 1.65, 25], t: [-23, 2.9, -15], fov: 58 }, tall: { p: [-9, 1.65, 25], t: [-22, 3.8, -15], fov: 74 }, orbit: { az: [-1.1, 1.1], dist: [.5, 1.3], polar: [1.25, 1.62] },
       labels: [['Washington Monument', 38.889484, -77.035242, 185], ['Potomac River', 38.8590, -77.0275, 6]],
       dress(W) {
@@ -53,7 +53,7 @@
         // the airport's shore, across the river to the south-west, is open ground
         const [ax, az] = W.ll(38.8615, -77.0285), [, bz] = W.ll(38.8405, -77.03); W.farshore({ skip: (x, z) => x < ax && z > az && z < bz });
         for (const l of W.shore()) { const P = []; W.along(l, 1, (x, z, nx, nz) => { P.push([x - nx * .32, z - nz * .32]); }); if (P.length > 8) W.rail(P, 1.08, '#3b4448', .22); let i = 0; W.along(l, 11, (x, z, nx, nz) => { i++; const a = Math.atan2(nx, nz); if (i % 3 === 0) lamps.push([x - nx * 4.4, z - nz * 4.4]); else if (i % 3 === 1) { seats.push([x - nx * 4, z - nz * 4, a]); pads.push([x - nx * 3.9, z - nz * 3.9, a]); if (i % 6 === 1) bins.push([x - nx * 3.9 + nz * 1.7, z - nz * 3.9 - nx * 1.7]); } }); }
-        const lawn = ([x, z]) => W.kind(x, z) === 1; W.lamps(lamps.filter(([x, z]) => W.kind(x, z) !== 3)); W.benches(seats); W.tufts({ n: 15000, r: 16, skip: (x, z) => W.paved(x, z) || pads.some(([a, b]) => Math.hypot(a - x, b - z) < 1) }); W.bins(bins); W.slabs(pads); W.tables([[-1.5, 14.5, .5], [6, 21, 1.3], [-6.5, -4, .2], [3, 1, 2.1]].filter(lawn));
+        const lawn = ([x, z]) => W.kind(x, z) === 1; W.lamps(lamps.filter(([x, z]) => W.kind(x, z) !== 3)); W.benches(seats); W.tufts({ n: 15000, r: 16, skip: (x, z) => W.paved(x, z) || pads.some(([a, b]) => Math.hypot(a - x, b - z) < 1) }); W.bins(bins); W.slabs(pads, 2.5, 1.8); W.tables([[-1.5, 14.5, .5], [6, 21, 1.3], [-6.5, -4, .2], [3, 1, 2.1]].filter(lawn));
       } },
   };
   const q = new URLSearchParams(location.search);
@@ -62,7 +62,7 @@
     async build(S) {
       const c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
       const W = await K.dc.build(S, { ...v, season, look: q.get('light') || v.look, blossom: b == null ? undefined : b !== '0', eye: [c.p[0], c.p[2]] });
-      await v.dress(W, S);
+      await v.dress(W, S); K.dc.split(S);
       const up = a => [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];
       S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .12; S.still = 4; S.maxPolar = v.orbit.polar[1]; S.orbit = v.orbit;
       for (const [t, la, lo, h] of v.labels) { const [x, z] = W.ll(la, lo); S.label(t, x, W.ground(x, z) + h, z); }
