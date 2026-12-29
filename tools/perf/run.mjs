@@ -141,9 +141,9 @@ async function measure(key) {
   // A scene shows before all of it is there: a cloud parts over some forty frames, with the zoom held back, while the city
   // around it comes in a tile a frame. On a slow machine that goes on for much longer than any fixed wait, and two counts in
   // a row can agree halfway. So the page says when nothing is missing (engine.js missing), and only then is it counted.
-  let left; const t1 = Date.now();
+  let left; const t1 = Date.now(), f1 = await evaluate('window.__f.length');
   while (Date.now() - t1 < FILL) { left = await evaluate('NYC.missing(NYC.views[0])'); if (left === '') break; await sleep(250); }
-  if (left !== '') return { key, fail: `not finished ${FILL / 1000} s after it showed (${left || 'no answer'})`, errors: [...new Set(errs)], logs: [...new Set(logs)] };
+  if (left !== '') return { key, fail: `not finished ${FILL / 1000} s after it showed (${left || 'no answer'}; ${await evaluate('window.__f.length') - f1} frames drawn meanwhile)`, errors: [...new Set(errs)], logs: [...new Set(logs)] };
   // The opening shot, held still: no orbit, no swing.
   await evaluate(`(() => { const v = NYC.views[0]; v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t); v.cam.fov = v.home.fov; v.controls.autoRotate = false; v.swing = 0; v.fly = null; return 1; })()`);
   // Counted again until two counts agree: parts are still being joined into fewer draws for some frames after the scene shows.
