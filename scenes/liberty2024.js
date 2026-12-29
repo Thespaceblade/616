@@ -24,7 +24,7 @@
   // The workshop (core/kit.js): everything is a box, ball or tapered tube, batched by finish.
   function kit(g) {
     const SH = K.kit.shape, cube = SH.cube, ball = SH.ball(12, 9), taper = SH.taper(.72, 8);
-    const k = K.kit({ to: g, tint: false, cull: false, receive: () => true });
+    const k = K.kit({ ...K.kit.baked, to: g, tint: false, cull: false, receive: () => true });
     const span = (m, a, b, w, d = w, geo = cube) => k.span(geo, m, a, b, w, d, 1e-4);
     return {
       box: (...a) => k.form(cube, ...a), oval: (...a) => k.form(ball, ...a), span,

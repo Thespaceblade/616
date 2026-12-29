@@ -20,7 +20,7 @@
   // ---------------------------------------------------------------- the workshop (core/kit.js), as in ultron.js: a finish per colour, no colour per part
   function kit(g) {
     const SH = K.kit.shape, cube = SH.cube, ball = SH.ball(14, 10), drum = SH.drum(18), wheel = SH.drum(16);
-    const k = K.kit({ to: g, tint: false, axis: 'x', receive: () => true });
+    const k = K.kit({ ...K.kit.baked, to: g, tint: false, axis: 'x', receive: () => true });
     const span = (m, a, b, w, d = w, geo = cube) => k.span(geo, m, a, b, w, d);
     return {
       box: (...a) => k.form(cube, ...a), oval: (...a) => k.form(ball, ...a), drum: (...a) => k.form(drum, ...a), span,

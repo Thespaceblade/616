@@ -40,7 +40,7 @@
       lit: K.mat.basic({ color: white }), cloth: K.surface('cloth'),
       clear: K.mat({ color: white, roughness: .05, metalness: .1, transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide }),
     };
-    const k = K.kit({ to: S, origin, cull: false, cast: (m, s) => s && m !== mat.lit && m !== mat.clear, receive: (m, s) => s && m !== mat.lit }), { at, part: put } = k;
+    const k = K.kit({ ...K.kit.baked, to: S, origin, cull: false, cast: (m, s) => s && m !== mat.lit && m !== mat.clear, receive: (m, s) => s && m !== mat.lit }), { at, part: put } = k;
     const box = (col, x, y, z, w, h, d, m = mat.matte, ry = 0, rx = 0, rz = 0) => k.put(geo.cube, m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (col, x, y, z, r, h, m = mat.matte, g = geo.drum, rx = 0, rz = 0) => k.put(g, m, col, x, y, z, r, h, r, rx, 0, rz);
     const oval = (col, x, y, z, w, h, d, m = mat.matte) => k.put(geo.ball, m, col, x, y, z, w, h, d);

@@ -29,7 +29,7 @@
   // ------------------------------------------------------------------ the workshop (core/kit.js): one draw per shape and finish
   function workshop(parent, shadow = true) {
     const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(14), egg = SH.ball(16, 12), cone = SH.cone(10);
-    const k = K.kit({ to: parent }), { at } = k;
+    const k = K.kit({ ...K.kit.baked, to: parent }), { at } = k;
     const box = (m, col, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, rx = 0, rz = 0) => k.put(drum, m, col, x, y, z, r, h, r, rx, 0, rz);
     const oval = (m, col, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => k.put(egg, m, col, x, y, z, w, h, d, rx, ry, rz);

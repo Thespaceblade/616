@@ -154,6 +154,12 @@ Then open http://localhost:8616.
   (`K.kit.shape.cube`, `.drum(14)`, `.ball(14, 10)`...) are made once for the whole site. A scene file keeps the order of its own arguments in a few
   lines (`box`, `cyl`, `oval`), its own shapes and its numbers. The scenes were built by different hands, so what differs between them (who throws a
   shadow, colours per part or per finish, welding of one-off pieces) is an option of the kit, listed at the top of the file.
+  `K.kit.baked` is what a still model asks for: every small lot of one finish (up to 8,000 triangles) becomes one mesh
+  instead of a draw and a shadow draw per shape. The joined mesh looks as the instances did: it keeps the finish's wear
+  and its limit on brightness, follows the finish if the scene changes it later, draws mirrored parts the way instances
+  are drawn, and leaves see-through finishes and shapes with colours of their own alone. Check the pictures after
+  turning it on: Coney Island (scene and district) and Greenwich Village are left without it, since the jet and the
+  white trim came out different, and many small moving kits gain nothing from it.
 - **Lamps and effects.** A light hung by hand is `K.lamp('fire', colour, intensity, distance, decay)` (or `K.lamp.spot`, `.far`, `.round`); points, sprites
   and lines that glow, burn or smoke are `K.fx.points('smoke', {...})`, `K.fx.cloud`, `K.fx.blooms`, `K.fx.sprite`, `K.fx.line` in `core/fx.js`. The kind names
   what it is; the numbers stay with the scene. `K.lamp.each` and `K.fx.each` find every one of a kind.

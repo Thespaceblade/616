@@ -178,7 +178,7 @@
   // ---------------------------------------------------------------- workshop: one draw per geometry+finish
   function workshop(S, O, opt = {}) {
     // What throws no shadow: lamps and screens, and what is seen through, which is also drawn after the rest.
-    const k = K.kit({ to: S, origin: O, axis: 'x', cull: false, cast: (m, s) => s && !m.isMeshBasicMaterial && !m.transparent, receive: (m, s) => s && !m.isMeshBasicMaterial, each: (mesh, m) => { if (m.transparent) mesh.renderOrder = 2; } });
+    const k = K.kit({ ...K.kit.baked, to: S, origin: O, axis: 'x', cull: false, cast: (m, s) => s && !m.isMeshBasicMaterial && !m.transparent, receive: (m, s) => s && !m.isMeshBasicMaterial, each: (mesh, m) => { if (m.transparent) mesh.renderOrder = 2; } });
     const mats = new Map(), SH = K.kit.shape;
     const G = { cube: SH.cube, drum: SH.drum(14), hex: SH.drum(6), egg: SH.ball(14, 10), dome: SH.dome(14, 7), plane: SH.plane, cone: SH.cone(14, false, .02), tube: SH.drum(8, true) };
     const M = {

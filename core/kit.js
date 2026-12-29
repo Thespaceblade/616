@@ -20,6 +20,11 @@
 //             (a draw and a shadow draw each otherwise); weldable: which groups may (default: any)
 //   bake      2500: likewise, for every shape that comes to no more triangles than this in all; each part's footprint is kept
 //             for the contact shadows (look.js), which would otherwise see one large thing
+//             feet: false: no contact shadows for what is joined, as for instances (a scene that had none stays as it was).
+//             turn: false: a mirrored part keeps its triangles as they are, which is how an instance of it is drawn.
+//             A shape that brings colours of its own is never joined: they would be lost under the part's colour.
+//             K.kit.baked: these together, as the scenes use them.
+//             Both work without colours too (tint: false), and keep texture coordinates when every shape has them.
 //   merge     true: no instances at all: everything of one finish becomes one mesh, colours in its corners (the finish needs
 //             vertexColors), with its texture coordinates; for a model that stands still and whose shapes seldom repeat (expo2010)
 //   cars      'own': a fleet of its own, added by finish(); else what CARS.of() takes (S or an object); axis: 'x' for cars that face +x
@@ -116,18 +121,33 @@
       return CARS.of(o.cars || o.to).add(type, { m: frame, ...(o.axis ? { axis: o.axis } : {}), ...c });
     }
 
-    // Shapes used a few times each, of one finish: one mesh, the colours in its corners.
+    // A scene may change a finish after its parts are made (a lamp that comes on, paint that scorches): the welded twin
+    // takes over whatever has changed on the finish since, and keeps what the look set on the twin itself otherwise.
+    const NUM = ['emissiveIntensity', 'opacity', 'roughness', 'metalness', 'envMapIntensity', 'visible', 'transparent', 'map', 'emissiveMap', 'depthWrite'], COL = ['color', 'emissive'];
+    function follow(m, w) {
+      if (w.userData.follow) return w.userData.follow;
+      const was = {}; for (const k of NUM) was[k] = m[k]; for (const k of COL) if (m[k]) was[k] = m[k].getHex();
+      return w.userData.follow = () => {
+        for (const k of NUM) if (m[k] !== was[k]) { w[k] = was[k] = m[k]; if (k === 'map' || k === 'emissiveMap' || k === 'transparent') w.needsUpdate = true; }
+        for (const k of COL) if (m[k] && m[k].getHex() !== was[k]) { w[k].copy(m[k]); was[k] = m[k].getHex(); }
+      };
+    }
+    // Shapes used a few times each, of one finish: one mesh, the colours in its corners (a kit without colours keeps the
+    // finish itself), and the texture coordinates when every shape has them.
     function weld(m, few) {
-      const feet = [], parts = few.flatMap(({ g, list }) => list.map(([a, c]) => {
+      const uvs = few.every(({ g }) => g.attributes.uv), feet = [], parts = few.flatMap(({ g, list }) => list.filter(([a]) => a.elements.every(isFinite)).map(([a, c]) => {   // a part with no place (a bad number in its frame) was never drawn
         const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a);
-        if (a.determinant() < 0) for (const k of ['position', 'normal']) { const A = q.attributes[k].array; for (let i = 0; i < A.length; i += 9) for (let j = 0; j < 3; j++) { const t = A[i + 3 + j]; A[i + 3 + j] = A[i + 6 + j]; A[i + 6 + j] = t; } }   // a mirrored part: its triangles turned back
-        if (o.bake) { if (!g.boundingBox) g.computeBoundingBox(); feet.push(g.boundingBox.clone().applyMatrix4(a)); }
+        if (o.turn !== false && a.determinant() < 0) for (const k of ['position', 'normal', 'uv']) { const at = q.attributes[k]; if (!at) continue; const A = at.array, s = at.itemSize; for (let i = 0; i < A.length; i += 3 * s) for (let j = 0; j < s; j++) { const t = A[i + s + j]; A[i + s + j] = A[i + 2 * s + j]; A[i + 2 * s + j] = t; } }   // a mirrored part: its triangles turned back
+        if (o.bake && o.feet !== false) { if (!g.boundingBox) g.computeBoundingBox(); feet.push(g.boundingBox.clone().applyMatrix4(a)); }
         return [q, c]; })), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
-      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let i = 0;
-      for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); g.dispose(); }
-      const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('color', new T.BufferAttribute(C, 3));
-      if (!m.userData.welded) { const w = m.userData.welded = m.clone(); w.userData = { noShadow: m.userData.noShadow }; w.vertexColors = true; }
-      const mesh = new T.Mesh(out, m.userData.welded); if (o.bake) mesh.userData.feet = feet; return mesh;
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = tint ? new Float32Array(n * 3) : null, U = uvs ? new Float32Array(n * 2) : null; let i = 0;
+      for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); if (U) U.set(g.attributes.uv.array, i * 2); if (C) for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); else i += g.attributes.position.count; g.dispose(); }
+      const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3));
+      if (C) out.setAttribute('color', new T.BufferAttribute(C, 3)); if (U) out.setAttribute('uv', new T.BufferAttribute(U, 2));
+      // the welded twin is the same finish in everything: its limit on brightness (defines) and its wear (the shader patch) are not
+      // copied by clone(), so they are handed over here
+      if (tint && !m.userData.welded) { const ud = m.userData; m.userData = {}; const w = m.clone(); m.userData = ud; ud.welded = w; w.userData = { ...m.userData }; delete w.userData.welded; w.defines = { ...(m.defines || {}) }; w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; w.vertexColors = true; }
+      const mesh = new T.Mesh(out, tint ? m.userData.welded : m); if (tint) mesh.onBeforeRender = follow(m, m.userData.welded); if (o.feet === false) mesh.userData.noContact = true; else if (o.bake) mesh.userData.feet = feet; return mesh;
     }
 
     function finish(parent = o.to, shadow = true) {
@@ -139,9 +159,9 @@
       };
       if (o.merge) { for (const [m, L] of flat) add(new T.Mesh(join(L), m), m); if (!o.keep) flat.clear(); return out; }
       const all = new Map(groups);
-      if ((o.weld || o.bake) && tint) {
+      if (o.weld || o.bake) {
         const ok = o.weldable || (() => true), few = new Map();
-        for (const [key, G] of all) if ((o.bake ? (G.g.index || G.g.attributes.position).count / 3 * G.list.length <= o.bake : G.list.length < o.weld) && G.g.attributes.normal && ok(G)) few.has(G.m) ? few.get(G.m).push(key) : few.set(G.m, [key]);
+        for (const [key, G] of all) if ((o.bake ? (G.g.index || G.g.attributes.position).count / 3 * G.list.length <= o.bake : G.list.length < o.weld) && G.g.attributes.normal && !(tint && G.g.attributes.color) && ok(G)) few.has(G.m) ? few.get(G.m).push(key) : few.set(G.m, [key]);
         for (const [m, keys] of few) if (keys.length > 1) { add(weld(m, keys.map(k => all.get(k))), m); for (const k of keys) all.delete(k); }
       }
       // by finish (the kits without colours were kept so), else in the order the parts were first made
@@ -162,5 +182,8 @@
   }
   // The rule most scenes use: a finish marked userData.noShadow (lamps, screens) neither throws nor takes a shadow, and the rest always take one.
   const marked = { cast: (m, shadow) => shadow && !m.userData.noShadow, receive: m => !m.userData.noShadow };
-  K.kit = Object.assign(kit, { shape, mx, marked, join });
+  // What a still model asks for: small lots of one finish joined (the see-through ones keep their own draws and order),
+  // and no contact shadows where instances had none.
+  const baked = { bake: 8000, feet: false, turn: false, weldable: G => !G.m.transparent };
+  K.kit = Object.assign(kit, { shape, mx, marked, baked, join });
 })();

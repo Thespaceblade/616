@@ -25,7 +25,7 @@
       redglass: std('#fff', .12, .05, { emissive: '#ff1d22', emissiveIntensity: .55, envMapIntensity: 1.4 }),
       clear: std('#fff', .04, .1, { transparent: true, opacity: .28, envMapIntensity: 1.8, depthWrite: false }),
     };
-    const k = K.kit({ to: S, cast: (m, s) => s && m !== M.lit && m !== M.clear, receive: (m, s) => s && m !== M.lit }), { at } = k;
+    const k = K.kit({ ...K.kit.baked, to: S, cast: (m, s) => s && m !== M.lit && m !== M.clear, receive: (m, s) => s && m !== M.lit }), { at } = k;
     const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => k.put(G.box, m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0) => k.put(G.cyl, m, col, x, y, z, r, h, r, rx, 0, rz);
     const whl = (col, x, y, z, r, w, m = M.rubber) => k.put(G.wheel, m, col, x, y, z, w, r, r);

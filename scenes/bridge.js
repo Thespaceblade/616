@@ -29,7 +29,7 @@
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;
   function kit() {
-    const k = K.kit({ ...K.kit.marked, cull: false, cars: 'own' }), { at, car, part, finish, mx: mat } = k;
+    const k = K.kit({ ...K.kit.baked, ...K.kit.marked, cull: false, cars: 'own' }), { at, car, part, finish, mx: mat } = k;
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, rx, ry, rz, g = drum) => k.put(g, m, col, x, y, z, r, h, r, rx, ry, rz);
     const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(egg, m, col, x, y, z, w, h, d, rx, ry, rz);

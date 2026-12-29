@@ -24,7 +24,7 @@
   // One draw per geometry/finish, including rotated subassemblies (cars,
   // ships, shopfronts). Don't instance the distant city into the shadow pass.
   function workshop(S, origin, order = 0, shadow = !order) {
-    const k = K.kit({to: S, origin, keep: true, cast: (m, s) => s && m !== lit, each: mesh => { mesh.renderOrder = order; }}), {at} = k;
+    const k = K.kit({ ...K.kit.baked, to: S, origin, keep: true, cast: (m, s) => s && m !== lit, each: mesh => { mesh.renderOrder = order; }}), {at} = k;
     const cache = new Map(), SH = K.kit.shape;
     const cube = SH.cube, drum = SH.drum(12), egg = SH.ball(16, 10), cone = SH.cone(16, false, .05);
     const matte = K.surface('matte'), metal = K.surface('metal'),

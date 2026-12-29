@@ -26,7 +26,7 @@
   // robots be posed in their own body frame.
   function kit(g) {
     const SH = K.kit.shape, cube = SH.cube, ball = SH.ball(14, 10), egg = SH.ball(14, 10, .5), taper = SH.taper(.78, 10), drum = SH.drum(20), hexG = SH.taper(.4, 6, .5), facetG = SH.ball(7, 5);
-    const k = K.kit({ to: g, tint: false, receive: () => true });
+    const k = K.kit({ ...K.kit.baked, to: g, tint: false, receive: () => true });
     const span = (m, a, b, w, d = w, geo = cube) => k.span(geo, m, a, b, w, d);
     return {
       box: (...a) => k.form(cube, ...a), oval: (...a) => k.form(ball, ...a), drum: (...a) => k.form(drum, ...a), span,

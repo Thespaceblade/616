@@ -33,7 +33,7 @@
   // ------------------------------------------------------------------ instanced parts (core/kit.js) and coloured surfaces
   const SH = K.kit.shape, GEO = { box: SH.cube, cyl: SH.drum(12), cyl6: SH.drum(6), disc: SH.drum(28), ball: SH.ico, get crown() { return K.leaves.clump(true); }, ball0: SH.blob, cone: SH.cone(8) };
   function kit() {
-    const k = K.kit({ cull: false, cast: (m, s) => s, receive: m => !m.userData.flat });
+    const k = K.kit({ ...K.kit.baked, cull: false, cast: (m, s) => s, receive: m => !m.userData.flat });
     const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(GEO[g], m, col, x, y, z, w, h, d, rx, ry, rz);
     const any = (g, m, col, x, y, z, w, h, d, ry = 0) => k.put(g, m, col, x, y, z, w, h, d, 0, ry, 0);   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);

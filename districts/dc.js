@@ -174,7 +174,7 @@
     for (const k in g) K.shared(g[k]); return g;
   });
   function kit() {
-    const geo = GEO(), k = K.kit({ cull: false, receive: () => true }), put = k.part;
+    const geo = GEO(), k = K.kit({ ...K.kit.baked, cull: false, receive: () => true }), put = k.part;
     const mx = (x, y, z, w, h, d, ry = 0) => K.kit.mx(x, y, z, w, h, d, 0, ry, 0);
     const round = g => (m, col, x, y, z, r, h) => put(geo[g], m, col, mx(x, y + h / 2, z, r, h, r));
     return {
@@ -270,7 +270,8 @@
     const mats = grounds(season, o); site.ground.forEach((L, c) => { if (!L.length) return; const b = buf(); drape(near, L.map(mv), {}, b); const m = meshOf(b, mats[c]); m.name = 'Ground'; S.add(m); }); await pause();
     // The backdrop's sheet leaves a square open for every place's own ground; the other places' go in here, on the coarse
     // heights, or the river's sheet shows through where the Mall or the Monument's hill should be.
-    { const B = []; for (const q of Object.values(D.place)) if (q !== site) q.ground.forEach((L, c) => { if (L.length) drape(far, L.map(mv), {}, B[c] ||= buf()); }); B.forEach((b, c) => { const m = meshOf(b, mats[c]); m.name = 'Backdrop ground'; S.add(m); }); }
+    // Told apart by name (site is a copy of its place), and nothing that reaches into this place's own square.
+    { const B = []; for (const [name, q] of Object.entries(D.place)) if (name !== o.place) q.ground.forEach((L, c) => { const far2 = L.map(mv).filter(P => !P[0].some(([x, z]) => out(x, z) < 0)); if (far2.length) drape(far, far2, {}, B[c] ||= buf()); }); B.forEach((b, c) => { const m = meshOf(b, mats[c]); m.name = 'Backdrop ground'; S.add(m); }); }
     D.land.forEach((L, c) => { const b = buf(); drape(far, L.map(mv), {}, b); const q = [0, 1, 3][c], mt = mats[q].clone(); mt.onBeforeCompile = mats[q].onBeforeCompile; mt.customProgramCacheKey = mats[q].customProgramCacheKey; if (c) Object.assign(mt, { polygonOffset: true, polygonOffsetFactor: -2 * c, polygonOffsetUnits: -6 * c }); const m = meshOf(b, mt); m.renderOrder = c; m.name = 'Backdrop ground'; m.userData.dry = c > 1; S.add(m); }); await pause();
     { const w = D.wide, x0 = w.x0 - ox + .5, z0 = w.z0 - oz + .5, x1 = x0 + (w.nx - 1) * w.step, z1 = z0 + (w.nz - 1) * w.step, e = 15000, sh = new T.Shape([[-e, e], [e, e], [e, -e], [-e, -e]].map(q => new T.Vector2(...q))); sh.holes.push(new T.Path([[x0, -z0], [x1, -z0], [x1, -z1], [x0, -z1]].map(q => new T.Vector2(...q)))); const m = new T.Mesh(new T.ShapeGeometry(sh), std('#5c6a48', 1)); m.rotation.x = -PI / 2; m.position.y = 3; m.name = 'Backdrop ground'; S.add(m); }
     // ---- water: the river at its level, pools at theirs, and an edge to each

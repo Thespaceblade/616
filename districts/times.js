@@ -39,7 +39,7 @@
 
   // ------------------------------------------------------------------ instanced parts (core/kit.js)
   function kit(lo) {
-    const k = K.kit({ cull: false, cast: (m, s) => s && !m.userData.flat, receive: m => !m.userData.flat });
+    const k = K.kit({ ...K.kit.baked, cull: false, cast: (m, s) => s && !m.userData.flat, receive: m => !m.userData.flat });
     const G = { box: K.kit.shape.cube, cyl: K.kit.shape.drum(lo ? 6 : 10), ball: K.kit.shape.ico };
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(G.box, m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, rx, rz) => k.put(G.cyl, m, col, x, y, z, r, h, r, rx, 0, rz);
