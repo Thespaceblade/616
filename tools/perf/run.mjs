@@ -115,7 +115,7 @@ await send('Page.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; (function f(t) { window.__f.push(t); requestAnimationFrame(f); })(performance.now());` });
 
 // ---------- one scene
-const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 600000 : 90000;
+const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 600000 : 90000, FILL = CI ? 300000 : 60000;
 async function measure(key) {
   // A fresh page per scene (only the hash would change otherwise, and the page would not reload).
   await send('Page.navigate', { url: 'about:blank' }); await sleep(300);
@@ -137,7 +137,13 @@ async function measure(key) {
     const g = NYC.renderer.getContext(), P = g.constructor.prototype, box = P.scissor, off = P.disable;
     g.scissor = () => box.call(g, 0, 0, 8, 8); g.disable = c => { if (c !== g.SCISSOR_TEST) off.call(g, c); };
     g.enable(g.SCISSOR_TEST); g.scissor(); return 1; })()`);
-  await sleep(SETTLE);   // the city around the scene streams in after it shows
+  await sleep(SETTLE);
+  // A scene shows before all of it is there: a cloud parts over some forty frames, with the zoom held back, while the city
+  // around it comes in a tile a frame. On a slow machine that goes on for much longer than any fixed wait, and two counts in
+  // a row can agree halfway. So the page says when nothing is missing (engine.js missing), and only then is it counted.
+  let left; const t1 = Date.now();
+  while (Date.now() - t1 < FILL) { left = await evaluate('NYC.missing(NYC.views[0])'); if (left === '') break; await sleep(250); }
+  if (left !== '') return { key, fail: `not finished ${FILL / 1000} s after it showed (${left || 'no answer'})`, errors: [...new Set(errs)], logs: [...new Set(logs)] };
   // The opening shot, held still: no orbit, no swing.
   await evaluate(`(() => { const v = NYC.views[0]; v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t); v.cam.fov = v.home.fov; v.controls.autoRotate = false; v.swing = 0; v.fly = null; return 1; })()`);
   // Counted again until two counts agree: parts are still being joined into fewer draws for some frames after the scene shows.
@@ -173,7 +179,7 @@ if (flag('--keep')) process.exit(0);
 let bad = 0;
 for (const r of results) {
   // CI without its own budget yet: triangles and calls against the Mac's (software GL mostly gets the same or a lower
-  // tier of the look, but may be measured before all batching is done); seconds are not checked. Set one with --update --from and the perf files of a CI run.
+  // tier of the look); seconds are not checked. Set one with --update --from and the perf files of a CI run.
   const own = (budget.scenes[r.key] || {})[ENV], mac = (budget.scenes[r.key] || {}).local;
   const b = own || (CI && mac ? { tris: mac.tris, calls: mac.calls, secs: Infinity } : null), why = [];
   if (r.fail) why.push(r.fail);

@@ -845,7 +845,7 @@
     }
     if (post) { renderer.setRenderTarget(null); renderer.toneMapping = post.tone; }
     for (const [p, vis] of chain) p.visible = vis; for (const o of others) o.visible = true;
-    if (w.i >= w.list.length) { end(); w.group.visible = true; w.done && w.done(); }
+    if (w.i >= w.list.length) { end(); w.group.visible = true; S._skips = false; w.done && w.done(); }
   }
   // Late models of a scene prepared for later wait until it is shown: they are no reason to draw. Brings one that
   // can be worked on now to the front, and says whether there is any.
@@ -1473,6 +1473,39 @@
   // staging and priming draw every frame, and a few more after they end. ?bench=1 or ?draw=1 draws always.
   const ALWAYS = /[?&](bench|draw)=1/.test(location.search), NSIG = 24;
   const pendingBatch = S => { const B = S._bt; return !!B && (B.queue.length > 0 || B.roots.some(R => R.t0 != null)); };
+  // Is all of a view's picture there? The cloud gone (it holds the zoom back while it parts), the rest of the city in,
+  // nothing still being drawn out of sight or joined into fewer draws. A scene shows well before that; the performance
+  // check (tools/perf/run.mjs) counts only then. Returns what is still missing, '' when nothing is.
+  const missing = v => {
+    const S = v.S; if (v.state !== 'ready' || v.trip || !S) return 'scene';
+    if (S.cityRest && !S._restSeen) { S._restSeen = true; S.cityRest.then(() => { S._restIn = true; }); }
+    return v.mist ? 'cloud' : S.cityRest && !S._restIn ? 'city' : staging.some(w => w.S === S && w.group.parent) ? 'staging' : pendingBatch(S) || S.frozen && (S.ups.length || !S._skips) ? 'batches' : '';
+  };
+  // An instanced set none of whose copies is in view is skipped, by the camera and by the sun's shadow pass alike. three.js
+  // r147 never skips one: it only knows the bounds of a single copy, at the origin. So here a set has bounds of its own round
+  // all its copies, worked out again when they change. Left alone: what moves its points by more than its matrices do (its
+  // own attributes per copy, a shader's), and all of a scene until it stands still with everything joined (lib.js batch).
+  const inFrustum = T.Frustum.prototype.intersectsObject, bb = new T.Box3(), bm = new T.Matrix4(), TINTS = new Set(['wallTint', 'roofTint']);
+  function around(o) {
+    const g = o.geometry, A = o.instanceMatrix, c = o._round;
+    if (c && c.v === A.version && c.n === o.count && c.g === g && c.a === A) return c.box;
+    const one = new T.Box3().setFromBufferAttribute(g.attributes.position), box = new T.Box3();   // not g's bounds: a far tile keeps the whole set's there (city.js)
+    for (let i = 0; i < o.count; i++) box.union(bb.copy(one).applyMatrix4(bm.fromArray(A.array, i * 16)));
+    box.expandByScalar(1);   // leaves in the wind
+    o._round = { v: A.version, n: o.count, g, a: A, box }; return box;
+  }
+  T.Frustum.prototype.intersectsObject = function (o) {
+    return o.isInstancedMesh && o._skips ? o.count > 0 && this.intersectsBox(bb.copy(around(o)).applyMatrix4(o.matrixWorld)) : inFrustum.call(this, o);
+  };
+  function skips(S) {
+    if (!S.frozen || !S.drawn || S._skips || pendingBatch(S) || staging.some(w => w.S === S)) return;
+    S._skips = true;
+    S.scene.traverse(o => {
+      if (!o.isInstancedMesh || o.frustumCulled || o.userData.dynamic || o.userData.keep || o.morphTexture || [].concat(o.material).some(m => !m || m.isShaderMaterial)) return;
+      const a = o.geometry.attributes; for (const n in a) if (a[n].isInstancedBufferAttribute && !TINTS.has(n)) return;
+      o._skips = true; o.frustumCulled = true;
+    });
+  }
   let sid = 0, drewLast = false, govT = 0, govOK = false;
   function sigOf(v, r, top, out) {
     const c = v.cam, p = c.position, q = c.quaternion, t = v.controls.target, o = v.ofs, S = v.S;
@@ -1514,7 +1547,7 @@
       if (v.trip) { live = true; continue; }
       if (v.mist && v.state !== 'ready') { v.wrapped = r.width > 0 && r.bottom > top && r.top < H; v.shown = false; continue; }
       if (v.state !== 'ready' || !r.width || !r.height || r.bottom <= top || r.top >= H || !v.el.getClientRects().length) { if (v.shown) { v.shown = false; live = true; } continue; }
-      const S = v.S; v.on = true;
+      const S = v.S; v.on = true; skips(S);
       if (S.frame !== frame) {
         S.frame = frame;
         if (S.frozen) { if (late(S)) redraw(); }
@@ -1613,5 +1646,5 @@
     if (asked.length) hand();
   }
   requestAnimationFrame(loop);
-  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, swoop, takeOver, picture, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
+  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, swoop, takeOver, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }
