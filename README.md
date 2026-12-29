@@ -78,7 +78,7 @@ The 23 New York events, in order. Click one to fly there.
   </tr>
 </table>
 
-The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So are Theodore Roosevelt Island and the White House in Washington, D.C. The island has an event as well, the fall of the Triskelion from *Captain America: The Winter Soldier*. The Washington Monument has the elevator rescue from *Spider-Man: Homecoming*, seen through a cut in its side. Hains Point has the end of the fight from *Captain America: Brave New World*. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
+The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So is the White House in Washington, D.C. Theodore Roosevelt Island has the fall of the Triskelion from *Captain America: The Winter Soldier*. The Washington Monument has the elevator rescue from *Spider-Man: Homecoming*, seen through a cut in its side. Hains Point has the end of the fight from *Captain America: Brave New World*. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
 
 ## How it works
 
@@ -105,7 +105,7 @@ Then open http://localhost:8616.
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
 | `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
-| `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by four small places in Washington, D.C. (`scenes/dc.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
+| `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
 | `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings |
