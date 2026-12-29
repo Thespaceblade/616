@@ -19,6 +19,7 @@
   const LDN = ['districts/london.js', 'districts/london-spots.js', 'districts/london-light.js', 'scenes/london.js'];
   const DC = ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/dc.js'];
   const SFO = ['districts/london.js', 'districts/london-light.js', 'districts/sf.js', 'districts/sf-houses.js', 'districts/sf-street.js', 'districts/sf-places.js', 'scenes/sf.js'];
+  const VEN = ['core/waterbody.js', 'districts/london.js', 'districts/london-light.js', 'districts/venice.js', 'scenes/acquaalta.js'];
   const NEED = {
     rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
@@ -29,16 +30,18 @@
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['scenes/leipzig.js'],
     londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
+    acquaalta: VEN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
     dcriver: DC, dcmonument: DC, dcwhitehouse: DC, dchains: DC,
     world: ['core/incursion.js', 'core/world.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'acquaalta', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
     londonGreenwich: { at: [51.4829, -.006], r: 600, sky: 0, bare: true, away: true }, londonBridge: { at: [51.5055, -.0754], r: 600, sky: 0, bare: true, away: true }, londonCamden: { at: [51.5413, -.1463], r: 600, sky: 0, bare: true, away: true },
     sfCalifornia: { at: [37.79195, -122.40925], r: 600, sky: 0, bare: true, away: true }, sfLombard: { at: [37.8021, -122.4186], r: 600, sky: 0, bare: true, away: true }, sfBuenaVista: { at: [37.76695, -122.44393], r: 600, sky: 0, bare: true, away: true },
+    acquaalta: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
     dcriver: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
     world: { at: [0, 0], r: 1000, bare: true } };

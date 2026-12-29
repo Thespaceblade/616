@@ -9,6 +9,8 @@ window.PLACES = {
     credit: 'Ground, buildings and trees: <a href="https://opendata.dc.gov/">City of Washington, D.C.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   sf: { name: 'San Francisco', at: [37.79, -122.425],
     credit: 'Streets, buildings and trees: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and City and County of San Francisco, <a href="https://data.sf.gov/">DataSF</a> (<a href="https://opendatacommons.org/licenses/pddl/1-0/">PDDL</a>). Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
+  venice: { name: 'Venice', at: [45.438, 12.336],
+    credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   beyond: { name: 'Beyond Earth' },
 };
@@ -42,6 +44,8 @@ window.FILMS = {
   'Captain America: Brave New World': { look: 'lines', t: 'Captain America', sub: 'Brave New World', c: '#4a2027', k: '#f3dcd6' },
   'Thunderbolts*': { look: 'thunderbolts', t: 'Thunderbolts*', c: '#0a0a09', k: '#f5e11c' },
   'Avengers: Doomsday': { look: 'avengers', t: 'Avengers', sub: 'Doomsday', finish: 'doom', c: '#04140b', k: '#4be27f' },
+  // Not a film: events made up for this site.
+  'A 616 original': { look: 'lines', t: 'Acqua Alta', sub: 'A 616 original', c: '#12393a', k: '#bfe6da' },
 };
 window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
@@ -125,6 +129,9 @@ window.EVENTS = [
   { id: 'gargantos', y: 2025, year: 'c. 2025', title: 'Gargantos in SoHo', place: 'Spring Street, SoHo', boro: 'Manhattan', film: 'Doctor Strange in the Multiverse of Madness', rel: '2022',
     text: "Stephen Strange is a guest at Christine Palmer's wedding when a one-eyed giant covered in tentacles rips through the street outside, hunting America Chavez.",
     after: 'Strange and Wong bring Gargantos down in the street. It turns out Wanda Maximoff sent it.' },
+  { id: 'acquaalta', where: 'venice', y: 2025.3, year: 'c. 2025', title: 'Acqua Alta', place: 'The Grand Canal below the Rialto', boro: 'Venice', film: 'A 616 original', rel: '2026',
+    text: "An event of this site's own, from no film. At sunset the tide stands up in the Grand Canal: the Tidewife, a veiled giant of lagoon water, crowned with the mooring poles she has pulled from its banks. She has lifted two gondolas clear of the swell she made.",
+    after: 'One gondolier has not turned back, and she bends down to look at him. The canal, the bridge and the houses stand where they do in the real city.' },
   { id: 'josie', y: 2025.5, year: 'c. 2025', title: "Last call at Josie's", place: "Josie's bar, Hell's Kitchen", boro: 'Manhattan', film: 'Daredevil: Born Again', rel: '2025',
     text: "Matt Murdock, Foggy Nelson and Karen Page are out at Josie's when Bullseye opens fire from across the street. Foggy is killed.",
     after: 'Matt runs Bullseye down on the rooftops and throws him off a roof. A year later he has given up being Daredevil.' },
