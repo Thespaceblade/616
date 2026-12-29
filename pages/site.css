@@ -103,23 +103,30 @@ header nav a:hover{color:var(--hi);box-shadow:inset 0 -3px var(--gold)}
 .cover-copy,.panel{--fw:34px;--crest:86px;border:var(--fw) solid transparent;border-bottom-width:calc(var(--fw)*.72);background:var(--marble) 0 0/900px,#f7f5f0;background-clip:padding-box}
 .throne{position:absolute;top:calc(-1*var(--fw));left:calc(-1*var(--fw));z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 5px 7px rgba(55,43,20,.3))}
 .cover-copy{grid-area:copy;justify-self:end;position:relative;z-index:5;width:100%;margin-block:112px 40px;padding:clamp(12px,1.3vw,20px) clamp(14px,1.7vw,26px)}
-/* The round window. Its sign is an arrow that points into the glass. */
+/* The round window. Its sign is a clock hand that points into the glass, and a nameplate. */
 .orb{grid-area:orb;position:relative;z-index:5;display:block;width:var(--orb);height:var(--orb);margin-block:clamp(20px,2.4vw,40px);margin-right:clamp(0px,7vw,120px);border-radius:50%;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .orb-glass{position:absolute;inset:0;border-radius:50%;filter:drop-shadow(0 8px 16px rgba(55,43,20,.42))}
 .orb-glass svg{display:block;overflow:visible}
 .orb:focus-visible{outline:3px solid var(--hi);outline-offset:4px}
-.orb-go{position:absolute;left:86%;top:50%;height:56px;margin-top:-28px;padding:2px 2px 2px 3px;background:#5a3d0e;clip-path:polygon(0 50%,34px 0,100% 0,100% 100%,34px 100%);animation:orb-nudge 1.9s ease-in-out infinite}
-.orb-go>span{display:flex;align-items:center;gap:.3em;height:100%;padding:0 20px 0 42px;white-space:nowrap;font:700 15px/1 var(--roman);letter-spacing:.05em;color:#241900;background:linear-gradient(transparent 5px,rgba(255,243,200,.85) 5px 6px,transparent 6px calc(100% - 6px),rgba(107,74,20,.55) calc(100% - 6px) calc(100% - 5px),transparent calc(100% - 5px)),var(--gilt);clip-path:polygon(0 50%,31px 0,100% 0,100% 100%,31px 100%)}
-.orb-go b{font:inherit}
-.orb:hover .orb-go{filter:brightness(1.08)}
-@keyframes orb-nudge{0%,100%{transform:none}50%{transform:translateX(-12px)}}
+.orb-go{position:absolute;left:87%;top:50%;display:flex;align-items:center;transform:translateY(-50%);filter:drop-shadow(0 4px 6px rgba(55,43,20,.42));transition:opacity .5s}
+.orb-hand{flex:none;width:92px;height:27px;margin-right:-5px;animation:orb-nudge 2.6s ease-in-out infinite}
+.orb-sign{display:block;border:14px solid transparent;border-image:var(--plate) 16 fill/14px stretch;padding:1px 5px 0;text-align:center;white-space:nowrap;font:700 12px/1 var(--roman);letter-spacing:.1em;color:var(--hi)}
+.orb-sign>*{display:block}
+.orb-sign small,.orb-sign b{font:inherit}
+.orb-sign em{margin-top:5px;font-size:19px;font-style:normal;letter-spacing:.05em;color:var(--ink)}
+.orb:hover .orb-sign{border-image-source:var(--plate-lit)}
+@keyframes orb-nudge{0%,100%{transform:none}50%{transform:translateX(-7px)}}
 .orb.going{cursor:progress}
-.orb.going .orb-go{animation:none;opacity:0;transition:opacity .25s}
-@media (prefers-reduced-motion:reduce){.orb-go{animation:none}}
+.orb.going .orb-go{opacity:0;transition-duration:.25s}
+.orb.going .orb-hand{animation:none}
+@media (prefers-reduced-motion:reduce){.orb-hand{animation:none}}
 /* Between a tablet and a laptop the sign needs room beside the window. */
-@media (min-width:901px) and (max-width:1240px){.orb{margin-right:92px}.orb-go>span{font-size:13px;padding-right:14px}}
+@media (min-width:901px) and (max-width:1240px){.orb{margin-right:92px}.orb-hand{width:72px;height:21px}.orb-sign{padding-inline:1px}.orb-sign em{font-size:16px}}
 /* The page turning into the map (front.js): the canvas and the ring lie over the page, and the map's own controls come in last. */
-.stage>.kept{position:absolute;inset:0;width:100%;height:100%}
+.stage>.kept{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Coming back to it: over the canvas until the scene is there. */
+.stage>.kept.over{z-index:4;pointer-events:none;background:radial-gradient(90% 120% at 30% 20%,#2f3850,#1a2031 70%);transition:opacity .9s}
+.stage>.kept.gone{opacity:0}
 .mapp main .cover-stage>.kept{z-index:3}
 .swooping main *,.swooping main *::after{animation-play-state:paused!important}
 .mapp.front #gl{z-index:30}
@@ -207,6 +214,7 @@ header.over{position:fixed;top:var(--jid-bar-h,0px);left:0;right:0;z-index:10;he
 .space .credit,.space .credit a{color:#a9b4c6}
 header.over>*{pointer-events:auto}
 header.over .fly,header.over .back{margin-left:auto}
+header.over .home{display:inline-flex;align-items:center;text-decoration:none}
 .panel{position:fixed;z-index:9;--fw:30px;--crest:56px;left:max(2vw,26px);top:calc(94px + var(--jid-bar-h,0px));max-height:calc(100svh - 112px - var(--strip-h,120px) - var(--jid-bar-h,0px));width:min(520px,calc(100vw - 52px));display:flex;flex-direction:column;padding:14px 8px 4px 20px}
 .sheet-body{overflow-y:auto;padding-right:18px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
 .sheet-bar,.sheet-bar:hover{display:block;flex:none;width:100%;min-height:0;padding:0;margin:0;background:none;border:0;border-image:none;color:inherit;text-align:left;cursor:default;pointer-events:none}
@@ -250,9 +258,11 @@ footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
   .cover-view{aspect-ratio:16/10;border-top:7px solid var(--lead)}
   .cover-copy{justify-self:stretch;width:auto;margin:78px 20px 34px}
   .orb{justify-self:center;margin:6px 0 72px}
-  .orb-go{left:50%;top:97%;height:62px;margin:0;padding:3px;transform:translateX(-50%);clip-path:polygon(50% 0,calc(50% + 20px) 16px,100% 16px,100% 100%,0 100%,0 16px,calc(50% - 20px) 16px);animation-name:orb-nudge-up}
-  .orb-go>span{padding:16px 24px 0;clip-path:polygon(50% 0,calc(50% + 18px) 16px,100% 16px,100% 100%,0 100%,0 16px,calc(50% - 18px) 16px)}
-  @keyframes orb-nudge-up{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
+  .orb-go{left:50%;top:91%;flex-direction:column;transform:translateX(-50%)}
+  .orb-hand{width:58px;height:17px;margin:20px 0 17px;rotate:90deg}
+  .orb-sign{font-size:15px;letter-spacing:.05em}
+  .orb-sign>*{display:inline}
+  .orb-sign em{margin-left:.3em;font-size:15px}
   .cover-copy p{font-size:16px;margin:12px 0 14px}
   h1{font-size:clamp(56px,18vw,104px)}
   /* Timeline: a row of chips to swipe, with previous and next for the thumb. The dot rail is for wide screens. */
@@ -270,6 +280,8 @@ footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
   /* Map: controls sit in the top row, out of the scene; the event is a sheet above the strip. */
   header.over{flex-wrap:nowrap;gap:10px}
   header.over .fly button:not([data-fly=world]){display:none}
+  header.over .home{margin-left:auto}
+  header.over .home:not([hidden])~.fly{display:none}   /* on the Earth its own button leads nowhere */
   .mapctl{top:calc(var(--jid-bar-h,0px) + 10px);left:calc(max(2vw,12px) + 58px);right:auto;bottom:auto;z-index:11}
   .mapctl button{padding:0 10px}
   /* On a phone the panel is a sheet: a slab with a gold nosing, like one of the throne's steps. */

@@ -897,6 +897,9 @@ window.K = (() => {
     S.up((t, dt) => { for (let i = 0; i < n; i++) { let y = pos[i * 6 + 1] - 60 * dt; if (y < 0) y += top; pos[i * 6 + 1] = y; pos[i * 6 + 4] = y + 2.2; } g.attributes.position.needsUpdate = true; });
   }
   function haze(S, pts, col = '#c9b8a0', size = 90, op = .35) {
+    // A wide patch is a loose cluster of smaller ones at different depths: where it meets a wall it ends in many soft
+    // pieces, not along one line (there is no depth to fade against: look.js). Small patches stay one point.
+    if (size >= 60) { const R = rng(Math.round(pts.length * 31 + pts[0][0] * 7 + pts[0][2] * 13) + 5), r = size * .3; pts = pts.flatMap(([x, y, z]) => Array.from({ length: 9 }, (_, i) => i ? [x + (R() - .5) * 2 * r, y + (R() - .5) * r, z + (R() - .5) * 2 * r] : [x, y, z])); size *= .58; op *= .5; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
     S.add(new T.Points(g, FX().points('dust', { map: smokeTex, color: col, size, transparent: true, opacity: op, depthWrite: false })));
   }

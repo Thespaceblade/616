@@ -193,6 +193,12 @@ window.UI = (() => {
       return b.t('THOR', { f: 'unb', cap: 15, x: cx, y: 23, w: 92, anchor: 'middle', fill: steel, stroke: '#05070a', sw: 1.4 })
         .t('THE DARK WORLD', { f: 'cinzel', cap: 5, x: cx, y: 33.5, w: 104, sp: 1, anchor: 'middle', fill: '#dbe2e6' }).out();
     },
+    // Our own plain lettering, after no film's title: two even lines, a rule between them.
+    lines(f, sm) {
+      const b = art(sm ? 98 : 140, sm ? 22 : 40), cx = b.w / 2, o = { f: 'jost', x: cx, anchor: 'middle', fill: '#f2efe8', sp: 1 };
+      b.plate(f.c).add(`<path d="M${sm ? 6 : 12},${sm ? 11.2 : 21}H${b.w - (sm ? 6 : 12)}" stroke="${f.k}" stroke-width="${sm ? .5 : .7}" opacity=".6"/>`);
+      return b.t('CAPTAIN AMERICA', { ...o, cap: sm ? 4.6 : 7, y: sm ? 8.8 : 16, w: sm ? 82 : 112 }).t(f.sub.toUpperCase(), { ...o, cap: sm ? 4.6 : 7, y: sm ? 18 : 33, w: sm ? 82 : 112, fill: f.k }).out();
+    },
     eternals(f, sm) {
       const b = art(sm ? 82 : 132, sm ? 22 : 40), cx = b.w / 2, s = sm ? .56 : 1;
       b.plate(b.lin('p', [[0, '#1c2733'], [1, '#07090d']]));
@@ -440,5 +446,5 @@ window.UI = (() => {
     const ro = window.ResizeObserver && new ResizeObserver(es => es.forEach(e => fill(e.target)));
     root.querySelectorAll('[data-script]').forEach(el => { fill(el); ro && ro.observe(el); });
   }
-  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH_R, EARTH_RIM, script: MARBLE.script, throne: MARBLE.mount, cracks: MARBLE.cracks, bands, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH, EARTH_R, EARTH_RIM, script: MARBLE.script, throne: MARBLE.mount, cracks: MARBLE.cracks, bands, places, whereOf };
 })();

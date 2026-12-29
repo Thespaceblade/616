@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-28-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 28">
+  <img src="https://img.shields.io/badge/events-32-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 32">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -78,7 +78,7 @@ The 23 New York events, in order. Click one to fly there.
   </tr>
 </table>
 
-The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
+The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So are four places in Washington, D.C.: Theodore Roosevelt Island, the Washington Monument, the White House and Hains Point. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
 
 ## How it works
 
@@ -105,7 +105,7 @@ Then open http://localhost:8616.
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
 | `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
-| `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by four small places in Washington, D.C. (`scenes/dc.js`), `dc-landmarks.js` their landmarks; only `dev/dc.html` opens them |
+| `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by four small places in Washington, D.C. (`scenes/dc.js`), `dc-landmarks.js` their landmarks |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
 | `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings |
@@ -122,13 +122,19 @@ Then open http://localhost:8616.
   A scene outside New York says `away: true` (or `beyond: true` for another world), builds its own ground and sky
   (`bare: true`), and its event in `pages/data.js` names a place in `PLACES`. Flights to it cross the globe
   (`core/world.js`) and pass through cloud at each end, which hides the change of scene.
-  Another world is reached by an incursion instead (`core/incursion.js`): it collides with the Earth, both shatter, and the
-  pieces are fused into it; leaving plays it backward. It is one clock, so it can wait or turn round anywhere.
+  Battleworld is reached by an incursion instead (`core/incursion.js`): other universes' Earths collide with this one, all
+  shatter, and the pieces turn into Battleworld's own ground as they lock together, so the finished ball is that scene to the
+  pixel. The way home gives the worlds back: light breaks out along the gaps, the landmasses lift off and fall apart into
+  glass, and each fragment returns to its own Earth. Each way is one clock, so it can wait or turn round anywhere. The pieces are Battleworld's real
+  landmasses, cut along the gaps in its ground: `tools/world/pieces.mjs` reads the gaps off the scene and `tools/world/pieces.py`
+  cuts them (`data/earth-pieces.json`, `data/earth-cuts.webp`). Run both again if that ground changes.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
 - **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines for the map's globe
   (`data/earth-*.webp`, `core/world.js`), and `tools/world/medal.mjs` takes the front page's Earth from that globe
   (`data/earth-medal.webp`; run it again if the globe's look changes). A click on it puts the globe itself in the same place, so
-  the front page turns into the map in place, with one Earth (`pages/front.js`, `swoop` in `core/engine.js`).
+  the front page turns into the map in place, with one Earth (`pages/front.js`, `swoop` in `core/engine.js`). Home, the 616 mark
+  and the browser's Back button play it the other way from the globe (`pages/map.js`). Both pages' scripts can therefore run more
+  than once in one page: what they listen for on `window` or `document` must take `signal`, which ends with the page.
 - **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
   which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
@@ -151,6 +157,22 @@ Then open http://localhost:8616.
 - **Lamps and effects.** A light hung by hand is `K.lamp('fire', colour, intensity, distance, decay)` (or `K.lamp.spot`, `.far`, `.round`); points, sprites
   and lines that glow, burn or smoke are `K.fx.points('smoke', {...})`, `K.fx.cloud`, `K.fx.blooms`, `K.fx.sprite`, `K.fx.line` in `core/fx.js`. The kind names
   what it is; the numbers stay with the scene. `K.lamp.each` and `K.fx.each` find every one of a kind.
+  A glow fades to nothing at its rim (the glow picture in `core/lib.js`), so no lamp or fire sits in a visible disc. Smoke, steam and dust
+  from `K.fx.points` are uneven: each point is turned, sized and thinned on its own and its edge is ragged, so a row of points reads
+  as one column (`even: true` keeps the plain round points, for a flat darkness); `K.fx.cloud(..., { fade: true })` gives each point its own
+  thickness, so a plume thins with height. `K.fire` draws tongues of flame and such a column of smoke over them.
+  A wide patch of `K.haze` is a loose cluster of smaller ones, so it ends softly where it meets a wall.
+  A street lamp is `K.lamp.post(kind, o)`: `cobra`, `davit`, `park`, `mast`, `fluted`, `lantern` (1943), `torn`. It returns the parts
+  (shape, finish, colour, place) and the scene's own kit draws them, so a post merges with what stands round it. A lit window is
+  `K.lamp.room(i)`: the room behind the sash, four pictures on one material.
+- **Ground.** Lawns and open ground are in `core/ground.js`: `K.ground.lawn(colour, o)` is the grass of every park (blades and worn
+  patches near the eye, mowing stripes on request; plainer on phones), `K.ground.grain(material, amount, size, relief, { far, steep })` adds
+  grain in world metres to any ground (sand, a plaza, a river bank), and `turf`, `sod`, `broad`, `scaled` are the pictures and patches
+  Washington's lawns were first made with. `K.landSea` uses the lawn for the city's parks.
+- **Trees near the camera.** After a scene is built, `K.nature.refine(S.scene, S.cam.p)` (called by `core/engine.js`) grows the trees
+  nearest the opening view at full detail and the next ring at the second level, whichever file planted them, as long as they came
+  from `K.nature.unit`; the city's own street trees are toned from lime to leaf green. Broken masonry is `K.kit.shape.chunk`
+  with `K.surface('rubble')` (stillkit's `k.rubble`).
 - **Water.** Every water is `K.water(S, { kind, y })` in `core/water.js`: `harbour` (the city's own, from `K.landSea`), `river`, `sea`,
   `surf`, `pool`, and `map` for the whole city from above. One set of ripples for all of them, laid out by place in the world, and what
   stands over the water shows in it: a second camera draws the scene mirrored, only while open water is in view (`mirror.land(x, z)`
@@ -172,6 +194,8 @@ Then open http://localhost:8616.
 ## Credits
 
 London: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels containing Environment Agency information © Environment Agency and/or database right ([Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)), through Terrain Tiles. `data/london/README.md` has the details.
+
+Washington, D.C.: ground, buildings and trees adapted from [City of Washington, D.C. open data](https://opendata.dc.gov/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels from the USGS 3D Elevation Program. `tools/dc/fetch.py` lists every source.
 
 The glass Earth's coastlines are from Natural Earth and its colours from NASA Earth Observatory's Blue Marble.
 
