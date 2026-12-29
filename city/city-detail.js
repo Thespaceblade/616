@@ -827,7 +827,7 @@
     const height=clamp(1.04+dbh*.262,1.53,10.46)*h*(.91+.18*r());
     A.near(dist<150);
     // The grown trees of core/nature.js, to the survey's size.
-    const lod=K.nature.lodAt(dist),[form,v]=K.nature.pick(genus,r()*6|0,lod),top=trunk+height*1.12-ground,ry=r()*6.28,id=`~ ${form} ${v} ${lod} `;
+    const lod=K.nature.cityLod(dist),[form,v]=K.nature.pick(genus,r()*6|0,lod),top=trunk+height*1.12-ground,ry=r()*6.28,id=`~ ${form} ${v} ${lod} `;
     A.part(bark,x,ground,z,span,top,span,ry,'bark',id+'wood');
     if(!bare)A.part(C(col).multiplyScalar(.86+r()*.3),x,ground,z,span,top,span,ry,'crown',id+'leaf');
   }

@@ -160,7 +160,11 @@ window.SC = (() => {
     const R = rng(4);
     // caught where they were: each facing the way its street runs (the district knows the one-way streets round the terminal)
     const wrong = s => { const p = mid.local([s[0], 0, s[1]]); return mid.anchors.way(p[0], p[2], Math.cos(s[2]), -Math.sin(s[2])) < 0; };
-    cars(S, spots(B.ix, 110, gct[0], gct[1], 450, R, 2.5).map(s => { const coin = R() < .5, w = wrong(s), w2 = wrong([s[0], s[1], s[2] + Math.PI]); return [s[0], s[1], s[2] + (w ? Math.PI : w2 ? 0 : coin ? Math.PI : 0) + (R() - .5) * .3, R() < .22 ? 1.4 : 0]; }));
+    // none on the bridge or its ramp, and none where the still lays out its own (battleStreets)
+    const beds = (D.road || []).map(p => { const r = p.map(K.toPts), xs = r[0].map(q => q[0]), zs = r[0].map(q => q[1]); return { r, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
+    const paved = (x, z) => !beds.length || beds.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && pip(x, z, b.r[0]) && !b.r.slice(1).some(h => pip(x, z, h)));
+    const clear = s => { if (!paved(s[0], s[1])) return false; const [px, , pz] = mid.local([s[0], 0, s[1]]), [X, Z] = mid.anchors.local(px, pz); return !(Math.abs(X) < (heist ? 11 : 24) && Z > 55 && Z < (heist ? 232 : 330)) && (heist || !(Math.abs(X) < 152 && Z > 62 && Z < 90)); };
+    cars(S, spots(B.ix, 260, gct[0], gct[1], 450, R, 2.5).filter(clear).map(s => { const coin = R() < .5, w = wrong(s), w2 = wrong([s[0], s[1], s[2] + Math.PI]); return [s[0], s[1], s[2] + (w ? Math.PI : w2 ? 0 : coin ? Math.PI : 0) + (R() - .5) * .3, R() < .22 ? 1.4 : 0]; }));
     const fires = [mg(gct, -70, 95), mg(gct, 90, 140), mg(gct, -140, -60), mg(chr, -40, 30), mg(gct, 30, 230), mg(met, 120, 120)];
     fires.forEach(([x, z], i) => fire(S, x, 0, z, 1 + (i % 3) * .4));
     haze(S, fires.map(([x, z]) => [x, 40, z]), heist ? '#a9c8c6' : '#b7a891', 160, .28);
@@ -195,7 +199,7 @@ window.SC = (() => {
     if (K.still && !heist) {
       // On a wide screen it stands clear of the Vanderbilt statue's pedestal, whose bare side would fill the left of the view.
       S.still = 28; S.cam = innerWidth < innerHeight * .8 ? cam(fr(-2.5, 2.4, -7.5), fr(2, 7, 30), 60) : cam(fr(-3, 2.5, -5.3), fr(8.5, 7, 30), 60); S.orbit = { az: [-.5, .5], dist: [.45, 1.05], polar: [1.05, Math.PI * .62] };
-      if (window.STK) { await pause(); battleStill(S, fr, deckY); STK.hold(S); }
+      if (window.STK) { await pause(); const k = battleStill(S, fr, deckY); await pause(); battleStreets(S, k, paved, fr, deckY, mid.anchors); k.finish('Park Avenue viaduct, still'); STK.hold(S); }
     }
     if (K.still && heist) {
       const hf = (x, y, z) => { const q = mg(met, x, z); return [q[0], y, q[1]]; };
@@ -206,12 +210,12 @@ window.SC = (() => {
       const tall = innerWidth < innerHeight * .8;
       S.cam = tall ? cam(hf(4.3, .6, -351.6), hf(2.2, 96, -176), 86) : cam(hf(3.4, .55, -351.6), hf(1.7, 95.3, -175.8), 76);   // aimed at the tower's roof; the target is half way there
       S.orbit = { az: [-.25, .25], dist: [.97, 1.04], polar: [1.75, 2.3] };
-      if (window.STK && window.CH) { await pause(); heistStill(S, hf); }
+      if (window.STK && window.CH) { await pause(); heistStill(S, hf, mid.anchors); }
     }
     const h = mg(met, -700, -900); S.hero = cam([h[0], 260, h[1]], [t[0], 220, t[1]], 40);
   }
   // Park Avenue at 40th Street for the heist's still. Frame: x east, z north toward the tower (metres from it), y up.
-  function heistStill(S, hf) {
+  function heistStill(S, hf, an) {
     const o = hf(0, 0, 0), n = hf(0, 0, 1), ry = Math.atan2(n[0] - o[0], n[2] - o[2]), PI = Math.PI;
     const fig = (kind, x, z, o2) => { const q = hf(x, 0, z); try { return CH.figure(S, kind, q[0], q[2], { y: .12, ry, ...o2 }); } catch (e) { return null; } };
     // Rogers in the suit, Banner as the Hulk, and two in plain dark clothes for Stark and Lang (characters.js has no
@@ -221,12 +225,14 @@ window.SC = (() => {
     const p = hf(1.2, 2.5, -348.6); S.label('Arrived from 2023', ...p);
     const k = STK.kit(S, { seed: 2023 }), rnd = k.rnd;
     k.push(o[0], .1, o[2], ry);
+    // the viaduct's ramp starts just uptown of them: what lies on it lies on its slope
+    const Z0 = an.tower.x, gy = (x, z) => { const X = Z0 + x, Z = -z + an.towerZ; return X > an.bridge.x0 && X < an.bridge.x1 ? an.rampY(Z) : 0; }, on = (x, z, fn) => { k.push(0, gy(x, z), 0); fn(); k.pop(); };
     // the avenue as the invasion has left it: scorched and cracked, glass and masonry down from the towers
-    for (const [x, z, r] of [[-6, -338, 3], [9, -330, 2.4], [-2, -322, 2.8], [5, -343, 1.4], [-12, -350, 2.2], [3, -306, 3.2]]) { k.disc('#151517', x, z, r * .5, .03); for (let i = 0; i < 7; i++) k.crack(x, z, r * 1.3 + rnd(2.5), i * .9 + rnd(.4)); k.rubble(x, z, r, 26, undefined, { heap: .2, big: 1, bars: 3 }); }
+    for (const [x, z, r] of [[-6, -338, 3], [9, -330, 2.4], [-2, -322, 2.8], [5, -343, 1.4], [-12, -350, 2.2], [3, -306, 3.2]]) on(x, z, () => { k.disc('#151517', x, z, r * .5, .03); for (let i = 0; i < 7; i++) k.crack(x, z, r * 1.3 + rnd(2.5), i * .9 + rnd(.4)); k.rubble(x, z, r, 26, undefined, { heap: .2, big: 1, bars: 3 }); });
     k.rubble(11.5, -345, 2.4, 40, undefined, { big: 1.4, bars: 4 }); k.rubble(-9.5, -344, 2, 30, undefined, { big: 1.1 });
     k.shards(2, -345, 6, 120); k.shards(-6, -336, 5, 80); k.papers(2, -342, 10, 60); k.papers(0, -325, 12, 50);
     k.car(-4.6, -343.5, .5, { type: 'taxi', wreck: 1 }); k.car(-9.5, -335, 2.2, { type: 'sedan', wreck: 1, col: '#3a4658' }); k.car(10.8, -338.5, -.35, { type: 'police', wreck: 1 });
-    k.car(-1.5, -331, 1.3, { type: 'suv', wreck: 1, col: '#1d1e20' }); k.car(7.5, -327, .1, { type: 'bus', wreck: 1 }); k.car(-11, -324, 3.3, { type: 'taxi', wreck: 1 }); k.car(1.5, -312, 1.9, { type: 'van', wreck: 1, col: '#d9d6cc' });
+    on(-3.4, -330, () => k.car(-3.4, -330, 1.3, { type: 'suv', wreck: 1, col: '#1d1e20' })); k.car(7.5, -327, .1, { type: 'bus', wreck: 1 }); on(-11, -324, () => k.car(-11, -324, 3.3, { type: 'taxi', wreck: 1 })); k.car(1.5, -312, 1.9, { type: 'van', wreck: 1, col: '#d9d6cc' });
     k.hydrant(13.2, -349, '#1b1c1e'); k.signpost(13.4, -346.5, PI / 2, '#1f6a3a'); k.bin(13.3, -343.8); k.newsbox(13.4, -341.5, -PI / 2, '#b3261e'); k.mailbox(-14.2, -347, PI / 2);
     k.push(8.5, 0, -349.8, .4, 1, 0, 1.45); k.lamp(0, 0, 0, 7.5, '#2b3a33'); k.pop();
     k.jersey(-13, -340, .2); k.barrier(12.4, -334, .3, 'nypd'); k.trafficCone(6.4, -345.6); k.trafficCone(0.4, -346.4);
@@ -234,7 +240,7 @@ window.SC = (() => {
     for (const [x, z, h] of [[-8, -334, 26], [9, -326, 34], [-2, -300, 40]]) { const q = hf(x, 1, z); k.plume(q[0], q[1], q[2], h, { n: 14, size: 2.6, shade: .16, wind: [.25, .12] }); }
     const d = hf(0, 0, -335); k.dust(d[0], d[2], 14, 16, { y: .8, h: 3, size: 5, shade: .6, alpha: .14 });
     // New Yorkers getting off the avenue, two officers waving them on
-    const P = (x, z, a, o2) => { const q = hf(x, 0, z); return k.person(q[0], q[2], ry + a, { y: .12, lod: 1, ...o2 }); };
+    const P = (x, z, a, o2) => { const q = hf(x, 0, z); return k.person(q[0], q[2], ry + a, { y: .12 + gy(x, z), lod: 1, ...o2 }); };
     P(-3.2, -346.2, 2.6, { pose: 'run' }); P(-7.4, -347.5, 2.9, { pose: 'run' }); P(11.6, -347.2, 3.4, { pose: 'run' }); P(9.4, -343, 2.2, { pose: 'crouch' });
     P(-11.8, -342.6, 1.4, { pose: 'crouch' }); P(-6.2, -340.4, 3.1, { pose: 'run' }); P(12.6, -340, -1.4, { pose: 'gesture', role: 'cop' }); P(-12.8, -337, 1.6, { pose: 'gesture', role: 'cop' });
     P(4, -335, 3, { pose: 'run' }); P(-2, -328, 2.8, { pose: 'run' }); P(7, -320, 3.3, { pose: 'run' });
@@ -245,7 +251,7 @@ window.SC = (() => {
   // The bridge deck at the frozen moment: what the invasion has left on it, and who is still there.
   // Frame: x across the deck (east +), y above the deck, z south along the bridge from the Avengers.
   function battleStill(S, fr, deckY) {
-    const k = STK.kit(S, { seed: 2012 }), rnd = k.rnd, PI = Math.PI, o = fr(0, 0, 0), ry = Math.atan2(fr(1, 0, 0)[0] - o[0], fr(1, 0, 0)[2] - o[2]) - PI / 2;
+    const k = STK.kit(S, { seed: 2012, fleet: CARS.of(S) }), rnd = k.rnd, PI = Math.PI, o = fr(0, 0, 0), ry = Math.atan2(fr(1, 0, 0)[0] - o[0], fr(1, 0, 0)[2] - o[2]) - PI / 2;
     k.push(o[0], o[1], o[2], ry);
     // the deck itself: patched asphalt, expansion joints and tyre-dark lanes
     for (let z = -6; z < 100; z += 11.5) k.slab('#26282c', 0, z, z > 9 ? 9.6 : 16, .16, 0, .024);
@@ -256,8 +262,8 @@ window.SC = (() => {
       for (let i = 0; i < 7; i++) k.crack(x, z, r * 1.2 + rnd(2.5), i * .9 + rnd(.4));
       k.rubble(x, z, r * .8, 14, ['#3d3f42', '#4a4c4f', '#2c2d2f'], { heap: .15, dust: false });
     }
-    k.rubble(7.4, 9, 2.6, 46, undefined, { bars: 5, big: 1.3 }); k.rubble(-4.2, 28, 3.2, 60, undefined, { bars: 7, big: 1.5 }); k.rubble(3.9, 49, 2.8, 44, undefined, { bars: 4 }); k.rubble(-3.8, 62, 2.4, 36);
-    k.rubble(5.2, -5.5, 2, 34, undefined, { bars: 3, big: 1.2 }); k.rubble(-7.5, -2, 1.6, 22);
+    k.rubble(7.4, 9, 2.6, 46, undefined, { bars: 5, big: 1.3, dust: false }); k.rubble(-4.2, 28, 3.2, 60, undefined, { bars: 7, big: 1.5, dust: false }); k.rubble(3.9, 49, 2.8, 44, undefined, { bars: 4, dust: false }); k.rubble(-3.8, 62, 2.4, 36, undefined, { dust: false });
+    k.rubble(5.2, -5.5, 2, 34, undefined, { bars: 3, big: 1.2, dust: false }); k.rubble(-7.5, -2, 1.6, 22, undefined, { dust: false });
     for (let i = 0; i < 46; i++) { const z = rnd(-8, 95), x = rnd(-7.5, 7.5) * (z > 9 ? .58 : 1), sz = rnd(.2, .7); k.rock('matte', k.pick(['#8a8680', '#9b968c', '#6f6b66', '#a39a8a']), x, 0, z, sz * rnd(.8, 1.6), sz * .7, sz, rnd(6), rnd(-.3, .3)); }
     k.shards(0, 20, 4.5, 420); k.shards(2.6, 14, 3, 160); k.shards(-2.9, 20, 3, 160); k.shards(2, -4, 5, 150); k.shards(0, 55, 4.5, 300);
     k.papers(0, 18, 4.5, 30); k.papers(0, 50, 4.5, 26);
@@ -287,7 +293,60 @@ window.SC = (() => {
     k.plume(w2[0], deckY + 1.5, w2[2], 22, { size: 1.4, n: 10, wind: [-0.25, .3], shade: .1, alpha: .4 });
     for (const [x, z, h, sz] of [[-11, 34, 90, 7], [10.4, 58, 120, 9], [-12.2, 96, 150, 11], [11.6, 128, 110, 9], [-9.9, 170, 170, 13], [12.8, 210, 140, 12], [16, 6, 60, 5]]) { const q = fr(x, -deckY, z); k.plume(q[0], 2, q[2], h, { size: sz, n: 16, wind: [-0.3, .32], shade: .13, alpha: .5, spread: 2.6 }); }
     { const q = fr(0, 0, 60); k.dust(q[0], q[2], 34, 26, { y: deckY + .5, h: 5, size: 7, alpha: .13 }); const q2 = fr(0, 0, 125); k.dust(q2[0], q2[2], 60, 30, { y: deckY, h: 14, size: 16, alpha: .12, shade: .66 }); }
-    k.finish('Park Avenue viaduct, still');
+    return k;   // (battleStreets goes on with the same kit)
+  }
+  // The streets round and under the bridge at the same moment: 42nd Street, the service roads of Pershing Square, 41st
+  // Street, the ramp and Park Avenue below 40th, jammed with what was driving there when the sky opened.
+  // Frame: the district's own (gct.js): x across the avenue (east +), z downtown from the middle of the terminal, y from the street.
+  function battleStreets(S, k, roadway, fr, deckY, an) {
+    const rnd = k.rnd, PI = Math.PI, f = (x, y, z) => fr(x + 1, y - deckY, z - 57), o = f(0, 0, 0), e = f(1, 0, 0), ry = Math.atan2(e[0] - o[0], e[2] - o[2]) - PI / 2;
+    const fleet = CARS.of(S), Y = .06, COL = ['#1d1f23', '#c9ccd1', '#6b0f14', '#22344f', '#e8e6e0', '#3d4246', '#7a8087', '#2f4a3a'], KINDS = ['taxi', 'sedan', 'taxi', 'suv', 'taxi', 'sedan', 'suv', 'taxi', 'sedan', 'van'], taken = [];
+    // a = 0 faces downtown, PI / 2 east
+    const car = (x, z, a, q = {}) => {
+      const type = q.type || k.pick(KINDS), p = f(x, (q.y || 0) + Y, z), over = q.over; taken.push([x, z]);
+      fleet.add(type, { x: p[0], y: p[1] + (over ? CARS.SHAPE[CARS.kind(type)].H * .8 : 0), z: p[2], ry: ry + a, rx: q.rx || 0, rz: over ? PI : q.wreck ? rnd(-.07, .07) : 0, col: q.col || (type === 'taxi' ? '#e9b616' : type === 'police' ? '#eef0f1' : type === 'bus' ? '#dfe3e6' : type === 'ambulance' ? '#eceeee' : type === 'fire' ? '#b01e1a' : k.pick(COL)), wreck: q.wreck || 0, burnt: q.burnt || 0, lit: q.lit ?? (q.wreck ? 0 : 1), brake: 1 });
+    };
+    // where something came down: nothing is parked in it
+    const hits = [[-34, 72, 4.2], [15, 81, 3.4], [-72, 80, 4.6], [46, 71, 4], [88, 80, 4.8], [-112, 73, 4.4], [-14, 118, 2.8], [12.6, 143, 2.6], [-13, 205, 3], [13, 183, 2.6], [-15, 262, 3.6], [12, 292, 3.4]];
+    const free = (x, z, r = 2.6) => hits.every(h => Math.hypot(h[0] - x, h[1] - z) > h[2] * .75 + r) && taken.every(t => Math.hypot(t[0] - x, t[1] - z) > r + 2.6);
+    // some things are where the story has them
+    car(-25, 80.5, 1.9, { type: 'bus', wreck: .3 }); car(33, 73.5, -1.2, { type: 'bus' }); car(-2.5, 79.6, 1.2, { type: 'taxi', wreck: .7 }); car(-9.5, 71, -1.9, { type: 'police', lit: 1 }); car(9.5, 71.3, -1.1, { type: 'police', lit: 1 });
+    car(1.5, 70.5, -1.57, { type: 'ambulance', lit: 1 }); car(20, 76, .5, { type: 'taxi', wreck: 1, over: 1 }); car(-40, 77, 2.4, { type: 'sedan', wreck: 1, burnt: 1 }); car(52, 77, .7, { type: 'taxi', wreck: 1 }); car(-66, 75, 2.7, { type: 'taxi', wreck: 1, over: 1 });
+    car(82, 75, -.6, { type: 'suv', wreck: 1, burnt: 1 }); car(-13.5, 113, .3, { type: 'taxi', wreck: .9 }); car(12.4, 138.5, 2.7, { type: 'van', wreck: .8, col: '#e8e6e0' }); car(-1, 158, 1.45, { type: 'fire', lit: 1 }); car(-16.5, 268, .8, { type: 'sedan', wreck: 1 });
+    // 42nd Street: uptown side west, downtown side east. 41st runs east. The service roads and the avenue: downtown on the west, uptown on the east.
+    // (each stands wholly on the surveyed roadway, unless it is on the bridge)
+    const paved = (x, z) => { const p = f(x, 0, z); return roadway(p[0], p[2]); };
+    const onRoad = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); return [[0, 0], [1.05, 2.4], [-1.05, 2.4], [1.05, -2.4], [-1.05, -2.4]].every(([u, v]) => paved(x + u * c + v * s, z - u * s + v * c)); };
+    const lane = (n0, n1, at, a, gap, q = {}) => { for (let s = n0 + rnd(gap); s < n1; s += 6.6 + rnd(gap)) { const [x, z] = at(s); if (!free(x, z) || !(q.up || onRoad(x, z, a))) continue; const w = k.R() < (q.w ?? .2) ? rnd(.35, 1) : 0; car(x + rnd(-.2, .2), z + rnd(-.2, .2), a + (w ? rnd(-.7, .7) : rnd(-.07, .07)), { wreck: w, burnt: w > .85 ? 1 : 0, ...(q.up ? { y: q.up(z), rx: q.rx(z) } : null) }); } };
+    for (const [z, a, g] of [[68.4, -PI / 2, 9], [71.7, -PI / 2, 5], [75, -PI / 2, 8], [78.3, PI / 2, 8], [81.6, PI / 2, 5], [84.8, PI / 2, 10]]) lane(-150, 150, x => [x, z], a, g);
+    for (const z of [156, 159.4, 162.8]) { lane(-90, -18, x => [x, z], PI / 2, 12); lane(18, 90, x => [x, z], PI / 2, 12); }
+    for (const [x, a] of [[-15.6, 0], [-12, 0], [10.2, PI], [13.8, PI]]) { lane(92, 150, z => [x, z], a, 6); lane(170, 226, z => [x, z], a, 6); }
+    for (const z of [234.4, 238, 241.4]) lane(-90, 90, x => [x, z], PI / 2, 11);      // 40th Street
+    const sl = Math.atan2(deckY, an.bridge.z1 - an.bridge.flat);
+    for (const [x, a] of [[-7, 0], [-3.4, 0], [1.4, PI], [5, PI]]) lane(155, 226, z => [x, z], a, 7, { w: .12, up: z => an.rampY(z), rx: z => z > an.bridge.flat + 1 ? (a ? -sl : sl) : 0 });
+    for (const [x, a] of [[-17.8, 0], [-14.2, 0], [-10.6, 0], [5.8, PI], [9.4, PI], [13.4, PI]]) lane(248, 335, z => [x, z], a, 9);
+    // what fell on them
+    k.push(o[0], Y, o[2], ry);
+    for (const [x, z, r] of hits) {
+      for (let i = 0; i < 4; i++) k.disc(i ? '#19191b' : '#0d0d0e', x + (i ? rnd(-.5, .5) * r : 0), z + (i ? rnd(-.5, .5) * r : 0), r * (i ? rnd(.3, .5) : .55), .03 + i * .001);
+      for (let i = 0; i < 8; i++) k.crack(x, z, r * 1.2 + rnd(3), i * .78 + rnd(.4));
+      k.rubble(x, z, r, 30, undefined, { heap: .3, big: 1.5, bars: 4, dust: false }); k.rubble(x, z, r * 1.7, 12, undefined, { heap: .05, dust: false }); k.shards(x, z, r * 1.9, 40); k.papers(x, z, r * 2.6, 22);
+    }
+    for (let i = 0; i < 30; i++) { const x = rnd(-90, 90), z = rnd(67, 86); k.rubble(x, z, rnd(.6, 1.5), 5, undefined, { heap: .1, dust: false }); }
+    for (let i = 0; i < 26; i++) { const w = k.R() < .5, z = rnd(92, 226); if (z > 151 && z < 167) continue; k.rubble(w ? rnd(-18, -11) : rnd(9, 16), z, rnd(.5, 1.3), 5, undefined, { heap: .1, dust: false }); }
+    k.papers(0, 76, 26, 130); k.papers(-14, 120, 14, 40); k.papers(12, 125, 14, 40); k.shards(0, 89.6, 6, 160); k.shards(-1, 64, 8, 120);      // the cafe's front is out over the pavement
+    for (const [x, z, t] of [[-6, 89.2, 0], [-3.6, 88.6, 1], [2.4, 89.4, 1], [5.2, 88.8, 0]]) k.cafe(x, z, rnd(6), t);
+    // the police line under the bridge
+    for (const [x, z, a] of [[-6.5, 67.6, .15], [-2.8, 67.3, -.1], [5.4, 67.5, .1]]) k.barrier(x, z, a, 'nypd'); for (const [x, z, t] of [[-12.6, 74, 0], [-11.8, 76.8, 1], [11.6, 74.6, 0], [12.4, 77.6, 1], [-4.5, 73.8, 0], [6.4, 74.8, 0]]) k.trafficCone(x, z, t);
+    for (const [x, z, a] of [[-19.8, 90.4, 0], [18.4, 91.6, 0], [-20.2, 150, 0], [18.8, 169, 0]]) { k.bin(x, z); k.newsbox(x + .9, z + .8, a, '#b3261e'); k.newsbox(x + .9, z + 1.4, a, '#24427c'); }
+    k.pop();
+    // who is still down there: officers sending people in through the terminal's doors, off the street
+    const P = (x, z, a, q) => { const p = f(x, 0, z); return k.person(p[0], p[2], ry + a, { y: Y + .02, lod: 1, outfit: k.pick(['casual', 'tailored', 'student', 'crew']), ...q }); };
+    P(-4.6, 66, 2.6, { role: 'cop', pose: 'gesture' }); P(4.2, 66.2, 3.6, { role: 'cop', pose: 'gesture' });
+    for (const [x, z] of [[-1.5, 65.2], [-3, 74.2], [7.4, 78.6]]) P(x, z, PI + rnd(-.5, .5) + (Math.abs(x) > 6 ? -Math.sign(x) * .6 : 0), { pose: 'run' });
+    // smoke off the burning ones
+    for (const [x, z, h, s] of [[-40, 77, 44, 2.6], [82, 75, 60, 4], [-112, 73, 70, 5], [-15, 262, 60, 4.5]]) { const p = f(x, 1, z); k.plume(p[0], p[1], p[2], h, { size: s, n: 12, wind: [-.28, .3], shade: .1, alpha: .45 }); }
+    { const p = f(-40, .8, 77), q = f(82, .8, 75); K.fire(S, p[0], p[1], p[2], .34, { smoke: false, n: 120 }); K.fire(S, q[0], q[1], q[2], .4, { smoke: false, n: 120 }); }
   }
   // Camera beats for the battle: the wide view of the portal over Stark Tower, a swoop down Park Avenue to the
   // Avengers on the viaduct, one slow circle round them at chest height (as in the film), and back up. Any drag,

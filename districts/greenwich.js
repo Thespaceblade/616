@@ -303,7 +303,7 @@
       list.forEach(([x, z], i) => {
         if (!near && i % 3) return; if (near && !some()) return;
         const q = rng(i * 7 + 3), hgt = (7 + q() * 6) * scale, rr = (2.6 + q() * 1.8) * scale;
-        K.nature.tree(A.any, x, 0, z, hgt * 1.3, rr * 1.15, { kind: ['oak', 'elm', 'oak'][i % 3], col: LEAF && LEAF[i % 3], bare: !LEAF, lod: K.nature.lodAt(ctx.away(x, z)) });
+        K.nature.tree(A.any, x, 0, z, hgt * 1.3, rr * 1.15, { kind: ['oak', 'elm', 'oak'][i % 3], col: LEAF && LEAF[i % 3], bare: !LEAF, lod: K.nature.cityLod(ctx.away(x, z)) });
       });
     }
     function benches(f) {

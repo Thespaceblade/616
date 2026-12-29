@@ -2,9 +2,9 @@
   const E = window.EVENTS, N = window.NYC, UI = window.UI;
   const $ = id => document.getElementById(id);
   const copy = e => `
-    ${UI.script(e.title, 15)}
     <p class="yr">${e.year}</p>
     <h2>${e.title}</h2>
+    ${UI.script(e.title, 20)}
     ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
     <p class="after">${e.after}</p>
@@ -21,68 +21,76 @@
     $('cover-count').textContent = `${n[0].toUpperCase() + n.slice(1)} of its events`;
   }
 
-  // The cover: through the window the scenes of UI.reel(), one fading into the next; below it the 616 plate and, in a
+  // The cover: through the window the scenes of UI.reel(), one fading into the next; below it the 616 plate, a throne, and, in a
   // round window, the Earth in stained glass.
   N.makeReel($('cover-stage'), UI.reel(), { rest: UI.featuredScene() });
-  const cover = $('cover-glass'), orb = $('orb');
-  cover.rose = () => { const c = cover.getBoundingClientRect(), o = orb.getBoundingClientRect(); return { x: o.left + o.width / 2 - c.left, y: o.top + o.height / 2 - c.top, r: o.width / 2 }; };
-  UI.glass(); UI.bands();
-  FONTS.page.then(() => { cover._w = 0; UI.draw(cover); });
+  const orb = $('orb');
+  UI.glass(); UI.bands(); UI.cracks();
+  UI.throne(document.querySelector('.cover-copy'), { text: 'Earth six one six', reach: .13 });
+  UI.throne($('tl-frame'), { text: 'every story that happened here', cracks: false });
   if (matchMedia('(pointer: coarse)').matches) $('orb-verb').textContent = 'Tap';
 
-  // Into the glass: the stained-glass Earth becomes the real one, the window opens round it, and the page turns into
-  // the map (map.html) without a page load. Both pages load the same scripts but their own, so the map's markup is all
-  // that is missing. If anything is late or fails, or motion is unwelcome, the link is an ordinary link.
+  // Into the glass: the medallion's Earth is a picture of the map's globe, so on a click the globe itself takes its place,
+  // sets off round the world, and the rays and the ring open round it like an iris. The page turns into the map (map.html)
+  // without a page load: both load the same scripts but their own, so the map's markup is all that is missing. If anything
+  // is late or fails, or motion is unwelcome, the link is an ordinary link.
   {
-    let page = null, off = false;
-    const ready = () => { page = page || fetch('map.html').then(r => r.ok ? r.text() : Promise.reject(new Error('map.html ' + r.status))).then(t => new DOMParser().parseFromString(t, 'text/html')); page.catch(() => { page = null; }); if (!N.has('world')) N.warm('world'); return page; };
+    let page = null, off = false, rim = null;
+    const ready = () => { page = page || fetch('map.html').then(r => r.ok ? r.text() : Promise.reject(new Error('map.html ' + r.status))).then(t => new DOMParser().parseFromString(t, 'text/html')); page.catch(() => { page = null; }); if (!N.drawn('world')) N.warm('world', true); surround(); return page; };
     const sleep = ms => new Promise(r => setTimeout(r, ms)), ease = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    // The rays and the ring as one flat picture with a hole where the Earth is: drawn once, then only made larger.
+    const HOLE = UI.EARTH_R * UI.EARTH_RIM / 101;
+    function surround() {
+      const w = Math.round(orb.getBoundingClientRect().width), svg = orb.querySelector('svg');
+      if (!svg || rim && rim.w === w) return rim && rim.made;
+      const copy = svg.cloneNode(true), n = Math.min(2048, Math.round(w * Math.max(2, devicePixelRatio * 1.5))), img = new Image(), c = document.createElement('canvas');
+      copy.querySelector('.rose-earth').remove(); copy.setAttribute('width', n); copy.setAttribute('height', n); c.width = c.height = n;
+      img.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+      rim = { w, c, made: img.decode().then(() => { const g = c.getContext('2d'); g.drawImage(img, 0, 0, n, n); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(n / 2, n / 2, n / 2 * HOLE, 0, 7); g.fill(); }) };
+      return rim.made;
+    }
     orb.addEventListener('pointerenter', ready); orb.addEventListener('focus', ready); orb.addEventListener('pointerdown', ready);
-    if (!navigator.connection?.saveData) addEventListener('load', () => setTimeout(ready, 4000));   // the globe is small: have it waiting
+    if (!navigator.connection?.saveData) addEventListener('load', () => setTimeout(ready, 1200));   // the globe is small: have it waiting
     async function into() {
       const go = () => { location.href = 'map.html'; }, t0 = performance.now();
       orb.classList.add('going');
-      let doc; try { doc = await ready(); } catch { return go(); }
-      N.warm('world', true);
-      while (!N.drawn('world')) { if (performance.now() - t0 > 15000) return go(); await sleep(40); }
+      let doc; try { doc = await ready(); await surround(); } catch { return go(); }
+      while (!N.drawn('world')) { if (performance.now() - t0 > 15000) return go(); N.warm('world', true); await sleep(40); }
       // What the page's 3D windows show now stays in them as a picture while the canvas goes to the globe.
       const seen = [...document.querySelectorAll('.stage')].filter(el => { const r = el.getBoundingClientRect(); return !el.hidden && r.bottom > 0 && r.top < innerHeight; });
       await Promise.race([Promise.all(seen.map(async el => { const c = await N.picture(el); c.className = 'kept'; el.prepend(c); })), sleep(600)]);
-      const main = document.querySelector('main'), head = document.querySelector('header'), o = orb.getBoundingClientRect(), box = { x: o.left + o.width / 2, y: o.top + o.height / 2, R: o.width / 2 * 200 / 202 };
-      // The front page stays where it is on screen, under the map.
+      const main = document.querySelector('main'), head = document.querySelector('header'), o = orb.getBoundingClientRect(), box = { x: o.left + o.width / 2, y: o.top + o.height / 2, R: o.width / 2 };
+      // The front page stays where it is on screen, under the map. It is painted once more and from then on only scaled.
       const pin = (el, z) => { const r = el.getBoundingClientRect(); Object.assign(el.style, { position: 'fixed', top: r.top + 'px', left: 0, right: 0, zIndex: z }); return r; };
-      const m = pin(main, 0); pin(head, 10);
+      const line = document.getElementById('timeline'), below = line.getBoundingClientRect().top >= innerHeight;
+      const m = pin(main, 0); pin(head, 10); if (below) line.style.display = 'none';
+      main.style.transformOrigin = `${box.x}px ${box.y - m.top}px`; main.style.willChange = 'transform';
       const rest = [...document.body.children].filter(el => el !== main && el !== head && !/^(SCRIPT|JID-BAR)$/.test(el.tagName));
-      const ring = document.createElement('div'), pane = document.createElement('div'); ring.className = 'swoop-ring'; pane.className = 'swoop-pane';
-      ring.innerHTML = orb.querySelector('svg').outerHTML; ring.querySelector('.rose-earth').remove(); ring.querySelector('.rose-field').remove();
-      pane.innerHTML = `<svg viewBox="-100 -100 200 200" width="100%" height="100%">${UI.earthDisc()}</svg>`;
-      const canvas = document.getElementById('gl'); canvas.style.clipPath = 'circle(0)'; canvas.style.opacity = 0;
+      const ring = rim.c; ring.className = 'swoop-ring';
+      const canvas = document.getElementById('gl'); canvas.style.opacity = 0;
       N.takeOver();
       rest.forEach(el => el.remove());
       document.body.classList.add('mapp', 'swooping');
       history.pushState(null, '', 'map.html'); document.title = doc.title;
       // The map's own page, less what is here already.
       const at = document.querySelector('body > script'); for (const el of [...doc.body.children]) if (!/^(SCRIPT|JID-BAR|CANVAS)$/.test(el.tagName)) document.body.insertBefore(document.importNode(el, true), at);
-      // Both lie exactly over the medallion before they are shown.
-      const r0 = box.R * UI.EARTH_R / 100;
-      Object.assign(pane.style, { left: box.x + 'px', top: box.y + 'px', transform: `translate(-50%,-50%) scale(${r0 / 100})` }); Object.assign(ring.style, { left: box.x + 'px', top: box.y + 'px', width: 2 * box.R * 1.01 + 'px', height: 2 * box.R * 1.01 + 'px' });
-      document.body.append(pane, ring);
+      // It lies exactly over the medallion's own before it is shown.
+      Object.assign(ring.style, { left: box.x + 'px', top: box.y + 'px', width: 2 * box.R + 'px', height: 2 * box.R + 'px' });
+      document.body.append(ring);
       const f = window.V616?.f?.['pages/map.js'], s = document.createElement('script'); s.src = 'pages/map.js' + (f ? '?v=' + f : ''); 
       await new Promise((ok, no) => { s.onload = ok; s.onerror = no; document.head.append(s); }).catch(go);
       const v = N.views[0]; while (!v || v.state !== 'ready') { if (performance.now() - t0 > 25000) return location.reload(); await sleep(16); }
-      main.style.transformOrigin = `${box.x}px ${box.y - m.top}px`;
-      const far = Math.hypot(Math.max(box.x, innerWidth - box.x), Math.max(box.y, innerHeight - box.y)) * 1.06;
+      const hole = box.R * HOLE, r0 = hole / UI.EARTH_RIM, far = Math.hypot(Math.max(box.x, innerWidth - box.x), Math.max(box.y, innerHeight - box.y)) * 1.06;
       let gone = false;
       await N.swoop(v, { x: box.x, y: box.y, r: r0 }, { each: (k, d) => {
-        // The pane melts off the real Earth; the ring round it rushes out past the edges of the window.
-        const melt = ease(.05, .30, k), open = ease(.10, .52, k) ** 1.6, hole = box.R * UI.RING_R / 100, R = hole + (far - hole) * open;
-        canvas.style.opacity = ease(0, .09, k); canvas.style.clipPath = open >= 1 ? 'none' : `circle(${R.toFixed(1)}px at ${box.x}px ${box.y}px)`;
-        pane.style.opacity = 1 - melt; pane.style.transform = `translate(-50%,-50%) translate(${(d.x - box.x).toFixed(1)}px,${(d.y - box.y).toFixed(1)}px) scale(${(d.r / 100).toFixed(4)})`;
-        ring.style.transform = `translate(-50%,-50%) scale(${(R / hole).toFixed(4)}) rotate(${(open * 50).toFixed(2)}deg)`;
-        if (open < 1) main.style.transform = `scale(${(1 + open * 1.1).toFixed(4)})`; else if (!gone) { gone = true; main.remove(); head.remove(); ring.remove(); pane.remove(); }
+        canvas.style.opacity = '';
+        const open = ease(0, .50, k) ** 1.5, R = Math.max(hole + (far - hole) * open, Math.hypot(d.x - box.x, d.y - box.y) + d.r * (UI.EARTH_RIM + .004));
+        if (R >= far) { if (!gone) { gone = true; main.remove(); head.remove(); ring.remove(); } }
+        else { ring.style.transform = `translate(-50%,-50%) scale(${(R / hole).toFixed(4)}) rotate(${(open * 60).toFixed(2)}deg)`; main.style.transform = `scale(${(1 + open * 1.1).toFixed(4)})`; }
         if (k > .8) document.body.classList.remove('swooping');
+        return gone ? null : { x: box.x, y: box.y, r: R + 1 };
       } });
-      canvas.style.opacity = canvas.style.clipPath = ''; document.body.classList.remove('front', 'swooping'); scrollTo(0, 0);
+      document.body.classList.remove('front', 'swooping'); scrollTo(0, 0);
     }
     orb.addEventListener('click', ev => {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button || matchMedia('(prefers-reduced-motion: reduce)').matches) return;

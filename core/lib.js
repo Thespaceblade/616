@@ -1306,8 +1306,8 @@ window.K = (() => {
     const F=window.K.facades;
     if(F){
       // The far boxes take the same type and colour the building wears up close.
-      const type=F.classify({h, year:y>0 ? y : yr && yr<1960 ? yr : 0, seed:pid});
-      out.type=type; out.st=FACADE_ST[type]; out.cw=type==='curtain'||type==='glass' ? 1 : 0; out.rgb=F.color(type,pid);
+      const re=reclad(pid,yr), type=re ? re.type : F.classify({h, year:y>0 ? y : yr && yr<1960 ? yr : 0, seed:pid});
+      out.type=type; out.st=FACADE_ST[type]; out.cw=type==='curtain'||type==='glass' ? 1 : 0; out.rgb=re ? re.rgb : F.color(type,pid);
     }
     return out;
   }
@@ -1315,12 +1315,20 @@ window.K = (() => {
   // storey. The old style name is kept for everything else that asks for one (roofs, street trim).
   const FACADE_ST={prewar:'brick',brownstone:'brown',castiron:'white',deco:'deco',curtain:'dark',glass:'glass',whitebrick:'white'};
   const FACADE_OF={glass:'glass',blue:'glass',dark:'curtain',stone:'prewar',deco:'deco',brick:'prewar',red:'prewar',brown:'brownstone',white:'whitebrick'};
+  // Towers that wear another skin than the year they were built in says (the survey only has that year): by id,
+  // [the year they were reclad, facade type, wall colour].
+  const RECLAD = {
+    2261216268: [1980, 'glass', '#8d9ca6'],      // the Commodore Hotel of 1919, in mirror glass since it became the Grand Hyatt
+    2251451232: [1983, 'curtain', '#6d5147'],    // the Biltmore Hotel of 1914, stripped to its steel and reclad: 335 Madison Avenue
+    2253548687: [1982, 'glass', '#262b30'],      // 101 Park Avenue: black glass from the start
+  };
+  const reclad = (pid, yr) => { const r = RECLAD[pid]; if (!r || (yr && yr < r[0])) return null; const c = C(r[2]); return { type: r[1], rgb: [c.r, c.g, c.b] }; };
   function facadeLook(D, seed, h, y, yr, ring, cx, cz, style) {
     const F=window.K.facades; if(!F) return null;
     const built=y>0 ? y : yr && yr<1960 ? yr : 0;
     const borough=D?.c ? F.borough(D.c[0]-cz/110574, D.c[1]+cx/(Math.cos(D.c[0]*Math.PI/180)*111320)) : undefined;
-    const type=style ? FACADE_OF[style] || 'prewar' : F.classify({h, year:built, area:Math.abs(area(ring)), borough, seed});
-    const rgb=F.color(type,seed), spec=F.spec(type);
+    const re=style ? null : reclad(seed,yr), type=re ? re.type : style ? FACADE_OF[style] || 'prewar' : F.classify({h, year:built, area:Math.abs(area(ring)), borough, seed});
+    const rgb=re ? re.rgb : F.color(type,seed), spec=F.spec(type);
     return {type, st:FACADE_ST[type], rgb, spec};
   }
   const baseColor={};

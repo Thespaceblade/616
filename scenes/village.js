@@ -530,10 +530,12 @@
   const KIND = { platanus: [1.2, 1.15, '#55703f'], gleditsia: [1.1, 1.03, '#74893f'], pyrus: [.78, 1.02, '#476437'], zelkova: [1.1, .94, '#516b40'], tilia: [.94, 1.09, '#4f6a3c'], ginkgo: [.7, 1.2, '#6f8a42'], styphnolobium: [1.05, .96, '#5b7740'], ulmus: [1.12, 1.03, '#526c3d'], quercus: [1.15, 1.05, '#4c6638'] };
   // list: [x, z, trunk diameter (inches), genus, distance from the opening camera]
   function streetTrees(S, list) {
-    const made = K.nature.plant(S, list.map(([x, z, dbh, genus, dist]) => {
+    // Beyond the first few trees one shape does for all, and past 70 m they cast no shadow: neither shows from the corner.
+    const trees = list.map(([x, z, dbh, genus, dist]) => {
       const r = rng(Math.round(x * 31 + z * 17) + 9), [w, hk, leaf] = KIND[genus] || [.92, .98, '#566f44'], span = clamp(.88 + Math.pow(dbh, .75) * .36, 1.3, 6.45) * w, trunk = clamp(1.82 + dbh * .092, 2.1, 5.35), crown = clamp(1.04 + dbh * .262, 1.9, 10.46) * hk * (.91 + .18 * r());
-      return { x, z, h: trunk + crown * 1.12, r: span, kind: genus, col: leaf, lod: dist < 22 ? 0 : dist < 70 ? 1 : dist < 135 ? 3 : 2 };
-    }), { name: 'Street trees' });
+      return { x, z, h: trunk + crown * 1.12, r: span, kind: dist < 22 ? genus : 'tilia', col: leaf, lod: dist < 22 ? 0 : dist < 70 ? 1 : 4 };
+    });
+    const made = [...K.nature.plant(S, trees.filter(t => t.lod < 4), { name: 'Street trees' }), ...K.nature.plant(S, trees.filter(t => t.lod === 4), { name: 'Street trees', shadow: false })];
     for (const m of made) m.userData.noContact = true;
     return { trees: list.length };
   }
