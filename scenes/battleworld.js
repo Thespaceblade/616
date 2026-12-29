@@ -174,11 +174,11 @@
 
       // By night no sun, only the faint cold light of the stars: enough to tell land from water, and a ridge from a valley.
       float night = 1. - day; vec3 cold = vec3(.62, .82, 1.12) * night;
-      ground += mix(vec3(dot(soil, vec3(.3, .55, .15))), soil, .65) * mix(1., relief, 1.25) * cold * .17;
+      ground += mix(vec3(dot(soil, vec3(.3, .55, .15))), soil, .65) * mix(1., relief, 1.25) * cold * .115;
 
       // SEA. Black-blue where deep, turquoise over the shelf, and the sun on the swell.
       vec3 tone = lin(huesOf(1., u)); float shelf = smoothstep(-.05, .0, shore + gb(p * 60. + 3., 5) * .008), glint = .35 * pow(max(dot(reflect(-sun, normalize(p + vec3(gn(p * 300.), gn(p * 300. + 5.), gn(p * 300. + 9.)) * .035)), V), 0.), 26.);
-      vec3 sea = (vec3(.0014, .0056, .0165) + tone * vec3(.3, .5, .6) + vec3(.004, .034, .044) * pow(shelf, 2.6) + vec3(.05, .07, .09) * glint) * day + vec3(.0001, .0003, .0008) + (vec3(.0006, .0016, .0034) + vec3(.001, .0035, .005) * pow(shelf, 2.6)) * night;
+      vec3 sea = (vec3(.0014, .0056, .0165) + tone * vec3(.3, .5, .6) + vec3(.004, .034, .044) * pow(shelf, 2.6) + vec3(.05, .07, .09) * glint) * day + vec3(.0001, .0003, .0008) + (vec3(.0004, .0011, .0024) + vec3(.0007, .0024, .0034) * pow(shelf, 2.6)) * night;
 
       // THE TEAR. Walls of broken rock in ledges, lit where they face the sun, falling away into the black.
       float down = max(-shore, 0.), jag = abs(gn(p * 74. + 12.)) * .0075 + abs(gn(p * 190. + 31.)) * .003, d1 = (down - jag) * .62, bench = .62 * smoothstep(.0052, .0044, d1) + .27 * smoothstep(.0135, .0122, d1) + .11 * smoothstep(.026, .0235, d1 - gb(p * 40., 4) * .008);
@@ -199,7 +199,7 @@
       float shade = clamp(texture2D(shape, vU + toSun * .3).r * .6 + texture2D(shape, vU + toSun * .6).r * .5 - body * .25, 0., 1.) * day;
       vec3 under = mix(sea, ground, land) * (1. - .66 * shade);
       float e1 = body - texture2D(shape, vU + toSun * .09).r, e2 = body - texture2D(shape, vU + toSun * .3).r, lit = 1. + .2 * e1 / (.25 + abs(e1)) + .18 * e2 / (.4 + abs(e2));
-      vec3 white = lin(clamp(mix(vec3(1.), huesOf(2., p), .72) * (.42 + .62 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .3), 0., 1.)) * (.006 + .994 * day * day + .02 * cold) * noon * 1.08;
+      vec3 white = lin(clamp(mix(vec3(1.), huesOf(2., p), .72) * (.42 + .62 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .3), 0., 1.)) * (.006 + .994 * day * day + .013 * cold) * noon * 1.08;
       vec3 a = mix(under, white, smoothstep(.0, .8, body));
 
       // CHIPS of land adrift in the dark, still catching the sun
