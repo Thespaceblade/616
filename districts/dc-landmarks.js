@@ -12,21 +12,21 @@
   // 169.05 m; 16.8 m square at the foot, 10.5 m under the pyramidion, which is 16.8 m high. The marble changes a little at 46 m, where the
   // work stood still from 1854 to 1879, with a few courses of another stone between. Two windows to a face at about 152 m, a red light over each.
   const H = 169.05, S0 = 8.4, S1 = 5.25, HS = 152.3, HM = 46, half = h => S0 + (S1 - S0) * h / HS;
-  function shaft(g, near) {
+  function shaft(g, near, top = H) {   // top: leave the rest to someone else (scenes/monument.js)
     const part = (h0, h1, a, b) => { const o = buf(); for (let k = 0; k < 4; k++) { const c = Math.cos(k * PI / 2), s = Math.sin(k * PI / 2), P = (u, h, r) => [u * c + r * s, h, -u * s + r * c], t = (a - b) / (h1 - h0), l = Math.hypot(1, t); quad(o, [P(-a, h0, a), P(a, h0, a), P(b, h1, b), P(-b, h1, b)], [s / l, t / l, c / l], [[-a / 4.9, h0 / 4.88], [a / 4.9, h0 / 4.88], [b / 4.9, h1 / 4.88], [-b / 4.9, h1 / 4.88]]); } return o; };
     const t = ashlar('marble', 8, 4, 3, 24, 190), m = c => std(c, .68, 0, near ? { map: t.map, bumpMap: t.bumpMap, bumpScale: .02 } : { map: t.map });
     const all = [[-3, HM, half(-3), half(HM), m('#e6e3dc')], [HM, HM + 7.8, half(HM), half(HM + 7.8), m('#d2ccc0')], [HM + 7.8, HS, half(HM + 7.8), S1, m('#dad4c8')], [HS, H - .23, S1, .12, m('#dcd7cc')], [H - .23, H, .12, .004, std('#c9ccd0', .3, .8)]];
-    for (const [h0, h1, a, b, mt] of all) g.add(meshOf(part(h0, h1, a, b), mt, true));
+    for (const [h0, h1, a, b, mt] of all) if (h0 < top) { const h = Math.min(h1, top); g.add(meshOf(part(h0, h, a, h < h1 ? half(h) : b), mt, true)); }
   }
   function distantMonument(S, W, o) {
     if (o.place === 'monument') return; const [x, z] = W.ll(...AT), g = new T.Group(); g.name = 'Washington Monument'; g.position.set(x, W.ground(x, z), z); shaft(g, false); S.add(g);
   }
-  function monument(W) {
-    const { S } = W, y = W.ground(0, 0), g = new T.Group(); g.name = 'Washington Monument'; g.position.set(0, y, 0); shaft(g, true); S.add(g);
+  function monument(W, { top = H } = {}) {
+    const { S } = W, y = W.ground(0, 0), g = new T.Group(); g.name = 'Washington Monument'; g.position.set(0, y, 0); shaft(g, true, top); S.add(g);
     const k = kit(), plain = std('#ffffff', .8), t = ashlar('marble', 8, 4, 3, 24, 190), marble = stone('marbleW', '#e6e2d8', .7, 4.9, t, .02), dark = std('#15171a', .25, .3), bronze = std('#5b4a36', .45, .7), glass = std('#a9c2ca', .06, .1, { envMapIntensity: 1.5, transparent: true, opacity: .42, depthWrite: false }), steel = std('#aab0b4', .35, .7), slab = stone('plaza', '#d8d2c6', .85, 2.4, paving(), .015);
     k.at(0, y, 0, 0, () => {
       for (let q = 0; q < 4; q++) k.at(0, 0, 0, q * PI / 2, () => {
-        for (const u of [-1.35, 1.35]) { const lean = (S1 - .12) / (H - HS), r = S1 - (153.2 + .35 - HS) * lean; k.box(dark, '#ffffff', u, 153.1, r - .42, .92, .72, .9); k.box(plain, '#cfcac0', u, 152.98, r - .3, 1.1, .12, .86); k.put(k.geo.ball, once('beacon', () => K.shared(std('#a01512', .3, 0, { emissive: C('#ff2a18'), emissiveIntensity: .5 }))), '#ffffff', k.mx(u, 154.25, r - .16, .12, .16, .12)); }
+        if (top === H) for (const u of [-1.35, 1.35]) { const lean = (S1 - .12) / (H - HS), r = S1 - (153.2 + .35 - HS) * lean; k.box(dark, '#ffffff', u, 153.1, r - .42, .92, .72, .9); k.box(plain, '#cfcac0', u, 152.98, r - .3, 1.1, .12, .86); k.put(k.geo.ball, once('beacon', () => K.shared(std('#a01512', .3, 0, { emissive: C('#ff2a18'), emissiveIntensity: .5 }))), '#ffffff', k.mx(u, 154.25, r - .16, .12, .16, .12)); }
         k.box(marble, '#ffffff', 0, -.6, S0 + .06, S0 * 2 + .5, .92, .5);                                    // the plinth course
       });
       // the way in on the east side: a tall door in a stone surround, and the glass screening room before it
@@ -193,5 +193,5 @@
     ];
     return L;
   }
-  D.marks = { monument, whiteHouse, girders, distantMonument, trim, outlines };
+  D.marks = { monument, whiteHouse, girders, distantMonument, trim, outlines, SHAFT: { H, S0, S1, HS, half } };
 })();
