@@ -1,4 +1,4 @@
-// Shared by the front page and the map: the featured scene, film badges and the gold-leaded glass.
+// Shared by the front page and the map: the featured scene, film badges and the Earth in glass. The marble, the thrones and the runes are marble.js.
 window.UI = (() => {
   const F = window.FILMS || {};
 
@@ -275,8 +275,7 @@ window.UI = (() => {
   }
 
   // ---------- stained glass
-  // Pearl and ivory panes in gold tracery (tall lancets, arches inside arches, rounded slot panes, roots of curved
-  // bars), backlit so the bright panes bloom; deeper gold only in the narrow jewelled lights and the emblem.
+  // Pearl and ivory panes in gold came, backlit so the bright ones bloom: the field round the Earth, and the window that stands in for the incursion.
   const LEAD = '#cc9716';
   const WARM = ['#ecc75a', '#f1d374', '#f5de92', '#f8e7ae', '#faeec6', '#fcf4da', '#fdf8e8', '#fefaf0', '#fefcf6', '#fffefb', '#ffffff'];
   const COOL = ['#d3d0c8', '#dad7d0', '#e1ded8', '#e7e5df', '#eceae6', '#f1efec', '#f4f3f0', '#f7f6f4', '#faf9f8', '#fcfcfb', '#ffffff'];
@@ -363,203 +362,25 @@ window.UI = (() => {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" preserveAspectRatio="${o.fit || 'none'}" width="100%" height="100%" focusable="false">${defs}` +
       body.replace(/%ID%/g, id).replace('%TEX%', tex).replace('%BLOOM%', bloom) + `<rect ${all} fill="url(#${id}v)"/></svg>`;
   }
-  // Seeds: the small bubbles caught in hand-made glass.
-  function seeds(r, x0, y0, x1, y1, count) {
-    let lit = '', dark = '';
-    for (let i = 0; i < count; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), s = .5 + r() * 1.3; lit += circ(x, y, s); dark += circ(x + s * .5, y + s * .5, s * .6); }
-    return `<path d="${dark}" fill="#a87600" opacity=".16"/><path d="${lit}" fill="#fff" opacity=".5"/>`;
-  }
-
-  // A wall of lancets: bays between heavy mullions, each a transom of small panes,
-  // a pointed arch with a second arch inside it over two lights, tall slot panes, and roots of curved bars at the foot.
-  // Every other mullion carries a narrow jewelled light in gold.
-  function wall(W, H, Ls, seed) {
-    const sm = W < 700, sh = sheet(seed), r = sh.r, L = lighting(Ls);
-    const nb = Math.max(2, Math.round(W / (sm ? 120 : 186))), bw = W / nb, cyc = bw * (sm ? 2.6 : 2.25);
-    const mw = sm ? 7 : 11, tw = sm ? 4 : 6, sw = sm ? 3 : 4.5, cw = sm ? 1.5 : 2;
-    const tn = (x, y, up = 0) => ramp(r() < .22 ? COOL : WARM, L(x, y) * (.62 + r() * .62) + up);
-    let tr = '', fine = '', slots = sheet(seed + 5), tint = '';
-    for (let yB = H; yB > -cyc; yB -= cyc) {
-      const yT = yB - cyc, yTr = yT + cyc * .1, ys = yT + cyc * .38, ys2 = ys + cyc * .085, yR = yB - cyc * .17;
-      for (let b = 0; b < nb; b++) {
-        const x0 = b * bw + mw / 2, x1 = (b + 1) * bw - mw / 2, cx = (x0 + x1) / 2, iw = x1 - x0;
-        // Transom: two rows of small panes.
-        for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
-          const a = x0 + iw * i / 4, c = x0 + iw * (i + 1) / 4, y0 = yT + (yTr - yT) * j / 2, y1 = yT + (yTr - yT) * (j + 1) / 2;
-          sh.add(box(a, y0, c, y1), tn((a + c) / 2, (y0 + y1) / 2));
-        }
-        // Below: two lights split at the centre, in rows of uneven height; some rows split again.
-        for (let y = yTr; y < yB - 1;) {
-          const zone = y < ys2 ? 0 : y < yR - 2 ? 1 : 2;
-          const h = Math.min(yB - y, cyc * (zone === 0 ? .045 + r() * .03 : zone === 1 ? .09 + r() * .07 : .07 + r() * .03)), split = zone === 0 ? 4 : zone === 1 ? (r() < .35 ? 4 : 2) : 3;
-          for (let i = 0; i < split; i++) { const a = x0 + iw * i / split, c = x0 + iw * (i + 1) / split; sh.add(box(a, y, c, y + h), tn((a + c) / 2, y + h / 2)); }
-          y += h;
-        }
-        // The big arch, a second arch nested inside it, and the two lights' own heads.
-        const big = arch(x0, x1, ys, iw * .78, .82), inner = arch(x0 + iw * .1, x1 - iw * .1, ys + cyc * .03, iw * .62, .82);
-        const la = arch(x0, cx, ys2, iw * .42, .78), ra = arch(cx, x1, ys2, iw * .42, .78);
-        tint += `${big.d}Z`;
-        tr += big.d + inner.d + la.d + ra.d;
-        // Ties between the two arches, like the joints of voussoirs.
-        for (const t of [.22, .45, .7]) for (const s of [-1, 1]) {
-          const ang = big.a0 + t * (-Math.acos((big.cx - big.C[0]) / big.R) - big.a0), ang2 = inner.a0 + t * (-Math.acos((inner.cx - inner.C[0]) / inner.R) - inner.a0);
-          const p1 = [big.C[0] + big.R * Math.cos(ang), big.C[1] + big.R * Math.sin(ang)], p2 = [inner.C[0] + inner.R * Math.cos(ang2), inner.C[1] + inner.R * Math.sin(ang2)];
-          const m = x => s < 0 ? x : 2 * cx - x;
-          fine += `M${n(m(p1[0]))},${n(p1[1])}L${n(m(p2[0]))},${n(p2[1])}`;
-        }
-        // A gable over the arch, and the transom bar.
-        tr += `M${n(x0)},${n(yTr + cyc * .14)}L${n(cx)},${n(yTr + cyc * .015)}L${n(x1)},${n(yTr + cyc * .14)}`;
-        // Centre mullion down to the roots.
-        tr += `M${n(cx)},${n(ys2)}L${n(cx)},${n(yR)}`;
-        // Tall slot panes with rounded ends in each light.
-        for (const [a, c] of [[x0, cx], [cx, x1]]) {
-          const w = (c - a) * .46, sx = (a + c) / 2 - w / 2, y0 = ys2 + cyc * .05, y1 = yR - cyc * .045;
-          slots.add(`M${n(sx)},${n(y0 + w / 2)}A${n(w / 2)},${n(w / 2)} 0 0 1 ${n(sx + w)},${n(y0 + w / 2)}V${n(y1 - w / 2)}A${n(w / 2)},${n(w / 2)} 0 0 1 ${n(sx)},${n(y1 - w / 2)}Z`, tn((a + c) / 2, (y0 + y1) / 2, .12));
-          if (r() < .6) fine += `M${n(sx)},${n((y0 + y1) / 2)}H${n(sx + w)}`;
-        }
-        // Roots: curved bars branching from the mullions to the sill.
-        const hr = yB - yR;
-        tr += `M${n(cx)},${n(yR)}C${n(cx)},${n(yR + hr * .4)} ${n(x0 + iw * .2)},${n(yR + hr * .45)} ${n(x0 + iw * .1)},${n(yB)}`;
-        tr += `M${n(cx)},${n(yR)}C${n(cx)},${n(yR + hr * .4)} ${n(x1 - iw * .2)},${n(yR + hr * .45)} ${n(x1 - iw * .1)},${n(yB)}`;
-        tr += `M${n(x0)},${n(yR + hr * .1)}C${n(x0 + iw * .32)},${n(yR + hr * .25)} ${n(cx - iw * .06)},${n(yR + hr * .55)} ${n(cx)},${n(yB)}`;
-        tr += `M${n(x1)},${n(yR + hr * .1)}C${n(x1 - iw * .32)},${n(yR + hr * .25)} ${n(cx + iw * .06)},${n(yR + hr * .55)} ${n(cx)},${n(yB)}`;
-        tr += `M${n(x0)},${n(yR - hr * .35)}Q${n(x0 + iw * .2)},${n(yR - hr * .1)} ${n(x0 + iw * .12)},${n(yR + hr * .35)}M${n(x1)},${n(yR - hr * .35)}Q${n(x1 - iw * .2)},${n(yR - hr * .1)} ${n(x1 - iw * .12)},${n(yR + hr * .35)}`;
-      }
-      tr += `M0,${n(yTr)}H${n(W)}`;
-    }
-    // Mullions, the sills between cycles, and the jewelled lights.
-    let heavy = '', jw = sheet(seed + 9), jl = '';
-    for (let b = 1; b < nb; b++) heavy += `M${n(b * bw)},0V${n(H)}`;
-    for (let yB = H; yB > -cyc; yB -= cyc) heavy += `M0,${n(yB)}H${n(W)}M0,${n(yB - cyc)}H${n(W)}`;
-    const jwid = sm ? 12 : 18;
-    for (let b = 1; b < nb; b += 2) {
-      const x = b * bw, a = x - jwid / 2, c = x + jwid / 2;
-      jl += box(a - mw * .6, -2, c + mw * .6, H + 2);
-      for (let y = 0, k = 0; y < H; y += jwid * 1.5, k++) {
-        const yc = y + jwid * .75, glow = L(x, yc);
-        jw.add(box(a, y, c, y + jwid * 1.5), ramp(WARM, glow * .7));
-        jw.add(k % 2 ? pgon([[x, yc - jwid * .62], [c - 1.5, yc], [x, yc + jwid * .62], [a + 1.5, yc]]) : circ(x, yc, jwid * .36), ramp(AMBER, .25 + glow * .85 + r() * .1));
-      }
-    }
-    const glass = `<g id="%ID%w">${sh.out(cw)}<path d="${tint}" fill="#fff" opacity=".12"/>${slots.out(sw)}</g>`;
-    const tracery = bar(fine, sw * .8) + bar(tr, tw) + bar(heavy, mw);
-    const jewels = `<path d="${jl}" fill="${LEAD}"/><g id="%ID%j">${jw.out(cw * 1.2)}</g>`;
-    return { glass, tex: seeds(r, 0, 0, W, H, W * H / 2600 | 0), tracery, jewels };
-  }
-
-  // ---------- the script
-  // An invented alphabet, one sign per letter: a broken circle (five ways to break it) crossed by a seam (six ways to
-  // mend it). It is a plain cipher, so every band on the site spells something: titles, places, boroughs.
-  const ARCS = ['M8,3.8A4.3,4.3 0 1 0 8,10.2', 'M2,3.8A4.3,4.3 0 1 1 2,10.2', 'M.9,5.6A4.1,4.1 0 0 0 9.1,5.6', 'M.9,8.6A4.1,4.1 0 0 1 9.1,8.6', 'M3.9,2.9A4.2,4.2 0 0 0 3.9,11.1M6.5,4A3.4,3.4 0 0 1 6.5,10'];
-  const dot = (x, y) => `M${x},${y}h.01`;
-  const SEAMS = ['M5,0V14', 'M5,0V6.4' + dot(5, 12.6), 'M1.8,13.6L5,9V.6', 'M1,13.6H9' + dot(5, 7), 'M2,.6H8' + dot(5, 7), 'M5,7.4V14' + dot(3, .9) + dot(7, .9)];
-  const sign = ch => { const i = ch.toUpperCase().charCodeAt(0) - 65; return i >= 0 && i < 26 ? ARCS[i % 5] + SEAMS[i % 6] : null; };
-  const SPACE = 'M5,4.6L7.4,7L5,9.4L2.6,7Z';
-  const letters = s => [...String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].map(c => sign(c) || (/\s/.test(c) ? SPACE : null)).filter(Boolean);
-  const pen = (w = 1.15, c = 'currentColor') => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
-  // One line of script, `size` px tall.
-  function script(text, size = 14, cls = '') {
-    const L = letters(text), w = L.length * 13 - 3;
-    return `<svg class="script ${cls}" aria-hidden="true" focusable="false" viewBox="-1 -1 ${w + 2} 16" width="${r1((w + 2) * size / 16)}" height="${size}"><g ${pen()}>${L.map((d, i) => `<path transform="translate(${i * 13},0)" d="${d}"/>`).join('')}</g></svg>`;
-  }
-  // Script round a circle, spaced to close on itself.
-  function scriptRing(text, R, size, colour) {
-    const L = letters(text), N = L.length, k = size / 14;
-    return `<g ${pen(1.3, colour)}>${L.map((d, i) => `<path transform="rotate(${n(i / N * 360)}) translate(0,${n(-R)}) scale(${k.toFixed(3)}) translate(-5,-7)" d="${d}"/>`).join('')}</g>`;
-  }
-  // Ornaments the stylesheet uses, handed over as CSS variables: veined marble, the gilt frame, a column of script.
-  function ornaments() {
-    const uri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`, set = (k, v) => document.documentElement.style.setProperty(k, v), ns = 'xmlns="http://www.w3.org/2000/svg"';
-    // Veins: long jagged walks across the tile, each ending at the height it began so the tile repeats, with short branches.
-    const r = rng(616), S = 900; let fine = '', broad = '';
-    for (let k = 0; k < 7; k++) {
-      const y0 = (k + .2 + r() * .6) * S / 7, steps = 26, P = []; let dy = 0;
-      for (let i = 0; i <= steps; i++) { dy += (r() - .5) * 46; P.push([i * S / steps, y0 + (dy + (i / steps) * 150) * Math.sin(i / steps * Math.PI)]); }
-      const d = 'M' + P.map(p => `${n(p[0])},${n(p[1])}`).join('L'); if (k % 3 === 0) broad += d; fine += d;
-      for (let b = 0; b < 3; b++) { let [x, y] = P[4 + (r() * 17 | 0)]; fine += `M${n(x)},${n(y)}`; const s = r() < .5 ? -1 : 1; for (let i = 0; i < 5; i++) { x += 9 + r() * 20; y += s * (6 + r() * 22); fine += `L${n(x)},${n(y)}`; } }
-    }
-    set('--marble', uri(`<svg ${ns} width="${S}" height="${S}"><filter id="b"><feGaussianBlur stdDeviation="7"/></filter><path d="${broad}" fill="none" stroke="#a9a39a" stroke-opacity=".2" stroke-width="20" filter="url(#b)"/><path d="${fine}" fill="none" stroke="#9b9184" stroke-opacity=".26" stroke-width="1" stroke-linejoin="round"/></svg>`));
-    // The frame: a gilt moulding for border-image, 60-unit corners and a 60-unit run that repeats along each side.
-    // Corners carry the broken disc on a stepped boss with scrolls running out of it; the run is beads and script.
-    const gold = `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2bd"/><stop offset=".35" stop-color="#efc036"/><stop offset=".6" stop-color="#cc9410"/><stop offset="1" stop-color="#fbdf83"/></linearGradient>`;
-    const side = `<rect x="60" y="8" width="60" height="38" fill="#e3ad1c"/><path d="M60,10H120" stroke="#fff2bd" stroke-width="4"/><path d="M60,44.5H120" stroke="#a87600" stroke-width="3"/><rect x="60" y="17" width="60" height="21" fill="#fdf8ea"/><path d="M60,17H120M60,38H120" stroke="#b58300" stroke-width="1.4"/>` +
-      `<g transform="translate(69,20.5)" ${pen(1.5, '#b07f00')}><path d="${sign('N')}"/><path transform="translate(16,0)" d="${SPACE}"/><path transform="translate(32,0)" d="${sign('Y')}"/></g><path d="${[66, 78, 90, 102, 114].map(x => circ(x, 50, 2.6)).join('')}" fill="#efc036" stroke="#a87600" stroke-width=".8"/>`;
-    const corner = `<path d="M2,2H44V8H60V46H46V60H8V44H2Z" fill="url(#g)" stroke="#a87600" stroke-width="1.6"/><path d="M46,46C58,46 60,56 53,57C48,57.6 48,51 52,51.6M46,46C46,58 56,60 57,53" ${pen(2, '#cc9410')}/>` +
-      `<circle cx="27" cy="27" r="18" fill="#fdf8ea" stroke="#a87600" stroke-width="1.6"/><path d="M27,12L30,22L40,14L32,24L42,27L32,30L40,40L30,32L27,42L24,32L14,40L22,30L12,27L22,24L14,14L24,22Z" fill="#efc036" stroke="#b58300" stroke-width=".8"/>` +
-      `<circle cx="27" cy="27" r="6.5" fill="#fffdf7" stroke="#a87600" stroke-width="1.4"/><path d="M22,23L27,28L25,33M27,28L33,25" ${pen(1.4, '#a87600')}/><path d="M50,14V40M14,50H40" ${pen(1.6, '#a87600')}/>`;
-    const turn = s => [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 90 90)">${s}</g>`).join('');
-    set('--frame', uri(`<svg ${ns} width="180" height="180" viewBox="0 0 180 180"><defs>${gold}</defs>${turn(side)}${turn(corner)}</svg>`));
-    const L = letters('Brooklyn Queens Manhattan Bronx Harlem ');
-    set('--script-v', uri(`<svg ${ns} width="22" height="${L.length * 19}"><g ${pen(1.1, '#b07f00')}>${L.map((d, i) => `<path transform="translate(6,${i * 19 + 3})" d="${d}"/>`).join('')}</g></svg>`));
-  }
-
   // ---------- the Earth in glass
   // The whole medallion in a 200 x 200 box about its centre: the Earth (radius EARTH_R), a corona of short rays, and the
-  // marble ring cut with script, whose inside edge is RING_R.
+  // marble ring cut with runes, whose inside edge is RING_R.
   // The Earth is a picture of the map's globe as the swoop first shows it (tools/world/medal.mjs), out to the edge of its gilt
   // rim, EARTH_RIM times its radius: the front page can put the globe itself in its place unseen.
   const EARTH_R = 71, RING_R = 84, EARTH_RIM = 1.03, EARTH = new URL('data/earth-medal.webp' + (window.V616?.d ? '?v=' + V616.d : ''), location.href).href;
   function earthRose() {
-    const W = EARTH_R * EARTH_RIM, P = (q, a) => [q * Math.sin(a), -q * Math.cos(a)], TAU = 2 * Math.PI, field = sheet(19), rays = sheet(23), rings = sheet(43);
+    const W = EARTH_R * EARTH_RIM, P = (q, a) => [q * Math.sin(a), -q * Math.cos(a)], TAU = 2 * Math.PI, field = sheet(19), rays = sheet(23);
     disc(field, 0, 0, 87, [[.99, 48, .5]], (i, k) => ramp(WARM, .62 + (k % 3) * .16));
     for (let i = 0; i < 48; i++) {
       const a = i / 48 * TAU, big = i % 4 === 0, len = big ? 83.5 : i % 2 ? 77 : 80, w = big ? .058 : .04, tip = P(len, a), foot = P(EARTH_R - 1, a);
       rays.add(pgon([foot, P(EARTH_R - 1, a - w), tip]), ramp(AMBER, .82)); rays.add(pgon([foot, tip, P(EARTH_R - 1, a + w)]), ramp(AMBER, .38));
     }
-    disc(rings, 0, 0, 100, [[.8, 1], [.83, 48]], (i, k) => i === 0 ? 'none' : ramp(AMBER, .45 + (k % 2) * .4));
     return `<g class="rose-field"><circle r="86" fill="${LEAD}"/>${field.out(.7)}${rays.out(.6)}</g>` +
       `<g class="rose-earth"><circle r="${EARTH_R}" fill="#f9f1dc"/><image href="${EARTH}" x="${-W}" y="${-W}" width="${2 * W}" height="${2 * W}"/></g>` +
-      `<g class="rose-ring"><path d="${circ(0, 0, 91.8)}" fill="none" stroke="${ramp(WARM, .9)}" stroke-width="15.5"/>${rings.out(1.2)}<path d="${circ(0, 0, RING_R)}${circ(0, 0, 99)}" fill="none" stroke="${LEAD}" stroke-width="3"/><path d="${circ(0, 0, RING_R)}${circ(0, 0, 99)}" fill="none" stroke="#fff3cf" stroke-opacity=".7" stroke-width=".7"/>${scriptRing('Earth six one six and every story that happened here ', 91.8, 8, '#a87600')}</g>`;
+      `<g class="rose-ring">${MARBLE.ring(RING_R, 100, 'Earth six one six and every story that happened here ')}</g>`;
   }
   const medallion = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-101 -101 202 202" width="100%" height="100%" focusable="false">${earthRose()}</svg>`;
 
-  // A whole window: a wall of lancets, with a light { x, y, r } in fractions and, behind a round window set in it, another { x, y, r } in px (rose).
-  function windowGlass(W, H, o = {}) {
-    const m = Math.max(W, H), lt = o.light || [.6, .3, .75];
-    const Ls = [{ x: lt[0] * W, y: lt[1] * H, r: lt[2] * m, k: .92 }], R = o.rose;
-    if (R) Ls.push({ x: R.x, y: R.y, r: R.r * 1.7, k: .45 });
-    if (W < 700) Ls.push({ x: W * .5, y: H * .12, r: m * .45, k: .5 });
-    const w = wall(W, H, Ls, o.seed || 616);
-    const body = `<rect width="${n(W)}" height="${n(H)}" fill="${LEAD}"/>${w.glass}%TEX%${w.tex}${w.tracery}${w.jewels}`;
-    const ids = ['w', 'j'];
-    return wrap(W, H, ids, body + '%BLOOM%', { seed: o.seed, vignette: W < 700 ? .3 : .62 });
-  }
-  // A frieze of short lancets for the bands between sections, with an amber jewel every fifth light.
-  function frieze(W, H, o = {}) {
-    const sh = sheet(o.seed || 1943), r = sh.r, cw = Math.max(16, o.cell || H * .62), ph = (o.seed || 0) % 7;
-    const L = x => .38 + .34 * Math.sin(x / W * Math.PI * 2.6 + ph) + .18 * Math.sin(x / 97 + ph * 3);
-    let tr = '', slot = sheet((o.seed || 1) + 2), jw = sheet((o.seed || 1) + 4);
-    const i = Math.max(3, H * .16);
-    for (let x = 0, k = 0; x < W; k++) {
-      const jewel = k % 5 === 2, w = jewel ? cw * .82 : cw, c = x + w / 2;
-      sh.add(box(x, 0, x + w, H), ramp(jewel ? SLATE : WARM, jewel ? .35 : L(c) * (.75 + r() * .4)));
-      if (jewel) jw.add(pgon([[c, i], [x + w - i, H / 2], [c, H - i], [x + i, H / 2]]), ramp(AMBER, .6 + r() * .35));
-      else {
-        const a = x + i, b = x + w - i, sp = Math.min(H * .42, (b - a) * .9);
-        slot.add(`M${n(a)},${n(H - i)}V${n(i + sp)}A${n((b - a) * .8)},${n((b - a) * .8)} 0 0 1 ${n(c)},${n(i)}A${n((b - a) * .8)},${n((b - a) * .8)} 0 0 1 ${n(b)},${n(i + sp)}V${n(H - i)}Z`, ramp(r() < .2 ? COOL : WARM, L(c) * (.85 + r() * .4) + .18));
-      }
-      x += w;
-    }
-    const body = `<rect width="${n(W)}" height="${n(H)}" fill="${LEAD}"/><g id="%ID%w">${sh.out(2.6)}${slot.out(2)}${jw.out(1.6)}</g>%TEX%` +
-      `<path d="M0,1.5H${n(W)}M0,${n(H - 1.5)}H${n(W)}" stroke="${LEAD}" stroke-width="3"/>%BLOOM%`;
-    return wrap(W, H, ['w'], body, { seed: o.seed, fine: true, bloom: 3, bloomK: .5, vignette: .15, grime: .45, streak: .16 });
-  }
-  // The head of the cover's window: a depressed pointed arch with a band of slate voussoirs and a thread of amber,
-  // shards of dark glass in the spandrels above, clear below.
-  function archGlass(W, H) {
-    const sm = W < 700, rise = Math.min(H * .2, W * .07), band = sm ? 9 : 16, gold = sm ? 3 : 5, top = band + gold + 2;
-    const a = arch(0, W, rise + top, rise, 1.35), sh = sheet(43), r = sh.r, vs = sheet(47), L = lighting([{ x: W * .5, y: 0, r: W * .55, k: .55 }]);
-    shards(sh, 0, 0, W, rise + top + 4, sm ? 22 : 34, (x, y) => ramp(r() < .3 ? COOL : WARM, L(x, y) * (.6 + r() * .5)));
-    const N = Math.max(6, Math.round(W / 2 / (sm ? 26 : 44)));
-    voussoirs(vs, a, gold, gold + band, N, () => ramp(SLATE, .28 + r() * .32));
-    voussoirs(vs, a, 0, gold, N * 2, (k) => ramp(AMBER, .5 + (k % 2) * .35));
-    const id = 'ar' + (++uid), clip = `${a.d}L${n(W)},0L0,0Z`;
-    const body = `<defs><clipPath id="${id}"><path d="${clip}"/></clipPath></defs>` +
-      `<g clip-path="url(#${id})"><rect width="${n(W)}" height="${n(rise + top + 6)}" fill="${LEAD}"/><g id="%ID%w">${sh.out(sm ? 1.6 : 2.2)}</g>%TEX%%BLOOM%</g>` +
-      `<g id="%ID%v">${vs.out(sm ? 1.4 : 2)}<g transform="matrix(-1 0 0 1 ${n(W)} 0)">${vs.out(sm ? 1.4 : 2)}</g></g>` +
-      bar(a.d, sm ? 4 : 7);
-    return wrap(W, H, ['w'], body, { seed: 43, vignette: 0, bloom: 4, bloomK: .45 });
-  }
   // Lower Manhattan at night under two other Earths, as a leaded window in a slate arch. Stands in where an event has no scene yet.
   function incursionGlass(w, h) {
     const H = 450, W = Math.max(260, Math.round(H * w / h)), m = Math.min(W, H), side = 22, top = 40;
@@ -605,22 +426,19 @@ window.UI = (() => {
     if (!W || !H || (el._w === W && el._h === H)) return;
     el._w = W; el._h = H;
     const seed = +el.dataset.seed || 616, light = el.dataset.light ? el.dataset.light.split(',').map(Number) : null;
-    el.innerHTML = kind === 'earth' ? medallion() : kind === 'incursion' ? incursionGlass(W, H) : kind === 'arch' ? archGlass(W, H)
-      : H < 90 ? frieze(W, H, { seed, cell: +el.dataset.cell || 0 })
-      : windowGlass(W, H, { rose: el.rose ? el.rose(W, H) : null, seed, light });
+    el.innerHTML = kind === 'earth' ? medallion() : kind === 'incursion' ? incursionGlass(W, H) : kind === 'arch' ? MARBLE.canopy(W, H)
+      : H < 90 ? MARBLE.frieze(W, H) : MARBLE.windowWall(W, H, { seed, light });
   }
   function glass(root = document) {
     const ro = window.ResizeObserver && new ResizeObserver(es => es.forEach(e => draw(e.target)));
     root.querySelectorAll('[data-glass]').forEach(el => { draw(el); if (ro) ro.observe(el); });
   }
 
-  // A band of script fills its element's width with whole phrases, and is set again when the width changes.
+  // A band of runes fills its element's width with whole phrases, and is set again when the width changes.
   function bands(root = document) {
-    const fill = el => { const w = el.clientWidth, t = el.dataset.script + ' '; if (!w || el._w === w) return; el._w = w; el.innerHTML = script(t.repeat(Math.ceil(w / (t.length * 13 * 16 / 16)) + 1), 16); };
+    const fill = el => { const w = el.clientWidth, t = el.dataset.script + ' '; if (!w || el._w === w) return; el._w = w; el.innerHTML = MARBLE.script(t.repeat(Math.ceil(w / (t.length * 11)) + 1), 16); };
     const ro = window.ResizeObserver && new ResizeObserver(es => es.forEach(e => fill(e.target)));
     root.querySelectorAll('[data-script]').forEach(el => { fill(el); ro && ro.observe(el); });
   }
-  if (typeof document !== 'undefined') ornaments();
-
-  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH_R, EARTH_RIM, script, bands, letters, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH_R, EARTH_RIM, script: MARBLE.script, throne: MARBLE.mount, cracks: MARBLE.cracks, bands, places, whereOf };
 })();

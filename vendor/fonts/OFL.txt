@@ -6,6 +6,8 @@ Archivo
   Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 Bangers
   Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+Bebas Neue
+  Copyright © 2010 by Dharma Type.
 Caveat
   Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 Cinzel
@@ -24,6 +26,8 @@ Roboto Condensed
   Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
 Saira Condensed
   Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
+Spectral
+  Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)
 Teko
   Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)
 Unbounded
