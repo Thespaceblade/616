@@ -473,7 +473,7 @@ window.K.city = (() => {
       for (const s of rule.late) { try { if (!owned(s, S, D, o)) s.place(S, D, ctx); } catch (e) { console.warn('city site', s.key, e); } }
       // Everything else downloads now but is only built once the scene is on screen (S.cityGo, called by
       // the engine after its first frame), one tile per frame, nearest layer first: skyline, ring, far boxes.
-      const mats = new Map(), sub = { ...o, lit: ctx.lit, year, far: true, materials: mats };
+      const mats = new Map(), sub = { ...o, lit: ctx.lit, year, far: true, materials: mats }, rings = [];
       const fk = ring(F.gx, F.gz, mid, FT, ix.f), have = new Set(fk);
       const work = [];
       const get = (path, build) => { const p = tile(path).catch(e => { console.warn('city tile', path, e); return null; }); work.push(async () => { const u8 = await p; if (u8 && live()) await build(u8); }); };
@@ -487,6 +487,7 @@ window.K.city = (() => {
       const city = async part => {
         let g = null; const S2 = Object.create(S); S2.add = o => { g = o; };
         if (K.realCityParts && K.steps) await K.steps(K.realCityParts(S2, part, sub)); else K.realCity(S2, part, sub);
+        if (g) rings.push(g);
         return show(g, o => S.add(o));
       };
       for (const k of ring(F.gx, F.gz, reach, XT, ix.s)) get(`data/t/s/${k}.bin`, async u8 => {
@@ -504,9 +505,58 @@ window.K.city = (() => {
       await Promise.race([go, new Promise(r => setTimeout(r, 4000))]);
       const frame = () => new Promise(r => { const t = setTimeout(r, 60); if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { clearTimeout(t); r(); }); });
       for (const job of work) { if (!live()) return; try { await job(); } catch (e) { console.warn('city tile', e); } await frame(); }
+      try { await joined(S, rings, frame, live); } catch (e) { console.warn('city walls', e); }
       await first;
     })().catch(e => console.warn('city', e)).finally(() => openFirst());
     return S.cityRest;
+  }
+
+  // The walls and roofs of the far tiles share a handful of materials, and each tile brought one mesh for each: thirty to
+  // eighty draws a scene for what is one ring of city. Once every tile is in and shown, the meshes of one material are
+  // joined into one (the same triangles, the same material and flags, so the picture is the same), drawn out of sight
+  // first like a tile (K.stage), and the tiles' own are let go in the frame the joined ones appear. What a batch of the
+  // scene has already taken (lib.js: off every layer), what moves or is hidden, stays as it is.
+  // A tile wholly behind the camera was left out before and is drawn now (its triangles are cut away by the card, at no
+  // cost to the picture): 1 to 6 in a hundred more triangles handed over for twenty to fifty draws fewer, a fifth more in a
+  // scene that looks away from most of its city (dodc). ?join=8 joins by eighth of the compass instead: a third of the draws
+  // saved for one in a hundred more triangles. ?join=0: tiles as they came.
+  async function joined(S, rings, frame, live) {
+    if (/[?&]join=0/.test(location.search)) return;
+    for (let i = 0; i < 900 && live() && rings.some(g => g.parent && !g.visible); i++) await frame();   // still being shown
+    if (!live()) return;
+    const plain = m => { const e = m.elements; for (let k = 0; k < 16; k++) if (e[k] !== (k % 5 ? 0 : 1)) return false; return true; };
+    const proto = T.Object3D.prototype, sets = new Map(), SLICES = +(/[?&]join=(\d+)/.exec(location.search) || [0, 1])[1];
+    for (const g of rings) {
+      if (!g.parent || !g.visible) continue; g.updateMatrixWorld(true); if (!plain(g.matrixWorld)) continue;
+      for (const m of g.children) {
+        const geo = m.geometry, mat = m.material;
+        if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !geo || !geo.index || !mat || Array.isArray(mat) || !m.visible || !(m.layers.mask & 1) || m.children.length || !plain(m.matrix)
+          || m.onBeforeRender !== proto.onBeforeRender || m.onAfterRender !== proto.onAfterRender || m.customDepthMaterial || geo.morphAttributes.position || geo.drawRange.start !== 0 || geo.drawRange.count !== Infinity) continue;
+        // by slice of the compass round the scene's middle, so that what lies behind the camera is still left out
+        if (!geo.boundingSphere) geo.computeBoundingSphere(); const c = geo.boundingSphere.center, slice = SLICES > 1 ? Math.floor((Math.atan2(c.z, c.x) / (2 * Math.PI) + .5) * SLICES) % SLICES : 0;
+        const key = [slice, m.name, mat.uuid, +m.castShadow, +m.receiveShadow, m.renderOrder, +m.frustumCulled, ...Object.keys(geo.attributes).sort().map(n => { const a = geo.attributes[n]; return n + a.itemSize + a.array.constructor.name + (a.isInterleavedBufferAttribute ? '!' : ''); })].join('|');
+        if (key.includes('!')) continue;
+        let L = sets.get(key); if (!L) sets.set(key, L = []); L.push(m);
+      }
+    }
+    const group = new T.Group(), old = []; group.name = 'City ring';
+    for (const L of sets.values()) {
+      if (L.length < 2) continue;
+      const m0 = L[0], g0 = m0.geometry, geo = new T.BufferGeometry(); let nv = 0, ni = 0;
+      for (const m of L) { nv += m.geometry.attributes.position.count; ni += m.geometry.index.count; }
+      for (const n in g0.attributes) { const a0 = g0.attributes[n], out = new a0.array.constructor(nv * a0.itemSize); let at = 0; for (const m of L) { const a = m.geometry.attributes[n]; out.set(a.array.subarray(0, a.count * a.itemSize), at); at += a.count * a.itemSize; } geo.setAttribute(n, new T.BufferAttribute(out, a0.itemSize, a0.normalized)); }
+      const index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v0 = 0, i0 = 0;
+      for (const m of L) { const ix = m.geometry.index.array, n = m.geometry.index.count; for (let k = 0; k < n; k++) index[i0 + k] = ix[k] + v0; i0 += n; v0 += m.geometry.attributes.position.count; }
+      geo.setIndex(new T.BufferAttribute(index, 1)); geo.computeBoundingSphere(); geo.computeBoundingBox();
+      const mesh = new T.Mesh(geo, m0.material); mesh.name = m0.name; mesh.castShadow = m0.castShadow; mesh.receiveShadow = m0.receiveShadow; mesh.renderOrder = m0.renderOrder; mesh.frustumCulled = m0.frustumCulled; mesh.layers.mask = m0.layers.mask;
+      mesh.userData = { ...m0.userData, keep: true };   // (keep: not for the scene's own batches, which would hold a second copy)
+      group.add(mesh); old.push(...L);
+      await frame(); if (!live()) { group.traverse(o => o.geometry && o.geometry.dispose()); return; }
+    }
+    if (!group.children.length) return;
+    const swap = () => { for (const m of old) { m.removeFromParent(); m.geometry.dispose(); } for (const g of rings) if (g.parent && !g.children.length) g.removeFromParent(); };
+    S.add(group);
+    if (K.stage) K.stage(S, group, swap); else swap();
   }
 
   // ---------- the map up close

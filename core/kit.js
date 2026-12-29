@@ -21,6 +21,8 @@
 //   bake      2500: likewise, for every shape that comes to no more triangles than this in all; each part's footprint is kept
 //             for the contact shadows (look.js), which would otherwise see one large thing
 //             feet: false: no contact shadows for what is joined, as for instances (a scene that had none stays as it was).
+//             feet: 'each': each joined part's own frame and box are kept (userData.spots: [matrix, box]), for look.js to lay a
+//             patch under it exactly as it does under an instance that casts a shadow; until look.js reads them, as false.
 //             turn: false: a mirrored part keeps its triangles as they are and normals are turned the way three's shader
 //             turns an instance's, so a joined part is lit exactly as the instance was.
 //             A shape that brings colours of its own is never joined: they would be lost under the part's colour.
@@ -136,7 +138,7 @@
     // Shapes used a few times each, of one finish: one mesh, the colours in its corners (a kit without colours keeps the
     // finish itself), and the texture coordinates when every shape has them.
     function weld(m, few) {
-      const uvs = few.every(({ g }) => g.attributes.uv), feet = [], parts = few.flatMap(({ g, list }) => list.filter(([a]) => a.elements.every(isFinite)).map(([a, c]) => {   // a part with no place (a bad number in its frame) was never drawn
+      const uvs = few.every(({ g }) => g.attributes.uv), feet = [], spots = [], parts = few.flatMap(({ g, list }) => list.filter(([a]) => a.elements.every(isFinite)).map(([a, c]) => {   // a part with no place (a bad number in its frame) was never drawn
         const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a);
         // as instances: three's shader turns an instance's normal by its matrix over the squared length of each column, which
         // is not the true normal where a frame is sheared or squashed and then turned; the same sum here, so the light falls alike
@@ -145,7 +147,8 @@
           for (let i = 0; i < A.length; i += 3) { const x = A[i] / l0, y = A[i + 1] / l1, z = A[i + 2] / l2, nx = e[0] * x + e[4] * y + e[8] * z, ny = e[1] * x + e[5] * y + e[9] * z, nz = e[2] * x + e[6] * y + e[10] * z, L = Math.hypot(nx, ny, nz) || 1; B[i] = nx / L; B[i + 1] = ny / L; B[i + 2] = nz / L; }
           if (src !== g) src.dispose(); }
         if (o.turn !== false && a.determinant() < 0) for (const k of ['position', 'normal', 'uv']) { const at = q.attributes[k]; if (!at) continue; const A = at.array, s = at.itemSize; for (let i = 0; i < A.length; i += 3 * s) for (let j = 0; j < s; j++) { const t = A[i + s + j]; A[i + s + j] = A[i + 2 * s + j]; A[i + 2 * s + j] = t; } }   // a mirrored part: its triangles turned back
-        if (o.bake && o.feet !== false) { if (!g.boundingBox) g.computeBoundingBox(); feet.push(g.boundingBox.clone().applyMatrix4(a)); }
+        if (o.feet === 'each') { if (!g.boundingBox) g.computeBoundingBox(); if (list.length <= 5000) spots.push([a.clone(), g.boundingBox]); }
+        else if (o.bake && o.feet !== false) { if (!g.boundingBox) g.computeBoundingBox(); feet.push(g.boundingBox.clone().applyMatrix4(a)); }
         return [q, c]; })), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
       const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = tint ? new Float32Array(n * 3) : null, U = uvs ? new Float32Array(n * 2) : null; let i = 0;
       for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); if (U) U.set(g.attributes.uv.array, i * 2); if (C) for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); else i += g.attributes.position.count; g.dispose(); }
@@ -154,7 +157,7 @@
       // the welded twin is the same finish in everything: its limit on brightness (defines) and its wear (the shader patch) are not
       // copied by clone(), so they are handed over here
       if (tint && !m.userData.welded) { const ud = m.userData; m.userData = {}; const w = m.clone(); m.userData = ud; ud.welded = w; w.userData = { ...m.userData }; delete w.userData.welded; w.weldedFrom = m; w.extensions = m.extensions; w.defines = { ...(m.defines || {}) }; w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; w.vertexColors = true; }
-      const mesh = new T.Mesh(out, tint ? m.userData.welded : m); if (tint) mesh.onBeforeRender = follow(m, m.userData.welded); if (o.feet === false) mesh.userData.noContact = true; else if (o.bake) mesh.userData.feet = feet; return mesh;
+      const mesh = new T.Mesh(out, tint ? m.userData.welded : m); if (tint) mesh.onBeforeRender = follow(m, m.userData.welded); if (o.feet === false) mesh.userData.noContact = true; else if (o.feet === 'each') { mesh.userData.noContact = true; mesh.userData.spots = spots; } else if (o.bake) mesh.userData.feet = feet; return mesh;
     }
 
     function finish(parent = o.to, shadow = true) {

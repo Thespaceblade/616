@@ -66,13 +66,13 @@
     const kind = o.kind || 'harbour', k = KINDS[kind]; if (!k) throw new Error(`K.water: no kind "${kind}" (${Object.keys(KINDS).join(', ')})`);
     const still = kind === 'pool' || kind === 'canal', plain = kind === 'map' || still && !o.like || !!o.soft, n = normals().clone(); n.needsUpdate = true; n.repeat.set(o.rep || 90, o.rep || 90);
     const lay = m => { if (!o.lying) { m.rotation.x = -Math.PI / 2; m.position.set(o.x || 0, o.y ?? -.6, o.z || 0); } m.receiveShadow = true; return m; };
-    if (o.material) { const m = lay(new T.Mesh(o.geometry, o.material)); m.userData.dry = !!o.material.userData.mirrored; S.add(m); if (o.soft) soft(S, m, { y: o.y ?? -.6, ...o.soft }); return m; }   // one more of the same (dry: not drawn into the picture it shows)
+    if (o.material) { const m = lay(new T.Mesh(o.geometry, o.material)); m.userData.dry = !!o.material.userData.mirrored; o.material.userData.lent = true; S.add(m); if (o.soft) soft(S, m, { y: o.y ?? -.6, ...o.soft }); return m; }   // one more of the same (dry: not drawn into the picture it shows)
     const mat = K.mat.physical({ color: o.col || k[0], roughness: (o.rough ?? k[1]) + (o.rain && !plain ? .08 : 0), metalness: k[2], normalMap: n, normalScale: o.scale ? new T.Vector2(...o.scale) : kind === 'pool' ? new T.Vector2(.12, .1) : new T.Vector2(.69, .56), clearcoat: k[3], envMapIntensity: o.sky ?? k[4], specularIntensity: k[5] });
     const m = lay(new T.Mesh(o.geometry || new T.PlaneGeometry(o.w || 8000, o.d || 8000), mat)), [du, dv] = o.drift || [.006, .01];
     S.add(m); S.up(t => { n.offset.set(t * du, t * dv); });
     o.patch?.(mat);
     if (o.soft) soft(S, m, { y: o.y ?? -.6, ...o.soft });
-    else if (still && o.like) surface(S, m, m.position.y, { chop: o.chop ?? .06, share: o.like.userData.water });   // still water beside a river: the river's picture serves, their levels are close
+    else if (still && o.like) { o.like.userData.lent = true; surface(S, m, m.position.y, { chop: o.chop ?? .06, share: o.like.userData.water }); }   // still water beside a river: the river's picture serves, their levels are close
     else if (!plain) surface(S, m, m.position.y, { chop: (o.chop ?? k[6]) * (o.rain ? 1.3 : 1), night: o.night, shore: o.shore, ...(o.mirror === true ? {} : o.mirror || {}), still: o.mirror === false });
     return m;
   }
@@ -128,8 +128,38 @@
       last = k; return false;
     };
     const fitting = m => m.userData.dry || m.name.startsWith('NYC ') && !m.name.includes('~');
+    // Is any of the water on the screen at all? Behind a hill or a row of houses it is not, and the second picture, which is
+    // nearly the whole scene drawn again, would be for nothing. The card is asked (WebGL2): the water's own outline is drawn
+    // once more after everything solid, writing nothing, and the card counts whether any point of it came through. The answer
+    // is read a frame later and holds for that camera alone; until the first one, and whenever two in a row do not agree that it
+    // is hidden, the water counts as seen. A still asks once for each place its camera rests in, a scene that runs every frame.
+    // Water that lends its picture to another (like, material) is always taken as seen: the other may be in view alone.
+    const NOSEE = /[?&]seen=0/.test(location.search), eyes = new WeakMap(), asks = []; let probe = null, asking = null, glq = null;
+    const eyeOf = c => { let e = eyes.get(c); if (!e) eyes.set(c, e = { lit: true, dark: 0, q: null, wait: 0, tries: 0, of: '', go: false }); return e; };
+    const lent = () => !!mesh.userData.lent || !!mat.userData.lent;
+    const sight = (r, main) => {
+      const e = eyeOf(main); if (NOSEE || lent() || !r.capabilities.isWebGL2) { e.lit = true; if (probe) probe.visible = false; return e; }
+      const gl = r.getContext();
+      if (!probe) {
+        probe = new T.Mesh(mesh.geometry, K.mat.basic({ colorWrite: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, fog: false }));
+        probe.name = 'Water seen'; probe.renderOrder = 1e4; probe.frustumCulled = mesh.frustumCulled; probe.castShadow = probe.receiveShadow = false; probe.matrixAutoUpdate = false;
+        Object.assign(probe.userData, { keep: true, dry: true, noContact: true }); probe.material.userData.keep = true;
+        probe.onBeforeRender = (r2, sc, c) => { const k = eyes.get(c); if (asking || !k || !k.go || k.wait) return; k.go = false; try { if (!k.q || !gl.isQuery(k.q)) asks.push(k.q = gl.createQuery()); gl.beginQuery(gl.ANY_SAMPLES_PASSED, k.q); asking = k; glq = gl; } catch (x) { asking = null; } };
+        probe.onAfterRender = () => { const k = asking; if (!k) return; asking = null; try { glq.endQuery(glq.ANY_SAMPLES_PASSED); k.wait = 1; k.tries = 0; } catch (x) {} if (S.frozen) window.NYC?.redraw?.(2); };
+        mesh.add(probe); S.own?.({ dispose() { for (const q of asks) try { gl.deleteQuery(q); } catch (x) {} asks.length = 0; } });
+      }
+      probe.visible = true;
+      if (e.wait) {
+        let done = false, on = true;
+        try { done = !!gl.getQueryParameter(e.q, gl.QUERY_RESULT_AVAILABLE); if (done) on = !!gl.getQueryParameter(e.q, gl.QUERY_RESULT); } catch (x) { done = true; }
+        if (done || ++e.tries > 40) { e.wait = 0; e.dark = on ? 0 : e.dark + 1; const lit = e.dark < 2, turned = lit !== e.lit; if (turned) { e.lit = lit; last = null; } if (e.dark === 1) e.of = ''; if (S.frozen && (turned && lit || e.dark === 1)) window.NYC?.redraw?.(2); }
+        else if (S.frozen) window.NYC?.redraw?.(2);
+      }
+      if (!e.wait) { const k = S.frozen ? (S.stamp | 0) + '|' + main.matrixWorld.elements.join() + '|' + main.projectionMatrix.elements.join() : ''; if (!S.frozen || k !== e.of) { e.of = k; e.go = true; } }
+      return e;
+    };
     const draw = (r, scene, main) => {
-      eye.setFromMatrixPosition(main.matrixWorld); if (eye.y < y + .02 || !inView(main)) { u.natOn.value = 0; return; } u.natOn.value = 1; if (same(r, scene, main)) return;
+      eye.setFromMatrixPosition(main.matrixWorld); if (eye.y < y + .02 || !inView(main)) { u.natOn.value = 0; if (probe) probe.visible = false; return; } u.natOn.value = 1; if (!sight(r, main).lit) { last = null; return; } if (same(r, scene, main)) return;
       scene.traverse(m => { if (!m.isMesh && !m.isLight && !m.isPoints) return; const k = m.layers; if (k.mask & 1) fitting(m) ? k.disable(1) : k.enable(1); });
       r.getDrawingBufferSize(size); const w = Math.min(o.size || (small() ? 512 : 1280), Math.ceil(size.x / 2)), h = Math.ceil(w * size.y / size.x); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
       look.set(0, 0, -1).transformDirection(main.matrixWorld).multiplyScalar(100).add(eye); up.set(0, 1, 0).transformDirection(main.matrixWorld); up.y *= -1; look.y = 2 * y - look.y; cam.position.set(eye.x, 2 * y - eye.y, eye.z); cam.up.copy(up); cam.lookAt(look); cam.near = main.near; cam.far = main.far; cam.updateMatrixWorld(); cam.projectionMatrix.copy(main.projectionMatrix); cam.projectionMatrix.elements[8] *= -1;   // its picture is the other way round: so is a lens moved off centre (engine.js lens)
