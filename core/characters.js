@@ -2203,7 +2203,7 @@ window.CH = (() => {
   const STATURE={cap:1.86,'cap-ww2':1.86,ironman:1.93,'ironman-mk50':1.87,thor:1.93,'thor-street':1.93,loki:1.88,'loki-muzzled':1.88,'loki-suit':1.88,blackwidow:1.65,katebishop:1.68,
     hawkeye:1.76,'hawkeye-2021':1.76,strange:1.84,wong:1.76,docock:1.76,falcon:1.79,daredevil:1.79,bullseye:1.79,sentry:1.86,kingpin:1.97,'spiderman-tasm':1.79};
   function figure(S,kind,x,z,{ry=0,y=0,scale=1,pose='stand',phase=0,carry=false,armor='',outfit='',
-    externalArms=false,spiderLegs=false,targets=[],build:buildOpt='',hair:hairOpt='',beard:beardOpt,hands:handOpt='',lod}={}){
+    externalArms=false,spiderLegs=false,targets=[],build:buildOpt='',hair:hairOpt='',beard:beardOpt,hands:handOpt='',hood=true,lod}={}){
     if(!kinds.includes(kind))throw new RangeError('Unknown figure '+kind);
     // Crowds: past CH.autoLod civilians in one scene, the rest use the light build.
     if(lod===undefined&&kind==='civilian'&&S){const n=(crowdCount.get(S)||0)+1;crowdCount.set(S,n);lod=K.still||n>api.autoLod?1:0;}
@@ -2564,7 +2564,7 @@ window.CH = (() => {
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
     else{
       // One sculpted head: brow, sockets, cheekbones, nose, ears, jaw and chin.
-      visage=at(head,()=>tac?nearer(()=>underGeo(htype,who)):cowl||brute||sam?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
+      visage=at(head,()=>tac?nearer(()=>underGeo(htype,who)):cowl||brute||sam&&hood?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
       if(cowl)at(head,()=>cowlGeo(htype,cap?'eyes':-.0705,who),fabric);
       // Eyes are all that shows of a balaclava's wearer, so those keep theirs however far off they stand.
       if(!cowl||cap){const eyes=at(head,()=>(tac?nearer(()=>eyeGeo(htype,who,iris)):eyeGeo(htype,who,iris))||EMPTY,eyeMat());eyes.castShadow=false;if(tac)eyes.userData.print=true;}
@@ -2593,7 +2593,7 @@ window.CH = (() => {
         outfit==='casual'?'swept':outfit==='tailored'?'side':outfit==='student'?'messy':outfit==='uniform'?'crew':outfit==='crew'||outfit?'short':
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
       const S=hairStyles[style];
-      if(S&&visage&&!monster&&!sam){scalpLine=S.line;visage.geometry=faceGeo(htype,who,scalpLine);}
+      if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;visage.geometry=faceGeo(htype,who,scalpLine);}
       if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
       if(is('strange')){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
@@ -2649,7 +2649,7 @@ window.CH = (() => {
             ball(trunk,gun,s*(.087+i*.042),.075,.142-i*.033,.007,.007,.005);
           }
         }else{
-          if(s>0)at(head,()=>hoodCowl(htype,who),white);
+          if(s>0&&hood)at(head,()=>hoodCowl(htype,who),white);
         }
       }
       if(cap){const H=headShape(htype,who);if(ww)box(head,white,0,.084,.139,.03,.0095,.006).rotation.x=-.32;else strip(head,white,H,[[-.13,.083],[0,.083],[.13,.083]],.0105,.0066,.003);}
