@@ -61,7 +61,7 @@
     const scroll = once('whScroll', () => K.shared(new T.CylinderGeometry(1, 1, 1, 14).rotateX(PI / 2))), base = once('whBase', () => K.shared(lathe([[1.36, 0], [1.36, .1], [1.3, .1], [1.34, .2], [1.2, .3], [1.12, .36], [1.18, .44], [1.1, .52], [1, .56]], 24))), shaftG = once('whShaft', () => { const g = new T.CylinderGeometry(.85, 1, 1, 48, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)); if (r < .5) continue; const a = Math.atan2(p.getZ(i), p.getX(i)), f = 1 - .035 * (Math.round(a / TAU * 48) % 2 ? 1 : 0), t = p.getY(i) + .5, e = 1 + .03 * Math.sin(PI * t); p.setXYZ(i, p.getX(i) * f * e, p.getY(i), p.getZ(i) * f * e); } g.computeVertexNormals(); return K.shared(g); });
     // an Ionic column: moulded base, fluted shaft, scrolled capital
     const column = (px, y0, pz, r, h, ry = 0) => k.at(px, y0, pz, ry, () => { k.put(base, paint, trim, k.mx(0, 0, 0, r, r, r)); k.put(shaftG, paint, ivory, k.mx(0, r * .5 + (h - r * 1.6) / 2, 0, r, h - r * 1.6, r)); const c = h - r * 1.1; k.drum(paint, trim, 0, c - r * .12, 0, r * .95, r * .3); for (const s of [-1, 1]) for (const f of [-1, 1]) { k.put(scroll, paint, trim, k.mx(s * r * .98, c + r * .1, f * r * .72, r * .42, r * .42, r * .34)); k.put(scroll, paint, '#dedad1', k.mx(s * r * .98, c + r * .1, f * r * .92, r * .17, r * .17, r * .1)); } k.box(paint, trim, 0, c + r * .3, 0, r * 2.1, r * .22, r * 1.5); k.box(paint, ivory, 0, c + r * .5, 0, r * 2.5, r * .6 - r * .02, r * 2.3); });
-    const balusters = (n, f, h = .85, c = trim) => { for (let i = 0; i < n; i++) { const [px, py, pz] = f((i + .5) / n); k.put(geo.post, paint, c, k.mx(px, py, pz, .2, h, .2)); } };
+    const balusters = (n, f, h = .85, c = trim) => { for (let i = 0; i < n; i++) { const [px, py, pz] = f((i + .5) / n); k.put(geo.baluster, paint, c, k.mx(px, py, pz, .2, h, .2)); } };
     // a sash window in its frame, on a wall whose outside is +z. hood: 0 none, 1 triangular, 2 round-headed, 3 a flat cornice
     const window_ = (w, h, hood, bars = 1) => {
       k.box(glass, '#ffffff', 0, 0, 0, w, h, .1); for (const s of [-1, 1]) k.box(paint, trim, s * (w / 2 + .11), -.05, .03, .24, h + .1, .2); k.box(paint, trim, 0, h, .03, w + .46, .24, .2); k.box(paint, trim, 0, -.24, .08, w + .7, .2, .36);
@@ -154,12 +154,11 @@
   function trim(S, W, L) {
     const k = kit(), m = std('#ffffff', .88), tile = buf(), slate = [];
     for (const q of L) {
-      const P = tidy(q.P[0]); if (P.length < 3) continue; const R = rng(Math.abs(q.x * 13 + q.z * 7) | 0), stone = ['#cfc7b4', '#d6cfbf', '#c5bba6', '#cbc5b8'][R() * 4 | 0], col = q.k === 1 ? '#a08c78' : q.k === 3 ? '#8d979c' : stone, near = q.d < (W.fine || 700), far = q.d > 900, y = q.top;
+      const P = tidy(q.P[0]); if (P.length < 3) continue; const R = rng(Math.abs(q.x * 13 + q.z * 7) | 0), stone = ['#cfc7b4', '#d6cfbf', '#c5bba6', '#cbc5b8'][R() * 4 | 0], col = q.k === 1 ? '#a08c78' : q.k === 3 ? '#8d979c' : stone, near = q.d < 700, y = q.top;
       const tiled = q.k === 0 && q.h > 16 && q.x > 130 && q.x < 1500 && q.z > -720 && q.z < -225;
       for (const e of sides(P)) { if (e.l < (near ? 1.5 : 5)) continue;
         if (q.k === 3) { k.box(m, col, e.x, y, e.z, e.l + .3, .9, .3, e.ry); continue; }
-        const ry = e.ry + (e.nx * Math.sin(e.ry) + e.nz * Math.cos(e.ry) < 0 ? PI : 0), at = (o, y0, h, d) => k.put(far ? k.geo.band : k.geo.lip, m, col, k.mx(e.x + e.nx * (o + d / 2 - .2), y0 + h / 2, e.z + e.nz * (o + d / 2 - .2), e.l + (o + d) * 1.6, h, d + .2, ry));
-        if (far) { at(0, y - 1.5, .95, .7); continue; }   // three thin bands are one at a kilometre
+        const ry = e.ry + (e.nx * Math.sin(e.ry) + e.nz * Math.cos(e.ry) < 0 ? PI : 0), at = (o, y0, h, d) => k.put(k.geo.lip, m, col, k.mx(e.x + e.nx * (o + d / 2 - .2), y0 + h / 2, e.z + e.nz * (o + d / 2 - .2), e.l + (o + d) * 1.6, h, d + .2, ry));
         at(0, y - 1.5, .55, .5); at(0, y - .95, .4, .85); at(-.3, y - .55, 1.5, .3); if (near && q.h > 11) { at(0, q.lo + 5, .4, .22); at(0, y - 5.2, .3, .16); } }
       if (tiled) { const Q = offset(P, -5.5); band(tile, P, y + .7, Q, y + 4.4, 3); band(tile, Q, y + 4.4, offset(P, -11), y + .7, 3); }
       let A = 0, cx = 0, cz = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length], c = a[0] * b[1] - b[0] * a[1]; A += c / 2; cx += (a[0] + b[0]) * c / 6; cz += (a[1] + b[1]) * c / 6; }); cx /= A; cz /= A; A = Math.abs(A); if (A < 260 || q.h < 9 || tiled) continue;
