@@ -1,5 +1,6 @@
 // 616 | the vehicle library: every road vehicle on the site is built here, once, and drawn by instancing.
 //
+//   CARS.of(S).plates = 'plain'               (before the first add) number plates of no state, for places outside New York
 //   const f = CARS.of(S)                      the fleet of a scene, a group or anything with add(): one per parent
 //   f.add('taxi', { x, y, z, ry, rx, rz, s }) a vehicle on the road at y, forward +z (axis: 'x' for builders whose
 //                                             vehicles face +x). m: a Matrix4 to use instead (a kit's own frame).
@@ -53,6 +54,7 @@ window.CARS = (() => {
     put('plate', 0, 0, 256, 128, (w, h) => { g.fillStyle = '#e9e7dc'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d3266'; g.fillRect(0, 0, w, 22); g.fillStyle = '#d9a21c'; g.fillRect(0, h - 16, w, 16); g.fillStyle = '#e9e7dc'; g.font = '700 17px Arial'; g.fillText('NEW YORK', w / 2, 13); });
     put('plateT', 256, 0, 256, 128, (w, h) => { g.fillStyle = '#e4b51e'; g.fillRect(0, 0, w, h); g.fillStyle = '#16213d'; g.font = '700 17px Arial'; g.fillText('NEW YORK', w / 2, 13); });
     put('plate43', 512, 0, 256, 128, (w, h) => { g.fillStyle = '#2b2a27'; g.fillRect(0, 0, w, h); g.fillStyle = '#d6a93a'; g.font = '700 18px Arial'; g.fillText('NY 43', w / 2, h - 18); });
+    put('plateX', 768, 296, 256, 128, (w, h) => { g.fillStyle = '#e4e5e2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7d8388'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16); });   // no state's: a fleet with plates = 'plain'
     put('nypd', 0, 128, 256, 96, text('NYPD', '900 86px Arial', '#1b3f8c'));
     put('police', 256, 128, 256, 64, text('POLICE', '900 58px Arial', '#e9ebea'));
     put('ambulance', 0, 224, 512, 72, text('AMBULANCE', '900 66px Arial', '#b3161c'));
@@ -951,9 +953,9 @@ window.CARS = (() => {
         vec3 cWn = normalize( cross( dFdx( vP ), dFdy( vP ) ) );
         bool isPaint = cS == ${ID.paint} || cS == ${ID.decal};
         vec2 cGx = dFdx( vTx ), cGy = dFdy( vTx ), cUv = vTx; int cK = cS == ${ID.print} && vTx.y > .75 && vTx.x < .75 ? int( vTx.x * 4. ) : -1;
-        if ( cK == 0 && mod( vFx.x, 2. ) > .5 ) { cK = 1; cUv.x += .25; }
+        if ( cK == 0 && mod( vFx.x, 2. ) > .5 ) { cK = 1; cUv.x += .25; } vec2 cPu = cUv; if ( cK == 0 && vFx.x > 4095.5 ) cUv += vec2( .75, -.578125 );
         if ( isPaint ) cBase = cPaint; if ( cS == ${ID.paint2} ) cBase = vC2.rgb;
-        if ( cS == ${ID.print} || cS == ${ID.decal} || cS == ${ID.sign} || cS == ${ID.led} ) { if ( vTx.x + vTx.y > 0. ) { vec4 t = textureGrad( uAtlas, cUv, cGx, cGy ); cBase = cS == ${ID.led} ? cBase : mix( cBase, t.rgb / max( t.a, .01 ), t.a ); if ( cK >= 0 ) cBase = cPlate( cBase, cUv, cGx, cGy, cK ); if ( cS == ${ID.led} ) cEmit = vec3( 1., .5, .1 ) * t.r * ( .3 + 2.2 * cLit ); if ( cS == ${ID.sign} ) cEmit = t.rgb * ( .1 + 1.6 * cLit ); } else if ( cS == ${ID.sign} ) cEmit = vec3( 1., .86, .56 ) * ( .05 + .7 * cLit ); }
+        if ( cS == ${ID.print} || cS == ${ID.decal} || cS == ${ID.sign} || cS == ${ID.led} ) { if ( vTx.x + vTx.y > 0. ) { vec4 t = textureGrad( uAtlas, cUv, cGx, cGy ); cBase = cS == ${ID.led} ? cBase : mix( cBase, t.rgb / max( t.a, .01 ), t.a ); if ( cK >= 0 ) cBase = cPlate( cBase, cPu, cGx, cGy, cK ); if ( cS == ${ID.led} ) cEmit = vec3( 1., .5, .1 ) * t.r * ( .3 + 2.2 * cLit ); if ( cS == ${ID.sign} ) cEmit = t.rgb * ( .1 + 1.6 * cLit ); } else if ( cS == ${ID.sign} ) cEmit = vec3( 1., .86, .56 ) * ( .05 + .7 * cLit ); }
         if ( cS == ${ID.core} ) cEmit = vec3( 1., .93, .8 ) * ( .06 + 3.2 * cLit );
         if ( cS == ${ID.tail} ) cBase *= .55 + .6 * step( .35, fract( vP.y * 34. ) ) * step( .12, fract( vP.x * 17. ) );
         if ( cS == ${ID.head} ) cEmit = vec3( 1., .93, .82 ) * .06 * cLit;
@@ -1025,7 +1027,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
     raycast() {}
     add(type, o) {
       if (type && type.isObject3D) return super.add(...arguments);
-      const i = this.list.length, e = entry(type, o || {}, i);
+      const i = this.list.length, e = entry(type, o || {}, i); if (this.plates === 'plain') e.fx[0] += 4096;
       this.list.push(e); this.grow(e, i); this.dirty = true; return i;
     }
     set(i, m) { const e = this.list[i]; e.m.copy(m).scale(e.fit); this.shadow(e); this.dirty = true; }
