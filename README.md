@@ -78,7 +78,7 @@ The 23 New York events, in order. Click one to fly there.
   </tr>
 </table>
 
-The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So are four places in Washington, D.C.: Theodore Roosevelt Island, the Washington Monument, the White House and Hains Point. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
+The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So are four places in Washington, D.C.: Theodore Roosevelt Island, the Washington Monument, the White House and Hains Point. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*. At Hains Point the end of the fight in *Captain America: Brave New World* is staged too.
 
 ## How it works
 

@@ -30,7 +30,7 @@
     leipzig: ['scenes/leipzig.js'],
     londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
-    dcriver: DC, dcmonument: DC, dcwhitehouse: DC, dchains: DC,
+    dcriver: DC, dcmonument: DC, dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     world: ['core/incursion.js', 'core/world.js'],
   };
   const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'world'];
