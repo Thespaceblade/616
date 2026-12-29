@@ -2,12 +2,13 @@
 //
 // The place is real. data/s/leipzig.json (OpenStreetMap contributors, ODbL; tools/scene-data/leipzig_osm.py) gives, as
 // surveyed: every building outline, the apron, taxiways, runways, aircraft lead-in lines, roads, railway and woods.
-// Heights are surveyed for the large hangars and the GAT only. Judged by eye: all other heights (pier 10.5 m, Terminal B
-// 19, the mall over the railway 15, central terminal 24, car park 17, control tower 60), every facade, the jet bridges,
-// what is parked where, the markings beyond the lead-in lines, the light masts and the wind turbines.
+// Heights are surveyed for the large hangars and the GAT, and published for the mall over the railway (19 m) and the
+// central terminal (26 m). Judged by eye: all other heights (pier 10.5 m, Terminal B 19, car park 17, control tower 60),
+// every facade, the jet bridges, the paving up to the pier, what is parked where, the markings beyond the lead-in lines,
+// the light masts and the wind turbines.
 // The people are the film's two sides, built on the figure kit in the suits of Captain America: Civil War.
-//   From the west, making for the quinjet: Captain America, the Winter Soldier, Falcon, Scarlet Witch, Hawkeye, Ant-Man
-//   From the east, sent to stop them: Iron Man (Mark 46), War Machine, Black Widow, Black Panther, Vision, Spider-Man
+//   From the east, making for the quinjet: Captain America, the Winter Soldier, Falcon, Scarlet Witch, Hawkeye, Ant-Man
+//   From the west, sent to stop them: Iron Man (Mark 46), War Machine, Black Widow, Black Panther, Vision, Spider-Man
 //
 // Everything is built in the pier's own frame, turned 14.9 degrees from the map: +x along the pier (about east),
 // +z away from the terminal (about south). W() takes a point of it to the scene's metres.
@@ -113,7 +114,7 @@
     for (const l of D.rail) Y.band(M.tar, ring(l), 3.2, 0, '#b39c86');
     for (const l of D.taxi) { const p = ring(l); Y.band(M.tar, p, 25, 0, '#dcdcd6', 20); }
     for (const [w, l] of D.runway) Y.band(M.tar, ring(l), w / 10 + 8, 0, '#d0d0cc', 40);
-    const C = M.apron.clone(); Object.assign(C, over(2)); for (const r of aprons) Y.flat(C, r, 0, 30); Y.flat(C, [[-545, 14], [432, 14], [432, 60], [-545, 60]], 0, 30);   // the survey's apron stops short of the taxi lane; the paving between is judged
+    const C = M.apron.clone(); Object.assign(C, over(2)); for (const r of aprons) Y.flat(C, r, 0, 30); Y.flat(C, [[-545, 14], [432, 14], [432, 60], [-545, 60]], 0, 30); Y.flat(C, [[-206, -96], [74, -96], [74, -58], [-206, -58]], 0, 30);   // the survey's apron stops short of the taxi lane; the paving between is judged
     // paint. Lead-in lines come from the survey; the rest follows the usual pattern of a stand.
     const yel = '#d9a92c', whi = '#dcdcd6', red = '#b2392c', P = (pts, w, c, edge) => { if (edge) Y.band(M.black, pts, w + .14, 0, '#2b2b2b'); Y.band(M.paint, pts, w, 0, c); };
     for (const l of D.taxi) P(ring(l), .3, yel);
@@ -154,7 +155,7 @@
       if (part === 'pier') { Y.wall(M.base, p, 0, 4.1, 14, 4.1); Y.wall(M.glass, p, 4.1, 9.2, 6, 5.1); const o = swell(p, .55); Y.wall(M.panel, o, 9.2, h, 6, 3, '#f4f5f5'); Y.wall(M.panel, swell(p, .16), 3.8, 4.35, 6, 3, '#d4d7d9'); Y.flat(M.panel, o, 9.2, 6, '#c9cccd', -1); Y.flat(M.roof, o, h, 8); }
       else if (part === 'terminal') { Y.wall(M.base, p, 0, 4.4, 14, 4.4); Y.wall(M.glassD, p, 4.4, h - 2.6, 7.5, 6.5); const o = swell(p, 2.4); Y.wall(M.panel, o, h - 2.6, h - .6, 6, 3, '#eef0f1'); Y.flat(M.panel, o, h - 2.6, 6, '#c9cccd', -1); Y.flat(M.roof, o, h - .6, 8);
         for (let i = 0; i < 7; i++) { const x = -90 + i * 18; Y.box(M.glassD, x, h - .6, -134, 5, 2.2, 62, '#dfe5e8', 7); } for (let i = 0; i < 5; i++) Y.box(M.panel, -78 + i * 21, h - .6, -104, 5, 2.6, 3.6, '#c2c6c8'); }
-      else if (part === 'mall') { Y.wall(M.glassD, p, h - 9, h - 1.2, 7.5, 7.8); Y.wall(M.panel, swell(p, .8), h - 1.2, h, 6, 3, '#eef0f1'); Y.flat(M.roof, swell(p, .8), h, 8); Y.flat(M.panel, p, h - 9, 6, '#b8bcbe', -1); for (let z = -455; z < -180; z += 22) for (const s of [-5, 5]) Y.box(M.matt, 3 + s, 0, z, 1.1, h - 9, 1.1, '#a9aaa6'); }
+      else if (part === 'mall') { Y.wall(M.glassD, p, h - 13, h - 1.2, 7.5, 5.9); Y.wall(M.panel, swell(p, .8), h - 1.2, h, 6, 3, '#eef0f1'); Y.flat(M.roof, swell(p, .8), h, 8); Y.flat(M.panel, p, h - 13, 6, '#b8bcbe', -1); for (let z = -455; z < -180; z += 22) for (const s of [-5, 5]) Y.box(M.matt, 3 + s, 0, z, 1.1, h - 13, 1.1, '#a9aaa6'); }
       else if (part === 'central') { Y.wall(M.glassD, p, 0, h - 1.5, 7.5, 7.5); const o = swell(p, 3); Y.wall(M.panel, o, h - 1.5, h, 6, 3, '#f0f2f3'); Y.flat(M.panel, o, h - 1.5, 6, '#c9cccd', -1); Y.flat(M.roof, o, h, 8); }
       else if (part === 'parking') { Y.wall(M.decks, p, 0, h, 12, 3.4); Y.flat(M.roof, p, h - 1, 8, '#d5d2c9'); }
       else if (part === 'tower') { const c = p.reduce((a, q) => [a[0] + q[0] / p.length, a[1] + q[1] / p.length], [0, 0]), at = (rr, n = 16) => Array.from({ length: n }, (_, i) => [c[0] + Math.cos(i / n * 2 * PI) * rr, c[1] + Math.sin(i / n * 2 * PI) * rr]);
@@ -371,37 +372,55 @@
   };
 
   const GX = STANDS[3];     // the line between the crews is the lead-in line of the empty stand
-  // A full sprint in place of the kit's jog: trunk well forward, one thigh driving up, the other leg trailing. The boots are put back on the ground.
+  // Runners. Each stride is [thigh, splay, knee, foot] for the leading leg, then for the trailing one; the lowest boot is put on the ground.
+  const STRIDE = {
+    drive:  [[-1.05, .02, 1.2, -.16], [.6, .02, .36, .12]],     // knee driving up, the other leg pushing off
+    strike: [[-.72, .02, .22, -.12], [.42, .02, 1.3, .45]],     // heel about to land, the other shin folded up behind
+    push:   [[-1.3, .02, 1.65, .05], [.5, .02, .06, .5]],       // the last of the push, off the toes
+    bound:  [[-1.5, .1, 1.75, .3], [.75, .08, .5, .6]],         // in the air
+  };
   // o.arms: [x, y, z, pole] for each hand in the trunk's frame; by default they pump against the legs.
-  function sprint(f, k, { lean = .4, leap = 0, arms } = {}) {
-    const r = f.rig, a = [-1.05, .02, 1.2, -.16], b = [.6, .02, .36, .12], L = k > 0 ? [b, a] : [a, b];
+  function sprint(f, k, { stride = 'drive', lean = .4, leap = 0, arms = [] } = {}) {
+    const r = f.rig, [a, b] = STRIDE[stride], L = k > 0 ? [b, a] : [a, b];
     r.trunk.rotation.set(lean, -k * .2, 0, 'YXZ'); r.head.rotation.set(-lean * .85, k * .12, 0);
-    (arms || [0, 1].map(i => { const s = i ? 1 : -1, fore = (k > 0) !== !!i; return fore ? [s * .25, .4, .36, [s, -.8, -.5]] : [s * .4, .2, -.24, [s * .5, .1, -1]]; })).forEach((a, i) => a && r.arms[i].reach(a[0], a[1], a[2], ...a[3]));
-    for (const i of [0, 1]) { r.legs[i].rotation.set(L[i][0], 0, L[i][1]); r.knees[i].rotation.x = L[i][2]; r.feet[i].rotation.x = L[i][3]; }
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1, fore = (k > 0) !== !!i, h = arms[i] || (fore ? [s * .25, .4, .36, [s, -.8, -.5]] : [s * .4, .2, -.24, [s * .5, .1, -1]]);
+      r.arms[i].reach(h[0], h[1], h[2], ...h[3]);
+      r.legs[i].rotation.set(L[i][0], 0, L[i][1]); r.knees[i].rotation.x = L[i][2]; r.feet[i].rotation.x = L[i][3];
+    }
     f.position.y = 0; f.updateWorldMatrix(true, true);
     const b3 = new T.Box3(); for (const q of r.feet) q.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count) b3.expandByObject(o, true); }); f.position.y = .004 - b3.min.y + leap;
   }
+  // Flyers: the whole body pitched into the flight, eyes kept on the other side, legs trailing.
+  function glide(f, { pitch = 0, bank = 0, look, arms = [], legs }) {
+    const r = f.rig; f.rotation.order = 'YXZ'; f.rotation.x = pitch; f.rotation.z = bank;
+    if (look != null) r.head.rotation.set(look, 0, 0);
+    arms.forEach((h, i) => h && r.arms[i].reach(h[0], h[1], h[2], ...h[3]));
+    if (legs) legs.forEach((l, i) => { r.legs[i].rotation.set(l[0], 0, l[1]); r.knees[i].rotation.x = l[2]; r.feet[i].rotation.x = l[3]; });
+  }
 
-  // name: kind, x from the line, z, heading, options, leading leg. y and leap are metres off the concrete.
+  // name: side (1 comes from the east, -1 from the west), kind, metres back from the line, z, how far the body is turned
+  // from the other side towards the camera, options. lead: the leading leg of a runner. fly: a flyer's pose. y, leap: metres off the concrete.
   const CAST = {
-    cap:     ['cap', -1.45, .8, 1.25, { hands: 'fist' }, 1],
-    bucky:   ['wintersoldier', -2.75, .3, 1.2, { hands: 'fist', arms: [[-.4, .2, -.24, [-.5, .1, -1]], [.16, .56, .56, [1, -.7, 0]]] }, -1],
-    falcon:  ['falcon', -2.0, -2.0, 1.3, { pose: 'fly', y: 3.5 }],
-    wanda:   ['scarletwitch', -3.7, -1.9, .95, { pose: 'cast', y: 1.75 }],
-    hawkeye: ['hawkeye', -4.1, .8, 1.35, { pose: 'shoot-bow' }],
-    antman:  ['antman', -.95, -2.6, 1.2, { hands: 'fist' }, 1],
-    ironman: ['ironman', 1.25, -1.6, -1.1, { pose: 'hover', armor: 'xlvi', y: 2.0 }],
-    rhodey:  ['warmachine', 3.1, -3.0, -1.05, { pose: 'fly', y: 4.3 }],
-    widow:   ['blackwidow', 3.15, .2, -1.2, { hands: 'fist' }, -1],
-    panther: ['blackpanther', 1.35, .8, -1.25, { hands: 'fist' }, 1],
-    vision:  ['vision', 3.35, -2.6, -.95, { pose: 'hover', y: 2.15 }],
-    spidey:  ['spiderman-homecoming', 2.3, -.7, -1.1, { hands: 'fist', leap: .75 }, 1],
+    cap:     [1, 'cap', 2.0, .9, .1, { hands: 'fist', lead: -1, stride: 'drive', arms: [null, [.2, .42, .42, [1, -.6, -.2]]] }],
+    bucky:   [1, 'wintersoldier', 3.9, .1, .1, { hands: 'fist', lead: 1, stride: 'push' }],
+    antman:  [1, 'antman', 3.0, -2.5, .05, { hands: 'fist', lead: 1, stride: 'strike', lean: .3 }],
+    hawkeye: [1, 'hawkeye', 6.2, .6, .1, { pose: 'shoot-bow' }],
+    wanda:   [1, 'scarletwitch', 5.3, -2.0, .3, { y: 1.5, fly: { pitch: .28, look: -.2, arms: [[-.56, .2, .34, [-1, -.6, -.4]], [.5, .52, .42, [1, -.7, -.3]]], legs: [[.12, -.03, .25, .5], [-.3, .03, .75, .55]] } }],
+    falcon:  [1, 'falcon', 4.3, -3.2, .1, { pose: 'fly', y: 4.1, fly: { pitch: -.12, bank: .16 } }],
+    panther: [-1, 'blackpanther', 1.9, .8, .1, { hands: 'fist', lead: 1, stride: 'push', lean: .52 }],
+    spidey:  [-1, 'spiderman-homecoming', 3.6, -.9, .1, { hands: 'fist', leap: .95, lead: -1, stride: 'bound', lean: .3 }],
+    widow:   [-1, 'blackwidow', 5.6, .4, .1, { hands: 'fist', lead: -1, stride: 'strike', lean: .34 }],
+    ironman: [-1, 'ironman', 2.9, -2.6, .1, { pose: 'fly', armor: 'xlvi', y: 2.9, fly: { pitch: -.3, arms: [[-.4, -.02, -.1, [-1, 0, -.6]], [.4, .98, .06, [1, 0, -.5]]] } }],
+    vision:  [-1, 'vision', 5.7, -2.4, .25, { y: 2.1, fly: { pitch: .5, look: -.45, arms: [[-.4, .02, -.16, [-.5, .1, -1]], [.4, .02, -.16, [.5, .1, -1]]], legs: [[.1, -.02, .12, .5], [-.12, .02, .42, .5]] } }],
+    rhodey:  [-1, 'warmachine', 6.4, -3.6, .1, { pose: 'fly', y: 4.5, fly: { pitch: -.08 } }],
   };
-  const RUNNERS = Object.keys(CAST).filter(n => CAST[n][5]);
-  // close: a phone's narrow view brings the two sides in
+  const RUNNERS = Object.keys(CAST).filter(n => CAST[n][5].lead);
+  // close: a narrow view (phone, tablet) brings the two sides in
   function cast(into, close) {
     const run = {};
-    for (const n in CAST) { const [kind, x, z, ry, o, lead] = CAST[n]; run[n] = (SUIT[kind] || ((g, ...a) => CH.figure(g, kind, ...a)))(into, GX + x * close, z, { ry, lod: 0, ...o }); run[n].name = n; if (lead) sprint(run[n], lead, o); }
+    for (const n in CAST) { const [side, kind, back, z, turn, o] = CAST[n], f = run[n] = (SUIT[kind] || ((g, ...a) => CH.figure(g, kind, ...a)))(into, GX + side * back * close, z, { ry: -side * (PI / 2 - turn), lod: 0, ...o });
+      f.name = n; if (o.lead) sprint(f, o.lead, o); if (o.fly) glide(f, o.fly); }
     return run;
   }
 
@@ -430,6 +449,7 @@
     S.key = 'leipzig'; S.year = 2016; S.anchors = S.anchors || {};
     const q = new URLSearchParams(location.search), small = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause;
     const pre = { tod: 'afternoon', weather: 'broken', sky: { top: '#8a97a3', mid: '#cfd6da', bot: '#98a0a4', fog: '#c6cdd0', near: 900, far: 7600 }, li: { sky: '#dde4e9', ground: '#5b5a52', hemi: 1.2, sunCol: '#fff6e6', sun: 2, dir: [-.45, .62, .6] }, lit: .1, exp: 1 };
+    S.shadowSoft = .045; S.shadowSpan = 64;   // the sun is through the cloud: shadows with a shape, and out as far as the parked airliners
     S.lookAs = 'overcast'; const p = LOOK.pick(S, 'leipzig', { leipzig: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 160 }); S.exposure = 1;
     clouds(S); S.skyOwn = true;
     const v = window.V616 && V616.d ? '?v=' + V616.d : '', res = await fetch('data/s/leipzig.json' + v); if (!res.ok) throw new Error('leipzig HTTP ' + res.status);
@@ -438,11 +458,18 @@
     const { ring } = ground(root, D, M); await pause();
     buildings(root, D, M, ring); await pause();
     const into = { add: o => root.add(o), up: S.up, scene: S.scene }, k = STK.kit(into, { seed: 1604 }), G = gear(k), rnd = k.rnd;
+    // The gear is drawn merged, so each piece leaves its footprint for the dark patch where it meets the ground (look.js contacts).
+    const foot = (x, z, ry, w, l, parent = root) => { const o = new T.Object3D(); o.name = 'Footprint'; o.position.set(x, 0, z); o.rotation.y = ry || 0; o.userData.feet = [new T.Box3(new T.Vector3(-w / 2, 0, -l / 2), new T.Vector3(w / 2, 1, l / 2))]; parent.add(o); };
+    const gearFeet = (x, z, ry, parent) => { const c = Math.cos(ry), s = Math.sin(ry); for (const [p, q, w, l] of [[-3.8, 17.6, 1.4, 1.1], [3.8, 17.6, 1.4, 1.1], [0, 5, .8, .8]]) foot(x + p * c + q * s, z - p * s + q * c, ry, w, l, parent); };
+    for (const [n, w, l] of [['tug', 1.5, 2.9], ['cart', 1.5, 2.9], ['dolly', 1.7, 2.2], ['stairs', 1.9, 6.2], ['belt', 1.7, 4], ['gpu', 1.4, 2.4], ['tanker', 2.4, 10.5]]) { const f = G[n]; G[n] = (x, z, ry, ...a) => { f(x, z, ry, ...a); foot(x, z, ry, w, l); }; }
+    { const f = G.suitcase; G.suitcase = (x, y, z, ry, o = {}) => { f(x, y, z, ry, o); const d = o.rx ? .33 : 0; if (y < .3) foot(x + Math.sin(ry) * d, z + Math.cos(ry) * d, ry, .5, o.rx ? .66 : .27); }; }
+    { const f = k.trafficCone; k.trafficCone = (x, z, t) => { const v = f.call(k, x, z, t); foot(x, z, 0, .4, .4); return v; }; }
+    { const f = k.car; k.car = (x, z, ry, ...a) => { const v = f.call(k, x, z, ry, ...a); foot(x, z, ry, 1.9, 4.7); return v; }; }
 
     // on the stands: four airliners at the pier, one stand empty behind the gap, others further along
     const Y = yard(root), L1 = { line: '#c8752f', tail: '#c8752f', cowl: '#eef0f0', mark: '#f3efe4' }, L2 = { line: '#2b5f70', tail: '#1f4d5e', cowl: '#1f4d5e', mark: '#e8c25a' }, L3 = { line: '#d9dcdd', tail: '#8a2f3a', cowl: '#f0f1f0', mark: '#f2ede2' };
-    [[STANDS[0], L2], [STANDS[1], L3], [STANDS[2], L1], [STANDS[5], L3]].forEach(([x, l]) => airliner(Y, M, x, -57, l)); await pause();
-    { const g = turned(root, GX + 6.4, -37.5, PI / 2 - .16), Z = yard(g); airliner(Z, M, 0, 0, L2); Z.finish('Pushed back', { cast: true }); G.tug(GX + 2.6, -37.2, PI / 2 - .1); k.rod('paint', '#d8a728', [GX + 4, .5, -37.3], [GX + 11, .5, -36.9], .07); }
+    [[STANDS[0], L2], [STANDS[1], L3], [STANDS[2], L1], [STANDS[5], L3]].forEach(([x, l]) => { airliner(Y, M, x, -57, l); gearFeet(x, -57, 0); }); await pause();
+    { const g = turned(root, GX + 6.4, -37.5, PI / 2 - .16), Z = yard(g); airliner(Z, M, 0, 0, L2); gearFeet(0, 0, 0, g); Z.finish('Pushed back', { cast: true }); G.tug(GX + 2.6, -37.2, PI / 2 - .1); k.rod('paint', '#d8a728', [GX + 4, .5, -37.3], [GX + 11, .5, -36.9], .07); }
     FINGERS.forEach((fx, i) => { const s = STANDS[i]; if (i === 3) bridgeTo(Y, M, k, fx, fx + 13, -55); else if (i === 4) bridgeTo(Y, M, k, fx, fx + 12, -55); else bridgeTo(Y, M, k, fx, s - 2.05, -52.3); });
     Y.finish('On the stands', { cast: true }); await pause();
     for (const s of STANDS) if (s !== -15 && s !== 39.5) { const x = s; for (const o of [-1, 1]) { G.chock(x + o * .45, -51.2, 0); G.chock(x + o * 4, -38.3, 0); k.trafficCone(x + o * 17.6, -35.5); k.trafficCone(x + o * 6, -58.6); } G.belt(x + 5.2, -46.8, -PI / 2); for (let i = 0; i < 4; i++) G.cart(x + 12.6, -47 + i * 3.6, .1 * Math.sin(i)); G.tug(x + 12.4, -51, PI); G.gpu(x - 4.6, -58.5, 1.2); }
@@ -455,20 +482,20 @@
     G.tug(GX - 9.4, -14.6, 1.75); for (let i = 0; i < 3; i++) G.cart(GX - 12.9 - i * 3.6, -14 + i * .7, 1.75 - i * .02);
     G.cart(GX + 9.8, -9.4, .7, { rz: 1.45, y: .84, empty: true }); for (const [x, z, rx, ry] of [[7.6, -8.6, 1.5, .4], [6.5, -10.4, 0, 1], [8.3, -6.6, 1.5, 2], [5.6, -7.6, 1.5, 1.2], [11, -6.4, 0, .3], [4.6, -9.6, 1.5, 2.6], [9.6, -5.2, 1.5, .9], [-7.4, -7.6, 1.5, .3], [-9, -5.4, 1.5, 1.9], [4.7, 2.9, 1.5, .7]]) G.suitcase(GX + x, rx ? .14 : 0, z, ry, { rx });
     G.dolly(GX + 15, -12, .5); G.dolly(GX + 18, -11.2, .7); G.dolly(GX - 21, -21, 1.2, 0); G.belt(GX - 27, -29, .6); G.ext(GX + 12.4, -13.2);
-    for (const [x, z, t] of [[-4.9, 3.0, 0], [-7.6, -5, 0], [9.6, -2.6, 0], [-11, 1.2, 0], [12.5, 2.6, 0], [1.2, -9, 1], [-3.2, -10.4, 0], [2.2, -17, 0], [-2.4, -24, 0]]) k.trafficCone(GX + x, z, t);
+    for (const [x, z, t] of [[-9.2, 3.4, 0], [-7.6, -5, 0], [9.6, -2.6, 0], [-11, 1.2, 0], [12.5, 2.6, 0], [1.2, -9, 1], [-3.2, -10.4, 0], [2.2, -17, 0], [-2.4, -24, 0]]) k.trafficCone(GX + x, z, t);
     k.small(); k.papers(GX + 7.4, -7.2, 3.4, 30); k.rubble(GX - 2.4, .4, .8, 9, ['#a7a59c', '#8f8d85'], { dust: false, heap: .05, big: .22 }); await pause();
-    const run = cast(into, tall ? .8 : 1); await pause();
+    const run = cast(into, tall ? .72 : innerWidth < 1200 ? .8 : 1); await pause();
     // grit thrown up behind the runners' feet
     { const R = rng(9); for (const n of RUNNERS) { const f = run[n]; if (!f) continue; const b = -1, h = f.rotation.y, dx = Math.sin(h) * b, dz = Math.cos(h) * b; for (let i = 0; i < 9; i++) k.rock('matte', k.pick(['#a7a59c', '#8f8d85', '#c4c1b6']), f.position.x + dx * (.3 + R() * .9) + (R() - .5) * .3, .04 + R() * .42, f.position.z + dz * (.3 + R() * .9) + (R() - .5) * .3, .02 + R() * .04, .02 + R() * .03, .02 + R() * .04, R() * 6); k.smoke([[f.position.x + dx * .7, .16, f.position.z + dz * .7, 1.2, .7, .16], [f.position.x + dx * 1.3, .24, f.position.z + dz * 1.3, 1.6, .74, .1]]); } }
     k.finish('Apron');
 
     S.near = .25; S.far = 12000; S.camPlanned = true; S.swing = 0; S.still = .5; S.maxPolar = PI * .62; S.camFloor = .35; S.solid = () => 0;
     const cam = (a, b, fov) => ({ p: W(...a), t: W(...b), fov });
-    S.cam = tall ? cam([GX - .12, .95, 14.4], [GX - .16, 2.9, 0], 58) : innerWidth < 1200 ? cam([GX + .9, .85, 12.2], [GX + .1, 2.1, 0], 56) : cam([GX + .1, .75, 9.0], [GX - .85, 1.98, 0], 56);
+    S.cam = tall ? cam([GX + .2, 2.5, 20], [GX + .2, 3.1, 0], 58) : innerWidth < 1200 ? cam([GX + .2, 2.3, 17], [GX + .2, 2.4, 0], 58) : cam([GX + .2, 2.1, 12.2], [GX + .2, 2.2, 0], 52);
     if (q.get('lcam')) { const c = q.get('lcam').replace(/m/g, '-').split('_').map(Number); c[0] += GX; c[3] += GX; S.cam = cam(c.slice(0, 3), c.slice(3, 6), c[6] || 45); }
     S.orbit = { az: [-.55, .55], dist: [.55, 2], polar: [1.0, 1.79] };
     for (const n in run) S.anchors[n] = run[n];
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
-  SC.leipzig = { at: [51.41856, 12.22113], r: 3000, bare: true, away: true, noClear: true, build, building: 'Building the airport' };
+  SC.leipzig = { at: [51.41856, 12.22113], r: 3000, bare: true, away: true, noClear: true, build };
 })();

@@ -13,19 +13,6 @@
   const measure = () => document.body.style.setProperty('--strip-h', stripNav.offsetHeight + 'px');
   measure(); window.ResizeObserver && new ResizeObserver(measure).observe(stripNav);
 
-  // Loading: the engine writes its progress into .load as text; show the megabytes as a bar.
-  {
-    const load = document.querySelector('#map-stage .load'), bar = document.getElementById('load-bar');
-    const sync = () => {
-      const m = /([\d.]+) of ([\d.]+) MB/.exec(load.textContent);
-      bar.hidden = load.hidden;
-      bar.classList.toggle('busy', !m);
-      if (m) bar.style.setProperty('--p', Math.min(1, m[1] / m[2]).toFixed(3));
-    };
-    new MutationObserver(sync).observe(load, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-    sync();
-  }
-
   const cover = [panel, back, flyRow, document.querySelector('header .mark'), ctl, stripNav];
   const space = on => document.body.classList.toggle('space', on);
   const view = N.makeView(document.getElementById('map-stage'), 'world', {
@@ -42,9 +29,10 @@
       if (!out && view.key === 'world') { const p = view.cam.position, la = Math.asin(p.y / p.length()) * 57.3, lo = Math.atan2(p.x, p.z) * 57.3; if (Math.hypot(la - 40.7, (lo + 74) * .76) < 16) { toCity(); return true; } }
     },
     // Opened straight on an event: fetch the map behind it, so the flight out has somewhere to go.
-    onReady: v => { if (v.key !== 'today') setTimeout(() => N.warm(v.key === 'world' || !outside(v.key) ? 'today' : 'world'), 2500); },
+    onReady: v => { if (v.key !== 'today') setTimeout(function behind() { if (v.swoop) setTimeout(behind, 1200); else N.warm(v.key === 'world' || !outside(v.key) ? 'today' : 'world'); }, 2500); },
     // The page is dark out at Battleworld and ivory everywhere else: it changes as the picture does.
     onScene: k => space(k === 'battleworld'),
+    onSky: space,   // and with the sky itself, in an incursion
     // Keep the subject out from under the event panel: beside it on wide screens, above it on narrow ones.
     inset: r => {
       if (panel.hidden) return view.key === 'world' ? { l: 0, r: 0, t: 50, b: stripNav.offsetHeight } : null;
@@ -84,6 +72,7 @@
     <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
     <div class="nav2"><a class="btn" href="#${beside(e)[0].id}">Previous</a><a class="btn" href="#${beside(e)[1].id}">Next</a></div>
+    ${window.PLACES[UI.whereOf(e)]?.credit ? `<p class="data">${window.PLACES[UI.whereOf(e)].credit}</p>` : ''}
     </div>`;
   {
     let y0 = null, dragged = false;

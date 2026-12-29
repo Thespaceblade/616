@@ -28,6 +28,7 @@
     { sides: [4, 0, 0, 0], every: 14, card: 2.6, seg: 5 },      // 2 across the park
     { sides: [5, 3, 0, 0], every: 5, card: 1.7 },       // 3 between 1 and 2: city streets, where there are hundreds
     { sides: [3, 0, 0, 0], every: 60, card: 4.8, seg: 2 },      // 4 blocks away
+    { sides: [3, 0, 0, 0], every: 220, card: 8.2, seg: 1 },       // 5 the far end of the city: over a thousand at once (cityLod)
   ];
   const SPECIES = {
     oak:      { h: 15, r: .36, clear: .2, limbs: 11, len: .4, a0: 1.25, a1: .45, rise: .16, sub: 5, twig: 4, card: .84, per: 10 },
@@ -98,8 +99,10 @@
   });
   // Detail for a distance in metres; many: hundreds of trees share the view.
   const lodAt = (d, many = true) => { const k = small() ? .6 : 1; return many ? d < 20 * k ? 1 : d < 95 * k ? 3 : d < 260 * k ? 2 : 4 : d < 18 * k ? 0 : d < 60 * k ? 1 : d < 130 * k ? 3 : d < 300 * k ? 2 : 4; };
+  // The same for the city's own street trees, of which a scene draws over a thousand: past 150 m the simplest shape.
+  const cityLod = d => d > 150 ? 5 : lodAt(d);
   // Which shape stands for a tree at a level: every shape is a draw of its own, so far trees share a few. s: any whole number of the tree's own.
-  const pick = (kind, s, lod) => { const f = formOf(kind); return lod === 4 || lod === 2 ? [f === 'holly' ? 'holly' : 'oak', 1] : [f, lod < 2 && f === 'oak' ? 1 + s % 2 : 1]; };
+  const pick = (kind, s, lod) => { const f = formOf(kind); return lod >= 4 ? ['oak', 1] : lod === 2 ? [f === 'holly' ? 'holly' : 'oak', 1] : [f, lod < 2 && f === 'oak' ? 1 + s % 2 : 1]; };
   const GREEN = ['#4c6331', '#56703a', '#435a2c', '#5f7842', '#495f31'];
   function tree(put, x, y, z, h, r, o = {}) {
     const lod = o.lod ?? 1, s = Math.abs(Math.round(x * 7.3 + z * 3.1)), g = unit(...pick(o.kind, s, lod), lod), ry = o.ry ?? s % 63 / 10;
@@ -130,7 +133,7 @@
   // from, the trees round that spot are grown again as they would be at arm's reach (near) and across the street (mid).
   // Every tree drawn from K.nature.unit is known by its shape (the city's, a district's, a scene's); position, size and colour stay.
   function refine(root, eye, o = {}) {
-    const near = o.near ?? (small() ? 12 : 24), mid = o.mid ?? (small() ? 36 : 70), rank = [0, 1, 3, 2, 4], P = V(), sets = new Map(), olds = [], back = new T.Matrix4();
+    const near = o.near ?? (small() ? 12 : 24), mid = o.mid ?? (small() ? 36 : 70), rank = [0, 1, 3, 2, 4, 5], P = V(), sets = new Map(), olds = [], back = new T.Matrix4();
     root.updateWorldMatrix(true, false); back.copy(root.matrixWorld).invert();   // eye is in the scene's own metres
     root.traverse(m => { const t = m.isInstancedMesh && m.geometry.userData.tree; if (t) olds.push([m, [0, m.name.replace(/ ?~ \w+ \d+ \d (leaf|wood)$/, ''), t.form, t.seed, t.lod, t.part]]); });
     // Summer leaves in the survey's colours stand paler and yellower than the standard's (Washington's): brought to it.
@@ -141,7 +144,7 @@
       for (let i = 0; i < im.count; i++) {
         P.set(a[i * 16 + 12], a[i * 16 + 13], a[i * 16 + 14]).applyMatrix4(im.matrixWorld).applyMatrix4(back); const d = Math.hypot(P.x - eye[0], P.z - eye[2]), want = d < near ? 0 : d < mid ? 1 : lod;
         if (rank.indexOf(want) >= rank.indexOf(lod)) { keep.push(i); continue; }
-        const v = lod === 2 || lod === 4 ? (q[2] === 'oak' ? 1 + Math.abs(Math.round(P.x * 7.3 + P.z * 3.1)) % 2 : 1) : +q[3], key = `${im.uuid} ${v} ${want}`;
+        const v = lod === 2 || lod >= 4 ? (q[2] === 'oak' ? 1 + Math.abs(Math.round(P.x * 7.3 + P.z * 3.1)) % 2 : 1) : +q[3], key = `${im.uuid} ${v} ${want}`;
         if (!sets.has(key)) sets.set(key, { im, name: `${q[1]} ~ ${q[2]} ${v} ${want} ${q[5]}`, geo: unit(q[2], v, want)[q[5]], mat: want === 0 && im.material === leafMat(1) ? leafMat(0) : im.material, L: [] }); sets.get(key).L.push(i);
       }
       if (keep.length === im.count) continue;
@@ -159,5 +162,5 @@
     return sets.size;
   }
 
-  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, refine };   // K.nature.mirror: core/water.js
+  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, cityLod, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, refine };   // K.nature.mirror: core/water.js
 })();

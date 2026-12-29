@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Earth 616 in stained glass, cut once on the sphere and used twice: round the map's globe (data/earth-glass.webp and
-data/earth-came.webp, core/world.js), and flat in the front page's round window (pages/earth-glass.js, pages/ui.js).
+"""Earth 616 in stained glass, cut on the sphere: the map's globe wears it (data/earth-glass.webp and data/earth-came.webp,
+core/world.js), and the front page's round window shows a picture of that globe (medal.mjs: run it after this).
 
     python3 tools/world/earth.py day.jpg ne_110m_admin_0_countries.geojson
 
@@ -10,17 +10,16 @@ last    Natural Earth 1:110m countries (public domain)
 The two pictures are equirectangular, longitude -180..180, latitude 90..-90:
   earth-glass  the colour of each pane, flat
   earth-came   how far the nearest coast (red) and the nearest cut inside land or sea (green) are, 255 = REACH degrees; blue is land
-The window sees the globe from CENTRE, which the globe's opening view looks down on too (HOME in core/world.js), so the one turns into the other.
 """
 import json, sys
 import numpy as np, shapely
 from PIL import Image
 from scipy import ndimage
 from scipy.spatial import SphericalVoronoi, cKDTree
-from shapely.geometry import Polygon, Point
+from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
-CENTRE, REACH = (27, -42), 2.0   # latitude, longitude; degrees
+REACH = 2.0   # degrees
 W, H = 2048, 1024
 SEEDS, LEAST = 620, 14           # land shards on the whole sphere; the smallest pane, in square degrees
 # White and gold, like every other window here: the sea is pearl, whitest where it is shallow; the land amber, palest where it is dry; ice is clear
@@ -130,27 +129,4 @@ def away(P): d, _ = cKDTree(P).query(V, workers=-1); return np.round(np.clip(np.
 came = np.stack([away(np.concatenate([dense(r, .05) for r in rings])), away(np.concatenate(cuts)), isle.astype(np.uint8) * 255], -1)
 Image.fromarray(came).save('data/earth-came.webp', lossless=True, quality=100, method=6)
 
-# ---------- the window: the same panes seen from CENTRE, in a disc of radius 100
-C = vec(CENTRE[1], CENTRE[0]); E, N = frame(C); disc = Point(0, 0).buffer(100, 48)
-def seen(v):   # a closed line on the sphere as a shape in the disc; what is behind the edge is pushed out to it
-    x, y, z = v @ E * 100, -(v @ N) * 100, v @ C
-    if (z > 0).sum() < 3: return Polygon()
-    k = np.where(z < 0, 100.5 / np.maximum(np.hypot(x, y), 1e-6), 1); return Polygon(np.c_[x * k, y * k]).buffer(0)
-def under(x, y): x, y = np.array(x) / 100, -np.array(y) / 100; return unit(np.sqrt(np.maximum(0, 1 - x * x - y * y))[..., None] * C + x[..., None] * E + y[..., None] * N)
-ground = unary_union([seen(dense(round_(*np.array(p.exterior.coords)[:-1].T, c), 1)).difference(unary_union([seen(dense(round_(*np.array(h.coords)[:-1].T, c), 1)) for h in p.interiors])) for c, p in land]).intersection(disc)
-sea = disc.difference(ground); parts = {}
-def cut(shape, cells):
-    for c in cells:
-        for p in geoms(shape.intersection(c)):
-            if p.area < .02: continue
-            q = p.representative_point(); parts.setdefault(int(paneat(under([q.x], [q.y]))[0]), []).append(p.buffer(.03))
-cut(ground, [seen(dense(vor.vertices[r], 1)) for r in vor.regions])
-cut(sea, [seen(np.concatenate([vec(*np.array(s).T) for s in [[(lo + st * t, a) for t in np.linspace(0, 1, 21)[:-1]], [(lo + st, a + (b - a) * t) for t in np.linspace(0, 1, 21)[:-1]], [(lo + st * t, b) for t in np.linspace(1, 0, 21)[:-1]], [(lo, a + (b - a) * t) for t in np.linspace(1, 0, 21)[:-1]]]]))
-          for i, (a, b, st) in enumerate(zip(LATS, LATS[1:], STEP)) for lo in np.arange(-180, 180, st) + OFF[i]])
-def path(p): return ''.join('M' + 'L'.join(f'{x:.1f},{y:.1f}' for x, y in list(r.simplify(.12).coords)[:-1]) + 'Z' for r in [p.exterior, *p.interiors] if Polygon(r).area > .1)
-panes = [['#%02x%02x%02x' % tuple(tint[i]), ''.join(path(p) for p in geoms(unary_union(g)))] for i, g in sorted(parts.items())]; panes = [p for p in panes if p[1]]
-with open('pages/earth-glass.js', 'w') as f:
-    f.write('// The front page\'s stained-glass Earth: made by tools/world/earth.py from Natural Earth coastlines and NASA\'s Blue Marble.\n'
-            '// A disc of radius 100 seen from `centre` [latitude, longitude]; a pane is [colour, path]. The map\'s globe wears the same panes.\n'
-            f'window.EARTH_GLASS = {{ centre: {list(CENTRE)},\n  coast: "{"".join(path(p) for p in geoms(ground))}",\n  panes: [\n' + ''.join(f'    {json.dumps(p, separators=(",", ":"))},\n' for p in panes) + '  ] };\n')
-print(len(ids), 'panes round the globe,', len(panes), 'in the window')
+print(len(ids), 'panes')

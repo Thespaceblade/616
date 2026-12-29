@@ -18,6 +18,8 @@
 //   cull      false: never left out for being off screen               each     (mesh, finish) => any last touch (a name, a draw order)
 //   weld      5: shapes used fewer times than this, of one finish, become one mesh with the colours in its corners
 //             (a draw and a shadow draw each otherwise); weldable: which groups may (default: any)
+//   bake      2500: likewise, for every shape that comes to no more triangles than this in all; each part's footprint is kept
+//             for the contact shadows (look.js), which would otherwise see one large thing
 //   merge     true: no instances at all: everything of one finish becomes one mesh, colours in its corners (the finish needs
 //             vertexColors), with its texture coordinates; for a model that stands still and whose shapes seldom repeat (expo2010)
 //   cars      'own': a fleet of its own, added by finish(); else what CARS.of() takes (S or an object); axis: 'x' for cars that face +x
@@ -116,12 +118,16 @@
 
     // Shapes used a few times each, of one finish: one mesh, the colours in its corners.
     function weld(m, few) {
-      const parts = few.flatMap(({ g, list }) => list.map(([a, c]) => [(g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a), c])), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
+      const feet = [], parts = few.flatMap(({ g, list }) => list.map(([a, c]) => {
+        const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a);
+        if (a.determinant() < 0) for (const k of ['position', 'normal']) { const A = q.attributes[k].array; for (let i = 0; i < A.length; i += 9) for (let j = 0; j < 3; j++) { const t = A[i + 3 + j]; A[i + 3 + j] = A[i + 6 + j]; A[i + 6 + j] = t; } }   // a mirrored part: its triangles turned back
+        if (o.bake) { if (!g.boundingBox) g.computeBoundingBox(); feet.push(g.boundingBox.clone().applyMatrix4(a)); }
+        return [q, c]; })), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
       const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let i = 0;
       for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); g.dispose(); }
       const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('color', new T.BufferAttribute(C, 3));
       if (!m.userData.welded) { const w = m.userData.welded = m.clone(); w.userData = { noShadow: m.userData.noShadow }; w.vertexColors = true; }
-      return new T.Mesh(out, m.userData.welded);
+      const mesh = new T.Mesh(out, m.userData.welded); if (o.bake) mesh.userData.feet = feet; return mesh;
     }
 
     function finish(parent = o.to, shadow = true) {
@@ -133,9 +139,9 @@
       };
       if (o.merge) { for (const [m, L] of flat) add(new T.Mesh(join(L), m), m); if (!o.keep) flat.clear(); return out; }
       const all = new Map(groups);
-      if (o.weld && tint) {
+      if ((o.weld || o.bake) && tint) {
         const ok = o.weldable || (() => true), few = new Map();
-        for (const [key, G] of all) if (G.list.length < o.weld && G.g.attributes.normal && ok(G)) few.has(G.m) ? few.get(G.m).push(key) : few.set(G.m, [key]);
+        for (const [key, G] of all) if ((o.bake ? (G.g.index || G.g.attributes.position).count / 3 * G.list.length <= o.bake : G.list.length < o.weld) && G.g.attributes.normal && ok(G)) few.has(G.m) ? few.get(G.m).push(key) : few.set(G.m, [key]);
         for (const [m, keys] of few) if (keys.length > 1) { add(weld(m, keys.map(k => all.get(k))), m); for (const k of keys) all.delete(k); }
       }
       // by finish (the kits without colours were kept so), else in the order the parts were first made

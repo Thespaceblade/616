@@ -193,6 +193,7 @@ window.LOOK = (() => {
     village: [11.5, 'overcast'],                                         // they arrive in the daytime: late morning, flat grey light and dust
     thor: [13, 'clear'], gargantos: [12, 'clear'], queens: [11, 'clear'],
     ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
+    leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night
     reveal: [18.5, 'clear'],
@@ -219,7 +220,7 @@ window.LOOK = (() => {
     return [Math.max(6.2, Math.min(19.2, best)), wx];
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // custom sky handling: lights and sky left alone (or set S.lookOwn); same post
@@ -355,7 +356,7 @@ window.LOOK = (() => {
 			float nycMax = max( floor( shadowRadius / 4096. ), 1.25 ), nycGrow = ( shadowRadius - floor( shadowRadius / 4096. ) * 4096. ) * 16.;
 			float nycRad = 1.25, nycHit = 1.;
 			#if ${SEARCH} > 0
-				float nycGap = 0.; nycHit = 0.;
+				float nycGap = max( nycZ - unpackRGBAToDepth( textureLod( shadowMap, shadowCoord.xy, 0. ) ), 0. ); nycHit = nycGap > 0. ? 1. : 0.;   // the pixel's own caster first: a thin one can slip between the samples below
 				for ( int i = 0; i < ${SEARCH}; i ++ ) {
 					float fi = float( i ), th = nycN + fi * 2.39996323;
 					vec2 o = sqrt( ( fi + .5 ) / ${SEARCH}. ) * vec2( cos( th ), sin( th ) ) * nycMax * .8 * texelSize;
@@ -583,6 +584,7 @@ window.LOOK = (() => {
     L.maxSamples = gl2 ? gl.getParameter(gl.MAX_SAMPLES) : 0;
   }
 
+  // A scene may set S.shadowSoft (penumbra growth, in place of the preset's) and S.shadowSpan (least radius covered, metres).
   // Fit the sun's shadow volume to what this view is looking at, every frame. The radius follows
   // the zoom in steps and the centre moves in whole texels, so the shadows do not swim.
   const _x = new T.Vector3(), _y = new T.Vector3(), _z = new T.Vector3(), _c = new T.Vector3(), _up = new T.Vector3(0, 1, 0);
@@ -609,7 +611,7 @@ window.LOOK = (() => {
       sh.normalBias = 1.3 * r / sh.mapSize.x;
       sh.bias = -.00002 * 1700 / cs.far;
       // Penumbra, in texels per unit of shadow depth: a slope in metres over the texel size.
-      sh.radius = soft ? Math.round(T.MathUtils.clamp(fit.pen / texel, 2.5, 22)) * 4096 + Math.min(4095, Math.round(look.soft * (cs.far - cs.near) / texel / 16)) : 1;
+      sh.radius = soft ? Math.round(T.MathUtils.clamp(fit.pen / texel, 2.5, 22)) * 4096 + Math.min(4095, Math.round((S.shadowSoft ?? look.soft) * (cs.far - cs.near) / texel / 16)) : 1;
       if (fit.wide) sh.radius = -sh.radius;
     }
     hold(S, d, texel);
@@ -689,6 +691,7 @@ window.LOOK = (() => {
         b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
       }
       for (const c of o.children) { const cb = measure(c); if (cb) b = b ? b.union(cb) : cb.clone(); }
+      if (!b && o.userData.feet) { b = new T.Box3(); for (const f of o.userData.feet) b.union(f.clone().applyMatrix4(o.matrixWorld)); }   // a footprint alone: its body is drawn in some merged mesh
       if (b) boxes.set(o, b);
       return b;
     };
@@ -889,7 +892,7 @@ window.LOOK = (() => {
       const size = S.sunSize || (big ? 1e9 : 520);
       if (sun.shadow.mapSize.x !== maxMap) { sun.shadow.mapSize.setScalar(maxMap); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       const dir = sun.position.clone().sub(sun.target.position).normalize();
-      S._fit = { dir, min: big ? 60 : 38, max: big ? 16000 : Math.min(size, L.tier === 'full' ? 520 : 270), reach: big ? 2500 : Math.min(size, 520) + 500, r: 0, pen: big ? 1e9 : .85, wide: !big && L.wide && !NIGHT[look.name] };
+      S._fit = { dir, min: big ? 60 : S.shadowSpan || 38, max: big ? 16000 : Math.min(size, L.tier === 'full' ? 520 : 270), reach: big ? 2500 : Math.min(size, 520) + 500, r: 0, pen: big ? 1e9 : .85, wide: !big && L.wide && !NIGHT[look.name] };
       if (S._fit.wide) widen(sun.shadow, S._fit);
     }
     materials(S, look);
@@ -1294,7 +1297,7 @@ window.LOOK = (() => {
     return (performance.now() - t0) / n;
   }
 
-  return { P, SCENES, LEGACY, pick, lookOf, init, finish, render, warm, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
+  return { P, SCENES, LEGACY, pick, lookOf, nameAt, init, finish, render, warm, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
     world: (t, weather) => world(t, weather), sunDir, setTime, get now() { return LOOK_world; },
     // engine.js, when it lets a scene go: the clock no longer holds it (it held every scene ever shown).
     forget: S => { rigged.delete(S); } };

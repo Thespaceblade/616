@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>London set · development</title>
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  nav.dev{position:fixed;left:12px;top:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  footer.dev{position:fixed;left:12px;right:12px;bottom:10px;z-index:5;font-size:12px;text-shadow:0 1px 3px #000}
+  footer.dev a{color:inherit}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading London</p><div class="labels"></div></div>
+<nav class="dev" aria-label="London views"></nav>
+<footer class="dev"><div id="about"></div><div>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Contains Environment Agency information © Environment Agency and/or database right, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a> · Terrain Tiles, AWS Open Data</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="districts/life.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="districts/london.js"></script>
+<script src="districts/london-spots.js"></script>
+<script src="districts/london-light.js"></script>
+<script src="scenes/london.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  // dev/london.html#greenwich | #bridge | #camden, and #camden.street and the like for the other places to stand
+  const VIEWS = {
+    greenwich: ['londonGreenwich', 'Greenwich', 'The Old Royal Naval College, Greenwich: a location of Thor: The Dark World (2013).'],
+    bridge: ['londonBridge', 'Tower Bridge', 'Tower Bridge and the Pool of London: the setting of the last act of Spider-Man: Far From Home (2019).'],
+    camden: ['londonCamden', 'Camden', 'Camden Lock on the Regent\u2019s Canal: a location of Eternals (2021).'],
+  };
+  const [name, spot] = location.hash.slice(1).split('.'), here = VIEWS[name] ? name : 'greenwich', [key, , about] = VIEWS[here];
+  LONDON.spot = spot;
+  document.querySelector('nav.dev').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<a href="dev/london.html#${k}"${k === here ? ' aria-current="page"' : ''}>${v[1]}</a>`).join('');
+  const NAMES = { colonnade: 'In the colonnade', court: 'Between the colonnades', air: 'From above', walkway: 'In the high walkway', footway: 'On the roadway', river: 'From the river', towpath: 'On the towpath', street: 'On the High Street', railway: 'By the railway bridge' };
+  document.querySelector('nav.dev').innerHTML += '<span style="flex-basis:100%"></span>' + ['', ...SC[key].spots].map(n => `<a href="dev/london.html#${here}${n && '.' + n}"${n === (SC[key].spots.includes(spot) ? spot : '') ? ' aria-current="true"' : ''}>${n ? NAMES[n] : 'Main view'}</a>`).join('');
+  document.getElementById('about').textContent = about;
+  addEventListener('hashchange', () => location.reload());
+  window.VIEW = NYC.makeView(document.getElementById('stage'), key, { wheel: true });
+</script>
+</body>
+</html>
