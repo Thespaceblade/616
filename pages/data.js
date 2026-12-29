@@ -9,6 +9,8 @@ window.PLACES = {
     credit: 'Ground, buildings and trees: <a href="https://opendata.dc.gov/">City of Washington, D.C.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   sf: { name: 'San Francisco', at: [37.79, -122.425],
     credit: 'Streets, buildings and trees: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and City and County of San Francisco, <a href="https://data.sf.gov/">DataSF</a> (<a href="https://opendatacommons.org/licenses/pddl/1-0/">PDDL</a>). Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
+  venice: { name: 'Venice', at: [45.438, 12.336],
+    credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   beyond: { name: 'Beyond Earth' },
 };
@@ -104,6 +106,9 @@ window.EVENTS = [
   { id: 'sfCalifornia', where: 'sf', y: 2024.1, year: 'c. 2024', title: 'Down from Nob Hill', place: 'California Street at Powell Street', boro: 'San Francisco', film: 'Shang-Chi and the Legend of the Ten Rings', rel: '2021',
     text: "California Street crosses the top of Nob Hill and drops toward the bay. Cable cars have run on it since 1878.",
     after: "It is one of the streets in the bus fight of Shang-Chi and the Legend of the Ten Rings. The actors were filmed on a soundstage, and the real streets were used for backgrounds and driving stunts. The scene shows the street on a clear afternoon, with a cable car on the hill." },
+  { id: 'veniceRialto', where: 'venice', y: 2024.25, year: '2024', title: 'Hydro-Man at the Rialto', place: 'The Grand Canal at the Rialto Bridge', boro: 'Venice', film: 'Spider-Man: Far From Home', rel: '2019',
+    text: "Peter Parker is in Venice on a school trip, without his suit, when a giant made of water rises out of the Grand Canal and breaks through the Rialto Bridge. A stranger in a cape and a glass helmet flies in to fight it.",
+    after: "The stranger brings it down, and Peter's class calls him Mysterio. The giant was his own trick: drones and holograms, sent so that he could be seen stopping it." },
   { id: 'londonBridge', where: 'london', y: 2024.3, year: '2024', title: 'Mysterio over the Thames', place: 'Tower Bridge', boro: 'London', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Quentin Beck, who calls himself Mysterio, needs one more disaster to be the hero of. Over Tower Bridge his drones project a giant made of all four Elementals, and under the picture they fire on the city for real. Peter Parker flies in with Happy Hogan and goes into the illusion to break it up.",
     after: "On the bridge's high walkway Peter finds the real Beck by trusting his own senses. Beck is hit by a shot from one of his own drones and dies. The scene shows the bridge on a clear day, with no drones and no damage." },
