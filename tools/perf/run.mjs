@@ -116,7 +116,8 @@ await send('Page.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; (function f(t) { window.__f.push(t); requestAnimationFrame(f); })(performance.now());` });
 
 // ---------- one scene
-const SETTLE = CI ? 8000 : 4000, LIMIT = opt('--wait') ? +opt('--wait') * 1000 : CI ? 600000 : 90000, FILL = CI ? 300000 : 60000;
+// LIMIT is when a scene is given up on. It stays above every scene's own seconds in budget.json, or those could never be reached.
+const SETTLE = CI ? 8000 : 4000, LIMIT = opt('--wait') ? +opt('--wait') * 1000 : CI ? 900000 : 90000, FILL = CI ? 300000 : 60000;
 async function measure(key) {
   // A fresh page per scene (only the hash would change otherwise, and the page would not reload).
   await send('Page.navigate', { url: 'about:blank' }); await sleep(300);
