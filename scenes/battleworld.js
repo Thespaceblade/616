@@ -71,24 +71,29 @@
       vec2 s = u / texel - .5, f = fract(s), i = floor(s); vec2 a = (1. - f) * (1. - f) * (1. - f) / 6., b = (4. - 6. * f * f + 3. * f * f * f) / 6., d = f * f * f / 6., c = 1. - a - b - d, g0 = a + b, g1 = c + d; vec2 h0 = (i - .5 + b / g0) * texel, h1 = (i + 1.5 + d / g1) * texel;
       vec4 m = (texture2D(maps, h0) * g0.x + texture2D(maps, vec2(h1.x, h0.y)) * g1.x) * g0.y + (texture2D(maps, vec2(h0.x, h1.y)) * g0.x + texture2D(maps, h1) * g1.x) * g1.y; return vec4((m.r - .50196) * .24094, m.gba);
     }
-    // The same maps for the whole globe: where the picture ends, others take over, and coasts and cloud run on through.
+    // The picture is black on the night side and says nothing of what lies there: 1 where the ground has to be made up (heights()).
+    float dusk(vec3 p){ return texture2D(high, onto(plane(p))).a; }
+    // The same maps for the whole globe: where the picture ends or lies in the night, others take over, and coasts and cloud run on through.
     vec4 atlas(vec3 p){
-      float f = known(p); vec4 m = f > 0. ? chart(onto(plane(p))) : vec4(0.); if (f >= 1.) return m;
+      float f = known(p), n = f > 0. ? dusk(p) : 0.; vec4 m = f > 0. ? chart(onto(plane(p))) : vec4(0.); if (f >= 1. && n <= 0.) return m;
       vec3 w = vec3(gb(p * 2.1 + 9., 4), gb(p * 2.1 + 23., 4), gb(p * 2.1 + 41., 4)), s = p + w * .34;
       float bank = smoothstep(-.12, .42, gb(s * 3.1 + 60., 5)), front = smoothstep(.02, .42, gb(s * vec3(3.4, 10., 4.6) + 12., 5));
       float gap = abs(gb(p * 1.25 + w * .12 + 90., 5));   // long canyons
-      return mix(vec4(min((gb(p * 1.75 + w * .25 + 3.3, 5) - .02) * .42, (gap - .03) * .6), clamp(bank * .8 + front * .75 + .04 + .38 * smoothstep(.55, 0., abs(dot(p, eye) - .1)) * smoothstep(.1, .5, dot(p, sun)), 0., .95), 0., smoothstep(.085, .035, gap)), m, f);
+      vec4 o = vec4(min((gb(p * 1.75 + w * .25 + 3.3, 5) - .02 + .13 * smoothstep(.05, -.2, dot(p, sun))) * .42, (gap - .03) * .6), clamp(bank * .8 + front * .75 + .04 + .38 * smoothstep(.55, 0., abs(dot(p, eye) - .1)) * smoothstep(.1, .5, dot(p, sun)), 0., .95), 0., smoothstep(.085, .035, gap));
+      // the night's land breaks off in a coast of its own before it reaches the gash
+      m = vec4(max(m.x, o.x - (1. - n) * .3), mix(m.y, o.y * .7, n), m.z, mix(m.w, o.w, smoothstep(.6, .95, n)));
+      return mix(o, m, f);
     }
     float torn(vec3 p, float k){ return smoothstep(.45, .55, k + gb(p * 9. + 45., 7) * .42); }
     vec3 colourOf(float k, vec2 u){ return texture2D(colours, vec2(u.x, (clamp(u.y, .004, .996) + 2. - k) / 3.)).rgb; }
     vec3 huesOf(float k, vec3 p){
       float f = known(p), a = gb(p * 2.6 + 80., 5), b = gb(p * 3.3 + 120., 5); vec3 c = k > 1.5 ? vec3(.96, .975, 1.) : k > .5 ? vec3(.03, .1, .16) : mix(mix(vec3(.55, .44, .29), vec3(.31, .4, .18), smoothstep(-.1, .16, a)), vec3(.5, .3, .22), smoothstep(.1, .3, b));
-      return f > 0. ? mix(c, colourOf(k, onto(plane(p))), f) : c;
+      return f > 0. ? mix(c, colourOf(k, onto(plane(p))), f * (1. - dusk(p))) : c;
     }
     vec2 way(vec2 q){ vec2 f = texture2D(flow, onto(q)).rg * 2. - 1.; float m = max(length(f), .01); return normalize(vec2(sqrt(max(0., .5 + .5 * f.x / m)), (f.y < 0. ? -1. : 1.) * sqrt(max(0., .5 - .5 * f.x / m))) + 1e-4); }
     // The way the cloud runs over the globe itself, and w how plainly. Beyond the picture it runs round the poles, wavering.
     vec4 run(vec3 p){
-      float f = known(p); vec3 z = cross(vec3(gn(p * 2.3) * .8, 1., gn(p * 2.3 + 7.) * .8), p); z = normalize(z + p * 1e-4); if (f <= 0.) return vec4(z, .8);
+      float f = known(p); vec3 z = cross(vec3(gn(p * 2.3) * .8, 1., gn(p * 2.3 + 7.) * .8), p); z = normalize(z + p * 1e-4); if (f > 0.) f *= 1. - dusk(p); if (f <= 0.) return vec4(z, .8);
       vec2 q = plane(p), v = way(q); vec3 d = normalize(p - eye * far), e = ex * v.x + ey * v.y, t = normalize(e - d * dot(e, p) / min(dot(d, p), -.12)); t = normalize(t - p * dot(t, p));
       if (dot(t, z) < 0.) z = -z; return vec4(normalize(mix(z, t, f)), mix(.8, texture2D(flow, onto(q)).b, f));
     }
@@ -150,7 +155,7 @@
     void main(){
       vec2 at = (vU - .5) * 2. * wide; vec3 p = ball(at); float up = dot(p, sun), f = known(p); vec2 q = plane(p); vec3 sd = normalize(sun - p * up), V = normalize(eye * far - p);
       vec2 toSun = (flat_(normalize(p + sd * .01)) - at) / (2. * wide);   // a hundredth of the radius nearer the sun
-      vec4 s = texture2D(shape, vU), rz = f > 0. ? mix(vec4(1., 0., 0., 0.), raised(q, p), f) : vec4(1., 0., 0., 0.); float body = s.r, tall = s.g, shore = s.a, day = smoothstep(-.12, .3, up), noon = .55 + .45 * smoothstep(0., .6, up);
+      vec4 s = texture2D(shape, vU), rz = f > 0. ? mix(vec4(1., 0., 0., 0.), raised(q, p), f) : vec4(1., 0., 0., 0.); float body = s.r, tall = s.g, shore = s.a, made = f > 0. ? dusk(p) * f : 0., day = smoothstep(-.12, .3, up) * (1. - .75 * made), noon = .55 + .45 * smoothstep(0., .6, up);
       vec3 w = vec3(gb(p * 30., 8), gb(p * 30. + 9., 8), gb(p * 30. + 19., 8)), u = normalize(p + w * .02);
       float hot = smoothstep(.1, .62, atlas(normalize(p + w * .016)).z + gb(p * 46. + 5., 7) * .3), land = smoothstep(-.0009, .0009, shore);
 
@@ -167,9 +172,13 @@
       vec3 rv = p * 13. + w * .55 + vec3(gn(p * 95.), gn(p * 95. + 4.), 0.) * .06; float river = smoothstep(.011, .003, abs(gn(rv))) * smoothstep(.5, .25, tall) * smoothstep(.0, .012, shore); soil = mix(soil, vec3(.008, .03, .038), river * .75);
       vec3 ground = soil * relief * mix(1., clamp(rz.x, .6, 1.3), .5) * noon * 1.15 * mix(day, max(day, .62) * 1.25, gold);
 
+      // By night no sun, only the faint cold light of the stars: enough to tell land from water, and a ridge from a valley.
+      float night = 1. - day; vec3 cold = vec3(.62, .82, 1.12) * night;
+      ground += mix(vec3(dot(soil, vec3(.3, .55, .15))), soil, .65) * mix(1., relief, 1.25) * cold * .17;
+
       // SEA. Black-blue where deep, turquoise over the shelf, and the sun on the swell.
       vec3 tone = lin(huesOf(1., u)); float shelf = smoothstep(-.05, .0, shore + gb(p * 60. + 3., 5) * .008), glint = .35 * pow(max(dot(reflect(-sun, normalize(p + vec3(gn(p * 300.), gn(p * 300. + 5.), gn(p * 300. + 9.)) * .035)), V), 0.), 26.);
-      vec3 sea = (vec3(.0014, .0056, .0165) + tone * vec3(.3, .5, .6) + vec3(.004, .034, .044) * pow(shelf, 2.6) + vec3(.05, .07, .09) * glint) * day + vec3(.0001, .0003, .0008);
+      vec3 sea = (vec3(.0014, .0056, .0165) + tone * vec3(.3, .5, .6) + vec3(.004, .034, .044) * pow(shelf, 2.6) + vec3(.05, .07, .09) * glint) * day + vec3(.0001, .0003, .0008) + (vec3(.0006, .0016, .0034) + vec3(.001, .0035, .005) * pow(shelf, 2.6)) * night;
 
       // THE TEAR. Walls of broken rock in ledges, lit where they face the sun, falling away into the black.
       float down = max(-shore, 0.), jag = abs(gn(p * 74. + 12.)) * .0075 + abs(gn(p * 190. + 31.)) * .003, d1 = (down - jag) * .62, bench = .62 * smoothstep(.0052, .0044, d1) + .27 * smoothstep(.0135, .0122, d1) + .11 * smoothstep(.026, .0235, d1 - gb(p * 40., 4) * .008);
@@ -190,12 +199,12 @@
       float shade = clamp(texture2D(shape, vU + toSun * .3).r * .6 + texture2D(shape, vU + toSun * .6).r * .5 - body * .25, 0., 1.) * day;
       vec3 under = mix(sea, ground, land) * (1. - .66 * shade);
       float e1 = body - texture2D(shape, vU + toSun * .09).r, e2 = body - texture2D(shape, vU + toSun * .3).r, lit = 1. + .2 * e1 / (.25 + abs(e1)) + .18 * e2 / (.4 + abs(e2));
-      vec3 white = lin(clamp(mix(vec3(1.), huesOf(2., p), .72) * (.42 + .62 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .3), 0., 1.)) * (.006 + .994 * day * day) * noon * 1.08;
+      vec3 white = lin(clamp(mix(vec3(1.), huesOf(2., p), .72) * (.42 + .62 * body) * lit * mix(1., clamp(rz.x, .7, 1.2), .3), 0., 1.)) * (.006 + .994 * day * day + .02 * cold) * noon * 1.08;
       vec3 a = mix(under, white, smoothstep(.0, .8, body));
 
       // CHIPS of land adrift in the dark, still catching the sun
       vec4 near = atlas(normalize(p + w * .007)); float bit = near.y * f * smoothstep(-.001, -.007, near.x), rough = abs(gn(p * 120. + 63.)) * .5 + abs(gn(p * 290. + 17.)) * .32 + abs(gn(p * 610. + 5.)) * .2;
-      float chip = open * (1. - land) * (1. - .8 * day) * smoothstep(.0, .05, bit * 1.15 - .07 - rough);
+      float chip = smoothstep(.12, .0, made) * open * (1. - land) * (1. - .8 * day) * smoothstep(.0, .05, bit * 1.15 - .07 - rough);
       a = mix(a, mix(vec3(.22, .21, .18), vec3(.62, .64, .6), smoothstep(-.15, .3, gb(p * 160. + 81., 4))) * (.3 + 1.3 * bit) * max(.25, 1. + 1.3 * crag.y / (1. + abs(crag.y))), chip);
 
       // THE GASH: cracks of light through dark crust, yellow-white where it is hottest.
@@ -244,16 +253,21 @@
   const picture = (src, mips) => { const t = new T.Texture(src); t.minFilter = mips ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = mips; t.anisotropy = mips ? 8 : 1; t.needsUpdate = true; return t; };
 
   // How high the ground stands over the ball at each point of the drawing, as a share of its radius. r the height, g the height round about,
-  // b how much green light there is round about.
+  // b how much green light there is round about, a where the picture is lost in the night and the ground is made up: level, and not torn
+  // open, but for the rifts the energy hangs in.
   const TALL = .013, RENT = .085;
-  async function heights(d, small) {
+  async function heights(d, view, small) {
     const n = small ? 512 : 1024, N = n * n, read = k => bytes(square(d, k, n));
     const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, tmp = new Float32Array(N), px = n / 1024;
     const blur = (src, r) => { r = Math.max(1, Math.round(r * px)); const a = src.slice(), w = 2 * r + 1; for (let k = 0; k < 2; k++) {
         for (let j = 0; j < n; j++) { const o = j * n; let s = a[o] * (r + 1); for (let i = 0; i < r; i++) s += a[o + i]; for (let i = 0; i < n; i++) { s += a[o + Math.min(n - 1, i + r)] - (i > r ? a[o + i - r - 1] : a[o]); tmp[o + i] = s / w; } }
         const s = new Float32Array(n); for (let i = 0; i < n; i++) { s[i] = tmp[i] * (r + 1); for (let j = 0; j < r; j++) s[i] += tmp[j * n + i]; } for (let j = 0; j < n; j++) { const add = Math.min(n - 1, j + r) * n, sub = Math.max(0, j - r - 1) * n, o = j * n; for (let i = 0; i < n; i++) { s[i] += tmp[add + i] - tmp[sub + i]; a[o + i] = s[i] / w; } } } return a; };
-    const A = read(0), B = read(1), C = read(2), D = read(3), rent = new Float32Array(N), cloud = new Float32Array(N), land = new Float32Array(N), hot = new Float32Array(N); await SC._h.pause();
-    for (let i = 0; i < N; i++) { const h = step(.1, .5, C[i * 4] / 255), s = step(118, 150, A[i * 4]); hot[i] = h; rent[i] = step(0, 1, (127 - A[i * 4]) / 52) * step(.4, .6, D[i * 4] / 255); land[i] = s; cloud[i] = B[i * 4] / 255 * (1 - rent[i]); }
+    const A = read(0), B = read(1), C = read(2), D = read(3), rent = new Float32Array(N), cloud = new Float32Array(N), land = new Float32Array(N), hot = new Float32Array(N), dusk = new Float32Array(N), E = read(4), v = new T.Vector3(); await SC._h.pause();
+    for (let i = 0; i < N; i++) dusk[i] = step(.03, .3, E[i * 4] / 255);
+    const lit = blur(dusk, 14); await SC._h.pause();
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * n + i, on = sight(view, ((i + .5) / n * 2 - 1) * d.e, (1 - (j + .5) / n * 2) * d.e, 0, v); dusk[o] = on ? step(.2, .02, v.dot(SUN)) * (1 - step(.04, .4, lit[o])) * (1 - step(118, 150, A[o * 4])) : 1; }
+    await SC._h.pause();
+    for (let i = 0; i < N; i++) { const h = step(.1, .5, C[i * 4] / 255), s = step(118, 150, A[i * 4]); hot[i] = h; rent[i] = step(0, 1, (127 - A[i * 4]) / 52) * step(.4, .6, D[i * 4] / 255) * (1 - dusk[i]); land[i] = s; cloud[i] = B[i * 4] / 255 * (1 - rent[i]); }
     // cloud heaps up toward its middle; land is a table with a clear edge; a gash falls away from its rim, the further the deeper
     const c1 = blur(cloud, 2), c2 = blur(cloud, 6), c3 = blur(cloud, 16), l1 = blur(land, 3), l2 = blur(land, 12); await SC._h.pause();
     const r1 = blur(rent, 2), h3 = blur(hot, 30), out = new Float32Array(N); await SC._h.pause();
@@ -261,7 +275,7 @@
       const up = c1[o] * (.24 + .3 * c2[o]) + c2[o] * .24 + c3[o] * .2 + l1[o] * (.3 + .2 * l2[o]);
       out[o] = (up * TALL - r1[o] * RENT) * (1 - step(.8, .93, r)); }
     const round = blur(out, 14), half = T.DataUtils.toHalfFloat, data = new Uint16Array(N * 4); await SC._h.pause();
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = j * n + i, o = ((n - 1 - j) * n + i) * 4; data[o] = half(out[s]); data[o + 1] = half(round[s]); data[o + 2] = half(h3[s]); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = j * n + i, o = ((n - 1 - j) * n + i) * 4; data[o] = half(out[s]); data[o + 1] = half(round[s]); data[o + 2] = half(h3[s]); data[o + 3] = half(dusk[s]); }
     const tex = new T.DataTexture(data, n, n, T.RGBAFormat, T.HalfFloatType); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
     return { tex, at(x, y, e) { const u = (x / (2 * e) + .5) * n - .5, v = (.5 - y / (2 * e)) * n - .5, i = Math.min(n - 2, Math.max(0, Math.floor(u))), j = Math.min(n - 2, Math.max(0, Math.floor(v))), a = u - i, b = v - j, o = j * n + i; return (out[o] * (1 - a) + out[o + 1] * a) * (1 - b) + (out[o + n] * (1 - a) + out[o + n + 1] * a) * b; } };
   }
@@ -320,7 +334,7 @@
 
   async function world(S, d, view, small) {
     view.ax = new T.Vector3(0, 1, 0).cross(view.eye).normalize(); view.ay = view.eye.clone().cross(view.ax);
-    const high = view.high = await heights(d, small), full = { value: null }, [near, back] = await surface(S, d, view, small, high, x => { full.value = x; }); full.value = full.value || back;
+    const high = view.high = await heights(d, view, small), full = { value: null }, [near, back] = await surface(S, d, view, small, high, x => { full.value = x; }); full.value = full.value || back;
     const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, near: { value: near }, back: full, eye: { value: view.eye }, ax: { value: view.ax }, ay: { value: view.ay }, span: { value: new T.Vector2(...SPAN) } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
     S.skin = m.material.uniforms;   // the painted ground, for the pieces that make it up on the way here (core/incursion.js)
     m.name = 'The world'; m.frustumCulled = false; m.userData.keep = true; S.add(m);
