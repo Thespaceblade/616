@@ -45,7 +45,7 @@
     // soft: edge feather   erode: depth of the billows   shape: how fast a heap narrows with height (noise units)
     // cover above 1 leaves no gaps; ragged: how far the underside of a deck hangs and lifts, as a share of its depth
     cumulus: { base: 1400, thick: 1100, scale: 1700, soft: .04, erode: .15, shape: .3, dark: 0, opacity: 1 },
-    overcast: { base: 700, thick: 600, scale: 2600, soft: .3, erode: .1, shape: 0, dark: .34, opacity: 1.2, cover: 1.1, ragged: .9 },   // a deck with a visible underside: darker bellies, lighter lifts
+    overcast: { base: 700, thick: 600, scale: 1600, soft: .3, erode: .13, shape: 0, dark: .46, opacity: 1.2, cover: 1.1, ragged: .9 },   // a deck with a visible underside: darker bellies, lighter lifts, in patches small enough to show between buildings
     storm: { base: 520, thick: 900, scale: 2300, soft: .2, erode: .09, shape: .03, dark: .6, opacity: 1.5, cover: 1.14, ragged: .62 },
   };
 

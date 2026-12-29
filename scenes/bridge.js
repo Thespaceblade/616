@@ -391,7 +391,8 @@
         idx.push(vid(a), vid(cq), vid(b), vid(b), vid(cq), vid(d));
       }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const terr = new T.Mesh(g, K.ground.grain(std('#ffffff', .96, 0, { vertexColors: true }), .55, 5, .7, { far: 420, steep: true }));   // leaf litter, rock and riprap: the shared ground's grain, seen from the deck terr.receiveShadow = true; terr.castShadow = true; root.add(terr);
+      // leaf litter, rock and riprap: the shared ground's grain, on the slopes too and far enough to be seen from the deck
+      const terr = new T.Mesh(g, K.ground.grain(std('#ffffff', .96, 0, { vertexColors: true }), .55, 5, .7, { far: 420, steep: true })); terr.receiveShadow = true; terr.castShadow = true; root.add(terr);
       S.terrainH = hgt;
       await SC._h.pause();
       // Highbridge Park and the Bronx slope in fall colour: oaks, maples, tulip trees; a few still green

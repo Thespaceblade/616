@@ -144,6 +144,22 @@ Then open http://localhost:8616.
 - **Lamps and effects.** A light hung by hand is `K.lamp('fire', colour, intensity, distance, decay)` (or `K.lamp.spot`, `.far`, `.round`); points, sprites
   and lines that glow, burn or smoke are `K.fx.points('smoke', {...})`, `K.fx.cloud`, `K.fx.blooms`, `K.fx.sprite`, `K.fx.line` in `core/fx.js`. The kind names
   what it is; the numbers stay with the scene. `K.lamp.each` and `K.fx.each` find every one of a kind.
+  A glow fades to nothing at its rim (the glow picture in `core/lib.js`), so no lamp or fire sits in a visible disc. Smoke, steam and dust
+  from `K.fx.points` are uneven: each point is turned, sized and thinned on its own and its edge is ragged, so a row of points reads
+  as one column (`even: true` keeps the plain round points, for a flat darkness); `K.fx.cloud(..., { fade: true })` gives each point its own
+  thickness, so a plume thins with height. `K.fire` draws tongues of flame and such a column of smoke over them.
+  A wide patch of `K.haze` is a loose cluster of smaller ones, so it ends softly where it meets a wall.
+  A street lamp is `K.lamp.post(kind, o)`: `cobra`, `davit`, `park`, `mast`, `fluted`, `lantern` (1943), `torn`. It returns the parts
+  (shape, finish, colour, place) and the scene's own kit draws them, so a post merges with what stands round it. A lit window is
+  `K.lamp.room(i)`: the room behind the sash, four pictures on one material.
+- **Ground.** Lawns and open ground are in `core/ground.js`: `K.ground.lawn(colour, o)` is the grass of every park (blades and worn
+  patches near the eye, mowing stripes on request; plainer on phones), `K.ground.grain(material, amount, size, relief, { far, steep })` adds
+  grain in world metres to any ground (sand, a plaza, a river bank), and `turf`, `sod`, `broad`, `scaled` are the pictures and patches
+  Washington's lawns were first made with. `K.landSea` uses the lawn for the city's parks.
+- **Trees near the camera.** After a scene is built, `K.nature.refine(S.scene, S.cam.p)` (called by `core/engine.js`) grows the trees
+  nearest the opening view at full detail and the next ring at the second level, whichever file planted them, as long as they came
+  from `K.nature.unit`; the city's own street trees are toned from lime to leaf green. Broken masonry is `K.kit.shape.chunk`
+  with `K.surface('rubble')` (stillkit's `k.rubble`).
 - **Water.** Every water is `K.water(S, { kind, y })` in `core/water.js`: `harbour` (the city's own, from `K.landSea`), `river`, `sea`,
   `surf`, `pool`, and `map` for the whole city from above. One set of ripples for all of them, laid out by place in the world, and what
   stands over the water shows in it: a second camera draws the scene mirrored, only while open water is in view (`mirror.land(x, z)`

@@ -61,16 +61,19 @@
       sh.uniforms.gndGrain = { value: tint };
       sh.vertexShader = 'varying vec3 gndP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngndP = vec3((modelMatrix * vec4(transformed, 1.)).xz, normalize(mat3(modelMatrix) * normal).y);');
       sh.fragmentShader = `varying vec3 gndP; uniform sampler2D gndGrain;
-        float gndG( vec2 p ) { return clamp( ( texture2D( gndGrain, p / ${size.toFixed(3)} ).r * .4 + texture2D( gndGrain, p.yx / ${(size * .23).toFixed(4)} + .37 ).r * .33 + texture2D( gndGrain, p / ${(size * .06).toFixed(4)} + .71 ).r * .27 - .5 ) * 2.4 + .5, 0., 1. ); }
+        // three sizes, each turned its own way and from its own channel, so neither the picture's edge nor its lattice lines up into a weave
+        float gndG( vec2 p ) { vec2 q = mat2( .8, -.6, .6, .8 ) * p, r = mat2( .33, -.944, .944, .33 ) * p;
+          return clamp( ( texture2D( gndGrain, p / ${(size * 7.3).toFixed(3)} ).r * .4 + texture2D( gndGrain, q / ${(size * 2.9).toFixed(3)} + .37 ).g * .33 + texture2D( gndGrain, r / ${(size * 1.21).toFixed(3)} + .71 ).b * .27 - .5 ) * 2.4 + .5, 0., 1. ); }
         ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         float gndK = ( 1. - smoothstep( ${far > 50 ? '30.' : '5.'}, ${far.toFixed(1)}, length( vViewPosition ) ) ) * smoothstep( ${o.steep ? '.05, .3' : '.5, .85'}, gndP.z ), gndV = gndG( gndP.xy );   // level ground only, unless told
         diffuseColor.rgb *= 1. + ${(amount * 2).toFixed(3)} * gndK * ( gndV - .5 );`);
       if (FULL && relief) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec2 gd = vec2( gndG( gndP.xy + vec2( .004, 0. ) ) - gndV, gndG( gndP.xy + vec2( 0., .004 ) ) - gndV ) * ${(relief * 9).toFixed(2)} * gndK;
+        { float gndR = gndK * ( 1. - smoothstep( ${(far * .08).toFixed(1)}, ${(far * .36).toFixed(1)}, length( vViewPosition ) ) );   // the relief goes first: far off it would only glitter
+          vec2 gd = vec2( gndG( gndP.xy + vec2( ${(size * .012).toFixed(4)}, 0. ) ) - gndV, gndG( gndP.xy + vec2( 0., ${(size * .012).toFixed(4)} ) ) - gndV ) * ${(relief * 4).toFixed(2)} * gndR;
           normal = normalize( normal - ( viewMatrix * vec4( gd.x, 0., gd.y, 0. ) ).xyz ); }`);
     };
     Object.assign(mat.onBeforeCompile, { batchSafe: true, prev });
-    mat.customProgramCacheKey = () => key + '616-grain' + amount + '/' + size + '/' + relief + (o.far || o.steep ? '/' + far + (o.steep ? 's' : '') : '');
+    mat.customProgramCacheKey = () => key + '616-grain2 ' + amount + '/' + size + '/' + relief + (o.far || o.steep ? '/' + far + (o.steep ? 's' : '') : '');
     return mat;
   }
 
