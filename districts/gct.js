@@ -366,7 +366,7 @@
         for (let k = 0; k < 6; k++) { const x = xm - 6 + k * 2.4; Af.box(M.lit, night ? '#ffdf9e' : '#c9a566', x, 4.6, 60.43, 2.0, 2.2, .04); for (const t of [-.5, .5]) { Af.box(M.glass, '#6b6a58', x + t, 1.5, 60.43, .9, 2.6, .05); Af.box(M.steel, '#d8b45a', x + t * .2, 1.4, 60.5, .05, .8, .05); } }
         Af.box(M.metal, '#4a4030', xm, 3.45, 61.6, 15, .28, 2.5);
         plate(xm, 6.95, 61.24, 12.6, 1.05, 0, 1, 2);
-        { const m = words.mesh(new T.MeshStandardMaterial({ map: wordTex(), roughness: .55, emissive: '#ffffff', emissiveMap: wordTex(), emissiveIntensity: night ? .8 : .25 }), false); m.name = 'Pershing Square signs'; Q.add(m); }
+        { const m = words.mesh(K.mat({ map: wordTex(), roughness: .55, emissive: '#ffffff', emissiveMap: wordTex(), emissiveIntensity: night ? .8 : .25 }), false); m.name = 'Pershing Square signs'; Q.add(m); }
         // the road over the ramp: the double yellow line and the lanes carry on down it
         const strip = (x, za, zb, wd, col) => P.quad([x - wd, yAt(zb) + .03, zb], [x + wd, yAt(zb) + .03, zb], [x + wd, yAt(za) + .03, za], [x - wd, yAt(za) + .03, za], col);
         for (const o of [-.18, .18]) strip(xm + o, flat, z1 - 2, .07, '#d9b23a'); for (let z = flat + 2; z < z1 - 6; z += 9) for (const x of [-5.2, 3.2]) strip(x, z, z + 3, .07, '#d8d8d2');
@@ -376,7 +376,7 @@
       { const c = CUT, cm = (c.x0 + c.x1) / 2, y = ctx.map ? .7 : .16, lane = new Batch();
         const t = once('cut' + (night ? 'n' : ''), () => { const q = tex(cv(64, 256, g => { const gr = g.createLinearGradient(0, 256, 0, 0); for (const [o, v] of [[0, 92], [.3, 62], [.6, 30], [.8, 9], [1, 2]]) { const k = Math.round(v * (night ? .3 : 1)); gr.addColorStop(o, `rgb(${k},${k},${k + 2})`); } g.fillStyle = gr; g.fillRect(0, 0, 64, 256); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, 5, 256); g.fillRect(59, 0, 5, 256); })); K.shared(q); return q; });
         lane.quad([c.x0, y, c.z0], [c.x0, y, c.z1], [c.x1, y, c.z1], [c.x1, y, c.z0], [0, 1, 0], [[0, 0], [0, 1], [1, 1], [1, 0]]);
-        { const m = lane.mesh(new T.MeshBasicMaterial({ map: t }), false); m.name = 'Park Avenue Tunnel'; Q.add(m); }
+        { const m = lane.mesh(K.mat.basic({ map: t }), false); m.name = 'Park Avenue Tunnel'; Q.add(m); }
         for (const x of [c.x0 - .2, c.x1 + .2]) { A.blk(M.stone, STONE, x - .25, x + .25, 0, 1.0, c.z0, c.z1); A.blk(M.stone, STONE2, x - .33, x + .33, 1.0, 1.14, c.z0, c.z1); if (near) { Af.blk(M.metal, SHEET, x - .03, x + .03, 1.55, 1.62, c.z0, c.z1); for (let z = c.z0 + .4; z < c.z1; z += 2.2) Af.box(M.metal, SHEET, x, 1.36, z, .06, .48, .06); } }
         A.blk(M.stone, STONE2, c.x0 - .5, c.x1 + .5, 0, 1.9, c.z1 - .3, c.z1 + .5);
         if (near) { Af.box(M.paint, '#e2b01c', cm, 1.45, c.z1 - .36, 4.6, .5, .05); for (let k = -4; k <= 4; k++) Af.box(M.paint, '#17181a', cm + k * .5, 1.45, c.z1 - .4, .16, .5, .03, 0, 0, .5); }

@@ -659,7 +659,7 @@ window.K.city = (() => {
   // The far boxes share the district's facade atlases and window lights, without the per-lot shader.
   function boxMaterial(lit) {
     const masonry = K.facade('white'), glass = K.facade('glass');
-    const m = new T.MeshLambertMaterial({ map: masonry.map, emissive: '#ffffff', emissiveIntensity: 1 });
+    const m = K.mat.lambert({ map: masonry.map, emissive: '#ffffff', emissiveIntensity: 1 });
     m.onBeforeCompile = shader => {
       shader.uniforms.curtain = { value: glass.map };
       shader.uniforms.nycLit = { value: lit };
@@ -774,7 +774,7 @@ window.K.city = (() => {
   // Roadbed and sidewalk strips along each centreline, as the map draws them (lib.js streetSurface).
   function streets(seg, rect, look, kerbs) {
     const road = new T.Color(look.road || '#2f3033'), walk = new T.Color(look.walk || '#6f6d68');
-    const mat = new T.MeshLambertMaterial({ vertexColors: true });
+    const mat = K.mat.lambert({ vertexColors: true });
     clipped(mat, rect);
     const inner = mat.onBeforeCompile;
     mat.onBeforeCompile = shader => {

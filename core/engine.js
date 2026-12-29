@@ -1255,7 +1255,7 @@
   function cityMaterial() {
     const masonry = K.facade('white'), glass = K.facade('glass');
     const membrane = K.overviewRoof();
-    const m = new T.MeshLambertMaterial({ map: masonry.map });
+    const m = K.mat.lambert({ map: masonry.map });
     m.onBeforeCompile = shader => {
       shader.uniforms.curtain = {value:glass.map};
       shader.uniforms.membrane = {value:membrane};
@@ -1404,7 +1404,7 @@
     S.label('Statue of Liberty, restored copper', lib[0], 97, lib[1]);
     // event pins
     S.pins = S.add(new T.Group());
-    const pinM = new T.MeshBasicMaterial({ color: '#ec1d24', transparent: true, opacity: .85, depthWrite: false });
+    const pinM = K.mat.basic({ color: '#ec1d24', transparent: true, opacity: .85, depthWrite: false });
     E.forEach((e, i) => { if (!EV_LL[e.id]) return; const [la, lo] = EV_LL[e.id], p = K.ll(D0, la, lo), hgt = 420 + (i % 6) * 300; const pin = new T.Mesh(new T.CylinderGeometry(5, 5, hgt, 8, 1, true), pinM); pin.position.set(p[0], hgt / 2, p[1]); S.pins.add(pin, K.glow(S, '#ff3b3f', 110, p[0], hgt, p[1], .9)); S.labels.push({ t: `<b>${e.year.replace('c. ', '')}</b><i> · ${e.title}</i>`, p: new T.Vector3(p[0], hgt, p[1]), href: e.id, pin: 1 }); });
     const ov = { p: [-7600, 6800, 9200], t: [2600, 0, -5200], fov: 40 };
     S.cam = ov;

@@ -3,9 +3,11 @@
 // how much of the picture is next to burnt out or lost in black. No packages.
 //
 //   node tools/look/run.mjs kitchen ultron            these scenes (none named: all of them)
+//   node tools/look/run.mjs londonBridge.river        a London scene from another of the places it can be seen from (scenes/london.js spots)
 //   node tools/look/run.mjs kitchen --before main     the same angles on another branch, tag or commit, side by side
 //   options: --angles home,left    some of the angles   --out <folder>   (else .cache/look)
 //            --q '&look=lite'      added to the address --jobs 2          browsers at once
+//            --wait 300        seconds a scene may take to open (60): a busy machine is slow, not broken
 //            --time                milliseconds a frame takes, GPU included (use --jobs 1 on a quiet machine)
 //
 // Writes the pictures, numbers.json and index.html (the pictures in pairs, worst first). Never fails a build: it is for looking.
@@ -17,16 +19,16 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const root = normalize(join(fileURLToPath(new URL('.', import.meta.url)), '../..'));
-const args = process.argv.slice(2), VALUE = ['--before', '--angles', '--out', '--q', '--jobs'];
+const args = process.argv.slice(2), VALUE = ['--before', '--angles', '--out', '--q', '--jobs', '--wait'];
 const flag = n => args.includes(n), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const DC = ['dcriver', 'dcmonument', 'dcwhitehouse', 'dchains'];      // on their own page, dev/dc.html
-const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', ...DC];
+const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', ...DC];
 const named = args.filter((a, i) => !a.startsWith('--') && !VALUE.includes(args[i - 1])), scenes = named.length ? named : ALL;
 // turn and tilt in radians from the scene's own opening view, dist times its distance
 const ANGLES = { home: {}, left: { turn: -.45 }, right: { turn: .45 }, close: { dist: .6 } };
 const angles = opt('--angles', Object.keys(ANGLES).join()).split(',');
 for (const a of angles) if (!ANGLES[a]) { console.error(`No angle "${a}": ${Object.keys(ANGLES).join(', ')}`); process.exit(2); }
-const out = resolve(opt('--out', join(root, '.cache/look'))), before = opt('--before'), jobs = Math.max(1, +opt('--jobs', 2)), W = 1600, H = 1000;
+const out = resolve(opt('--out', join(root, '.cache/look'))), before = opt('--before'), jobs = Math.max(1, +opt('--jobs', 2)), W = 1600, H = 1000, WAIT = +opt('--wait', 60) * 1000;
 mkdirSync(out, { recursive: true });
 
 const temp = mkdtempSync(join(tmpdir(), 'look-')), children = new Set();
@@ -95,12 +97,17 @@ const results = [], queue = scenes.flatMap(key => sites.map(([when, site]) => ({
 async function worker() {
   const b = await browser();
   for (let job; job = queue.shift();) {
-    const { key, when, site } = job, page = DC.includes(key) ? 'dev/dc.html' : 'map.html', t0 = Date.now(); let ok = false;
+    const { key, when, site } = job, [scene, spot] = key.split('.'), page = DC.includes(key) ? 'dev/dc.html' : 'map.html', t0 = Date.now(); let ok = false;
     if (when === 'before' && (await fetch(`${site}/${page}`)).status !== 200) { console.log(`${key.padEnd(13)} before not there`); continue; }
     await b.send('Page.navigate', { url: 'about:blank' }); await sleep(200); b.errs.length = 0;
-    await b.send('Page.navigate', { url: `${site}/${page}?bench=1${opt('--q', '')}#${key}` });
-    while (!ok && Date.now() - t0 < 60000) { await sleep(250); ok = await b.eval(`(() => { const v = window.NYC && NYC.views[0]; return !!(v && v.state === 'ready' && v.key === '${key}'); })()`); }
-    if (!ok) { results.push({ key, when, fail: b.errs[0] || 'did not open in a minute' }); console.log(`${key.padEnd(13)} ${when.padEnd(6)} FAILED ${b.errs[0] || 'did not open in a minute'}`); continue; }
+    // the standing point is asked for as London's own page does: LONDON.spot, set as soon as districts/london.js has made LONDON
+    const trap = spot && (await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'LONDON', { configurable: true, set(v) { v.spot = ${JSON.stringify(spot)}; Object.defineProperty(window, 'LONDON', { value: v, writable: true, configurable: true }); } });` })).result.identifier;
+    await b.send('Page.navigate', { url: `${site}/${page}?bench=1${opt('--q', '')}#${scene}` });
+    while (!ok && Date.now() - t0 < WAIT) { await sleep(250); ok = await b.eval(`(() => { const v = window.NYC && NYC.views[0]; return !!(v && v.state === 'ready' && v.key === '${scene}'); })()`); }
+    if (trap) await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: trap });
+    if (!ok) { results.push({ key, when, fail: b.errs[0] || `did not open in ${WAIT / 1000} s` }); console.log(`${key.padEnd(13)} ${when.padEnd(6)} FAILED ${b.errs[0] || `did not open in ${WAIT / 1000} s`}`); continue; }
+    // a place beyond New York opens out of cloud: wait until it has parted
+    for (const t1 = Date.now(); Date.now() - t1 < 45000 && await b.eval(`(() => { const m = NYC.views[0].mist; return !!(m && m.veil > .002); })()`);) await sleep(250);
     await sleep(1800); await b.eval(HIDE);
     for (const angle of angles) {
       const r = JSON.parse(await b.eval(aim(ANGLES[angle], flag('--time'))) || '{"gl":"no answer","box":{"x":0,"y":0,"width":1600,"height":1000}}');

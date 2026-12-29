@@ -137,7 +137,7 @@
       const m = r() ** 9, k = .62 + .16 * r() + .1 * m; C.set([k, k * .66, k * .06], i * 3); Z[i] = 1.5 + r() + 11 * m;
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('tint', new T.BufferAttribute(C, 3)); g.setAttribute('size', new T.BufferAttribute(Z, 1));
-    const m = new T.Points(g, new T.ShaderMaterial({ uniforms: { dpr: { value: 1 } }, transparent: true, depthWrite: false, toneMapped: false,
+    const m = new T.Points(g, K.mat.shader({ uniforms: { dpr: { value: 1 } }, transparent: true, depthWrite: false, toneMapped: false,
       vertexShader: 'attribute vec3 tint; attribute float size; uniform float dpr; varying vec3 c; varying float z; void main(){ c = tint; z = size; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); vec3 d = normalize(position - cameraPosition), n = cameraPosition - d * dot(cameraPosition, d); gl_PointSize = length(n) < 1034. ? 0. : size * dpr * 1.5; if (length(n) < 1034.) gl_Position.z = 2. * gl_Position.w; }',
       fragmentShader: 'varying vec3 c; varying float z; void main(){ vec2 q = abs(gl_PointCoord - .5) * 2.; float d = length(q), ray = smoothstep(1., .55, sqrt(q.x) + sqrt(q.y)), dot_ = smoothstep(1., .25, d); gl_FragColor = vec4(c, mix(dot_, max(ray, smoothstep(.34, .18, d)), smoothstep(3., 5., z))); }' }));
     m.frustumCulled = false; m.name = 'Stars'; return m;
@@ -152,8 +152,8 @@
     const [glass, came] = await Promise.all(['earth-glass', 'earth-came'].map(picture));
     const own = (m, name) => { m.name = name; m.userData.nycFx = 1; m.material.userData.nycFx = 1; return S.add(m); };
     const dusk = { value: 0 }, sky_ = { fall: { value: 0 }, red: { value: 0 }, rimmed: { value: 1 }, axis: { value: new T.Vector3(1, 0, 0) } };
-    const poured = (vertexShader, uniforms, defines, more) => new T.ShaderMaterial({ uniforms: { glass: { value: glass }, came: { value: came }, dusk, ...uniforms }, defines: defines || {}, vertexShader, fragmentShader: EARTH, extensions: { derivatives: true, shaderTextureLOD: true }, toneMapped: false, ...more });
-    const ceiling = own(new T.Mesh(new T.SphereGeometry(40000, 48, 32), new T.ShaderMaterial({ uniforms: sky_, side: T.BackSide, depthWrite: false, toneMapped: false, extensions: { derivatives: true }, vertexShader: PASS, fragmentShader: CEILING })), 'Ceiling'); ceiling.renderOrder = -9;
+    const poured = (vertexShader, uniforms, defines, more) => K.mat.shader({ uniforms: { glass: { value: glass }, came: { value: came }, dusk, ...uniforms }, defines: defines || {}, vertexShader, fragmentShader: EARTH, extensions: { derivatives: true, shaderTextureLOD: true }, toneMapped: false, ...more });
+    const ceiling = own(new T.Mesh(new T.SphereGeometry(40000, 48, 32), K.mat.shader({ uniforms: sky_, side: T.BackSide, depthWrite: false, toneMapped: false, extensions: { derivatives: true }, vertexShader: PASS, fragmentShader: CEILING })), 'Ceiling'); ceiling.renderOrder = -9;
     const earth = own(new T.Mesh(new T.SphereGeometry(R, 160, 100), poured(PASS)), 'The Earth');
     const sky = own(stars(), 'Stars');
 
@@ -165,7 +165,7 @@
 
     // ---------- pins: one for each place, all drawn together (a stem, a head and a ring, however many places there are)
     S.pins = S.add(new T.Group());
-    const red = new T.MeshBasicMaterial({ color: new T.Color('#f0161f'), toneMapped: false }), dark = new T.MeshBasicMaterial({ color: new T.Color('#a50d14'), toneMapped: false, side: T.DoubleSide });
+    const red = K.mat.basic({ color: new T.Color('#f0161f'), toneMapped: false }), dark = K.mat.basic({ color: new T.Color('#a50d14'), toneMapped: false, side: T.DoubleSide });
     const spots = [];
     const Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
     for (const [id, P] of Object.entries(window.PLACES || {})) {

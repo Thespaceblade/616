@@ -9,6 +9,7 @@
 //   node tools/perf/run.mjs --update --from a.json b.json   the same from saved --out files, without a run: the
 //                                              highest number of each scene counts (how CI's budget is set)
 //   options: --ci (software GL, the GitHub runner), --chrome <path>, --out <file.json>, --keep (no budget check),
+//            --wait 300 (seconds a scene may take to show: 90, on CI 600),
 //            --shard 2/5 (every fifth scene, starting at the second)
 //
 // The budget is kept per environment (local: a Mac's GPU, ci: software GL), since the look picks its passes by
@@ -27,7 +28,7 @@ const budgetPath = join(root, 'tools/perf/budget.json');
 const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : { scenes: {} };
 const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
 const from = flag('--from') ? args.slice(args.indexOf('--from') + 1).filter(a => !a.startsWith('--')) : [];
-const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out', '--shard'].includes(args[i - 1]) && !from.includes(a));
+const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out', '--shard', '--wait'].includes(args[i - 1]) && !from.includes(a));
 const [shard, shards] = (opt('--shard') || '1/1').split('/').map(Number);
 if (!(shard >= 1 && shard <= shards)) { console.error('--shard wants 1/5 to 5/5'); process.exit(2); }
 const scenes = (keys.length ? keys : ALL).filter((k, i) => i % shards === shard - 1);
@@ -115,7 +116,7 @@ await send('Page.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; (function f(t) { window.__f.push(t); requestAnimationFrame(f); })(performance.now());` });
 
 // ---------- one scene
-const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 600000 : 90000;
+const SETTLE = CI ? 8000 : 4000, LIMIT = opt('--wait') ? +opt('--wait') * 1000 : CI ? 600000 : 90000;
 async function measure(key) {
   // A fresh page per scene (only the hash would change otherwise, and the page would not reload).
   await send('Page.navigate', { url: 'about:blank' }); await sleep(300);

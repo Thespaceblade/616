@@ -112,13 +112,13 @@
       const N = 26, sd = [], rn = [], al = [], ix = []; let n = 0;
       shards.forEach(([c, r], i) => { if (i % 2) return; for (let j = 0; j <= N; j++) for (const y of [-1, 1]) { sd.push(c.x, c.y, c.z); rn.push(...r); al.push(j / N, y); } for (let j = 0; j < N; j++) { const a = n + j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n += (N + 1) * 2; });
       const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(new Float32Array(sd), 3)); sg.setAttribute('seed', new T.BufferAttribute(new Float32Array(sd), 3)); sg.setAttribute('rnd', new T.BufferAttribute(new Float32Array(rn), 4)); sg.setAttribute('along', new T.BufferAttribute(new Float32Array(al), 2)); sg.setIndex(ix);
-      return { own, glass, strands: mark(new T.Mesh(sg, new T.ShaderMaterial({ ...light, uniforms: own, vertexShader: STRAND_V, fragmentShader: STRAND_F })), 'Strands', 5) };
+      return { own, glass, strands: mark(new T.Mesh(sg, K.mat.shader({ ...light, uniforms: own, vertexShader: STRAND_V, fragmentShader: STRAND_F })), 'Strands', 5) };
     });
     const dust = (() => { let s = 77; const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296, N = 1500, P = new Float32Array(N * 3), Q = new Float32Array(N * 4), p = new T.Vector3();
       for (let i = 0; i < N; i++) { do p.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (p.lengthSq() > 1 || p.lengthSq() < .01); p.normalize().toArray(P, i * 3); for (let k = 0; k < 4; k++) Q[i * 4 + k] = r(); }
       const d = new T.BufferGeometry(); d.setAttribute('position', new T.BufferAttribute(P, 3)); d.setAttribute('rnd', new T.BufferAttribute(Q, 4));
-      return mark(new T.Points(d, new T.ShaderMaterial({ ...light, uniforms: all, vertexShader: DUST_V, fragmentShader: DUST_F })), 'Splinters', 6); })();
-    const core = mark(new T.Mesh(new T.SphereGeometry(1, 64, 40), new T.ShaderMaterial({ uniforms: all, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CORE_F, toneMapped: false })), 'What holds it');
+      return mark(new T.Points(d, K.mat.shader({ ...light, uniforms: all, vertexShader: DUST_V, fragmentShader: DUST_F })), 'Splinters', 6); })();
+    const core = mark(new T.Mesh(new T.SphereGeometry(1, 64, 40), K.mat.shader({ uniforms: all, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CORE_F, toneMapped: false })), 'What holds it');
 
     const step = T.MathUtils.smoothstep, mix = T.MathUtils.lerp, axis = all.axis.value, mid = all.mid.value, q = new T.Vector3();
     let from = null, to = null, P0 = 1733;

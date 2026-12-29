@@ -1031,7 +1031,7 @@
     const bay = o.bay || sp.bay;
     const floors = o.floors || (o.height ? Math.max(1, Math.round(o.height / (o.floor || sp.floor))) : 12);
     const floor = o.height ? o.height / floors : o.floor || sp.floor;
-    const m = new T.MeshStandardMaterial({ map: A.albedo, normalMap: A.data, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveIntensity: 1 });
+    const m = K.mat({ map: A.albedo, normalMap: A.data, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveIntensity: 1 });
     m.normalScale.setScalar((o.normal ?? 1) * sp.normal);
     m.envMapIntensity = o.env ?? 1;
     const time = o.lit != null || o.weather != null ? new T.Vector4(o.lit ?? timeOfDay.value, o.weather ?? 1, 0, 0) : shared.time;
