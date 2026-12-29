@@ -156,18 +156,18 @@
       vec2 at = (vU - .5) * 2. * wide; vec3 p = ball(at); float up = dot(p, sun), f = known(p); vec2 q = plane(p); vec3 sd = normalize(sun - p * up), V = normalize(eye * far - p);
       vec2 toSun = (flat_(normalize(p + sd * .01)) - at) / (2. * wide);   // a hundredth of the radius nearer the sun
       vec4 s = texture2D(shape, vU), rz = f > 0. ? mix(vec4(1., 0., 0., 0.), raised(q, p), f) : vec4(1., 0., 0., 0.); float body = s.r, tall = s.g, shore = s.a, made = f > 0. ? dusk(p) * f : 0., day = smoothstep(-.12, .3, up) * (1. - .75 * made), noon = .55 + .45 * smoothstep(0., .6, up);
-      vec3 w = vec3(gb(p * 30., 8), gb(p * 30. + 9., 8), gb(p * 30. + 19., 8)), u = normalize(p + w * .02);
+      vec3 w = vec3(gb(p * 30., 8), gb(p * 30. + 9., 8), gb(p * 30. + 19., 8)), u = normalize(p + w * .02); vec4 m = atlas(u); float open = torn(p, m.w);
       float hot = smoothstep(.1, .62, atlas(normalize(p + w * .016)).z + gb(p * 46. + 5., 7) * .3), land = smoothstep(-.0009, .0009, shore);
 
       // LAND. Its own colour from the map; wet low ground is forest, dry ground sand, high ground bare rock, the tops snow.
       // Golden ground is marked by being brighter in the map than any other, and stays lit nearer the night.
-      vec3 own = lin(huesOf(0., u)); float gold = smoothstep(.62, .74, own.r), green = smoothstep(-.02, .12, own.g - own.r), wet = smoothstep(-.3, .3, gb(p * 27. + 50., 8) + green * .5 - .12 - tall * .35 + .25 * smoothstep(.05, .0, shore) * (1. - torn(p, atlas(u).w))), relief = 1. + 1.5 * s.b / (1. + abs(s.b));
+      vec3 own = lin(huesOf(0., u)); float gold = smoothstep(.62, .74, own.r), green = smoothstep(-.02, .12, own.g - own.r), wet = smoothstep(-.3, .3, gb(p * 27. + 50., 8) + green * .5 - .12 - tall * .35 + .25 * smoothstep(.05, .0, shore) * (1. - open)), relief = 1. + 1.5 * s.b / (1. + abs(s.b));
       wet *= 1. - .8 * gold; tall *= 1. - .45 * gold;
       vec3 sand = pow(own, vec3(1.18)) * vec3(1.75, 1.42, 1.05) + vec3(.035, .02, .006), wood = mix(own * vec3(.42, .62, .34), vec3(.018, .055, .014), .55), rock = mix(own, vec3(.17, .12, .085), .4) * .85;
       sand = mix(sand, own * vec3(1.16, 1.12, .98) * (1. + .5 * gb(p * 70. + 27., 6)), gold);
       vec3 soil = mix(sand, wood, wet * mix(.45, .92, green)); soil = mix(soil, rock, smoothstep(.34, .68, tall)); soil = mix(soil, vec3(.72, .75, .8), smoothstep(.8, .98, tall + gb(p * 180., 4) * .2) * .8);
-      soil *= 1. + gb(p * 230., 4) * .55; soil = mix(soil, vec3(.3, .25, .15), smoothstep(.004, .0008, shore) * .5 * (1. - wet) * (1. - torn(p, atlas(u).w)));   // a rim of beach
-      float open = torn(p, atlas(u).w), lip = open * smoothstep(.0032, .0, shore); soil = mix(soil, rock * (.9 + .9 * gn(p * 260.)), lip * .7);
+      soil *= 1. + gb(p * 230., 4) * .55; soil = mix(soil, vec3(.3, .25, .15), smoothstep(.004, .0008, shore) * .5 * (1. - wet) * (1. - open));   // a rim of beach
+      float lip = open * smoothstep(.0032, .0, shore); soil = mix(soil, rock * (.9 + .9 * gn(p * 260.)), lip * .7);
       // rivers wind through the low ground to the sea
       vec3 rv = p * 13. + w * .55 + vec3(gn(p * 95.), gn(p * 95. + 4.), 0.) * .06; float river = smoothstep(.011, .003, abs(gn(rv))) * smoothstep(.5, .25, tall) * smoothstep(.0, .012, shore); soil = mix(soil, vec3(.008, .03, .038), river * .75);
       vec3 ground = soil * relief * mix(1., clamp(rz.x, .6, 1.3), .5) * noon * 1.15 * mix(day, max(day, .62) * 1.25, gold);
@@ -209,7 +209,7 @@
 
       // THE GASH: cracks of light through dark crust, yellow-white where it is hottest.
       hot *= land; if (hot > .003) {
-        float l = atlas(u).z; vec3 b = p * 17. + vec3(gb(p * 21., 6), gb(p * 21. + 7., 6), gb(p * 21. + 13., 6)) * .7; float web = 0., k = 1.; for (int i = 0; i < 6; i++) { float v = abs(gn(b)); web += k * (.026 / (v + .013) + smoothstep(.03, .0, v) * .9); k *= .6; b = M3 * b * 1.97 + 2.3; }
+        float l = m.z; vec3 b = p * 17. + vec3(gb(p * 21., 6), gb(p * 21. + 7., 6), gb(p * 21. + 13., 6)) * .7; float web = 0., k = 1.; for (int i = 0; i < 6; i++) { float v = abs(gn(b)); web += k * (.026 / (v + .013) + smoothstep(.03, .0, v) * .9); k *= .6; b = M3 * b * 1.97 + 2.3; }
         float crust = smoothstep(-.2, .22, gb(p * 60. + 8., 8)), heat = (.16 + .84 * l) * (.42 + .36 * crust) * (.4 + .72 * web);
         float knot = smoothstep(.1, .5, gb(p * 24. + 40., 6) + l * .5 - .22); vec3 g = mix(mix(vec3(.03, .3, .018), vec3(.13, .6, .045), l), vec3(.42, .72, .07), knot * .5) * heat * 1.3 * mix(1., relief, .4) + mix(vec3(.38, .95, .13), vec3(.95, .95, .38), knot) * pow(max(heat - .36, 0.), 1.25) * 1.25;
         a = mix(a, a * .8 + g * .8, hot * smoothstep(.03, .0, shore));
