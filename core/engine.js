@@ -33,6 +33,8 @@
     dcriver: DC, dcmonument: DC, dcwhitehouse: DC, dchains: DC,
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/triskelion.js'],
     world: ['core/incursion.js', 'core/world.js'],
+    // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
+    hydro: ['core/hydro.js', 'dev/hydro.js'],
   };
   const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
