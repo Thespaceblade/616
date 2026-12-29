@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Malibu coast set (development)</title>
+<!-- dev/malibu.html#shore, #launch, #out, #skim, #chase, #land, #coast: the set (scenes/malibu.js) from each of its places. ?at=<seconds> holds
+     another moment along the flight path, ?still=0 runs it.
+     dev/malibu.html#poses: core/flight.js alone, on an empty floor. Two plain figures from core/characters.js, neither made to fly,
+     go through the five poses and one short path. ?fig=<kind> puts any figure of CH.kinds in the second place, ?at=<seconds> holds a moment. -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .mbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
+  .mbar a { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .mbar a[aria-current] { background: #16202a; color: #fff; }
+  .mnote { position: fixed; z-index: 5; left: 12px; bottom: 12px; max-width: min(560px, calc(100vw - 24px)); margin: 0; padding: 9px 12px; background: #fffffff0; color: #16202a; border-radius: 3px; font: 13px/1.45 Roboto, system-ui, sans-serif; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="m-stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="mbar" id="mbar" aria-label="Views"></nav>
+<p class="mnote" id="mnote"></p>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/flight.js"></script>
+<script src="scenes/malibu.js"></script>
+<script src="dev/flight-poses.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const V = { ...MALIBU.SHOTS, poses: { name: 'Poses', note: 'core/flight.js on two figures: hover, launch, cruise, bank and brake, then a short flight of each.' } }, h = location.hash.slice(1), here = V[h] ? h : 'shore';
+  MALIBU.shot = here;
+  document.getElementById('mbar').innerHTML = Object.entries(V).map(([k, v]) => `<a href="dev/malibu.html#${k}"${k === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('');
+  document.getElementById('mnote').textContent = V[here].note;
+  addEventListener('hashchange', () => location.reload());
+  window.view = NYC.makeView(document.getElementById('m-stage'), here === 'poses' ? 'flightPoses' : 'malibuFlight', { wheel: true });
+  NYC.redraw();
+})();
+</script>
+</body>
+</html>
