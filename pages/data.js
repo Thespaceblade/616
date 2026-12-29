@@ -63,7 +63,7 @@ window.EVENTS = [
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Once in five thousand years the Nine Realms line up, and in 2013 the lines cross at Greenwich. Malekith brings his ship down by the Thames to release the Aether there and put out every light in the universe. Thor meets him among the colonnades, and the two of them fall from world to world as they fight.",
     after: "Jane Foster and Erik Selvig use Selvig's instruments to send Malekith away, and his own ship comes down on him. The scene shows the college on a quiet morning, with none of the battle in it." },
-  // The Washington scenes, like London's, show the places only, all but the Triskelion.
+  // The Washington scenes show the places only, like London's, except where a write-up tells the event itself.
   { id: 'dcriver', where: 'dc', y: 2014, year: '2014', title: 'The island in the Potomac', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Theodore Roosevelt Island is a wooded memorial to the 26th president, between the Virginia shore and the city. People reach it on foot, by a bridge from the Virginia side.",
     after: "Captain America: The Winter Soldier puts S.H.I.E.L.D.'s headquarters on it. The scene shows the real island on a summer afternoon, from the water by the Theodore Roosevelt Bridge." },
@@ -84,8 +84,8 @@ window.EVENTS = [
     text: "The Sokovia Accords have split the Avengers. Steve Rogers's side is trying to reach a quinjet and stop Helmut Zemo in Siberia, and Tony Stark's side has come to the airport to bring them in. Neither side backs down, and the two teams run at each other across the apron.",
     after: 'Scott Lang grows to giant size to buy time. Vision fires at Sam Wilson, hits James Rhodes instead, and Rhodes falls. Natasha Romanoff lets Steve and Bucky Barnes get away in the quinjet.' },
   { id: 'dcmonument', where: 'dc', y: 2016.25, year: '2016', title: 'Rescue at the Monument', place: 'Washington Monument, National Mall', boro: 'Washington', film: 'Spider-Man: Homecoming', rel: '2017',
-    text: "The Washington Monument is an obelisk faced in marble, 169 metres tall and finished in 1884. The stone changes shade about a quarter of the way up, where work stopped for more than twenty years.",
-    after: "In Spider-Man: Homecoming, Peter Parker climbs it to reach his classmates in the elevator. The scene shows the Monument on a clear afternoon, with nobody there." },
+    text: "Ned Leeds has a Chitauri power core in his backpack, and it goes off in the Monument's elevator with the Midtown decathlon team inside. Peter Parker climbs the outside, jumps over a police helicopter and crashes in through a window near the top as the cables give way.",
+    after: "He catches the elevator with a web and braces himself against its doors. Mr. Harrington and Ned get out, and when Liz falls, Peter catches her too. The scene cuts away one side of the Monument to show the shaft." },
   { id: 'ferry', y: 2016.3, year: '2016', title: 'The ferry splits', place: 'Staten Island Ferry, Upper New York Bay', boro: 'The Harbor', film: 'Spider-Man: Homecoming', rel: '2017',
     text: 'Peter Parker follows an arms deal onto the Staten Island Ferry, where the FBI is already waiting. A Chitauri-tech weapon misfires and cuts the ship in half.',
     after: 'Peter webs the halves together, and the webs start to give. Iron Man welds the hull shut, then takes back the suit.' },

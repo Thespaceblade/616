@@ -30,7 +30,7 @@
     leipzig: ['scenes/leipzig.js'],
     londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
-    dcriver: DC, dcmonument: DC, dcwhitehouse: DC, dchains: DC,
+    dcriver: DC, dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: DC,
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/triskelion.js'],
     world: ['core/incursion.js', 'core/world.js'],
   };
