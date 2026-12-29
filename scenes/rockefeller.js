@@ -34,41 +34,17 @@
     };
   }
 
-  // ------------------------------------------------------------------ workshop: instanced by geometry + finish
+  // ------------------------------------------------------------------ the workshop (core/kit.js): one draw per shape and finish
   function workshop(parent, shadow = true) {
-    const groups = new Map();
-    const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 14), egg = new T.SphereGeometry(1, 16, 12),
-      cone = new T.ConeGeometry(1, 1, 14), lo = new T.CylinderGeometry(1, 1, 1, 7);
-    const E = new T.Euler(), Mx = new T.Matrix4();
-    const matrix = (x, y, z, w, h, d, a = 0, b = 0, c = 0) => new T.Matrix4().makeRotationFromEuler(E.set(a, b, c, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    let frame = new T.Matrix4();
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = frame; frame = prev.clone().multiply(matrix(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); frame = prev; }
-    function part(g, m, col, tr) {
-      const k = g.uuid + '/' + m.uuid;
-      if (!groups.has(k)) groups.set(k, { g, m, list: [] });
-      groups.get(k).list.push([frame.clone().multiply(tr), C(col)]);
-    }
-    const box = (m, col, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => part(cube, m, col, matrix(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (m, col, x, y, z, r, h, rx = 0, rz = 0, g = drum) => part(g, m, col, matrix(x, y, z, r, h, r, rx, 0, rz));
-    const oval = (m, col, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => part(egg, m, col, matrix(x, y, z, w, h, d, rx, ry, rz));
-    const cone_ = (m, col, x, y, z, r, h, rx = 0, rz = 0) => part(cone, m, col, matrix(x, y, z, r, h, r, rx, 0, rz));
-    function rod(m, col, a, b, r, g = drum) {
-      const A = V(...a), B = V(...b), u = B.clone().sub(A);
-      part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.clone().normalize()), V(r, u.length(), r)));
-    }
-    function geo(g, m, col, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) { part(g, m, col, matrix(x, y, z, s, s, s, rx, ry, rz)); }
-    function finish() {
-      const out = [];
-      for (const { g, m, list } of groups.values()) {
-        const mesh = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { mesh.setMatrixAt(i, a); mesh.setColorAt(i, b); });
-        mesh.castShadow = shadow && !m.userData.noShadow; mesh.receiveShadow = shadow;
-        parent.add(mesh); out.push(mesh);
-      }
-      groups.clear(); return out;
-    }
-    const car = (type, o) => CARS.of(parent).add(type, { m: frame, axis: 'x', ...o });
-    return { at, car, box, cyl, oval, cone: cone_, rod, geo, finish, lo };
+    const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(14), egg = SH.ball(16, 12), cone = SH.cone(14), lo = SH.drum(7);
+    const k = K.kit({ to: parent, axis: 'x', cast: (m, s) => s && !m.userData.noShadow }), { at, car } = k;
+    const box = (m, col, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (m, col, x, y, z, r, h, rx = 0, rz = 0, g = drum) => k.put(g, m, col, x, y, z, r, h, r, rx, 0, rz);
+    const oval = (m, col, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => k.put(egg, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cone_ = (m, col, x, y, z, r, h, rx = 0, rz = 0) => k.put(cone, m, col, x, y, z, r, h, r, rx, 0, rz);
+    const rod = (m, col, a, b, r, g = drum) => k.rod(g, m, col, a, b, r);
+    const geo = (g, m, col, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => k.put(g, m, col, x, y, z, s, s, s, rx, ry, rz);
+    return { at, car, box, cyl, oval, cone: cone_, rod, geo, finish: () => k.finish(parent, shadow), lo };
   }
 
   // ------------------------------------------------------------------ canvas helpers
@@ -223,11 +199,11 @@
       lp.push(Math.cos(a) * r, h - (r / 6.6) * 1.2, Math.sin(a) * r); const c = cols[i % cols.length]; lc.push(c.r, c.g, c.b);
     }
     const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new T.Float32BufferAttribute(lc, 3));
-    const lm = new T.PointsMaterial({ map: K.dotTex, size: .55, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+    const lm = K.fx.points('glow', { map: K.dotTex, size: .55, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false });
     const lights = new T.Points(lg, lm); g.add(lights);
     // the star: a 3D starburst of crystal spikes, about 9 ft across
     const star = new T.Group(); star.position.y = TREE_H + .9;
-    const crystal = new T.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffe2a0', emissiveIntensity: 2.6, roughness: .2, metalness: .3 });
+    const crystal = K.mat({ color: '#fff6dc', emissive: '#ffe2a0', emissiveIntensity: 2.6, roughness: .2, metalness: .3 });
     const spikeG = new T.ConeGeometry(.12, 1, 5); spikeG.translate(0, .5, 0);
     const spikes = new T.InstancedMesh(spikeG, crystal, 74), Mt = new T.Matrix4(), q = new T.Quaternion();
     for (let i = 0; i < 74; i++) {
@@ -254,7 +230,7 @@
     const holder = new T.Group(); holder.position.set(.15, -.9, 0); holder.rotation.set(0, Math.PI / 2, 0); parent.add(holder);
     const tilt = new T.Group(); tilt.rotation.z = -1.05; holder.add(tilt);
     let f; try { f = CH.figure({ add: g => tilt.add(g), up: () => {}, label: () => {} }, 'civilian', 0, 0, { pose: 'fall', y: -1.5, scale: 2.95, outfit: 'casual' }); } catch (e) { return; }
-    const solid = new T.MeshStandardMaterial({ color: '#d9a640', metalness: 1, roughness: .28, emissive: '#6a420c', emissiveIntensity: .45, envMapIntensity: 1.6 });
+    const solid = K.mat({ color: '#d9a640', metalness: 1, roughness: .28, emissive: '#6a420c', emissiveIntensity: .45, envMapIntensity: 1.6 });
     f.traverse(o => { if (o.isMesh) { o.material = solid; o.castShadow = true; } });
     // the flame
     const hand = f.rig?.hands?.[1];
@@ -322,10 +298,10 @@
     // materials
     const granite = K.surface('stone', { map: noiseTex('#8a8580', ['#5d5955', '#b3aea7', '#6f6a64'], 9000, 7) });
     const graniteDark = K.surface('stone', { map: noiseTex('#4b4846', ['#2e2c2b', '#77726c'], 9000, 8) });
-    const gold = new T.MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: .26, emissive: '#7a4f10', emissiveIntensity: .35, envMapIntensity: 1.6 });
+    const gold = K.mat({ color: '#ffffff', metalness: 1, roughness: .26, emissive: '#7a4f10', emissiveIntensity: .35, envMapIntensity: 1.6 });
     const brass = K.surface('metal');
     const matte = K.surface('matte'), shiny = K.surface('enamel');
-    const lit = new T.MeshBasicMaterial({ color: '#ffffff' }); lit.userData.noShadow = true;
+    const lit = K.mat.basic({ color: '#ffffff' }); lit.userData.noShadow = true;
     const glass = std('#ffffff', .1, .6, { transparent: true, opacity: .42, envMapIntensity: 1.2 }); glass.userData.noShadow = true;
     const snow = std('#ffffff', .9, 0, { emissive: '#1a1e26', emissiveIntensity: .4 });
     const mats = { glass: K.surface('glass') };
@@ -387,7 +363,7 @@
 
     await SC._h.pause();
     // ---------------- the rink
-    const ice = new T.Mesh(new T.PlaneGeometry(RINK.x1 - RINK.x0, RINK.z1 - RINK.z0), new T.MeshPhysicalMaterial({
+    const ice = new T.Mesh(new T.PlaneGeometry(RINK.x1 - RINK.x0, RINK.z1 - RINK.z0), K.mat.physical({
       color: '#8797a8', roughness: .62, metalness: 0, clearcoat: .12, clearcoatRoughness: .6,
       map: canvasTex(512, 512, g => { const R2 = rng(9); g.fillStyle = '#eef3f8'; g.fillRect(0, 0, 512, 512); g.globalAlpha = .25; for (let i = 0; i < 700; i++) { g.strokeStyle = R2() < .5 ? '#b8c6d4' : '#ffffff'; g.lineWidth = .5 + R2() * 1.5; g.beginPath(); const x = R2() * 512, y = R2() * 512, a = R2() * tau, r = 30 + R2() * 160; g.arc(x, y, r, a, a + .4 + R2()); g.stroke(); } g.globalAlpha = 1; })
     }));
@@ -428,7 +404,7 @@
         for (let k = 0; k < 4; k++) { const ex = x - 3.2 + k * 2.1 + (R() - .5) * .3; A.cone(matte, '#1f3b28', ex, 1.35, AX + s * 4.4, .55, 1.6); A.cone(snow, '#eef2f7', ex, 2.1, AX + s * 4.4, .3, .5); }
       }
     }
-    const angelM = new T.LineBasicMaterial({ color: '#fff7e2', transparent: true, opacity: .95 });
+    const angelM = K.fx.line('neon', { color: '#fff7e2', transparent: true, opacity: .95 });
     const aG = angelGeo();
     for (let i = 0; i < 12; i++) {
       const s = i % 2 ? 1 : -1, x = 49 + Math.floor(i / 2) * 9.4, z = AX + s * 4.4;
@@ -480,13 +456,13 @@
     const fao = { x: -21, z: 28 };
     {
       const t = canvasTex(1024, 160, g => { g.clearRect(0, 0, 1024, 160); g.fillStyle = '#ffffff'; g.font = '700 120px "Arial Rounded MT Bold", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FAO SCHWARZ', 512, 84); });
-      const sgn = new T.Mesh(new T.PlaneGeometry(7.5, 1.17), new T.MeshBasicMaterial({ map: t, transparent: true, color: '#ffffff' })); sgn.position.set(fao.x, 5.7, fao.z + .32); root.add(sgn);
+      const sgn = new T.Mesh(new T.PlaneGeometry(7.5, 1.17), K.mat.basic({ map: t, transparent: true, color: '#ffffff' })); sgn.position.set(fao.x, 5.7, fao.z + .32); root.add(sgn);
       const shelves = canvasTex(1024, 256, g => {
         const R2 = rng(12); const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#f6d7a2'); gr.addColorStop(1, '#c98a52'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 256);
         for (let y = 60; y < 256; y += 64) { g.fillStyle = '#7a4a2a'; g.fillRect(0, y, 1024, 6); for (let x = 8; x < 1016; x += 18 + R2() * 16) { const c = ['#d0302a', '#2f62c8', '#f2c41c', '#8a5a32', '#3aa05a', '#f2f2f2', '#e86ab0'][(R2() * 7) | 0], k = R2(); g.fillStyle = c; if (k < .35) { g.beginPath(); g.arc(x + 8, y - 22, 13, 0, tau); g.arc(x + 8, y - 40, 9, 0, tau); g.fill(); g.beginPath(); g.arc(x + 1, y - 47, 4, 0, tau); g.arc(x + 15, y - 47, 4, 0, tau); g.fill(); } else if (k < .6) { g.beginPath(); g.arc(x + 9, y - 10, 10, 0, tau); g.fill(); } else { const w = 12 + R2() * 12, h = 16 + R2() * 26; g.fillRect(x, y - h, w, h); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x + 2, y - h + 4, w - 4, 4); } } }
         g.fillStyle = '#2b2b2b'; g.fillRect(470, 0, 84, 256); g.fillStyle = '#f2e6c8'; g.beginPath(); g.arc(512, 70, 30, 0, tau); g.fill();   // the clock tower inside
       });
-      const back = new T.Mesh(new T.PlaneGeometry(14, 4.4), new T.MeshBasicMaterial({ map: shelves, color: '#d8c4a4' })); back.position.set(fao.x, 2.4, fao.z + .03); root.add(back);
+      const back = new T.Mesh(new T.PlaneGeometry(14, 4.4), K.mat.basic({ map: shelves, color: '#d8c4a4' })); back.position.set(fao.x, 2.4, fao.z + .03); root.add(back);
       A.box(matte, '#1c1a19', fao.x, 4.75, fao.z + .25, 14.6, .5, .4);                      // fascia
       for (let i = -3; i <= 3; i++) A.box(brass, '#2a2622', fao.x + i * 2.33, 2.4, fao.z + .18, .14, 4.3, .14);
       A.box(glass, '#a7b9c6', fao.x, 2.4, fao.z + .12, 14, 4.3, .04);
@@ -541,7 +517,7 @@
     await SC._h.pause();
     // acid arrow at the base: green fizz eating the trunk
     const acid = K.glow({ add: o => treeRoot.add(o) }, '#7dff6a', 2.4, 1.7, .8, 0, .0);
-    const treeLight = new T.PointLight('#ffcf8a', .7, 40, 1.6); treeLight.position.set(0, 12, 0); tree.g.add(treeLight);
+    const treeLight = K.lamp('lamp', '#ffcf8a', .7, 40, 1.6); treeLight.position.set(0, 12, 0); tree.g.add(treeLight);
     const starGlow = K.glow({ add: o => tree.g.add(o) }, '#ffe7a8', 9, 0, TREE_H + .9, 0, .9);
     const fallDir = V(1, 0, -.42).normalize(), fallAxis = V(0, 1, 0).cross(fallDir).normalize();
     const FALL_ANGLE = 1.5 + .2;   // over the wall and down onto the ice
@@ -571,11 +547,11 @@
     for (let i = 0; i < 5; i++) T_(pepperAt[0] - 2 + (i % 3) * 1.6, pepperAt[1] - 1.5 + Math.floor(i / 3) * 2.2, R() * tau, 'crouch');
     const pepper = []; for (let i = 0; i < 26; i++) pepper.push([pepperAt[0] + (R() - .5) * 6, iy + .6 + R() * 2.4, pepperAt[1] + (R() - .5) * 5]);
     const pepperG = new T.BufferGeometry(); pepperG.setAttribute('position', new T.Float32BufferAttribute(pepper.flat(), 3));
-    const pepperM = new T.PointsMaterial({ map: K.smokeTex, color: '#ff8a2a', size: 4.2, transparent: true, opacity: .55, depthWrite: false }); root.add(new T.Points(pepperG, pepperM));
+    const pepperM = K.fx.points('smoke', { map: K.smokeTex, color: '#ff8a2a', size: 4.2, transparent: true, opacity: .55, depthWrite: false }); root.add(new T.Points(pepperG, pepperM));
     await SC._h.pause();
     // cryo arrow: a leg frozen solid in a block of ice
     T_(23, -11.5, -.3, 'fight');
-    A.box(new T.MeshPhysicalMaterial({ color: '#cfeaff', roughness: .1, transmission: .0, transparent: true, opacity: .62, clearcoat: 1 }), '#d6f0ff', 22.95, iy + .45, -11.4, .55, .9, .55, 0, .3, 0);
+    A.box(K.mat.physical({ color: '#cfeaff', roughness: .1, transmission: .0, transparent: true, opacity: .62, clearcoat: 1 }), '#d6f0ff', 22.95, iy + .45, -11.4, .55, .9, .55, 0, .3, 0);
     await SC._h.pause();
     // airbag arrow: the bag fills and flings two of them across the ice
     const airbag = new T.Mesh(new T.SphereGeometry(1, 24, 16), std('#f4f1e8', .55, 0)); airbag.position.set(30, iy + 1.3, 10); airbag.scale.set(1.9, 1.3, 1.6); airbag.castShadow = true; root.add(airbag);
@@ -584,13 +560,13 @@
     // flare arrow on the ice
     const FL = K.still ? [21.5, -8.5] : [32.5, -17];
     const flare = K.glow({ add: o => root.add(o) }, '#ff4a6a', 7, FL[0], iy + .4, FL[1], .9);
-    const flareL = new T.PointLight('#ff3550', 2.2, 18, 1.8); flareL.position.set(FL[0], iy + .6, FL[1]); root.add(flareL);
+    const flareL = K.lamp('flare', '#ff3550', 2.2, 18, 1.8); flareL.position.set(FL[0], iy + .6, FL[1]); root.add(flareL);
     await SC._h.pause();
     // electricity arrow: an electromagnet strung between two flagpoles; their guns stuck to the poles
     const poleX = i => PIT.x0 + .6 + i * 1.9, magA = [poleX(6), PIT.z0 - .9], magB = [poleX(8), PIT.z0 - .9];
     for (let i = 0; i < 7; i++) A.box(shiny, '#111214', (i < 4 ? magA[0] : magB[0]) + (i % 2 ? .08 : -.08), 2.4 + (i % 4) * .6, magA[1] + .07, .06, .18, .55, .3 * i, 0, 1.2);
     const arcG = new T.BufferGeometry(), arcN = 24; arcG.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(arcN * 2 * 3 * 3), 3));
-    const arcs = new T.LineSegments(arcG, new T.LineBasicMaterial({ color: '#b7d8ff', transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false })); root.add(arcs);
+    const arcs = new T.LineSegments(arcG, K.fx.line('tech', { color: '#b7d8ff', transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false })); root.add(arcs);
     const arcGlow = K.glow({ add: o => root.add(o) }, '#8fc0ff', 6, (magA[0] + magB[0]) / 2, 3.6, magA[1], .7);
     T_(23.5, PIT.z0 - 3.2, Math.PI, 'fight', { y: .2 }); T_(24.8, PIT.z0 - 4, Math.PI + .4, 'punch', { y: .2 });
     await SC._h.pause();
@@ -598,7 +574,7 @@
     const drone = new T.Group(); root.add(drone);
     { const d = new T.Mesh(new T.CylinderGeometry(.08, .12, .5, 8), std('#2a2b30', .4, .6)); d.rotation.z = Math.PI / 2; drone.add(d); const fl = K.glow({ add: o => drone.add(o) }, '#ffb46a', .9, -.35, 0, 0, .9); void fl; }
     const hauled = tracksuit(S, root, 0, 0, 0, { pose: 'fall', phase: 2 });
-    const tether = new T.Line(new T.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 1, 0)]), new T.LineBasicMaterial({ color: '#d9dde2' })); root.add(tether);
+    const tether = new T.Line(new T.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 1, 0)]), K.fx.line('wire', { color: '#d9dde2' })); root.add(tether);
     await SC._h.pause();
     // the shrunk truck, carried off by the owl
     const owlFly = owlG.clone(); owlFly.scale.setScalar(1.2); root.add(owlFly);
@@ -609,11 +585,11 @@
 
     await SC._h.pause();
     // ---------------- light: blue rink washes, warm plaza, the tree and Prometheus
-    const blue = [[24.6, 9, -27], [24.6, 9, 22]].map(([x, y, z]) => { const s = new T.SpotLight('#8fb6ff', 1.0, 70, .9, .8, 1.2); s.position.set(x, y, z); s.target.position.set(24.6, iy, AX); root.add(s, s.target); return s; });
+    const blue = [[24.6, 9, -27], [24.6, 9, 22]].map(([x, y, z]) => { const s = K.lamp.spot('fill', '#8fb6ff', 1.0, 70, .9, .8, 1.2); s.position.set(x, y, z); s.target.position.set(24.6, iy, AX); root.add(s, s.target); return s; });
     void blue;
-    const pspot = new T.SpotLight('#ffd590', 4, 30, .5, .5, 1.2); pspot.position.set(30, 4, AX); pspot.target.position.set(PROM[0], -1, PROM[1]); root.add(pspot, pspot.target);
-    const plazaFill = new T.PointLight('#ffc993', .8, 60, 1.4);   // the plaza lamps plazaFill.position.set(25, 6, AX); root.add(plazaFill);
-    const chan = new T.PointLight('#fff0d0', 1.4, 70, 1.5); chan.position.set(75, 5, AX); root.add(chan);
+    const pspot = K.lamp.spot('work', '#ffd590', 4, 30, .5, .5, 1.2); pspot.position.set(30, 4, AX); pspot.target.position.set(PROM[0], -1, PROM[1]); root.add(pspot, pspot.target);
+    const plazaFill = K.lamp('fill', '#ffc993', .8, 60, 1.4);   // the plaza lamps plazaFill.position.set(25, 6, AX); root.add(plazaFill);
+    const chan = K.lamp('lamp', '#fff0d0', 1.4, 70, 1.5); chan.position.set(75, 5, AX); root.add(chan);
     K.glow({ add: o => root.add(o) }, '#ffcf8a', 30, TREE[0], 12, TREE[1], .16);
 
     await SC._h.pause();
@@ -630,7 +606,7 @@
     let bombed = false; const burst = [];
     { // a puff of snow and needles where the tree lands
       const n = 300, p = new Float32Array(n * 3); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3));
-      const m = new T.PointsMaterial({ map: K.dotTex, color: '#f2f6fb', size: .35, transparent: true, opacity: 0, depthWrite: false }); const pts = new T.Points(g, m); root.add(pts);
+      const m = K.fx.points('snow', { map: K.dotTex, color: '#f2f6fb', size: .35, transparent: true, opacity: 0, depthWrite: false }); const pts = new T.Points(g, m); root.add(pts);
       const v = []; for (let i = 0; i < n; i++) v.push([(R() - .5) * 8, R() * 5, (R() - .5) * 8]);
       burst.push({ g, m, p, v, n });
     }
@@ -678,7 +654,7 @@
 
     await SC._h.pause();
     // ---------------- Kingpin at the toy store door, held by Kate's net arrow
-    { const l = new T.PointLight('#ffd7a0', 1.6, 22, 1.4); l.position.set(fao.x, 3.2, fao.z + 4); root.add(l); }
+    { const l = K.lamp('lamp', '#ffd7a0', 1.6, 22, 1.4); l.position.set(fao.x, 3.2, fao.z + 4); root.add(l); }
     const kateFao = fig(S, cast, 'katebishop', fao.x + 1.6, .2, fao.z + 5.6, { ry: aimAt(fao.x + 1.6, fao.z + 5.6, fao.x - .4, fao.z + 1.1), pose: 'shoot-bow', phase: .8 });
     const fisk = fig(S, cast, 'kingpin', fao.x - .4, .2, fao.z + 1.1, { ry: .15, pose: 'fight' });
     if (fisk) {
@@ -690,7 +666,7 @@
       const pts = [], z = fao.z + 1.9, x0 = fao.x - 2.2, x1 = fao.x + 2.2;
       for (let i = 0; i <= 10; i++) { const y = .2 + i * .32, sag = Math.sin(i / 10 * Math.PI) * .25; pts.push(x0, y, z, x1, y, z + sag); }
       for (let i = 0; i <= 12; i++) { const x = x0 + (x1 - x0) * i / 12; pts.push(x, .2, z, x, 3.4, z + .2); }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); root.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: '#e4ddcc' })));
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); root.add(new T.LineSegments(g, K.fx.line('wire', { color: '#e4ddcc' })));
       A.rod(matte, '#2b2b2e', [x1 + .1, 1.6, z], [x1 + .9, 1.7, z + .6], .012);
     }
 

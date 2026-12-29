@@ -11,43 +11,23 @@
   const pi = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 
-  // ------------------------------------------------------------------ instanced workshop
-  const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 14), egg = new T.SphereGeometry(1, 16, 11),
-    cone = new T.CylinderGeometry(0, 1, 1, 10), rock = new T.DodecahedronGeometry(1, 0);
+  // ------------------------------------------------------------------ the workshop (core/kit.js)
+  const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(14), egg = SH.ball(16, 11), cone = SH.cone(10), rock = SH.rock;
   const Mt = {
     paint: K.surface('paint'), metal: K.surface('metal'), matte: K.surface('matte'), wood: K.surface('timber'),
     glass: K.surface('glass'),
-    lit: new T.MeshBasicMaterial({ color: '#fff' }), hot: new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }),
+    lit: K.mat.basic({ color: '#fff' }), hot: K.mat.basic({ color: '#fff', toneMapped: false }),
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;
   function kit() {
-    const groups = new Map(); let M = new T.Matrix4(), fleet = null;
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = M; M = M.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); M = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([M.clone().multiply(tr), new T.Color(col)]); }
-    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(cube, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (m, col, x, y, z, r, h, rx, ry, rz) => part(drum, m, col, mat(x, y, z, r, h, r, rx, ry, rz));
-    const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(egg, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const stone = (col, x, y, z, s, ry) => part(rock, Mt.matte, col, mat(x, y, z, s, s * .7, s, 0, ry, 0));
-    function rod(m, col, a, b, r, g = drum) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(r, L, r))); }
-    const geo = (g, m, col) => part(g, m, col, new T.Matrix4());
-    const car = (type, o) => (fleet || (fleet = new CARS.Fleet())).add(type, { m: M, ...o });
-    function finish(parent, shadow = true) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, c); });
-        im.castShadow = shadow && !m.userData.noShadow; im.receiveShadow = !m.userData.noShadow; im.frustumCulled = false;
-        parent.add(im);
-      }
-      groups.clear(); if (fleet) { parent.add(fleet); fleet = null; }
-    }
+    const k = K.kit({ ...K.kit.marked, cull: false, cars: 'own' }), { at, car, finish } = k;
+    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (m, col, x, y, z, r, h, rx, ry, rz) => k.put(drum, m, col, x, y, z, r, h, r, rx, ry, rz);
+    const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(egg, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const stone = (col, x, y, z, s, ry) => k.put(rock, Mt.matte, col, x, y, z, s, s * .7, s, 0, ry, 0);
+    const rod = (m, col, a, b, r, g = drum) => k.rod(g, m, col, a, b, r);
+    const geo = (g, m, col) => k.part(g, m, col, new T.Matrix4());
     return { at, car, box, cyl, ball, stone, rod, geo, finish };
-  }
-  function points(n, size, color, map, add = true, op = 1) {
-    const pos = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const col = new Float32Array(n * 3).fill(1); g.setAttribute('color', new T.BufferAttribute(col, 3));
-    const m = new T.PointsMaterial({ map, color, size, vertexColors: true, transparent: true, opacity: op, blending: add ? T.AdditiveBlending : T.NormalBlending, depthWrite: false });
-    const o = new T.Points(g, m); o.frustumCulled = false; return { o, pos, col, g, m };
   }
   const flatShape = pts => { const s = new T.Shape(); pts.forEach(([x, z], i) => i ? s.lineTo(x, -z) : s.moveTo(x, -z)); return s; };
   const slabGeo = (pts, y, h) => new T.ExtrudeGeometry(flatShape(pts), { depth: h, bevelEnabled: false }).rotateX(-pi / 2).translate(0, y, 0);
@@ -276,9 +256,9 @@
     const wk = kit();
     wk.box(Mt.metal, '#17191d', 0, 0, -.4, SW + 1, SH + 1, .8); wk.box(Mt.metal, '#24272c', 0, -SH / 2 - .9, -.5, SW + 2, .5, 1.2);
     wk.finish(sg, true);
-    const face = new T.Mesh(new T.PlaneGeometry(SW, SH), new T.MeshBasicMaterial({ map: scr.tx, toneMapped: false })); face.position.z = .02; sg.add(face);
-    const idle = new T.Mesh(new T.PlaneGeometry(SW, SH), new T.MeshBasicMaterial({ color: '#0b0d12' })); idle.position.z = .03; sg.add(idle);
-    const scrL = new T.PointLight('#bcd2ff', 0, 60, 1.6); scrL.position.set(0, -2, 9); sg.add(scrL);
+    const face = new T.Mesh(new T.PlaneGeometry(SW, SH), K.mat.basic({ map: scr.tx, toneMapped: false })); face.position.z = .02; sg.add(face);
+    const idle = new T.Mesh(new T.PlaneGeometry(SW, SH), K.mat.basic({ color: '#0b0d12' })); idle.position.z = .03; sg.add(idle);
+    const scrL = K.lamp('screen', '#bcd2ff', 0, 60, 1.6); scrL.position.set(0, -2, 9); sg.add(scrL);
     await SC._h.pause();
     // the lamp post on the west corner (a twin-arm steel pole), its arm out over the avenue
     const k = kit(), lampBase = P(-12, curbW - .7, 0), arm = P(-12, curbW + 3.4, 9.4);
@@ -286,7 +266,7 @@
     k.rod(Mt.metal, '#3d4743', [lampBase.x, 9.4, lampBase.z], [arm.x, arm.y + .15, arm.z], .07);
     k.box(Mt.metal, '#2a312e', arm.x, arm.y, arm.z, .5, .18, .9, 0, Math.atan2(ST.x, ST.z), 0);
     K.glow({ add: o => S.add(o) }, '#ffd9a0', 2.6, arm.x, arm.y - .3, arm.z, .75);
-    const lampL = new T.PointLight('#ffd6a0', 1.4, 24, 1.6); lampL.position.set(arm.x, arm.y - .6, arm.z); S.add(lampL);
+    const lampL = K.lamp('lamp', '#ffd6a0', 1.4, 24, 1.6); lampL.position.set(arm.x, arm.y - .6, arm.z); S.add(lampL);
     await SC._h.pause();
     // a traffic signal on the corner and a street sign
     if (!K.still) { const sp = P(-7, curbW - .6, 0); k.cyl(Mt.metal, '#2e3532', sp.x, 3, sp.z, .1, 6); const h = P(-6, curbW + 4, 6); k.rod(Mt.metal, '#2e3532', [sp.x, 5.9, sp.z], h.toArray(), .06); k.box(Mt.paint, '#c7a51a', h.x, 5.3, h.z, .4, 1.1, .35, 0, Math.atan2(AV.x, AV.z), 0); k.ball(Mt.hot, '#ff3b2a', h.x - AV.x * .2, 5.65, h.z - AV.z * .2, .12, .12, .05, 0, Math.atan2(AV.x, AV.z), 0); }
@@ -332,7 +312,7 @@
       if (t < 6.8) { const [a0, a1, t0, t1] = ARCS[t < 3.4 ? 0 : 1], f = (t - t0) / (t1 - t0), a = a0 + (a1 - a0) * f; return { p: P(a, -3.2, 4 + 16 * (2 * f - 1) ** 2), an: P((a0 + a1) / 2, a0 > 100 ? 19 : webS, 42) }; }
       const f = sm((t - 6.8) / 1.4); return { p: P(14 + (mjP.clone().sub(corner).dot(AV) + .8 - 14) * f, -3.2 + (curbW - 2.4 + .9 + 3.2) * f, 20 * (1 - f) ** 2 + .05), an: null };
     };
-    const webG = new T.BufferGeometry().setFromPoints([V(), V()]), web = new T.Line(webG, new T.LineBasicMaterial({ color: '#eef1f4' })); S.add(web);
+    const webG = new T.BufferGeometry().setFromPoints([V(), V()]), web = new T.Line(webG, K.fx.line('wire', { color: '#eef1f4' })); S.add(web);
     const perchP = arm.clone().setY(9.53);
     const hop = t => { const v = sm((t - 10.4) / 1.1), a = mjP.clone().addScaledVector(AV, .9).addScaledVector(ST, .8); return a.lerp(perchP, v).add(V(0, Math.sin(pi * v) * 2.6, 0)); };
     function play(t) {

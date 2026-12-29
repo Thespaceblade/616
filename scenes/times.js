@@ -16,38 +16,23 @@
   // ------------------------------------------------------------------ instanced parts
   // One draw per geometry/finish (as in rebirth43.js): vehicles, steps, furniture.
   function workshop(S, shadow = true, lod = 1) {
-    const groups = new Map(); let parent = new T.Matrix4();
-    const wheel = new T.CylinderGeometry(1, 1, 1, lod < 1 ? 8 : 18); wheel.rotateZ(PI / 2);
-    const G = { box: new T.BoxGeometry(), cyl: new T.CylinderGeometry(1, 1, 1, lod < 1 ? 7 : 14), wheel, ball: new T.SphereGeometry(1, lod < 1 ? 8 : 14, lod < 1 ? 6 : 10) };
+    const SH = K.kit.shape, wheel = SH.own('times-wheel' + (lod < 1 ? 8 : 18), () => new T.CylinderGeometry(1, 1, 1, lod < 1 ? 8 : 18).rotateZ(PI / 2));
+    const G = { box: SH.cube, cyl: SH.drum(lod < 1 ? 7 : 14), wheel, ball: SH.ball(lod < 1 ? 8 : 14, lod < 1 ? 6 : 10) };
     const M = {
       paint: K.surface('enamel', { envMapIntensity: 1.25 }), matte: K.surface('matte'), metal: K.surface('metal'),
       glass: K.surface('glass'), rubber: K.surface('rubber'),
-      lit: new T.MeshBasicMaterial({ color: '#fff' }),
+      lit: K.mat.basic({ color: '#fff' }),
       redglass: std('#fff', .12, .05, { emissive: '#ff1d22', emissiveIntensity: .55, envMapIntensity: 1.4 }),
       clear: std('#fff', .04, .1, { transparent: true, opacity: .28, envMapIntensity: 1.8, depthWrite: false }),
     };
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); parent = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
-    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => part(G.box, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0) => part(G.cyl, m, col, mat(x, y, z, r, h, r, rx, 0, rz));
-    const whl = (col, x, y, z, r, w, m = M.rubber) => part(G.wheel, m, col, mat(x, y, z, w, r, r));
-    const ball = (col, x, y, z, w, h, d, m = M.matte) => part(G.ball, m, col, mat(x, y, z, w, h, d));
-    function rod(col, a, b, r, m = M.metal) {
-      const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A);
-      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize());
-      part(G.cyl, m, col, new T.Matrix4().compose(A.lerp(B, .5), q, new T.Vector3(r, u.length(), r)));
-    }
-    function finish(name) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
-        im.castShadow = shadow && m !== M.lit && m !== M.clear; im.receiveShadow = shadow && m !== M.lit;
-        im.name = name || 'Times Square props'; S.add(im);
-      }
-      groups.clear();
-    }
-    return { S, here: () => parent.clone(), at, box, cyl, whl, ball, rod, finish, M };
+    const k = K.kit({ to: S, cast: (m, s) => s && m !== M.lit && m !== M.clear, receive: (m, s) => s && m !== M.lit }), { at } = k;
+    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => k.put(G.box, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0) => k.put(G.cyl, m, col, x, y, z, r, h, r, rx, 0, rz);
+    const whl = (col, x, y, z, r, w, m = M.rubber) => k.put(G.wheel, m, col, x, y, z, w, r, r);
+    const ball = (col, x, y, z, w, h, d, m = M.matte) => k.put(G.ball, m, col, x, y, z, w, h, d);
+    const rod = (col, a, b, r, m = M.metal) => k.rod(G.cyl, m, col, a, b, r);
+    const finish = name => { for (const im of k.finish(S, shadow)) im.name = name || 'Times Square props'; };
+    return { S, here: () => k.frame.clone(), at, box, cyl, whl, ball, rod, finish, M };
   }
 
   // ------------------------------------------------------------------ 2011 vehicles (local +z forward)

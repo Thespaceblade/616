@@ -15,7 +15,7 @@
   const T = THREE, PI = Math.PI, A = 14.9 * PI / 180, CA = Math.cos(A), SA = Math.sin(A);
   const W = (x, y, z) => [x * CA - z * SA, y, x * SA + z * CA], inv = (x, z) => [x * CA + z * SA, -x * SA + z * CA];
   const { rng, cv, tex } = K, lerp = (a, b, u) => a + (b - a) * u;
-  const std = (o, extra) => { const m = new T.MeshStandardMaterial({ roughness: .8, metalness: 0, ...o }); return Object.assign(m, extra); };
+  const std = (o, extra) => { const m = K.mat({ roughness: .8, metalness: 0, ...o }); return Object.assign(m, extra); };
   const over = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n * 2 });
 
   // ---------- one mesh per surface: triangles gathered by material
@@ -245,7 +245,7 @@
 
   // ---------- six suits the figure kit does not have, each laid over the nearest body it does
   const MAT = new Map();
-  const mat = (c, rough = .7, metal = 0, o) => { const key = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(key)) MAT.set(key, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(key); };
+  const mat = (c, rough = .7, metal = 0, o) => { const key = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(key)) MAT.set(key, K.shared(K.mat({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(key); };
   const lamp = (c, k = 2) => mat('#000000', .6, 0, { emissive: c, emissiveIntensity: k });
   const both = { side: T.DoubleSide }, GEO = {}, geo = (key, f) => GEO[key] || (GEO[key] = K.shared(f()));
   const V3 = p => new T.Vector3(...p), ballG = () => geo('ball', () => new T.SphereGeometry(1, 18, 12)), boxG = () => geo('box', () => new T.BoxGeometry(1, 1, 1));
@@ -295,8 +295,8 @@
       // skirts of the coat, open in front, blown back
       sheet(T0, red, (u, v) => { const a = .55 + u * (2 * PI - 1.1), p = CH.surface(f, a, .06, .02), g = 1 + v * .75, back = (1 - Math.cos(a)) / 2; return [p[0] * g + .018 * Math.sin(u * 30) * v, .06 - .72 * v + .1 * v * v * back, p[2] * g - v * v * .3 * back + .02 * Math.cos(u * 26) * v]; }, 36, 10);
       trace(f, mat('#8d8f94', .3, .8), .004, [[-.5, .55], [0, .5], [.5, .55]], .012);
-      const hot = new T.MeshBasicMaterial({ color: '#e0061c', transparent: true, opacity: .85, depthWrite: false });
-      const mist = new T.SpriteMaterial({ map: tex(cv(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, 'rgba(255,70,80,.85)'); g.addColorStop(.3, 'rgba(225,12,34,.5)'); g.addColorStop(1, 'rgba(190,0,24,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); })), transparent: true, depthWrite: false });
+      const hot = K.mat.basic({ color: '#e0061c', transparent: true, opacity: .85, depthWrite: false });
+      const mist = K.fx.sprite('dust', { map: tex(cv(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, 'rgba(255,70,80,.85)'); g.addColorStop(.3, 'rgba(225,12,34,.5)'); g.addColorStop(1, 'rgba(190,0,24,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); })), transparent: true, depthWrite: false });
       f.rig.hands.forEach((h, i) => {
         for (let k = 0; k < 3; k++) { const pts = []; for (let j = 0; j <= 12; j++) { const t = j / 12 * 4.6 + k * 1.7 + i, r = .1 + .035 * Math.sin(t * 2.1 + k); pts.push([Math.cos(t) * r, -.07 + .07 * Math.sin(t * 1.4 + k * 2), Math.sin(t) * r + .03]); } const p = pipe(h, hot, .0045, pts, 32, 4); p.castShadow = p.receiveShadow = false; p.userData.keep = true; }
         { const m = new T.Sprite(mist); m.scale.setScalar(.7); m.position.set(0, -.06, .04); m.userData.keep = true; h.add(m); }
@@ -407,7 +407,7 @@
 
   // ---------- a high, bright deck of cloud with thin places in it, seen in true perspective
   function clouds(S) {
-    const m = new T.Mesh(new T.SphereGeometry(5000, 48, 24, 0, 2 * PI, 0, PI / 2 + .02), new T.ShaderMaterial({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false,
+    const m = new T.Mesh(new T.SphereGeometry(5000, 48, 24, 0, 2 * PI, 0, PI / 2 + .02), K.mat.shader({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * v, 1.)).xyww; }',
       fragmentShader: `varying vec3 v;
         float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }

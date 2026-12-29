@@ -410,7 +410,10 @@
       console.warn('Incomplete scene', key, error);
       const radius = Math.min(D.r, 450);
       S.cam ??= { p: [-.55 * radius, radius, radius], t: [0, 20, 0], fov: 45 };
-    } finally { K.surface?.close(); done(); built(); }
+    } finally {
+      // the street trees round the spot the scene looks from, in the detail of that distance (nature.js)
+      try { if (S.cam?.p && S.scene && K.nature?.refine) K.nature.refine(S.scene, S.cam.p); } catch (error) { console.warn('Trees not refined', key, error); }
+      K.surface?.close(); done(); built(); }
     S.ms = { build: performance.now() - t0 };
     // The far ground closes the horizon before the scene shows; the rest of the city is built
     // tile by tile once the scene is on screen (two frames from now).

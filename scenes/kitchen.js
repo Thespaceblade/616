@@ -177,17 +177,14 @@
 
   // ---------------------------------------------------------------- workshop: one draw per geometry+finish
   function workshop(S, O, opt = {}) {
-    let parent = O.clone();
-    const groups = new Map(), mats = new Map();
-    const G = {
-      cube: new T.BoxGeometry(), drum: new T.CylinderGeometry(1, 1, 1, 14), hex: new T.CylinderGeometry(1, 1, 1, 6),
-      egg: new T.SphereGeometry(1, 14, 10), dome: new T.SphereGeometry(1, 14, 7, 0, PI * 2, 0, half),
-      plane: new T.PlaneGeometry(), cone: new T.CylinderGeometry(.02, 1, 1, 14), tube: new T.CylinderGeometry(1, 1, 1, 8, 1, true)
-    };
+    // What throws no shadow: lamps and screens, and what is seen through, which is also drawn after the rest.
+    const k = K.kit({ to: S, origin: O, axis: 'x', cull: false, cast: (m, s) => s && !m.isMeshBasicMaterial && !m.transparent, receive: (m, s) => s && !m.isMeshBasicMaterial, each: (mesh, m) => { if (m.transparent) mesh.renderOrder = 2; } });
+    const mats = new Map(), SH = K.kit.shape;
+    const G = { cube: SH.cube, drum: SH.drum(14), hex: SH.drum(6), egg: SH.ball(14, 10), dome: SH.dome(14, 7), plane: SH.plane, cone: SH.cone(14, false, .02), tube: SH.drum(8, true) };
     const M = {
       matte: K.surface('matte'), paint: K.surface('paint'), metal: K.surface('metal'), iron: K.surface('iron'),
-      glass: std(white, .22, .05, { envMapIntensity: .6 }), pane: std(white, .3, 0, { envMapIntensity: .08 }), enamel: K.surface('enamel'), rubber: K.surface('rubber'),
-      lit: new T.MeshBasicMaterial({ color: white }),
+      glass: K.surface('glass', { roughness: .22, metalness: .05, envMapIntensity: .6 }), pane: K.surface('glass', { roughness: .3, metalness: 0, envMapIntensity: .08 }), enamel: K.surface('enamel'), rubber: K.surface('rubber'),
+      lit: K.mat.basic({ color: white }),
       see: std(white, .05, .1, { transparent: true, opacity: .2, depthWrite: false, envMapIntensity: 1.5 }),
       brick: gridUV(std(white, .9, 0, { map: brickMap(), bumpMap: brickMap(), bumpScale: .045 }), 2.4),
       brick2: gridUV(std(white, .88, 0, { map: brickMap2(), bumpMap: brickMap2(), bumpScale: .05 }), 2.7),
@@ -196,48 +193,22 @@
       tin: gridUV(std(white, .45, .4, { map: tinMap(), bumpMap: tinMap(), bumpScale: .03 }), .6),
       tile: gridUV(std(white, .35, 0, { map: floorMap() }), 1.3),
       wood: std(white, .5, 0, { map: woodMap() }),
-      wet: std(white, .12, .3),
+      wet: K.surface('polished', { bare: true, roughness: .12, metalness: .3 }),
     };
-    const matrix = (x, y, z, w, h, d, a, b, c) => new T.Matrix4().makeRotationFromEuler(new T.Euler(a, b, c, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = parent; parent = parent.clone().multiply(matrix(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); parent = prev; }
-    function part(g, m, col, tr) {
-      const k = g.uuid + '/' + m.uuid;
-      if (!groups.has(k)) groups.set(k, { g, m, list: [] });
-      groups.get(k).list.push([parent.clone().multiply(tr), typeof col === 'object' ? col : C(col)]);
-    }
-    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => part(G.cube, m, col, matrix(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0, g = G.drum, ry = 0) => part(g, m, col, matrix(x, y, z, r, h, r, rx, ry, rz));
-    const oval = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => part(G.egg, m, col, matrix(x, y, z, w, h, d, rx, ry, rz));
-    function rod(col, a, b, r, m = M.metal, g = G.drum) {
-      const A = V(...a), B = V(...b), u = B.clone().sub(A);
-      const q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.clone().normalize());
-      part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), q, V(r, u.length(), r)));
-    }
+    const { at, part } = k;
+    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => k.put(G.cube, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0, g = G.drum, ry = 0) => k.put(g, m, col, x, y, z, r, h, r, rx, ry, rz);
+    const oval = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => k.put(G.egg, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const rod = (col, a, b, r, m = M.metal, g = G.drum) => k.rod(g, m, col, a, b, r);
     // A flat textured card (sign, poster, decal). Faces +z in the current frame.
     function card(map, x, y, z, w, h, o = {}) {
       const key = map.uuid + (o.lit ? 'L' : 'S') + (o.add ? 'A' : '') + (o.k || 1);
       if (!mats.has(key)) mats.set(key, o.lit
-        ? new T.MeshBasicMaterial({ map, transparent: true, depthWrite: !o.add, blending: o.add ? T.AdditiveBlending : T.NormalBlending, side: T.DoubleSide, toneMapped: !o.raw, fog: !o.add })
+        ? K.mat.basic({ map, transparent: true, depthWrite: !o.add, blending: o.add ? T.AdditiveBlending : T.NormalBlending, side: T.DoubleSide, toneMapped: !o.raw, fog: !o.add })
         : std(white, o.rough ?? .7, 0, { map, transparent: true, alphaTest: .35, side: T.DoubleSide, emissiveMap: o.k ? map : null, emissive: o.k ? C('#ffffff') : C('#000'), emissiveIntensity: o.k || 0 }));
-      part(G.plane, mats.get(key), o.col || white, matrix(x, y, z, w, h, 1, o.rx || 0, o.ry || 0, o.rz || 0));
+      k.put(G.plane, mats.get(key), o.col || white, x, y, z, w, h, 1, o.rx || 0, o.ry || 0, o.rz || 0);
     }
-    function finish(shadow = true) {
-      const out = [];
-      for (const { g, m, list } of groups.values()) {
-        const mesh = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { mesh.setMatrixAt(i, a); mesh.setColorAt(i, b); });
-        mesh.castShadow = shadow && !m.isMeshBasicMaterial && !m.transparent;
-        mesh.receiveShadow = shadow && !m.isMeshBasicMaterial;
-        if (m.transparent) mesh.renderOrder = 2;
-        mesh.frustumCulled = false;
-        S.add(mesh); out.push(mesh);
-      }
-      groups.clear();
-      return out;
-    }
-    const count = () => { let n = 0; for (const { g, list } of groups.values()) n += (g.index ? g.index.count : g.attributes.position.count) / 3 * list.length; return n; };
-    const car = (type, o) => CARS.of(S).add(type, { m: parent, axis: 'x', ...o });
-    return { at, car, box, cyl, rod, oval, card, part, finish, count, M, G, get parent() { return parent; } };
+    return { at, car: k.car, box, cyl, rod, oval, card, part, finish: (shadow = true) => k.finish(S, shadow), count: k.tris, M, G, get parent() { return k.frame; } };
   }
 
   // ---------------------------------------------------------------- buildings
@@ -391,12 +362,10 @@
 
   // ---------------------------------------------------------------- street furniture (local positions)
   function streetlamp(A, x, z, ry, o = {}) {   // NYC cobra-head; white LED, as the whole city's have been since about 2018
-    const M = A.M, col = o.col || '#5f6366', h = o.h || 9;
+    const M = A.M;
     A.at(x, 0, z, ry, () => {
-      A.cyl(col, 0, .4, 0, .2, .8, M.iron); A.cyl(col, 0, h / 2, 0, .1, h, M.iron);
-      A.rod(col, [0, h - .3, 0], [0, h + .4, .9], .07, M.iron); A.rod(col, [0, h + .4, .9], [0, h + .55, 2.4], .06, M.iron);
-      A.box(col, 0, h + .55, 2.75, .45, .22, .95, M.paint);
-      A.box(o.lamp || '#fff0d8', 0, h + .42, 2.75, .32, .05, .7, M.lit);
+      for (const q of K.lamp.post('cobra', { h: o.h || undefined, col: o.col || undefined, lamp: o.lamp || undefined }))
+        q.s === 'cyl' ? A.cyl(q.c, ...q.p, q.r, q.h, M.iron) : q.s === 'rod' ? A.rod(q.c, q.a, q.b, q.r, M.iron) : A.box(q.c, ...q.p, ...q.d, q.s === 'lens' ? M.lit : M.paint);
     });
   }
   function hydrant(A, x, z, col = '#1b1c1e', cap = '#b4b8bc') {   // the city's own: black barrel, aluminium-painted bonnet
@@ -537,7 +506,7 @@
     };
     (set[stance] || set.aim)();
     if (stance !== 'kneel') { r.legs[0].rotation.x = -.28; r.knees[0].rotation.x = .3; r.legs[1].rotation.x = .2; r.knees[1].rotation.x = .2; r.feet[0].rotation.x = 0; r.body.position.y = -.035; }
-    if (o.light) { const sl = new T.SpotLight('#eef4ff', 6, 30, .32, .5, 1.4); sl.position.set(.036, 0, .43); gun.add(sl); sl.target.position.set(.036, 0, 6); gun.add(sl.target); }
+    if (o.light) { const sl = K.lamp.spot('torch', '#eef4ff', 6, 30, .32, .5, 1.4); sl.position.set(.036, 0, .43); gun.add(sl); sl.target.position.set(.036, 0, 6); gun.add(sl.target); }
     return f;
   }
 
@@ -548,19 +517,19 @@
     const k = {
       F,
       // a warm or cold point light at a local position
-      light(col, intensity, dist, x, y, z, decay = 1.6) { const l = new T.PointLight(col, intensity, dist, decay); l.position.copy(F.w(x, y, z)); S.add(l); lights.push(l); return l; },
+      light(col, intensity, dist, x, y, z, decay = 1.6) { const l = K.lamp('lamp', col, intensity, dist, decay); l.position.copy(F.w(x, y, z)); S.add(l); lights.push(l); return l; },
       glow(col, size, x, y, z, op = 1) { const p = F.w(x, y, z); return K.glow(S, col, size, p.x, p.y, p.z, op); },
       // rising steam, puffs recycled: thick at the mouth, thinning and leaning with the wind, gone before it leaves the street's light
       steam(S, p, s = 1, col = '#d9dde2') {
         const n = 14, g = new T.Group(); g.position.copy(p); S.add(g);
         const puffs = [];
-        for (let i = 0; i < n; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smoke(), color: col, transparent: true, opacity: .0, depthWrite: false })); g.add(sp); puffs.push(sp); }
+        for (let i = 0; i < n; i++) { const sp = new T.Sprite(K.fx.sprite('smoke', { map: smoke(), color: col, transparent: true, opacity: .0, depthWrite: false })); g.add(sp); puffs.push(sp); }
         S.up(t => puffs.forEach((sp, i) => { const u = ((t * .22 + i / n) % 1); sp.position.set((Math.sin(i * 2 + t * .3) * .35 + u * 1.5) * u * s, u * 5.5 * s, Math.cos(i * 3) * .3 * u * s); const z = (.7 + u * 2.5) * s; sp.scale.set(z, z * 1.3, 1); sp.material.opacity = .34 * Math.min(1, u * 9) * (1 - u) ** 1.7; sp.material.rotation = i + t * .1; }));
         return g;
       },
       // ground mist: big soft sprites low over the street
       mist(pts, col = '#8a96a6', size = 14, op = .18) {
-        const mat = new T.SpriteMaterial({ map: smoke(), color: col, transparent: true, opacity: op, depthWrite: false });
+        const mat = K.fx.sprite('smoke', { map: smoke(), color: col, transparent: true, opacity: op, depthWrite: false });
         pts.forEach(([x, y, z], i) => { const sp = new T.Sprite(mat); sp.position.copy(F.w(x, y, z)); sp.scale.set(size * (1 + (i % 3) * .3), size * .45, 1); sp.material.rotation = i; S.add(sp); });
       },
       // Wet sheen over the paving: patchy, dark, glossy, so the lights streak in it. rects: [x0,x1,z0,z1,y]
@@ -571,13 +540,13 @@
       // Long soft reflections of a light in the wet street, stretched toward a viewpoint.
       streak(col, x, z, y, len, wid, toward, op = .55) {
         const p = F.w(x, y, z), c = V(...toward), d = V(c.x - p.x, 0, c.z - p.z).normalize();
-        const m = new T.Mesh(new T.PlaneGeometry(wid, len), new T.MeshBasicMaterial({ map: streakMap(), color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+        const m = new T.Mesh(new T.PlaneGeometry(wid, len), K.mat.basic({ map: streakMap(), color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
         m.rotation.order = 'YXZ'; m.rotation.set(-half, Math.atan2(d.x, d.z), 0); m.position.copy(p).addScaledVector(d, len / 2 - .3); m.renderOrder = 3; S.add(m); return m;
       },
 // Police light bars, given in the scene's own street frame. A bar's red and blue are never lit together,
       // so each pair shares one lamp that changes colour with them. The bars run out of step, so a frozen moment holds
       // both colours, and what they throw on the street is paler and weaker than the lamps themselves.
-      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? new T.PointLight(f.col, 1.2, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).lerp(C('#ffffff'), .22), ph: n }); }); },
+      flash(list) { list.forEach((f, i) => { const p = F.w(f.p.x, f.p.y, f.p.z), m = K.glow(S, f.col, 2.2, p.x, p.y, p.z, .95), n = flashers.length; let l = n % 2 ? flashers[n - 1].l : n < 6 ? K.lamp('police', f.col, 1.2, 22, 1.8) : null; if (l && !(n % 2)) { l.position.copy(p); S.add(l); } flashers.push({ m, l, col: C(f.col).lerp(C('#ffffff'), .22), ph: n }); }); },
     };
     S.up(t => flashers.forEach((f, i) => { const on = Math.sin(t * 9 + (i % 2) * PI + (i >> 1) * 2.4) > 0; f.m.material.opacity = on ? .95 : .06; if (f.l && on) f.l.color.copy(f.col); }));
     return k;
@@ -697,7 +666,7 @@
     rt.texture.encoding = T.sRGBEncoding;
     const mini = new T.Scene(); mini.background = C('#0f1d3a');
     const mcam = new T.PerspectiveCamera(30, 16 / 9, .1, 50); mcam.position.set(.4, 1.55, 4.3); mcam.lookAt(0, 1.35, 0);
-    mini.add(new T.HemisphereLight('#c8d6ff', '#20202a', 1.2)); const key = new T.DirectionalLight('#fff4e6', 2.2); key.position.set(2, 4, 5); mini.add(key);
+    mini.add(K.lamp.round('fill', '#c8d6ff', '#20202a', 1.2)); const key = K.lamp.far('fill', '#fff4e6', 2.2); key.position.set(2, 4, 5); mini.add(key);
     const shim = { add: o => mini.add(o), up: f => S.up(f), label: () => {} };
     if (window.CH) { try { CH.figure(shim, 'kingpin', 0, 0, { pose: 'gesture', ry: 0 }); } catch (e) { console.warn('fisk', e); } }
     const pod = new T.Mesh(new T.BoxGeometry(.9, 1.15, .5), std('#3b2618', .5)); pod.position.set(0, .575, .62); mini.add(pod);
@@ -714,7 +683,7 @@
     // In a still he is baked like the figures on the street (cam: his size on this 360 line picture).
     if (K.still && window.STK) { mini.traverse(o => { if (o.rig) o.userData.still = true; }); const was = S.onStill, set = { scene: mini, add: o => mini.add(o), cam: { p: mcam.position, t: new T.Vector3(0, 1.35, 0), fov: 73 } }; S.onStill = t => { was && was(t); STK.bake(set); }; }
     // the screen
-    const mat = new T.MeshBasicMaterial({ map: rt.texture, toneMapped: true });
+    const mat = K.mat.basic({ map: rt.texture, toneMapped: true });
     const scr = new T.Mesh(new T.PlaneGeometry(w, h), mat);
     const pw = k.F.w(x, y, z); scr.position.copy(pw); scr.rotation.y = k.F.ry(ry); S.add(scr);
     let n = 0;
@@ -794,7 +763,7 @@
       A.cyl('#c9c2b0', 0, 4.8, 0, .09, 7.4, M.metal); A.box('#3a3a3a', 0, 8.3, 0, .3, .1, 2.2, M.metal);
       for (const s of [-.8, -.27, .27, .8]) { A.box('#2b2b2b', 0, 8.55, s, .22, .38, .45, M.metal, 0, 0, .5); A.box('#ffffff', -.12, 8.5, s, .02, .3, .38, M.lit, 0, 0, .5); }
     });
-    { const sp = new T.SpotLight('#eef3ff', 4.2, 60, .3, 1, 1.4); sp.position.copy(w(10.9, 8.6, 9)); sp.target.position.copy(w(-15.4, 6.6, 11.6)); sp.castShadow = true; sp.shadow.mapSize.setScalar(1024); sp.shadow.bias = -.0004; S.add(sp, sp.target); k.glow('#eef3ff', 7, 10.7, 8.5, 9.1, .9); }
+    { const sp = K.lamp.spot('search', '#eef3ff', 4.2, 60, .3, 1, 1.4); sp.position.copy(w(10.9, 8.6, 9)); sp.target.position.copy(w(-15.4, 6.6, 11.6)); sp.castShadow = true; sp.shadow.mapSize.setScalar(1024); sp.shadow.bias = -.0004; S.add(sp, sp.target); k.glow('#eef3ff', 7, 10.7, 8.5, 9.1, .9); }
     A.at(2, 0, 37.2, PI, () => {   // generator trailer and screen, facing up the avenue
       A.box('#2a2c2f', 0, .9, 0, 3.4, 1.1, 1.8, M.paint); for (const t of sides) A.cyl('#111', 0, .38, t * .95, .38, .22, M.rubber, half);
       A.box('#1a1b1d', 0, 1.6, 0, .3, 1.0, .3, M.metal); A.box('#0d0e10', 0, 3.85, 0, 5.4, 3.3, .25, M.matte);

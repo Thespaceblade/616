@@ -49,7 +49,7 @@ window.SC = (() => {
     const p = window.LOOK ? LOOK.pick(S, pre, P) : P[pre];
     K.sky(S, p.sky); K.lights(S, { ...p.li, size: o.shadow || 520, at: o.at || [0, 0, 0] });
     yield;
-    K.landSea(S, D, o.land || {});
+    K.landSea(S, D, { night: (p.lit ?? 0) >= 1, rain: !!(o.wet ?? p.wet), ...o.land });
     yield;
     S.streets = K.streetsParts ? yield* K.streetsParts(S, D, { wet: o.wet ?? !!p.wet }) : K.streets(S, D, { wet: o.wet ?? !!p.wet });
     yield;
@@ -141,9 +141,9 @@ window.SC = (() => {
     // As in the film: the Tesseract beam fires straight up from the roof into a flat portal directly overhead.
     const top = 268, pc = [met[0], 560, met[1]];
     L.portal(S, pc[0], pc[1], pc[2], 175, { rx: Math.PI / 2 });
-    const beam = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, pc[1] - top, 12, 1, true), new T.MeshBasicMaterial({ color: '#bfe2ff', transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false }));
+    const beam = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, pc[1] - top, 12, 1, true), K.mat.basic({ color: '#bfe2ff', transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false }));
     beam.position.set(met[0], (pc[1] + top) / 2, met[1]); S.add(beam);
-    const halo = new T.Mesh(new T.CylinderGeometry(5, 5, pc[1] - top, 16, 1, true), new T.MeshBasicMaterial({ color: '#7fc4ff', transparent: true, opacity: .18, blending: T.AdditiveBlending, depthWrite: false }));
+    const halo = new T.Mesh(new T.CylinderGeometry(5, 5, pc[1] - top, 16, 1, true), K.mat.basic({ color: '#7fc4ff', transparent: true, opacity: .18, blending: T.AdditiveBlending, depthWrite: false }));
     halo.position.copy(beam.position); S.add(halo);
     S.up(t => { beam.material.opacity = .7 + Math.sin(t * 13) * .15; halo.scale.x = halo.scale.z = 1 + Math.sin(t * 7) * .15; });
     glow(S, '#aee0ff', 40, met[0], top, met[1], 1);
@@ -170,7 +170,7 @@ window.SC = (() => {
     if (!(K.still && heist)) for (const [name, x, y, z] of mid.anchors.labels) S.label(name, ...mid.at([x, y, z]));   // (they pile up on the heist still's sight line)
     if (!heist) { S.labelObj('Leviathan', lev, 18); }
     else {
-      const lob = mg(met, 0, -30); glow(S, '#5fc8ff', 22, lob[0], 5, lob[1], 1); const pl = new T.PointLight('#5fc8ff', 4, 80); pl.position.set(lob[0], 6, lob[1]); S.add(pl);
+      const lob = mg(met, 0, -30); glow(S, '#5fc8ff', 22, lob[0], 5, lob[1], 1); const pl = K.lamp('tech', '#5fc8ff', 4, 80); pl.position.set(lob[0], 6, lob[1]); S.add(pl);
       S.label('Tesseract case slides to Loki', lob[0], 10, lob[1]);
       const qa = mg(gct, -150, -120);
       for (let k = 0; k < 3; k++) streak(S, (t, v) => { const a = t * 2 + k * 2.1; v.set(qa[0] + Math.cos(a) * (6 + k * 2), ((t * 30 + k * 40) % 120), qa[1] + Math.sin(a) * (6 + k * 2)); }, k === 1 ? '#ff6a5a' : '#f4fbff', 30);
@@ -328,12 +328,12 @@ window.SC = (() => {
   async function voidScene(S, D) {
     const { B, met } = await midtownCore(S, D, { pre: 'void', variant: 'watchtower', sign: null });
     const vc = mg(met, 190, -230);
-    const m = new T.ShaderMaterial({ transparent: true, uniforms: { t: { value: 0 } }, vertexShader: 'uniform float t;varying vec3 n;varying vec3 vp;void main(){vec3 p=position;float w=sin(p.x*.05+t)*sin(p.z*.06+t*.7)*6.;p+=normal*w;n=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(p,1.);vp=-mv.xyz;gl_Position=projectionMatrix*mv;}', fragmentShader: `varying vec3 n;varying vec3 vp;void main(){float f=pow(1.-abs(dot(normalize(vp),n)),2.5);vec3 c=mix(vec3(.0),vec3(.08,.09,.1),f);gl_FragColor=vec4(c,.97-f*.25);${K.OUT}}` });
+    const m = K.mat.shader({ transparent: true, uniforms: { t: { value: 0 } }, vertexShader: 'uniform float t;varying vec3 n;varying vec3 vp;void main(){vec3 p=position;float w=sin(p.x*.05+t)*sin(p.z*.06+t*.7)*6.;p+=normal*w;n=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(p,1.);vp=-mv.xyz;gl_Position=projectionMatrix*mv;}', fragmentShader: `varying vec3 n;varying vec3 vp;void main(){float f=pow(1.-abs(dot(normalize(vp),n)),2.5);vec3 c=mix(vec3(.0),vec3(.08,.09,.1),f);gl_FragColor=vec4(c,.97-f*.25);${K.OUT}}` });
     const dome = new T.Mesh(new T.SphereGeometry(85, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), m); dome.position.set(vc[0], 0, vc[1]); S.add(dome);
     S.up(t => { m.uniforms.t.value = t; const k = 1 + Math.sin(t * .4) * .04; dome.scale.set(k, k * (1 + Math.sin(t * .3) * .05), k); });
     haze(S, Array.from({ length: 30 }, (_, i) => [vc[0] + Math.cos(i) * 100, 20 + (i % 5) * 18, vc[1] + Math.sin(i * 1.7) * 100]), '#2b2e2c', 120, .4);
     // shadows burned onto walls and pavement
-    const sil = new T.MeshBasicMaterial({ map: K.silhouette(), color: '#050505', transparent: true, alphaTest: .4, side: T.DoubleSide, depthWrite: false });
+    const sil = K.mat.basic({ map: K.silhouette(), color: '#050505', transparent: true, alphaTest: .4, side: T.DoubleSide, depthWrite: false });
     const R = rng(8), geo = new T.PlaneGeometry(1.1, 2.2); geo.translate(0, 1.1, 0);
     const placed = [];
     for (const l of B.lots) {
@@ -362,10 +362,10 @@ window.SC = (() => {
     const fx = shop.x, fz = shop.z;
     // light pouring from the shop front
     const front = [fx + Math.sin(ry) * 9, fz + Math.cos(ry) * 9];
-    const capsule = new T.Mesh(new T.CapsuleGeometry(1, 2.2, 8, 16), new T.MeshPhysicalMaterial({ color: '#cfe8ff', roughness: .05, transmission: .5, emissive: '#bfe4ff', emissiveIntensity: 3 }));
+    const capsule = new T.Mesh(new T.CapsuleGeometry(1, 2.2, 8, 16), K.mat.physical({ color: '#cfe8ff', roughness: .05, transmission: .5, emissive: '#bfe4ff', emissiveIntensity: 3 }));
     capsule.position.set(front[0], 2.2, front[1]); S.add(capsule);
     for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.TorusGeometry(1.5, .12, 6, 24), std('#9aa3aa', .3, .9)); r.rotation.x = Math.PI / 2; r.position.set(front[0], .8 + k * 1.4, front[1]); S.add(r); }
-    glow(S, '#d8efff', 40, front[0], 3, front[1], 1); const pl = new T.PointLight('#cfe9ff', 9, 70, 1.5); pl.position.set(front[0], 4, front[1]); S.add(pl);
+    glow(S, '#d8efff', 40, front[0], 3, front[1], 1); const pl = K.lamp('tech', '#cfe9ff', 9, 70, 1.5); pl.position.set(front[0], 4, front[1]); S.add(pl);
     const sg = panel(S, sign('ANTIQUES', { w: 512, h: 96, col: '#e2c27a', bg: '#121212', size: 64 }), 7, 1.3, front[0], 4.6, front[1], ry, .9);
     S.label('Antique shop, the S.S.R. lab', front[0], 9, front[1]);
     S.label('Vita-Ray chamber', front[0], 5.2, front[1]);
@@ -386,11 +386,11 @@ window.SC = (() => {
     const B = base(S, D, 'night', { land: { park: '#26341f' } });
     const u = ll(D, 40.74610, -73.84485);
     L.unisphere(S, u[0], u[1]);
-    const pool = new T.Mesh(new T.RingGeometry(14, 48, 64), new T.MeshPhysicalMaterial({ color: '#0d1b26', roughness: .05, metalness: .2, clearcoat: 1 })); pool.rotation.x = -Math.PI / 2; pool.position.set(u[0], .15, u[1]); S.add(pool);
+    const pool = new T.Mesh(new T.RingGeometry(14, 48, 64), K.mat.physical({ color: '#0d1b26', roughness: .05, metalness: .2, clearcoat: 1 })); pool.rotation.x = -Math.PI / 2; pool.position.set(u[0], .15, u[1]); S.add(pool);
     const rim = new T.Mesh(new T.TorusGeometry(48, .5, 6, 96), std('#9b978e', .8)); rim.rotation.x = Math.PI / 2; rim.position.set(u[0], .3, u[1]); S.add(rim);
     const jets = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283; jets.push([u[0] + Math.cos(a) * 30, u[1] + Math.sin(a) * 30]); }
     const jp = new Float32Array(48 * 20 * 3), jg = new T.BufferGeometry(); jg.setAttribute('position', new T.BufferAttribute(jp, 3));
-    S.add(new T.Points(jg, new T.PointsMaterial({ map: K.dotTex, color: '#cfe6ff', size: .8, transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false })));
+    S.add(new T.Points(jg, K.fx.points('tech', { map: K.dotTex, color: '#cfe6ff', size: .8, transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false })));
     S.up(t => { jets.forEach(([x, z], i) => { for (let k = 0; k < 20; k++) { const s = ((t * .8 + k / 20) % 1); const dx = x - u[0], dz = z - u[1], L2 = Math.hypot(dx, dz); jp.set([x - dx / L2 * s * 6, 9 * s * (1 - s) * 4, z - dz / L2 * s * 6], (i * 20 + k) * 3); } }); jg.attributes.position.needsUpdate = true; });
     // Expo pylons and light arches
     const red = emis('#ff3b2f', 3), gold = emis('#ffc874', 2.5);
@@ -403,7 +403,7 @@ window.SC = (() => {
     streak(S, (t, v) => { const a = -t * .8 + 2; v.set(u[0] + Math.cos(a) * 55, 34 + Math.cos(a * 2) * 10, u[1] + Math.sin(a) * 55); }, '#c9d3dc', 50);
     // fireworks
     const fwN = 3, fw = [];
-    for (let k = 0; k < fwN; k++) { const n = 140, p = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const dir = []; for (let i = 0; i < n; i++) { const v = new T.Vector3(R() - .5, R() - .5, R() - .5).normalize(); dir.push(v); } const m = new T.PointsMaterial({ map: K.dotTex, color: ['#ff4a3a', '#ffd27a', '#ffffff'][k], size: 3, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); S.add(new T.Points(g, m)); fw.push({ p, g, dir, m, c: [u[0] + (R() - .5) * 200, 110 + R() * 60, u[1] - 120 - R() * 100] }); }
+    for (let k = 0; k < fwN; k++) { const n = 140, p = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const dir = []; for (let i = 0; i < n; i++) { const v = new T.Vector3(R() - .5, R() - .5, R() - .5).normalize(); dir.push(v); } const m = K.fx.points('spark', { map: K.dotTex, color: ['#ff4a3a', '#ffd27a', '#ffffff'][k], size: 3, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); S.add(new T.Points(g, m)); fw.push({ p, g, dir, m, c: [u[0] + (R() - .5) * 200, 110 + R() * 60, u[1] - 120 - R() * 100] }); }
     S.up(t => fw.forEach((f, k) => { const s = ((t * .3 + k / fwN) % 1); f.dir.forEach((d, i) => f.p.set([f.c[0] + d.x * s * 40, f.c[1] + d.y * s * 40 - s * s * 20, f.c[2] + d.z * s * 40], i * 3)); f.g.attributes.position.needsUpdate = true; f.m.opacity = 1 - s; }));
     S.label('Unisphere', u[0], 48, u[1]);
     S.labelObj('Hammer drones', ds[4], 4);
@@ -426,8 +426,8 @@ window.SC = (() => {
     const down = mg(st, 55, -14);
     const hd = heli(); hd.position.set(down[0], 2.2, down[1]); hd.rotation.set(.2, 1, .5); S.add(hd); fire(S, down[0], 1, down[1], 1.3);
     const h = heli(); S.add(h);
-    const spot = new T.Mesh(new T.ConeGeometry(14, 60, 24, 1, true), new T.MeshBasicMaterial({ color: '#fff3d6', transparent: true, opacity: .09, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); S.add(spot);
-    const sl = new T.SpotLight('#fff6e6', 30, 200, .25, .5, 1.2); S.add(sl, sl.target); sl.target.position.set(st[0], 0, st[1]);
+    const spot = new T.Mesh(new T.ConeGeometry(14, 60, 24, 1, true), K.mat.basic({ color: '#fff3d6', transparent: true, opacity: .09, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); S.add(spot);
+    const sl = K.lamp.spot('search', '#fff6e6', 30, 200, .25, .5, 1.2); S.add(sl, sl.target); sl.target.position.set(st[0], 0, st[1]);
     S.up(t => { const a = t * .15; h.position.set(st[0] + Math.cos(a) * 70, 62, st[1] + Math.sin(a) * 70); h.rotation.y = -a - Math.PI / 2; h.userData.spin(t); hd.userData.spin(0); spot.position.copy(h.position).add(new T.Vector3(st[0] - h.position.x, -62, st[1] - h.position.z).multiplyScalar(.5)); spot.lookAt(h.position); spot.rotateX(-Math.PI / 2); sl.position.copy(h.position); });
     S.label('Impact crater', st[0], 5, st[1]);
     S.label('Squad car, torn in half', half[0], 5, half[1]);
@@ -467,8 +467,8 @@ window.SC = (() => {
     billboards(S, B.lots, c[0], c[1], 190, R, 110, 1.4);
     const ol = B.ix.near(ots[0], ots[1]);
     if (ol) for (let k = 0; k < 4; k++) panel(S, sign('', { w: 256, h: 256, draw: (g, W, H) => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, ['#e8212b', '#1f5fd6', '#ffd400', '#0f8f6a'][k]); gr.addColorStop(1, '#111'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = '700 70px Anton'; g.textAlign = 'center'; g.fillText(['LIVE', 'ORBIT 7', 'NOVA', 'TIDE'][k], W / 2, H * .6); } }), 16, 14, ots[0] + UP[0] * 12, 30 + k * 16, ots[1] + UP[1] * 12, GRID + Math.PI, 1.6);
-    const ball = new T.Mesh(new T.IcosahedronGeometry(3, 2), new T.MeshStandardMaterial({ color: '#fff', emissive: '#bcd8ff', emissiveIntensity: 1.6, flatShading: true, metalness: .6, roughness: .2 })); ball.position.set(ots[0], (ol ? ol.h : 110) + 8, ots[1]); S.add(ball);
-    const red = new T.MeshStandardMaterial({ color: '#7a0b10', emissive: '#ff1a24', emissiveIntensity: 1.3, roughness: .2, metalness: .1, transparent: true, opacity: .92 });
+    const ball = new T.Mesh(new T.IcosahedronGeometry(3, 2), K.mat({ color: '#fff', emissive: '#bcd8ff', emissiveIntensity: 1.6, flatShading: true, metalness: .6, roughness: .2 })); ball.position.set(ots[0], (ol ? ol.h : 110) + 8, ots[1]); S.add(ball);
+    const red = K.mat({ color: '#7a0b10', emissive: '#ff1a24', emissiveIntensity: 1.3, roughness: .2, metalness: .1, transparent: true, opacity: .92 });
     const st = new T.Group(); st.position.set(tk[0], 0, tk[1]); st.rotation.y = GRID;
     for (let i = 0; i < 16; i++) st.add(box(18, .5 * (i + 1), 1.2, red, 0, .25 * (i + 1), -i * 1.2)); S.add(st);
     const sq = mg(c, 0, -30);
@@ -523,9 +523,9 @@ window.SC = (() => {
     S.anchors.ferry = g; S.anchors.halves = [a, b]; S.anchors.web = web;
     const ir = new T.Group(); g.add(ir); const ig = glow(S, '#ff7a3a', 9, 0, 0, 0, 1); ir.add(ig);
     const sp = new Float32Array(60 * 3), sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
-    const spk = new T.Points(sg, new T.PointsMaterial({ map: K.dotTex, color: '#ffe0a0', size: .6, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); ir.add(spk);
+    const spk = new T.Points(sg, K.fx.points('spark', { map: K.dotTex, color: '#ffe0a0', size: .6, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); ir.add(spk);
     S.up(t => { ir.position.set(Math.sin(t * .4) * 1.5, -1 + Math.sin(t) * 2, 11 + Math.sin(t * .3) * 2); for (let i = 0; i < 60; i++) { const s = (t * 2 + i / 60) % 1; sp.set([Math.sin(i * 7) * s * 3, s * 2 - s * s * 5, Math.cos(i * 3) * s * 3], i * 3); } sg.attributes.position.needsUpdate = true; });
-    const pl = new T.PointLight('#ffb070', 5, 60); pl.position.set(0, 4, 14); g.add(pl);
+    const pl = K.lamp('spark', '#ffb070', 5, 60); pl.position.set(0, 4, 14); g.add(pl);
     S.label('Staten Island Ferry, cut in two', 0, 22, 0);
     S.label('Web lines', 0, 15, 0);
     S.labelObj('Iron Man welding the hull', ir, 4);
@@ -558,7 +558,7 @@ window.SC = (() => {
     for (let i = 0; i < 24; i++) { const gd = box(2.2, 2.4, 2.8, std(gc[i % 3], .4, .2)); wg.add(gd); gond.push(gd); }
     const lp = []; for (let i = 0; i < 120; i++) { const a2 = i / 120 * 6.283; lp.push(Math.cos(a2) * 22, Math.sin(a2) * 22, 1.8); }
     const lgm = new T.BufferGeometry(); lgm.setAttribute('position', new T.Float32BufferAttribute(lp, 3));
-    wheel.add(new T.Points(lgm, new T.PointsMaterial({ map: K.dotTex, color: '#ffd28a', size: 1.6, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
+    wheel.add(new T.Points(lgm, K.fx.points('glow', { map: K.dotTex, color: '#ffd28a', size: 1.6, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
     for (const s of [-1, 1]) { wg.add(rod(V3(s * 14, 0, -4), V3(0, 30, 0), .6, white)); wg.add(rod(V3(s * 14, 0, 4), V3(0, 30, 0), .6, white)); }
     S.up(t => { wheel.rotation.z = t * .05; gond.forEach((gd, i) => { const a2 = i / 24 * 6.283 + t * .05; gd.position.set(Math.cos(a2) * 22, 30 + Math.sin(a2) * 22 - 2, 0); }); });
     // Cyclone
@@ -600,13 +600,13 @@ window.SC = (() => {
     const ar = ll(D, 40.73116, -73.99706), fn = ll(D, 40.73082, -73.99754);
     L.arch(S, ar[0], ar[1], GRID);
     const basin = new T.Mesh(new T.CylinderGeometry(15, 15, 1, 48, 1, true), std('#cfc8bb', .8)); basin.position.set(fn[0], .5, fn[1]); S.add(basin);
-    const wtr = new T.Mesh(new T.CircleGeometry(15, 48), new T.MeshPhysicalMaterial({ color: '#2b4a55', roughness: .05, clearcoat: 1 })); wtr.rotation.x = -Math.PI / 2; wtr.position.set(fn[0], .7, fn[1]); S.add(wtr);
+    const wtr = new T.Mesh(new T.CircleGeometry(15, 48), K.mat.physical({ color: '#2b4a55', roughness: .05, clearcoat: 1 })); wtr.rotation.x = -Math.PI / 2; wtr.position.set(fn[0], .7, fn[1]); S.add(wtr);
     const R = rng(18), tp = [];
     for (const p of D.parks) { const o = K.toPts(p[0]); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; o.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); const A = (x1 - x0) * (z1 - z0); for (let i = 0; i < Math.min(220, A / 300); i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (pip(x, z, o) && Math.hypot(x - fn[0], z - fn[1]) > 24 && Math.hypot(x - ar[0], z - ar[1]) > 20) tp.push([x, z, 1.1]); } }
     K.trees(S, tp);
     const q = mg(fn, 0, 30);
     L.qship(S, q[0], 175, q[1], 95);
-    const beam = new T.Mesh(new T.CylinderGeometry(9, 12, 175, 32, 1, true), new T.MeshBasicMaterial({ color: '#bfe4ff', transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); beam.position.set(q[0], 87, q[1]); S.add(beam);
+    const beam = new T.Mesh(new T.CylinderGeometry(9, 12, 175, 32, 1, true), K.mat.basic({ color: '#bfe4ff', transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); beam.position.set(q[0], 87, q[1]); S.add(beam);
     glow(S, '#bfe4ff', 50, q[0], 8, q[1], .6);
     cars(S, spots(B.ix, 90, fn[0], fn[1], 380, R, 3).map(s => [s[0], s[1], s[2], R() < .3 ? 1.4 : 0]));
     [mg(fn, 120, 80), mg(fn, -150, -40), mg(fn, 60, -170)].forEach(([x, z]) => fire(S, x, 0, z, 1.2));
@@ -654,7 +654,7 @@ window.SC = (() => {
     crowd(S, spots(B.ix, 260, sp[0], sp[1], 45, R, 1.5).map(s => [s[0], s[1]]));
     const anc = [sp[0] + 60, 150, sp[1] - 40];
     const web = new T.BufferGeometry(); web.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 3));
-    S.add(new T.Line(web, new T.LineBasicMaterial({ color: '#f4f4f4' })));
+    S.add(new T.Line(web, K.fx.line('wire', { color: '#f4f4f4' })));
     const sm = new T.Mesh(new T.SphereGeometry(.9, 12, 8), std('#c4161c', .4)); S.add(sm);
     S.up(t => { const a = Math.sin(t * .9) * .9; const x = anc[0] + Math.sin(a) * 90, y = anc[1] - Math.cos(a) * 90, z = anc[2]; sm.position.set(x, y, z); web.attributes.position.setXYZ(0, ...anc); web.attributes.position.setXYZ(1, x, y, z); web.attributes.position.needsUpdate = true; });
     rideAlong(S, sm, 'spiderman-ffh', { pose: 'fly', scale: 1.6 });
@@ -703,7 +703,7 @@ window.SC = (() => {
     const b = new K.Batch(), rf = new K.Batch(), rot = -GRID;
     [[34, 80, 0, 120], [28, 70, 120, 60], [24, 62, 180, 50], [18, 54, 230, 29]].forEach(([w, d, y, h], i) => b.box(r30[0], r30[1], w, d, y, h, rot, i, rf));
     S.add(b.mesh(K.facadeMat('deco', 1.4)), rf.mesh(std('#555', .8)));
-    const ice = new T.Mesh(new T.PlaneGeometry(56, 34), new T.MeshPhysicalMaterial({ color: '#dfeaf2', roughness: .06, clearcoat: 1, metalness: .1 })); ice.rotation.set(-Math.PI / 2, 0, -GRID); ice.position.set(rink[0], .1, rink[1]); S.add(ice);
+    const ice = new T.Mesh(new T.PlaneGeometry(56, 34), K.mat.physical({ color: '#dfeaf2', roughness: .06, clearcoat: 1, metalness: .1 })); ice.rotation.set(-Math.PI / 2, 0, -GRID); ice.position.set(rink[0], .1, rink[1]); S.add(ice);
     const rg = new T.Group(); rg.position.set(rink[0], 0, rink[1]); rg.rotation.y = GRID; S.add(rg);
     for (const [w, d, x, z] of [[58, 1, 0, 17.5], [58, 1, 0, -17.5], [1, 36, 28.5, 0], [1, 36, -28.5, 0]]) rg.add(box(w, 1.2, d, std('#d9d3c6', .7), x, .6, z));
     const gold = std('#d4a640', .22, 1);
@@ -716,7 +716,7 @@ window.SC = (() => {
     const R = rng(7), lp = [], lc = [];
     for (let i = 0; i < 700; i++) { const y = 2 + R() * 22, r = (8.2 - (y - 2) / 22 * 7.6) * (.95 + R() * .1), a = R() * 6.283; lp.push(Math.cos(a) * r, y, Math.sin(a) * r); const col = C(['#ffcf6a', '#ff4a3a', '#4fb3ff', '#ffffff', '#74e08a'][i % 5]); lc.push(col.r, col.g, col.b); }
     const lgm = new T.BufferGeometry(); lgm.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lgm.setAttribute('color', new T.Float32BufferAttribute(lc, 3));
-    const lm = new T.PointsMaterial({ map: K.dotTex, size: .9, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); tr.add(new T.Points(lgm, lm));
+    const lm = K.fx.points('glow', { map: K.dotTex, size: .9, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); tr.add(new T.Points(lgm, lm));
     S.up(t => { lm.size = .8 + Math.sin(t * 3) * .15; });
     const star = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .8 : 2; i ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
     const stm = new T.Mesh(new T.ExtrudeGeometry(star, { depth: .4, bevelEnabled: false }), emis('#ffe39a', 4)); stm.position.set(0, 27.5, 0); stm.rotation.y = Math.PI / 2; tr.add(stm);
@@ -788,7 +788,7 @@ window.SC = (() => {
     for (const s of [-1, 1]) { const g = glow(S, '#bfe4ff', 4, 0, 0, 0, .9); car.add(g); g.position.set(s * 1.5, .1, 0); }
     S.up(t => { const k = (t * .2) % 1; car.position.y = k < .6 ? 1.4 + Math.sin(k / .6 * Math.PI) * 3.5 : 1.4; car.rotation.z = Math.sin(t * 2) * .04; });
     const beams = [];
-    for (let i = 0; i < 6; i++) { const b = new T.Mesh(new T.ConeGeometry(9, 220, 20, 1, true), new T.MeshBasicMaterial({ color: '#fff4dc', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); b.geometry.translate(0, -110, 0); b.rotation.x = Math.PI; const g = new T.Group(); g.position.set(u[0] - 60 + i * 24, 0, u[1] - 70); g.add(b); S.add(g); beams.push(g); }
+    for (let i = 0; i < 6; i++) { const b = new T.Mesh(new T.ConeGeometry(9, 220, 20, 1, true), K.mat.basic({ color: '#fff4dc', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); b.geometry.translate(0, -110, 0); b.rotation.x = Math.PI; const g = new T.Group(); g.position.set(u[0] - 60 + i * 24, 0, u[1] - 70); g.add(b); S.add(g); beams.push(g); }
     S.up(t => beams.forEach((g, i) => { g.rotation.z = Math.sin(t * .3 + i) * .35; g.rotation.x = Math.cos(t * .25 + i * 1.3) * .2; }));
     const booth = new T.Group(); booth.position.set(u[0] + 40, 0, u[1] + 10); booth.add(box(8, 4, 5, std('#2d3b52', .6), 0, 2, 0), box(9, .6, 6, cream, 0, 4.3, 0)); S.add(booth);
     panel(S, sign('ENLIST', { w: 256, h: 64, col: '#fff', bg: '#b3121b', size: 48 }), 6, 1.5, u[0] + 40, 5.4, u[1] + 13.1, 0, 1);
@@ -810,7 +810,7 @@ window.SC = (() => {
     const stone = K.surface('stone', { color: '#c9b99b' }), bronze = K.surface('metal', { color: '#4f6b5a' });
     const plaza = new T.Mesh(new T.CircleGeometry(40, 48), std('#b8a88c', .9)); plaza.rotation.x = -Math.PI / 2; plaza.position.set(f[0], .12, f[1]); S.add(plaza);
     const basin = new T.Mesh(new T.CylinderGeometry(16, 16, 1, 48, 1, true), stone); basin.position.set(f[0], .6, f[1]); S.add(basin);
-    const wtr = new T.Mesh(new T.CircleGeometry(16, 48), new T.MeshPhysicalMaterial({ color: '#2f4f55', roughness: .05, clearcoat: 1 })); wtr.rotation.x = -Math.PI / 2; wtr.position.set(f[0], .8, f[1]); S.add(wtr);
+    const wtr = new T.Mesh(new T.CircleGeometry(16, 48), K.mat.physical({ color: '#2f4f55', roughness: .05, clearcoat: 1 })); wtr.rotation.x = -Math.PI / 2; wtr.position.set(f[0], .8, f[1]); S.add(wtr);
     const ped = cyl(2, 3, 5, stone, 20); ped.position.set(f[0], 2.5, f[1]); S.add(ped);
     const bowl = cyl(5, 1.5, 1.2, stone, 24); bowl.position.set(f[0], 5.4, f[1]); S.add(bowl);
     const angel = new T.Mesh(new T.CapsuleGeometry(.8, 3, 4, 10), bronze); angel.position.set(f[0], 8.4, f[1]); S.add(angel);
@@ -818,7 +818,7 @@ window.SC = (() => {
     const ter = new T.Group(); ter.position.set(f[0] + UP[0] * 40, 0, f[1] + UP[1] * 40); ter.rotation.y = GRID; S.add(ter);
     ter.add(box(60, 7, 10, stone, 0, 3.5, 0)); for (let i = -2; i <= 2; i++) ter.add(box(6, 4.6, .4, std('#3a3226', .9), i * 11, 2.3, 5.1));
     for (let i = 0; i < 8; i++) ter.add(box(18, .4, 1.6, stone, 0, .2 + i * .45, -6 - i * 1.6));
-    const beam = new T.Mesh(new T.CylinderGeometry(2.2, 2.2, 900, 24, 1, true), new T.MeshBasicMaterial({ color: '#8fd6ff', transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false })); const bp = [f[0] + 22, f[1] + 10]; beam.position.set(bp[0], 450, bp[1]); S.add(beam);
+    const beam = new T.Mesh(new T.CylinderGeometry(2.2, 2.2, 900, 24, 1, true), K.mat.basic({ color: '#8fd6ff', transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false })); const bp = [f[0] + 22, f[1] + 10]; beam.position.set(bp[0], 450, bp[1]); S.add(beam);
     glow(S, '#8fd6ff', 30, bp[0], 2, bp[1], 1); glow(S, '#cfeeff', 70, bp[0], 30, bp[1], .4);
     S.up(t => { beam.material.opacity = .35 + Math.sin(t * 4) * .1; });
     cast(S, [['thor', bp[0] - 1.2, 0, bp[1], { scale: 2 }], ['loki-muzzled', bp[0] + 1.2, 0, bp[1], { scale: 2 }]]);
@@ -851,7 +851,7 @@ window.SC = (() => {
   async function ultron(S, D) {
     const { B, met } = await midtownCore(S, D, { pre: 'night', sign: null, logo: true });
     for (let i = 0; i < 4; i++) glow(S, '#ffd9a8', 26, met[0] + (i - 1.5) * 8, 215, met[1], .7);
-    const pl = new T.PointLight('#ffcf9a', 6, 140); pl.position.set(met[0], 218, met[1]); S.add(pl);
+    const pl = K.lamp('lamp', '#ffcf9a', 6, 140); pl.position.set(met[0], 218, met[1]); S.add(pl);
     const legion = []; for (let i = 0; i < 8; i++) legion.push(L.drone(S, met[0], 220, met[1], 0, true));
     legion.forEach(d => d.scale.setScalar(2.2));
     S.up(t => legion.forEach((d, i) => { const a = t * .35 + i * .8; d.position.set(met[0] + Math.cos(a) * (40 + i * 6), 200 + Math.sin(t + i) * 12, met[1] + Math.sin(a) * (40 + i * 6)); d.rotation.y = -a; }));
@@ -919,7 +919,7 @@ window.SC = (() => {
     const R = rng(67), bar = B.ix.near(20, 20), ry = facing(B.ix, bar.x, bar.z), fr = [bar.x + Math.sin(ry) * 8, bar.z + Math.cos(ry) * 8];
     panel(S, sign("JOSIE'S", { w: 512, h: 160, col: '#ff3a3a', size: 110, font: 'Roboto Condensed, sans-serif' }), 6, 1.9, fr[0], 4.5, fr[1], ry, 3);
     glow(S, '#ff3a3a', 12, fr[0] + Math.sin(ry), 4.5, fr[1] + Math.cos(ry), .5);
-    const pl = new T.PointLight('#ffb070', 3, 30); pl.position.set(fr[0] + Math.sin(ry) * 2, 3, fr[1] + Math.cos(ry) * 2); S.add(pl);
+    const pl = K.lamp('flare', '#ffb070', 3, 30); pl.position.set(fr[0] + Math.sin(ry) * 2, 3, fr[1] + Math.cos(ry) * 2); S.add(pl);
     const across = B.lots.filter(l => l !== bar && l.h > 14 && Math.hypot(l.x - fr[0], l.z - fr[1]) < 70 && ((l.x - fr[0]) * Math.sin(ry) + (l.z - fr[1]) * Math.cos(ry)) > 10)[0];
     if (across) { glow(S, '#fff3e0', 6, across.x, across.h + 1.5, across.z, 1); S.label("Bullseye's rooftop", across.x, across.h + 6, across.z); }
     const lb = []; spots(B.ix, 4, fr[0], fr[1], 40, R, 3).forEach(([x, z, a]) => { lb.push(CARS.of(S).add('nypd', { x, z, ry: a, axis: 'x', col: '#f4f4f4', lit: 1 })); });
@@ -933,7 +933,7 @@ window.SC = (() => {
     S.cam = cam([fr[0] + Math.sin(ry + .7) * 55, 12, fr[1] + Math.cos(ry + .7) * 55], [fr[0], 6, fr[1]], 48);
   }
 
-  function streetlightsAuto(S, B, cx, cz, rad, R) { const pts = spots(B.ix, 50, cx, cz, rad, R, 2); K.streetlights(S, pts.map(([x, z, a]) => [x, z, a])); pts.slice(0, 10).forEach(([x, z]) => { const p = new T.PointLight('#ffcf8a', 1.6, 30, 1.6); p.position.set(x, 8, z); S.add(p); }); }
+  function streetlightsAuto(S, B, cx, cz, rad, R) { const pts = spots(B.ix, 50, cx, cz, rad, R, 2); K.streetlights(S, pts.map(([x, z, a]) => [x, z, a])); pts.slice(0, 10).forEach(([x, z]) => { const p = K.lamp('lamp', '#ffcf8a', 1.6, 30, 1.6); p.position.set(x, 8, z); S.add(p); }); }
 
   const REG = {
     battle: { data: 'battle', build: async (S, D) => battle(S, D, false) },

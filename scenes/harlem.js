@@ -108,7 +108,7 @@
         const x = -w / 2 + .35 + (i + .5) * (w - .7) / 4;
         for (const y of [7.4, 11.4]) {
           AP.box('#1c1a17', x, y, .5, 2.5, 2.4, .06, M.glass);
-          AP.box(i % 2 ? '#a67b45' : '#d9a560', x, y, .535, 2.3, 2.2, .02, M.lit);   // lit rooms behind
+          AP.box(i % 2 ? '#c99a5c' : '#f0c078', x, y, .535, 2.3, 2.2, .02, K.lamp.room(i + (y > 9 ? 2 : 0)));   // lit rooms behind (the shared lit window)
           AP.box('#d8d1be', x, y - 1.3, .6, 2.8, .18, .3, tr);           // sill
           AP.box('#ece6d6', x, y, .54, .12, 2.4, .08, tr);              // mullion
         }
@@ -132,7 +132,7 @@
       AP.box('#5d4a3e', 3, 10.45, -32, 27, 20.9, 50, tr);
       AP.box('#6e3a2c', w / 2 + 8.8, 7.2, -4.5, 17.2, 14.4, 9, tr);
       AP.box('#3b2b24', w / 2 + 8.8, 14.6, -4.3, 17.6, .4, 9.6, tr);
-      for (let f = 0; f < 3; f++) for (let i = 0; i < 6; i++) AP.box((f * 6 + i) % 3 ? '#f2c27c' : '#1e1d1c', w / 2 + 1.6 + i * 2.85, 6.2 + f * 3, .02, 1.3, 1.8, .05, M.lit);
+      for (let f = 0; f < 3; f++) for (let i = 0; i < 6; i++) AP.box((f * 6 + i) % 3 ? '#ffd592' : '#1e1d1c', w / 2 + 1.6 + i * 2.85, 6.2 + f * 3, .02, 1.3, 1.8, .05, (f * 6 + i) % 3 ? K.lamp.room(f + i) : M.lit);
       AP.box('#c9a15a', w / 2 + 8.8, 1.7, .02, 15, 3, .05, M.lit);
       AP.box('#2a2622', w / 2 + 8.8, 3.6, .2, 17, .5, .4, tr);
       // blade sign near the west end (2005, after the 1940s one): a yellow blade trimmed in red, the name down it in
@@ -143,7 +143,7 @@
     });
     AP.finish('Apollo Theater');
     {   // lettering: marquee front and ends, the blade sign's two faces
-      const mw = (apW + .2) * MQ, mc = apC - (apW + .2) / 2 + .3 + mw / 2, put = (map, w, h, x, y, z, ry) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, toneMapped: false })); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
+      const mw = (apW + .2) * MQ, mc = apC - (apW + .2) / 2 + .3 + mw / 2, put = (map, w, h, x, y, z, ry) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), K.mat.basic({ map, toneMapped: false })); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
       const fz = apU - 3.42, front = at2(mc, fz);
       put(lettersTex([['APOLLO', .3, 92, '#c8102e', 900], ['AMATEUR NIGHT  •  WEDNESDAYS', .62, 54, '#111'], ['TICKETS AT BOX OFFICE', .85, 34, '#333']], { bulbs: 1 }), mw - .3, 1.75, front[0], 5.75, front[1], SOUTH);
       const endT = lettersTex([['APOLLO', .5, 120, '#c8102e', 900]], { w: 512, h: 256, bulbs: 1 });
@@ -172,7 +172,7 @@
       mk(nW, H, wall(nW, 13, Math.round(nW / 2.6)), n[0], n[1], NORTH + PI);
       mk(eW, H, wall(eW, 13, Math.round(eW / 2.6)), ea[0], ea[1], EAST);
       const sg = lettersTex([['HOTEL THERESA', .5, 150, '#f4efe2', 900]], { bg: '#26221e', w: 1024, h: 192 });
-      const sgm = new T.Mesh(new T.PlaneGeometry(Math.min(16, nW * .9), 2.8), new T.MeshBasicMaterial({ map: sg, toneMapped: false }));
+      const sgm = new T.Mesh(new T.PlaneGeometry(Math.min(16, nW * .9), 2.8), K.mat.basic({ map: sg, toneMapped: false }));
       const q = at2((e0 + e1) / 2, u1 + .4); sgm.position.set(q[0], H + 1.6, q[1]); sgm.rotation.y = NORTH + PI; S.add(sgm);
       Far.at(q[0], H, q[1], NORTH, () => { Far.box('#1d1d1d', -6, 1.6, .3, .12, 3.2, .12, Far.M.metal); Far.box('#1d1d1d', 6, 1.6, .3, .12, 3.2, .12, Far.M.metal); });
       S.label('Hotel Theresa', q[0], H + 6, q[1]);
@@ -323,10 +323,10 @@
     await SC._h.pause();
     // ---------------------------------------------------------------- the Army helicopter with its searchlight
     const heli = K.heli({ col: '#343a2e' }); heli.scale.setScalar(.92); S.add(heli);
-    const beam = new T.Mesh(new T.ConeGeometry(7, 1, 28, 1, true), new T.MeshBasicMaterial({ color: '#fff4dc', transparent: true, opacity: .05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+    const beam = new T.Mesh(new T.ConeGeometry(7, 1, 28, 1, true), K.mat.basic({ color: '#fff4dc', transparent: true, opacity: .05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     beam.geometry.translate(0, -.5, 0); S.add(beam);
-    const pool = new T.Mesh(new T.CircleGeometry(6, 28), new T.MeshBasicMaterial({ color: '#fff3d6', transparent: true, opacity: .06, blending: T.AdditiveBlending, depthWrite: false })); pool.rotation.x = -PI / 2; S.add(pool);
-    const sl = new T.SpotLight('#fff3dc', 3.2, 200, .13, .55, 1.0); S.add(sl, sl.target);
+    const pool = new T.Mesh(new T.CircleGeometry(6, 28), K.mat.basic({ color: '#fff3d6', transparent: true, opacity: .06, blending: T.AdditiveBlending, depthWrite: false })); pool.rotation.x = -PI / 2; S.add(pool);
+    const sl = K.lamp.spot('search', '#fff3dc', 3.2, 200, .13, .55, 1.0); S.add(sl, sl.target);
     const Fv = new T.Vector3(F[0], 0, F[1]), up = new T.Vector3(), aim = new T.Vector3(), tmp = new T.Vector3();
     const heliAt = t => { const a = t * .11; return up.set(F[0] + Math.cos(a) * 55, 58, F[1] + Math.sin(a) * 55); };
     S.up(t => {

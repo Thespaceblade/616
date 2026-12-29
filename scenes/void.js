@@ -58,7 +58,7 @@
     return {
       bar(p, q, th = .14) { a.set(...p); b.set(...q); o.position.copy(a).add(b).multiplyScalar(.5); o.lookAt(b); o.scale.set(th, th, a.distanceTo(b)); o.updateMatrix(); M.push(o.matrix.clone()); },
       block(x, y, z, w, h, d) { o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.set(w, h, d); o.updateMatrix(); M.push(o.matrix.clone()); },
-      mesh(mat) { const m = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat, M.length); M.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = true; m.frustumCulled = false; return m; }
+      mesh(mat) { const k = K.kit({ tint: false, cull: false, receive: () => false }); for (const x of M) k.part(K.kit.shape.cube, mat, null, x); return k.finish({ add() {} }, true)[0] || new T.InstancedMesh(K.kit.shape.cube, mat, 0); }   // one draw (core/kit.js)
     };
   }
   // square lattice mast between y0 and y1 (s = half width)
@@ -194,9 +194,9 @@
     const WY = K.still ? .1 : 1;   // in the still the front is a few metres from the camera: its smoke lies on the road
     const NW = 220, wp = new Float32Array(NW * 3), wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(wp, 3));
     const wseed = Array.from({ length: NW }, () => [R() * 6.283, R(), R(), R()]);
-    const wisps = new T.Points(wg, new T.PointsMaterial({ map: K.smokeTex, color: '#050507', size: K.still ? 2.6 : 30, transparent: true, opacity: K.still ? .28 : .35, depthWrite: false })); wisps.frustumCulled = false; wisps.renderOrder = 6; S.add(wisps);
+    const wisps = new T.Points(wg, K.fx.points('smoke', { map: K.smokeTex, color: '#050507', size: K.still ? 2.6 : 30, transparent: true, opacity: K.still ? .28 : .35, depthWrite: false, even: true })); wisps.frustumCulled = false; wisps.renderOrder = 6; S.add(wisps);
     const NA = 50, ap = new Float32Array(NA * 3), ag = new T.BufferGeometry(); ag.setAttribute('position', new T.BufferAttribute(ap, 3));
-    const aura = new T.Points(ag, new T.PointsMaterial({ map: K.smokeTex, color: '#030304', size: 3.2, transparent: true, opacity: .4, depthWrite: false })); aura.frustumCulled = false; aura.renderOrder = 6; S.add(aura);
+    const aura = new T.Points(ag, K.fx.points('smoke', { map: K.smokeTex, color: '#030304', size: 3.2, transparent: true, opacity: .4, depthWrite: false, even: true })); aura.frustumCulled = false; aura.renderOrder = 6; S.add(aura);
     const aseed = Array.from({ length: NA }, () => [R() * 6.283, R(), R(), R()]);
     S.up(t => {
       const tl = clock(t), r = radius(tl), y = vy(); uni.value.w = r; uni.value.y = y;
@@ -250,7 +250,7 @@
     const T_HA = .3, T_C = T_HA + 1.9, T_I = T_C + T_F;
     const helis = [{ hs: hsA, crane: true, th: T_HA }];
     for (const [az, d, y, th] of [[facing + 2.2, 112, 262, 1.2], [facing - 2.4, 122, 236, 2.1]]) { const hs = new T.Vector3(F.x + Math.sin(az) * d, y, F.z + Math.cos(az) * d); helis.push({ hs, th, az }); }
-    const smokeM = new T.PointsMaterial({ map: K.smokeTex, color: '#1b1b1c', size: 9, transparent: true, opacity: .55, depthWrite: false });
+    const smokeM = () => K.fx.points('smoke', { map: K.smokeTex, color: '#1b1b1c', size: 9, transparent: true, opacity: .55, depthWrite: false });
     helis.forEach((h, k) => {
       h.g = K.heli({ col: heliMat }); S.add(h.g); h.look = Math.atan2(F.x - h.hs.x, F.z - h.hs.z) - Math.PI / 2;
       h.rotor = h.g.children.find(c => c.isGroup && c.children.length === 4);
@@ -262,9 +262,9 @@
         h.end = new T.Vector3(h.hs.x + out.x * h.land, h.ly, h.hs.z + out.z * h.land);
       }
       const n = 40, p = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3));
-      h.trail = new T.Points(g, smokeM.clone()); h.trail.frustumCulled = false; S.add(h.trail); h.tp = p; h.tg = g;
+      h.trail = new T.Points(g, smokeM()); h.trail.frustumCulled = false; S.add(h.trail); h.tp = p; h.tg = g;
       const ep = h.crane ? heA : h.end;
-      h.burn = glow(S, '#ff9a3c', 14, ep.x, ep.y + 1, ep.z, 0); h.burnL = new T.PointLight('#ff8a30', 0, 45, 1.6); h.burnL.position.set(ep.x, ep.y + 2, ep.z); S.add(h.burnL);
+      h.burn = glow(S, '#ff9a3c', 14, ep.x, ep.y + 1, ep.z, 0); h.burnL = K.lamp('fire', '#ff8a30', 0, 45, 1.6); h.burnL.position.set(ep.x, ep.y + 2, ep.z); S.add(h.burnL);
     });
     const heliAt = (h, tl, out) => {
       if (tl < h.th) return out.copy(h.hs).add(V.set(Math.sin(tl * .6 + h.hs.x) * 3, Math.sin(tl * .9) * 1.2, Math.cos(tl * .5 + h.hs.z) * 3));
@@ -302,7 +302,7 @@
     const O = new T.Object3D();
     const drop = (mesh, list, td) => { list.forEach((d, i) => { const s = Math.min(d.land, Math.max(0, td - d.d)); if (td <= d.d) { O.scale.setScalar(0); } else { O.position.set(d.p0[0] + d.v[0] * s, s >= d.land ? d.ly + d.sz[1] / 2 : d.p0[1] + d.v[1] * s - 4.9 * s * s, d.p0[2] + d.v[2] * s); O.rotation.set(d.rot[0] + d.w[0] * s, d.rot[1] + d.w[1] * s, d.rot[2] + d.w[2] * s); O.scale.set(...d.sz); } O.updateMatrix(); mesh.setMatrixAt(i, O.matrix); }); mesh.instanceMatrix.needsUpdate = true; };
     const dustN = 46, dp = new Float32Array(dustN * 3), dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dp, 3));
-    const dust = new T.Points(dg, new T.PointsMaterial({ map: K.smokeTex, color: '#b9b2a4', size: 20, transparent: true, opacity: 0, depthWrite: false })); dust.frustumCulled = false; S.add(dust);
+    const dust = new T.Points(dg, K.fx.points('dust', { map: K.smokeTex, color: '#b9b2a4', size: 20, transparent: true, opacity: 0, depthWrite: false })); dust.frustumCulled = false; S.add(dust);
     const dseed = Array.from({ length: dustN }, () => [R() * 6.283, R(), R(), R()]);
     S.up(t => {
       const tl = clock(t);
@@ -417,7 +417,7 @@
         r.arms[1].reach(.2, .48 - .02 * b, .6, 1, -1, 0);
       } });
       // quantum phasing: two pale echoes of her, slipping in and out of step
-      const echoM = new T.MeshBasicMaterial({ color: '#c9d3dc', transparent: true, opacity: .09, depthWrite: false }); echoM.userData.noVoid = true;
+      const echoM = K.mat.basic({ color: '#c9d3dc', transparent: true, opacity: .09, depthWrite: false }); echoM.userData.noVoid = true;
       team.find(m => m.g === ava).pose(0); ava.updateMatrixWorld(true);
       const echoes = [0, 1].map(() => { const c = ava.clone(); c.traverse(o => { o.userData.noVoid = true; if (o.isMesh) { o.material = echoM; o.castShadow = false; } }); S.add(c); return c; });
       S.up(t => echoes.forEach((c, i) => { const k = Math.sin(t * (3.1 + i * 1.7) + i * 2); c.position.set(ava.position.x + k * .25 * (i ? 1 : -1), ava.position.y, ava.position.z + Math.cos(t * 2.3 + i) * .15); c.visible = Math.abs(k) > .25; }));
@@ -472,7 +472,7 @@
     // traffic stopped where it stood, some of it slewed across the lanes; each faces the way its street runs
     { const Rc = rng(77), wrong = c => { const p = mid.local([c[0], 0, c[1]]); return mid.anchors.way(p[0], p[2], Math.cos(c[2]), -Math.sin(c[2])) < 0; }; K.cars(S, H.spots(ix, 90, F.x, F.z, 330, Rc, 2.6).filter(c => !busy.some(b => Math.hypot(b[0] - c[0], b[1] - c[1]) < 9)).map(c => { const coin = Rc() < .5, w = wrong(c), w2 = wrong([c[0], c[1], c[2] + Math.PI]); return [c[0], c[1], c[2] + (w ? Math.PI : w2 ? 0 : coin ? Math.PI : 0) + (Rc() < .25 ? (Rc() - .5) * 1.2 : 0), 0]; })); }
     // shadow imprints: on the street where each person was taken, and on the walls they ran past
-    const silM = new T.MeshBasicMaterial({ map: K.silhouette(), color: '#030303', transparent: true, alphaTest: .45, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); silM.userData.noVoid = true;
+    const silM = K.mat.basic({ map: K.silhouette(), color: '#030303', transparent: true, alphaTest: .45, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); silM.userData.noVoid = true;
     const flatG = new T.PlaneGeometry(.82, 1.9); flatG.translate(0, .95, 0); flatG.rotateX(-Math.PI / 2);   // lies on the ground, feet at origin, head toward -z
     const wallG = new T.PlaneGeometry(.8, 1.82); wallG.translate(0, .91, 0);
     const walls = [];

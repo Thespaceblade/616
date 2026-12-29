@@ -170,7 +170,7 @@
     const room = new T.Mesh(new T.BoxGeometry(14, 13, 18), std('#3a3733', .95, 0, { side: T.BackSide })); room.position.set(FRONT - 7.2, 88.5, hz); site.add(room);
     for (let i = 0; i < 16; i++) { const d = new T.Mesh(new T.BoxGeometry(.8 + R() * 1.4, .5 + R(), .8 + R()), std(R() < .5 ? '#55504a' : '#2a2725', .9)); d.position.set(FRONT - 2 - R() * 11, 84.6 + R() * .6, hz + (R() - .5) * 15); d.rotation.set(R(), R() * 3, R()); site.add(d); }
     for (const y of [84, 88, 92]) { const s = new T.Mesh(new T.BoxGeometry(8, .35, 13), std('#7b7a76', .9)); s.position.set(FRONT - 4, y, hz); s.rotation.z = (R() - .5) * .08; s.castShadow = true; site.add(s); }
-    const glow = new T.PointLight('#ff9a4a', 4, 18, 2); glow.position.set(FRONT - 5, 86, hz); site.add(glow);
+    const glow = K.lamp('fire', '#ff9a4a', 4, 18, 2); glow.position.set(FRONT - 5, 86, hz); site.add(glow);
     K.glow({ add: o => site.add(o) }, '#ff8c3a', 3.5, FRONT - 3, 86.5, hz, .4);
     // Broken stone and bent rebar round the hole.
     const rub = K.surface('rubble', { color: '#8a857c' }), rust = K.surface('iron', { color: '#6b3d22' });
@@ -213,7 +213,7 @@
     const broken = std('#9a958b', .95, 0, { map: (() => { const m = tex(cv(64, 64, gg => stoneGround(gg, 64, 64, seed))); return m; })() });
     const mesh = new T.Mesh(geo, [broken, broken, broken, broken, stoneMat('main'), broken]); mesh.castShadow = true; g.add(mesh);
     // Window frame and cracked glass on the outer face.
-    const fr = K.surface('metal', { color: '#3d4446' }), gl = new T.MeshStandardMaterial({ color: '#4a5d6b', roughness: .1, metalness: .4, transparent: true, opacity: .75 });
+    const fr = K.surface('metal', { color: '#3d4446' }), gl = K.mat({ color: '#4a5d6b', roughness: .1, metalness: .4, transparent: true, opacity: .75 });
     const fw = Math.min(w * .45, 1.2), fh = Math.min(h * .7, 2.2), fx = (R() - .5) * w * .2;
     for (const [bx, by, bw, bh] of [[fx, fh / 2, fw + .12, .08], [fx, -fh / 2, fw + .12, .08], [fx - fw / 2, 0, .08, fh], [fx + fw / 2, 0, .08, fh], [fx, 0, .05, fh]]) { const b = new T.Mesh(new T.BoxGeometry(bw, bh, .1), fr); b.position.set(bx, by, d / 2 + .02); g.add(b); }
     const pane = new T.Mesh(new T.PlaneGeometry(fw * .48, fh * .9), gl); pane.position.set(fx - fw / 4, 0, d / 2 + .01); g.add(pane);
@@ -224,7 +224,7 @@
     const pts = [];
     for (let i = 0; i < 26; i++) { const t = R(); pts.push(x + (R() - .5) * w * (1 + t * 2), y + h * .4 + t * t * 9, z + (R() - .5) * w * (1 + t * 2)); }
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
-    parent.add(new T.Points(pg, new T.PointsMaterial({ color: '#d9d2c2', size: 1.8, map: dustTex, transparent: true, opacity: .38, depthWrite: false })));
+    parent.add(new T.Points(pg, K.fx.points('dust', { color: '#d9d2c2', size: 1.8, map: dustTex, transparent: true, opacity: .38, depthWrite: false })));
     return g;
   }
 
@@ -454,7 +454,7 @@
       const pos = [];
       for (let i = 0; i < n; i++) { const t = R(); pos.push(at[0] + 2 + t * 22 + (R() - .5) * 6 * (1 + t), at[1] + t * 70 + (R() - .5) * 6, at[2] - t * 30 + (R() - .5) * 8 * (1 + t)); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      const p = new T.Points(g, new T.PointsMaterial({ color: col, size, map: tx, transparent: true, opacity: op, depthWrite: false })); site.add(p); puffs.push(p);
+      const p = new T.Points(g, K.fx.points('smoke', { color: col, size, map: tx, transparent: true, opacity: op, depthWrite: false })); site.add(p); puffs.push(p);
     }
     S.up(t => puffs.forEach((p, i) => { p.position.x = Math.sin(t * .1 + i) * 1.5; p.position.y = (t * .6 + i * 3) % 6 - 3; }));
   }

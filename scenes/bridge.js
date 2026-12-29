@@ -20,36 +20,22 @@
   const XE = 400;        // the deck is modelled out to here each way
   const LANES = [2.825, 6.475, 10.125, 13.775];   // lane centres from the median (3.65 m lanes from 1.0 to 15.6; shoulder to 18.95)
 
-  // ------------------------------------------------------------------ instanced workshop (batches by geometry + finish)
-  const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 12), drum8 = new T.CylinderGeometry(1, 1, 1, 8),
-    egg = new T.SphereGeometry(1, 14, 10), rock = new T.DodecahedronGeometry(1, 0), ico = new T.IcosahedronGeometry(1, 1);
+  // ------------------------------------------------------------------ the workshop (core/kit.js): one draw per shape and finish
+  const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(12), drum8 = SH.drum(8), egg = SH.ball(14, 10), rock = SH.chunk, ico = SH.ico;
   const Mt = {
     paint: K.surface('paint'), steel: K.surface('steelwork'), metal: K.surface('metal'), matte: K.surface('matte'), conc: K.surface('concrete'), rubble: K.surface('rubble'),
     glass: K.surface('glass'), leaf: std('#fff', .95, 0, { flatShading: true }),
-    lit: new T.MeshBasicMaterial({ color: '#fff' }), hot: new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }),
+    lit: K.mat.basic({ color: '#fff' }), hot: K.mat.basic({ color: '#fff', toneMapped: false }),
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;
   function kit() {
-    const groups = new Map(); let M = new T.Matrix4(), fleet = null;
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = M; M = M.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); M = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([M.clone().multiply(tr), new T.Color(col)]); }
-    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(cube, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (m, col, x, y, z, r, h, rx, ry, rz, g = drum) => part(g, m, col, mat(x, y, z, r, h, r, rx, ry, rz));
-    const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(egg, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const stone = (col, x, y, z, s, ry, sy = .7) => part(rock, Mt.rubble, col, mat(x, y, z, s, s * sy, s, 0, ry, 0));
-    function rod(m, col, a, b, r, g = drum8) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(r, L, r))); }
-    const geo = (g, m, col, x = 0, y = 0, z = 0, ry = 0, s = 1) => part(g, m, col, mat(x, y, z, s, s, s, 0, ry, 0));
-    const car = (type, o) => (fleet || (fleet = new CARS.Fleet())).add(type, { m: M, ...o });
-    function finish(parent, shadow = true) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, c); });
-        im.castShadow = shadow && !m.userData.noShadow; im.receiveShadow = !m.userData.noShadow; im.frustumCulled = false;
-        parent.add(im);
-      }
-      groups.clear(); if (fleet) { parent.add(fleet); fleet = null; }
-    }
+    const k = K.kit({ ...K.kit.marked, cull: false, cars: 'own' }), { at, car, part, finish, mx: mat } = k;
+    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (m, col, x, y, z, r, h, rx, ry, rz, g = drum) => k.put(g, m, col, x, y, z, r, h, r, rx, ry, rz);
+    const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(egg, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const stone = (col, x, y, z, s, ry, sy = .7) => k.put(rock, Mt.rubble, col, x, y, z, s, s * sy, s, 0, ry, 0);
+    const rod = (m, col, a, b, r, g = drum8) => k.rod(g, m, col, a, b, r);
+    const geo = (g, m, col, x = 0, y = 0, z = 0, ry = 0, s = 1) => k.put(g, m, col, x, y, z, s, s, s, 0, ry, 0);
     return { at, car, box, cyl, ball, stone, rod, geo, finish, part, mat };
   }
 
@@ -186,7 +172,7 @@
       const tk = kit(); tk.box(Mt.metal, '#5a636b', 0, .14, -.02, .06, .3, .07, -.25); tk.box(Mt.metal, '#a3adb4', 0, .3, -.07, .045, .08, .05, -.6); tk.finish(tipG, true);
       fk.finish(hinge, true); fingers.push([hinge, tipG]);
     }
-    const eyeM = new T.MeshBasicMaterial({ color: '#ff3018', toneMapped: false }); eyeM.userData.noShadow = true;
+    const eyeM = K.mat.basic({ color: '#ff3018', toneMapped: false }); eyeM.userData.noShadow = true;
     const eye = new T.Mesh(new T.SphereGeometry(.075, 12, 8), eyeM); eye.position.y = .33; claw.add(eye);
     const halo = K.glow({ add: o => claw.add(o) }, '#ff4020', .7, 0, .36, 0, .75);
     const M = new T.Matrix4(), q = new T.Quaternion(), p = V(), tg = V(), up = V(0, 1, 0), c = new T.Color();
@@ -253,7 +239,7 @@
     const g = new T.Group(), m = std('#d9741f', .45, .3, { emissive: '#ff6a10', emissiveIntensity: .25 });
     const b = new T.Mesh(new T.SphereGeometry(.13, 14, 10), m); b.scale.y = .86; g.add(b);
     for (let i = 0; i < 6; i++) { const r = new T.Mesh(new T.TorusGeometry(.13, .012, 4, 16), m); r.rotation.y = i * pi / 6; r.scale.y = .86; g.add(r); }
-    const face = new T.Mesh(new T.CircleGeometry(.06, 3), new T.MeshBasicMaterial({ color: '#ffd23a', toneMapped: false })); face.position.z = .128; g.add(face);
+    const face = new T.Mesh(new T.CircleGeometry(.06, 3), K.mat.basic({ color: '#ffd23a', toneMapped: false })); face.position.z = .128; g.add(face);
     const gl = K.glow({ add: o => g.add(o) }, '#ff8a2a', .9, 0, 0, 0, .7);
     parent.add(g); return { g, gl, m };
   }
@@ -350,7 +336,7 @@
     const keep = (x, z) => { const [lx, lz] = L2(x, z); return !inQuad(lx, lz) && !(Math.abs(lz) < 26 && Math.abs(lx) < 430) && !corr(WBa, WBb, 16, x, z) && !corr(HBa, HBb, 9, x, z); };
 
     S.lookAs = 'overcast';   // the film's grey autumn daylight; look.js lights it
-    await SC._h.baseA(S, D, 'grey', { shadow: 90, at: toW([-4, DY, 10]), land: { wy: WY }, filter: (x, z) => keep(x, z) });
+    await SC._h.baseA(S, D, 'grey', { shadow: 90, at: toW([-4, DY, 10]), land: { wy: WY, kind: 'river' }, filter: (x, z) => keep(x, z) });
     S.near = .2; S.add(root);
     await SC._h.pause();
     // The carve splits the shared land into pieces, and lib.js raises a shore wall on every ring edge: keep only the walls
@@ -405,7 +391,7 @@
         idx.push(vid(a), vid(cq), vid(b), vid(b), vid(cq), vid(d));
       }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const terr = new T.Mesh(g, std('#ffffff', .96, 0, { vertexColors: true })); terr.receiveShadow = true; terr.castShadow = true; root.add(terr);
+      const terr = new T.Mesh(g, K.ground.grain(std('#ffffff', .96, 0, { vertexColors: true }), .55, 5, .7, { far: 420, steep: true }));   // leaf litter, rock and riprap: the shared ground's grain, seen from the deck terr.receiveShadow = true; terr.castShadow = true; root.add(terr);
       S.terrainH = hgt;
       await SC._h.pause();
       // Highbridge Park and the Bronx slope in fall colour: oaks, maples, tulip trees; a few still green
@@ -778,7 +764,7 @@
       const p0 = V(-42.2 - i * 1.0, DY, 2.6 + j * 1.0 + (i % 2) * .5); g.position.copy(p0); root.add(g);
       barrels.push({ g, p0, v: V((R() - .9) * 9, 3 + R() * 4, (R() - .5) * 7), spin: V(R() * 6, R() * 3, R() * 6) });
     }
-    const spray = (() => { const n = 260, pos = new Float32Array(n * 3), geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const m = new T.PointsMaterial({ map: K.dotTex, color: '#dfe9ee', size: .32, transparent: true, opacity: .85, depthWrite: false }); const o = new T.Points(geo, m); o.frustumCulled = false; root.add(o); const vel = []; for (let i = 0; i < n; i++) vel.push(V((R() - .8) * 10, 1 + R() * 6, (R() - .5) * 8)); return { o, pos, geo, vel, m, n }; })();
+    const spray = (() => { const n = 260, pos = new Float32Array(n * 3), geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const m = K.fx.points('dust', { map: K.dotTex, color: '#dfe9ee', size: .32, transparent: true, opacity: .85, depthWrite: false }); const o = new T.Points(geo, m); o.frustumCulled = false; root.add(o); const vel = []; for (let i = 0; i < n; i++) vel.push(V((R() - .8) * 10, 1 + R() * 6, (R() - .5) * 8)); return { o, pos, geo, vel, m, n }; })();
 
     await SC._h.pause();
     // ---- the cars that move: the one Ock throws, the administrator's, the one in his claw while he rises
@@ -835,7 +821,7 @@
     await SC._h.pause();
     // ---- nanotech: gold flecks pouring off the suit up the arms that hold him
     const NN = 160, nanoPts = new Float32Array(NN * 3), nanoG = new T.BufferGeometry(); nanoG.setAttribute('position', new T.BufferAttribute(nanoPts, 3));
-    const nanoM = new T.PointsMaterial({ map: K.dotTex, color: '#ffb84a', size: .1, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+    const nanoM = K.fx.points('tech', { map: K.dotTex, color: '#ffb84a', size: .1, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
     const nanoP = new T.Points(nanoG, nanoM); nanoP.frustumCulled = false; root.add(nanoP);
     const nanoSeed = []; for (let i = 0; i < NN; i++) nanoSeed.push([R(), (R() - .5) * .4, (R() - .5) * .4, (R() - .5) * .4, R() < .5 ? 2 : 3]);
     await SC._h.pause();

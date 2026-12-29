@@ -1,11 +1,11 @@
-// 616 | Trees and water for every scene, from one place. Nothing here belongs to a scene: change it once and it changes everywhere.
+// 616 | Trees for every scene, from one place. Nothing here belongs to a scene: change it once and it changes everywhere.
 //
 //   Trees   K.nature.plant(S, [{ x, z, y, h, r, kind, col }], { season, eye })     a whole planting: the detail follows the distance from eye
 //           K.nature.tree(put, x, y, z, h, r, { kind, col, bark, lod, bare, ry })   one tree into a scene's own batch; put(geometry, material, colour, x, y, z, w, h, d, ry)
 //           K.nature.unit(kind, seed, lod) -> { wood, leaf }                        the shapes alone, one high and one in radius
 //           kind: oak, elm, cherry, holly, magnolia, or a genus from the city's tree survey (KIND)
 //   Leaves  K.leaves.mat, K.leaves.clump(full), K.leaves.far                        shrubs, hedges, planters, ivy
-//   Water   K.water(S, { y, ... })  (core/lib.js)                                   ripples, and what stands over it mirrored in it: K.nature.mirror
+//   Water   core/water.js
 (() => {
   'use strict';
   const T = THREE, { std, rng, C, tex, cv } = K, PI = Math.PI, TAU = PI * 2;
@@ -93,7 +93,8 @@
   const formOf = k => SPECIES[k] ? k : KIND[k] || 'oak';
   const unit = (kind, seed = 1, lod = 1) => once(`unit ${formOf(kind)} ${seed} ${lod}`, () => {
     const g = grow(formOf(kind), seed, lod), fit = q => { const c = q.clone(); c.scale(1 / g.r, 1 / g.h, 1 / g.r); c.computeBoundingSphere(); return K.shared(c); };
-    return { wood: fit(g.wood), leaf: fit(g.leaf) };
+    const u = { wood: fit(g.wood), leaf: fit(g.leaf) }; for (const part of ['wood', 'leaf']) u[part].userData.tree = { form: formOf(kind), seed, lod, part };   // so refine can grow it again
+    return u;
   });
   // Detail for a distance in metres; many: hundreds of trees share the view.
   const lodAt = (d, many = true) => { const k = small() ? .6 : 1; return many ? d < 20 * k ? 1 : d < 95 * k ? 3 : d < 260 * k ? 2 : 4 : d < 18 * k ? 0 : d < 60 * k ? 1 : d < 130 * k ? 3 : d < 300 * k ? 2 : 4; };
@@ -124,53 +125,39 @@
   });
   K.leaves = { get mat() { return leafMat(1); }, get far() { return clump(8); }, clump: full => clump(full ? 36 : 12) };
 
-  // ------------------------------------------------------------------ water with what stands over it in it
-  // A second camera, mirrored in the surface, draws the scene before each picture; the water shows that by its angle, broken by ripples.
-  // userData.dry: left out of the reflection (grass, small far things).
-  // o: chop (how rough), size (pixels across), land(x, z) -> true where the surface is hidden by ground: no picture is drawn while only hidden water is in view.
-  function mirror(S, mesh, y, o = {}) {
-    const mat = mesh.material, cam = new T.PerspectiveCamera(), rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }), tm = new T.Matrix4(), size = new T.Vector2(), u = { natRT: { value: rt.texture }, natTM: { value: tm }, natT: { value: 0 }, natOn: { value: 0 } };
-    let busy = false; cam.layers.set(1);
-    mat.userData.mirrored = true; mat.userData.gloss = 0;   // look.js: it has its reflection, the screen pass adds none
-    const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.onBeforeCompile = function (sh, ren) { before?.call(this, sh, ren);
-      Object.assign(sh.uniforms, u); sh.vertexShader = 'varying vec3 natW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nnatW = (modelMatrix * vec4(transformed, 1.)).xyz;');
-      sh.fragmentShader = 'varying vec3 natW; uniform sampler2D natRT; uniform mat4 natTM; uniform float natT, natOn;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `
-        float natD = length(vViewPosition), natF = 1. / (1. + natD * natD / 1600.), natG = 1. / (1. + natD * natD / 90000.); vec2 natQ = natW.xz;
-        vec2 natN = (texture2D(normalMap, natQ / 61. + natT * vec2(.004, .003)).xy * 2. - 1.) * .55 * natG + (texture2D(normalMap, natQ.yx / 17. + natT * vec2(-.013, .01)).xy * 2. - 1.) * .5 * natG + (texture2D(normalMap, natQ / 4.3 + natT * vec2(.03, -.04)).xy * 2. - 1.) * .55 * natF + (texture2D(normalMap, natQ.yx / 1.3 + natT * vec2(.07, .05)).xy * 2. - 1.) * .3 * natF;
-        vec3 natUp = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); normal = normalize((viewMatrix * vec4(natN.x * ${(o.chop ?? .17).toFixed(3)}, 1., natN.y * ${(o.chop ?? .17).toFixed(3)}, 0.)).xyz);`)
-        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        { vec4 q = natTM * vec4(natW, 1.); vec2 uv = q.xy / q.w + (normal - natUp).xy * vec2(.35, .8); float e = max(0., dot(normal, normalize(vViewPosition)));
-          vec2 st = vec2(0., .004 + .012 * (1. - natF)); vec3 r = texture2D(natRT, clamp(uv, .002, .998)).rgb * .4 + (texture2D(natRT, clamp(uv + st, .002, .998)).rgb + texture2D(natRT, clamp(uv - st, .002, .998)).rgb) * .3;
-          reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, r * (.03 + .97 * pow(1. - e, 4.2)) * .94, natOn); }`);
-    };
-    mat.customProgramCacheKey = () => key + '616-mirror' + (o.chop ?? ''); mat.needsUpdate = true; mesh.userData.dry = true; S.up(t => { u.natT.value = t; });
-    const eye = V(), look = V(), up = V(), q = new T.Vector4(), pl = new T.Plane(), cp = new T.Vector4();
-    // Is open water on the screen? A grid of sight lines meets the surface; the answer holds until the camera moves.
-    const seen = new T.Matrix4(), ray = V(); let wet = !o.land;
-    const inView = main => {
-      if (!o.land) return true; if (seen.equals(main.matrixWorld)) return wet; seen.copy(main.matrixWorld); wet = false; let n = 0; const near = o.near || 900;
-      for (let j = 0; j < 9; j++) for (let i = 0; i < 12; i++) { ray.set(i / 11 * 2 - 1, j / 8 * 2 - 1, .5).unproject(main).sub(eye).normalize(); if (ray.y > -.002) continue; const t = (y - eye.y) / ray.y; if (t > near) continue; if (!o.land(eye.x + ray.x * t, eye.z + ray.z * t)) n++; }
-      return wet = n >= (o.least ?? 3);
-    };
-    // The picture is kept until the camera, its lens, the window or what stands in the scene changes; small street fittings are left out of it.
-    let last = '';
-    const same = (r, scene, main) => { if (!S.frozen) return false; let n = 0; scene.traverse(m => { if (m.isMesh) n++; }); r.getDrawingBufferSize(size); const k = n + '|' + size.x + '|' + size.y + '|' + [...main.matrixWorld.elements, ...main.projectionMatrix.elements].map(e => e.toFixed(5)).join(); if (k === last) return true; last = k; return false; };
-    const fitting = m => m.userData.dry || m.name.startsWith('NYC ') && !m.name.includes('~');
-    const draw = (r, scene, main) => {
-      eye.setFromMatrixPosition(main.matrixWorld); if (eye.y < y + .02 || !inView(main)) { u.natOn.value = 0; return; } u.natOn.value = 1; if (same(r, scene, main)) return;
-      scene.traverse(m => { if (!m.isMesh && !m.isLight && !m.isPoints) return; const k = m.layers; if (k.mask & 1) fitting(m) ? k.disable(1) : k.enable(1); });
-      r.getDrawingBufferSize(size); const w = Math.min(o.size || (small() ? 512 : 1280), Math.ceil(size.x / 2)), h = Math.ceil(w * size.y / size.x); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
-      look.set(0, 0, -1).transformDirection(main.matrixWorld).multiplyScalar(100).add(eye); up.set(0, 1, 0).transformDirection(main.matrixWorld); up.y *= -1; look.y = 2 * y - look.y; cam.position.set(eye.x, 2 * y - eye.y, eye.z); cam.up.copy(up); cam.lookAt(look); cam.near = main.near; cam.far = main.far; cam.updateMatrixWorld(); cam.projectionMatrix.copy(main.projectionMatrix);
-      tm.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-      // nothing under the water's surface is drawn: the near plane is laid on it (Lengyel)
-      pl.set(V(0, 1, 0), -y + .02).applyMatrix4(cam.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const P = cam.projectionMatrix.elements; q.set((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-      const sm = r.shadowMap, was = [r.getRenderTarget(), r.toneMapping, sm.autoUpdate, sm.needsUpdate, r.outputEncoding, r.autoClear, r.getActiveCubeFace(), r.getActiveMipmapLevel()]; sm.autoUpdate = sm.needsUpdate = false; r.toneMapping = T.NoToneMapping; r.outputEncoding = T.LinearEncoding; r.autoClear = true;
-      try { r.setRenderTarget(rt); r.render(scene, cam); } finally { [, r.toneMapping, sm.autoUpdate, sm.needsUpdate, r.outputEncoding, r.autoClear] = was; r.setRenderTarget(was[0], was[6], was[7]); }
-    };
-    S.scene.onBeforeRender = (r, scene, main) => { if (busy || !main.isPerspectiveCamera || main === cam) return; busy = true; try { draw(r, scene, main); } finally { busy = false; } };
-    return u;
+  // The city grows its street trees to the detail their distance from the middle of the district asks for. A scene whose
+  // eye stands somewhere else sees coarse ones close to: a few wide cards for leaves. Once the scene knows where it looks
+  // from, the trees round that spot are grown again as they would be at arm's reach (near) and across the street (mid).
+  // Every tree drawn from K.nature.unit is known by its shape (the city's, a district's, a scene's); position, size and colour stay.
+  function refine(root, eye, o = {}) {
+    const near = o.near ?? (small() ? 12 : 24), mid = o.mid ?? (small() ? 36 : 70), rank = [0, 1, 3, 2, 4], P = V(), sets = new Map(), olds = [], back = new T.Matrix4();
+    root.updateWorldMatrix(true, false); back.copy(root.matrixWorld).invert();   // eye is in the scene's own metres
+    root.traverse(m => { const t = m.isInstancedMesh && m.geometry.userData.tree; if (t) olds.push([m, [0, m.name.replace(/ ?~ \w+ \d+ \d (leaf|wood)$/, ''), t.form, t.seed, t.lod, t.part]]); });
+    // Summer leaves in the survey's colours stand paler and yellower than the standard's (Washington's): brought to it.
+    if (o.tone !== false) for (const [im, q] of olds) { const c = im.instanceColor && im.instanceColor.array; if (q[5] !== 'leaf' || !c || im.userData.toned || !im.name.includes('~')) continue;   // the city's own (city-detail.js names them so) im.userData.toned = true;
+      for (let i = 0; i < im.count * 3; i += 3) if (c[i + 1] > c[i] && c[i + 1] > c[i + 2]) { c[i] *= .76; c[i + 1] *= .82; c[i + 2] *= .62; } im.instanceColor.needsUpdate = true; }
+    for (const [im, q] of olds) {
+      im.updateWorldMatrix(true, false); const lod = +q[4], a = im.instanceMatrix.array, keep = [];
+      for (let i = 0; i < im.count; i++) {
+        P.set(a[i * 16 + 12], a[i * 16 + 13], a[i * 16 + 14]).applyMatrix4(im.matrixWorld).applyMatrix4(back); const d = Math.hypot(P.x - eye[0], P.z - eye[2]), want = d < near ? 0 : d < mid ? 1 : lod;
+        if (rank.indexOf(want) >= rank.indexOf(lod)) { keep.push(i); continue; }
+        const v = lod === 2 || lod === 4 ? (q[2] === 'oak' ? 1 + Math.abs(Math.round(P.x * 7.3 + P.z * 3.1)) % 2 : 1) : +q[3], key = `${im.uuid} ${v} ${want}`;
+        if (!sets.has(key)) sets.set(key, { im, name: `${q[1]} ~ ${q[2]} ${v} ${want} ${q[5]}`, geo: unit(q[2], v, want)[q[5]], mat: want === 0 && im.material === leafMat(1) ? leafMat(0) : im.material, L: [] }); sets.get(key).L.push(i);
+      }
+      if (keep.length === im.count) continue;
+      im.userData.refine = keep;
+    }
+    for (const { im, name, geo, mat, L } of sets.values()) {
+      const n = new T.InstancedMesh(geo, mat, L.length), a = im.instanceMatrix.array, c = im.instanceColor && im.instanceColor.array;
+      L.forEach((i, k) => { n.instanceMatrix.array.set(a.subarray(i * 16, i * 16 + 16), k * 16); if (c) { n.instanceColor ??= new T.InstancedBufferAttribute(new Float32Array(L.length * 3), 3); n.instanceColor.array.set(c.subarray(i * 3, i * 3 + 3), k * 3); } });
+      Object.assign(n, { name, castShadow: true, receiveShadow: im.receiveShadow, renderOrder: im.renderOrder, frustumCulled: im.frustumCulled }); n.position.copy(im.position); n.quaternion.copy(im.quaternion); n.scale.copy(im.scale); n.userData = { ...im.userData, refine: undefined };
+      im.parent.add(n);
+    }
+    for (const [im] of olds) { const keep = im.userData.refine; if (!keep) continue; delete im.userData.refine; const a = im.instanceMatrix.array, c = im.instanceColor && im.instanceColor.array;
+      keep.forEach((i, k) => { if (i === k) return; a.copyWithin(k * 16, i * 16, i * 16 + 16); if (c) c.copyWithin(k * 3, i * 3, i * 3 + 3); });
+      im.count = keep.length; im.visible = keep.length > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    return sets.size;
   }
 
-  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, mirror };
+  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, refine };   // K.nature.mirror: core/water.js
 })();

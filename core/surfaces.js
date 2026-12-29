@@ -2,8 +2,10 @@
 //
 //   K.surface('concrete')                    the finish in white, for parts that carry their own colour
 //   K.surface('concrete', { color, ... })    with settings: any three.js ones, plus grain, dirt, rust, lift
+//   K.surface('paint', { bare: true, roughness: .55 })   the finish by name only: no wear and no limit, for a scene whose own numbers must stay
 //   K.surface.list                           the names and their numbers
 //   K.surface.tame(material, lift)           only the limit on brightness, for a material made elsewhere
+//   K.mat({ ... }), K.std(...)               a material that is one scene's own: see the end of this file
 //
 // Each finish has how rough and how metallic it is, how worn (the grain, soot and rust of the walls round it, city/facades.js),
 // and lift: the most light it gives back (0: no limit, for metal, glass and what is dark anyway). Nothing outdoors is paper white: clean white paint returns about .75 of the light,
@@ -57,11 +59,30 @@
     return Object.values(o).every(plain) ? once(name + JSON.stringify(Object.entries(o).sort()), () => make(name, s, o)) : make(name, s, o);
   }
   function make(name, s, o) {
-    const { grain = s[3], dirt = s[4], rust = s[5], lift = s[2], ...rest } = o;
+    const { bare, grain = bare ? 0 : s[3], dirt = bare ? 0 : s[4], rust = bare ? 0 : s[5], lift = bare ? 0 : s[2], ...rest } = o;
     const m = tame(new T.MeshStandardMaterial({ color: '#ffffff', roughness: s[0], metalness: s[1], ...(name === 'glass' ? { envMapIntensity: 1.4 } : {}), ...rest }), lift);
     if (grain && !lite() && K.facades) K.facades.weather(m, { grain, dirt, rust });
     m.userData.surface = name;
     return m;
   }
   K.surface = Object.assign(surface, { list: LIST, tame, open, close, once });
+
+  // A material that is one scene's own (a suit, a hero prop, a painted texture) is made here too, with the settings
+  // three.js takes and nothing added, so every material of every scene comes through this file and can be found:
+  //   K.mat({ ... })          a standard one;   K.mat.physical, .basic, .lambert, .phong, .shader: the other kinds
+  //   K.std(colour, rough, metal, { ... }), K.emis(colour, strength)   the short ways to the same
+  //   K.mat.each(root, (material, object, like) => ...)   every material under root: a finish (material.userData.surface names it), or a
+  //                                                 scene's own (like: the finish its numbers come nearest, for K.std; else undefined)
+  // Never shared: each call is a new material, so one of these may be changed afterwards (faded, lit up, recoloured).
+  // Nothing is written on the material itself: the figures (characters.js) join materials that carry no notes, and these must stay as they were.
+  const made = new WeakMap(), own = Type => o => { const m = new Type(o); made.set(m, ''); return m; };
+  const mat = Object.assign(own(T.MeshStandardMaterial), { physical: own(T.MeshPhysicalMaterial), basic: own(T.MeshBasicMaterial), lambert: own(T.MeshLambertMaterial),
+    phong: own(T.MeshPhongMaterial), shader: own(T.ShaderMaterial),
+    each(root, f) { const seen = new Set(); root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m && !seen.has(m)) { seen.add(m); f(m, o, made.get(m) || undefined); } }); },
+    own: m => made.has(m) });
+  K.mat = mat;
+  // K.std keeps its numbers, and which finish they come nearest is noted here, so what is like concrete can be found in every scene.
+  const like = (r, m) => { let best, d = 9; for (const n in LIST) { const e = (LIST[n][0] - r) ** 2 + (LIST[n][1] - m) ** 2; if (e < d) { d = e; best = n; } } return best; };
+  K.std = (color, rough = .6, metal = 0, extra = {}) => { const m = mat({ color, roughness: rough, metalness: metal, ...extra }); made.set(m, like(rough, metal)); return m; };
+  K.emis = (color, k = 2) => mat({ color: '#000', emissive: color, emissiveIntensity: k });
 })();

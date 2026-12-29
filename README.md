@@ -101,7 +101,7 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by four small places in Washington, D.C. (`scenes/dc.js`), `dc-landmarks.js` their landmarks; only `dev/dc.html` opens them |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
@@ -134,6 +134,23 @@ Then open http://localhost:8616.
   how rough, how worn, and the most light it may give back, so nothing in the sun turns paper white. Scenes use it for
   everything ordinary and keep materials of their own only for what is theirs alone (a suit, a hero prop, a painted texture).
   A finish is shared within one scene, never between scenes: do not change one after asking for it.
+  A material that is one scene's own is still made by that file: `K.mat({...})` (and `K.mat.basic`, `.physical`, `.shader`), or `K.std(colour, rough, metal)`,
+  which keeps its numbers and notes the finish they come nearest. No scene calls a three.js material itself, so `K.mat.each(S.scene, ...)` reaches every one.
+- **Building kit.** What a scene models out of boxes, drums and balls goes through `K.kit()` in `core/kit.js`: a frame to work in
+  (`k.at`), parts by shape, finish and colour (`k.put`, `k.rod`), and `k.finish()`, which draws each shape and finish once. The unit shapes
+  (`K.kit.shape.cube`, `.drum(14)`, `.ball(14, 10)`...) are made once for the whole site. A scene file keeps the order of its own arguments in a few
+  lines (`box`, `cyl`, `oval`), its own shapes and its numbers. The scenes were built by different hands, so what differs between them (who throws a
+  shadow, colours per part or per finish, welding of one-off pieces) is an option of the kit, listed at the top of the file.
+- **Lamps and effects.** A light hung by hand is `K.lamp('fire', colour, intensity, distance, decay)` (or `K.lamp.spot`, `.far`, `.round`); points, sprites
+  and lines that glow, burn or smoke are `K.fx.points('smoke', {...})`, `K.fx.cloud`, `K.fx.blooms`, `K.fx.sprite`, `K.fx.line` in `core/fx.js`. The kind names
+  what it is; the numbers stay with the scene. `K.lamp.each` and `K.fx.each` find every one of a kind.
+- **Water.** Every water is `K.water(S, { kind, y })` in `core/water.js`: `harbour` (the city's own, from `K.landSea`), `river`, `sea`,
+  `surf`, `pool`, and `map` for the whole city from above. One set of ripples for all of them, laid out by place in the world, and what
+  stands over the water shows in it: a second camera draws the scene mirrored, only while open water is in view (`mirror.land(x, z)`
+  says where the surface is under ground). `night` gives a faint sheen so ripples read in the dark, `rain` a rougher surface; a scene
+  passes its own through `land: { kind, water, mirror }`. The numbers of each kind are in `K.water.kinds`: change them there.
+  By the bank the water is paler and laps at it (`shore`, a small picture of the land that `K.landSea` draws from its outlines);
+  a pool beside a river shows the river's mirrored picture (`like`); the low sun in the water glows without burning out.
 - **Visual check.** `node tools/look/run.mjs [keys…] --before main` photographs scenes from fixed angles next to another branch
   and measures how much of each picture is burnt out or lost in black. It writes `.cache/look/index.html`.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,

@@ -23,32 +23,22 @@
   const SQ_RING = pts(SQ.ring), DEMO_RING = pts(DEMO.ring);
   const SANCTUM_LL = [40.7290225, -74.0006794];              // the middle of the Sanctum's frontage (mcu-sites.js)
 
-  // ------------------------------------------------------------------ instanced parts
+  // ------------------------------------------------------------------ instanced parts (core/kit.js)
   const GEO = {
-    box: new T.BoxGeometry(), cyl: new T.CylinderGeometry(1, 1, 1, 10), cyl6: new T.CylinderGeometry(1, 1, 1, 6), disc: new T.CylinderGeometry(1, 1, 1, 20),
-    blob: new T.IcosahedronGeometry(1, 0), ball: new T.IcosahedronGeometry(1, 1), cone: new T.CylinderGeometry(0, 1, 1, 10),
+    box: K.kit.shape.cube, cyl: K.kit.shape.drum(10), cyl6: K.kit.shape.drum(6), disc: K.kit.shape.drum(20),
+    blob: K.kit.shape.blob, ball: K.kit.shape.ico, cone: K.kit.shape.cone(10),
     get leaf() { return K.leaves.clump(false); }, get crown() { return K.leaves.clump(true); },
   };
   function kit() {
-    const groups = new Map(); let parent = new T.Matrix4();
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, 0, ry, 0)); fn(); parent = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
-    const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => part(GEO[g], m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry, 0));   // K.nature.tree's put
+    const k = K.kit({ cull: false, cast: (m, s) => s, receive: m => !m.userData.flat });
+    const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(GEO[g], m, col, x, y, z, w, h, d, rx, ry, rz);
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => k.put(g, m, col, x, y, z, w, h, d, 0, ry, 0);   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, g = 'cyl') => put(g, m, col, x, y, z, r, h, r);
     const ball = (m, col, x, y, z, w, h = w, d = w, g = 'ball') => put(g, m, col, x, y, z, w, h, d);
-    function rod(m, col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A); part(GEO.box, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize()), new T.Vector3(r, u.length(), r))); }
-    function finish(group, name, shadow) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
-        im.castShadow = !!shadow; im.receiveShadow = !m.userData.flat; im.name = name; im.frustumCulled = false; group.add(im);
-      }
-      groups.clear();
-    }
-    return { any, at, put, box, cyl, ball, rod, finish };
+    const rod = (m, col, a, b, r) => k.rod(GEO.box, m, col, a, b, r);
+    const finish = (group, name, shadow) => { for (const im of k.finish(group, !!shadow)) im.name = name; };
+    return { any, at: (x, y, z, ry, fn) => k.at(x, y, z, ry, fn), put, box, cyl, ball, rod, finish };
   }
   // surfaces: coloured, optionally textured from an atlas (uv given per quad)
   function surf() {
@@ -205,7 +195,7 @@
     const some = () => !thin || R() < ctx.detail;
     const D0 = K.districts.get('greenwich'), SAN = D0.fromLL(SANCTUM_LL[0], SANCTUM_LL[1]);
     const gy = ctx.groundY, anchors = { labels: [], sanctum: [SAN[0], 0, SAN[1]], bleecker: BLEECKER };
-    const M = { stone: std('#fff', .86), metal: std('#fff', .45, .6), paint: std('#fff', .55, .1), lit: new T.MeshBasicMaterial({ color: '#fff' }), water: std('#fff', .12, .2) };
+    const M = { stone: std('#fff', .86), metal: std('#fff', .45, .6), paint: std('#fff', .55, .1), lit: K.mat.basic({ color: '#fff' }), water: std('#fff', .12, .2) };
     M.lit.userData.flat = true;
     const wsurf = () => { const w = FAC ? fsurf() : surf(); w.fac = !!FAC; return w; };
     const A = kit(), Af = kit(), P = surf(), W = wsurf(), SH = surf();      // masses; fronts (the city's facades); shop atlas
@@ -324,7 +314,7 @@
         Af.at(x, gy, z, Math.atan2(-bz, bx), () => { Af.box(M.paint, '#2f4a36', 0, .45, 0, 1.8, .06, .5); Af.box(M.paint, '#2f4a36', 0, .78, -.24, 1.8, .4, .05, -.15); });
       });
     }
-    function lamps(f) { for (const [x, z] of pts(f)) { Af.cyl(M.metal, '#1f2422', x, gy + 1.9, z, .07, 3.8, 'cyl6'); Af.ball(night ? M.lit : M.stone, night ? '#ffe9c0' : '#f1eee4', x, gy + 4.0, z, .26, .34, .26, 'blob'); } }
+    function lamps(f) { for (const [x, z] of pts(f)) for (const q of K.lamp.post('park', { night })) q.s === 'cyl' ? Af.cyl(M.metal, q.c, x, gy + q.p[1], z, q.r, q.h, 'cyl6') : Af.ball(q.f === 'lit' ? M.lit : M.stone, q.c, x, gy + q.p[1], z, ...q.d, q.n); }
     {
       P.cap(SQ_RING, gy, PAVE);
       for (const b of SQ.beds) P.cap(pts(b), gy + .04, LAWN);
@@ -335,7 +325,7 @@
       A.cyl(M.stone, '#a7a39a', fx, gy + .1, fz, fr + 2.4, .2, 'disc'); A.cyl(M.stone, '#b3afa6', fx, gy + .3, fz, fr + 1.2, .25, 'disc'); A.cyl(M.stone, '#bdb9b0', fx, gy + .5, fz, fr + .4, .25, 'disc');
       Af.cyl(M.water, '#6fa6bf', fx, gy + .56, fz, fr - .3, .16, 'disc'); A.cyl(M.stone, '#a7a39a', fx, gy + .7, fz, 1.3, .5, 'disc');
       if (near) {
-        const wm = new T.MeshBasicMaterial({ color: '#eaf6fb', transparent: true, opacity: .62, depthWrite: false }), jets = new T.Group(); jets.name = 'Washington Square fountain jets';
+        const wm = K.mat.basic({ color: '#eaf6fb', transparent: true, opacity: .62, depthWrite: false }), jets = new T.Group(); jets.name = 'Washington Square fountain jets';
         const plume = new T.Mesh(new T.CylinderGeometry(.25, .9, 7, 8, 1, true), wm); plume.position.set(fx, gy + 4.3, fz); jets.add(plume);
         const ring = new T.InstancedMesh(GEO.cone, wm, 12), j = new T.Object3D(); ring.frustumCulled = false; jets.add(ring);
         for (let k = 0; k < 12; k++) { const a = k * pi / 6; j.scale.set(.28, 2.6, .28); j.position.set(fx + Math.cos(a) * (fr - 1.6), gy + 1.9, fz + Math.sin(a) * (fr - 1.6)); j.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); j.updateMatrix(); ring.setMatrixAt(k, j.matrix); }
@@ -422,7 +412,7 @@
         const stand = tables.filter(t => free(t[0], t[1])).filter((_, i) => i % 2 === 0).map(([x, z, ry]) => [x + Math.cos(ry) * .62, z - Math.sin(ry) * .62, ry + pi / 2]);
         life.people(G, ctx, { paths, walkers: 170, stand, y: ctx.map ? .64 : .17 });
       }
-      if (night && !ctx.phone) for (const p of [anchors.fountain, anchors.arch, anchors.demo]) { const l = new T.PointLight('#ffe2b8', 1.6, 70, 1.5); l.position.set(p[0], 7, p[2]); G.add(l); }
+      if (night && !ctx.phone) for (const p of [anchors.fountain, anchors.arch, anchors.demo]) { const l = K.lamp('lamp', '#ffe2b8', 1.6, 70, 1.5); l.position.set(p[0], 7, p[2]); G.add(l); }
       anchors.parked = parked;
     }
 

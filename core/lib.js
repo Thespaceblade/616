@@ -624,10 +624,16 @@ window.K = (() => {
   }
 
   // ---------- scene context
-  const glowTex = tex(cv(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
+  // A glow: bright core, wide halo. The halo's outer half eases out to nothing (a straight ramp to zero ends in a visible
+  // round edge on a dark sky, where the eye sees the smallest step), the inner half is the ramp it always was.
+  const glowTex = tex(cv(128, 128, (g) => { const im = g.createImageData(128, 128), d = im.data;
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const r = Math.min(1, Math.hypot(x - 63.5, y - 63.5) / 64), q = Math.max(0, (r - .45) / .55);
+      const a = (r < .25 ? 1 - r * 2.2 : .6 * (1 - r)) * Math.pow(1 - q * q, 2.5), i = (y * 128 + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.round(a * 255); }
+    g.putImageData(im, 0, 0); }));
   const dotTex = tex(cv(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.5, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
+  // a tongue of flame: soft, taller than wide, fullest low down
+  const flameTex = tex(cv(64, 64, (g) => { g.translate(32, 0); g.scale(.62, 1); const r = g.createRadialGradient(0, 40, 0, 0, 36, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.6)'); r.addColorStop(.7, 'rgba(255,255,255,.14)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(-52, 0, 104, 64); }));
   const smokeTex = tex(cv(128, 128, (g) => { const R = rng(4); for (let i = 0; i < 26; i++) { const x = 34 + R() * 60, y = 34 + R() * 60, rr = 18 + R() * 26; const q = g.createRadialGradient(x, y, 0, x, y, rr); q.addColorStop(0, 'rgba(255,255,255,.22)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } }));
-
   [glowTex, dotTex, smokeTex].forEach(shared);
   function ctx(o = {}) {
     const scene = new T.Scene();
@@ -807,8 +813,10 @@ window.K = (() => {
   const std = (color, rough = .6, metal = 0, extra = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
   const emis = (color, k = 2) => new T.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: k });
 
+  // Lamps and effects are made in core/fx.js (loaded after this file, before anything here runs), so each is known by its kind.
+  const FX = () => window.K.fx, LAMP = (...a) => window.K.lamp(...a);
   function glow(S, color, size, x, y, z, op = 1) {
-    const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+    const s = new T.Sprite(FX().sprite('glow', { map: glowTex, color, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
     s.scale.set(size, size, 1); s.position.set(x, y, z); S.add(s); return s;
   }
 
@@ -844,59 +852,31 @@ window.K = (() => {
     window.K.nature.plant(S, pts.map(([x, z, s = 1]) => { const k = s * (.8 + R() * .5); return { x, z, h: 9.4 * k * (.9 + R() * .3), r: 3.4 * k, col: o.cols && o.cols[(R() * o.cols.length) | 0] }; }), { many: true });
   }
 
-  // water with moving normals
-  let wn;
-  function waterNormals() {
-    if (wn) return wn;
-    const N=256, r=rng(438);
-    // Periodic crossing wave trains. Integer frequencies keep the edges
-    // seamless while varying direction and phase breaks up parallel stripes.
-    const waves=Array.from({length:17},(_,i)=>{
-      const freq=2+i*1.31, angle=.53+(r()-.5)*1.8;
-      return [Math.round(freq*Math.cos(angle)),Math.round(freq*Math.sin(angle)),r()*6.28,.38/freq];
-    });
-    const hgt=(x,y)=>{
-      const a=2*Math.PI/N;
-      let h=0;
-      for(const [u,v,phase,amp] of waves)
-        h+=amp*Math.sin((u*x+v*y)*a+phase+.78*Math.sin((2*y-x)*a+phase));
-      return h;
-    };
-    // every height once: the slopes read their neighbours, and the pattern repeats at the edges
-    const H=new Float64Array(N*N); for(let y=0;y<N;y++)for(let x=0;x<N;x++)H[y*N+x]=hgt(x,y);
-    const at=(x,y)=>H[(y&N-1)*N+(x&N-1)];
-    wn = tex(cv(N, N, g => { const d = g.createImageData(N, N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = at(x + 1, y) - at(x - 1, y), dy = at(x, y + 1) - at(x, y - 1); const v = new T.Vector3(-dx * 2.2, -dy * 2.2, 1).normalize(); const i = (y * N + x) * 4; d.data[i] = (v.x * .5 + .5) * 255; d.data[i + 1] = (v.y * .5 + .5) * 255; d.data[i + 2] = (v.z * .5 + .5) * 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }), false);
-    return shared(wn);
-  }
-  function water(S, o) {
-    const n = waterNormals().clone(); n.needsUpdate = true; n.repeat.set(o.rep || 90, o.rep || 90);
-    const m = new T.Mesh(new T.PlaneGeometry(o.w || 8000, o.d || 8000), new T.MeshPhysicalMaterial({ color: o.col || '#0d2230', roughness: o.rough ?? .215, metalness: .08, normalMap: n, normalScale: new T.Vector2(.69, .56), clearcoat: .22, envMapIntensity: .72 }));
-    m.rotation.x = -Math.PI / 2; m.position.set(o.x || 0, o.y ?? -.6, o.z || 0); m.receiveShadow = true;
-    S.add(m); S.up(t => { n.offset.set(t * .006, t * .01); });
-    if (o.mirror) window.K.nature.mirror(S, m, m.position.y, o.mirror === true ? {} : o.mirror);
-    return m;
-  }
+  // water: core/water.js (K.water), with its ripples and what is mirrored in it
 
   // particles: fire / smoke / snow / rain / embers
   function fire(S, x, y, z, k = 1, o = {}) {
-    const n = (o.n || 70) * k | 0, R = rng((x * 13 + z * 7) | 0), pos = new Float32Array(n * 3), life = [];
-    for (let i = 0; i < n; i++) life.push([R(), (R() - .5) * 3 * k, (R() - .5) * 3 * k, .6 + R() * .8]);
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const pts = new T.Points(g, new T.PointsMaterial({ map: dotTex, color: o.col || '#ff8a2a', size: 2.6 * k, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    // Many tongues close together, bright and wide at the foot and dying away upward: a body of flame, not a string of beads.
+    const n = (o.n || 70) * k * 2.6 | 0, R = rng((x * 13 + z * 7) | 0), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), life = [];
+    for (let i = 0; i < n; i++) life.push([R(), (R() - .5) * 3 * k, (R() - .5) * 3 * k, .6 + R() * .8, R() * 6.28]);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+    const pts = new T.Points(g, FX().points('fire', { map: flameTex, color: o.col || '#ff8a2a', size: 3.3 * k, vertexColors: true, transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false }));
     S.add(pts);
     const gl = glow(S, o.glow || '#ff6a1a', 16 * k, x, y + 2 * k, z, .9);
-    const L = new T.PointLight(o.glow || '#ff7a2a', 3 * k, 60 * k, 1.6); L.position.set(x, y + 3 * k, z); S.add(L);
+    const L = LAMP('fire', o.glow || '#ff7a2a', 3 * k, 60 * k, 1.6); L.position.set(x, y + 3 * k, z); S.add(L);
     let sm;
     if (o.smoke !== false) {
-      const sn = 26, sp = new Float32Array(sn * 3), sl = []; for (let i = 0; i < sn; i++) sl.push([R(), (R() - .5) * 4, (R() - .5) * 4]);
-      const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
-      sm = new T.Points(sg, new T.PointsMaterial({ map: smokeTex, color: o.smokeCol || '#1a1715', size: 26 * k, transparent: true, opacity: .55, depthWrite: false }));
+      // one column: puffs close enough to overlap, thinning as they rise
+      const sn = 64, sp = new Float32Array(sn * 3), sc = new Float32Array(sn * 4).fill(1), sl = []; for (let i = 0; i < sn; i++) sl.push([R(), (R() - .5) * 4, (R() - .5) * 4]);
+      const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('color', new T.BufferAttribute(sc, 4));
+      sm = new T.Points(sg, FX().points('smoke', { map: smokeTex, color: o.smokeCol || '#1a1715', size: 26 * k, vertexColors: true, transparent: true, opacity: .5, depthWrite: false }));
       S.add(sm);
-      S.up(t => { for (let i = 0; i < sn; i++) { const [p, a, b] = sl[i], u = (p + t * .05) % 1; sp[i * 3] = x + a * (1 + u * 5) + u * 30 * k; sp[i * 3 + 1] = y + 4 * k + u * 70 * k; sp[i * 3 + 2] = z + b * (1 + u * 5); } sg.attributes.position.needsUpdate = true; });
+      S.up(t => { for (let i = 0; i < sn; i++) { const [p, a, b] = sl[i], u = (p + t * .05) % 1; sp[i * 3] = x + a * (1 + u * 5) + u * 30 * k; sp[i * 3 + 1] = y + 4 * k + u * 70 * k; sp[i * 3 + 2] = z + b * (1 + u * 5); sc[i * 4 + 3] = Math.min(1, u * 8) * Math.pow(1 - u, 1.4); } sg.attributes.position.needsUpdate = sg.attributes.color.needsUpdate = true; });
     }
     S.up(t => {
-      for (let i = 0; i < n; i++) { const [p, a, b, sp] = life[i], u = (p + t * sp * .8) % 1; pos[i * 3] = x + a * (1 - u); pos[i * 3 + 1] = y + u * 7 * k; pos[i * 3 + 2] = z + b * (1 - u); }
-      g.attributes.position.needsUpdate = true;
+      for (let i = 0; i < n; i++) { const [p, a, b, sp, ph] = life[i], u = (p + t * sp * .8) % 1, w = (1 - u) * (1 - u * .35), sway = Math.sin(u * 7 + ph + t * 3) * .3 * k * u, v = Math.pow(1 - u, 1.6) * (.35 + .65 * Math.min(1, u * 9));
+        pos[i * 3] = x + a * w + sway; pos[i * 3 + 1] = y + u * u * 2.5 * k + u * 4.5 * k; pos[i * 3 + 2] = z + b * w + sway * .6; col[i * 3] = v; col[i * 3 + 1] = v * (1 - u * .45); col[i * 3 + 2] = v * (1 - u * .7); }
+      g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
       const f = .85 + Math.sin(t * 13 + x) * .08 + Math.sin(t * 7.3 + z) * .07; gl.material.opacity = f; L.intensity = 3 * k * f;
     });
   }
@@ -904,7 +884,7 @@ window.K = (() => {
     const n = o.n || 3000, R = rng(21), pos = new Float32Array(n * 3), [x0, x1, z0, z1, top] = o.box;
     for (let i = 0; i < n; i++) { pos[i * 3] = x0 + R() * (x1 - x0); pos[i * 3 + 1] = R() * top; pos[i * 3 + 2] = z0 + R() * (z1 - z0); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const p = new T.Points(g, new T.PointsMaterial({ map: dotTex, color: o.col || '#fff', size: o.size || .7, transparent: true, opacity: o.op || .9, depthWrite: false }));
+    const p = new T.Points(g, FX().points('snow', { map: dotTex, color: o.col || '#fff', size: o.size || .7, transparent: true, opacity: o.op || .9, depthWrite: false }));
     S.add(p);
     const sp = o.speed || 3, drift = o.drift || .6;
     S.up((t, dt) => { for (let i = 0; i < n; i++) { let y = pos[i * 3 + 1] - sp * dt * (1 + (i % 7) * .08); if (y < 0) y += top; pos[i * 3 + 1] = y; pos[i * 3] += Math.sin(t + i) * drift * dt; } g.attributes.position.needsUpdate = true; });
@@ -913,12 +893,12 @@ window.K = (() => {
     const n = o.n || 2500, R = rng(31), [x0, x1, z0, z1, top] = o.box, pos = new Float32Array(n * 6);
     for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), y = R() * top, z = z0 + R() * (z1 - z0); pos.set([x, y, z, x + .15, y + 2.2, z], i * 6); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    S.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: o.col || '#9fb2c8', transparent: true, opacity: .35 })));
+    S.add(new T.LineSegments(g, FX().line('rain', { color: o.col || '#9fb2c8', transparent: true, opacity: .35 })));
     S.up((t, dt) => { for (let i = 0; i < n; i++) { let y = pos[i * 6 + 1] - 60 * dt; if (y < 0) y += top; pos[i * 6 + 1] = y; pos[i * 6 + 4] = y + 2.2; } g.attributes.position.needsUpdate = true; });
   }
   function haze(S, pts, col = '#c9b8a0', size = 90, op = .35) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
-    S.add(new T.Points(g, new T.PointsMaterial({ map: smokeTex, color: col, size, transparent: true, opacity: op, depthWrite: false })));
+    S.add(new T.Points(g, FX().points('dust', { map: smokeTex, color: col, size, transparent: true, opacity: op, depthWrite: false })));
   }
 
   // text on a canvas texture
@@ -1673,13 +1653,17 @@ window.K = (() => {
   function landSea(S, D, o) { const it = landSeaParts(S, D, o); while (!it.next().done); }
   // In steps, as realCityParts.
   function* landSeaParts(S, D, o = {}) {
-    waterNormals(); yield;
+    window.K.water.normals(); yield;
     const wy = o.wy ?? -1.2, size = o.size || 8000;
     // Extend beyond the fully fogged range, preserving the ripple wavelength.
     const width = Math.max(size, (S.scene.fog?.far || 4000) * 6);
-    const river=water(S, { col: o.water || '#172e39', y: wy, rep: (o.rep || 125) * width / size, w: width, d: width });
+    // What stands over the harbour shows in it, wherever open water is in view (land: where the surface is under ground).
+    const rings = o.overview || o.mirror === false ? null : (D.land || []).flatMap(P => { const R = P.map(toPts); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of R[0] || []) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } return [{ R, a, b, c, d }]; });
+    const land = rings && ((x, z) => rings.some(q => { if (x < q.a || x > q.b || z < q.c || z > q.d) return false; let on = false; for (const r of q.R) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) on = !on; return on; }));
+    const river = window.K.water(S, { kind: o.overview ? 'map' : o.kind || 'harbour', col: o.water, y: wy, rep: (o.rep || 125) * width / size, w: width, d: width, night: o.night, rain: o.rain,
+      shore: rings && o.shore !== false ? window.K.water.shore(rings.map(q => q.R)) : null,
+      mirror: rings ? { land, ...o.mirror } : false, patch: m => { estuary(m); if (!o.overview) edgeMist(m, D); } });
     river.name = 'Harbour';
-    estuary(river.material);
     if (o.overview) {
       Object.assign(river.material, {roughness:.68, envMapIntensity:.3, clearcoat:0, specularIntensity:.5, depthWrite:false});
       river.material.normalScale.set(.43,.36);
@@ -1687,14 +1671,6 @@ window.K = (() => {
       // depth across it is too coarse to sort against land 3 m above from
       // a low camera, so draw it first and let everything else cover it.
       river.renderOrder = -900;
-    } else {
-      edgeMist(river.material,D);
-      // What stands over the harbour shows in it, wherever open water is in view.
-      if (o.mirror !== false) {
-        const rings = (D.land || []).flatMap(P => { const R = P.map(toPts); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of R[0] || []) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } return [{ R, a, b, c, d }]; });
-        const land = (x, z) => rings.some(q => { if (x < q.a || x > q.b || z < q.c || z > q.d) return false; let on = false; for (const r of q.R) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) on = !on; return on; });
-        window.K.nature.mirror(S, river, wy, { chop: .3, land, ...o.mirror });
-      }
     }
     const shore = new Batch(), edge = [];
     const add = (list, mat, y, coast = false) => {
@@ -1733,7 +1709,7 @@ window.K = (() => {
     if (edge.length) lines(S, edge, '#152f3c', .45, false);
     const green = o.park || (S.key==='rockefeller' ? '#665f50' : '#46593a');
     if (!o.overview) {
-      add(D.parks, std(green,.95,0,{map:grassSurface()}), o.py ?? .045);
+      add(D.parks, window.K.ground.lawn(green, o.lawn), o.py ?? .045);   // the one lawn (core/ground.js), in the scene's own green
       return;
     }
     yield;
@@ -1755,5 +1731,5 @@ window.K = (() => {
   const mg = (o, east, up) => [o[0] + EAST[0] * east + UP[0] * up, o[1] + EAST[1] * east + UP[1] * up];
 
   return { realCity, realCityParts, lotLook, streets, streetsParts, lod2, landSea, landSeaParts, overviewRoof, ll, mg, GRID, UP, EAST, pickStyle, extrude, polyShape, toPts, area, surfaces: { road: asphaltTex, walk: concreteTex },
-    T, rng, cv, tex, C, OUT, shared, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, water, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
+    T, rng, cv, tex, C, OUT, shared, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
 })();

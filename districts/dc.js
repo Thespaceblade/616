@@ -98,36 +98,8 @@
   const quad = (b, P, n, U) => { const q = b.p.length / 3; P.forEach((v, i) => { b.p.push(...v); b.n.push(...n); b.u.push(...(U ? U[i] : [v[0] + v[2], v[1]])); }); b.i.push(q, q + 1, q + 2, q, q + 2, q + 3); };
 
   // ------------------------------------------------------------------ surfaces
-  let sward, mottle;
-  // Mown grass, 9 m to a tile: short blades in every direction, nothing large enough to be seen repeating.
-  const turf = () => sward ??= K.shared(tex(cv(512, 512, g => {
-    const R = rng(1791); g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, 512, 512); g.lineWidth = 1.3;
-    for (let i = 0; i < 26000; i++) { const x = R() * 512, y = R() * 512, a = R() * 6.28, l = 3 + R() * 6, v = 178 + R() * 77 | 0; g.strokeStyle = `rgba(${v - 4},${v},${v - 22},.55)`; for (const u of x < 10 ? [0, 512] : x > 502 ? [0, -512] : [0]) for (const w of y < 10 ? [0, 512] : y > 502 ? [0, -512] : [0]) { g.beginPath(); g.moveTo(x + u, y + w); g.lineTo(x + u + Math.cos(a) * l, y + w + Math.sin(a) * l); g.stroke(); } }
-  })));
-  const sod = () => pair('sod', 1024, (g, b, n) => {
-    const R = rng(1802); g.fillStyle = '#5c5a48'; g.fillRect(0, 0, n, n); b.fillStyle = '#202020'; b.fillRect(0, 0, n, n); g.lineCap = b.lineCap = 'round';
-    for (let i = 0; i < 260; i++) { const x = R() * n, y = R() * n, q = 20 + R() * 70, k = g.createRadialGradient(x, y, 0, x, y, q), t = R() < .5 ? '46,46,30' : '150,136,96'; k.addColorStop(0, `rgba(${t},${.2 + R() * .3})`); k.addColorStop(1, `rgba(${t},0)`); g.fillStyle = k; g.fillRect(x - q, y - q, q * 2, q * 2); }
-    const N = 30000; for (let i = 0; i < N; i++) { const u = i / N, x = R() * n, y = R() * n, a = R() * TAU, l = 9 + R() * 17, v = 92 + u * 118 + R() * 46 | 0, dry = R() < .13, c = (R() - .5) * 9, w = 1.3 + R() * 1.3, dx = Math.cos(a) * l, dy = Math.sin(a) * l; g.strokeStyle = dry ? `rgb(${Math.min(255, v * 1.12) | 0},${v | 0},${v * .7 | 0})` : `rgb(${v * (.86 + R() * .1) | 0},${v},${v * .62 | 0})`; b.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = b.lineWidth = w;
-      for (const ox of x < 30 ? [0, n] : x > n - 30 ? [0, -n] : [0]) for (const oy of y < 30 ? [0, n] : y > n - 30 ? [0, -n] : [0]) for (const e of [g, b]) { e.beginPath(); e.moveTo(x + ox, y + oy); e.quadraticCurveTo(x + ox + dx / 2 - dy / l * c, y + oy + dy / 2 + dx / l * c, x + ox + dx, y + oy + dy); e.stroke(); } }
-  });
-  // A tint laid over kilometres and one over tens of metres, multiplied into any ground surface: no lawn or block is one flat colour.
-  function broad(mat, amount, mow, lawn) {   // mow: [bearing, width] of the mower's stripes
-    mottle ??= K.shared(tex(cv(256, 256, g => {
-      const R = rng(38), im = g.createImageData(256, 256), L = [4, 9, 23, 51].map(n => ({ n, v: Float32Array.from({ length: n * n }, () => R()) }));
-      for (let y = 0, i = 0; y < 256; y++) for (let x = 0; x < 256; x++, i += 4) { let s = 0, w = 0; for (const { n, v } of L) { const a = x / 256 * n, b = y / 256 * n, p = a | 0, q = b | 0, u = a - p, t = b - q, e = u * u * (3 - 2 * u), f = t * t * (3 - 2 * t), r = (p + 1) % n, c = (q + 1) % n, k = 1 / Math.sqrt(n); s += k * ((v[q * n + p] * (1 - e) + v[q * n + r] * e) * (1 - f) + (v[c * n + p] * (1 - e) + v[c * n + r] * e) * f); w += k; } im.data[i] = im.data[i + 1] = im.data[i + 2] = 255 * s / w; im.data[i + 3] = 255; }
-      g.putImageData(im, 0, 0);
-    }), false));
-    mat.onBeforeCompile = sh => {
-      sh.uniforms.dcTint = { value: mottle }; sh.vertexShader = 'varying vec2 dcP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ndcP = (modelMatrix * vec4(transformed, 1.)).xz;');
-      sh.fragmentShader = 'varying vec2 dcP; uniform sampler2D dcTint;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        float dcT = .55 * texture2D(dcTint, dcP / 830.).r + .45 * texture2D(dcTint, dcP.yx / 97.).r; diffuseColor.rgb *= 1. + ${amount.toFixed(2)} * (dcT - .5) * vec3(1.15, 1., .8);${lawn != null ? ` { float a = texture2D(dcTint, dcP / 31.).r, b = texture2D(dcTint, dcP.yx / 8.7).g, c = texture2D(dcTint, dcP / 1.9).b, w = a * .5 + b * .32 + c * .18, l = dot(diffuseColor.rgb, vec3(.33));
-          vec3 far = texture2D(map, vUv * .173 + .37).rgb; diffuseColor.rgb *= .62 + .9 * far.g; diffuseColor.rgb *= mix(vec3(.72, .8, .74), vec3(1.2, 1.12, 1.), smoothstep(.36, .62, w));
-          float dry = smoothstep(${(.66 - lawn * .2).toFixed(3)}, ${(.76 - lawn * .2).toFixed(3)}, w), bare = smoothstep(${(.78 - lawn * .22).toFixed(3)}, ${(.84 - lawn * .22).toFixed(3)}, w + (c - .5) * .12); diffuseColor.rgb = mix(diffuseColor.rgb, l * vec3(1.62, 1.3, .74), dry * .8); diffuseColor.rgb = mix(diffuseColor.rgb, (.45 + l * 1.4) * vec3(.33, .25, .155), bare * .85); }` : ''}${mow ? ` diffuseColor.rgb *= 1. + .055 * smoothstep(-.12, .12, sin(dot(dcP, vec2(${Math.cos(mow[0]).toFixed(4)}, ${Math.sin(mow[0]).toFixed(4)})) * ${(PI / mow[1]).toFixed(4)})) - .0275;` : ''}`);
-    };
-    mat.customProgramCacheKey = () => 'dc-broad' + amount + (mow || '') + ' ' + lawn;
-    return mat;
-  }
-  const scaled = (t, m) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(1 / m, 1 / m); return c; };
+  // Grass, its tints and its tiles are the engine's (core/ground.js): the lawns here are the standard for every scene.
+  const { turf, sod, broad, scaled } = K.ground;
   // One drawing of a surface and one of its relief.
   const pair = (key, n, draw) => once(key, () => { const a = cv(n, n, () => {}), b = cv(n, n, () => {}); draw(a.getContext('2d'), b.getContext('2d'), n); return { map: K.shared(tex(a)), bumpMap: K.shared(tex(b, false)) }; });
   const speck = (g, R, n, w, cols, a, s = 2) => { for (let i = 0; i < n; i++) { g.globalAlpha = a * R(); g.fillStyle = cols[R() * cols.length | 0]; g.fillRect(R() * w, R() * w, 1 + R() * s, 1 + R() * s); } g.globalAlpha = 1; };
@@ -187,10 +159,10 @@
       broad(road === 'fine' ? std('#ffffff', .95, 0, { map: scaled(asphalt().map, 4), bumpMap: scaled(asphalt().bumpMap, 4), bumpScale: .01 }) : std('#ffffff', .93, 0, relief(s.road(), 9, .012)), .3), broad(std('#d9d2c4', .88, 0, { map: scaled(slab.map, 6), bumpMap: scaled(slab.bumpMap, 6), bumpScale: .012 }), .3), broad(std('#b09a74', .97, 0, relief(turf(), 5, .04)), .4), broad(std('#6b5742', 1, 0, relief(turf(), 4, .06)), .5)];
   }
 
-  // ------------------------------------------------------------------ instanced parts
+  // ------------------------------------------------------------------ instanced parts (core/kit.js)
   const lathe = (P, n = 16) => { const g = new T.LatheGeometry(P.map(p => new T.Vector2(...p)), n); g.computeVertexNormals(); return g; };
   const GEO = () => once('geo', () => {
-    const g = { cube: new T.BoxGeometry(), drum: new T.CylinderGeometry(1, 1, 1, 28), col: new T.CylinderGeometry(.84, 1, 1, 24), pole: new T.CylinderGeometry(1, 1, 1, 8), rod: new T.CylinderGeometry(1, 1, 1, 6), ball: new T.SphereGeometry(1, 16, 12), rock: new T.IcosahedronGeometry(1, 1), boulder: new T.IcosahedronGeometry(1, 5), torus: new T.TorusGeometry(1, .16, 8, 28).rotateX(PI / 2),
+    const SH = K.kit.shape, g = { cube: SH.cube, drum: SH.drum(28), col: SH.taper(.84, 24), pole: SH.drum(8), rod: SH.drum(6), ball: SH.ball(16, 12), rock: new T.IcosahedronGeometry(1, 1), boulder: new T.IcosahedronGeometry(1, 5), torus: new T.TorusGeometry(1, .16, 8, 28).rotateX(PI / 2),
       baluster: lathe([[.5, 0], [.5, .1], [.32, .16], [.5, .3], [.56, .42], [.34, .62], [.28, .76], [.46, .84], [.5, .9], [.5, 1]], 8) };
     const wave = (x, y, z, f, q) => Math.sin(x * f + q) * Math.sin(y * f * 1.3 + q * 2.1) * Math.sin(z * f * .9 + q * .7);
     for (const n of ['rock', 'boulder']) { const p = g[n].attributes.position, N = new Map(), v = V(), a = V(), b = V(), c = V(), id = i => [p.getX(i), p.getY(i), p.getZ(i)].map(e => e.toFixed(3)).join();
@@ -200,23 +172,22 @@
     for (const k in g) K.shared(g[k]); return g;
   });
   function kit() {
-    const groups = new Map(), geo = GEO(); let M = new T.Matrix4();
-    const mx = (x, y, z, w, h, d, ry = 0) => new T.Matrix4().makeRotationY(ry).scale(V(w, h, d)).setPosition(x, y, z);
-    const put = (g, m, col, t) => { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, L: [] }); groups.get(k).L.push([M.clone().multiply(t), C(col)]); };
-    const Q = new T.Quaternion(), up = V(0, 1, 0), round = g => (m, col, x, y, z, r, h) => put(geo[g], m, col, mx(x, y + h / 2, z, r, h, r));
+    const geo = GEO(), k = K.kit({ cull: false, receive: () => true }), put = k.part;
+    const mx = (x, y, z, w, h, d, ry = 0) => K.kit.mx(x, y, z, w, h, d, 0, ry, 0);
+    const round = g => (m, col, x, y, z, r, h) => put(geo[g], m, col, mx(x, y + h / 2, z, r, h, r));
     return {
-      geo, put, mx, at(x, y, z, ry, f) { const p = M; M = M.clone().multiply(mx(x, y, z, 1, 1, 1, ry)); f(); M = p; },
+      geo, put, mx, at: (x, y, z, ry, f) => k.at(x, y, z, ry, f),
       box: (m, col, x, y, z, w, h, d, ry) => put(geo.cube, m, col, mx(x, y + h / 2, z, w, h, d, ry)),            // y: its underside
       col: round('col'), drum: round('drum'), pole: round('pole'),
-      rod(m, col, a, b, r) { const A = V(...a), B = V(...b), d = B.clone().sub(A), l = d.length(); put(geo.rod, m, col, new T.Matrix4().compose(A.add(B).multiplyScalar(.5), Q.setFromUnitVectors(up, d.divideScalar(l)), V(r, l, r))); },
-      finish(S, o = {}) { for (const { g, m, L } of groups.values()) { const im = new T.InstancedMesh(g, m, L.length), box = new T.Box3(), p = V(); L.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, c); box.expandByPoint(p.setFromMatrixPosition(a)); }); im.castShadow = o.shadow !== false; im.receiveShadow = true; im.frustumCulled = false; im.userData.dry = !!o.dry; im.name = o.name || 'Parts'; S.add(im); } groups.clear(); },
+      rod: (m, col, a, b, r) => k.rod(geo.rod, m, col, a, b, r),
+      finish(S, o = {}) { for (const im of k.finish(S, o.shadow !== false)) { im.userData.dry = !!o.dry; im.name = o.name || 'Parts'; } },
     };
   }
   const solid = (S, geo, mat, x, y, z, ry = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; S.add(m); return m; };
   const pediment = (w, h, d) => { const s = new T.Shape([new T.Vector2(-w / 2, 0), new T.Vector2(w / 2, 0), new T.Vector2(0, h)]), g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; };
 
-  // Trees, leaves, bark and the mirror in the water: core/nature.js, as every scene.
-  const { grow, leafy, spray, leafMat, bloomMat, barkMat, barkTex, mirror } = K.nature;
+  // Trees, leaves and bark: core/nature.js; the mirror in the water: core/water.js, as every scene.
+  const { grow, leafy, spray, leafMat, bloomMat, barkMat, barkTex } = K.nature, mirror = K.water.mirror;
   // kinds, from the survey: 0 broadleaf, 1 cherry, 2 conifer or holly, 3 elm, 4 magnolia
   const FORMS = [['oak', 3], ['cherry', 3], ['holly', 2], ['elm', 2], ['magnolia', 1]], BARK = ['#6b5f52', '#6a5850', '#655a50', '#6f6456', '#7b7468'];
   const LEAF = { summer: [['#435a2c', '#4c6331', '#3c532a', '#566838', '#465c33'], ['#56703a', '#5f7842'], ['#35502f', '#2f472c'], ['#495f31', '#41572b'], ['#30492b', '#374f2f']],
@@ -293,15 +264,17 @@
     Object.assign(S.scene.fog, { near: o.fog?.[0] ?? 900, far: o.fog?.[1] ?? 8200 }); S.near = o.near ?? .5; S.far = 14000; await pause();
     // ---- the ground: the place's own in full, the backdrop's as one sheet with its lawns and wide roads laid over it
     const mats = grounds(season, o); site.ground.forEach((L, c) => { if (!L.length) return; const b = buf(); drape(near, L.map(mv), {}, b); const m = meshOf(b, mats[c]); m.name = 'Ground'; S.add(m); }); await pause();
+    // The backdrop's sheet leaves a square open for every place's own ground; the other places' go in here, on the coarse
+    // heights, or the river's sheet shows through where the Mall or the Monument's hill should be.
+    { const B = []; for (const q of Object.values(D.place)) if (q !== site) q.ground.forEach((L, c) => { if (L.length) drape(far, L.map(mv), {}, B[c] ||= buf()); }); B.forEach((b, c) => { const m = meshOf(b, mats[c]); m.name = 'Backdrop ground'; S.add(m); }); }
     D.land.forEach((L, c) => { const b = buf(); drape(far, L.map(mv), {}, b); const q = [0, 1, 3][c], mt = mats[q].clone(); mt.onBeforeCompile = mats[q].onBeforeCompile; mt.customProgramCacheKey = mats[q].customProgramCacheKey; if (c) Object.assign(mt, { polygonOffset: true, polygonOffsetFactor: -2 * c, polygonOffsetUnits: -6 * c }); const m = meshOf(b, mt); m.renderOrder = c; m.name = 'Backdrop ground'; m.userData.dry = c > 1; S.add(m); }); await pause();
     { const w = D.wide, x0 = w.x0 - ox + .5, z0 = w.z0 - oz + .5, x1 = x0 + (w.nx - 1) * w.step, z1 = z0 + (w.nz - 1) * w.step, e = 15000, sh = new T.Shape([[-e, e], [e, e], [e, -e], [-e, -e]].map(q => new T.Vector2(...q))); sh.holes.push(new T.Path([[x0, -z0], [x1, -z0], [x1, -z1], [x0, -z1]].map(q => new T.Vector2(...q)))); const m = new T.Mesh(new T.ShapeGeometry(sh), std('#5c6a48', 1)); m.rotation.x = -PI / 2; m.position.y = 3; m.name = 'Backdrop ground'; S.add(m); }
     // ---- water: the river at its level, pools at theirs, and an edge to each
-    const water = K.water(S, { y: RIVER, w: 16000, d: 16000, rep: 420, col: o.water || '#2f3b2c', rough: .2 }); water.name = 'Potomac'; W.water = water; Object.assign(water.material, { roughness: .28, clearcoat: 0, metalness: 0, envMapIntensity: .8, specularIntensity: .6 });
-    if (o.mirror) mirror(S, water, RIVER, o.mirror); else Object.assign(water.material, { roughness: .42, envMapIntensity: .55 });
+    const water = K.water(S, { kind: 'river', y: RIVER, w: 16000, d: 16000, rep: 420, col: o.water, mirror: { chop: .2, land: (x, z) => !W.wet(x, z) && !(W.pools || []).some(q => pip(x, z, q.p[0])), ...o.mirror } }); water.name = 'Potomac'; W.water = water;
     const edge = buf(), skirt = (P, y1, open) => { for (const r of P) r.forEach(([x, z], i) => { if (!open && i === r.length - 1 && r.length < 3) return; const [a, b] = r[(i + 1) % r.length], l = Math.hypot(a - x, b - z); if (l < .05 || out((a + x) / 2, (b + z) / 2) < 0 && !open) return; quad(edge, [[x, G.H(x, z), z], [a, G.H(a, b), b], [a, y1, b], [x, y1, z]], [(b - z) / l, 0, -(a - x) / l]); }); };
     river.forEach(q => skirt(q, RIVER - 1.4));
-    const pool = water.material.clone(); pool.onBeforeCompile = () => {}; pool.customProgramCacheKey = () => 'dc-pool'; pool.normalMap = water.material.normalMap; Object.assign(pool, { color: C('#3a4c50'), roughness: .22, envMapIntensity: 1 }); pool.normalScale = new T.Vector2(.12, .1); W.pools = [];
-    for (const { y, p: q } of D.still) { const P = mv(q); if (Math.hypot(P[0][0][0], P[0][0][1]) > 2600) continue; skirt(P, y - .5, true); const s = new T.Shape(P[0].map(([a, b]) => new T.Vector2(a, -b))); for (const h of P.slice(1)) s.holes.push(new T.Path(h.map(([a, b]) => new T.Vector2(a, -b)))); const g = new T.ShapeGeometry(s), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / 16000, u.getY(i) / 16000); const m = new T.Mesh(g, pool); m.rotation.x = -PI / 2; m.position.y = y; m.receiveShadow = true; S.add(m); W.pools.push({ y, p: P }); }
+    let pool = null; W.pools = [];   // still water at its own level: one finish for them all (core/water.js)
+    for (const { y, p: q } of D.still) { const P = mv(q); if (Math.hypot(P[0][0][0], P[0][0][1]) > 2600) continue; skirt(P, y - .5, true); const s = new T.Shape(P[0].map(([a, b]) => new T.Vector2(a, -b))); for (const h of P.slice(1)) s.holes.push(new T.Path(h.map(([a, b]) => new T.Vector2(a, -b)))); const g = new T.ShapeGeometry(s), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / 16000, u.getY(i) / 16000); const m = K.water(S, { kind: 'pool', geometry: g, y, rep: 420, material: pool, like: water }); pool = m.material; W.pools.push({ y, p: P }); }
     S.add(meshOf(edge, std('#857f70', .95, 0, { side: T.DoubleSide }))); await pause();
     // ---- buildings: the shared city's own walls and roofs (lib.js realCity), each lifted to its ground
     { const E2 = { c: o.at, shared: true, b: [], m: [] }, dm = r => r.flatMap(([a, b]) => [Math.round(a * 10), Math.round(b * 10)]), reach = o.reach || 4200, near = [], held = K.dc.marks?.outlines?.(W) || [];
@@ -351,8 +324,8 @@
 
     // The city's own street lamp: a fluted iron post with one globe.
     function lamps(P, op = {}) {
-      const post = once('lampPost', () => K.shared(lathe([[.26, 0], [.26, .1], [.21, .16], [.2, .5], [.13, .62], [.15, .7], [.085, .8], [.07, 2.6], [.1, 2.66], [.075, 2.74], [.06, 3.05], [.16, 3.16], [.17, 3.24], [0, 3.24]], 14))), globe = once('lampGlobe', () => K.shared(lathe([[.1, 0], [.17, .06], [.225, .2], [.215, .34], [.14, .46], [.06, .5], [.045, .56], [0, .6]], 16)));
-      fill(post, iron(), P, ([x, z]) => ({ p: [x, ground(x, z), z], s: op.s || 1, c: '#23302a' }), { shadow: true, name: 'Lamps' }); fill(globe, once('globeMat', () => K.shared(std('#f4efe2', .35, 0, { emissive: C('#fff0cf'), emissiveIntensity: .22 }))), P, ([x, z]) => ({ p: [x, ground(x, z) + 3.24 * (op.s || 1), z], s: op.s || 1 }), { name: 'Lamps' });
+      const [a, b] = K.lamp.post('fluted'), post = once('lampPost', () => K.shared(lathe(a.P, a.n))), globe = once('lampGlobe', () => K.shared(lathe(b.P, b.n)));   // the shape is the engine's (fx.js)
+      fill(post, iron(), P, ([x, z]) => ({ p: [x, ground(x, z), z], s: op.s || 1, c: a.c }), { shadow: true, name: 'Lamps' }); fill(globe, once('globeMat', () => K.shared(std(b.c, .35, 0, { emissive: C(b.glow[0]), emissiveIntensity: b.glow[1] }))), P, ([x, z]) => ({ p: [x, ground(x, z) + b.p[1] * (op.s || 1), z], s: op.s || 1 }), { name: 'Lamps' });
     }
     // A park bench: wooden slats on iron ends, facing along ry (0: south).
     function benches(P) { const k = kit(), w = std('#ffffff', .8), I = iron(); for (const [x, z, ry] of P) k.at(x, ground(x, z), z, ry, () => { for (let i = 0; i < 5; i++) k.box(w, i % 2 ? '#8a6a48' : '#93724e', 0, .43, -.2 + i * .105, 1.8, .035, .085); for (let i = 0; i < 4; i++) k.box(w, i % 2 ? '#8a6a48' : '#93724e', 0, .52 + i * .105, -.27 - i * .028, 1.8, .085, .03); for (const s of [-.78, 0, .78]) { k.box(I, '#1d2422', s, 0, -.27, .05, .92, .05); k.box(I, '#1d2422', s, 0, .22, .05, .43, .05); k.box(I, '#1d2422', s, .39, -.02, .05, .04, .52); if (s) { k.box(I, '#1d2422', s, .62, -.02, .05, .035, .5); k.box(I, '#1d2422', s, .43, .22, .05, .2, .04); } } }); k.finish(S, { name: 'Benches' }); }
@@ -411,7 +384,7 @@
       const c = p[0].reduce((a, q) => [a[0] + q[0] / p[0].length, a[1] + q[1] / p[0].length], [0, 0]), rad = Math.hypot(p[0][0][0] - c[0], p[0][0][1] - c[1]); if (rad > 20) return; const k = kit(), m = stone('cope', '#cfc8ba', .85, 4, paving(), .01), n = lite ? 500 : 1500, q0 = Array.from({ length: n }, () => [R(), R() * TAU, R(), R() < .72 ? 1 : 0]);
       for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; k.box(m, '#ffffff', c[0] + Math.cos(a) * (rad + .3), y - .4, c[1] + Math.sin(a) * (rad + .3), .7, .85, rad * TAU / 60 + .06, -a); } k.finish(S, { name: 'Fountain' });
       const pos = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const f = t => { q0.forEach(([u, a, s, up], i) => { const v = (u + t * .42) % 1, H = up ? 6.4 : 1.6, h = 4 * v * (1 - v) * H * (.75 + s * .3), r = up ? v * (.25 + s * .8) : rad * .62 * (1 - v * .8); pos[i * 3] = c[0] + Math.cos(a) * r; pos[i * 3 + 1] = y + h; pos[i * 3 + 2] = c[1] + Math.sin(a) * r; }); g.attributes.position.needsUpdate = true; }; f(0);
-      const o = new T.Points(g, new T.PointsMaterial({ map: K.dotTex, color: '#f4f8fa', size: .26, transparent: true, opacity: .6, depthWrite: false })); o.frustumCulled = false; S.add(o); S.up(f);
+      const o = new T.Points(g, K.fx.points('rain', { map: K.dotTex, color: '#f4f8fa', size: .26, transparent: true, opacity: .6, depthWrite: false })); o.frustumCulled = false; S.add(o); S.up(f);
     }
     // The promenade behind the coping: concrete poured in bays, square to the wall. from, to: metres in from the water's edge.
     function promenade(from = .66, to = 3.1) {

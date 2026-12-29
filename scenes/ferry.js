@@ -21,48 +21,23 @@
   // The cut line wanders a little; the halves never quite match.
   const cutX = z => .1 + .07 * Math.sin(z * 1.7) + .05 * Math.sin(z * 5.3 + 1);
 
-  // ------------------------------------------------------------------ instanced workshop (one draw per shape and finish)
-  const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 14), egg = new T.SphereGeometry(1, 14, 10),
-    cone = new T.CylinderGeometry(0, 1, 1, 10, 1, true), tube = new T.CylinderGeometry(1, 1, 1, 6, 1, true);
+  // ------------------------------------------------------------------ the workshop (core/kit.js): one draw per shape and finish
+  const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(14), egg = SH.ball(14, 10), cone = SH.cone(10, true), tube = SH.drum(6, true);
   const Mt = {
     paint: K.surface('paint'), metal: K.surface('metal'), matte: K.surface('matte'),
     glass: K.surface('glass'),
-    lit: new T.MeshBasicMaterial({ color: '#fff' }),
-    hot: new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }),
+    lit: K.mat.basic({ color: '#fff' }),
+    hot: K.mat.basic({ color: '#fff', toneMapped: false }),
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;
+  // One-off pieces (deck plates, a stray bollard) of one finish become a single mesh (weld: as instanced meshes of one each they would cost a draw apiece, and another for the shadow).
   function kit() {
-    const groups = new Map(); let M = new T.Matrix4(), fleet = null;
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = M; M = M.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); M = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([M.clone().multiply(tr), new T.Color(col)]); }
-    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(cube, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (m, col, x, y, z, r, h, rx, ry, rz) => part(drum, m, col, mat(x, y, z, r, h, r, rx, ry, rz));
-    const ball = (m, col, x, y, z, w, h, d) => part(egg, m, col, mat(x, y, z, w, h, d));
-    function rod(m, col, a, b, r, g = drum) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(r, L, r))); }
-    const geo = (g, m, col) => part(g, m, col, new T.Matrix4());
-    const car = (type, o) => (fleet || (fleet = new CARS.Fleet())).add(type, { m: M, ...o });
-    // One-off pieces (deck plates, a stray bollard) of one finish become a single mesh with the colours in its vertices;
-    // as instanced meshes of one each they would cost a draw apiece, and another for the shadow.
-    function weld(m, few) {
-      const parts = few.flatMap(({ g, list }) => list.map(([a, c]) => [(g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a), c])), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
-      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let i = 0;
-      for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); g.dispose(); }
-      const o = new T.BufferGeometry(); o.setAttribute('position', new T.BufferAttribute(P, 3)); o.setAttribute('normal', new T.BufferAttribute(N, 3)); o.setAttribute('color', new T.BufferAttribute(C, 3));
-      if (!m.userData.welded) { const w = m.userData.welded = m.clone(); w.userData = { noShadow: m.userData.noShadow }; w.vertexColors = true; }
-      return new T.Mesh(o, m.userData.welded);
-    }
-    function finish(parent, shadow = true) {
-      const few = new Map(); for (const G of groups.values()) if (G.list.length < 5) few.has(G.m) ? few.get(G.m).push(G) : few.set(G.m, [G]);
-      for (const [m, l] of few) if (l.length > 1) { const w = weld(m, l); w.castShadow = shadow && !m.userData.noShadow; w.receiveShadow = !m.userData.noShadow; w.frustumCulled = false; parent.add(w); for (const G of l) groups.delete(G.g.uuid + m.uuid); }
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, c); });
-        im.castShadow = shadow && !m.userData.noShadow; im.receiveShadow = !m.userData.noShadow; im.frustumCulled = false;
-        parent.add(im);
-      }
-      groups.clear(); if (fleet) { parent.add(fleet); fleet = null; }
-    }
+    const k = K.kit({ ...K.kit.marked, cull: false, cars: 'own', weld: 5 }), { at, car, finish } = k;
+    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (m, col, x, y, z, r, h, rx, ry, rz) => k.put(drum, m, col, x, y, z, r, h, r, rx, ry, rz);
+    const ball = (m, col, x, y, z, w, h, d) => k.put(egg, m, col, x, y, z, w, h, d);
+    const rod = (m, col, a, b, r, g = drum) => k.rod(g, m, col, a, b, r);
+    const geo = (g, m, col) => k.part(g, m, col, new T.Matrix4());
     return { at, car, box, cyl, ball, rod, geo, finish };
   }
   // Wall panels, rails and lamps follow the curving plan: f(x, z, ry, len) at points spaced ~step along it.
@@ -249,12 +224,12 @@
     else car(k, -1.1, 1.65, 29, -.6, '#22344f', { rz: .2 });
     // Water on the vehicle deck, pouring over the cut into the gap
     const M = textures();
-    const flood = new T.Mesh(new T.PlaneGeometry(4.2, 60), new T.MeshPhysicalMaterial({ color: '#2c4250', roughness: .12, metalness: .1, transparent: true, opacity: .72, clearcoat: .6 }));
+    const flood = new T.Mesh(new T.PlaneGeometry(4.2, 60), K.mat.physical({ color: '#2c4250', roughness: .12, metalness: .1, transparent: true, opacity: .72, clearcoat: .6 }));
     flood.rotation.x = -pi / 2; flood.position.set(s * 2.3, 1.56, 16); root.add(flood);
-    const fallMat = new T.MeshBasicMaterial({ map: M.fall.clone(), transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide, color: '#cfe0ea' });
+    const fallMat = K.mat.basic({ map: M.fall.clone(), transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide, color: '#cfe0ea' });
     fallMat.map.needsUpdate = true; fallMat.map.repeat.set(6, 1); parts.fall.push(fallMat.map);
     const fall = new T.Mesh(new T.PlaneGeometry(36, 3.2), fallMat); fall.rotation.y = pi / 2; fall.position.set(s * (cutX(20) - .05), (1.5 + WL) / 2 + .1, 24); root.add(fall);
-    const sc = new T.Mesh(new T.PlaneGeometry(2 * HB - 4, 13), new T.MeshBasicMaterial({ map: M.scorch, transparent: true, opacity: .55, depthWrite: false, color: '#000' }));
+    const sc = new T.Mesh(new T.PlaneGeometry(2 * HB - 4, 13), K.mat.basic({ map: M.scorch, transparent: true, opacity: .55, depthWrite: false, color: '#000' }));
     sc.rotation.set(0, s > 0 ? -pi / 2 : pi / 2, 0); sc.position.set(s * (cutX(0) - .03), 6.2, 0); root.add(sc);
     k.finish(root, true);
     return { root };
@@ -336,11 +311,7 @@
   }
 
   // ------------------------------------------------------------------ particles
-  function points(n, size, color, map, add = true, op = 1) {
-    const pos = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const m = new T.PointsMaterial({ map, color, size, transparent: true, opacity: op, blending: add ? T.AdditiveBlending : T.NormalBlending, depthWrite: false });
-    const o = new T.Points(g, m); o.frustumCulled = false; return { o, pos, g, m };
-  }
+  const points = (kind, n, size, color, map, add = true, op = 1, o) => K.fx.cloud(kind, n, size, color, map, add, op, { tint: false, ...o });   // loose points, one colour (core/fx.js)
 
   // ------------------------------------------------------------------ camera: wide, push into the gap, round to the weld, back out
   // Shots are in ferry-local coordinates. ?bt=<seconds> pins the loop for review renders; ?bt=-1 holds the wide.
@@ -429,9 +400,9 @@
     await SC._h.pause();
     // Interior and cut light
     for (const h of halves) {
-      for (const [y, z] of [[7, 20], [10.3, -8]]) { const l = new T.PointLight('#ffe2b0', .8, 30, 1.6); l.position.set(h.s * 5, y, z); h.root.add(l); }
+      for (const [y, z] of [[7, 20], [10.3, -8]]) { const l = K.lamp('lamp', '#ffe2b0', .8, 30, 1.6); l.position.set(h.s * 5, y, z); h.root.add(l); }
     }
-    const gapLight = new T.PointLight('#ff7a2a', 2, 34, 1.6); gapLight.position.set(0, 4.5, 18); ferry.add(gapLight);
+    const gapLight = K.lamp('fire', '#ff7a2a', 2, 34, 1.6); gapLight.position.set(0, 4.5, 18); ferry.add(gapLight);
 
     await SC._h.pause();
     // ---- webs: a lattice strung between the cut faces, re-stretched every frame as the halves work
@@ -471,8 +442,8 @@
       for (const [i, s] of [[0, -1], [1, 1]]) for (let j = 0; j < 5; j++) handFan.push({ hand: spidey.rig.hands[i], b: anchor(s, 0, slabs[j] + (RW() - .5) * .2, SZ - 3 + j * 1.5 + RW()), r: .03 });
       for (const [i, s] of [[0, -1], [1, 1]]) handFan.push({ hand: spidey.rig.feet[i], b: anchor(s, 0, 5.2, SZ + (RW() - .5)), r: .028 });
     }
-    const webMat = new T.MeshStandardMaterial({ color: '#f1f5f9', roughness: .3, metalness: 0, emissive: '#9aa8b8', emissiveIntensity: .45, transparent: true, opacity: .92 });
-    const glowMat = new T.MeshBasicMaterial({ color: '#cfe3ff', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false });
+    const webMat = K.mat({ color: '#f1f5f9', roughness: .3, metalness: 0, emissive: '#9aa8b8', emissiveIntensity: .45, transparent: true, opacity: .92 });
+    const glowMat = K.mat.basic({ color: '#cfe3ff', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false });
     const nW = webs.length + handFan.length;
     const webIM = new T.InstancedMesh(tube, webMat, nW), glowIM = new T.InstancedMesh(tube, glowMat, nW), splay = new T.InstancedMesh(cone, webMat, nW * 2);   // splay: the strand fans where it meets the hull
     [webIM, glowIM, splay].forEach(m => { m.frustumCulled = false; ferry.add(m); });
@@ -526,10 +497,10 @@
         if (hsl.h > .08 && hsl.h < .16 && hsl.s > .35) { const legs = ironman.rig.legs.some(l => { let q = o; while (q && q !== l) q = q.parent; return q; }), to = legs ? dark : silver; o.material = o.material.clone(); o.material.color.copy(to.color); o.material.roughness = to.roughness; o.material.metalness = to.metalness; }
       });
       // thruster wash on the water under his boots
-      const wash = points(90, .35, '#dfeeff', K.dotTex, false, .45); ferry.add(wash.o);
+      const wash = points('rain', 90, .35, '#dfeeff', K.dotTex, false, .45); ferry.add(wash.o);
       const wv = []; for (let i = 0; i < 90; i++) wv.push([Math.random(), Math.random() * pi * 2, .6 + Math.random()]);
       S.up(t => { for (let i = 0; i < 90; i++) { const [p, a, sp] = wv[i], u = (p + t * sp) % 1; wash.pos.set([IMP.x + Math.cos(a) * u * 2.2, WL + .1 + Math.sin(u * pi) * .5, IMP.z + Math.sin(a) * u * 2.2], i * 3); } wash.g.attributes.position.needsUpdate = true; });
-      const ring = new T.Mesh(new T.RingGeometry(.3, 2.4, 32), new T.MeshBasicMaterial({ map: textures().foam, color: '#cfe0ea', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending }));
+      const ring = new T.Mesh(new T.RingGeometry(.3, 2.4, 32), K.mat.basic({ map: textures().foam, color: '#cfe0ea', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending }));
       ring.rotation.x = -pi / 2; ring.position.set(IMP.x, WL + .04, IMP.z); ferry.add(ring); S.up(t => { ring.rotation.z = t * .8; });
     }
     const wk = kit();
@@ -550,14 +521,14 @@
         pk.cyl(Mt.metal, '#8d969c', s * .42, 0, 0, .26, .3, 0, 0, pi / 2); pk.box(Mt.lit, '#dff2ff', s * .58, 0, 0, .04, .36, .36);
       });
       pk.finish(h);
-      const flame = new T.Mesh(new T.ConeGeometry(.24, 1.8, 10, 1, true), new T.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false }));
+      const flame = new T.Mesh(new T.ConeGeometry(.24, 1.8, 10, 1, true), K.mat.basic({ color: '#bfe6ff', transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false }));
       flame.rotation.z = s > 0 ? pi / 2 : -pi / 2; flame.position.set(x + s * 1.5, .9, z); h.add(flame);
       const gl = K.glow({ add: o => h.add(o) }, '#9fd6ff', 3.2, x + s * .8, .9, z, .8);
       pods.push({ flame, gl });
     }
     wk.finish(ferry, false);
     seam.position.set(0, weldY, -HB - .05);
-    const beamM = new T.Mesh(tube, new T.MeshBasicMaterial({ color: '#fff4e0', toneMapped: false })), beamG = new T.Mesh(tube, new T.MeshBasicMaterial({ color: '#ffb060', transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false }));
+    const beamM = new T.Mesh(tube, K.mat.basic({ color: '#fff4e0', toneMapped: false })), beamG = new T.Mesh(tube, K.mat.basic({ color: '#ffb060', transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false }));
     ferry.add(beamM, beamG);
     if (ironman) S.up(() => {
       ferry.updateMatrixWorld(true); const iv = ferry.matrixWorld.clone().invert(), h = ironman.rig.hands[1].getWorldPosition(V()).applyMatrix4(iv), e = seam.position, d = e.clone().sub(h), L = d.length();
@@ -565,7 +536,7 @@
     });
     const flare = K.glow({ add: o => ferry.add(o) }, '#fff1d0', 3.2, 0, weldY, -HB - .25, 1);
     const flare2 = K.glow({ add: o => ferry.add(o) }, '#ff9a3c', 9, 0, weldY, -HB - .3, .55);
-    const weldL = new T.PointLight('#ffe9c8', 2.4, 16, 1.7); weldL.position.set(.4, weldY + .3, -HB - 1.2); ferry.add(weldL);
+    const weldL = K.lamp('spark', '#ffe9c8', 2.4, 16, 1.7); weldL.position.set(.4, weldY + .3, -HB - 1.2); ferry.add(weldL);
     await SC._h.pause();
     // the crew's work lights: two floodlights clamped to the bow rail on the main deck, swung down onto the seam and
     // switched off: it is broad day
@@ -578,20 +549,20 @@
 
     await SC._h.pause();
     // ---- particles: weld sparks, cut-edge drips, spray at the falls, smoke from the cut
-    const sparks = points(320, .065, '#ffc070', K.dotTex), drip = points(120, .09, '#ff8a3a', K.dotTex), spray = points(260, .9, '#d9e8f2', K.dotTex, false, .35);
-    const smoke = points(40, 16, '#2a2522', K.smokeTex, false, .5);
+    const sparks = points('spark', 320, .065, '#ffc070', K.dotTex), drip = points('spark', 120, .09, '#ff8a3a', K.dotTex), spray = points('rain', 260, .9, '#d9e8f2', K.dotTex, false, .35);
+    const smoke = points('smoke', 110, 16, '#2a2522', K.smokeTex, false, .5, { fade: true });   // one column, thinning as it rises
     [sparks, drip, spray, smoke].forEach(p => ferry.add(p.o));
     const RS = rng(8), sv = [], dv = [], pv = [], kv = [];
     for (let i = 0; i < 320; i++) sv.push([RS(), (RS() - .5) * 5, 1 + RS() * 3, -(1 + RS() * 4), .6 + RS() * .7]);
     for (let i = 0; i < 120; i++) dv.push([RS(), (RS() < .5 ? -1 : 1) * cutX(0), 1.5 + RS() * 10.5, -20 + RS() * 66, .7 + RS() * .6]);
     for (let i = 0; i < 260; i++) pv.push([RS(), (RS() - .5) * 2.4, 8 + RS() * 36, RS()]);
-    for (let i = 0; i < 40; i++) kv.push([RS(), (RS() - .5) * 3, -10 + RS() * 50]);
+    for (let i = 0; i < 110; i++) kv.push([RS(), (RS() - .5) * 3, -10 + RS() * 50]);
     S.up((t, dt) => {
       for (let i = 0; i < 320; i++) { const [p, vx, vy, vz, l] = sv[i], u = ((p + t / l) % 1) * l; sparks.pos.set([vx * u * .6, weldY + vy * u - 4.9 * u * u, -HB - .3 + vz * u * .7], i * 3); }
       for (let i = 0; i < 120; i++) { const [p, x, y, z, l] = dv[i], u = ((p + t * .6 / l) % 1); drip.pos.set([x * (1 + u), y - 9 * u * u, z], i * 3); }
       for (let i = 0; i < 260; i++) { const [p, x, z, q] = pv[i], u = (p + t * .5) % 1; spray.pos.set([x * (1 + u * 2), WL + .2 + Math.sin(u * pi) * (1 + q * 1.6), z + u * .8], i * 3); }
-      for (let i = 0; i < 40; i++) { const [p, x, z] = kv[i], u = (p + t * .03) % 1; smoke.pos.set([x + u * 14, 3 + u * 40, z - u * 22], i * 3); }
-      [sparks, drip, spray, smoke].forEach(p => p.g.attributes.position.needsUpdate = true);
+      for (let i = 0; i < 110; i++) { const [p, x, z] = kv[i], u = (p + t * .03) % 1; smoke.pos.set([x + u * 14, 3 + u * 40, z - u * 22], i * 3); smoke.col[i * 4 + 3] = Math.min(1, u * 10) * Math.pow(1 - u, 1.2); }
+      [sparks, drip, spray, smoke].forEach(p => p.g.attributes.position.needsUpdate = true); smoke.g.attributes.color.needsUpdate = true;
       const f = .7 + .3 * Math.sin(t * 31) * Math.sin(t * 13.7);
       flare.material.opacity = f; flare2.material.opacity = .4 + .2 * f; weldL.intensity = 1.8 + 1.4 * f; flare.scale.setScalar(2.6 + f);
       pods.forEach(({ flame, gl }, i) => { const q = .85 + .15 * Math.sin(t * 23 + i * 2); flame.scale.set(q, .9 + .2 * q, q); gl.material.opacity = .6 + .3 * q; });
@@ -612,7 +583,7 @@
       for (let i = 0; i < 3200; i++) { const z = -50 + RF() * 102, sd = RF() < .5 ? -1 : 1, off = -Math.log(1 - RF() * .98) * 1.3; dot(sd * (halfW(z) + .8 + off), z, .25 + RF() * .9, .05 + .18 * Math.exp(-off * .9)); }
       for (let i = 0; i < 900; i++) { const a = RF() * pi * 2, r = 4 + RF() * 3; dot(Math.cos(a) * r * .5, 47 + Math.abs(Math.sin(a)) * r * .6, .4 + RF(), .05 + RF() * .1); }
     }));
-    const foamMat = new T.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: .55, depthWrite: false, color: '#b9c9d3', blending: T.AdditiveBlending });
+    const foamMat = K.mat.basic({ map: foamTex, transparent: true, opacity: .55, depthWrite: false, color: '#b9c9d3', blending: T.AdditiveBlending });
     const foam = new T.Mesh(new T.PlaneGeometry(36, 110), foamMat); foam.rotation.x = -pi / 2; foam.position.set(0, WL + .05, 0); ferry.add(foam);
     S.up(t => { foamMat.opacity = .5 + .08 * Math.sin(t * 1.3); });
 
