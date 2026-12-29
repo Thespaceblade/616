@@ -32,12 +32,42 @@ window.VENICE = (() => {
     k.finish = () => finish(k); return k;
   }
 
+  // Lime plaster, drawn once: a fine grain, the sweep of the trowel, hair cracks. Grey, multiplied by the colour of each wall.
+  let lime = null;
+  function plaster() {
+    if (lime) return lime; const N = small() ? 256 : 1024, R = K.rng(4021), c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#e2e2e2'; g.fillRect(0, 0, N, N);
+    const all = (x, y, r, f) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) if (x + dx > -r && x + dx < N + r && y + dy > -r && y + dy < N + r) f(x + dx, y + dy); };
+    for (let i = 0; i < 900; i++) { const v = R() < .5 ? 0 : 255, s = N * (.012 + R() * R() * .07), a = R() * PI, o = .018 + .03 * R(); all(R() * N, R() * N, s, (x, y) => { g.fillStyle = `rgba(${v},${v},${v},${o})`; g.beginPath(); g.ellipse(x, y, s, s * .3, a, 0, 7); g.fill(); }); }
+    for (let i = 0; i < N * 26; i++) { const v = R() < .55 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${.05 + .12 * R()})`; g.fillRect(R() * N, R() * N, 1 + R() * N / 600, 1 + R() * N / 600); }
+    g.strokeStyle = 'rgba(30,24,18,.34)'; g.lineWidth = N / 1000; for (let i = 0; i < 9; i++) { let x = R() * N, y = R() * N, a = R() * 6.3; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { a += (R() - .5) * 1.1; x += cos(a) * N * .018; y += sin(a) * N * .018; g.lineTo(x, y); } g.stroke(); }
+    lime = K.tex(c, true); lime.anisotropy = 8; return lime;
+  }
+  // What the lagoon does to a wall, on top of m's own surface. fall: how much plaster has come off its brick; soil: how streaked it is. Damp climbs from the
+  // water and leaves salt, rain runs down from the sills, and by day the canal throws a net of light up the walls beside it.
+  function weather(k, m, name, o = {}) {
+    const prev = m.onBeforeCompile, U = { vnN: { value: skin('noise') }, vnB: { value: skin('brick') }, vnY: { value: k.wy }, vnSun: { value: k.day ? 1 : 0 } };
+    m.onBeforeCompile = function (sh, r) { prev && prev.call(this, sh, r); Object.assign(sh.uniforms, U);
+      sh.fragmentShader = 'uniform sampler2D vnN, vnB; uniform float vnY, vnSun; float vnCaust = 0.;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        { vec3 n = normalize(cross(dFdx(vGW), dFdy(vGW))); if (abs(n.y) < .7) { vec2 d = normalize(vec2(-n.z, n.x) + 1e-5); float u = dot(vGW.xz, d), y = vGW.y - vnY; vec2 q = vec2(u, y);
+          float a = texture2D(vnN, q * .031).r, b = texture2D(vnN, q * .13 + a).r, c = texture2D(vnN, q * .52).r, run = texture2D(vnN, vec2(u * .55, y * .022)).r, big = (a - .8) * 1.6 + (b - .8) * 1.1 + (c - .8) * .6;
+          float damp = 1. - smoothstep(.6, 3.4 + big * 5., y), salt = smoothstep(.5, 1.6, y) * (1. - smoothstep(2.2, 4.6 + big * 6., y));
+          diffuseColor.rgb *= ${(o.lift || 1).toFixed(2)} + ((run - .8) * .5 + big * .2) * ${(o.soil ?? 1).toFixed(2)};
+          float bare = ${(o.fall || 0).toFixed(2)} * smoothstep(.02, .07, big * .5 - .1 + .2 * salt + .16 * damp);
+          if (bare > 0.) { vec3 br = texture2D(vnB, q / vec2(2.25, 2.4)).rgb * vec3(.56, .3, .21); float rim = smoothstep(0., .5, bare) * (1. - smoothstep(.5, 1., bare)); diffuseColor.rgb = mix(diffuseColor.rgb, br, bare) * (1. - .35 * rim); }
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.34))) * 1.25 + .03, salt * .3 * smoothstep(.72, .86, c)); diffuseColor.rgb *= 1. - .38 * damp; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.07, .09, .05), (1. - smoothstep(.1, .75, y)) * .8);
+          roughnessFactor = mix(roughnessFactor, .45, damp * .7);
+          vec2 w = q * vec2(.34, .5) + vec2(b, a) * .5; float e = texture2D(vnN, w * .6).r + texture2D(vnN, w.yx * .83 + .4).r - 1.63; vnCaust = vnSun * pow(max(0., 1. - abs(e) * 13.), 3.) * (1. - smoothstep(1.5, 9., y)) * smoothstep(.2, .8, y); } }`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .95, .8) * vnCaust * .5;'); };
+    m.customProgramCacheKey = () => 'venice-' + name + (o.fall || 0); return m;
+  }
+
   function finish(k) {
     const std = (map, rough, metal, rep, x = {}, bump) => { let m = null; if (map) { m = skin(map).clone(); m.needsUpdate = true; m.repeat.set(1 / rep[0], 1 / rep[1]); } return new T.MeshStandardMaterial({ map: m, vertexColors: true, roughness: rough, metalness: metal, ...(bump && !small() ? { bumpMap: m, bumpScale: bump } : {}), ...x }); };
     const put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; k.S.add(q); } };
-    put(k.stucco, aged(std('noise', .94, 0, [5.5, 5.5]), .42), 'Stucco'); put(k.brick, aged(std('brick', .93, 0, [2.25, 2.4], {}, .012), .7), 'Brick'); put(k.stone, aged(std(null, .8, 0, 1), .5), 'Istrian stone');
+    const wall = std('noise', .92, 0, [3.6, 3.6], {}, .014); wall.map = plaster().clone(); wall.map.needsUpdate = true; wall.map.repeat.set(1 / 3.6, 1 / 3.6); if (wall.bumpMap) wall.bumpMap = wall.map;
+    put(k.stucco, weather(k, aged(wall, .12), 'stucco', { fall: 1 }), 'Stucco'); put(k.brick, weather(k, aged(std('brick', .93, 0, [2.25, 2.4], {}, .018), .3), 'brick'), 'Brick'); put(k.stone, weather(k, aged(std(null, .72, 0, 1), .16), 'stone', { soil: .4, lift: 1.22 }), 'Istrian stone');
     put(k.roof, aged(std('slate', .88, 0, [2.6, 2.2], {}, .02), .6), 'Tiles'); put(k.flag, std('flags', .85, 0, [3.4, 3.4], {}, .012), 'Paving'); put(k.wood, std('wood', .72, 0, [1.3, 1.3], {}, .008), 'Timber');
-    put(k.paint, std(null, .34, .05), 'Painted'); put(k.metal, std(null, .52, .6), 'Metal'); put(k.glass, std(null, .1, .5), 'Glass', { cast: false }); if (k.glow.p.length) put(k.glow, new T.MeshBasicMaterial({ vertexColors: true }), 'Lights', { cast: false });
+    put(k.paint, std(null, .34, .05), 'Painted'); put(k.metal, std(null, .52, .6), 'Metal'); put(k.glass, std(null, .06, .15, 1, { envMapIntensity: 2.1 }), 'Glass', { cast: false }); if (k.glow.p.length) put(k.glow, new T.MeshBasicMaterial({ vertexColors: true }), 'Lights', { cast: false });
   }
 
   // ---------------------------------------------------------------- ground, quays, water
@@ -61,12 +91,12 @@ window.VENICE = (() => {
   // ---------------------------------------------------------------- houses
   // Stucco in the reds and ochres of the city over brick, pale stone round every opening. A front that looks on the canal gets its
   // floors, arched windows, shutters, balconies and a water door; the rest get plain windows, and the far ones only their walls.
-  const PLASTER = ['#b98a72', '#a8796a', '#c4a27c', '#b99a78', '#cbb594', '#c0a88c', '#a3766a', '#cdc0a6', '#b3947f', '#c0998a', '#b8a58e'], SHUT = ['#2f4a3c', '#3d4b34', '#4a3427', '#2f4147', '#54402c'];
+  const PLASTER = ['#d08c6c', '#c4735c', '#dfb27a', '#d3a468', '#e6cb9a', '#dcb88e', '#b9604e', '#ead9b6', '#cd8a63', '#dc9f88', '#d8bd8e', '#c97f5a'], SHUT = ['#2f4a3c', '#3d4b34', '#4a3427', '#2f4147', '#54402c'];
   const face = (s, a, b, y0, y1) => s.quad([b[0], y0, b[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]]);
   // an opening w wide, h high with a round or pointed head, as a fan of points from the lower left round to the lower right
   const arch = (w, h, kind, n = 6) => { const r = w / 2, p = [[-r, 0]], y = h - (kind === 'ogee' ? r * 1.5 : kind === 'flat' ? 0 : r); if (kind === 'flat') return [[-r, 0], [-r, h], [r, h], [r, 0]]; for (let i = 0; i <= 2 * n; i++) { const t = PI - i / (2 * n) * PI; p.push([cos(t) * r, y + (kind === 'ogee' ? sin(t) * r * .92 + Math.pow(1 - abs(cos(t)), 3) * r * .58 : sin(t) * r)]); } p.push([r, 0]); return p; };
   function opening(k, x, y, w, h, kind, o = {}) {
-    const g = o.lit ? k.glow : k.glass, P = arch(w, h, kind, o.fine ? 4 : 2), F = arch(w + .34, h + .17, kind, o.fine ? 4 : 2); g.tint(o.lit ? '#ffc27a' : '#27313a', o.lit ? 1.25 : 1);
+    const g = o.lit ? k.glow : k.glass, P = arch(w, h, kind, o.fine ? 4 : 2), F = arch(w + .34, h + .17, kind, o.fine ? 4 : 2); const h0 = hash(x * 3.7 + y * 9.1 + w); g.tint(o.lit ? '#ffc27a' : h0 < .2 ? '#6d675b' : h0 < .5 ? '#1c2830' : '#2b3a44', o.lit ? 1.25 : 1);      // a drawn curtain here and there
     for (let i = 1; i + 1 < P.length; i++) g.tri([x + P[0][0], y + P[0][1], .02], [x + P[i + 1][0], y + P[i + 1][1], .02], [x + P[i][0], y + P[i][1], .02]);
     k.stone.tint('#d9d1c0'); for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], c = F[i + 1], d = F[i]; k.stone.quad([x + a[0], y + a[1], .1], [x + b[0], y + b[1], .1], [x + c[0], y + c[1], .1], [x + d[0], y + d[1], .1]); if (o.fine) { k.stone.quad([x + d[0], y + d[1], .1], [x + c[0], y + c[1], .1], [x + c[0], y + c[1], 0], [x + d[0], y + d[1], 0]); k.stone.quad([x + b[0], y + b[1], .1], [x + a[0], y + a[1], .1], [x + a[0], y + a[1], .02], [x + b[0], y + b[1], .02]); } }
     if (o.fine) { k.wood.tint('#4a3a2c'); k.wood.box(x - .03, y, .02, x + .03, y + h - (kind === 'flat' ? 0 : w * .25), .06, ''); k.wood.box(x - w / 2, y + h * .52, .02, x + w / 2, y + h * .52 + .05, .055, ''); }
@@ -84,9 +114,10 @@ window.VENICE = (() => {
       for (let f = 0; f <= n; f++) {
         const y0 = f ? G + (f - 1) * fh : water ? .15 : 0; if (fine && f && grand) { k.stone.tint('#d2cab9'); k.stone.box(0, y0 - .16, 0, L, y0 + .06, .16, ''); }
         for (let i = 0; i < bays; i++) {
-          const x = (i + .5) * gap, main = grand && i >= m0 && i < m0 + mid, piano = f === 1 || f === 2, q = hash(id + i * 3.1 + f * 17.7), lit = q > .8;
-          if (!f) { const door = water && (grand ? main && i === m0 + floor(mid / 2) : i === floor(bays / 2)); if (door) { opening(k, x, water ? -.9 : 0, min(2.1, gap * .8), 4, 'round', { fine, lit: false }); } else if (q < .75) { if (water) opening(k, x, 1.4, .9, 1.5, 'flat', { fine: 0, lit }); else opening(k, x, 0, min(1.9, gap * .7), 2.7, 'round', { fine: 0, lit: q < .4 }); } continue; }
+          const x = (i + .5) * gap, main = grand && i >= m0 && i < m0 + mid, piano = f === 1 || f === 2, q = hash(id + i * 3.1 + f * 17.7), lit = !k.day && q > .8;
+          if (!f) { const door = water && (grand ? main && i === m0 + floor(mid / 2) : i === floor(bays / 2)); if (door) { opening(k, x, water ? -.9 : 0, min(2.1, gap * .8), 4, 'round', { fine, lit: false }); } else if (q < .75) { if (water) opening(k, x, 1.4, .9, 1.5, 'flat', { fine: 0, lit }); else opening(k, x, 0, min(1.9, gap * .7), 2.7, 'round', { fine: 0, lit: !k.day && q < .4 }); } continue; }
           const tall = main && piano, w = tall ? gap * .7 : min(1.15, gap * .46), H = tall ? fh * .8 : min(2.15, fh * .62); opening(k, x, y0 + (tall ? .1 : .75), w, H, main ? kind : kind === 'flat' ? 'flat' : 'round', { fine, lit });
+          if (!main && fine) { k.stone.tint('#ded6c6'); k.stone.box(x - w * .5 - .26, y0 + .58, 0, x + w * .5 + .26, y0 + .72, .24, ''); }
           if (!main && fine && q > .25) { k.paint.tint(shut); for (const s of [-1, 1]) { const u = x + s * (w * .5 + .17 + w * .25); k.paint.box(u - w * .24, y0 + .75, .04, u + w * .24, y0 + .75 + H * (kind === 'flat' ? 1 : .82), .1, ''); } }
           if (tall && fine && i > m0) { k.stone.tint('#e2dccd'); k.stone.turn(x - gap / 2, .16, [[.17, y0], [.12, y0 + .15], [.1, y0 + H * .62], [.2, y0 + H * .72]], 8); }
           if (!main && fine && grand && piano && q > .72) balcony(k, x - w * .85, x + w * .85, y0 + .7);
@@ -118,11 +149,12 @@ window.VENICE = (() => {
 
   // ---------------------------------------------------------------- the Rialto Bridge
   // One low arch of white stone, stairs up both sides, two rows of arcaded shops and an open portico in the middle.
-  function rialto(k) {
+  function rialto(k, o = {}) {
+    const gone = u => o.gap && u > o.gap[0] && u < o.gap[1];   // o.gap: the stretch [from, to] along it that has been knocked out
     const s = k.stone, old = ['stone', 'roof', 'glow', 'glass', 'wood', 'paint'].map(n => [n, k[n].m]), M = new T.Matrix4().makeRotationY(BR.ry).setPosition(BR.x, 0, BR.z); old.forEach(([n]) => k[n].m = M);
     const { half, w, span, crown, top } = BR, spring = k.wy - .3, rise = crown - spring, Rr = (span * span + rise * rise) / (2 * rise), under = u => abs(u) >= span ? spring - 2 : sqrt(max(0, Rr * Rr - u * u)) - (Rr - crown), N = 64, U = i => lerp(-half, half, i / N);
     for (let i = 0; i < N; i++) {
-      const a = U(i), b = U(i + 1), ta = deck(a), tb = deck(b), ua = min(under(a), ta - .5), ub = min(under(b), tb - .5);
+      const a = U(i), b = U(i + 1); if (gone((a + b) / 2)) continue; const ta = deck(a), tb = deck(b), ua = min(under(a), ta - .5), ub = min(under(b), tb - .5);
       for (const v of [w, -w]) { const q = (x0, x1, y0a, y0b, y1a, y1b, z) => v > 0 ? s.quad([x0, y0a, z], [x1, y0b, z], [x1, y1b, z], [x0, y1a, z]) : s.quad([x1, y0b, z], [x0, y0a, z], [x0, y1a, z], [x1, y1b, z]); s.tint('#d6cfc0'); q(a, b, ua, ub, ta + .12, tb + .12, v); if (abs(a) < span && abs(b) <= span + .01) { s.tint('#e6e0d2'); q(a, b, under(a), under(b), under(a) + .75, under(b) + .75, v + Math.sign(v) * .1); } }
       s.tint('#a9a596'); if (abs(a) < span || abs(b) < span) s.quad([a, ua, w], [a, ua, -w], [b, ub, -w], [b, ub, w]);
       s.tint('#cdc6b6'); s.quad([a, ta, w], [b, tb, w], [b, tb, -w], [a, ta, -w]);
@@ -131,11 +163,11 @@ window.VENICE = (() => {
     // the arcades: six arches a side of the middle, stepping down with the stairs; their lead roofs follow
     for (const side of [1, -1]) for (const v0 of [3.1, -7.6]) {
       const v1 = v0 + 4.5; for (let i = 0; i < 6; i++) {
-        const u0 = side * (4.2 + i * 2.95), u1 = side * (4.2 + (i + 1) * 2.95), a = min(u0, u1), b = max(u0, u1), m = (a + b) / 2, y = deck(m), H = 4.3, W = b - a, P = arch(1.95, 3.1, 'round', 5);
+        const u0 = side * (4.2 + i * 2.95), u1 = side * (4.2 + (i + 1) * 2.95), a = min(u0, u1), b = max(u0, u1), m = (a + b) / 2, y = deck(m), H = 4.3, W = b - a, P = arch(1.95, 3.1, 'round', 5); if (gone(m)) continue;
         for (const [v, d] of [[v1, 1], [v0, -1]]) {
           const X = q => m + d * q, wall = (x0, y0, x1, y1) => s.quad([X(x0), y0, v], [X(x1), y0, v], [X(x1), y1, v], [X(x0), y1, v]); s.tint('#dfd8c9'); wall(-W / 2, y - .8, -.975, y + H); wall(.975, y - .8, W / 2, y + H);
           for (let j = 1; j + 2 < P.length; j++) { const p = P[j], q = P[j + 1]; s.quad([X(p[0]), y + p[1], v], [X(q[0]), y + q[1], v], [X(q[0]), y + H, v], [X(p[0]), y + H, v]); }
-          const lit = (i * 5 + side + (v0 > 0 ? 2 : 0)) % 3 > 0, g = lit ? k.glow : k.wood; g.tint(lit ? '#ffb469' : '#4b3626', lit ? .85 : 1); const zi = v - d * .4; for (let j = 1; j + 1 < P.length; j++) g.tri([X(P[0][0]), y + P[0][1], zi], [X(P[j + 1][0]), y + P[j + 1][1], zi], [X(P[j][0]), y + P[j][1], zi]);
+          const lit = !k.day && (i * 5 + side + (v0 > 0 ? 2 : 0)) % 3 > 0, g = lit ? k.glow : k.wood; g.tint(lit ? '#ffb469' : '#4b3626', lit ? .85 : 1); const zi = v - d * .4; for (let j = 1; j + 1 < P.length; j++) g.tri([X(P[0][0]), y + P[0][1], zi], [X(P[j + 1][0]), y + P[j + 1][1], zi], [X(P[j][0]), y + P[j][1], zi]);
           s.tint('#ece7db'); s.box(a, y + H - .3, min(v, v + d * .22), b, y + H, max(v, v + d * .22), ''); s.box(m - .16, y + 3, min(v, v + d * .14), m + .16, y + 3.5, max(v, v + d * .14), '');
         }
         s.tint('#cfc8b8'); for (const [x, d] of [[b, 1], [a, -1]]) d > 0 ? s.quad([x, y - 1, v1], [x, y - 1, v0], [x, y + H, v0], [x, y + H, v1]) : s.quad([x, y - 1, v0], [x, y - 1, v1], [x, y + H, v1], [x, y + H, v0]);
@@ -149,6 +181,11 @@ window.VENICE = (() => {
       s.tint('#eee9dd'); const z0 = min(v - d * .9, v + d * .3), z1 = max(v - d * .9, v + d * .3); s.box(-3.75, y + H, z0, 3.75, y + H + .4, z1, ''); for (const e of [-1, 1]) s.bar([e * 3.8, y + H + .5, (z0 + z1) / 2], [0, y + H + 2.1, (z0 + z1) / 2], z1 - z0, .32); s.tri([-3.5, y + H + .4, v], [3.5, y + H + .4, v], [0, y + H + 2, v]); s.tri([3.5, y + H + .4, v], [-3.5, y + H + .4, v], [0, y + H + 2, v]); }
     k.paint.tint('#7e8583'); k.paint.quad([3.8, y + H + .4, 7.9], [3.8, y + H + .4, -7.9], [0, y + H + 2.2, -7.9], [0, y + H + 2.2, 7.9]); k.paint.quad([-3.8, y + H + .4, -7.9], [-3.8, y + H + .4, 7.9], [0, y + H + 2.2, 7.9], [0, y + H + 2.2, -7.9]);
     for (const e of [-1, 1]) for (const v of [-4.6, 0, 4.6]) { s.tint('#ddd6c7'); s.box(e * 3.5 - .3, y, v - .3, e * 3.5 + .3, y + H, v + .3); }
+    // the broken ends: a rough face, with courses of stone left sticking out of it
+    if (o.gap) o.gap.forEach((g, e) => {
+      const d = e ? -1 : 1, u = U(round((g + half) / (2 * half) * N) ), y0 = min(under(u), deck(u) - .5), y1 = deck(u); s.tint('#a79f8e'); d > 0 ? s.quad([u, y0, w], [u, y0, -w], [u, y1, -w], [u, y1, w]) : s.quad([u, y0, -w], [u, y0, w], [u, y1, w], [u, y1, -w]);
+      for (let i = 0; i < 90; i++) { const l = .25 + hash(i * 3.1 + e) * 1.3, h = .3 + hash(i * 1.7) * .4, z = lerp(-w, w - 1, hash(i * 5.3 + e)), y = lerp(y0, max(y0 + .1, y1 - h), hash(i * 7.9 + e)); s.tint(['#d6cfc0', '#b9b1a0', '#c9c2b2', '#9d9584'][i % 4]); s.box(min(u - d * .2, u + d * l), y, z, max(u - d * .2, u + d * l), y + h, z + .5 + hash(i) * .8, ''); }
+    });
     // the abutments, out to the quays
     s.tint('#c6bfae'); for (const e of [-1, 1]) s.box(min(e * span, e * (half + .5)), k.wy - 2, -w + .05, max(e * span, e * (half + .5)), .1, w - .05);
     old.forEach(([n, m]) => k[n].m = m);

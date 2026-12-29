@@ -44,8 +44,6 @@ window.FILMS = {
   'Captain America: Brave New World': { look: 'lines', t: 'Captain America', sub: 'Brave New World', c: '#4a2027', k: '#f3dcd6' },
   'Thunderbolts*': { look: 'thunderbolts', t: 'Thunderbolts*', c: '#0a0a09', k: '#f5e11c' },
   'Avengers: Doomsday': { look: 'avengers', t: 'Avengers', sub: 'Doomsday', finish: 'doom', c: '#04140b', k: '#4be27f' },
-  // Not a film: events made up for this site.
-  'A 616 original': { look: 'lines', t: 'Acqua Alta', sub: 'A 616 original', c: '#12393a', k: '#bfe6da' },
 };
 window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
@@ -108,6 +106,9 @@ window.EVENTS = [
   { id: 'sfCalifornia', where: 'sf', y: 2024.1, year: 'c. 2024', title: 'Down from Nob Hill', place: 'California Street at Powell Street', boro: 'San Francisco', film: 'Shang-Chi and the Legend of the Ten Rings', rel: '2021',
     text: "California Street crosses the top of Nob Hill and drops toward the bay. Cable cars have run on it since 1878.",
     after: "It is one of the streets in the bus fight of Shang-Chi and the Legend of the Ten Rings. The actors were filmed on a soundstage, and the real streets were used for backgrounds and driving stunts. The scene shows the street on a clear afternoon, with a cable car on the hill." },
+  { id: 'veniceRialto', where: 'venice', y: 2024.25, year: '2024', title: 'Hydro-Man at the Rialto', place: 'The Grand Canal at the Rialto Bridge', boro: 'Venice', film: 'Spider-Man: Far From Home', rel: '2019',
+    text: "Peter Parker is in Venice on a school trip, without his suit, when a giant made of water rises out of the Grand Canal and breaks through the Rialto Bridge. A stranger in a cape and a glass helmet flies in to fight it.",
+    after: "The stranger brings it down, and Peter's class calls him Mysterio. The giant was his own trick: drones and holograms, sent so that he could be seen stopping it." },
   { id: 'londonBridge', where: 'london', y: 2024.3, year: '2024', title: 'Mysterio over the Thames', place: 'Tower Bridge', boro: 'London', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Quentin Beck, who calls himself Mysterio, needs one more disaster to be the hero of. Over Tower Bridge his drones project a giant made of all four Elementals, and under the picture they fire on the city for real. Peter Parker flies in with Happy Hogan and goes into the illusion to break it up.",
     after: "On the bridge's high walkway Peter finds the real Beck by trusting his own senses. Beck is hit by a shot from one of his own drones and dies. The scene shows the bridge on a clear day, with no drones and no damage." },
@@ -129,9 +130,6 @@ window.EVENTS = [
   { id: 'gargantos', y: 2025, year: 'c. 2025', title: 'Gargantos in SoHo', place: 'Spring Street, SoHo', boro: 'Manhattan', film: 'Doctor Strange in the Multiverse of Madness', rel: '2022',
     text: "Stephen Strange is a guest at Christine Palmer's wedding when a one-eyed giant covered in tentacles rips through the street outside, hunting America Chavez.",
     after: 'Strange and Wong bring Gargantos down in the street. It turns out Wanda Maximoff sent it.' },
-  { id: 'acquaalta', where: 'venice', y: 2025.3, year: 'c. 2025', title: 'Acqua Alta', place: 'The Grand Canal below the Rialto', boro: 'Venice', film: 'A 616 original', rel: '2026',
-    text: "An event of this site's own, from no film. At sunset the tide stands up in the Grand Canal: the Tidewife, a veiled giant of lagoon water, crowned with the mooring poles she has pulled from its banks. She has lifted two gondolas clear of the swell she made.",
-    after: 'One gondolier has not turned back, and she bends down to look at him. The canal, the bridge and the houses stand where they do in the real city.' },
   { id: 'josie', y: 2025.5, year: 'c. 2025', title: "Last call at Josie's", place: "Josie's bar, Hell's Kitchen", boro: 'Manhattan', film: 'Daredevil: Born Again', rel: '2025',
     text: "Matt Murdock, Foggy Nelson and Karen Page are out at Josie's when Bullseye opens fire from across the street. Foggy is killed.",
     after: 'Matt runs Bullseye down on the rooftops and throws him off a roof. A year later he has given up being Daredevil.' },

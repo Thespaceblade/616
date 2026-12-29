@@ -41,19 +41,20 @@
 <script src="districts/life.js"></script>
 <script src="scenes/scenes.js"></script>
 <script src="core/waterbody.js"></script>
+<script src="core/hydro.js"></script>
 <script src="districts/london.js"></script>
 <script src="districts/london-light.js"></script>
 <script src="districts/venice.js"></script>
-<script src="scenes/acquaalta.js"></script>
+<script src="scenes/venice-attack.js"></script>
 <script src="core/engine.js"></script>
 <script>
   // dev/venice.html#bridge and the like for the other places to stand
-  const NAMES = { '': 'From the water', bridge: 'From the Rialto', gondola: 'Beside the gondolier', quay: 'On the Riva', air: 'From above' }, spot = location.hash.slice(1);
+  const NAMES = { '': 'From the water', mysterio: 'Beside Mysterio', peter: 'Behind Peter', bridge: 'From the Rialto', quay: 'On the quay', air: 'From above' }, spot = location.hash.slice(1);
   VENICE.spot = spot;
   document.querySelector('nav.dev').innerHTML = Object.entries(NAMES).map(([k, v]) => `<a href="dev/venice.html#${k}"${k === spot ? ' aria-current="page"' : ''}>${v}</a>`).join('');
-  document.getElementById('about').textContent = 'Acqua Alta: an original 616 event on the Grand Canal at the Rialto.';
+  document.getElementById('about').textContent = 'Hydro-Man at the Rialto (Spider-Man: Far From Home).';
   addEventListener('hashchange', () => location.reload());
-  window.VIEW = NYC.makeView(document.getElementById('stage'), 'acquaalta', { wheel: true });
+  window.VIEW = NYC.makeView(document.getElementById('stage'), 'veniceRialto', { wheel: true });
 </script>
 </body>
 </html>
