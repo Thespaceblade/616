@@ -290,7 +290,7 @@
     steady(S);
   }
   function finish(v, S) {
-    v.pins = S.pins; S.show?.reset(); if (S.wake) S.wake.value = 1;
+    v.pins = S.pins; S.show?.reset();
     // Shown before its out-of-sight first frame finished (prime, below): put back what that had hidden.
     if (S.warm) unprime(S);
     dress(S);
@@ -966,17 +966,17 @@
     // the opening view, or as far round as the globe has been turned; one that is under way is turned back first.
     const beyond = SC[to]?.beyond, show = cur.show;
     if (show && (show.T > 0 ? !beyond || show.T < show.END : beyond && here.d >= GLOBE * 2)) { if (!show.T) show.begin(here); tr.near = false; return { show: beyond ? 1 : -1 }; }
-    if (show && beyond && show.T >= show.END) { if (!Sto) return null; if (Sto.wake) Sto.wake.value = 0; swap(v, Sto, shot(Sto.cam, Sto)); tr.light = 1; return nextLeg(v); }
+    if (show && beyond && show.T >= show.END) { if (!Sto) return null; const at = shot(Sto.cam, Sto); at.d *= show.NEAR; swap(v, Sto, at); tr.light = 1; return nextLeg(v); }
     if (zone(cur.key) !== zone(to)) {
       if (cur.key !== 'world') {   // up and out, to the globe
         const gone = SC[cur.key].beyond, W = set('world', gone ? 6 : 16);
         if (!tr.up) {
-          tr.up = true; if (gone) return Object.assign(leg(here, shot(cur.cam, cur), 1.5), { light: 1, lit: cur.wake?.value ?? 1 });
+          tr.up = true; if (gone) { const h = shot(cur.cam, cur); h.d *= 1.22; return Object.assign(leg(here, h, 2.4), { light: 1 }); }
           const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else h.el = Math.max(h.el, 1.05);
           const g = leg(here, h, 2); g.into = tr.cloud = true; return g;
         }
         if (!W || !inside(tr)) return null;
-        if (gone) { W.show.begin(shot(W.cam, W)); W.show.end(shot(cur.cam, cur), cur.skin); W.show.leave(); W.show.apply(); swap(v, W, W.show.pose()); tr.light = 0; return nextLeg(v); }
+        if (gone) { W.show.begin(shot(W.cam, W)); W.show.end(shot(cur.cam, cur)); W.show.T = W.show.END; W.show.apply(); swap(v, W, W.show.pose()); tr.light = 0; return nextLeg(v); }
         swap(v, W, above(cur.key)); return nextLeg(v);
       }
       if (beyond) { const g = leg(here, shot(cur.cam, cur), 2.6); g.globe = true; g.rise = 0; g.from = tr.out; tr.out = false; return g; }
@@ -1001,13 +1001,10 @@
     if (!Sto || !inside(tr)) return null;
     swap(v, Sto); return nextLeg(v);
   }
-  // The incursion's clock. It stops adrift until Battleworld can be drawn; turned back on the way there, it runs faster. The
-  // way home from Battleworld has a clock of its own (show.H), which can be turned back too.
+  // The incursion's clock. It stops adrift until Battleworld can be drawn; back to the Earth it runs faster.
   function incur(v, dt) {
     const tr = v.trip, s = tr.S.show, on = tr.leg.show > 0, Sto = set(tr.to, 4); dt = Math.min(dt, .05);
-    if (s.H != null) {
-      s.H += on ? -dt * 1.4 : dt; if (s.H <= 0) { s.H = null; s.T = s.END; tr.leg = null; } else if (s.H >= s.HOME) { s.H = null; s.T = 0; tr.leg = null; tr.speed = 0; }
-    } else if (on) { if (Sto) s.end(shot(Sto.cam, Sto), Sto.skin); const lim = Sto ? s.END : s.HOLD; if (s.T >= lim && !Sto) s.extra += dt; s.T = Math.min(lim, s.T + dt); if (s.T >= s.END) tr.leg = null; }
+    if (on) { if (Sto) s.end(shot(Sto.cam, Sto)); const lim = Sto ? s.END : s.HOLD; if (s.T >= lim && !Sto) s.extra += dt; s.T = Math.min(lim, s.T + dt); if (s.T >= s.END) tr.leg = null; }
     else { s.T = Math.max(0, s.T - dt * 1.55); if (!s.T) { tr.leg = null; tr.speed = 0; } }
     s.apply(); tr.pose = s.pose(); tr.day = s.dark ? 0 : 1; if (s.dark !== tr.dark) v.opts.onSky?.(tr.dark = s.dark);
   }
@@ -1026,15 +1023,15 @@
       tr.wait = 0;
     }
     if (tr.leg.show) return incur(v, dt);
-    if (tr.light && !tr.leg.light) { tr.light = Math.max(0, tr.light - dt / 1.6); if (tr.S.wake) tr.S.wake.value = 1 - tr.light; }   // Battleworld comes alight
+    if (tr.light && !tr.leg.light) tr.light = Math.max(0, tr.light - dt / 1.3);
     const g = tr.leg, ahead = !g.last && !!set(zone(tr.S.key) !== zone(tr.to) ? tr.S.key === 'world' ? tr.to : 'world' : tr.S.key !== 'today' && !tr.direct ? 'today' : tr.to);
     // Ease to a stop only where the flight has to wait; otherwise run on into the next leg.
     const want = ahead ? 1 : Math.min(1, Math.max(.16, Math.sqrt(Math.max(0, 1 - g.k) / .2)));
     tr.speed += (want - tr.speed) * (1 - Math.exp(-dt * (want < tr.speed ? 14 : 4)));
     g.k = Math.min(1, g.k + dt / g.dur * Math.max(tr.speed, .02));
     along(g, g.k, tr.pose);
-    if (g.light) { tr.light = smooth(g.k, .1, .95); if (tr.S.wake) tr.S.wake.value = Math.min(g.lit, 1 - tr.light); }
-    if (g.k >= 1 && !(g.last && tr.light)) { tr.leg = null; if (g.last) tr.done = true; }
+    if (g.light) tr.light = smooth(g.k, .35, 1);
+    if (g.k >= 1) { tr.leg = null; if (g.last) tr.done = true; }
   }
   // The outgoing scene is drawn first and kept as a picture, then laid over the incoming one as it fades.
   const mixM = new T.ShaderMaterial({ uniforms: { t: { value: null }, a: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false,
@@ -1126,7 +1123,7 @@
     if (f && !tr.hold && (f.k += dt / .9) >= 1) tr.fade = null;
     const cam = tr.cams.get(tr.S);
     if (tr.S.show) for (const g of tr.S.show.flares) glare(g, cam, r);
-    else if (tr.light > .003) glare({ p: aim.set(0, 0, 0), r: 620, a: tr.light * .34, tint: [.16, .85, .22], ring: 0, ringA: 0 }, cam, r);
+    else if (tr.light > .003) glare({ p: aim.set(0, 0, 0), r: 1160, a: tr.light, tint: [.22, 1, .30], ring: 0, ringA: 0 }, cam, r);
     if (tr.veil > .002) fog(tr, r);
     if (tr.done) {
       const S = tr.S, end = tr.pose; v.trip = null;
