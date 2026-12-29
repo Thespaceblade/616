@@ -188,8 +188,9 @@
     v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.state = 'idle';
   }
   // Loading is the cloud the flights go through (fog, below), and nothing else. A view that has to wait for its scene is
-  // wrapped in it: it gathers over the empty stage, or over the picture that is leaving (v.past), and only once there is
-  // nothing but cloud does the work begin; when the scene can be drawn it parts, and the camera sinks the last bit in.
+  // wrapped in it: it gathers over the empty stage, or over the picture that is leaving (v.past). Over a leaving picture the work
+  // begins only once there is nothing but cloud; over an empty stage, where there is nothing to keep smooth, at once.
+  // When the scene can be drawn the cloud parts, and the camera sinks the last bit in.
   // veil, flow, day: as in a flight. open: the scene is there, k: how far the cloud has parted, 0 to 1.
   const dayOf = key => { const S = built.get(key), L = window.LOOK; return S?._w?.state ? S._w.state.day ?? 1 : SC[key]?.beyond || /night|snow/i.test(L?.nameAt?.(key)) ? 0 : 1; };
   function mist(v, key, from) {
@@ -368,10 +369,16 @@
         // Everything the scene will draw, also what its story reveals later, is drawn once behind the
         // cloud: nothing is left to build in the first frame or in the middle of the story.
         try {
-          dress(S); await drained();
+          dress(S); let base = await drained();   // how long the GPU takes to answer when it was given nothing
           prime(S, 1);   // starts the programs on the driver's threads, where it can
-          while (S.warm && S.warm.kick && !(S.warm.kick.step(12) && S.warm.kick.done()) && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 30));
-          while (!S.drawn && v.key === key && v.state === 'loading') { prime(S, LOAD); const t = await drained(); if (S.warm) S.warm.solos = t < 14 ? Math.min(32, S.warm.solos * 2) : t > 40 ? 1 : S.warm.solos; }
+          // (asked every few milliseconds: the driver links a scene's programs in a fifth of a second when it is given them all)
+          while (S.warm && S.warm.kick && !(S.warm.kick.step(12) && S.warm.kick.done()) && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 6));
+          // First draws, as many at a time as the GPU keeps up with: twice as many while it answers as fast as when idle,
+          // half as many (not one: a busy machine answers late whatever it was given) when it falls behind.
+          while (!S.drawn && v.key === key && v.state === 'loading') {
+            prime(S, LOAD); const t = await drained(), w = S.warm; base = Math.min(base, t);
+            if (w) w.solos = t - base < 14 ? Math.min(32, w.solos * 2) : t - base > 40 ? Math.max(2, w.solos >> 1) : w.solos;
+          }
         } catch (e) { console.warn(e); if (S.warm) unprime(S); }
         while (v.mist && v.mist.veil < 1 && !document.hidden && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 16));   // the cloud closes first
         if (v.key !== key || v.state !== 'loading') return;
@@ -561,7 +568,9 @@
   function next(keys) { line = keys.filter(k => SC[k]); }
   let touched = 0; for (const e of ['pointerdown', 'pointermove', 'wheel']) addEventListener(e, () => { touched = performance.now(); }, { passive: true });
   function queue() {
-    if (eager || !line.length || document.hidden || staging.some(w => views.some(v => v.S === w.S)) || building.size || performance.now() - touched < 250 || views.some(v => v.trip || v.state === 'loading')) return;
+    // (not while a view is still coming in either: its cloud parting, the rest of its city on the way. The next scene's
+    // files were being run, and its build begun, in the frames the scene on screen was first seen through.)
+    if (eager || !line.length || document.hidden || staging.some(w => views.some(v => v.S === w.S)) || building.size || performance.now() - touched < 250 || views.some(v => v.trip || v.state === 'loading' || v.mist || v.on && missing(v))) return;
     const k = line[0], S = built.get(k);
     if (S && (S.drawn || S.costly)) line.shift(); else warm(k, true, true);
   }
@@ -628,7 +637,8 @@
   // How many of them the driver is still building. Kept low: a frame that needs a program of its own (the flight
   // drawing something new) waits behind every one queued before it.
   const inflight = () => { const gl = renderer.getContext(), ext = parallel(); let n = 0; if (ext) for (const p of pend) if (!p.program || gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)) pend.delete(p); else n++; return n; };
-  const QUEUE = 4, queued = () => views.some(v => v.trip && !v.trip.leg) ? 12 : views.some(v => v.trip) ? 8 : QUEUE;   // more at once while someone waits
+  // With nothing on screen but the cloud no frame can need a program of its own: all of them at once.
+  const QUEUE = 4, queued = () => !live() ? 64 : views.some(v => v.trip && !v.trip.leg) ? 12 : views.some(v => v.trip) ? 8 : QUEUE;   // more at once while someone waits
   function quiet(run, roots) {
     const gl = renderer.getContext(), ext = parallel();
     if (!ext) return null;
@@ -718,7 +728,9 @@
           const part = objs.slice(i, j), t1 = performance.now(); i = j;
           const q = quiet(() => compileOnly(S, cam, part), [S.scene]);
           if (q) { qs.push(q); made += q.n; read.push(...q.progs); }
-          const dt = performance.now() - t1; n = dt < 2 ? Math.min(2048, n * 2) : dt > 5 ? Math.max(16, n >> 1) : n;   // a step costs much the same for one object as for many: smaller ones only take longer
+          // a step costs much the same for one object as for many: smaller ones only take longer. Under the cloud a step
+          // may take as long as any other work there (LOAD).
+          const dt = performance.now() - t1, slack = live() ? 1 : 4; n = dt < 2 * slack ? Math.min(2048, n * 2) : dt > 5 * slack ? Math.max(16, n >> 1) : n;
         }
         if (i < objs.length) return false;
         return readUniforms(read, Math.max(1, ms - (performance.now() - t)), performance.now() - t0 > 20000);
@@ -877,6 +889,13 @@
     for (const o of w.list.concat(w.glass)) { o.visible = o._vis; o.frustumCulled = o._fc; delete o._fc; delete o._vis; }
     for (const o of w.shut) o.visible = false; for (const o of w.dark) o.visible = true;
   }
+  // The pixels of an object's pictures that the GPU has not been sent yet, each picture counted once (w.tex).
+  function unsent(w, o) {
+    const seen = w.tex || (w.tex = new Set()), P = renderer.properties; let n = 0;
+    const add = t => { if (!t || !t.isTexture || seen.has(t)) return; seen.add(t); const i = t.image, q = P.get(t); if (i && i.width && !(q.__webglTexture && q.__version === t.version)) n += i.width * i.height; };
+    for (const m of [].concat(o.material || [])) if (m) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k] && m.uniforms[k].value); }
+    return n;
+  }
   function prime(S, ms) {
     let w = S.warm; const t0 = performance.now();
     if (!w) {
@@ -913,7 +932,7 @@
     // Programs depend on where the scene is drawn. look.js draws it into a linear target and tone-maps on
     // screen (or, for a scene that finishes its own colour, an sRGB target with tone mapping): match that.
     // Wait (without blocking) for the programs started on the driver's own threads.
-    if (w.kick) { const started = w.kick.step(Math.max(2, ms - (performance.now() - t0))); if ((!started || !w.kick.done()) && ms < 1e6) { w.ms += performance.now() - t0; return; } w.kick.end(); w.kick = null; }
+    if (w.kick) { const started = w.kick.step(Math.max(2, ms - (performance.now() - t0))); if ((!started || !w.kick.done()) && ms < 1e6) { w.ms += performance.now() - t0; return; } w.kick.end(); w.kick = null; w.linked = true; }
     // Only a guess: built, with its programs compiled on the driver's threads, is as far as it goes without holding
     // up the scene being watched. Its first draws (uploads, pipelines) are the GPU's own time: leave them for the flight.
     if (guessed && eager === S.key && ms < 1e6 && !views.some(v => v.trip)) { S.costly = true; return; }
@@ -936,15 +955,23 @@
     const post = aside(S), tone = post && post.tone, local = renderer.localClippingEnabled;
     if (w.clips) renderer.localClippingEnabled = true;   // as the scene sets it when drawn (scenes/grc.js cuts its pit so)
     let sent = 0;
-    while (w.i < w.list.length && performance.now() - t0 < ms) {
-      const a = w.i, b = ms > 1e6 ? w.list.length : a < w.solo ? a + 1 : Math.min(w.list.length, a + w.n), t = performance.now();   // all at once when nothing is on screen to keep moving
+    // Nothing moves between these passes: the scene's matrices are worked out once for all of them, not in each.
+    const auto = S.scene.matrixWorldAutoUpdate; S.scene.updateMatrixWorld(); S.scene.matrixWorldAutoUpdate = false;
+    try { while (w.i < w.list.length && performance.now() - t0 < ms) {
+      const a = w.i, t = performance.now(); let b = ms > 1e6 ? w.list.length : a < w.solo ? a + 1 : Math.min(w.list.length, a + w.n);   // all at once when nothing is on screen to keep moving
+      // Programs that are linked already (ahead) no longer hold a pass up: the round's first draws go into one pass, not
+      // one pass each (a pass walks the whole scene). Pictures still to be sent are the long part now: one large one to a pass.
+      if (w.linked && a < w.solo && ms < 1e6) { const most = Math.min(w.solo, a + Math.max(1, w.solos - sent)); let px = unsent(w, w.list[a]); while (b < most && (px += unsent(w, w.list[b])) < 1.5e6) b++; }
       for (let i = a; i < b; i++) w.list[i].visible = true;
       renderer.render(S.scene, w.cam);
       for (let i = a; i < b; i++) w.list[i].visible = false;
-      const dt = performance.now() - t; w.i = b; w.n = dt < 3 ? Math.min(512, w.n * 2) : dt > 9 ? Math.max(1, w.n >> 1) : w.n;
+      // A pass costs the walk through the scene whatever it draws (w.walk: the quickest pass so far): more or fewer
+      // objects to a pass by what they add to that. Judged by the whole pass, a large scene on a slow machine came down
+      // to one object a pass, thousands of walks.
+      const dt = performance.now() - t, more = dt - (w.walk = Math.min(w.walk ?? dt, dt)); w.i = b; w.n = more < 3 ? Math.min(512, w.n * 2) : more > 9 ? Math.max(1, w.n >> 1) : w.n;
       // A new program's first draw can be long work for the GPU: few at a time, as many as it keeps up with (build()).
-      if (a < w.solo && ms < 1e6 && (paced || !live()) && ++sent >= w.solos) break;
-    }
+      if (a < w.solo && ms < 1e6 && (paced || !live()) && (sent += b - a) >= w.solos) break;
+    } } finally { S.scene.matrixWorldAutoUpdate = auto; }   // (put back even if a pass fails: the scene would never move again)
     if (post) { renderer.setRenderTarget(null); renderer.toneMapping = tone; }
     renderer.localClippingEnabled = local;
     w.ms += performance.now() - t0;
@@ -1565,7 +1592,8 @@
       if (v.mist && v.state !== 'error') { misty(v, Math.min(.12, step), r.width > 0 && r.height > 0 && r.bottom > top && r.top < H && v.el.getClientRects().length > 0); live = true; }
       const near = r.bottom > -H * 1.2 && r.top < H * 2.2;
       const R = v.opts.reel;
-      if (near && v.state === 'idle' && !(v.mist?.veil < 1) && (!R || R.due(v)) && v.el.getClientRects().length > 0) { build(v); live = true; }
+      // (a picture that is leaving has its frames to itself until the cloud has closed over it; an empty stage has nothing to keep smooth)
+      if (near && v.state === 'idle' && !(v.mist?.veil < 1 && v.past) && (!R || R.due(v)) && v.el.getClientRects().length > 0) { build(v); live = true; }
       if (R && !R.showing(v)) { v.shown = false; continue; }
       if (v.trip) { live = true; continue; }
       if (v.mist && v.state !== 'ready') { v.wrapped = r.width > 0 && r.bottom > top && r.top < H; v.shown = false; continue; }
