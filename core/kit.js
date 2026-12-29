@@ -21,7 +21,8 @@
 //   bake      2500: likewise, for every shape that comes to no more triangles than this in all; each part's footprint is kept
 //             for the contact shadows (look.js), which would otherwise see one large thing
 //             feet: false: no contact shadows for what is joined, as for instances (a scene that had none stays as it was).
-//             turn: false: a mirrored part keeps its triangles as they are, which is how an instance of it is drawn.
+//             turn: false: a mirrored part keeps its triangles as they are and normals are turned the way three's shader
+//             turns an instance's, so a joined part is lit exactly as the instance was.
 //             A shape that brings colours of its own is never joined: they would be lost under the part's colour.
 //             K.kit.baked: these together, as the scenes use them.
 //             Both work without colours too (tint: false), and keep texture coordinates when every shape has them.
@@ -137,6 +138,12 @@
     function weld(m, few) {
       const uvs = few.every(({ g }) => g.attributes.uv), feet = [], parts = few.flatMap(({ g, list }) => list.filter(([a]) => a.elements.every(isFinite)).map(([a, c]) => {   // a part with no place (a bad number in its frame) was never drawn
         const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a);
+        // as instances: three's shader turns an instance's normal by its matrix over the squared length of each column, which
+        // is not the true normal where a frame is sheared or squashed and then turned; the same sum here, so the light falls alike
+        if (o.turn === false) { const src = g.index ? g.toNonIndexed() : g, A = src.attributes.normal.array, B = q.attributes.normal.array, e = a.elements,
+          l0 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2], l1 = e[4] * e[4] + e[5] * e[5] + e[6] * e[6], l2 = e[8] * e[8] + e[9] * e[9] + e[10] * e[10];
+          for (let i = 0; i < A.length; i += 3) { const x = A[i] / l0, y = A[i + 1] / l1, z = A[i + 2] / l2, nx = e[0] * x + e[4] * y + e[8] * z, ny = e[1] * x + e[5] * y + e[9] * z, nz = e[2] * x + e[6] * y + e[10] * z, L = Math.hypot(nx, ny, nz) || 1; B[i] = nx / L; B[i + 1] = ny / L; B[i + 2] = nz / L; }
+          if (src !== g) src.dispose(); }
         if (o.turn !== false && a.determinant() < 0) for (const k of ['position', 'normal', 'uv']) { const at = q.attributes[k]; if (!at) continue; const A = at.array, s = at.itemSize; for (let i = 0; i < A.length; i += 3 * s) for (let j = 0; j < s; j++) { const t = A[i + s + j]; A[i + s + j] = A[i + 2 * s + j]; A[i + 2 * s + j] = t; } }   // a mirrored part: its triangles turned back
         if (o.bake && o.feet !== false) { if (!g.boundingBox) g.computeBoundingBox(); feet.push(g.boundingBox.clone().applyMatrix4(a)); }
         return [q, c]; })), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
@@ -146,7 +153,7 @@
       if (C) out.setAttribute('color', new T.BufferAttribute(C, 3)); if (U) out.setAttribute('uv', new T.BufferAttribute(U, 2));
       // the welded twin is the same finish in everything: its limit on brightness (defines) and its wear (the shader patch) are not
       // copied by clone(), so they are handed over here
-      if (tint && !m.userData.welded) { const ud = m.userData; m.userData = {}; const w = m.clone(); m.userData = ud; ud.welded = w; w.userData = { ...m.userData }; delete w.userData.welded; w.defines = { ...(m.defines || {}) }; w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; w.vertexColors = true; }
+      if (tint && !m.userData.welded) { const ud = m.userData; m.userData = {}; const w = m.clone(); m.userData = ud; ud.welded = w; w.userData = { ...m.userData }; delete w.userData.welded; w.weldedFrom = m; w.extensions = m.extensions; w.defines = { ...(m.defines || {}) }; w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; w.vertexColors = true; }
       const mesh = new T.Mesh(out, tint ? m.userData.welded : m); if (tint) mesh.onBeforeRender = follow(m, m.userData.welded); if (o.feet === false) mesh.userData.noContact = true; else if (o.bake) mesh.userData.feet = feet; return mesh;
     }
 
