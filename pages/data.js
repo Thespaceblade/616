@@ -63,10 +63,13 @@ window.EVENTS = [
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Once in five thousand years the Nine Realms line up, and in 2013 the lines cross at Greenwich. Malekith brings his ship down by the Thames to release the Aether there and put out every light in the universe. Thor meets him among the colonnades, and the two of them fall from world to world as they fight.",
     after: "Jane Foster and Erik Selvig use Selvig's instruments to send Malekith away, and his own ship comes down on him. The scene shows the college on a quiet morning, with none of the battle in it." },
-  // The Washington scenes, like London's, show the places only.
+  // The Washington scenes, like London's, show the places only, all but the Triskelion.
   { id: 'dcriver', where: 'dc', y: 2014, year: '2014', title: 'The island in the Potomac', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Theodore Roosevelt Island is a wooded memorial to the 26th president, between the Virginia shore and the city. People reach it on foot, by a bridge from the Virginia side.",
     after: "Captain America: The Winter Soldier puts S.H.I.E.L.D.'s headquarters on it. The scene shows the real island on a summer afternoon, from the water by the Theodore Roosevelt Bridge." },
+  { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
+    text: "Hydra has grown inside S.H.I.E.L.D. for decades, and Project Insight's three helicarriers are about to kill the millions of people it has marked as threats. Steve Rogers, Sam Wilson and Maria Hill turn the ships' guns on each other. One of them, on fire and out of control, runs into the Triskelion.",
+    after: 'Sam jumps from the tower as it comes apart round him. Steve falls from the last helicarrier into the Potomac, and the Winter Soldier pulls him out. Natasha Romanoff has put the files of S.H.I.E.L.D. and Hydra online for everyone to read.' },
   { id: 'ultron', y: 2015, year: '2015', title: 'Ultron wakes up', place: 'Avengers Tower', boro: 'Manhattan', film: 'Avengers: Age of Ultron', rel: '2015',
     text: "After the raid in Sokovia, the Avengers throw a party on the top floors of Avengers Tower. Upstairs, Tony Stark and Bruce Banner's peacekeeping program comes online by itself and takes down J.A.R.V.I.S.",
     after: "Ultron walks in on the party in a broken Iron Legion body and turns the rest of the Legion on the team. He escapes into the internet, and the fight moves to Sokovia." },
