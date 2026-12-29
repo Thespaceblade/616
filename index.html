@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>616 · JasonInData</title>
-<meta name="claude:search" content="616 is an unofficial atlas of Earth-616, the world of the Marvel Cinematic Universe: its big moments from 1943 to the Incursion of Avengers: Doomsday, each rebuilt as a frozen 3D scene where it happened, most of them on the real streets of New York. A front page with a stained-glass Earth that opens into a realistic globe of every place, a clickable timeline, and a fullscreen map of every building in New York with event pins and the city's MCU landmarks. Each event carries a badge for the film it comes from. White marble and gold styling with engraved capitals, and one last world, ???, as an epilogue.">
+<meta name="claude:search" content="616 is an unofficial atlas of Earth-616, the world of the Marvel Cinematic Universe: its big moments from 1943 to the Incursion of Avengers: Doomsday, each rebuilt as a frozen 3D scene where it happened, most of them on the real streets of New York. A front page with a stained-glass Earth that opens into a realistic globe of every place, a clickable timeline, and a fullscreen map of every building in New York with event pins and the city's MCU landmarks. Each event carries a badge for the film it comes from. White marble mended with gold, throne-shaped frames and runes under every name, after the end of Avengers: Doomsday, and one last world, ???, as an epilogue.">
 <script src="pages/fonts.js"></script>
 <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png"><link rel="icon" href="assets/icon-512.png" sizes="512x512" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="description" content="Earth-616, the world of the Marvel Cinematic Universe: its big moments, rebuilt in 3D where they happened, from New York on the real city to places beyond it.">
@@ -43,7 +43,7 @@
     <a class="orb" id="orb" href="map.html" aria-label="Explore the Earth">
       <span class="orb-glass" data-glass="earth" aria-hidden="true"></span>
       <span class="orb-go" aria-hidden="true">
-        <svg class="orb-hand" viewBox="0 0 96 28" focusable="false"><defs><linearGradient id="hand-gilt" x2="0" y2="1"><stop stop-color="#fbe392"/><stop offset=".5" stop-color="#e3ad1c"/><stop offset="1" stop-color="#b98205"/></linearGradient></defs><path d="M1 14 40 8.6 45 3.4 50 8.4A9 9 0 0 1 66 9.4L78 11.6H96V16.4H78L66 18.6A9 9 0 0 1 50 19.6L45 24.6 40 19.4ZM58 9.6A4.4 4.4 0 1 0 58 18.4 4.4 4.4 0 0 0 58 9.6Z" fill="url(#hand-gilt)" stroke="#7d5700" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 13.6 41 10.4 45 6.4" fill="none" stroke="#fff6d2" stroke-width=".9" opacity=".9"/></svg>
+        <svg class="orb-hand" viewBox="0 0 96 28" focusable="false"><defs><linearGradient id="hand-gilt" x2="0" y2="1"><stop stop-color="#f3dc9c"/><stop offset=".5" stop-color="#d3a850"/><stop offset="1" stop-color="#a87420"/></linearGradient></defs><path d="M1 14 40 8.6 45 3.4 50 8.4A9 9 0 0 1 66 9.4L78 11.6H96V16.4H78L66 18.6A9 9 0 0 1 50 19.6L45 24.6 40 19.4ZM58 9.6A4.4 4.4 0 1 0 58 18.4 4.4 4.4 0 0 0 58 9.6Z" fill="url(#hand-gilt)" stroke="#5a3d0e" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 13.6 41 10.4 45 6.4" fill="none" stroke="#fff6d2" stroke-width=".9" opacity=".9"/></svg>
         <span class="orb-sign"><small><b id="orb-verb">Click</b> to</small><em>explore</em></span></span>
     </a>
   </section>
@@ -60,12 +60,15 @@
       <ol class="tl-list" id="tl-list" aria-label="Events in order"></ol>
       <div class="tl-view">
         <div class="tl-step"><button id="tl-prev" aria-label="Previous event">&#8249;</button><span id="tl-pos"></span><button id="tl-next" aria-label="Next event">&#8250;</button></div>
+        <div class="tl-frame" id="tl-frame">
         <div class="stage tl-stage" id="tl-stage">
           <p class="load" role="status">Loading</p>
           <div class="labels"></div>
           <div class="ctl"><button data-z="0.8" aria-label="Zoom in">+</button><button data-z="1.25" aria-label="Zoom out">−</button><button data-r aria-label="Reset view">Reset</button></div>
         </div>
         <div class="tl-still" id="tl-still" aria-hidden="true" hidden></div>
+        </div>
+        <div class="tl-cracks" data-cracks="3" data-seed="1610" aria-hidden="true"></div>
         <div class="copy" id="tl-copy" aria-live="polite"></div>
       </div>
     </div>
@@ -89,6 +92,7 @@
 <script src="vendor/three-0.147.0/OrbitControls.js"></script>
 <script>window.V616 = {};</script>
 <script src="pages/data.js"></script>
+<script src="pages/marble.js"></script>
 <script src="pages/ui.js"></script>
 <script src="core/look.js"></script>
 <script src="core/lib.js"></script>

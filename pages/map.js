@@ -67,7 +67,7 @@
   const copy = e => `
     <button class="sheet-bar" type="button" aria-controls="sheet-body"><span class="yr">${e.year}</span><span class="ttl">${e.title}</span><i></i></button>
     <div class="sheet-body" id="sheet-body">
-    ${UI.script(e.title, 13)}
+    ${UI.script(e.title, 16)}
     ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
     <p class="after">${e.after}</p>
@@ -114,7 +114,7 @@
     const id = location.hash.slice(1), e = E.find(x => x.id === id);
     strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id));
     if (e) {
-      panel.innerHTML = copy(e); panel.hidden = false; back.hidden = false; flyRow.hidden = home.hidden = true; setOpen(open);
+      panel.innerHTML = copy(e); panel.hidden = false; UI.throne(panel, { text: e.title, reach: .085, steps: 1 }); back.hidden = false; flyRow.hidden = home.hidden = true; setOpen(open);
       document.getElementById('back-to').textContent = outside(id) ? ' to the Earth' : ' to New York';
       travel(id);
       // Previous and Next are the likely next stops: have their scene code in the cache.

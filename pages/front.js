@@ -4,9 +4,9 @@
   const mine = window.PAGE = new AbortController(), signal = mine.signal;
   const $ = id => document.getElementById(id);
   const copy = e => `
-    ${UI.script(e.title, 15)}
     <p class="yr">${e.year}</p>
     <h2>${e.title}</h2>
+    ${UI.script(e.title, 20)}
     ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
     <p class="after">${e.after}</p>
@@ -23,13 +23,13 @@
     $('cover-count').textContent = `${n[0].toUpperCase() + n.slice(1)} of its events`;
   }
 
-  // The cover: through the window the scenes of UI.reel(), one fading into the next; below it the 616 plate and, in a
+  // The cover: through the window the scenes of UI.reel(), one fading into the next; below it the 616 plate, a throne, and, in a
   // round window, the Earth in stained glass.
   N.makeReel($('cover-stage'), UI.reel(), { rest: UI.featuredScene() });
-  const cover = $('cover-glass'), orb = $('orb');
-  cover.rose = () => { const c = cover.getBoundingClientRect(), o = orb.getBoundingClientRect(); return { x: o.left + o.width / 2 - c.left, y: o.top + o.height / 2 - c.top, r: o.width / 2 }; };
-  UI.glass(); UI.bands();
-  FONTS.page.then(() => { cover._w = 0; UI.draw(cover); });
+  const orb = $('orb');
+  UI.glass(); UI.bands(); UI.cracks();
+  UI.throne(document.querySelector('.cover-copy'), { text: 'Earth six one six', reach: .13 });
+  UI.throne($('tl-frame'), { text: 'every story that happened here', cracks: false });
   if (matchMedia('(pointer: coarse)').matches) $('orb-verb').textContent = 'Tap';
 
   // Into the glass: the medallion's Earth is a picture of the map's globe, so on a click the globe itself takes its place,
