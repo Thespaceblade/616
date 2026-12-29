@@ -122,12 +122,8 @@ Then open http://localhost:8616.
   A scene outside New York says `away: true` (or `beyond: true` for another world), builds its own ground and sky
   (`bare: true`), and its event in `pages/data.js` names a place in `PLACES`. Flights to it cross the globe
   (`core/world.js`) and pass through cloud at each end, which hides the change of scene.
-  Battleworld is reached by an incursion instead (`core/incursion.js`): other universes' Earths collide with this one, all
-  shatter, and the pieces turn into Battleworld's own ground as they lock together, so the finished ball is that scene to the
-  pixel. The way home gives the worlds back: light breaks out along the gaps, the landmasses lift off and fall apart into
-  glass, and each fragment returns to its own Earth. Each way is one clock, so it can wait or turn round anywhere. The pieces are Battleworld's real
-  landmasses, cut along the gaps in its ground: `tools/world/pieces.mjs` reads the gaps off the scene and `tools/world/pieces.py`
-  cuts them (`data/earth-pieces.json`, `data/earth-cuts.webp`). Run both again if that ground changes.
+  Another world is reached by an incursion instead (`core/incursion.js`): it collides with the Earth, both shatter, and the
+  pieces are fused into it; leaving plays it backward. It is one clock, so it can wait or turn round anywhere.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
 - **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines for the map's globe
   (`data/earth-*.webp`, `core/world.js`), and `tools/world/medal.mjs` takes the front page's Earth from that globe

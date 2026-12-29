@@ -3,6 +3,7 @@
 //   K.surface('concrete')                    the finish in white, for parts that carry their own colour
 //   K.surface('concrete', { color, ... })    with settings: any three.js ones, plus grain, dirt, rust, lift
 //   K.surface('paint', { bare: true, roughness: .55 })   the finish by name only: no wear and no limit, for a scene whose own numbers must stay
+//   K.surface('paint', { own: true })         never the one an earlier call got: for code that runs after its scene's build (see once, below)
 //   K.surface.list                           the names and their numbers
 //   K.surface.tame(material, lift)           only the limit on brightness, for a material made elsewhere
 //   K.mat({ ... }), K.std(...)               a material that is one scene's own: see the end of this file
@@ -51,12 +52,16 @@
   // it is drawn together. So never change one afterwards; ask for another, or clone it. Never shared between scenes:
   // look.js sets a material's reflections and rain for the scene it is in. The engine builds one scene at a time and
   // opens a new set for each; asked for outside a build (as a script loads), a finish is always a new material.
+  // Code that runs later than its scene's build must not take a kept finish: the city streams in after the scene is up, and
+  // may arrive while the next scene is being built, whose set it would then share (and whose reflections and rain it would
+  // get). Such code uses K.mat or K.std (city/*.js do), or asks with own: true, which always gives a new material.
   let kept = null; const plain = v => v === null || typeof v !== 'object';
   const open = () => { kept = new Map(); }, close = () => { kept = null; };
   function once(key, make) { if (!kept) return make(); let m = kept.get(key); if (!m) kept.set(key, m = make()); return m; }
   function surface(name, o = {}) {
     const s = LIST[name]; if (!s) throw new Error(`No surface "${name}": ${Object.keys(LIST).join(', ')}`);
-    return Object.values(o).every(plain) ? once(name + JSON.stringify(Object.entries(o).sort()), () => make(name, s, o)) : make(name, s, o);
+    const { own, ...rest } = o;
+    return !own && Object.values(rest).every(plain) ? once(name + JSON.stringify(Object.entries(rest).sort()), () => make(name, s, rest)) : make(name, s, rest);
   }
   function make(name, s, o) {
     const { bare, grain = bare ? 0 : s[3], dirt = bare ? 0 : s[4], rust = bare ? 0 : s[5], lift = bare ? 0 : s[2], ...rest } = o;

@@ -22,7 +22,7 @@ const root = normalize(join(fileURLToPath(new URL('.', import.meta.url)), '../..
 const args = process.argv.slice(2), VALUE = ['--before', '--angles', '--out', '--q', '--jobs', '--wait'];
 const flag = n => args.includes(n), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const DC = ['dcriver', 'dcmonument', 'dcwhitehouse', 'dchains'];      // on their own page, dev/dc.html
-const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', ...DC];
+const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', ...DC];
 const named = args.filter((a, i) => !a.startsWith('--') && !VALUE.includes(args[i - 1])), scenes = named.length ? named : ALL;
 // turn and tilt in radians from the scene's own opening view, dist times its distance
 const ANGLES = { home: {}, left: { turn: -.45 }, right: { turn: .45 }, close: { dist: .6 } };
@@ -108,6 +108,8 @@ async function worker() {
     if (!ok) { results.push({ key, when, fail: b.errs[0] || `did not open in ${WAIT / 1000} s` }); console.log(`${key.padEnd(13)} ${when.padEnd(6)} FAILED ${b.errs[0] || `did not open in ${WAIT / 1000} s`}`); continue; }
     // a place beyond New York opens out of cloud: wait until it has parted
     for (const t1 = Date.now(); Date.now() - t1 < 45000 && await b.eval(`(() => { const m = NYC.views[0].mist; return !!(m && m.veil > .002); })()`);) await sleep(250);
+    // and the first picture is of the whole view: the rest of the city in, everything joined (engine.js missing)
+    for (const t1 = Date.now(); Date.now() - t1 < 90000 && await b.eval(`(() => { const v = NYC.views[0]; return !!(NYC.missing && NYC.missing(v)); })()`);) await sleep(250);
     await sleep(1800); await b.eval(HIDE);
     for (const angle of angles) {
       const r = JSON.parse(await b.eval(aim(ANGLES[angle], flag('--time'))) || '{"gl":"no answer","box":{"x":0,"y":0,"width":1600,"height":1000}}');
