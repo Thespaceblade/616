@@ -43,15 +43,15 @@ window.STK = (() => {
   const mat = sf => K.surface.once('street ' + sf, () => make(sf));   // one of each to a scene (surfaces.js)
   function make(sf) {
     const o = { vertexColors: true };
-    if (sf === 'lit') return new T.MeshBasicMaterial({ ...o });
+    if (sf === 'lit') return K.mat.basic({ ...o });
     // Stone, wood and rubble have the grain of the walls round them; phones draw them plain.
     if (sf === 'matte') return K.surface('matte', { ...o, roughness: .92, grain: .5, dirt: .45 });
     if (sf === 'rubble') return K.surface('rubble', o);
     if (sf === 'paint') return K.surface('paint', o);
     if (sf === 'metal') return K.surface('metal', o);
     if (sf === 'glass') return K.surface('glass', o);
-    if (sf === 'wet') return new T.MeshStandardMaterial({ ...o, roughness: .04, metalness: .55, transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    return new T.MeshStandardMaterial({ ...o, roughness: .95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // decal
+    if (sf === 'wet') return K.mat({ ...o, roughness: .04, metalness: .55, transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    return K.mat({ ...o, roughness: .95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // decal
   }
   const DRESS = new Map();
   function dress(root, map) {
@@ -173,7 +173,7 @@ window.STK = (() => {
           if (h) { put(G.cap, M.navy, 0, .16, -.005); put(G.peak, M.black, 0, .13, .13, .25); put(G.badge, M.brass, 0, .17, .135); }
         } else if (role === 'fire') {
           dress(f, { '#645e48': o.coat || '#2b2a26', '#161922': '#26251f', '#be6e1f': '#d8c23a' });
-          if (h) { put(G.dome, o.helmet ? new T.MeshStandardMaterial({ color: o.helmet, roughness: .4 }) : M.helmet, 0, .1, 0); put(G.brim, M.helmet, 0, .1, -.03, .12); put(G.shield, M.brass, 0, .19, .125, -.2); }
+          if (h) { put(G.dome, o.helmet ? K.std(o.helmet, .4) : M.helmet, 0, .1, 0); put(G.brim, M.helmet, 0, .1, -.03, .12); put(G.shield, M.brass, 0, .19, .125, -.2); }
           const tr = f.rig && f.rig.trunk; if (tr) for (const yy of [.2, .34]) { const b = new T.Mesh(G.band, M.hiviz); b.position.set(0, yy, 0); tr.add(b); }
         } else if (o.map) dress(f, o.map);
         return f;
@@ -226,7 +226,7 @@ window.STK = (() => {
   }
   const G = { cap: new T.CylinderGeometry(.135, .12, .07, 12), peak: new T.BoxGeometry(.2, .012, .08), badge: new T.BoxGeometry(.03, .035, .01), dome: new T.SphereGeometry(.14, 12, 8, 0, PI * 2, 0, PI / 2), brim: new T.CylinderGeometry(.2, .2, .012, 14), shield: new T.BoxGeometry(.05, .07, .012), band: new T.CylinderGeometry(.168, .168, .03, 12) };
   G.brim.scale(1, 1, 1.25);
-  const sm = (c, r = .6, m = 0) => { const x = new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); return K.shared ? K.shared(x) : x; };
+  const sm = (c, r = .6, m = 0) => { const x = K.std(c, r, m); return K.shared ? K.shared(x) : x; };
   const M = { navy: sm('#141a2a', .6, .1), black: sm('#0b0d12', .3, .2), brass: sm('#d0b56a', .3, .9), helmet: sm('#16171a', .35, .1), hiviz: sm('#d9d24a', .5) };
   // ---------------------------------------------------------------- figures in a still
   // A figure is a few hundred small meshes over a rig, one material a colour. In a still nothing moves, so once the
@@ -258,7 +258,7 @@ window.STK = (() => {
     // A print (userData.print: a badge) keeps its picture at any distance.
     // A buckle or a pouch is too small for its weave to show.
     const reach = x => { const g = x.geometry, e = x.matrixWorld.elements; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * Math.hypot(e[0], e[1], e[2]); };
-    const FAR = new T.MeshStandardMaterial({ roughness: .8, side: T.DoubleSide });
+    const FAR = K.mat({ roughness: .8, side: T.DoubleSide });
     const take = x => {
       const m0 = x.material, g = x.geometry;
       if (!plain(x) || x.layers.mask === 0 || !shown(x)) return;

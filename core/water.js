@@ -1,9 +1,13 @@
 // 616 | Water for every scene, from one place: the harbour, a river, the open sea, a pool. Change it here and it changes everywhere.
 //
 //   K.water(S, { kind, y, ... }) -> the mesh
-//     kind     harbour (the city's own, the default), river, sea, surf, pool, or map (the whole city from far above: no ripples of its own)
+//     kind     harbour (the city's own, the default), river, sea, surf, pool, canal (still water held between walls: a lock, a dock),
+//              or map (the whole city from far above: no ripples of its own)
 //     y, x, z  where its surface lies; w, d its size, or geometry: its own outline, laid flat (a pool); material: that of an earlier one, to share it
-//     col      its own colour in place of the kind's; rough, chop: its own numbers in place of the kind's
+//     col      its own colour in place of the kind's; rough, chop, sky (how much of the sky it gives back), scale ([x, y]: how deep
+//              the ripples of its picture stand), drift ([u, v]: how fast that picture moves): its own numbers in place of the kind's
+//     lying    true: the geometry already lies where the water is, in the world's own metres (an outline cut from a survey)
+//     soft     { col, f, a, blur, reach, res, far, hide }: in place of the ripples and mirror below, the water of K.water.soft
 //     night, rain    the time and the weather: a faint sheen so ripples read in the dark, a rougher surface in rain
 //     like     for a pool: the river or harbour beside it, whose mirrored picture it shows too (their levels are within a metre or two)
 //     shore    { map, span }: a picture of the land round the scene's middle (white land, black water, soft at the edge, span metres across):
@@ -12,6 +16,12 @@
 //              land(x, z) -> true where the surface is hidden by ground: nothing is drawn twice while only hidden water is in view
 //     patch(material)   the caller's own additions to the material, before the ripples are put in (lib.js: tide colours, mist at the edge)
 //   K.water.kinds     the numbers of each kind      K.water.normals()   the ripple texture      K.water.mirror(S, mesh, y, o)   as K.nature.mirror was
+//   K.water.soft(S, mesh, o)   slow water that shows what stands beside it softly, as a river or a canal under a town does: each
+//              point looks its reflection up fourteen times over a small spread (blur), so a lamp or a pale wall runs down into
+//              the water and is not cut off sharp. o: y its level, col its own colour where nothing shows, f and a: three sizes of
+//              ripple (how often, how steep, as text for the shader), reach: metres along the reflected ray, res: the picture's size
+//              against the screen's, far: metres past which it is not drawn again, hide(): meshes left out of the picture.
+//              Only the part of the screen the water takes up is drawn again. Grown in districts/london-light.js.
 //
 // Every kind but map and pool has the same ripples, laid out by place in the world (four sizes, the small ones near the eye only),
 // and shows what the second camera drew by its angle, broken by the ripples. Phones draw that picture small (512 across).
@@ -25,6 +35,7 @@
     surf:    ['#172e39', .215, .08, .22, .72, 1, .38],
     river:   ['#2f3b2c', .28, 0, 0, .8, .6, .2],
     pool:    ['#3a4c50', .22, 0, 0, 1, .6, .06],
+    canal:   ['#28302a', .1, .05, .3, 1, 1, .06],
     map:     ['#172e39', .215, .08, .22, .72, 1, 0],
   };
   // ripples: a texture of slopes that repeats at its edges
@@ -53,14 +64,15 @@
   }
   function water(S, o = {}) {
     const kind = o.kind || 'harbour', k = KINDS[kind]; if (!k) throw new Error(`K.water: no kind "${kind}" (${Object.keys(KINDS).join(', ')})`);
-    const plain = kind === 'map' || kind === 'pool' && !o.like, n = normals().clone(); n.needsUpdate = true; n.repeat.set(o.rep || 90, o.rep || 90);
-    if (o.material) { const m = new T.Mesh(o.geometry, o.material); m.rotation.x = -Math.PI / 2; m.position.set(o.x || 0, o.y ?? -.6, o.z || 0); m.receiveShadow = true; m.userData.dry = !!o.material.userData.mirrored; S.add(m); return m; }   // one more of the same (dry: not drawn into the picture it shows)
-    const mat = K.mat.physical({ color: o.col || k[0], roughness: (o.rough ?? k[1]) + (o.rain && !plain ? .08 : 0), metalness: k[2], normalMap: n, normalScale: kind === 'pool' ? new T.Vector2(.12, .1) : new T.Vector2(.69, .56), clearcoat: k[3], envMapIntensity: k[4], specularIntensity: k[5] });
-    const m = new T.Mesh(o.geometry || new T.PlaneGeometry(o.w || 8000, o.d || 8000), mat);
-    m.rotation.x = -Math.PI / 2; m.position.set(o.x || 0, o.y ?? -.6, o.z || 0); m.receiveShadow = true;
-    S.add(m); S.up(t => { n.offset.set(t * .006, t * .01); });
+    const still = kind === 'pool' || kind === 'canal', plain = kind === 'map' || still && !o.like || !!o.soft, n = normals().clone(); n.needsUpdate = true; n.repeat.set(o.rep || 90, o.rep || 90);
+    const lay = m => { if (!o.lying) { m.rotation.x = -Math.PI / 2; m.position.set(o.x || 0, o.y ?? -.6, o.z || 0); } m.receiveShadow = true; return m; };
+    if (o.material) { const m = lay(new T.Mesh(o.geometry, o.material)); m.userData.dry = !!o.material.userData.mirrored; S.add(m); if (o.soft) soft(S, m, { y: o.y ?? -.6, ...o.soft }); return m; }   // one more of the same (dry: not drawn into the picture it shows)
+    const mat = K.mat.physical({ color: o.col || k[0], roughness: (o.rough ?? k[1]) + (o.rain && !plain ? .08 : 0), metalness: k[2], normalMap: n, normalScale: o.scale ? new T.Vector2(...o.scale) : kind === 'pool' ? new T.Vector2(.12, .1) : new T.Vector2(.69, .56), clearcoat: k[3], envMapIntensity: o.sky ?? k[4], specularIntensity: k[5] });
+    const m = lay(new T.Mesh(o.geometry || new T.PlaneGeometry(o.w || 8000, o.d || 8000), mat)), [du, dv] = o.drift || [.006, .01];
+    S.add(m); S.up(t => { n.offset.set(t * du, t * dv); });
     o.patch?.(mat);
-    if (kind === 'pool' && o.like) surface(S, m, m.position.y, { chop: o.chop ?? .06, share: o.like.userData.water });   // still water beside a river: the river's picture serves, their levels are close
+    if (o.soft) soft(S, m, { y: o.y ?? -.6, ...o.soft });
+    else if (still && o.like) surface(S, m, m.position.y, { chop: o.chop ?? .06, share: o.like.userData.water });   // still water beside a river: the river's picture serves, their levels are close
     else if (!plain) surface(S, m, m.position.y, { chop: (o.chop ?? k[6]) * (o.rain ? 1.3 : 1), night: o.night, shore: o.shore, ...(o.mirror === true ? {} : o.mirror || {}), still: o.mirror === false });
     return m;
   }
@@ -128,6 +140,61 @@
     S.scene.onBeforeRender = (r, scene, main) => { if (busy || !main.isPerspectiveCamera || main === cam) return; busy = true; try { draw(r, scene, main); } finally { busy = false; } };
     return u;
   }
+  // Slow water under a town (see the top of this file). The view from under the water: the camera turned over in the surface,
+  // everything below it cut away. Drawn only when the water itself is about to be, into a picture of its own; the water then
+  // looks its reflections up in it. Each mesh has its own picture and its own level; none is drawn into another's.
+  const softs = new Set(); let within = false;
+  function soft(S, mesh, o) {
+    const { max, min } = Math, y = o.y, rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), eye = new T.PerspectiveCamera(), M = new T.Matrix4(), at = new T.Vector3(), to = new T.Vector3(), size = new T.Vector2(), plane = new T.Plane(), cut = new T.Vector4(), q = new T.Vector4(), box = new T.Box3().setFromObject(mesh);
+    // The part of the picture this water takes up, in -1..1 (its triangles cut at the eye); nothing outside it need be mirrored.
+    const P = []; { const a = mesh.geometry.attributes.position, ix = mesh.geometry.index, v = new T.Vector3(); mesh.updateMatrixWorld(); for (let i = 0; i < (ix ? ix.count : a.count); i++) { v.fromBufferAttribute(a, ix ? ix.getX(i) : i).applyMatrix4(mesh.matrixWorld); P.push(v.x, v.y, v.z); } }
+    const pv = new T.Matrix4(), part = [0, 0, 0, 0], see = cam => {
+      const e = pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, near = .05, c = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; let x0 = 9, y0 = 9, x1 = -9, y1 = -9;
+      const put = (x, y, w) => { x /= w; y /= w; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); };
+      for (let i = 0; i < P.length; i += 9) {
+        for (let j = 0; j < 3; j++) { const x = P[i + 3 * j], y = P[i + 3 * j + 1], z = P[i + 3 * j + 2], q = c[j]; q[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; q[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; q[2] = e[3] * x + e[7] * y + e[11] * z + e[15]; }
+        if (c.every(q => q[0] > q[2]) || c.every(q => q[0] < -q[2]) || c.every(q => q[1] > q[2]) || c.every(q => q[1] < -q[2])) continue;
+        for (let j = 0; j < 3; j++) { const a = c[j], b = c[(j + 1) % 3]; if (a[2] > near) put(...a); if (a[2] > near !== b[2] > near) { const t = (near - a[2]) / (b[2] - a[2]); put(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, near); } }
+      }
+      part[0] = max(-1, x0); part[1] = max(-1, y0); part[2] = min(1, x1); part[3] = min(1, y1); return part[2] > part[0] && part[3] > part[1];
+    };
+    const u = { uBox: { value: new T.Vector4(.002, .002, .998, .998) }, uR: { value: rt.texture }, uMir: { value: M }, uW: { value: normals() }, uT: { value: 0 }, uLvl: { value: y } };
+    const mat = K.mat({ color: o.col, roughness: 1, metalness: 0, envMapIntensity: 0 }); mat.userData.keepEnv = 1;
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u); sh.vertexShader = 'varying vec3 vGW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      sh.fragmentShader = `varying vec3 vGW; uniform sampler2D uR, uW; uniform vec4 uBox; uniform mat4 uMir; uniform float uT;
+        vec2 slope(vec2 p) { return ((texture2D(uW, p * ${o.f[0]} + uT * .011).xy - .5) * ${o.a[0]} + (texture2D(uW, p.yx * ${o.f[1]} - uT * .017).xy - .5) * ${o.a[1]} + (texture2D(uW, p * ${o.f[2]} + uT * .004).xy - .5) * ${o.a[2]}) * 2.; }
+      ` + sh.fragmentShader.replace('#include <output_fragment>', `
+        { vec3 V = normalize(cameraPosition - vGW), sum = vec3(0.); float F = 0., n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+          vec2 s0 = slope(vGW.xz);
+          for (int i = 0; i < 14; i ++) { float t = (float(i) + n1) * 2.39996, r = sqrt((float(i) + .5) / 14.) * ${o.blur};
+            vec3 N = normalize(vec3(s0.x + cos(t) * r, 1., s0.y + sin(t) * r)); float c = max(dot(V, N), .02); vec3 R = reflect(-V, N); R.y = max(R.y, .015);
+            vec4 h = uMir * vec4(vGW + normalize(R) * ${o.reach}, 1.); vec2 uv = clamp(h.xy / h.w, uBox.xy, uBox.zw); float f = .02 + .98 * pow(1. - c, 5.);
+            sum += min(texture2D(uR, uv).rgb, vec3(2.6)) * f; F += f; }
+          outgoingLight = outgoingLight * (1. - F / 14.) + sum / 14.; }
+        #include <output_fragment>`); };
+    mat.customProgramCacheKey = () => 'london-mirror' + JSON.stringify([o.f, o.a, o.blur, o.reach]);
+    if (mesh.material) mesh.material.dispose(); mesh.material = mat; mesh.name += ' mirror'; S.up(t => { u.uT.value = t; });
+    softs.add(mesh); const reach = o.far || 1e9;
+    mesh.onBeforeRender = (r, scene, cam) => {
+      if (within || !cam.isPerspectiveCamera) return; at.setFromMatrixPosition(cam.matrixWorld); if (at.y <= y + .05 || box.distanceToPoint(at) > reach || !see(cam)) return;
+      r.getDrawingBufferSize(size); const w = max(16, Math.round(size.x * (o.res || .6))), h = max(16, Math.round(size.y * (o.res || .6))); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+      // left and right change places in the mirror; the margin is for what the ripples pull in from beside the water
+      { const m = .3, a = max(0, Math.floor((.5 - (part[2] + m) / 2) * w)), b = min(w, Math.ceil((.5 - (part[0] - m) / 2) * w)), c = max(0, Math.floor((.5 + (part[1] - m) / 2) * h)), d = min(h, Math.ceil((.5 + (part[3] + m) / 2) * h)); rt.scissorTest = true; rt.scissor.set(a, c, b - a, d - c); u.uBox.value.set((a + 1.5) / w, (c + 1.5) / h, (b - 1.5) / w, (d - 1.5) / h); }
+      eye.position.set(at.x, 2 * y - at.y, at.z); to.set(0, 0, -1).transformDirection(cam.matrixWorld); to.y = -to.y; to.add(eye.position); eye.up.set(0, 1, 0).transformDirection(cam.matrixWorld); eye.up.y = -eye.up.y; eye.lookAt(to); eye.near = cam.near; eye.far = cam.far; eye.updateMatrixWorld(); eye.projectionMatrix.copy(cam.projectionMatrix);
+      M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
+      // the near plane laid along the water, so nothing under it shows (Lengyel's oblique clipping)
+      plane.setFromNormalAndCoplanarPoint(eye.up.set(0, 1, 0), to.set(at.x, y - .02, at.z)); plane.applyMatrix4(eye.matrixWorldInverse); cut.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = eye.projectionMatrix.elements;
+      q.set((Math.sign(cut.x) + e[8]) / e[0], (Math.sign(cut.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cut.multiplyScalar(2 / cut.dot(q)); e[2] = cut.x; e[6] = cut.y; e[10] = cut.z + 1; e[14] = cut.w; eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+      const was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, clear = r.autoClear, hid = []; for (const m of softs) if (m.visible) { m.visible = false; hid.push(m); }
+      for (const m of o.hide?.() || []) if (m.visible) { m.visible = false; hid.push(m); }
+      within = true; r.shadowMap.autoUpdate = false; r.autoClear = true;
+      try { r.setRenderTarget(rt); r.clear(); r.render(scene, eye); } finally { within = false; r.shadowMap.autoUpdate = auto; r.autoClear = clear; for (const m of hid) m.visible = true; r.setRenderTarget(was);
+        // sky.js turns the haze on with the first thing drawn and off after the last: on again for the rest of this picture
+        for (const m of scene.children) if (m.renderOrder === -1e9) m.onBeforeRender(r, scene, cam); }
+    };
+    return mesh;
+  }
   // The land as a picture for shore: polygons [outer ring, hole, ...] of [x, z], drawn large and brought down so the edge is a few metres soft.
   function shore(polys, span = 1536) {
     const big = cv(1024, 1024, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#fff'; const k = 1024 / span;
@@ -135,6 +202,6 @@
     const map = tex(cv(256, 256, g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, 256, 256); }), false); map.flipY = false; map.wrapS = map.wrapT = T.ClampToEdgeWrapping; map.needsUpdate = true;
     return { map, span };
   }
-  K.water = Object.assign(water, { kinds: KINDS, normals, mirror: surface, shore });
+  K.water = Object.assign(water, { kinds: KINDS, normals, mirror: surface, soft, shore });
   K.nature.mirror = surface;   // its old name
 })();
