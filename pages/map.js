@@ -176,10 +176,18 @@
       const o = F.orb.getBoundingClientRect(), box = { x: o.left + o.width / 2, y: o.top + o.height / 2, R: o.width / 2 }, ring = F.ring;
       main.style.transformOrigin = `${box.x - M.left}px ${box.y - M.top + down}px`; main.style.willChange = 'transform'; ring.style.visibility = 'hidden'; body.append(ring);
       const lens = F.opening(box, main, ring, wide => { main.style.visibility = head.style.visibility = ring.style.visibility = wide ? 'hidden' : ''; });
-      // Low screens: the page will stand scrolled a little, and the bar at the very top goes up with it.
-      const bar = document.querySelector('jid-bar'); if (bar && down) Object.assign(bar.style, { transition: 'transform .8s', transform: `translateY(${-down}px)` });
+      // Low screens: the page will stand scrolled a little. The bar at the very top and the header go up with it, but only as the
+      // ring comes down past them: the globe's picture starts below the bar, so before that the header would show in the gap.
+      const bar = document.querySelector('jid-bar'), edge = bar ? bar.getBoundingClientRect().bottom : 0;
+      const lift = c => {
+        if (!down) return;
+        const up = c ? down * Math.max(0, Math.min(1, (c.y - c.r - edge) / Math.max(1, box.y - lens.r - edge))) : 0;
+        if (bar) bar.style.transform = `translateY(${-up}px)`;
+        head.style.transform = `translateY(${Math.max(0, H.top - up) - Math.max(0, H.top - down)}px)`;
+      };
+      lift(null);
       await sleep(120);
-      await N.swoop(view, { x: box.x, y: box.y, r: lens.r }, { back: true, dur: 3.6, each: lens.each });
+      await N.swoop(view, { x: box.x, y: box.y, r: lens.r }, { back: true, dur: 3.6, each: (k, d) => { const c = lens.each(k, d); lift(c); return c; } });
       // The globe lies on its own picture now: the picture stays, and the page is an ordinary page again.
       canvas.style.opacity = 0; old.forEach(el => el.remove()); ring.remove();
       for (const el of parts) el.removeAttribute('style'); line.style.display = '';
