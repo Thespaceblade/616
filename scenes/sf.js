@@ -15,7 +15,7 @@
     async function build(S) {
       S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.pick(S, v.light, LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 420, at: [0, 0, 0] }); S.exposure = p.exp; S.near = .4; S.far = 9500;
       const tall = innerWidth < innerHeight * .8, spot = v.spots[SF.spot], c = { ...(spot || v.cam), ...(tall ? spot ? { fov: spot.fov + 8, ...spot.tall } : v.tall : null) }, k = await SF.site(S, v.site, { eyes: [[c.p[0], c.p[2]]], ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); }, up = q => [q[0], (k.floorAt || k.H)(q[0], q[2]) + q[1], q[2]];
-      await v.make(k, step, S); SF.plainPlates(k); S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; k.eye = S.cam.p; await step(() => k.finish()); S.sf = k.sum; S.kit = k;
+      await v.make(k, step, S); SF.plainPlates(k); SF.feet(k); S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; k.eye = S.cam.p; await step(() => k.finish()); S.sf = k.sum; S.kit = k; S.groundAt = k.lie;
       // the camera turns about a point just ahead: a drag looks round, and does not fly off through the houses
       const { p: a, t, fov } = S.cam, d = t.map((q, i) => q - a[i]), l = Math.hypot(...d); S.cam = { p: a, t: a.map((q, i) => q + d[i] / l * 2.4), fov };
       await step(() => LONDON.grounded(k, S, 40)); await step(() => LONDON.closeSun(S, 34)); LONDON.keepShadow(S); LONDON.sunReach(S, v.reach || 100); LONDON.bounce(S, '#8d8778', v.fill || 1);
