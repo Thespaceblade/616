@@ -1574,6 +1574,10 @@
       if (v.mist && v.state !== 'ready') { v.wrapped = r.width > 0 && r.bottom > top && r.top < H; v.shown = false; continue; }
       if (v.state !== 'ready' || !r.width || !r.height || r.bottom <= top || r.top >= H || !v.el.getClientRects().length) { if (v.shown) { v.shown = false; live = true; } continue; }
       const S = v.S; v.on = true; skips(S);
+      // What a still keeps from one frame to the next (the water's mirrored picture, core/water.js) is made again each time more
+      // of the view is there, and once more when all of it is: a picture taken through the parting cloud or before the rest of
+      // the city came in is not the one that stays.
+      { const w = missing(v); if (w !== v._miss) { v._miss = w; S.stamp = (S.stamp | 0) + 1; redraw(3); } }
       if (S.frame !== frame) {
         S.frame = frame;
         if (S.frozen) { if (late(S)) redraw(); if (S._sky && S._sky.settle && !S._sky.settle()) { redraw(); live = true; } }   // a still's sky is made after its clock stopped
