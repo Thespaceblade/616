@@ -8,7 +8,9 @@
   const FACES = {
     page: [
       ['Anton', '400', 'anton-400.2e308a053b.woff2'],
-      ['Cinzel', '700', 'cinzel-700.2b245244e8.woff2'],
+      ['Bebas Neue', '400', 'bebas-neue-400.c0320a87ee.woff2'],
+      ['Cinzel', '500 700', 'cinzel-500-700.97f503ba44.woff2'],
+      ['Spectral', '400', 'spectral-400.b68564de2d.woff2'],
       ['Roboto', '400 500', 'roboto-400-500.75be45f9d2.woff2'],
       ['Roboto Condensed', '400 700', 'roboto-condensed-400-700.488932cae9.woff2'],
     ],

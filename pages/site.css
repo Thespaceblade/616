@@ -1,4 +1,4 @@
-:root{color-scheme:light;--bg:#faf8f3;--ink:#1d1a14;--mute:#625c4e;--line:#ecdcae;--panel:#fffefa;--lead:#dba520;--g1:#b07f00;--g2:#e9b92e;--accent:#a87900;--hi:#8a6300;--gold:#e3ad1c;--gilt:linear-gradient(#f9dc78,#e3ad1c 55%,#cf9712);--red:#ec1d24}
+:root{color-scheme:light;--bg:#edeae4;--ink:#25221c;--mute:#5f594d;--line:#d3c6a6;--panel:#f7f5f0;--lead:#b98a34;--accent:#80590f;--hi:#6b4a14;--gold:#c0902f;--gilt:linear-gradient(#f3dc9c,#d3a850 45%,#b4822a);--red:#ec1d24;--caps:'Bebas Neue','Roboto Condensed',Impact,sans-serif;--roman:Cinzel,'Times New Roman',serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
@@ -7,18 +7,23 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
 .type-wait :is(header>*,footer,.cover-copy,.orb-go,.tl-head>*,.tl-list,.tl-step,.copy,.ctl,.load,.labels,.panel,.strip),.film-wait .film{opacity:0!important}
 @media (prefers-reduced-motion:no-preference){.type-in :is(header>*,footer,.cover-copy,.orb-go,.tl-head>*,.tl-list,.tl-step,.copy,.ctl,.load,.labels,.panel,.strip),.film-in .film{animation:type-up .6s ease-out}}
 @keyframes type-up{from{opacity:0}}
-body{margin:0;background:var(--marble) 0 0/900px,var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--marble) 0 0/900px,var(--bg);color:var(--ink);font:17px/1.55 Spectral,Georgia,serif;overflow-x:clip}
 a{color:inherit}
-h1,h2,h3{font-family:Cinzel,'Times New Roman',serif;font-weight:700;line-height:1.08;margin:0;letter-spacing:.01em;text-wrap:balance}
-/* Display type is gilt: lit from above, with a thin dark edge under it so bright gold still reads on marble. */
-h2,.ttl,.yr{color:var(--accent)}
-@supports ((-webkit-background-clip:text) or (background-clip:text)){h2,.ttl,.yr,.tl-list b,.strip a:not([aria-current])>b{filter:drop-shadow(0 1px 0 rgba(96,66,0,.6));background:linear-gradient(#edc03a 8%,#d29c10 50%,#b58300 94%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}}
+h1,h2,h3{font-family:var(--roman);font-weight:500;line-height:1.12;margin:0;letter-spacing:.06em;text-wrap:balance}
+/* Two display styles, both from the film's credits. Years and headings are the last card's: a wide-set roman in bevelled gold.
+   Names of events are the cast's tall capitals, set flat in ink. */
+h2,.yr{color:var(--accent)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){#tl-title,.yr{filter:drop-shadow(0 -.5px 0 #fff6d8) drop-shadow(0 1px 0 #5a3d0e) drop-shadow(0 3px 3px rgba(70,55,25,.28));background:linear-gradient(#d9ae52 6%,#a87420 46%,#c4922e 54%,#83590f 94%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}}
+.copy h2,.ttl,h1{font-family:var(--caps);font-weight:400;line-height:.98;letter-spacing:.025em;color:var(--ink)}
 h2{font-size:clamp(28px,3.7vw,46px)}
 h3{font-size:clamp(24px,2.6vw,32px)}
-button{font:700 15px 'Roboto Condensed',sans-serif;color:var(--ink);background:#fffdf7;border:1px solid #e2bd55;border-radius:2px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
-button:hover{border-color:var(--accent)}
+/* Buttons are cut-cornered plates (marble.js draws them), set as a border image so they stretch without bending. */
+button,.btn{font:700 13px/1 var(--roman);letter-spacing:.05em;color:var(--ink);background:none;border:14px solid transparent;border-image:var(--plate) 16 fill/14px stretch;border-radius:0;min-height:46px;min-width:46px;padding:0 6px;cursor:pointer;transition:filter .15s}
+button:hover,.btn:hover{border-image-source:var(--plate-lit);color:var(--hi)}
+button:active,.btn:active{filter:brightness(.94)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
-button[aria-pressed=true]{background:var(--gilt);border-color:#c18c0c;color:#241900}
+button[aria-pressed=true],.btn.go,header.over .back{border-image-source:var(--plate-gold);color:#241900}
+button[aria-pressed=true]:hover,.btn.go:hover,header.over .back:hover{border-image-source:var(--plate-gold);color:#241900;filter:brightness(1.07)}
 .band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
 
@@ -31,16 +36,17 @@ body.front{position:relative}
 /* Shared JasonInData bar (jid-bar.js sets --jid-bar-h to its height). On the map it is pinned and the map starts below it. */
 jid-bar{display:block;min-height:26px;position:relative;z-index:11}
 .mapp jid-bar{position:fixed;top:0;left:0;right:0;z-index:20}
-header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:24px;height:60px;padding:0 max(5vw,16px);background:rgba(250,246,236,.94);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(227,173,28,.35);backdrop-filter:blur(8px)}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:24px;height:62px;padding:0 max(5vw,16px);background:var(--marble) 0 0/900px,#f3f0ea;box-shadow:0 6px 14px rgba(60,48,25,.16)}
+body.front header:not(.over)::after{content:'';position:absolute;left:0;right:0;bottom:-4px;height:4px;background:var(--gilt);border-bottom:1px solid #6b4a14}
 /* The 616 box keeps its red: it is the logo. */
 .mark{display:flex;align-items:center;min-height:44px;text-decoration:none;font-family:Anton,Impact,sans-serif;font-size:24px;line-height:1;flex:none}
 .mark .box,h1 .box{background:var(--red);color:#fff;padding:6px 9px 5px}
 .mark .nyc{padding:6px 8px 5px;border:2px solid #fff;border-left:0}
 header nav{display:flex;gap:4px;margin-left:auto}
-header nav a{flex:none;display:flex;align-items:center;min-height:44px;font:700 15px 'Roboto Condensed',sans-serif;text-decoration:none;padding:0 12px;color:#3a3222}
-header nav a:hover{color:var(--hi);background:#fffdf7}
+header nav a{flex:none;display:flex;align-items:center;min-height:44px;font:700 14px var(--roman);letter-spacing:.06em;text-decoration:none;padding:0 14px;color:#3a3222}
+header nav a:hover{color:var(--hi);box-shadow:inset 0 -3px var(--gold)}
 
-/* The windows, drawn by ui.js: pearl glass in gold tracery, lit from behind. */
+/* The room's windows, drawn by marble.js: alabaster leaded in gold between marble piers. */
 .glass{position:relative;display:block;overflow:hidden;background:var(--lead);pointer-events:none}
 .glass svg{display:block;width:100%;height:100%}
 /* Light moving slowly across the glass, as a cloud passes the sun behind it. */
@@ -48,7 +54,7 @@ header nav a:hover{color:var(--hi);background:#fffdf7}
 .glass-strip::after{animation-duration:13s}
 @keyframes glass-sweep{0%,18%{transform:translateX(-110%)}82%,100%{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){.glass::after{animation:none;display:none}}
-.glass-strip{height:clamp(26px,3.4vw,48px);border-block:3px solid var(--lead);box-shadow:0 0 34px rgba(196,142,10,.14)}
+.glass-strip{height:clamp(30px,3.6vw,52px);box-shadow:0 5px 12px rgba(60,48,25,.18)}
 
 /* Film badges: each film's title treatment drawn as a small SVG plate by ui.js, with the year in a tag of the same cut on every badge. */
 .film{display:inline-flex;align-items:stretch;max-width:100%;height:40px;vertical-align:middle;line-height:1;background:var(--c);border-radius:2px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 1px 0 rgba(120,86,8,.35)}
@@ -57,64 +63,70 @@ header nav a:hover{color:var(--hi);background:#fffdf7}
 .film.sm{height:22px}
 .film.sm .film-y{font-size:11px;padding:0 5px}
 
-.stage{position:relative;background:#f3efe4;overflow:hidden;cursor:grab;user-select:none}
+.stage{position:relative;background:#e4e0d8;overflow:hidden;cursor:grab;user-select:none}
 .stage:active{cursor:grabbing}
 /* What a view is waiting for shows as cloud, on the canvas (engine.js). In words it is for screen readers, unless it failed. */
 .load{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.load.failed{left:50%;top:50%;z-index:4;width:auto;height:auto;padding:12px 18px;clip-path:none;transform:translate(-50%,-50%);font:700 16px 'Roboto Condensed',sans-serif;color:var(--ink);background:var(--panel);border:1px solid #e2bd55}
+.load.failed{left:50%;top:50%;z-index:4;width:auto;height:auto;padding:4px 10px;clip-path:none;transform:translate(-50%,-50%);font:700 15px var(--roman);color:var(--ink);border:14px solid transparent;border-image:var(--plate) 16 fill/14px stretch}
 /* Labels never leave their stage: the engine keeps them inside, and anything longer than the stage is cut. */
 .labels{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
-.labels span{position:absolute;left:0;top:0;max-width:calc(100% - 4px);white-space:nowrap;font:700 13px/1 'Roboto Condensed',sans-serif;color:var(--ink);background:rgba(255,253,247,.94);padding:5px 8px;margin:0;border-left:2px solid var(--accent);will-change:transform}
+.labels span{position:absolute;left:0;top:0;max-width:calc(100% - 4px);white-space:nowrap;font:700 13px/1 'Roboto Condensed',sans-serif;color:var(--ink);background:rgba(250,248,244,.96);padding:5px 8px;margin:0;border-left:3px solid var(--gold);box-shadow:0 0 0 1px rgba(107,74,20,.45);will-change:transform}
 .labels span b,.labels span i{font:inherit}
 /* In a scene, one label at a time, on hover or tap; on the city map, all that fit (engine.js). */
 .labels span{opacity:0;transition:opacity .16s}
 .labels span[style*="visibility: visible"]{opacity:1}
 .labels span::after{content:'';position:absolute;left:calc(var(--anchor, 1px) - 2px);top:100%;width:1px;height:11px;background:var(--accent)}
-.labels span.pin{pointer-events:auto;cursor:pointer;color:#241900;background:#f0c544;border-left-color:#fff3c4}
-.labels span.pin:hover{background:#ffe08a;color:#241900}
+.labels span.pin{pointer-events:auto;cursor:pointer;color:#241900;background:#e2bd6a;border-left-color:#fff0bd}
+.labels span.pin:hover{background:#f6dfa2;color:#241900}
 .labels.close span.pin{display:none}
 .ctl{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;gap:6px}
-.ctl button{background:rgba(255,253,247,.9)}
 .fly{display:flex;flex-wrap:wrap;gap:6px}
 /* One place's events, or all of them (ui.js places). */
 .places{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .places::-webkit-scrollbar{display:none}
-.places button{flex:none;background:rgba(255,253,247,.9)}
-.places button[aria-pressed=true]{background:var(--gilt);border-color:#c18c0c;color:#241900}
+.places button{flex:none;border-width:10px;border-image-width:10px;font-size:12px;padding:0 5px}
 .tl-head .places{margin-top:14px}
 .places i{font-style:normal;opacity:.72;margin-left:7px}
 
 /* ---------- front page */
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;font:700 15px 'Roboto Condensed',sans-serif;text-decoration:none;color:var(--ink);background:#fffdf7;border:1px solid #e2bd55;border-radius:2px}
-.btn:hover{border-color:var(--accent);color:var(--hi)}
-.btn.go{background:var(--gilt);border-color:#c18c0c;color:#241900}
-.btn.go:hover{background:#f6e2a8;color:#241900}
-/* The cover is one window: scenes through the clear light above; below, set side by side in the middle of the glass, the 616 plate and the round window with the Earth. */
-.cover{--orb:clamp(300px,min(33vw,56svh),560px);position:relative;display:grid;grid-template:"view view view view" minmax(260px,1fr) ". copy orb ." auto / minmax(max(5vw,16px),1fr) minmax(0,560px) auto minmax(max(5vw,16px),1fr);column-gap:clamp(28px,5vw,96px);align-items:center;min-height:max(620px,calc(100svh - 60px - var(--jid-bar-h,0px)));background:var(--lead)}
+.btn{display:inline-flex;align-items:center;text-decoration:none}
+/* The cover is one window: scenes through the clear light above; below, set side by side in the middle of the wall, the 616 throne and the round window with the Earth. */
+.cover{--orb:clamp(300px,min(33vw,56svh),560px);position:relative;display:grid;grid-template:"view view view view" minmax(250px,1fr) ". copy orb ." auto / minmax(max(4vw,16px),1fr) minmax(0,580px) auto minmax(max(4vw,16px),1fr);column-gap:clamp(28px,5vw,96px);align-items:center;min-height:max(620px,calc(100svh - 60px - var(--jid-bar-h,0px)));background:var(--lead)}
 .cover>.glass{position:absolute;inset:0}
-.cover-view{grid-area:view;position:relative;align-self:stretch;border-bottom:9px solid var(--lead);box-shadow:0 10px 0 -8px #f6d77a}
+.cover-view{grid-area:view;position:relative;align-self:stretch;border-bottom:7px solid var(--lead);box-shadow:0 1px 0 #5a3d0e,0 10px 16px rgba(50,40,20,.3)}
 .cover-stage{position:absolute;inset:0;cursor:default;background:transparent}
 .cover-stage .labels{display:none}
 .cover-view>.glass{position:absolute;inset:0;z-index:4;background:none}
 .cover-view>.glass::after{display:none}
-/* A band of the lancet wall shows above the plates and at their foot. */
-.cover-copy{position:relative;z-index:5;margin-block:clamp(30px,3.4vw,60px);padding:clamp(12px,1.3vw,20px) clamp(14px,1.6vw,24px);background:var(--marble) 0 0/900px,rgba(255,253,247,.94);border:1px solid #e8c766;box-shadow:0 0 0 6px var(--lead),0 0 0 7px rgba(196,142,10,.35),0 0 48px rgba(196,142,10,.16)}
-.cover-copy{grid-area:copy;justify-self:end;width:100%}
-/* The round window. Its sign is an arrow that points into the glass. */
+/* Plates are thrones: marble.js draws each frame to size, and its back rises into the margin above. */
+/* --fw is the frame's width and --crest how far its back rises; a box with no --fw has no throne. */
+.cover-copy,.panel{--fw:34px;--crest:86px;border:var(--fw) solid transparent;border-bottom-width:calc(var(--fw)*.72);background:var(--marble) 0 0/900px,#f7f5f0;background-clip:padding-box}
+.throne{position:absolute;top:calc(-1*var(--fw));left:calc(-1*var(--fw));z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 5px 7px rgba(55,43,20,.3))}
+.cover-copy{grid-area:copy;justify-self:end;position:relative;z-index:5;width:100%;margin-block:112px 40px;padding:clamp(12px,1.3vw,20px) clamp(14px,1.7vw,26px)}
+/* The round window. Its sign is a clock hand that points into the glass, and a nameplate. */
 .orb{grid-area:orb;position:relative;z-index:5;display:block;width:var(--orb);height:var(--orb);margin-block:clamp(20px,2.4vw,40px);margin-right:clamp(0px,7vw,120px);border-radius:50%;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.orb-glass{position:absolute;inset:0;border-radius:50%;filter:drop-shadow(0 8px 18px rgba(120,86,8,.4))}
+.orb-glass{position:absolute;inset:0;border-radius:50%;filter:drop-shadow(0 8px 16px rgba(55,43,20,.42))}
 .orb-glass svg{display:block;overflow:visible}
 .orb:focus-visible{outline:3px solid var(--hi);outline-offset:4px}
-.orb-go{position:absolute;left:86%;top:50%;height:56px;margin-top:-28px;padding:3px 3px 3px 5px;background:linear-gradient(#a87600,#7d5700);clip-path:polygon(0 50%,34px 0,100% 0,100% 100%,34px 100%);animation:orb-nudge 1.9s ease-in-out infinite}
-.orb-go>span{display:flex;align-items:center;gap:.3em;height:100%;padding:0 20px 0 42px;white-space:nowrap;font:700 18px/1 'Roboto Condensed',sans-serif;color:#241900;background:var(--gilt);clip-path:polygon(0 50%,31px 0,100% 0,100% 100%,31px 100%)}
-.orb-go b{font:inherit}
-.orb:hover .orb-go>span{background:linear-gradient(#fff0b0,#f3c33a 55%,#dfa51c)}
-@keyframes orb-nudge{0%,100%{transform:none}50%{transform:translateX(-12px)}}
+.orb-go{position:absolute;left:87%;top:50%;display:flex;align-items:center;transform:translateY(-50%);filter:drop-shadow(0 4px 6px rgba(55,43,20,.42));transition:opacity .5s}
+.orb-hand{flex:none;width:92px;height:27px;margin-right:-5px;animation:orb-nudge 2.6s ease-in-out infinite}
+.orb-sign{display:block;border:14px solid transparent;border-image:var(--plate) 16 fill/14px stretch;padding:1px 5px 0;text-align:center;white-space:nowrap;font:700 12px/1 var(--roman);letter-spacing:.1em;color:var(--hi)}
+.orb-sign>*{display:block}
+.orb-sign small,.orb-sign b{font:inherit}
+.orb-sign em{margin-top:5px;font-size:19px;font-style:normal;letter-spacing:.05em;color:var(--ink)}
+.orb:hover .orb-sign{border-image-source:var(--plate-lit)}
+@keyframes orb-nudge{0%,100%{transform:none}50%{transform:translateX(-7px)}}
 .orb.going{cursor:progress}
-.orb.going .orb-go{animation:none;opacity:0;transition:opacity .25s}
-@media (prefers-reduced-motion:reduce){.orb-go{animation:none}}
+.orb.going .orb-go{opacity:0;transition-duration:.25s}
+.orb.going .orb-hand{animation:none}
+@media (prefers-reduced-motion:reduce){.orb-hand{animation:none}}
+/* Between a tablet and a laptop the sign needs room beside the window. */
+@media (min-width:901px) and (max-width:1240px){.orb{margin-right:92px}.orb-hand{width:72px;height:21px}.orb-sign{padding-inline:1px}.orb-sign em{font-size:16px}}
 /* The page turning into the map (front.js): the canvas and the ring lie over the page, and the map's own controls come in last. */
-.stage>.kept{position:absolute;inset:0;width:100%;height:100%}
+.stage>.kept{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Coming back to it: over the canvas until the scene is there. */
+.stage>.kept.over{z-index:4;pointer-events:none;background:radial-gradient(90% 120% at 30% 20%,#2f3850,#1a2031 70%);transition:opacity .9s}
+.stage>.kept.gone{opacity:0}
 .mapp main .cover-stage>.kept{z-index:3}
 .swooping main *,.swooping main *::after{animation-play-state:paused!important}
 .mapp.front #gl{z-index:30}
@@ -124,60 +136,66 @@ header nav a:hover{color:var(--hi);background:#fffdf7}
 header.over,.strip,.mapctl,.credit{transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.3,1)}
 .swooping header.over,.swooping .strip,.swooping .mapctl,.swooping .credit{opacity:0;pointer-events:none}
 .swooping header.over{transform:translateY(-16px)}.swooping .strip{transform:translateY(24px)}
-.cover-copy p{font-size:clamp(17px,1.4vw,20px);max-width:44ch;margin:14px 0 20px;color:#2f2819}
+.cover-copy p{font-size:clamp(17px,1.35vw,20px);line-height:1.45;max-width:min(100% - 56px,84%);margin:14px 0 18px;color:#2f2a20}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
-h1{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.005em;font-size:clamp(64px,8vw,124px);display:flex;align-items:center;gap:.12em;line-height:.9}
-h1 .box{padding:.06em .12em .02em}
+h1{font-size:clamp(66px,7.6vw,122px);display:flex;align-items:center;gap:.14em;line-height:.9}
+/* The 616 is the logo, so it keeps its own face. */
+h1 .box{font-family:Anton,Impact,sans-serif;font-size:.86em;letter-spacing:.005em;padding:.06em .12em .02em;color:#fff}
 
-/* The gilt frame (ui.js draws it): plates, the timeline's stage and the map's panel hang in it. */
-.cover-copy,.panel,.tl-stage::after,.tl-still::after{border:var(--fw,34px) solid transparent;border-image:var(--frame) 60/var(--fw,34px) round;box-shadow:none}
-.cover-copy,.panel{background-clip:padding-box!important;filter:drop-shadow(0 6px 14px rgba(120,86,8,.28))}
-.tl-stage::after,.tl-still::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;--fw:30px}
-.tl-still{position:relative}
-.tl-stage .ctl{right:38px;bottom:38px;z-index:6}
-/* Script (ui.js): an invented alphabet cut in gold. Decoration only, so it is hidden from screen readers. */
-.script{display:block;color:#b98500;max-width:none}
-.copy>.script,.sheet-body>.script{max-width:100%;height:auto;margin:0 0 12px}
-.script-band{overflow:hidden;height:30px;display:flex;align-items:center;background:linear-gradient(#fffdf7,#fbf0cc);border-block:1px solid #e2bd55;box-shadow:inset 0 2px 0 #fffdf7,inset 0 -2px 0 #f6d77a}
+/* The cracks: dry stone first, then the gold runs down each one, branch after branch, when the box comes into view. */
+.seams .run path{stroke-dasharray:1 1.1;stroke-dashoffset:1.05;transition:stroke-dashoffset calc(var(--for)*2.6s) cubic-bezier(.3,.1,.4,1) calc(.35s + var(--at)*2.6s)}
+.mended .seams .run path{stroke-dashoffset:0}
+@media (prefers-reduced-motion:reduce){.seams .run path{transition:none;stroke-dashoffset:0}}
+/* The timeline's picture hangs in a throne of its own. The frame is a sibling over the stage, which has to clip its labels. */
+.tl-frame{position:relative;--fw:32px;--crest:120px;margin:152px max(3vw,14px) 44px}
+.tl-frame>.throne{top:0;left:0;z-index:5}
+.tl-stage .ctl{right:46px;bottom:38px;z-index:6}
+/* Runes (marble.js) under each name, as the credits set them. They spell it out, so they are hidden from screen readers. */
+.script{display:block;color:#94691f;max-width:none;filter:drop-shadow(.8px 1px 0 #fff)}
+.copy>.script,.sheet-body>.script{max-width:100%;height:auto;margin:0 0 14px}
+.script-band{overflow:hidden;height:32px;display:flex;align-items:center;background:var(--marble) 0 0/900px,linear-gradient(#fbf9f5,#e6e1d7);border-bottom:3px solid var(--gold);box-shadow:0 1px 0 #6b4a14}
 .script-band .script{flex:none}
 /* The plinth at the foot of the page: three marble steps with gold nosings, each wider than the last. */
-.plinth i{display:block;height:16px;margin-inline:4vw;border-top:4px solid #e3ad1c;background:var(--marble) 0 0/900px,linear-gradient(#fffdf7,#f3e6bd);box-shadow:0 -1px 0 #f6e2a8}
-.plinth i+i{margin-inline:2vw}.plinth i+i+i{margin-inline:0}
+.plinth i{display:block;height:20px;margin-inline:5vw;border-top:5px solid var(--gold);background:var(--marble) 0 0/900px,linear-gradient(#fbf9f5,#cfc9bd);box-shadow:0 -1px 0 #f3d78d,inset 0 1px 0 #6b4a14;clip-path:polygon(0 0,100% 0,calc(100% + 9px) 100%,-9px 100%)}
+.plinth{padding-top:0;background:#b9b3a7}.plinth i+i{margin-inline:2.5vw}.plinth i+i+i{margin-inline:0}
 /* No z-index here: it would put the stage's labels and buttons under the canvas. */
 .tl{background:var(--marble) 0 0/900px,var(--panel);border-bottom:1px solid var(--line);position:relative}
-.tl-head{padding-bottom:8px}
-.rail{position:relative;height:44px;margin:26px 0 30px;border-bottom:2px solid #e2bd55}
-.rail .tick{position:absolute;bottom:-26px;transform:translateX(-50%);font:400 13px 'Roboto Condensed',sans-serif;color:var(--mute)}
-.rail .tick::before{content:'';position:absolute;left:50%;bottom:22px;height:8px;width:1px;background:#e2bd55}
+.tl-head{position:relative;padding-bottom:12px}
+#tl-title{font-size:clamp(24px,3.1vw,42px);letter-spacing:.14em;max-width:30ch}
+.rail{position:relative;height:44px;margin:22px 0 40px;border-bottom:4px solid;border-image:linear-gradient(90deg,#8f6420,#ecd08a 20%,#b4822a 45%,#f3d78d 70%,#8f6420) 1}
+.rail .tick{position:absolute;bottom:-37px;transform:translateX(-50%);font:700 13px var(--roman);color:var(--mute)}
+.rail .tick::before{content:'';position:absolute;left:50%;bottom:27px;height:8px;width:2px;background:var(--gold)}
 /* Each dot is a 44px-tall target; neighbours are spread so the targets do not overlap. */
-.rail .dot{position:absolute;bottom:-23px;width:19px;height:44px;min-width:0;min-height:0;padding:0;margin-left:-9.5px;border:0;border-radius:0;background:none}
-.rail .dot::before{content:'';position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 0 1px #b07f00;border:2px solid var(--panel);transition:transform .12s}
-.rail .dot:hover::before{background:#f9dc78;transform:rotate(45deg) scale(1.3)}
-.rail .dot[aria-current]::before{background:var(--gold);transform:rotate(45deg) scale(1.45);box-shadow:0 0 14px var(--gold)}
-.rail .gap{position:absolute;bottom:-7px;width:18px;height:12px;margin-left:-9px;background:var(--panel);border-inline:2px solid #e2bd55;transform:skewX(-20deg)}
-.tl-body{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);border-top:1px solid var(--line)}
+.rail .dot{position:absolute;bottom:-24px;width:19px;height:44px;min-width:0;min-height:0;padding:0;margin-left:-9.5px;border:0;border-image:none;border-radius:0;background:none}
+.rail .dot::before{content:'';position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;transform:rotate(45deg);background:linear-gradient(135deg,#fffefb 50%,#c6cacb 50%);box-shadow:0 0 0 1px #6b4a14;border:2.5px solid var(--gold);transition:transform .12s}
+.rail .dot:hover::before{background:#f6dfa2;transform:rotate(45deg) scale(1.3)}
+.rail .dot[aria-current]::before{background:linear-gradient(135deg,#f3dc9c 50%,#b4822a 50%);transform:rotate(45deg) scale(1.55);box-shadow:0 0 0 1px #6b4a14,0 0 10px rgba(192,144,47,.8)}
+.rail .gap{position:absolute;bottom:-7px;width:18px;height:12px;margin-left:-9px;background:var(--panel);border-inline:2px solid var(--gold);transform:skewX(-20deg)}
+.tl-body{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);border-top:1px solid var(--line)}
 /* As tall as the picture and text beside it, never taller: the list adds no height of its own and scrolls inside. */
-.tl-list{list-style:none;margin:0;padding:0;border-right:1px solid var(--line);height:0;min-height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#e2bd55 transparent}
-.tl-list button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 12px;justify-items:start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px max(16px,2vw);min-height:0}
-.tl-list button:hover{background:#fffdf7}
-.tl-list button[aria-current]{background:#fdf1c8;box-shadow:inset 4px 0 var(--gold)}
-.tl-list b{font:700 19px/1.1 Cinzel,'Times New Roman',serif;color:var(--accent);grid-row:span 2}
+.tl-list{list-style:none;margin:0;padding:18px 10px 18px max(12px,1.6vw);display:grid;align-content:start;gap:8px;height:0;min-height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.tl-list button{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 10px;justify-items:start;width:100%;text-align:left;letter-spacing:0;border:22px solid transparent;border-image:var(--tablet) 24 fill/22px stretch;padding:0;margin:0;min-height:0}
+.tl-list button:hover{border-image-source:var(--tablet);filter:brightness(1.03) drop-shadow(0 2px 4px rgba(70,55,25,.3))}
+.tl-list button[aria-current]{border-image-source:var(--tablet-on);filter:drop-shadow(0 3px 5px rgba(70,55,25,.35))}
+.tl-list b{font:700 18px/1.15 var(--roman);color:var(--accent);grid-row:span 2}
 .tl-list .film b{font:inherit;font-size:12px;color:inherit;grid-row:auto}
-.tl-list span{font:700 16px/1.2 'Roboto Condensed',sans-serif}
-.tl-list .film{margin-top:7px;font-family:Cinzel,'Times New Roman',serif;line-height:1}
+.tl-list span{font:400 21px/1 var(--caps);letter-spacing:.03em}
+.tl-list .film{margin-top:7px;font-family:var(--roman);line-height:1;letter-spacing:0}
 .tl-list .film span{font:inherit}
 .tl-list .film .film-y{font-size:11px}
-.tl-view{display:grid;grid-template-rows:auto auto}
+.tl-view{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;position:relative}
+.tl-cracks{grid-area:3/1;justify-self:end;width:46%;pointer-events:none;position:relative;overflow:hidden}.tl-cracks svg{position:absolute;inset:0}
+.copy{grid-area:3/1}
 .tl-step{display:none}
 .tl-stage,.tl-still{height:clamp(360px,62vh,720px)}
 .tl-still .glass{height:100%}
-.copy{padding:clamp(22px,3vw,44px) max(4vw,16px)}
-.yr{font:700 clamp(40px,4.4vw,64px)/1 Cinzel,'Times New Roman',serif;color:var(--accent);margin:0 0 8px}
-.copy h2{margin-bottom:12px}
-.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font:700 15px 'Roboto Condensed',sans-serif;color:#3d382c;margin:0 0 16px}
+.copy{padding:clamp(14px,1.6vw,26px) max(4vw,16px) clamp(30px,4vw,60px)}
+.yr{font:500 clamp(24px,2.3vw,34px)/1 var(--roman);letter-spacing:.2em;margin:0 0 10px}
+.copy h2{font-size:clamp(50px,6.2vw,96px);margin-bottom:20px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font:700 14px/1.4 var(--roman);letter-spacing:.04em;color:#3d382c;margin:0 0 16px}
 .meta span+span::before{content:'';display:inline-block;width:6px;height:6px;background:var(--gold);transform:rotate(45deg);margin-right:14px;vertical-align:middle}
-.copy p{max-width:66ch}
-.after{color:#3d382c;border-left:2px solid var(--gold);padding-left:14px}
+.copy p{max-width:60ch}
+.after{color:#3d382c;border-left:4px solid;border-image:var(--gilt) 1;padding-left:16px}
 .src{margin:0 0 18px}
 
 /* ---------- map page */
@@ -190,38 +208,40 @@ h1 .box{padding:.06em .12em .02em}
 @property --wash-top{syntax:'<color>';inherits:true;initial-value:rgba(250,246,236,.88)}
 body{transition:--wash-0 .9s,--wash .9s,--wash-top .9s}
 header.over{position:fixed;top:var(--jid-bar-h,0px);left:0;right:0;z-index:10;height:auto;min-height:64px;padding:10px max(2vw,12px);gap:16px;background:linear-gradient(var(--wash-top),var(--wash-0));border:0;box-shadow:none;backdrop-filter:none;flex-wrap:wrap}
-header.over .fly{margin-left:auto}
 /* Out at another world the page is in space: no ivory wash behind the controls. */
 .mapp{transition:background-color .6s}
 .space{background:#03050b;--wash-0:rgba(3,5,11,0);--wash:rgba(3,5,11,.86);--wash-top:rgba(3,5,11,.72)}
 .space .credit,.space .credit a{color:#a9b4c6}
-header.over .fly button{background:rgba(255,253,247,.86)}
-header.over .fly button[aria-pressed=true]{background:var(--gilt)}
-header.over .back{margin-left:auto;background:var(--gilt);border-color:#c18c0c;color:#241900}
-.panel{position:fixed;z-index:9;left:max(2vw,12px);top:calc(84px + var(--jid-bar-h,0px));max-height:calc(100svh - 110px - var(--strip-h,120px) - var(--jid-bar-h,0px));width:min(480px,calc(100vw - 24px));overflow-y:auto;background:var(--script-v) 4px 0/22px auto repeat-y,linear-gradient(90deg,#fbf0cc,#fffdf7 60%,#f6e2a2) 0 0/30px 100% no-repeat,linear-gradient(var(--lead),var(--lead)) 30px 0/3px 100% no-repeat,rgba(255,253,247,.97);--fw:28px;padding:12px 16px 14px 46px;scrollbar-width:thin;scrollbar-color:#e2bd55 transparent}
-.sheet-bar{display:block;width:100%;min-height:0;padding:0;margin:0 0 12px;background:none;border:0;text-align:left;cursor:default;pointer-events:none}
+header.over>*{pointer-events:auto}
+header.over .fly,header.over .back{margin-left:auto}
+header.over .home{display:inline-flex;align-items:center;text-decoration:none}
+.panel{position:fixed;z-index:9;--fw:30px;--crest:56px;left:max(2vw,26px);top:calc(94px + var(--jid-bar-h,0px));max-height:calc(100svh - 112px - var(--strip-h,120px) - var(--jid-bar-h,0px));width:min(520px,calc(100vw - 52px));display:flex;flex-direction:column;padding:14px 8px 4px 20px}
+.sheet-body{overflow-y:auto;padding-right:18px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.sheet-bar,.sheet-bar:hover{display:block;flex:none;width:100%;min-height:0;padding:0;margin:0;background:none;border:0;border-image:none;color:inherit;text-align:left;cursor:default;pointer-events:none}
 .sheet-bar .yr{display:block;font-size:clamp(36px,3.6vw,52px)}
-.sheet-bar .ttl{display:block;font:700 clamp(28px,2.8vw,40px)/1.05 Cinzel,'Times New Roman',serif}
+.sheet-bar .ttl{display:block}
 .sheet-bar i{display:none}
-.panel p{font-size:15px;line-height:1.45;margin-block:0 10px}
-.panel .data{margin:12px 0 0;font-size:11px;line-height:1.4;color:var(--mute)}
-.panel .sheet-bar{margin-bottom:8px}
-.panel .sheet-bar .yr{font-size:clamp(26px,2.4vw,34px);margin-bottom:2px}
-.panel .sheet-bar .ttl{font-size:clamp(24px,2.3vw,33px)}
-.panel .script{margin-bottom:8px}
+.panel p{font-size:15.5px;line-height:1.4;margin-block:0 8px}.panel .meta{font-size:13px}
+.panel .sheet-bar{margin-bottom:9px}
+.panel .sheet-bar .yr{font-size:20px;margin-bottom:6px}
+.panel .sheet-bar .ttl{font-size:43px}
+.panel .script{margin-bottom:10px}
+.panel .data{margin:4px 0 0;max-width:calc(100% - 64px);font-size:11px;line-height:1.4;color:var(--mute)}
 .nav2{display:flex;gap:8px}
+/* On a short screen the text scrolls and Previous and Next stay on the plate's foot. */
+.sheet-body>.nav2{position:sticky;bottom:-1px;padding-block:8px;background:linear-gradient(#f7f5f000,#f5f3ee 10px)}
 .mapctl{position:fixed;right:max(2vw,12px);bottom:calc(var(--strip-h,120px) + 6px);z-index:9}
-.strip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:linear-gradient(var(--wash-0),var(--wash) 32%);padding:16px 0 16px}
-.strip .places{padding:0 max(2vw,12px) 8px}
-.strip .places button{min-height:34px;padding:0 12px;font-size:13px}
+.strip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:linear-gradient(var(--wash-0),var(--wash) 32%);padding:10px 0 15px}
+.strip .places{padding:0 max(2vw,12px) 5px}
+.strip .places button{min-height:34px}
 .strip .scroll{display:flex;gap:6px;padding:0 max(2vw,12px)}
-.strip a{flex:none;display:flex;flex-direction:column;align-items:flex-start;width:176px;min-height:44px;text-decoration:none;background:rgba(255,253,247,.9);border:1px solid #e2bd55;padding:8px 10px}
-.strip a:hover{border-color:var(--accent)}
-.strip a[aria-current]{color:#241900;background:var(--gilt);border-color:#c18c0c}
-.strip a[aria-current]>b{color:#241900}
-.strip a>b{display:block;font:700 19px/1 Cinzel,'Times New Roman',serif;color:var(--accent);margin-bottom:3px}
+.strip a{flex:none;display:flex;flex-direction:column;align-items:flex-start;width:190px;min-height:44px;text-decoration:none;border:16px solid transparent;border-image:var(--tablet) 24 fill/20px stretch;padding:0}
+.strip a:hover{filter:brightness(1.04)}
+.strip a[aria-current]{border-image-source:var(--tablet-on)}
+
+.strip a>b{display:block;font:700 15px/1 var(--roman);color:var(--accent);margin-bottom:4px}
 /* Names wrap to a second line instead of being cut. */
-.strip a>span:not(.film){display:block;font:700 13px/1.2 'Roboto Condensed',sans-serif;min-height:2.4em;margin-bottom:6px}
+.strip a>span:not(.film){display:block;font:400 18px/.95 var(--caps);letter-spacing:.03em;min-height:1.9em;margin-bottom:4px}
 .strip .film{margin-top:auto}
 .credit{position:fixed;left:max(2vw,12px);bottom:1px;z-index:10;border:0;padding:0;font-size:10px;line-height:12px;color:var(--mute)}
 
@@ -229,48 +249,53 @@ footer{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center}
 footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
 
 @media (max-width:900px){
-  .cover-copy{--fw:24px}
-  .tl-stage::after,.tl-still::after{--fw:20px}
-  .tl-stage .ctl{right:26px;bottom:26px}
+  .cover-copy{--fw:22px;--crest:60px}
+  .tl-frame{--fw:20px;--crest:58px;margin:76px 16px 26px}
+  .tl-stage .ctl{right:26px;bottom:22px}
+  .tl-cracks{display:none}
   /* Cover: title first, then the Earth, then the scenes. The sign hangs under the round window and points up. */
   .cover{--orb:min(78vw,56svh,420px);grid-template:"copy" auto "orb" auto "view" auto / minmax(0,1fr);min-height:0}
   .cover-view{aspect-ratio:16/10;border-top:7px solid var(--lead)}
-  .cover-copy{justify-self:stretch;width:auto;margin:14px max(4vw,14px)}
+  .cover-copy{justify-self:stretch;width:auto;margin:78px 20px 34px}
   .orb{justify-self:center;margin:6px 0 72px}
-  .orb-go{left:50%;top:97%;height:62px;margin:0;padding:3px;transform:translateX(-50%);clip-path:polygon(50% 0,calc(50% + 20px) 16px,100% 16px,100% 100%,0 100%,0 16px,calc(50% - 20px) 16px);animation-name:orb-nudge-up}
-  .orb-go>span{padding:16px 24px 0;clip-path:polygon(50% 0,calc(50% + 18px) 16px,100% 16px,100% 100%,0 100%,0 16px,calc(50% - 18px) 16px)}
-  @keyframes orb-nudge-up{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
-  .cover-copy{background:linear-gradient(rgba(255,253,247,.3),rgba(255,253,247,.9) 46%);padding:14px 16px 16px}
-  .cover-copy h1{filter:drop-shadow(0 2px 10px #fffdf7)}
+  .orb-go{left:50%;top:91%;flex-direction:column;transform:translateX(-50%)}
+  .orb-hand{width:58px;height:17px;margin:20px 0 17px;rotate:90deg}
+  .orb-sign{font-size:15px;letter-spacing:.05em}
+  .orb-sign>*{display:inline}
+  .orb-sign em{margin-left:.3em;font-size:15px}
   .cover-copy p{font-size:16px;margin:12px 0 14px}
-  h1{font-size:clamp(56px,17vw,96px)}
+  h1{font-size:clamp(56px,18vw,104px)}
   /* Timeline: a row of chips to swipe, with previous and next for the thumb. The dot rail is for wide screens. */
   .rail{display:none}
   .tl-head{padding-bottom:clamp(20px,4vw,32px)}
   .tl-body{grid-template-columns:minmax(0,1fr)}
-  .tl-list{display:flex;height:auto;min-height:0;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);scroll-snap-type:x proximity;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
-  .tl-list li{flex:none;width:216px;scroll-snap-align:start}
+  .tl-list{display:flex;height:auto;min-height:0;padding:14px 14px 12px;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--line);scroll-snap-type:x proximity;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
+  .tl-list li{flex:none;width:226px;scroll-snap-align:start}
   .tl-list b{grid-row:auto}
   .tl-list .film{grid-column:1/-1;margin-top:10px}
-  .tl-list button{border-bottom:0;border-right:1px solid var(--line);height:100%;min-height:96px;align-content:start}
-  .tl-list button[aria-current]{box-shadow:inset 0 3px var(--accent)}
-  .tl-step{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(4vw,14px);border-bottom:1px solid var(--line);font:700 15px 'Roboto Condensed',sans-serif;color:var(--mute)}
+  .tl-list button{height:100%;align-content:start}
+  .tl-step{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(4vw,14px);border-bottom:1px solid var(--line);font:700 14px var(--roman);color:var(--mute)}
   .tl-step button{min-width:64px;font-size:24px;line-height:1}
   .tl-stage,.tl-still{height:clamp(300px,52svh,560px)}
   /* Map: controls sit in the top row, out of the scene; the event is a sheet above the strip. */
   header.over{flex-wrap:nowrap;gap:10px}
   header.over .fly button:not([data-fly=world]){display:none}
+  header.over .home{margin-left:auto}
+  header.over .home:not([hidden])~.fly{display:none}   /* on the Earth its own button leads nowhere */
   .mapctl{top:calc(var(--jid-bar-h,0px) + 10px);left:calc(max(2vw,12px) + 58px);right:auto;bottom:auto;z-index:11}
   .mapctl button{padding:0 10px}
-  .panel{border-image:none;filter:none;left:0;right:0;top:auto;bottom:var(--strip-h,120px);width:auto;max-height:none;overflow:visible;padding:0;border:0;border-top:1px solid #e2bd55;box-shadow:0 -5px 0 var(--lead),0 -6px 0 rgba(196,142,10,.32),0 -18px 40px rgba(120,86,8,.22);background:repeating-linear-gradient(90deg,#dba520 0 3px,#fffdf7 3px 21px,#dba520 21px 24px,#fbf0cc 24px 40px,#dba520 40px 43px,#fffdf7 43px 60px,#dba520 60px 63px,#f6e2a2 63px 77px,#dba520 77px 80px,#e3ad1c 80px 88px) 0 0/100% 9px no-repeat,linear-gradient(var(--lead),var(--lead)) 0 9px/100% 3px no-repeat,rgba(255,253,247,.95)}
-  .sheet-bar{display:flex;align-items:center;gap:12px;min-height:58px;margin:0;padding:24px max(4vw,14px) 8px;position:relative;cursor:pointer;pointer-events:auto;touch-action:none}
-  .sheet-bar::before{content:'';position:absolute;left:50%;top:15px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#e2bd55}
+  /* On a phone the panel is a sheet: a slab with a gold nosing, like one of the throne's steps. */
+  .panel{--fw:0px;--crest:0px;display:block;left:0;right:0;top:auto;bottom:var(--strip-h,120px);width:auto;max-height:none;padding:0;border:0;background:var(--gilt) 0 0/100% 6px no-repeat,linear-gradient(#6b4a14,#6b4a14) 0 6px/100% 1px no-repeat,var(--marble) 0 0/900px,#f7f5f0;box-shadow:0 -10px 26px rgba(55,43,20,.3)}
+  .sheet-bar,.sheet-bar:hover{display:flex;align-items:center;gap:12px;min-height:58px;margin:0;padding:24px max(4vw,14px) 8px;position:relative;cursor:pointer;pointer-events:auto;touch-action:none}
+  .sheet-bar::before{content:'';position:absolute;left:50%;top:15px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#c9a558}
   .panel .sheet-bar{margin:0}
-  .panel .sheet-bar .yr{flex:none;font-size:26px;margin:0}
-  .panel .sheet-bar .ttl{flex:1;font-size:21px;line-height:1.1}
+  .panel .sheet-bar .yr{flex:none;font-size:17px;letter-spacing:.08em;margin:0}
+  .panel .sheet-bar .ttl{flex:1;font-size:29px;line-height:1}
   .sheet-bar i{display:block;flex:none;width:11px;height:11px;margin:4px 6px 0;border:solid var(--accent);border-width:2px 2px 0 0;transform:rotate(-45deg);transition:transform .2s}
   .panel.open .sheet-bar i{transform:rotate(135deg);margin-top:-6px}
-  .sheet-body{display:none;max-height:min(56svh,calc(100svh - var(--strip-h,120px) - var(--jid-bar-h,0px) - 150px));overflow-y:auto;padding:6px max(4vw,14px) 18px;overscroll-behavior:contain}
+  .sheet-body{display:none;max-height:min(56svh,calc(100svh - var(--strip-h,120px) - var(--jid-bar-h,0px) - 150px));overflow-y:auto;padding:6px max(4vw,14px) 0;overscroll-behavior:contain}
+  .sheet-body>.nav2{margin-inline:calc(-1*max(4vw,14px));padding:8px max(4vw,14px) 16px}
+  .panel .data{max-width:none;margin:0;padding-bottom:14px}
   .panel.open .sheet-body{display:block}
   .strip{padding:10px 0 28px}   /* the credit under it runs to two lines */
   body:has(.panel:not([hidden])) .map-stage .load.failed{top:26svh}
