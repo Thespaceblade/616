@@ -14,7 +14,7 @@
     async function build(S) {
       S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.pick(S, v.light, LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 420, at: [0, 0, 0] }); S.exposure = p.exp; S.near = .4; S.far = 9500;
       const tall = innerWidth < innerHeight * .8, spot = v.spots[SF.spot], c = { ...(spot || v.cam), ...(tall ? spot ? { fov: spot.fov + 8, ...spot.tall } : v.tall : null) }, k = await SF.site(S, v.site, { eyes: [[c.p[0], c.p[2]]], ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); }, up = q => [q[0], (k.floorAt || k.H)(q[0], q[2]) + q[1], q[2]];
-      CARS.of(S).plates = 'plain'; await v.make(k, step, S); S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; k.eye = S.cam.p; await step(() => k.finish()); S.sf = k.sum; SF.last = k;
+      CARS.of(S).plates = 'plain'; await v.make(k, step, S); S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; k.eye = S.cam.p; await step(() => k.finish()); S.sf = k.sum; S.kit = k;
       // the camera turns about a point just ahead: a drag looks round, and does not fly off through the houses
       const { p: a, t, fov } = S.cam, d = t.map((q, i) => q - a[i]), l = Math.hypot(...d); S.cam = { p: a, t: a.map((q, i) => q + d[i] / l * 2.4), fov };
       await step(() => LONDON.grounded(k, S, 40)); await step(() => LONDON.closeSun(S, 34)); LONDON.keepShadow(S); LONDON.sunReach(S, v.reach || 100); LONDON.bounce(S, '#8d8778', v.fill || 1);
@@ -28,7 +28,7 @@
   const cal = (x, w = 0) => [x + .156 * w, -9.6 - .158 * x + w];      // a point on California Street: x along it, w to the south of its middle
   view('sfCalifornia', {
     site: 'california', year: 2021, light: 'afternoon', building: 'Building California Street',
-    o: { fine: 58, fair: 150, yard: '#8a877a', lines: [['#c9a43a', .11, -3.05, 0, [cal(-170), cal(425)]], ['#c9a43a', .11, 3.05, 0, [cal(-170), cal(425)]], ['#d5d3ca', .1, 0, 0, [cal(-170, -5.9), cal(425, -5.9)], 2.4]].map(l => l),
+    o: { fine: 115, fair: 290, yard: '#8a877a', lines: [['#c9a43a', .11, -3.05, 0, [cal(-170), cal(425)]], ['#c9a43a', .11, 3.05, 0, [cal(-170), cal(425)]], ['#d5d3ca', .1, 0, 0, [cal(-170, -5.9), cal(425, -5.9)], 2.4]].map(l => l),
       dress(b) { const at = (x, z, r = 9) => Math.hypot(b.x - x, b.z - z) < r;
         if (b.i === 3) return { type: 'grand', skin: 'stucco', col: '#e3dccb', floor: 4.6, w: 1.5, gap: 3.6, baseCol: '#d3cab6', shop: 0 }; if (b.i === 8) return { type: 'grand', skin: 'stucco', col: '#d8cfbc', floor: 4.2, gap: 3.4, w: 1.5, baseCol: '#cbc0aa', canopy: '#5a1f22' }; if (b.i === 22) return { type: 'tower', col: '#dcd5c6', gap: 3.1, w: 1.9, floor: 3.05 };
         if (b.i === 5) return { type: 'grand', skin: 'stucco', col: '#cfa978', cornice: 'grand', trim: '#efe4c9', floor: 3.5, w: 1.15, gap: 2.75, base: 'ashlar', baseCol: '#c79f70', hood: 1 }; if (b.i === 6) return { none: 1 };
@@ -64,7 +64,7 @@
   // Lombard's crooked block: eight turns of brick between beds of hydrangeas, stairs up either side.
   view('sfLombard', {
     site: 'lombard', year: 2018, light: 'morning', building: 'Building Lombard Street',
-    o: { fine: 60, fair: 140, yard: '#6a7050', lines: [], plant: .6, bank: [-80, -24, 50, 30, 900], noCross: (x, z) => x > -88 && x < 49 && z > -22 && z < 22, dress: b => LOMBARD[b.i] || null },
+    o: { fine: 115, fair: 280, yard: '#6a7050', lines: [], plant: .6, bank: [-80, -24, 50, 30, 900], noCross: (x, z) => x > -88 && x < 49 && z > -22 && z < 22, dress: b => LOMBARD[b.i] || null },
     // at the foot of it, from Leavenworth Street
     cam: { p: [59.5, 1.7, -13.6], t: [10, 15.5, -4.5], fov: 52 }, tall: { fov: 64, t: [16, 15, -5] },
     spots: { bend: { p: [-40, 1.65, -3.6], t: [-8, -8, -1.5], fov: 60, tall: { t: [-8, -3, -2.5], fov: 62 } }, top: { p: [-85.6, 1.7, 11.4], t: [-30, -4, .5], fov: 56, tall: { t: [-30, 1, -1.5], fov: 62 } } },
@@ -84,7 +84,7 @@
   const TOPIARY = [[7.7, -8.6], [10.4, -2.4]];      // two street figs clipped to a ball
   view('sfBuenaVista', {
     site: 'buenavista', year: 2015, light: 'morning', building: 'Building Buena Vista Avenue',
-    o: { fine: 62, fair: 130, yard: '#737258', lines: [], plant: .5, dress: b => b.i === 20 ? CORNER : null },
+    o: { fine: 120, fair: 270, yard: '#737258', lines: [], plant: .5, dress: b => b.i === 20 ? CORNER : null },
     cam: { p: [20.5, 1.7, .4], t: [-3, 7.3, -2.2], fov: 50 }, tall: { fov: 62 },
     spots: { java: { p: [-23.5, 1.7, 32.2], t: [0, 9, 9.5], fov: 56 }, park: { p: [18, 1.7, -22], t: [-4, 6, 6], fov: 58 } },
     labels: [['Buena Vista Avenue West at Java Street', -5, 20, 2]],
