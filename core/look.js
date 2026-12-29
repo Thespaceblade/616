@@ -662,6 +662,8 @@ window.LOOK = (() => {
   }
 
   // ---------- contact shadows: a soft dark patch under every small thing that stands on the ground
+  // The ground is taken to be flat, at height 0. A scene on a hill says where its own is: S.groundAt(x, z, r) gives [height,
+  // rise along x, rise along z], the rises measured over r metres to each side, and the patches lie on that.
   let blobTex = null;
   function blobTexture() {
     if (blobTex) return blobTex;
@@ -745,12 +747,14 @@ window.LOOK = (() => {
         tmp.copy(b).applyMatrix4(m); tmp.getCenter(p); y0 = tmp.min.y;
         hx = (tmp.max.x - tmp.min.x) / 2; hz = (tmp.max.z - tmp.min.z) / 2; yaw = 0; tall = tmp.max.y - tmp.min.y;
       }
+      const G = S.groundAt ? S.groundAt(p.x, p.z, Math.max(.4, Math.min(hx, hz))) : null; if (G) y0 -= G[0];
       // Off the ground the patch thins out and goes.
       const lift = T.MathUtils.clamp(1 - (y0 - .75) / 1.6, 0, 1);
       if (!lift || !prop(hx * 2, hz * 2, tall, Math.min(y0, .7))) { mesh.setMatrixAt(i, zero); return; }
       const k = 1.32 * lift, pad = .14, cx = p.x, cz = p.z;
       m4.makeRotationY(yaw); m4.scale(p.set(hx * k + pad, 1, hz * k + pad));
-      m4.setPosition(cx, Math.max(Math.min(y0, .75), 0) + .03, cz);
+      m4.setPosition(cx, (G ? G[0] : Math.max(Math.min(y0, .75), 0)) + .03, cz);
+      if (G) { const q = m4.elements; q[1] = G[1] * q[0] + G[2] * q[2]; q[9] = G[1] * q[8] + G[2] * q[10]; }   // leaned with the slope: the same footprint, seen from above
       mesh.setMatrixAt(i, m4);
     };
     let n = 0;
