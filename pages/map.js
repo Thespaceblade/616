@@ -1,7 +1,8 @@
 {
   const E = window.EVENTS, N = window.NYC, UI = window.UI;
+  const mine = window.PAGE = new AbortController(), signal = mine.signal;   // what it listens for on the window ends with it (front.js)
   const panel = document.getElementById('panel'), back = document.getElementById('back'), flyRow = document.getElementById('fly');
-  const strip = document.getElementById('strip'), stripNav = strip.parentElement, ctl = document.getElementById('mapctl');
+  const strip = document.getElementById('strip'), stripNav = strip.parentElement, ctl = document.getElementById('mapctl'), home = document.getElementById('home');
   strip.innerHTML = E.map(e => `<a href="#${e.id}" data-id="${e.id}"><b>${e.year.replace('c. ', '')}</b><span>${e.title}</span>${UI.badge(e, 'sm')}</a>`).join('');
   UI.glass();
   // The strip, and Previous and Next, keep to one place's events when a place is chosen.
@@ -13,7 +14,7 @@
   const measure = () => document.body.style.setProperty('--strip-h', stripNav.offsetHeight + 'px');
   measure(); window.ResizeObserver && new ResizeObserver(measure).observe(stripNav);
 
-  const cover = [panel, back, flyRow, document.querySelector('header .mark'), ctl, stripNav];
+  const cover = [panel, back, flyRow, document.querySelector('header .mark'), home, ctl, stripNav];
   const space = on => document.body.classList.toggle('space', on);
   const view = N.makeView(document.getElementById('map-stage'), 'world', {
     wheel: true,
@@ -82,8 +83,8 @@
       const dy = ev.clientY - y0;
       if (Math.abs(dy) > 24) { dragged = true; setOpen(dy < 0); }
     });
-    addEventListener('pointerup', () => { y0 = null; });
-    addEventListener('pointercancel', () => { y0 = null; });
+    addEventListener('pointerup', () => { y0 = null; }, { signal });
+    addEventListener('pointercancel', () => { y0 = null; }, { signal });
     panel.addEventListener('click', ev => {
       if (!narrow.matches || !ev.target.closest('.sheet-bar')) return;
       if (dragged) { dragged = false; return; }
@@ -103,8 +104,8 @@
     const id = a && (a.dataset.fly || a.dataset.id || a.dataset.href || a.getAttribute('href').slice(1));
     if (id && id !== view.key && UI.hasScene(id)) intent = setTimeout(() => N.warm(id, true), ev.type === 'pointerdown' ? 0 : 60);
   };
-  if (matchMedia('(hover: hover)').matches) document.addEventListener('pointerover', lean);
-  document.addEventListener('pointerdown', lean);
+  if (matchMedia('(hover: hover)').matches) document.addEventListener('pointerover', lean, { signal });
+  document.addEventListener('pointerdown', lean, { signal });
   // Two more scenes in memory is fine on a computer, not on a phone or a metered connection.
   const roomy = !narrow.matches && (navigator.deviceMemory || 8) > 4 && !navigator.connection?.saveData;
   let after = 0;
@@ -113,7 +114,7 @@
     const id = location.hash.slice(1), e = E.find(x => x.id === id);
     strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id));
     if (e) {
-      panel.innerHTML = copy(e); panel.hidden = false; UI.throne(panel, { text: e.title, reach: .085, steps: 1 }); back.hidden = false; flyRow.hidden = true; setOpen(open);
+      panel.innerHTML = copy(e); panel.hidden = false; UI.throne(panel, { text: e.title, reach: .085, steps: 1 }); back.hidden = false; flyRow.hidden = home.hidden = true; setOpen(open);
       document.getElementById('back-to').textContent = outside(id) ? ' to the Earth' : ' to New York';
       travel(id);
       // Previous and Next are the likely next stops: have their scene code in the cache.
@@ -124,7 +125,7 @@
     } else {
       clearTimeout(after); N.next([]);
       panel.hidden = true; back.hidden = true; flyRow.hidden = false;
-      const world = id !== 'city';
+      const world = id !== 'city'; home.hidden = !world;
       N.travel(view, world ? 'world' : 'today');
       setFly(world ? 'world' : 'city');
       if (world) return;
@@ -136,14 +137,67 @@
     }
   }
   back.addEventListener('click', () => { if (outside(location.hash.slice(1))) toWorld(); else toCity(); });
-  addEventListener('hashchange', route);
-  // Back past the map to the front page it grew out of (front.js): that page is gone, so load it.
-  addEventListener('popstate', () => { if (location.pathname !== path) location.reload(); });
+  addEventListener('hashchange', route, { signal });
+
+  // Home: the swoop in from the front page (front.js), the other way. The globe turns back round and draws off, the ring closes
+  // in on it from the edges of the screen with the front page outside it, and it comes to rest as the Earth in the round window.
+  // It sets out from the globe only; from anywhere else, or if anything fails or motion is unwelcome, the link is an ordinary link.
+  {
+    const front = new URL('./', location.href).href, sleep = ms => new Promise(r => setTimeout(r, ms)); let page = null, off = false;
+    const ready = () => { page = page || fetch(front).then(r => r.ok ? r.text() : Promise.reject(new Error('front page ' + r.status))).then(t => { new Image().src = UI.EARTH; return new DOMParser().parseFromString(t, 'text/html'); }); page.catch(() => { page = null; }); return page; };
+    const can = () => !off && view.key === 'world' && view.state === 'ready' && !view.trip && !view.swoop && !view.mist && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const e of ['pointerenter', 'focus', 'pointerdown']) home.addEventListener(e, ready);
+    if (!navigator.connection?.saveData) setTimeout(() => signal.aborted || ready(), 6000);
+    async function out(pop) {
+      off = true; const doc = await ready(), body = document.body, root = document.documentElement, canvas = document.getElementById('gl');
+      clearTimeout(after); clearTimeout(intent); N.next([]); mine.abort();
+      const old = [...body.children].filter(el => el !== canvas && !/^(SCRIPT|JID-BAR)$/.test(el.tagName));
+      body.classList.add('swooping'); body.classList.remove('space');
+      // The front page's own markup, less the scripts, in its order; for now only its header and main, out of sight under the globe.
+      const parts = [...doc.body.children].filter(el => !/^(SCRIPT|JID-BAR)$/.test(el.tagName)).map(el => document.importNode(el, true)), first = document.querySelector('body > script');
+      parts.forEach(el => el.querySelector('#gl')?.remove());   // the canvas is the one already here (handBack)
+      const main = parts.find(el => el.tagName === 'MAIN'), head = parts.find(el => el.tagName === 'HEADER');
+      parts.forEach(el => { el.style.visibility = 'hidden'; body.insertBefore(el, first); });
+      // Where it all will be, with the round window in sight: laid out as the front page for a moment, then held there.
+      const was = body.className; body.className = 'front'; root.style.scrollBehavior = 'auto';
+      const lay = el => { const r = el.getBoundingClientRect(); return { top: r.top + scrollY, left: r.left, width: r.width, bottom: r.bottom + scrollY }; };
+      const M = lay(main), H = lay(head), O = lay(document.getElementById('orb')), down = Math.max(0, Math.min(O.top - H.bottom - 12 + H.top, O.bottom + 8 - innerHeight));
+      body.className = was + ' front';
+      const pin = (el, r, top, z) => Object.assign(el.style, { position: 'fixed', top: top + 'px', left: r.left + 'px', width: r.width + 'px', zIndex: z });
+      pin(main, M, M.top - down, 0); pin(head, H, Math.max(0, H.top - down), 10);
+      const rest = parts.filter(el => el !== main && el !== head); rest.forEach(el => { el.style.display = 'none'; });
+      const f = window.V616?.f?.['pages/front.js'], s = document.createElement('script'); s.src = 'pages/front.js' + (f ? '?v=' + f : '');
+      await new Promise((ok, no) => { s.onload = ok; s.onerror = no; document.head.append(s); });
+      const F = window.FRONT, line = document.getElementById('timeline'), stage = document.getElementById('cover-stage');
+      // The window above keeps the picture it had when the map opened, or cloud, until its scene is there.
+      const kept = window.KEPT || document.createElement('div'); kept.className = 'kept over'; stage.prepend(kept);
+      F.orb.classList.add('going'); await Promise.race([F.surround(), sleep(4000).then(() => { throw new Error('front page late'); })]);
+      if (M.top - down + line.offsetTop >= innerHeight) line.style.display = 'none';
+      const o = F.orb.getBoundingClientRect(), box = { x: o.left + o.width / 2, y: o.top + o.height / 2, R: o.width / 2 }, ring = F.ring;
+      main.style.transformOrigin = `${box.x - M.left}px ${box.y - M.top + down}px`; main.style.willChange = 'transform'; ring.style.visibility = 'hidden'; body.append(ring);
+      const lens = F.opening(box, main, ring, wide => { main.style.visibility = head.style.visibility = ring.style.visibility = wide ? 'hidden' : ''; });
+      // Low screens: the page will stand scrolled a little, and the bar at the very top goes up with it.
+      const bar = document.querySelector('jid-bar'); if (bar && down) Object.assign(bar.style, { transition: 'transform .8s', transform: `translateY(${-down}px)` });
+      await sleep(120);
+      await N.swoop(view, { x: box.x, y: box.y, r: lens.r }, { back: true, dur: 3.6, each: lens.each });
+      // The globe lies on its own picture now: the picture stays, and the page is an ordinary page again.
+      canvas.style.opacity = 0; old.forEach(el => el.remove()); ring.remove();
+      for (const el of parts) el.removeAttribute('style'); line.style.display = '';
+      body.className = 'front'; body.removeAttribute('data-overlay'); body.removeAttribute('style'); bar?.removeAttribute('style');
+      N.handBack(view); scrollTo(0, down); document.title = doc.title; if (!pop) history.pushState(null, '', front);
+      F.settle(); F.orb.classList.remove('going'); root.style.scrollBehavior = '';
+      requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = ''; setTimeout(() => { kept.classList.add('gone'); setTimeout(() => kept.remove(), 1000); }, 250); }));
+    }
+    const leave = pop => out(pop).catch(e => { console.error(e); if (pop) location.reload(); else location.href = front; });
+    for (const a of [home, document.querySelector('header .mark')]) a.addEventListener('click', ev => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button || !can()) return; ev.preventDefault(); leave(); });
+    // Back past the map to the front page it grew out of.
+    addEventListener('popstate', () => { if (location.pathname === path) return; if (can()) leave(true); else location.reload(); }, { signal });
+  }
   addEventListener('keydown', ev => {
-    if (ev.target.closest('input,textarea') || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
+    if (!ev.target.closest || ev.target.closest('input,textarea') || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
     const i = E.findIndex(x => x.id === location.hash.slice(1));
     if (ev.key === 'Escape' && i >= 0) back.click();
     if (i >= 0 && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) location.hash = beside(E[i])[ev.key === 'ArrowRight' ? 1 : 0].id;
-  });
+  }, { signal });
   route();
 }
