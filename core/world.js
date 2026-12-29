@@ -206,7 +206,7 @@
       beside: (p, out) => spot(eye.set(Math.sin(p.az) * Math.cos(p.el), Math.sin(p.el), Math.cos(p.az) * Math.cos(p.el)), out) });
     // Pins keep to much the same size on screen as the camera comes down.
     const all = (geo, mat) => { const m = new T.InstancedMesh(geo, mat, spots.length); m.frustumCulled = false; m.userData.dynamic = true; S.pins.add(m); return m; };
-    const stems = all(new T.CylinderGeometry(2.6, 1.2, 92, 10), red), heads = all(new T.SphereGeometry(13, 24, 16), red), rings = all(new T.RingGeometry(12, 17, 40), dark), O = new T.Object3D();
+    const stems = all(new T.CylinderGeometry(2.6, 1.2, 92, 10), red), heads = all(new T.SphereGeometry(13, 18, 12), red), rings = all(new T.RingGeometry(12, 17, 40), dark), O = new T.Object3D();
     const put = (mesh, i, up, from, k) => { O.position.copy(spots[i]).multiplyScalar(R + up); if (from) O.quaternion.setFromUnitVectors(from, spots[i]); else O.quaternion.identity(); O.scale.setScalar(k); O.updateMatrix(); mesh.setMatrixAt(i, O.matrix); mesh.instanceMatrix.needsUpdate = true; };
     spots.forEach((n, i) => put(stems, i, 46, Y, 1));
     // Coming down toward the ground they shrink away: up close they would be columns across the picture.
