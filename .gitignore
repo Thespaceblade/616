@@ -13,4 +13,5 @@ shot.html
 .cache-osm/
 dev/*
 !dev/dc.html
+!dev/venice.html
 notes/
