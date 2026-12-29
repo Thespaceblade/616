@@ -322,18 +322,17 @@
     view.ax = new T.Vector3(0, 1, 0).cross(view.eye).normalize(); view.ay = view.eye.clone().cross(view.ax);
     const high = view.high = await heights(d, small), full = { value: null }, [near, back] = await surface(S, d, view, small, high, x => { full.value = x; }); full.value = full.value || back;
     const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, near: { value: near }, back: full, eye: { value: view.eye }, ax: { value: view.ax }, ay: { value: view.ay }, span: { value: new T.Vector2(...SPAN) } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
-    S.skin = m.material.uniforms;   // the painted ground, for the pieces that make it up on the way here (core/incursion.js)
     m.name = 'The world'; m.frustumCulled = false; m.userData.keep = true; S.add(m);
   }
 
   function air(S) {
     const m = new T.Mesh(new T.SphereGeometry(R * 1.16, 96, 64), new T.ShaderMaterial({
-      uniforms: { sun: { value: SUN }, wake: S.wake }, side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false,
+      uniforms: { sun: { value: SUN } }, side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // brightness from how high over the ground each line of sight passes
-      fragmentShader: `uniform vec3 sun; uniform float wake; varying vec3 vP; void main(){ vec3 d = normalize(vP - cameraPosition), c = cameraPosition - d * dot(cameraPosition, d); float b = length(c), alt = max(b - ${R}., 0.), s = dot(c / b, sun);
+      fragmentShader: `uniform vec3 sun; varying vec3 vP; void main(){ vec3 d = normalize(vP - cameraPosition), c = cameraPosition - d * dot(cameraPosition, d); float b = length(c), alt = max(b - ${R}., 0.), s = dot(c / b, sun);
         float k = smoothstep(-.45, .75, s); vec3 near = vec3(.34, .78, 1.) * exp(-alt / 9.) * k * k, wide = vec3(.008, .05, .13) * exp(-alt / 42.) * k;
-        gl_FragColor = vec4(wake * (near + wide) * smoothstep(${(R * 1.155).toFixed(1)}, ${(R * 1.08).toFixed(1)}, b), 1.); }`,
+        gl_FragColor = vec4((near + wide) * smoothstep(${(R * 1.155).toFixed(1)}, ${(R * 1.08).toFixed(1)}, b), 1.); }`,
     })); m.name = 'Air'; m.userData.keep = true; m.userData.nycFx = 1; m.material.userData.nycFx = 1; S.add(m);
   }
 
@@ -341,9 +340,9 @@
     const n = small ? 1600 : 4200, rnd = K.rng(1984), P = [], A = [], v = new T.Vector3();
     for (let i = 0; i < n; i++) { v.set(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); if (v.length() > 1 || v.length() < .1) { i--; continue; } v.normalize(); if (i % 3 === 0) { v.y = v.y * .22 + v.x * .35; v.normalize(); } P.push(v.x * 30000, v.y * 30000, v.z * 30000); A.push(.12 + .9 * rnd() ** 7, rnd()); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('a', new T.Float32BufferAttribute(A, 2));
-    const m = new T.Points(g, new T.ShaderMaterial({ uniforms: { wake: S.wake }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       vertexShader: 'attribute vec2 a; varying vec2 vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = 1.6 + 2.6 * a.x; }',
-      fragmentShader: 'uniform float wake; varying vec2 vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(wake * mix(vec3(1., .84, .66), vec3(.72, .84, 1.), vA.y) * vA.x * smoothstep(1., .2, d) * .9, 1.); }' }));
+      fragmentShader: 'varying vec2 vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(mix(vec3(1., .84, .66), vec3(.72, .84, 1.), vA.y) * vA.x * smoothstep(1., .2, d) * .9, 1.); }' }));
     m.material.userData.nycFx = 1; m.name = 'Stars'; m.frustumCulled = false; S.add(m);
   }
 
@@ -371,11 +370,11 @@
     // one mesh for both: a = across, along (glow only), strength, and which of the two it is
     const n = glow.p.length / 3, a = [], g = new T.BufferGeometry(); for (const [l, k] of [[glow.a, 0], [rib.a, 1]]) for (let i = 0; i < l.length; i += 3) a.push(l[i], l[i + 1], l[i + 2], k && kind[i / 3]);
     g.setAttribute('position', new T.Float32BufferAttribute(glow.p.concat(rib.p), 3)); g.setAttribute('a', new T.Float32BufferAttribute(a, 4)); g.setIndex(glow.i.concat(rib.i.map(i => i + n)));
-    const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { wake: S.wake, eye: { value: view.eye } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
+    const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
       // tested against the ground as if a little nearer, so a rise beside it does not cut into its glow
-      vertexShader: SETTLE + 'attribute vec4 a; uniform float wake; uniform vec3 eye; varying vec4 vA; varying float vOn; void main(){ vA = a; float far = distance(position, eye * 1000.) / 1000.; vOn = smoothstep(far - .02, far + .25, wake * 1.75); vec4 v = modelViewMatrix * vec4(a.w > .5 ? settle(position) : position, 1.); gl_Position = projectionMatrix * v; v.xyz *= 1. - mix(60., 9., min(a.w, 1.)) / length(v.xyz); v = projectionMatrix * v; gl_Position.z = v.z / v.w * gl_Position.w; }',
-      fragmentShader: `varying vec4 vA; varying float vOn; void main(){ float d = length(vA.xy), g = max(0., 1. - d), c = vA.w > 1.5 ? smoothstep(.34, .04, d) : smoothstep(.75, .1, d); g = g * g * (.35 + .65 * g);
-        vec3 glow = vec3(.13, .55, .06) * g * vA.z, bolt = vec3(.74, .92, .58) * c * (.2 + .95 * vA.z) + vec3(.04, .26, .02) * max(0., 1. - d) * vA.z; gl_FragColor = vec4(vOn * mix(glow, bolt, step(.5, vA.w)), 1.); }` }));
+      vertexShader: SETTLE + 'attribute vec4 a; varying vec4 vA; void main(){ vA = a; vec4 v = modelViewMatrix * vec4(a.w > .5 ? settle(position) : position, 1.); gl_Position = projectionMatrix * v; v.xyz *= 1. - mix(60., 9., min(a.w, 1.)) / length(v.xyz); v = projectionMatrix * v; gl_Position.z = v.z / v.w * gl_Position.w; }',
+      fragmentShader: `varying vec4 vA; void main(){ float d = length(vA.xy), g = max(0., 1. - d), c = vA.w > 1.5 ? smoothstep(.34, .04, d) : smoothstep(.75, .1, d); g = g * g * (.35 + .65 * g);
+        vec3 glow = vec3(.13, .55, .06) * g * vA.z, bolt = vec3(.74, .92, .58) * c * (.2 + .95 * vA.z) + vec3(.04, .26, .02) * max(0., 1. - d) * vA.z; gl_FragColor = vec4(mix(glow, bolt, step(.5, vA.w)), 1.); }` }));
     m.name = 'Bolts'; m.frustumCulled = false; m.userData.keep = true; m.userData.nycFx = 1; m.material.userData.nycFx = 1; S.add(m);
   }
 
@@ -388,9 +387,9 @@
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!on(i, j) && !on(i - 1, j) && !on(i + 1, j) && !on(i, j - 1) && !on(i, j + 1)) continue; const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), e = at(i + 1, j + 1); if (Math.min(a, b, c, e) < 0) continue; I.push(a, b, e, a, e, c); }
     });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('q', new T.Float32BufferAttribute(Q, 3)); g.setIndex(I);
-    const o = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false, uniforms: { wake: S.wake, lattice: { value: LATTICE }, veil: { value: picture(square(d, 4, 512), false) }, reach: { value: d.e } },
+    const o = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false, uniforms: { lattice: { value: LATTICE }, veil: { value: picture(square(d, 4, 512), false) }, reach: { value: d.e } },
       vertexShader: SETTLE + 'attribute vec3 q; varying vec3 vQ; void main(){ vQ = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(settle(position), 1.); }',
-      fragmentShader: `precision highp float; varying vec3 vQ; uniform sampler2D veil; uniform float reach, wake; ${NOISE}
+      fragmentShader: `precision highp float; varying vec3 vQ; uniform sampler2D veil; uniform float reach; ${NOISE}
         void main(){
           vec2 q = vQ.xy; float k = vQ.z, z = k * 5.3 + 2.; vec2 w = vec2(fb(vec3(q * 6., z), 4), fb(vec3(q * 6. + 9., z), 4)) - .5;
           float v = texture2D(veil, (q + w * .07) / (2. * reach) + .5).r; if (v < .012) discard;
@@ -401,13 +400,12 @@
           float r1 = abs(vn(a * vec3(1.1, .9, 1.) + w.xyx * 2.) - .5), r2 = abs(vn(a * vec3(2.6, 1.7, 1.) + w.yxy * 4. + 7.) - .5);
           float l = (.0055 / (r1 + .011) + .0035 / (r2 + .012)) * smoothstep(.1, .75, v) * (.25 + body);
           vec3 c = vec3(.012, .15, .022) * v * (.12 + 1.5 * body * (.4 + fine)) + mix(vec3(.05, .42, .05), vec3(.62, .9, .3), smoothstep(.25, .75, v * (.4 + l))) * l * .62;
-          gl_FragColor = vec4(wake * c * (k > 1.5 ? 1.45 : k > .5 ? .85 : .6), 1.);
+          gl_FragColor = vec4(c * (k > 1.5 ? 1.45 : k > .5 ? .85 : .6), 1.);
         }` }));
     o.name = 'Curtains'; o.frustumCulled = false; o.userData.keep = true; o.userData.nycFx = 1; o.material.userData.nycFx = 1; S.add(o);
   }
 
   async function build(S, D) {
-    S.wake = { value: 1 };   // how far the air, the stars and the energy are lit: they come up last on the way here
     S.year = 2027; S.key = 'battleworld'; S.anchors = S.anchors || {};
     const small = innerWidth < 760, tall = innerWidth < innerHeight * .8, black = new T.Color(.0009, .0012, .0022);
     K.sky(S, { top: black, mid: black, bot: black, fog: black, near: 60000, far: 90000 });
