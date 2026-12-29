@@ -446,5 +446,5 @@ window.UI = (() => {
     const ro = window.ResizeObserver && new ResizeObserver(es => es.forEach(e => fill(e.target)));
     root.querySelectorAll('[data-script]').forEach(el => { fill(el); ro && ro.observe(el); });
   }
-  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH_R, EARTH_RIM, script: MARBLE.script, throne: MARBLE.mount, cracks: MARBLE.cracks, bands, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH, EARTH_R, EARTH_RIM, script: MARBLE.script, throne: MARBLE.mount, cracks: MARBLE.cracks, bands, places, whereOf };
 })();
