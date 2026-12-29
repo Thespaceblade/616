@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-36-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 36">
+  <img src="https://img.shields.io/badge/events-37-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 37">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -78,7 +78,9 @@ The 23 New York events, in order. Click one to fly there.
   </tr>
 </table>
 
-The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So are four places in Washington, D.C.: Theodore Roosevelt Island, the Washington Monument, the White House and Hains Point. The island has an event as well, the fall of the Triskelion from *Captain America: The Winter Soldier*. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
+The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So are three places in Washington, D.C.: Theodore Roosevelt Island, the White House and Hains Point. The island has an event as well, the fall of the Triskelion from *Captain America: The Winter Soldier*. The Washington Monument has the elevator rescue from *Spider-Man: Homecoming*, seen through a cut in its side. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
+
+Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
 
 ## How it works
 
@@ -122,8 +124,12 @@ Then open http://localhost:8616.
   A scene outside New York says `away: true` (or `beyond: true` for another world), builds its own ground and sky
   (`bare: true`), and its event in `pages/data.js` names a place in `PLACES`. Flights to it cross the globe
   (`core/world.js`) and pass through cloud at each end, which hides the change of scene.
-  Another world is reached by an incursion instead (`core/incursion.js`): it collides with the Earth, both shatter, and the
-  pieces are fused into it; leaving plays it backward. It is one clock, so it can wait or turn round anywhere.
+  Battleworld is reached by an incursion instead (`core/incursion.js`): other universes' Earths collide with this one, all
+  shatter, and the pieces turn into Battleworld's own ground as they lock together, so the finished ball is that scene to the
+  pixel. The way home gives the worlds back: light breaks out along the gaps, the landmasses lift off and fall apart into
+  glass, and each fragment returns to its own Earth. Each way is one clock, so it can wait or turn round anywhere. The pieces are Battleworld's real
+  landmasses, cut along the gaps in its ground: `tools/world/pieces.mjs` reads the gaps off the scene and `tools/world/pieces.py`
+  cuts them (`data/earth-pieces.json`, `data/earth-cuts.webp`). Run both again if that ground changes.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
 - **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines for the map's globe
   (`data/earth-*.webp`, `core/world.js`), and `tools/world/medal.mjs` takes the front page's Earth from that globe
@@ -155,6 +161,8 @@ London: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 Washington, D.C.: ground, buildings and trees adapted from [City of Washington, D.C. open data](https://opendata.dc.gov/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels from the USGS 3D Elevation Program. `tools/dc/fetch.py` lists every source.
 
 San Francisco: streets, buildings and trees from the City and County of San Francisco, [DataSF](https://data.sf.gov/) ([PDDL](https://opendatacommons.org/licenses/pddl/1-0/)), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels from the USGS 3D Elevation Program. `data/sf/README.md` has the details.
+
+Venice: canals and buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). `data/venice/README.md` has the details.
 
 The glass Earth's coastlines are from Natural Earth and its colours from NASA Earth Observatory's Blue Marble.
 
