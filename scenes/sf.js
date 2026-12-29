@@ -1,6 +1,7 @@
 // 616 — three San Francisco places, each a small set of its own made from the shared pieces (districts/sf*.js): an origin, a light,
 // a camera at eye level, and the real city past its edge as plain blocks. The places only, as they stand: no film's characters,
-// vehicles, props or damage. Development views (dev/sf.html); not on the timeline or the map.
+// vehicles, props or damage. On the timeline and the map each opens
+// at its main view; dev/sf.html also has the other standing points.
 //   sfCalifornia   California Street at Powell, Nob Hill                Shang-Chi and the Legend of the Ten Rings (2021)
 //   sfLombard      the crooked block of Lombard, Hyde to Leavenworth    Ant-Man and the Wasp (2018)
 //   sfBuenaVista   Buena Vista Avenue West at Java Street               Ant-Man (2015)

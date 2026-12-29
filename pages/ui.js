@@ -196,8 +196,10 @@ window.UI = (() => {
     // Our own plain lettering, after no film's title: two even lines, a rule between them.
     lines(f, sm) {
       const b = art(sm ? 98 : 140, sm ? 22 : 40), cx = b.w / 2, o = { f: 'jost', x: cx, anchor: 'middle', fill: '#f2efe8', sp: 1 };
+      if (!f.sub) return b.plate(f.c).t(f.t.toUpperCase(), { ...o, cap: sm ? 7.4 : 12, y: sm ? 14.8 : 26, w: sm ? 60 : 88 }).out();
       b.plate(f.c).add(`<path d="M${sm ? 6 : 12},${sm ? 11.2 : 21}H${b.w - (sm ? 6 : 12)}" stroke="${f.k}" stroke-width="${sm ? .5 : .7}" opacity=".6"/>`);
-      return b.t('CAPTAIN AMERICA', { ...o, cap: sm ? 4.6 : 7, y: sm ? 8.8 : 16, w: sm ? 82 : 112 }).t(f.sub.toUpperCase(), { ...o, cap: sm ? 4.6 : 7, y: sm ? 18 : 33, w: sm ? 82 : 112, fill: f.k }).out();
+      const wide = t => Math.min(sm ? 82 : 112, t.length * (sm ? 5.9 : 8)), small = f.sub.length > 20 ? .8 : 1;
+      return b.t(f.t.toUpperCase(), { ...o, cap: sm ? 4.6 : 7, y: sm ? 8.8 : 16, w: wide(f.t) }).t(f.sub.toUpperCase(), { ...o, cap: (sm ? 4.6 : 7) * small, sp: small, y: sm ? 18 : 33, w: wide(f.sub), fill: f.k }).out();
     },
     eternals(f, sm) {
       const b = art(sm ? 82 : 132, sm ? 22 : 40), cx = b.w / 2, s = sm ? .56 : 1;
