@@ -56,17 +56,18 @@ window.BNW = (() => {
   }
 
   // ------------------------------------------------------------------ Sam
-  // The wings with the force of the blows in them: a violet light, brightest along a honeycomb of pale lines.
+  // The wings with the force of the blows in them: a violet light, brightest along a honeycomb of pale lines. The spars along
+  // the front (everything above y = .44 on the wing) and the red trim keep their own colours.
   const charged = (wing, power) => wing.traverse(o => {
-    if (!o.isMesh || !o.material.isMeshStandardMaterial) return; const key = o.material.uuid + 'charge' + power.toFixed(2);
+    if (!o.isMesh || !o.material.isMeshStandardMaterial) return; o.geometry.boundingBox || o.geometry.computeBoundingBox(); if (o.geometry.boundingBox.min.y > .44 || o.material.color.r > o.material.color.b * 1.5) return; const key = o.material.uuid + 'charge' + power.toFixed(2);
     if (!made.has(key)) {
       const m = o.material.clone(), was = o.material.onBeforeCompile, k = o.material.customProgramCacheKey(); m.defines = { ...o.material.defines };
       m.onBeforeCompile = function (sh, r) { was.call(this, sh, r); sh.uniforms.bnwCharge = { value: power };
         sh.vertexShader = 'varying vec2 vBnw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBnw = position.xy;');
         sh.fragmentShader = 'varying vec2 vBnw; uniform float bnwCharge;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .03, .22), .88 * bnwCharge); vec2 q = vBnw * 15., s = vec2(1., 1.7320508), a = mod(q, s) - s * .5, b = mod(q - s * .5, s) - s * .5, h = abs(dot(a, a) < dot(b, b) ? a : b);
+          { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .02, .16), .92 * bnwCharge); vec2 q = vBnw * 15., s = vec2(1., 1.7320508), a = mod(q, s) - s * .5, b = mod(q - s * .5, s) - s * .5, h = abs(dot(a, a) < dot(b, b) ? a : b);
             float e = .5 - max(h.x, dot(h, s * .5)), line = 1. - smoothstep(.02, .09, e), root = exp(-abs(vBnw.x) * .55);
-            totalEmissiveRadiance += bnwCharge * (vec3(.1, .045, .62) * (.3 + .7 * root) + vec3(.2, .15, .75) * line * (.2 + .8 * root)); }`); };
+            totalEmissiveRadiance += bnwCharge * (vec3(.04, .016, .27) * (.25 + .75 * root) + vec3(.2, .15, .7) * line * (.15 + .85 * root)); }`); };
       m.customProgramCacheKey = () => k + '|bnw-charge'; made.set(key, K.shared ? K.shared(m) : m);
     }
     o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;

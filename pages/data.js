@@ -65,7 +65,7 @@ window.EVENTS = [
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Once in five thousand years the Nine Realms line up, and in 2013 the lines cross at Greenwich. Malekith brings his ship down by the Thames to release the Aether there and put out every light in the universe. Thor meets him among the colonnades, and the two of them fall from world to world as they fight.",
     after: "Jane Foster and Erik Selvig use Selvig's instruments to send Malekith away, and his own ship comes down on him. The scene shows the college on a quiet morning, with none of the battle in it." },
-  // Of the Washington scenes, only the White House shows the place alone, like London's; the others show their events.
+  // The Washington scenes all show their events.
   { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Hydra has grown inside S.H.I.E.L.D. for decades, and Project Insight's three helicarriers are about to kill the millions of people it has marked as threats. Steve Rogers, Sam Wilson and Maria Hill turn the ships' guns on each other. One of them, on fire and out of control, runs into the Triskelion.",
     after: 'Sam jumps from the tower as it comes apart round him. Steve falls from the last helicarrier into the Potomac, and the Winter Soldier pulls him out. Natasha Romanoff has put the files of S.H.I.E.L.D. and Hydra online for everyone to read.' },
@@ -136,9 +136,9 @@ window.EVENTS = [
   { id: 'kitchen', y: 2026, year: 'c. 2026', title: "Mayor Fisk's city", place: "West 47th Street, Hell's Kitchen", boro: 'Manhattan', film: 'Daredevil: Born Again', rel: '2025–26',
     text: "Wilson Fisk wins the mayor's office. His Anti-Vigilante Task Force turns the streets Matt Murdock grew up on into occupied ground, and by the end of season one Fisk has put the city under martial law.",
     after: 'Season two is the resistance. By its finale Fisk has been removed and exiled from the country, and Matt is in prison.' },
-  { id: 'dcwhitehouse', where: 'dc', y: 2026.8, year: 'c. 2027', title: 'The South Lawn', place: 'The White House', boro: 'Washington', film: 'Captain America: Brave New World', rel: '2025',
-    text: "Presidents have lived in the White House since 1800. The round portico on this side was added in 1824 and looks down the South Lawn toward the Washington Monument.",
-    after: "The last fight of Captain America: Brave New World begins here. The scene shows the house and its spring flower beds, with the East Wing as it stood until 2025." },
+  { id: 'dcwhitehouse', where: 'dc', y: 2026.8, year: 'c. 2027', title: 'The Rose Garden', place: 'The White House', boro: 'Washington', film: 'Captain America: Brave New World', rel: '2025',
+    text: "President Thaddeus Ross loses his temper in front of the press in the Rose Garden and turns into the Red Hulk. Sam Wilson tries to stop him on the lawn. His vibranium wings store the force of every blow, and here he still has both of them.",
+    after: "The fight goes on through the top of the White House to its roof, which burns. Then Sam leads him away to Hains Point. The house and garden are modelled on the real ones, with the East Wing as it stood until 2025. Where each hole and chair landed is a guess." },
   { id: 'dchains', where: 'dc', y: 2026.81, year: 'c. 2027', title: 'Among the cherry trees', place: 'Hains Point, East Potomac Park', boro: 'Washington', film: 'Captain America: Brave New World', rel: '2025',
     text: "President Thaddeus Ross has turned into the Red Hulk and wrecked the White House. Sam Wilson leads him away to the cherry trees, where Ross used to go with his daughter Betty. The Red Hulk tears off one of Sam's wings and keeps coming.",
     after: "Sam turns the energy stored in his last wing on him, and the Red Hulk gets up again. So Sam talks to him about Betty and the blossom around them, and he turns back into Ross. The park is modelled on the real one. Where each blow landed in it is a guess." },

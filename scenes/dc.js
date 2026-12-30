@@ -2,7 +2,7 @@
 //   dcmonument    the Washington Monument                       Spider-Man: Homecoming
 //   dcwhitehouse  the White House from the south lawn           Captain America: Brave New World
 //   dchains       Hains Point, East Potomac Park, in blossom    Captain America: Brave New World
-// The places as they are; the Monument and Hains Point have their events in them (scenes/monument.js, scenes/hains.js). On the timeline and the map (pages/data.js); dev/dc.html opens them on their own.
+// The places as they are, each with its event in it (scenes/monument.js, scenes/whitehouse-event.js, scenes/hains.js). On the timeline and the map (pages/data.js); dev/dc.html opens them on their own.
 (() => {
   'use strict';
   const PI = Math.PI;
@@ -16,7 +16,7 @@
       async dress(W, S) {
         K.dc.marks.monument(W, { top: 118 }); W.trees({ close: 0, mid: 90 }); W.walls(W.ln2(W.site.wall), .7, .5); await K.dc.rescue(W, S);
       } },
-    // The south lawn, the portico square ahead.
+    // The south lawn, the portico square ahead. With its event the view is from the Rose Garden, west of the house (scenes/whitehouse-event.js).
     dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine', turf: [[0, 44]],
       cam: { p: [3, 1.9, 70], t: [0, 9.8, 12], fov: 50 }, tall: { p: [3, 1.9, 78], t: [0, 10.5, 12], fov: 64 }, orbit: { az: [-.95, .95], dist: [.45, 1.5], polar: [1.3, 1.72] },
       labels: [['White House', 38.89768, -77.03655, 27]],

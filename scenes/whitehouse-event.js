@@ -1,6 +1,6 @@
 // 616 | The White House, Captain America: Brave New World: where the last fight begins. President Ross is speaking in the
-// Rose Garden when he turns into the Red Hulk. Sam Wilson comes down between him and the guests; he still has both of his
-// wings, charged with the blows they have taken, and the shield. The Red Hulk has come up out of the torn lawn, both fists
+// Rose Garden when he turns into the Red Hulk. Sam Wilson meets him on the lawn; he still has both of his wings, charged
+// with the blows they have taken, and the shield. The Red Hulk has come up out of the torn lawn, both fists
 // over his head, and Sam takes the blow on the shield. The rest follows at Hains Point (scenes/hains.js).
 //
 // From the film (Weta FX to Art of VFX, March 2025; the production designer to The Credits, February 2025; the released
@@ -33,22 +33,22 @@
   const T = THREE, PI = Math.PI, TAU = PI * 2, { rng, std } = K, D = K.dc, { V } = D;
   const LAYOUT = {
     pits: [{ x: -49.9, z: 20.1, r: 2.7, h: .42, seed: 2 }, { x: -42.6, z: 19.2, r: 1.7, h: .26, seed: 9 }],
-    furrows: [{ line: [[-48.6, 22], [-47.7, 23.1], [-46.7, 24.3]], w: .55, h: .2, seed: 4 }],
-    air: [{ x: -49.9, z: 20.1, r: 2.3, h: 2.3, n: 520, seed: 21 }],
+    furrows: [{ line: [[-48.7, 21.9], [-48.2, 23], [-47.55, 24.05]], w: .42, h: .11, seed: 4 }],
+    air: [{ x: -49.9, z: 20.1, r: 2.4, h: 1.5, n: 560, seed: 22 }],
     dust: [{ x: -49.9, z: 20.1, y: .3, r: 2.8, n: 18, size: 1.4, alpha: .1 }, { x: -42.6, z: 19.2, y: .2, r: 1.8, n: 8, size: 1.1, alpha: .08 }],
     chairs: { x: -46, z: 17.8, cols: 12, rows: 18, dx: 1.02, dz: .6, seed: 7 },
-    curtain: { x: -33.2, z: 27.4, ry: -1.35, w: 6.4, h: 3.3 }, stage: { x: -52.6, z: 16, ry: .12 }, lectern: { x: -52.3, z: 21.9, ry: .7 },
+    curtain: { x: -32.8, z: 29.2, ry: -1.35, w: 6, h: 3.2 }, stage: { x: -52.6, z: 16, ry: .12 }, lectern: { x: -51.7, z: 22, ry: .55 },
     blossom: [[-48.6, 11.6, 4.6], [-40.6, 11.9, 4.4], [-54.4, 11.4, 4.2], [-37.2, 32.6, 4.6], [-46.4, 33.6, 4.8]],
     flags: [[-57.2, 15.4, 2.7], [-58, 16.6, 2.7]],
   };
   // The two of them, from core/brave.js: these two lines are all there is to change for another model.
   const SLOTS = {
-    redHulk: { x: -49.5, z: 20.5, y: .08, ry: .22, scale: 1, label: ['Red Hulk', 4], figure: redHulk },
-    sam: { x: -46.5, z: 24.1, y: .05, ry: -2.05, scale: 1, label: ['Sam Wilson', 2.4], figure: sam },
+    redHulk: { x: -49.5, z: 20.5, y: .08, ry: 0, scale: 1, label: ['Red Hulk', 4], figure: redHulk },
+    sam: { x: -47.4, z: 24.3, y: .05, ry: -2.05, scale: 1, label: ['Sam Wilson', 2.4], figure: sam },
   };
   // The opening shot, metres about the middle of the house, heights above the ground: from the south-west corner of the garden.
   const VIEW = {
-    cam: { p: [-56.4, 1.7, 27.2], t: [-47.4, 2, 21.9], fov: 48 }, tall: { p: [-57.2, 1.8, 28.4], t: [-47.9, 2.2, 22], fov: 62 }, orbit: { az: [-.85, .85], dist: [.5, 1.7], polar: [1.05, 1.62] },
+    cam: { p: [-54.6, 1.5, 26.4], t: [-47.75, 2, 21.8], fov: 46 }, tall: { p: [-57.6, 1.6, 24.6], t: [-48.4, 2.7, 22.45], fov: 75 }, orbit: { az: [-.85, .85], dist: [.5, 1.7], polar: [1.05, 1.62] },
   };
 
   // Both fists over his head; his weight on the front foot.
@@ -56,18 +56,18 @@
     const f = BNW.redHulk(S, 0, 0, { pose: 'punch', roar: 1, scale: 1.12 }), r = f.rig;
     S.up(t => {
       const b = Math.sin(t * 2.2);
-      r.trunk.rotation.set(-.1 + .015 * b, .15, -.05); r.head.rotation.set(.3, .35, .05);
-      r.arms[0].reach(-.16, 1.02, -.42, -1, .3, .2); r.arms[1].reach(.14, 1.04, -.38, 1, .3, .2); D.hains.plant(f, [-.4, .5, -.2, -.55, .5, .16], [0, 0]);
+      r.trunk.rotation.set(.24 + .015 * b, .12, -.05); r.head.rotation.set(-.34, .02, .05);
+      r.arms[0].reach(-.3, 1.05, -.42, -1, .2, .3); r.arms[1].reach(.16, 1.1, -.4, 1, .2, .3); D.hains.plant(f, [-.4, .5, -.2, -.55, .5, .16], [0, 0]);
     });
     return f;
   }
-  // One knee nearly down, the shield up against the blow, both wings out.
+  // One knee on the grass, the shield up against the blow, both wings out.
   function sam(S) {
     const f = BNW.sam(S, 0, 0, { pose: 'fight', wings: [true, true], shield: true, charge: 1 }), r = f.rig;
     S.up(t => {
       const b = Math.sin(t * 2.2);
-      r.trunk.rotation.set(.3 + .015 * b, -.2, 0); r.head.rotation.set(-.4, -.3, 0); r.wings[0].rotation.set(-.25, .35, -.55); r.wings[1].rotation.set(-.25, -.2, .55);
-      r.arms[1].reach(.12, .78, .42, 1, -.4, 0); r.arms[0].reach(-.36, .2, .3, -1, -.3, -.6); D.hains.plant(f, [.35, 1.35, -.18, -1.05, 1.15, .2], [.7, 0]);
+      r.trunk.rotation.set(.3 + .015 * b, -.2, 0); r.head.rotation.set(-.42, -.12, 0); r.wings[0].rotation.set(-.25, .35, -.55); r.wings[1].rotation.set(-.25, -.2, .55);
+      r.arms[1].reach(-.1, .74, .5, 1, -.5, .2); r.arms[0].reach(-.36, .2, .3, -1, -.3, -.6); D.hains.plant(f, [.12, 1.6, -.14, -1.32, 1.38, .18], [1.05, 0]);
     });
     const glow = new T.PointLight('#7a5cff', 2.2, 6, 1.6); glow.position.set(0, .9, -.9); f.add(glow); return f;
   }
@@ -102,7 +102,7 @@
   function curtain(W, S, k, o) {
     num(o, ['x', 'z', 'w', 'h']); const y = W.ground(o.x, o.z), g = new T.PlaneGeometry(o.w, o.h, 150, 14), p = g.attributes.position; g.translate(0, o.h / 2, 0);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i) / o.h, u = x / o.w + .5, sag = Math.max(0, u - .68) / .32; p.setXYZ(i, x + sag * sag * .3 * v, p.getY(i) * (1 - .62 * sag * sag * v), .07 * Math.sin(x * 21 + Math.sin(x * 5)) * (1 - .35 * v) + sag * sag * v * .9); } g.computeVertexNormals();
-    const m = new T.Mesh(g, std('#1d3c86', .92, 0, { side: T.DoubleSide })); m.position.set(o.x, y + .03, o.z); m.rotation.y = o.ry || 0; m.castShadow = m.receiveShadow = true; m.name = 'Curtain'; S.add(m);
+    const m = new T.Mesh(g, std('#16295a', .95, 0, { side: T.DoubleSide })); m.position.set(o.x, y + .03, o.z); m.rotation.y = o.ry || 0; m.castShadow = m.receiveShadow = true; m.name = 'Curtain'; S.add(m);
     const steel = std('#ffffff', .35, .7); k.at(o.x, y, o.z, o.ry || 0, () => { for (let i = 0; i < 4; i++) { const x = (i / 3 - .5) * o.w; k.rod(steel, '#8d949a', [x, 0, -.12], i > 2 ? [x + .7, o.h * .5, .5] : [x, o.h + .04, -.12], .028); if (i < 3) k.rod(steel, '#8d949a', [x, o.h * .6, -.12], [x, .03, -1.3], .02); } k.rod(steel, '#8d949a', [-o.w / 2, o.h, -.12], [o.w * .19, o.h, -.12], .026); });
   }
   // The low stage he spoke from, broken down the middle, and the lectern, thrown on its side.
@@ -126,12 +126,12 @@
   // A piece of the turf with the grass still on: earth under, green over.
   const divot = (k, dirt, sod, i, P, e, q) => { k.put(k.geo.rock, dirt, SOIL[i % 4], mx(P, e, [q * 1.25, q * .42, q])); k.put(k.geo.rock, sod, TURF[i % 3], mx(P, e, [1, 1, 1]).multiply(mx([0, q * .2, 0], [0, 0, 0], [q * 1.27, q * .26, q * 1.02]))); };
   function clods(W, k, dirt, sod, p) {      // thrown out round a pit
-    const R = rng((p.seed || 1) + 70); for (let i = 0, n = Math.round(p.r * 130); i < n; i++) { const a = R() * TAU, d = p.r * (.8 + R() ** 1.8 * 1.5), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, s = .02 + R() ** 4 * .17, y = W.ground(x, z), e = [(R() - .5) * 1.1, R() * TAU, (R() - .5) * 1.1], q = .08 + R() ** 2 * .2;
-      if (i % 5) k.put(k.geo.rock, dirt, SOIL[i % 4], mx([x, y + s * .3, z], [e[0] * 5, e[1], 0], [s * 1.2, s * .8, s])); else divot(k, dirt, sod, i, [x, y + q * .3, z], e, q); }
+    const R = rng((p.seed || 1) + 70); for (let i = 0, n = Math.round(p.r * 190); i < n; i++) { const a = R() * TAU, d = p.r * (.8 + R() ** 1.8 * 1.5), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, s = .015 + R() ** 5 * .1, y = W.ground(x, z), e = [(R() - .5) * 1.1, R() * TAU, (R() - .5) * 1.1], q = .05 + R() ** 2 * .11;
+      if (i % 7) k.put(k.geo.rock, dirt, SOIL[i % 4], mx([x, y + s * .3, z], [e[0] * 5, e[1], 0], [s * 1.2, s * .8, s])); else divot(k, dirt, sod, i, [x, y + q * .3, z], e, q); }
   }
   function burst(W, k, dirt, sod, o) {
     num(o, ['x', 'z', 'r', 'h', 'n']); const R = rng(o.seed || 1), y = W.ground(o.x, o.z);
-    for (let i = 0; i < o.n; i++) { const a = R() * TAU, u = R(), d = o.r * (.25 + u * 1.15), s = .006 + R() ** 5 * .055, P = [o.x + Math.cos(a) * d, y + .4 + o.h * 4 * u * (1 - u) * (.3 + R() * .7), o.z + Math.sin(a) * d], e = [R() * 6, R() * 6, R() * 6]; if (i % 11) k.put(k.geo.rock, dirt, SOIL[i % 4], mx(P, e, [s * 1.3, s * .75, s])); else divot(k, dirt, sod, i, P, e, .03 + R() ** 2 * .075); }
+    for (let i = 0; i < o.n; i++) { const a = R() * TAU, u = R(), d = o.r * (.5 + u * .95), s = .006 + R() ** 5 * .055, P = [o.x + Math.cos(a) * d, y + .4 + o.h * 4 * u * (1 - u) * (.3 + R() * .7), o.z + Math.sin(a) * d], e = [R() * 6, R() * 6, R() * 6]; if (i % 11) k.put(k.geo.rock, dirt, SOIL[i % 4], mx(P, e, [s * 1.3, s * .75, s])); else divot(k, dirt, sod, i, P, e, .025 + R() ** 2 * .05); }
   }
 
   async function figure(W, S, key, s) {
