@@ -34,7 +34,7 @@
   const LAYOUT = {
     pits: [{ x: -49.9, z: 20.1, r: 2.7, h: .42, seed: 2 }, { x: -42.6, z: 19.2, r: 1.7, h: .26, seed: 9 }],
     furrows: [{ line: [[-48.7, 21.9], [-48.2, 23], [-47.55, 24.05]], w: .42, h: .11, seed: 4 }],
-    air: [{ x: -49.9, z: 20.1, r: 2.4, h: 1.5, n: 560, seed: 22 }],
+    air: [{ x: -49.9, z: 20.1, r: 2.4, h: 1.5, n: 360, seed: 22 }],
     dust: [{ x: -49.9, z: 20.1, y: .3, r: 2.8, n: 18, size: 1.4, alpha: .1 }, { x: -42.6, z: 19.2, y: .2, r: 1.8, n: 8, size: 1.1, alpha: .08 }],
     chairs: { x: -46, z: 17.8, cols: 12, rows: 18, dx: 1.02, dz: .6, seed: 7 },
     curtain: { x: -32.8, z: 29.2, ry: -1.35, w: 6, h: 3.2 }, stage: { x: -52.6, z: 16, ry: .12 }, lectern: { x: -51.7, z: 22, ry: .55 },
@@ -48,7 +48,8 @@
   };
   // The opening shot, metres about the middle of the house, heights above the ground: from the south-west corner of the garden.
   const VIEW = {
-    cam: { p: [-54.6, 1.5, 26.4], t: [-47.75, 2, 21.8], fov: 46 }, tall: { p: [-57.6, 1.6, 24.6], t: [-48.4, 2.7, 22.35], fov: 78 }, orbit: { az: [-.85, .85], dist: [.5, 1.7], polar: [1.05, 1.62] },
+    cam: { p: [-54.6, 1.5, 26.4], t: [-47.75, 1.7, 21.8], fov: 51 }, tall: { p: [-57.6, 1.6, 24.6], t: [-48.4, 2.7, 22.35], fov: 78 }, orbit: { az: [-.85, .85], dist: [.5, 1.7], polar: [1.05, 1.62] },
+    near: { trees: 24, woods: 55, grass: 12000, far: 6000 },      // trees keep their twigs up to 24 m from the eye and their limbs up to 55; tufts of grass near it and beyond
   };
 
   // Both fists over his head; his weight on the front foot.
@@ -80,6 +81,7 @@
   const many = (S, geo, mat, L, name) => { const im = new T.InstancedMesh(geo, mat, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, K.C(c || '#ffffff')); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = name; S.add(im); return im; };
 
   // ------------------------------------------------------------------ the garden as it was set for the speech
+  const parts = () => D.once('whParts', () => { const f = (r, m) => K.shared(std('#ffffff', r, m)); return { felt: f(.95), wood: f(.6), steel: f(.38, .6) }; });      // shared, so that their pieces draw together
   // A folding chair, seat to +z: [middle, size, tilt about x]
   const chairGeo = () => D.once('whChair', () => {
     const P = [], N = [], part = (x, y, z, w, h, d, rx = 0) => { const g = new T.BoxGeometry(w, h, d).toNonIndexed(); g.applyMatrix4(mx([x, y, z], [rx, 0, 0], [1, 1, 1])); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); };
@@ -103,22 +105,24 @@
     num(o, ['x', 'z', 'w', 'h']); const y = W.ground(o.x, o.z), g = new T.PlaneGeometry(o.w, o.h, 150, 14), p = g.attributes.position; g.translate(0, o.h / 2, 0);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i) / o.h, u = x / o.w + .5, sag = Math.max(0, u - .68) / .32; p.setXYZ(i, x + sag * sag * .3 * v, p.getY(i) * (1 - .62 * sag * sag * v), .07 * Math.sin(x * 21 + Math.sin(x * 5)) * (1 - .35 * v) + sag * sag * v * .9); } g.computeVertexNormals();
     const m = new T.Mesh(g, std('#16295a', .95, 0, { side: T.DoubleSide })); m.position.set(o.x, y + .03, o.z); m.rotation.y = o.ry || 0; m.castShadow = m.receiveShadow = true; m.name = 'Curtain'; S.add(m);
-    const steel = std('#ffffff', .35, .7); k.at(o.x, y, o.z, o.ry || 0, () => { for (let i = 0; i < 4; i++) { const x = (i / 3 - .5) * o.w; k.rod(steel, '#8d949a', [x, 0, -.12], i > 2 ? [x + .7, o.h * .5, .5] : [x, o.h + .04, -.12], .028); if (i < 3) k.rod(steel, '#8d949a', [x, o.h * .6, -.12], [x, .03, -1.3], .02); } k.rod(steel, '#8d949a', [-o.w / 2, o.h, -.12], [o.w * .19, o.h, -.12], .026); });
+    const { steel } = parts(); k.at(o.x, y, o.z, o.ry || 0, () => { for (let i = 0; i < 4; i++) { const x = (i / 3 - .5) * o.w; k.rod(steel, '#8d949a', [x, 0, -.12], i > 2 ? [x + .7, o.h * .5, .5] : [x, o.h + .04, -.12], .028); if (i < 3) k.rod(steel, '#8d949a', [x, o.h * .6, -.12], [x, .03, -1.3], .02); } k.rod(steel, '#8d949a', [-o.w / 2, o.h, -.12], [o.w * .19, o.h, -.12], .026); });
   }
   // The low stage he spoke from, broken down the middle, and the lectern, thrown on its side.
   function stage(W, k, o) {
-    num(o, ['x', 'z']); const R = rng(31), felt = std('#ffffff', .95), wood = std('#ffffff', .8), steel = std('#ffffff', .4, .6), y = W.ground(o.x, o.z);
+    num(o, ['x', 'z']); const R = rng(31), { felt, wood, steel } = parts(), y = W.ground(o.x, o.z);
     for (const [s, e] of [[-1, .16], [1, -.22]]) { const m = q => mx([o.x, y, o.z], [0, o.ry || 0, 0], [1, 1, 1]).multiply(mx([s * 1.25, .24, 0], [0, 0, e], [1, 1, 1])).multiply(q); k.put(k.geo.cube, felt, '#26345c', m(mx([0, 0, 0], [0, 0, 0], [2.4, .05, 2.2]))); k.put(k.geo.cube, wood, '#a98a63', m(mx([0, -.05, 0], [0, 0, 0], [2.4, .05, 2.2]))); k.put(k.geo.cube, felt, '#141a2b', m(mx([0, -.18, 1.1], [0, 0, 0], [2.4, .26, .02]))); for (const x of [-1, 0, 1]) k.put(k.geo.cube, steel, '#8d949a', m(mx([x, -.14, 0], [0, 0, 0], [.05, .16, 2.1]))); }
     for (let i = 0; i < 26; i++) { const x = o.x + (R() - .5) * 3.4, z = o.z + (R() - .3) * 3, l = .15 + R() * .7; k.put(k.geo.cube, wood, ['#c9a877', '#a98a63', '#8a6c4a'][i % 3], mx([x, W.ground(x, z) + .05 + R() * .1, z], [(R() - .5) * .5, R() * PI, (R() - .5) * .5], [l, .025, .05 + R() * .1])); }
   }
   function lectern(W, k, o) {
-    num(o, ['x', 'z']); const wood = std('#ffffff', .4), iron = std('#ffffff', .4, .5), y = W.ground(o.x, o.z), at = q => mx([o.x, y + .33, o.z], [0, o.ry || 0, 0], [1, 1, 1]).multiply(mx([0, 0, 0], [-PI / 2 + .1, .1, 0], [1, 1, 1])).multiply(q), box = (c, x, yy, z, w, h, d, rx = 0) => k.put(k.geo.cube, wood, c, at(mx([x, yy, z], [rx, 0, 0], [w, h, d])));
+    num(o, ['x', 'z']); const { wood, steel } = parts(), y = W.ground(o.x, o.z), at = q => mx([o.x, y + .33, o.z], [0, o.ry || 0, 0], [1, 1, 1]).multiply(mx([0, 0, 0], [-PI / 2 + .1, .1, 0], [1, 1, 1])).multiply(q), box = (c, x, yy, z, w, h, d, rx = 0) => k.put(k.geo.cube, wood, c, at(mx([x, yy, z], [rx, 0, 0], [w, h, d])));
     box('#15233f', 0, 0, 0, .58, 1.02, .46); box('#4a3020', 0, -.53, 0, .72, .08, .6); box('#4a3020', 0, .54, .02, .74, .06, .6, .24); box('#c8a553', 0, .43, .235, .6, .025, .01); box('#c8a553', 0, -.43, .235, .6, .025, .01); k.put(k.geo.drum, wood, '#c8a553', at(mx([0, .08, .236], [PI / 2, 0, 0], [.17, .012, .17]))); k.put(k.geo.drum, wood, '#1c2f5c', at(mx([0, .08, .24], [PI / 2, 0, 0], [.145, .012, .145])));
-    for (const s of [-1, 1]) { k.put(k.geo.cube, iron, '#16181a', at(mx([s * .09, .7, -.14], [-.2, 0, s * -.12], [.012, .3, .012]))); k.put(k.geo.cube, iron, '#16181a', at(mx([s * .11, .86, -.17], [-.2, 0, 0], [.03, .07, .03]))); }
+    for (const s of [-1, 1]) { k.put(k.geo.cube, steel, '#16181a', at(mx([s * .09, .7, -.14], [-.2, 0, s * -.12], [.012, .3, .012]))); k.put(k.geo.cube, steel, '#16181a', at(mx([s * .11, .86, -.17], [-.2, 0, 0], [.03, .07, .03]))); }
   }
   function blossom(W, S, L) {
-    const by = [[], []]; each('blossom', L, ([x, z, h], i) => { if (![x, z, h].every(Number.isFinite)) throw new Error('needs x, z and a height'); by[i % 2].push([x, z, h, i]); });
-    by.forEach((P, v) => { if (!P.length) return; const G = K.nature.grow('cherry', v, W.lite ? 1 : 0), M = P.map(([x, z, h, i]) => mx([x, W.ground(x, z) - .05, z], [0, i * 2.4, 0], [h / G.h, h / G.h, h / G.h])); many(S, G.leaf, K.nature.bloomMat(), M.map((m, i) => [m, ['#f3c3d2', '#efb4c7', '#f6d2dd'][i % 3]]), 'Blossom'); many(S, G.wood, K.nature.barkMat(), M.map(m => [m, '#6a5850']), 'Blossom'); });
+    each('blossom', L, ([x, z, h], i) => {
+      if (![x, z, h].every(Number.isFinite)) throw new Error('needs x, z and a height'); const far = Math.hypot(x - W.eye[0], z - W.eye[1]), G = K.nature.grow('cherry', i % 2, W.lite || far > 18 ? 1 : 0), s = h / G.h, o = new T.Matrix4();
+      for (const [geo, mat, c] of [[G.leaf, K.nature.bloomMat(), ['#f3c3d2', '#efb4c7', '#f6d2dd'][i % 3]], [G.wood, K.nature.barkMat(), '#6a5850']]) { const im = many(S, geo, mat, [[o, c]], 'Blossom'); im.position.set(x, W.ground(x, z) - .05, z); im.rotation.y = i * 2.4; im.scale.setScalar(s); im.frustumCulled = true; }   // each on its own, so that those behind the camera are left out
+    });
   }
 
   // ------------------------------------------------------------------ earth
@@ -126,12 +130,12 @@
   // A piece of the turf with the grass still on: earth under, green over.
   const divot = (k, dirt, sod, i, P, e, q) => { k.put(k.geo.rock, dirt, SOIL[i % 4], mx(P, e, [q * 1.25, q * .42, q])); k.put(k.geo.rock, sod, TURF[i % 3], mx(P, e, [1, 1, 1]).multiply(mx([0, q * .2, 0], [0, 0, 0], [q * 1.27, q * .26, q * 1.02]))); };
   function clods(W, k, dirt, sod, p) {      // thrown out round a pit
-    const R = rng((p.seed || 1) + 70); for (let i = 0, n = Math.round(p.r * 190); i < n; i++) { const a = R() * TAU, d = p.r * (.8 + R() ** 1.8 * 1.5), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, s = .015 + R() ** 5 * .1, y = W.ground(x, z), e = [(R() - .5) * 1.1, R() * TAU, (R() - .5) * 1.1], q = .04 + R() ** 2 * .08;
-      if (i % 7) k.put(k.geo.rock, dirt, SOIL[i % 4], mx([x, y + s * .3, z], [e[0] * 5, e[1], 0], [s * 1.2, s * .8, s])); else divot(k, dirt, sod, i, [x, y + q * .3, z], e, q); }
+    const R = rng((p.seed || 1) + 70); for (let i = 0, n = Math.round(p.r * 110); i < n; i++) { const a = R() * TAU, d = p.r * (.8 + R() ** 1.8 * 1.5), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, s = .015 + R() ** 5 * .1, y = W.ground(x, z), e = [(R() - .5) * 1.1, R() * TAU, (R() - .5) * 1.1], q = .04 + R() ** 2 * .08;
+      if (i % 7) k.put(s < .032 ? k.geo.cube : k.geo.rock, dirt, SOIL[i % 4], mx([x, y + s * .3, z], [e[0] * 5, e[1], 0], [s * 1.2, s * .8, s])); else divot(k, dirt, sod, i, [x, y + q * .3, z], e, q); }
   }
   function burst(W, k, dirt, sod, o) {
     num(o, ['x', 'z', 'r', 'h', 'n']); const R = rng(o.seed || 1), y = W.ground(o.x, o.z);
-    for (let i = 0; i < o.n; i++) { const a = R() * TAU, u = R(), d = o.r * (.5 + u * .95), s = .006 + R() ** 5 * .055, P = [o.x + Math.cos(a) * d, y + .4 + o.h * 4 * u * (1 - u) * (.3 + R() * .7), o.z + Math.sin(a) * d], e = [R() * 6, R() * 6, R() * 6]; if (i % 11) k.put(k.geo.rock, dirt, SOIL[i % 4], mx(P, e, [s * 1.3, s * .75, s])); else divot(k, dirt, sod, i, P, e, .025 + R() ** 2 * .05); }
+    for (let i = 0; i < o.n; i++) { const a = R() * TAU, u = R(), d = o.r * (.5 + u * .95), s = .006 + R() ** 5 * .055, P = [o.x + Math.cos(a) * d, y + .4 + o.h * 4 * u * (1 - u) * (.3 + R() * .7), o.z + Math.sin(a) * d], e = [R() * 6, R() * 6, R() * 6]; if (i % 11) k.put(s < .026 ? k.geo.cube : k.geo.rock, dirt, SOIL[i % 4], mx(P, e, [s * 1.3, s * .75, s])); else divot(k, dirt, sod, i, P, e, .025 + R() ** 2 * .05); }
   }
 
   async function figure(W, S, key, s) {
