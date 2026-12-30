@@ -18,14 +18,15 @@
 //   the house     is this site's own (scenes/malibu.js), not the film's; so is the headland. How it breaks: scenes/cliffhouse.js
 //   the sun       stands a little over 20 degrees high, earlier than "near sunset": the site finishes any lower sun as evening
 //   the sea       is about 10 m deep here; Scanline put the wreck 200 feet below the cliff
-//   two of the helicopters are brought down in the film, one with a piano and one with its own missile thrown back. All three fly here: that is the
-//   suit's work, and there is no suit
+//   two of the helicopters are brought down in the film, one with a piano and one with its own missile thrown back. All three still fly here:
+//   the moment held is before that
+//   the suit      stands whole on the open terrace, where it can be seen; in the film Tony is indoors when the floor goes. It has no battle damage
 //
-// EMPTY SLOTS, and nothing stands in for them (SLOTS below):
-//   mark42, mark42Sea   the Mark 42, on Tony at the torn edge of the floor and under the wreck. No such suit is in the armor library. Set `figure` or
-//                       `file` as scenes/malibu-armor.js describes them; the pose is set here
-//   maya                Maya Hansen: no model of her exists on this site
-//   pepper              is filled: the site's plain civilian figure, as in scenes/monaco.js. No likeness, and her clothes are not the film's
+// WHO STANDS WHERE (SLOTS below). An empty slot stays empty: nothing stands in for it
+//   mark42, mark42Sea   the Mark 42 of core/armor-mark42.js with Tony in it, on the terrace and under the wreck; `pose` is one of the suit's own. In the
+//                       wreck its lights stay on: the suit still works there (judged)
+//   maya                empty. Maya Hansen: no model of her exists on this site
+//   pepper              the site's plain civilian figure, as in scenes/monaco.js. No likeness, and her clothes are not the film's
 //
 // ?at=<seconds> holds a moment, ?still=0 runs it (LOOP seconds, then again). SC.malibuAttack.spots: every camera; those with site are the viewpoints.
 (() => {
@@ -38,17 +39,17 @@
   // What goes when: the supports in the cliff first, then the terrace and the living rooms over them, then the roof and the floor above (Scanline's account).
   const ORDER = { glass: [.04, .34], under: [.4, .8], deck: [.44, .9], rooms: [.46, .82], roof: [.54, .88], upper: [.58, .92], east: null };
   // The helicopters: where each hangs, what it looks at, how far it wanders. Metres; the sea is to the south, +z.
-  const FLY = [{ at: [30, 40.5, 65], to: [4, 37, -10], sway: 2.2, f: 0 }, { at: [-10, 52.5, 34], to: [-2, 37, -14], sway: 2.2, f: 2.1 }, { at: [30, 51, 10], to: [2, 38, -14], sway: 1.8, f: 4.4 }];
+  const FLY = [{ at: [21, 41.5, 37], to: [1, 36, -8], sway: 2.2, f: 0 }, { at: [-17, 51, 24], to: [-2, 37, -14], sway: 2.2, f: 2.1 }, { at: [21, 50, 3], to: [2, 38, -14], sway: 1.8, f: 4.4 }];
   // Missiles: who fires, from which tube, when, where it strikes (scene metres), how big. A flight of .9 to 1.5 seconds.
   const SHOTS = [{ who: 0, tube: 1, t: .9, to: [6, 37, -15], size: 5 }, { who: 1, tube: 0, t: 3.4, to: [-4, 39.4, -15], size: 5 }, { who: 2, tube: 1, t: 5.2, to: [12, 36, -10], size: 4.4 }, { who: 0, tube: 0, t: 8.4, to: [1, 33, 9], size: 5.4 }, { who: 1, tube: 1, t: 12.2, to: [4, 38.6, -17], size: 5 }, { who: 2, tube: 0, t: 16.7, to: [9, 37, -13], size: 5 }];
   const POINTS = [
-    { id: '', name: 'The attack, from off the headland', p: [52, 38, 92], t: [-4, 31.5, 4], fov: 41, tall: { p: [42, 38, 116], t: [3, 37, 4], fov: 65 } },
-    { id: 'rooms', name: 'The broken rooms, from over the terrace', site: true, p: [-12.5, F1 + 6.2, 13], t: [3.5, F1 + 1.6, -13], fov: 58, orbit: { az: [-.5, .5], dist: [.6, 1.3], polar: [1.0, 1.6] }, camFloor: F1 + 1 },
+    { id: '', name: 'The attack, from off the headland', p: [39, 37.6, 67], t: [-4, 32.6, 0], fov: 43, tall: { p: [35, 38.5, 94], t: [-4, 37, 0], fov: 64 } },
+    { id: 'rooms', name: 'The broken rooms, from over the terrace', site: true, p: [-9.5, F1 + 4.4, 14.5], t: [2.6, F1 + 1.9, -9], fov: 56, orbit: { az: [-.5, .5], dist: [.6, 1.3], polar: [1.0, 1.6] }, camFloor: F1 + 1 },
     { id: 'under', name: 'The wreck on the sea floor', site: true, wreck: true, fov: 60, orbit: { az: [-.5, .5], dist: [.6, 1.1], polar: [1.1, 1.62] }, camFloor: -40 },
     { id: 'court', name: 'Behind the house', p: [9, 36.4, -47], t: [-1, 35.6, -34], fov: 50 }, { id: 'heli', name: 'A helicopter', p: [41, 41.5, 77], t: [30, 41.6, 64], fov: 44 },
   ];
   const SLOTS = [
-    { id: 'mark42', name: 'Iron Man Mark 42', at: [-6.4, F1, -13.6], ry: 1.1, file: null, figure: null }, { id: 'mark42Sea', name: 'Iron Man Mark 42', wreck: true, ry: .6, file: null, figure: null },
+    { id: 'mark42', name: 'Iron Man Mark 42', at: [-.5, F1, 1.5], ry: .5, pose: 'guard', figure: S => MALIBU_ARMOR.worn(S, 'mark42') }, { id: 'mark42Sea', name: 'Iron Man Mark 42', wreck: true, ry: .6, pose: 'sunk', figure: S => MALIBU_ARMOR.worn(S, 'mark42') },
     { id: 'pepper', name: 'Pepper Potts', at: [-1.2, 34.2, -35], ry: .2, figure: S => CH.figure(S, 'civilian', 0, 0, { outfit: 'plain', build: 'female', hair: 'long', pose: 'crouch' }) }, { id: 'maya', name: 'Maya Hansen', at: [.6, 34.2, -35.6], ry: -.3, file: null, figure: null },
   ];
 
@@ -81,7 +82,7 @@
     const who = {}, w = H.anchors.wreck || H.anchors.seaFloor, test = window.MALIBU_ATTACK_TEST || {};
     for (const s of SLOTS) {
       const q = { ...s, ...(test[s.id] || {}) }; if (!q.file && !q.figure) continue; let fig = null;
-      if (s.id.startsWith('mark42')) { const keep = window.MALIBU_ARMOR_TEST; window.MALIBU_ARMOR_TEST = { file: q.file, figure: q.figure }; try { const r = await MALIBU_ARMOR.place(S); fig = r && r.fig; } finally { window.MALIBU_ARMOR_TEST = keep; } if (fig && window.FLIGHT) FLIGHT.wear(fig, FLIGHT.mix({ brake: 1 })); } else fig = await q.figure(S);
+      if (s.id.startsWith('mark42')) { const keep = window.MALIBU_ARMOR_TEST; window.MALIBU_ARMOR_TEST = { file: q.file, figure: q.figure }; try { const r = await MALIBU_ARMOR.place(S); fig = r && r.fig; } finally { window.MALIBU_ARMOR_TEST = keep; } const own = fig && window.ARMOR && ARMOR.SUITS[fig.userData.armor]?.own?.[s.pose]; if (own) { ARMOR.pose(fig, own); if (!s.wreck) ARMOR.ground(fig); } else if (fig && window.FLIGHT) FLIGHT.wear(fig, FLIGHT.mix({ brake: 1 })); } else fig = await q.figure(S);
       if (!fig) continue; const p = s.wreck ? [w[0] + 2.4, w[1] + .5, w[2] + 2.2] : s.at; fig.position.set(...p); fig.rotation.y = s.ry; if (s.wreck) fig.rotation.set(-1.2, s.ry, 0, 'YXZ'); fig.name = s.name; if (!fig.parent) S.add(fig); if (!s.wreck) S.labelObj?.(s.name, fig, 2.1); who[s.id] = fig;
     } return who;
   }
@@ -90,7 +91,7 @@
     S.year = 2012; LOOK.start(S, 'malibuAttack', { size: 120, at: [0, 30, 0] }); S.near = .3; S.far = 9000; const lite = LOOK.state.tier === 'lite', q = new URLSearchParams(location.search), tall = innerWidth < innerHeight * .8, held = q.has('at') ? clamp(+q.get('at') || 0, 0, LOOP) : null;
     const H = S.house = await CLIFFHOUSE.build(S, { damage: damageAt(held ?? STILL), order: ORDER, wind: WIND, lite, auto: false }); await SC._h.pause();
     const heli = helicopters(S), fire = weapons(S, H, heli, lite); S.anchors = { ...(S.anchors || {}), ...(await people(S, H)) }; await SC._h.pause();
-    const w = H.anchors.wreck || H.anchors.seaFloor, spots = POINTS.map(p => (p.wreck ? { ...p, p: [w[0] + 9, w[1] + 3.2, w[2] + 13], t: [w[0], w[1] + 1.6, w[2]] } : p)), main = tall ? spots[0].tall : spots[0], free = /^@(.+)/.exec(SC.malibuAttack.spot || ''), n = free && free[1].split(',').map(Number), own = n ? { p: n.slice(0, 3), t: n.slice(3, 6), fov: n[6] || 45 } : SC.malibuAttack.spot && spots.find(p => p.id === SC.malibuAttack.spot);
+    const w = H.anchors.wreck || H.anchors.seaFloor, spots = POINTS.map(p => (p.wreck ? { ...p, p: [w[0] + 6.6, w[1] + 2.8, w[2] + 9.6], t: [w[0] + .6, w[1] + 1.4, w[2]] } : p)), main = tall ? spots[0].tall : spots[0], free = /^@(.+)/.exec(SC.malibuAttack.spot || ''), n = free && free[1].split(',').map(Number), own = n ? { p: n.slice(0, 3), t: n.slice(3, 6), fov: n[6] || 45 } : SC.malibuAttack.spot && spots.find(p => p.id === SC.malibuAttack.spot);
     S.spots = spots; S.cam = own || main; S.camPlanned = true; S.still = held ?? STILL; S.swing = .15; S.orbit = { az: [-.55, .55], dist: [.45, 1.5], polar: [1.0, 1.62] }; S.maxPolar = 1.62; S.camFloor = own && own.wreck ? -40 : 1.2;
     let now = held ?? STILL, wet = false; const put = t => { now = held ?? (t % LOOP + LOOP) % LOOP; if (!wet) H.setDamage(damageAt(now)); heli.at(now); fire(now); H.update(now); };
     // Below the surface it is later: the house is down, whatever second the views above show.

@@ -88,7 +88,7 @@ window.EVENTS = [
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
-    text: "Three armed helicopters fire missiles into Tony Stark's house on the cliff at Malibu. Its rooms collapse, and the terrace falls into the Pacific." },
+    text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
