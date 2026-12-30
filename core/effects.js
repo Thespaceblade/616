@@ -242,7 +242,7 @@ window.EFFECTS = (() => {
   const own = (p, h) => {
     const q = { ...p }; if (q.color != null) { q.colour = q.color; delete q.color; }
     for (const k of ['position', 'to', 'normal']) if (q[k] != null) q[k] = vec(q[k]);
-    if (q.direction != null) { q.direction = vec(q.direction); if (!(q.direction.lengthSq() > 1e-12)) q.direction.copy(UP); q.direction.normalize(); if (h && p.to === undefined) q.to = null; }
+    if (q.direction != null) { q.direction = vec(q.direction); if (!(q.direction.lengthSq() > 1e-12)) q.direction.copy(UP); q.direction.normalize(); if (h && p.to === undefined) { if (h.options.to && p.normal === undefined) q.normal = null; q.to = null; } }
     for (const k of ['intensity', 'scale']) if (q[k] != null) { q[k] = +q[k]; if (!isFinite(q[k])) { console.error(`EFFECTS: ${k} is not a number`); delete q[k]; } }
     if (q.intensity != null) q.intensity = Math.max(0, q.intensity); if (q.scale != null) q.scale = Math.max(.01, q.scale); return q;
   };
