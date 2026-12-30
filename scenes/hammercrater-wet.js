@@ -113,7 +113,7 @@ window.CRATER = window.CRATER || {};
   }
 
   // ------------------------------------------------------------------ sheeting
-  // Vertices bring uv (metres along, metres round), tA and tB: the ends of the tube that lights them (tA.w its strength).
+  // Vertices bring uv (metres along, metres round), tA and tB: the ends of the tube that lights them (tA.w its strength, tB.w how clear the sheet is, 0..1).
   function sheet(U, side) {
     const m = new T.MeshStandardMaterial({ color: '#8b979b', roughness: .3, metalness: 0, transparent: true, opacity: 1, side, depthWrite: true });
     return patched(m, 'crater-sheet' + side + JSON.stringify(U.n), sh => {
@@ -133,7 +133,7 @@ window.CRATER = window.CRATER || {};
           // rain runs down it: thin winding tracks, and beads between them
           float x = vS.x * 11. + cV( vec2( vS.x * 4., vS.y * 1.7 ) ) * 2.2, c = floor( x ); gRun = smoothstep( .36, 0., abs( fract( x ) - .5 ) ) * step( .62, cH( vec2( c, 3. ) ) ) * smoothstep( .25, .8, cV( vec2( c * 7., vS.y * 1.4 + uT * ( .5 + cH( vec2( c, 1. ) ) ) ) ) ) * uWet;
           float e = max( 0., abs( dot( normalize( vViewPosition ), normalize( vNormal ) ) ) );
-          diffuseColor.rgb *= .8 + .3 * fold; diffuseColor.a = mix( .96, .82, e ) * ( .88 + .24 * fold ) - gRun * .12;`)
+          diffuseColor.rgb *= .8 + .3 * fold; diffuseColor.a = ( mix( .96, .82, e ) * ( .88 + .24 * fold ) - gRun * .12 ) * ( 1. - vB.w );`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( .42, mix( .2, .07, gRun ), uWet );')
         .replace('#include <normal_fragment_maps>', `{ float s = .012; vec2 q = vec2( vS.x * 3.1, vS.y * .8 ), h = vec2( vS.x * 9.3 + vS.y * 2., vS.y * 2.1 );
             float a = cV( q + vec2( .15, 0. ) ) - cV( q - vec2( .15, 0. ) ) + .5 * ( cV( h + vec2( .2, 0. ) ) - cV( h - vec2( .2, 0. ) ) ), b = cV( q + vec2( 0., .15 ) ) - cV( q - vec2( 0., .15 ) );
@@ -184,12 +184,14 @@ window.CRATER = window.CRATER || {};
       sh.fragmentShader = 'varying vec3 cW, cO; uniform float uWet, uT;' + NOISE + `
         float cR( vec3 p ) { return cV( p.xy + p.z * .31 ) + cV( p.yz + 7.3 - p.x * .27 ) + cV( p.zx + 3.1 + p.y * .23 ); }
         vec3 cG( vec3 p, float f, float e ) { p *= f; float a = cR( p ); return vec3( cR( p + vec3( e, 0., 0. ) ) - a, cR( p + vec3( 0., e, 0. ) ) - a, cR( p + vec3( 0., 0., e ) ) - a ) / e; }
-        float gUpR;` + '\n' + sh.fragmentShader
+        ` + '\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
-          float far1 = smoothstep( 40., 12., length( vViewPosition ) ), g1 = cR( cW * 9. ) / 3., g2 = cR( cW * 2.3 ) / 3.; gUpR = 0.;
-          diffuseColor.rgb *= .55 + .55 * g2 + .4 * ( g1 - .5 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .062, .043, .03 ), smoothstep( .1, -.5, cO.y ) * .7 );`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( .95, .72 - .26 * smoothstep( .35, .7, g2 ), uWet );')
-        .replace('#include <normal_fragment_maps>', 'normal = normalize( normal - ( viewMatrix * vec4( cG( cW, 5.3, .15 ) * .1 + cG( cW, 31., .3 ) * .13 * far1, 0. ) ).xyz );');
+          float vd = length( vViewPosition ), far1 = smoothstep( 40., 12., vd ), far2 = smoothstep( 12., 3., vd ), g1 = cR( cW * 9. ) / 3., g2 = cR( cW * 2.3 ) / 3., g3 = cR( cW * 47. ) / 3.;
+          float bed = cV( vec2( cW.y * 21. + g2 * 6., g1 * 2. ) ), crack = smoothstep( .07, .0, abs( g2 - .5 ) ) * .6 + smoothstep( .05, .0, abs( g1 - .47 ) ) * .4;
+          diffuseColor.rgb *= ( .5 + .5 * g2 + .5 * ( g1 - .5 ) + .5 * ( g3 - .5 ) * far2 + .24 * ( bed - .5 ) ) * ( 1. - .55 * crack * far1 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .062, .043, .03 ), smoothstep( .15, -.45, cO.y + ( g1 - .5 ) * .8 ) * .85 );`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( .95, .8 - .3 * smoothstep( .4, .62, g2 ) * smoothstep( .1, .7, cO.y ) - .12 * g3, uWet );')
+        .replace('#include <normal_fragment_maps>', 'normal = normalize( normal - ( viewMatrix * vec4( cG( cW, 2.6, .2 ) * .28 + cG( cW, 9., .2 ) * .22 + ( cG( cW, 31., .3 ) * .2 + cG( cW, 83., .3 ) * .16 * far2 ) * far1, 0. ) ).xyz );');
     });
   }
 
@@ -198,6 +200,12 @@ window.CRATER = window.CRATER || {};
     const n = 128, c = K.cv(n, n, g => { g.clearRect(0, 0, n, n); g.lineWidth = 7; g.lineCap = 'butt'; for (const [w, s] of [[9, '#4c5254'], [5, '#c9d0d2']]) { g.lineWidth = w; g.strokeStyle = s; for (const d of [-n, 0, n]) { g.beginPath(); g.moveTo(d - 8, -8); g.lineTo(d + n + 8, n + 8); g.stroke(); g.beginPath(); g.moveTo(d + n + 8, -8); g.lineTo(d - 8, n + 8); g.stroke(); } } });
     const m = new T.MeshStandardMaterial({ map: K.tex(c), roughness: .34, metalness: .6, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, alphaToCoverage: true });
     m.userData.keep = true; m.userData.nycFx = 1; m.userData.nycWet = 1; return m;
+  }
+
+  // Razor wire: loops of a coil seen from the side, tooth by tooth, drawn as the mesh is.
+  function razor() {
+    const n = 128, c = K.cv(n * 2, n, g => { g.clearRect(0, 0, n * 2, n); for (const [w, s] of [[6, '#474d4f'], [3.2, '#cfd6d8']]) { g.lineWidth = w; g.strokeStyle = s; for (let i = -2; i < 7; i++) { g.beginPath(); g.ellipse(i * n * .4 + 10, n / 2, n * .3, n * .455, .22, 0, 7); g.stroke(); } } g.fillStyle = '#d5dcde'; for (let i = -2; i < 7; i++) for (let k = 0; k < 14; k++) { const a = k / 14 * PI * 2, q = .22, x = Math.cos(a) * n * .3, y = Math.sin(a) * n * .455; g.save(); g.translate(i * n * .4 + 10 + x * Math.cos(q) - y * Math.sin(q), n / 2 + x * Math.sin(q) + y * Math.cos(q)); g.rotate(a + 1.2); g.fillRect(-5, -1.5, 10, 3); g.restore(); } });
+    const t = K.tex(c); t.repeat.set(.5, 1); const m = mesh(); m.map = t; return m;
   }
 
   // ------------------------------------------------------------------ the air
@@ -307,5 +315,5 @@ window.CRATER = window.CRATER || {};
       }), 'Halos', 911);
     }
   }
-  Object.assign(CRATER, { rock, uniforms, mud, sheet, site, mesh, weather, TUBE });
+  Object.assign(CRATER, { rock, uniforms, mud, sheet, site, mesh, razor, weather, TUBE });
 })();

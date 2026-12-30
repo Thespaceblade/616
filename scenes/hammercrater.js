@@ -38,18 +38,24 @@ window.CRATER = window.CRATER || {};
   // ------------------------------------------------------------------ the default layout
   const ring = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
   const LAYOUT = {
-    settings: { rain: 1, wet: 1, wind: [1.7, .6], crater: { r: 23, depth: 6.4, rim: 2.1 }, scrub: 1, light: 1, mirror: true, seed: 616 },
+    settings: { rain: 1, wet: 1, wind: [1.7, .6], crater: { r: 16, depth: 4.4, rim: 1.6 }, scrub: 1, light: 1, mirror: true, seed: 616 },
     props: [
       { id: 'hammer', type: 'hammer', x: 0, z: 0, ry: .5 },
-      // over the crater: a gallery round three sides, open towards the pit, and the corridors that lead to it
-      { id: 'gallery', type: 'corridor', options: { points: [[-11.5, 9, 2.9], [-11.5, -11, 2.9], [11.5, -11, 2.9], [11.5, 9, 2.9]], w: 2.6, open: 'right', start: 'flap', end: 'flap', contents: [[4, -.7, 'rack'], [9.5, -.75, 'cart'], [14, -.8, 'cases'], [25, -.75, 'bench', PI], [30, -.8, 'rack'], [37, -.7, 'cart'], [46, -.75, 'cases'], [53, -.7, 'rack']] } },
-      { id: 'corridor_west', type: 'corridor', options: { points: [[-12.8, -3, 2.9], [-27, -3, 2.9], [-39.6, -3]], contents: [[6, .7, 'cart'], [9.6, .72, 'rack'], [13.5, .7, 'cases'], [15.4, .72, 'rack'], [20.5, .75, 'bottle'], [21.1, .75, 'bottle']] } },
-      { id: 'corridor_east', type: 'corridor', options: { points: [[12.8, -5, 2.9], [27, -9, 2.9], [39.4, -13]], contents: [[4, -.7, 'cases'], [12, .7, 'cart'], [21, -.7, 'rack']] } },
-      { id: 'corridor_north', type: 'corridor', options: { points: [[-44, -12.2], [-44, -34], [-9.2, -39]], contents: [[8, .7, 'cart'], [30, -.7, 'cases'], [44, .7, 'rack']] } },
-      { id: 'corridor_north_east', type: 'corridor', options: { points: [[7.2, -40], [30, -38], [44, -27.4]], contents: [[9, .7, 'cases'], [26, -.7, 'cart']] } },
-      { id: 'corridor_yard', type: 'corridor', options: { points: [[-44, 4.2], [-44, 13], [-37, 22]], end: 'flap', contents: [[6, -.7, 'cart'], [13, .7, 'cases']] } },
-      { id: 'pit_stairs', type: 'stairs', options: { points: [[-10, 6.6, 2.9], [-3.4, 1.6]] } },
-      { id: 'pit_boards', type: 'boards', options: { points: [[-3.1, 1.5], [-1.5, 1.1]] } },
+      // the containment cube over it, and what is at work in there
+      { id: 'cube', type: 'enclosure', x: 0, z: 0, options: { doors: [{ side: 'w' }, { side: 'e' }, { side: 'n' }, { side: 's', at: -2.5, w: 2.1, h: 2.5, deck: false }], ladder: 'e' } },
+      { id: 'cube_bench', type: 'equipment', x: -4.5, z: -2.2, ry: 0, options: { kind: 'bench' } }, { id: 'cube_rack_1', type: 'equipment', x: -4.6, z: .3, ry: PI / 2, options: { kind: 'rack' } }, { id: 'cube_rack_2', type: 'equipment', x: -1.6, z: -4.6, options: { kind: 'rack' } }, { id: 'cube_rack_3', type: 'equipment', x: -.8, z: -4.6, options: { kind: 'rack' } },
+      { id: 'cube_bench_2', type: 'equipment', x: 2.2, z: -4.5, ry: -PI / 2, options: { kind: 'bench' } }, { id: 'cube_cart', type: 'equipment', x: 4.5, z: -2.4, ry: -.2, options: { kind: 'cart' } }, { id: 'cube_cases', type: 'cases', x: 4.5, z: .6, ry: PI / 2, options: { n: 1 } },
+      // access tubes to its walkway from three junction boxes on the crater's lip, and on from those to the tents, the yard and the command trailer
+      { id: 'junction_west', type: 'junction', x: -19.4, z: 0, y: 2.6, options: { doors: 'ews', ladder: 'n' } }, { id: 'junction_east', type: 'junction', x: 19.4, z: 0, y: 2.6, options: { doors: 'ews', ladder: 'n' } }, { id: 'junction_north', type: 'junction', x: 0, z: -19.4, y: 2.6, options: { doors: 'ns', ladder: 'e' } },
+      { id: 'tube_west', type: 'corridor', options: { points: [[-5.5, 0, -.35], [-17.6, 0, 2.6]] } }, { id: 'tube_east', type: 'corridor', options: { points: [[5.5, 0, -.35], [17.6, 0, 2.6]] } }, { id: 'tube_north', type: 'corridor', options: { points: [[0, -5.5, -.35], [0, -17.6, 2.6]] } },
+      { id: 'corridor_west', type: 'corridor', options: { points: [[-21.2, 0, 2.6], [-30, -1.6, 1.5], [-39.6, -3]], contents: [[4, .7, 'cart'], [9.6, .72, 'rack'], [15.4, .72, 'cases']] } },
+      { id: 'corridor_east', type: 'corridor', options: { points: [[21.2, 0, 2.6], [30, -5.6, 1.5], [39.4, -13]], contents: [[4, -.7, 'cases'], [12, .7, 'cart'], [19, -.7, 'rack']] } },
+      { id: 'corridor_north', type: 'corridor', options: { points: [[0, -21.2, 2.6], [-.5, -29, 1.2], [-1, -35.6]], contents: [[5, .7, 'cart'], [11, -.7, 'rack']] } },
+      { id: 'tube_entrance', type: 'corridor', options: { points: [[-19.4, 1.8, 2.6], [-20.6, 11, 1.3], [-26, 22]], end: 'flap', contents: [[17, .7, 'cases']] } },
+      { id: 'tube_command', type: 'corridor', options: { points: [[19.4, 1.8, 2.6], [22.4, 11.9]] } },
+      { id: 'command_trailer', type: 'cabin', x: 25, z: 13.4, options: { w: 9.4, d: 2.8, color: '#9aa3a3', glass: true } },
+      { id: 'pit_stairs', type: 'stairs', options: { points: [[-6.9, 13.2, 1.9], [-3.5, 7.5, -2.5]] } },
+      { id: 'pit_boards', type: 'boards', options: { points: [[-3.4, 7.3], [-2.5, 4.4]] } },
       { id: 'lab_west', type: 'lab', x: -44, z: -4, options: { l: 16, contents: [[3, -2.6, 'bench'], [3.2, 2.7, 'rack'], [6, 2.6, 'bench'], [8.4, -2.7, 'rack'], [10.6, -2.6, 'bench'], [13, 2.6, 'cart']] } },
       { id: 'lab_east', type: 'lab', x: 44, z: -18, options: { l: 18, contents: [[3, 2.7, 'rack'], [5.2, 2.7, 'rack'], [6, -2.6, 'bench'], [10, 2.6, 'bench'], [14, -2.7, 'cases'], [16, 2.5, 'cart']] } },
       { id: 'lab_north', type: 'lab', x: -1, z: -39.6, ry: PI / 2, options: { w: 8, l: 16, h: 3.9, contents: [[4, 2.3, 'bench'], [8, -2.3, 'rack'], [11, 2.3, 'cases']] } },
@@ -60,17 +66,17 @@ window.CRATER = window.CRATER || {};
       { id: 'gate_barriers_2', type: 'barrier', x: 67, z: 33, ry: -.3, options: { n: 2 } },
       // light
       { id: 'flood_nw', type: 'floodlight', x: -21, z: -21, options: { aim: [1, 2], shadow: true } },
-      { id: 'flood_ne', type: 'floodlight', x: 22, z: -20.5, options: { aim: [-2, 1], shadow: true } },
-      { id: 'flood_se', type: 'floodlight', x: 28.5, z: 15, options: { aim: [4, 0] } },
-      { id: 'pit_light_1', type: 'floodlight', x: 3.6, z: -3.4, options: { kind: 'stand', aim: [0, 0] } },
-      { id: 'pit_light_2', type: 'floodlight', x: -4.4, z: -2.2, options: { kind: 'stand', aim: [0, 0] } },
+      { id: 'flood_ne', type: 'floodlight', x: 22, z: -20.5, options: { aim: [-2, 1] } },
+      { id: 'cube_light_1', type: 'floodlight', x: 4.7, z: 4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .5, power: 1.5, shadow: true } },
+      { id: 'cube_light_2', type: 'floodlight', x: -4.7, z: -4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .5, power: 1.1 } },
+      { id: 'pit_light_1', type: 'floodlight', x: -3, z: 2.4, options: { kind: 'stand', aim: [0, 0] } },
+      { id: 'flood_se', type: 'floodlight', x: 30, z: 21.5, options: { aim: [8, 6] } },
       { id: 'flood_gate', type: 'floodlight', x: 53, z: 37, options: { aim: [60, 25], color: '#fff0d6' } },
       { id: 'flood_yard', type: 'floodlight', x: -30, z: 40, options: { aim: [-34, 22], color: '#fff0d6' } },
       { id: 'flood_yard_2', type: 'floodlight', x: 29, z: 38, options: { aim: [42, 20], color: '#fff0d6' } },
-      { id: 'flood_north', type: 'floodlight', x: 21, z: -47, ry: 0, options: { aim: [4, -30], color: '#e6efff' } },
       // round the yard
-      { id: 'tower', type: 'scaffold', x: -23.5, z: 20.5, ry: .7, options: { h: 7.5 } },
-      { id: 'lift_1', type: 'lift', x: 25, z: 21, ry: -2.3, options: { reach: 10, up: .72 } },
+      // the crane bucket, out over the cube
+      { id: 'lift_1', type: 'lift', x: 10.5, z: 20.5, ry: -2.67, options: { reach: 19, up: .66 } },
       { id: 'cabin_1', type: 'cabin', x: 46, z: 1.5, ry: -PI / 2 }, { id: 'cabin_2', type: 'cabin', x: 46, z: 8.6, ry: -PI / 2, options: { color: '#7d8a8c' } },
       { id: 'container_1', type: 'container', x: -56, z: 20, ry: PI / 2 }, { id: 'container_2', type: 'container', x: -56, z: 28, ry: PI / 2 + .03, options: { color: '#4b5a50' } }, { id: 'container_3', type: 'container', x: 33, z: -46, ry: .1, options: { color: '#68625a' } },
       { id: 'generator_1', type: 'generator', x: -27, z: -14.5, ry: .5 }, { id: 'generator_2', type: 'generator', x: 34, z: -1.5, ry: 1.4, options: { color: '#6a6f62' } }, { id: 'generator_3', type: 'generator', x: -50.5, z: 13, ry: .1 },
@@ -81,23 +87,28 @@ window.CRATER = window.CRATER || {};
       { id: 'cases_1', type: 'cases', x: 39.7, z: -5.4, ry: .2, options: { n: 3 } }, { id: 'cases_2', type: 'cases', x: -33.5, z: 21, ry: .8, options: { n: 2 } }, { id: 'cases_3', type: 'cases', x: 16.5, z: 26.8, ry: .4, options: { n: 2 } }, { id: 'cases_4', type: 'cases', x: 3.6, z: 27.6, ry: -.2, options: { n: 2 } },
       { id: 'barrels_1', type: 'barrels', x: -53, z: 6, options: { n: 5 } }, { id: 'barrels_2', type: 'barrels', x: 31.5, z: 4, ry: .5, options: { n: 4 } },
       { id: 'tarp_1', type: 'tarp', x: -38.5, z: 34, ry: .5 }, { id: 'tarp_2', type: 'tarp', x: 21, z: 36, ry: 1.2, options: { w: 3.4, d: 2.2, h: 1.4, color: '#5a5644' } }, { id: 'tarp_3', type: 'tarp', x: 42, z: 14.6, ry: .1, options: { w: 2.2, h: .9 } },
-      ...[.72, 1.25, 2.2, 3.6, 4.35, 5.6].map((a, i) => { const [x, z] = ring(25.4, a); return { id: 'instrument_' + (i + 1), type: 'instrument', x, z, ry: a + PI }; }),
-      { id: 'instrument_7', type: 'instrument', x: 2.6, z: 3.4, ry: PI + .65 }, { id: 'instrument_8', type: 'instrument', x: 5.2, z: 1.2, ry: PI * 1.42 },
-      { id: 'cable_1', type: 'cable', options: { points: [[-27.4, -13], [-22, -18], [-14, -15], [-6, -8], [3, -5], [3.7, -3.6]] } }, { id: 'cable_2', type: 'cable', options: { points: [[34, 0], [30, 9], [28.8, 13.4], [21, 21], [10, 24.6], [8.8, 23.8]] } }, { id: 'cable_3', type: 'cable', options: { points: [[33, -2], [25.6, -8], [16, -8], [8, -4], [5.4, 1]] } }, { id: 'cable_4', type: 'cable', options: { points: [[-22, -19], [-25, -10], [-26, 2], [-22, 14], [-10, 23.3], [2, 26], [8.7, 24.2]] } }, { id: 'cable_5', type: 'cable', options: { points: [[36, -2], [43, -3], [44.8, -1]] } },
-      { id: 'boards_1', type: 'boards', options: { points: [[43.4, 9.6], [42.6, 2], [42.8, -7.8]] } }, { id: 'boards_2', type: 'boards', options: { points: [[-36.6, 22.8], [-31, 27]] } },
+      ...[.5, 2.2, 2.75, 3.6, 4.2, 5.4].map((a, i) => { const [x, z] = ring(18.4, a); return { id: 'instrument_' + (i + 1), type: 'instrument', x, z, ry: a + PI }; }),
+      { id: 'instrument_7', type: 'instrument', x: 2, z: -1.5, ry: -.93 }, { id: 'instrument_8', type: 'instrument', x: -1.9, z: -1.7, ry: .84 },
+      { id: 'cable_1', type: 'cable', options: { points: [[-27.4, -13], [-20, -14], [-12, -10], [-6.4, -6], [-4.4, -3.4], [-3.1, 1.9]] } }, { id: 'cable_2', type: 'cable', options: { points: [[34, 0], [32, 9], [32.6, 17], [30, 20.4]] } }, { id: 'cable_3', type: 'cable', options: { points: [[33, -2], [24, -7], [12, -8], [6.4, -4], [4.8, -2.8]] } }, { id: 'cable_4', type: 'cable', options: { points: [[-27, -12], [-29.4, 0], [-30, 12], [-22, 26], [-8, 27.4], [3, 26.4]] } }, { id: 'cable_5', type: 'cable', options: { points: [[36, -2], [43, -3], [44.8, -1]] } },
+      { id: 'boards_1', type: 'boards', options: { points: [[43.4, 9.6], [42.6, 2], [42.8, -7.8]] } }, { id: 'boards_3', type: 'boards', options: { points: [[21.6, 16.4], [21.4, 22], [19, 27]] } }, { id: 'boards_2', type: 'boards', options: { points: [[-26.8, 23.4], [-30, 27.4]] } },
       // the ground
       { id: 'road', type: 'track', options: { points: [[190, -20], [120, 14], [82, 27], [60, 26.5], [46, 27], [30, 29.5], [8, 31], [-14, 33], [-34, 27], [-46, 24]], passes: 5, deep: 1.1 } },
-      { id: 'track_1', type: 'track', options: { points: [[50, 27], [43, 30], [42, 35]], passes: 2 } }, { id: 'track_2', type: 'track', options: { points: [[48, 27], [42, 24], [36, 20], [33, 12], [36, 8]], passes: 3 } }, { id: 'track_3', type: 'track', options: { points: [[24, 30], [15, 33.5], [2, 37], [-9, 37.2], [-22, 36], [-32, 31]], passes: 3 } }, { id: 'track_4', type: 'track', options: { points: [[-30, 28], [-42, 28], [-49, 33]], passes: 2 } }, { id: 'track_5', type: 'track', options: { points: [[34, 26], [28, 22], [24, 21.6]], passes: 2, w: 1.9 } }, { id: 'track_6', type: 'track', options: { points: [[36, 8], [36, -4], [36, -26], [32, -40]], passes: 2 } },
-      { id: 'steps_1', type: 'footpath', options: { points: [[-1.8, 1], [1.5, 2.4], [2.6, 0], [.6, -2.4], [-2.4, -1.4], [-1.6, 1.2]], n: 4 } }, { id: 'steps_2', type: 'footpath', options: { points: [[43, 8], [36, 16], [30, 22], [20, 27.5], [6, 28], [-8, 27.4], [-21, 23]], n: 4 } }, { id: 'steps_3', type: 'footpath', options: { points: [[-36, 23], [-28, 24], [-23, 22]], n: 3 } }, { id: 'steps_4', type: 'footpath', options: { points: [[5, 27], [4, 19], [3, 11], [2, 4]], n: 2 } },
-      { id: 'mud_pit', type: 'mud', x: 0, z: 0, options: { r: 6.5, water: .3 } }, { id: 'mud_gate', type: 'mud', x: 56, z: 27, options: { r: 9, water: .5 } }, { id: 'mud_yard', type: 'mud', x: 38, z: 27, options: { r: 13, water: .55 } }, { id: 'mud_south', type: 'mud', x: 10, z: 32, options: { r: 10, water: .45 } }, { id: 'mud_west', type: 'mud', x: -36, z: 27, options: { r: 12, water: .5 } }, { id: 'mud_east', type: 'mud', x: 38, z: 3, options: { r: 9, water: .4 } }, { id: 'mud_lab', type: 'mud', x: -36, z: -10, options: { r: 8, water: .3 } }, { id: 'mud_north', type: 'mud', x: 34, z: -32, options: { r: 9, water: .35 } },
+      { id: 'track_1', type: 'track', options: { points: [[50, 27], [43, 30], [42, 35]], passes: 2 } }, { id: 'track_2', type: 'track', options: { points: [[48, 27], [42, 24], [36, 20], [33, 12], [36, 8]], passes: 3 } }, { id: 'track_3', type: 'track', options: { points: [[24, 30], [15, 33.5], [2, 37], [-9, 37.2], [-22, 36], [-32, 31]], passes: 3 } }, { id: 'track_4', type: 'track', options: { points: [[-30, 28], [-42, 28], [-49, 33]], passes: 2 } }, { id: 'track_5', type: 'track', options: { points: [[34, 26], [24, 25], [12, 21.4]], passes: 2, w: 1.9 } }, { id: 'track_6', type: 'track', options: { points: [[36, 8], [36, -4], [36, -26], [32, -40]], passes: 2 } },
+      { id: 'steps_1', type: 'footpath', options: { points: [[-2.5, 4.6], [-1.8, 1.6], [1.7, 1.9], [2.8, -.6], [.6, -2.6], [-2.7, -1.2], [-2.2, 2.6]], n: 4 } }, { id: 'steps_2', type: 'footpath', options: { points: [[43, 8], [36, 16], [28, 18.6], [21.6, 17], [14, 26], [0, 27.4], [-14, 26.4], [-26, 23.6]], n: 4 } }, { id: 'steps_3', type: 'footpath', options: { points: [[-38, 30], [-30, 27], [-26.6, 23.4]], n: 3 } }, { id: 'steps_4', type: 'footpath', options: { points: [[-10, 26], [-8, 17.6], [-7, 13.6]], n: 3 } },
+      { id: 'mud_pit', type: 'mud', x: 0, z: 0, options: { r: 5.6, water: .34 } }, { id: 'mud_gate', type: 'mud', x: 56, z: 27, options: { r: 9, water: .5 } }, { id: 'mud_yard', type: 'mud', x: 38, z: 27, options: { r: 13, water: .55 } }, { id: 'mud_south', type: 'mud', x: 10, z: 32, options: { r: 10, water: .45 } }, { id: 'mud_west', type: 'mud', x: -36, z: 27, options: { r: 12, water: .5 } }, { id: 'mud_east', type: 'mud', x: 38, z: 3, options: { r: 9, water: .4 } }, { id: 'mud_lab', type: 'mud', x: -36, z: -10, options: { r: 8, water: .3 } }, { id: 'mud_north', type: 'mud', x: 34, z: -32, options: { r: 9, water: .35 } },
     ],
     slots: {
-      crater_centre: { x: .75, z: 1.15, ry: -2.6, figure: null }, crater_floor: { x: 4, z: 3.6, ry: -2.3, figure: null }, crater_rim: { x: 3.4, z: 24.4, ry: PI, figure: null },
-      gallery_west: { x: -11.2, z: -2, ry: PI / 2, figure: null }, gallery_north: { x: 2.4, z: -10.6, figure: null }, gallery_east: { x: 11.2, z: 1.5, ry: -PI / 2, figure: null },
-      corridor_1: { x: -20, z: -3, ry: PI / 2, figure: null }, corridor_2: { x: 32.5, z: -10.75, ry: -1.9, figure: null }, corridor_3: { x: -44, z: -22, ry: 0, figure: null }, corridor_4: { x: 20, z: -38.9, ry: 1.5, figure: null },
+      // in the cube
+      at_the_hammer: { x: .5, z: .85, ry: -2.6, figure: null }, cube_floor: { x: 2.6, z: 2.4, ry: -2.3, figure: null }, cube_equipment: { x: -3.5, z: -2.2, ry: -PI / 2, figure: null }, cube_walkway: { x: 1.4, z: -4.75, figure: null }, cube_walkway_east: { x: 4.8, z: 2.2, ry: -PI / 2, figure: null },
+      // in the crater and on its lip
+      cube_door: { x: -2.5, z: 6.7, ry: PI, figure: null }, crater_mud: { x: 3.2, z: 7.6, ry: -2.7, figure: null }, crater_mud_2: { x: 4.4, z: 8.6, ry: -2.5, figure: null }, crater_rim: { x: 5, z: 16.6, ry: -2.85, figure: null },
+      // in the tubes
+      entrance_tube: { x: -20.4, z: 10, ry: PI, figure: null }, entrance_guard: { x: -28.4, z: 23.4, ry: -.5, figure: null }, entrance_guard_2: { x: -24, z: 24.2, ry: -.4, figure: null }, junction_west: { x: -19.4, z: .3, ry: PI / 2, figure: null }, junction_east: { x: 19.4, z: -.3, ry: -PI / 2, figure: null }, junction_north: { x: .4, z: -19.4, figure: null },
+      tube_west: { x: -10.5, z: .2, ry: PI / 2, figure: null }, tube_west_2: { x: -8.6, z: -.3, ry: -PI / 2, figure: null }, tube_east: { x: 11, z: 0, ry: -PI / 2, figure: null }, tube_north: { x: 0, z: -11, figure: null },
       lab_west: { x: -44, z: -5, ry: PI / 2, figure: null }, lab_east: { x: 44, z: -17, ry: -PI / 2, figure: null }, lab_north: { x: 0, z: -39.6, figure: null },
-      gate: { x: 57.4, z: 22.4, ry: PI / 2, figure: null }, gate_outside: { x: 64.5, z: 30.4, ry: PI / 2, figure: null }, yard: { x: 33, z: 25.4, ry: -.6, figure: null }, cabin_door: { on: 'cabin_1.door', ry: -PI / 2, figure: null },
-      tower_platform: { on: 'tower.platform', ry: 2.3, figure: null }, lift_basket: { on: 'lift_1.basket', ry: -2.3, figure: null },
+      // round the site
+      command_trailer_door: { on: 'command_trailer.door', figure: null }, crane_bucket: { on: 'lift_1.basket', ry: -2.67, figure: null }, yard: { x: 33, z: 25.4, ry: -.6, figure: null }, gate: { x: 57.4, z: 22.4, ry: PI / 2, figure: null }, gate_outside: { x: 64.5, z: 30.4, ry: PI / 2, figure: null }, cabin_door: { on: 'cabin_1.door', ry: -PI / 2, figure: null },
+      ridge: { x: -46, z: 121, ry: 2.78, figure: null }, ridge_2: { x: -44.4, z: 120.6, ry: 2.78, figure: null },
     },
     views: {},
   };
@@ -128,6 +139,7 @@ window.CRATER = window.CRATER || {};
       const open = sm(62, 170, r); let y = (fbm(x * .045, z * .045, z0 + 5, 2) - .5) * .34 * (1 - open) + open * ((fbm(x * .011, z * .011, z0 + 6, 4) - .5) * 5.5 + (ridge(x * .034, z * .034, z0 + 8, 2) - .45) * .8);
       if (u < 1) { const k = sm(.2, 1.02, u), wall = Math.sin(PI * clamp((u - .2) / .8, 0, 1)), wx = (fbm(x * .11, z * .11, z0 + 17, 2) - .5) * 3.2, g = lerp(fbm(x * .16, z * .16, z0 + 18, 3), ridge(ca * 4.2 + wx, sa * 4.2 - wx, z0 + 11, 2), .5) * sm(.24, .6, u) + .42 * (1 - sm(.24, .6, u)), step = Math.sin(u * 17 + 5 * noise(ca * 3 + 2, sa * 3 + 2, z0 + 12)); y = lerp(-depth, crest, Math.pow(k, 1.12)) + wall * ((g - .42) * 2 + step * .2 + (fbm(x * .5, z * .5, z0 + 13, 3) - .5) * .9) + (1 - k) * (fbm(x * .28, z * .28, z0 + 14, 3) - .5) * .42 + .42 * Math.exp(-r * r / 2.2); }
       else if (u < 5) { const e = Math.pow(u, -3.6), lump = sm(1, 1.12, u) * sm(3.4, 1.3, u); y += crest * e + lump * ((fbm(x * .22, z * .22, z0 + 15, 3) - .46) * 1.5 * (.25 + e) + (ridge(ca * 9, sa * 9, z0 + 16, 2) - .45) * .5 * e); }
+      { const ex = (x + 60) * .9 + (z - 138) * .42, ez = (z - 138) * .9 - (x + 60) * .42, e = ez / (ez < 0 ? 20 : 46); if (Math.abs(ex) < 260 && e > -4) y += 14 * (.75 + .5 * noise(ex * .02, 3, z0 + 24)) * Math.exp(-e * e) * sm(-250, -60, ex) * sm(130, 40, ex); }   // a ridge to the south-west, with the site in full view from it
       if (r > 700) { const m = fbm(x / 1050 + 4.4, z / 1050 + 1.7, z0 + 20, 3), t = sm(.52, .575, m), cap = 70 + 70 * noise(x / 1900 + 3, z / 1900, z0 + 21); y += sm(700, 1150, r) * (t * cap + sm(.42, .53, m) * 26 + t * (fbm(x * .02, z * .02, z0 + 22, 2) - .5) * 9); }
       return y;
     };
@@ -159,7 +171,7 @@ window.CRATER = window.CRATER || {};
     };
   }
   function land(S, H, set, mat, lite) {
-    const A = lite ? 256 : 400, rs = [0], R = set.crater.r, step = lite ? .75 : .54; for (let r = .35; r < R * 2.6; r += step) rs.push(r); for (let r = R * 2.6; r < 5200; r += Math.max(step * 1.5, r * .035)) rs.push(r);
+    const A = lite ? 256 : 400, rs = [0], R = set.crater.r, step = lite ? .75 : .54; for (let r = .35; r < R * 2.9; r += step) rs.push(r); for (let r = R * 2.9; r < 5200; r += Math.max(step * 1.5, r * .035)) rs.push(r);
     const w = A + 1, n = rs.length * w, P = new Float32Array(n * 3), L = new Float32Array(n * 3), I = new Uint32Array((rs.length - 1) * A * 6), c = C(0), DRY = C('#87735c'), TAN = C('#9f8d73'), DEEP = C('#675141'), PALE = C('#aa9b84'), RED = C('#7d5742'); let i = 0;
     for (const r of rs) for (let j = 0; j <= A; j++, i++) {
       const a = j / A * TAU, x = Math.sin(a) * r, z = Math.cos(a) * r, y = H(x, z), u = r / R; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
@@ -214,9 +226,9 @@ window.CRATER = window.CRATER || {};
 
   // ------------------------------------------------------------------ the site: what the builders in hammercrater-props.js work with
   function site(S, H, set, lite) {
-    const Y = CRATER.yard(), covers = [], sheets = [], links = { p: [], u: [], n: [] }, stones = [], fleet = CARS.of(S), plates = [];
+    const Y = CRATER.yard(), covers = [], sheets = [], links = { p: [], u: [], n: [] }, coils = { p: [], u: [], n: [] }, stones = [], fleet = CARS.of(S), plates = [];
     const B = {
-      S, Y, H, set, lite, R: rng(set.seed + 7), marks: marks(lite), tubes: [], shades: [], lamps: [], glows: [], drips: [], floors: [], signs: [], sheets, links, stones, covers,
+      S, Y, H, set, lite, R: rng(set.seed + 7), marks: marks(lite), tubes: [], shades: [], lamps: [], glows: [], drips: [], floors: [], signs: [], sheets, links, coils, stones, covers,
       seed: id => { let h = 7; for (const ch of String(id)) h = Math.imul(h, 31) + ch.charCodeAt(0) | 0; return Math.abs(h) % 99991; },
       // a place in an entry's own frame, in the world
       pt: (P, x, z) => { const c = Math.cos(P.ry), s = Math.sin(P.ry), k = P.scale; return [P.x + (x * c + z * s) * k, P.z + (z * c - x * s) * k]; },
@@ -224,6 +236,8 @@ window.CRATER = window.CRATER || {};
       cover: (a, b, hw, f) => covers.push({ a, b, hw, f }), roof(P, w, d, h) { const a = B.pt(P, 0, -d / 2), b = B.pt(P, 0, d / 2), y = P.y; covers.push({ a: { x: a[0], z: a[1], y }, b: { x: b[0], z: b[1], y }, hw: w / 2 * P.scale, f: () => h * P.scale }); },
       sheet(P, UV, A, Bb, I, c) { sheets.push([P, UV, A, Bb, I, c]); },
       link(a, b, h, s0, s1) { const q = [[a, 0, s0], [b, 0, s1], [b, 1, s1], [a, 0, s0], [b, 1, s1], [a, 1, s0]], nx = b[2] - a[2], nz = a[0] - b[0], l = Math.hypot(nx, nz) || 1; for (const [p, v, s] of q) { links.p.push(p[0], p[1] + v * h, p[2]); links.u.push(s / .075, v * h / .075); links.n.push(nx / l, 0, nz / l); } },
+      // a coil of razor wire from a to b, r across: two crossed strips of a picture of it
+      coil(a, b, r, s0, s1) { const nx = b[2] - a[2], nz = a[0] - b[0], l = Math.hypot(nx, nz) || 1; for (const [ax, ay, az] of [[nx / l * .7, .7, nz / l * .7], [-nx / l * .7, .7, -nz / l * .7]]) for (const [p, v, s] of [[a, 0, s0], [b, 0, s1], [b, 1, s1], [a, 0, s0], [b, 1, s1], [a, 1, s0]]) { const k = (v * 2 - 1) * r; coils.p.push(p[0] + ax * k, p[1] + ay * k, p[2] + az * k); coils.u.push(s / (r * 2), v); coils.n.push(nx / l, .3, nz / l); } },
       stone(P, x, y, z, s, c) { const p = B.pt(P, x, z); stones.push({ x: p[0], y: P.y + y, z: p[1], s, c }); },
       vehicle(P, o) {
         const f = B.pt(P, 0, 1.4), b = B.pt(P, 0, -1.4), l = B.pt(P, -.8, 0), r = B.pt(P, .8, 0), up = -Math.atan2(H(...f) - H(...b), 2.8), roll = Math.atan2(H(...r) - H(...l), 1.6), flat = P.free ? 0 : 1, m = Y.frame.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(up * flat, 0, roll * flat, 'YXZ'))); m.elements[13] -= .035 * flat;
@@ -278,9 +292,10 @@ window.CRATER = window.CRATER || {};
 
   // ------------------------------------------------------------------ the scene
   const VIEWS = {
-    main: { p: [7.5, 4.6, 27.5], t: [-1.2, -1.7, -1.5], fov: 50 }, wide: { p: [66, 33, 70], t: [0, -2, -2], fov: 42 }, pit: { p: [2.7, -4.5, 6.2], t: [-.35, -5.15, -1], fov: 46 }, hammer: { p: [.85, -5.35, 1.55], t: [0, -5.72, 0], fov: 38 },
-    corridor: { p: [-26.5, 1.9, 7.5], t: [-25, 3.3, -4], fov: 58 }, inside: { p: [-21.2, 4.55, -2.75], t: [-9, 4.2, -3.05], fov: 66 }, gallery: { p: [11.5, 4.5, 6.4], t: [4.6, 2.2, -9], fov: 64 }, gate: { p: [73, 1.7, 26], t: [50, 2.3, 25.5], fov: 48 }, yard: { p: [31.5, 1.6, 34.5], t: [40, 2, 14], fov: 54 },
-    north: { p: [-14, 3.2, -31], t: [4, 3.6, -8], fov: 56 }, above: { p: [4, 74, 40], t: [0, -2, -2], fov: 50 }, phone: { p: [6.5, 5.6, 30], t: [-.6, -.9, -1.5], fov: 62 },
+    main: { p: [2.6, 11.2, 11.2], t: [-.2, -3.7, -5], fov: 56 }, cube: { p: [2.6, -1.3, 4.9], t: [-.4, -2.7, -1.4], fov: 60 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
+    wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-46.5, 17.5, 122], t: [1, 1, 0], fov: 34 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [6.6, -1.1, 9.4], t: [-1.6, -1.9, 2], fov: 58 },
+    tube: { p: [-17.4, 4.3, -.15], t: [-5, 1, 0], fov: 64 }, entrance: { p: [-31, 1.7, 31.5], t: [-21, 2.6, 10], fov: 56 }, command: { p: [30.5, 1.8, 24], t: [21, 2.1, 8], fov: 54 }, gate: { p: [73, 1.7, 26], t: [50, 2.3, 25.5], fov: 48 }, yard: { p: [31.5, 1.6, 34.5], t: [40, 2, 14], fov: 54 },
+    north: { p: [-13, 4.2, -27], t: [2, 1.6, -6], fov: 56 }, above: { p: [4, 66, 34], t: [0, -2, -2], fov: 50 }, phone: { p: [2.2, 12.4, 12.2], t: [-.2, -3.7, -3.4], fov: 66 },
   };
   async function build(S) {
     S.key = 'hammercrater'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, L = resolve(window.CRATER_LAYOUT), set = L.settings; S.layout = L;
@@ -298,7 +313,7 @@ window.CRATER = window.CRATER || {};
     // hard things, sheeting, chain-link, signs
     B.Y.finish(CRATER.site(U), S); const back = CRATER.sheet(U, T.BackSide), front = CRATER.sheet(U, T.FrontSide);
     for (const [P, UV, A, Bb, I, c] of B.sheets) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setAttribute('tA', new T.Float32BufferAttribute(A, 4)); g.setAttribute('tB', new T.Float32BufferAttribute(Bb, 4)); g.setIndex(I); g.computeVertexNormals(); for (const [m, n] of [[back, 'Sheeting, far side'], [front, 'Sheeting']]) { const o = new T.Mesh(g, m); o.position.set(...c); o.name = n; o.castShadow = m === front; o.receiveShadow = true; Object.assign(o.userData, { keep: true, noContact: true }); S.add(o); } }
-    if (B.links.p.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(B.links.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(B.links.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(B.links.u, 2)); const m = new T.Mesh(g, CRATER.mesh(U)); m.name = 'Chain-link'; m.receiveShadow = true; m.castShadow = false; Object.assign(m.userData, { keep: true, noContact: true, dry: true }); S.add(m); }
+    for (const [L, mat, name] of [[B.links, CRATER.mesh(U), 'Chain-link'], [B.coils, CRATER.razor(U), 'Razor wire']]) if (L.p.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(L.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(L.u, 2)); const m = new T.Mesh(g, mat); m.name = name; m.receiveShadow = true; m.castShadow = false; Object.assign(m.userData, { keep: true, noContact: true, dry: true }); S.add(m); }
     if (B.signs.length) { const t = tex(cv(256, 180, g => { g.fillStyle = '#e4e4dd'; g.fillRect(0, 0, 256, 180); g.fillStyle = '#a3201c'; g.fillRect(8, 8, 240, 62); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 38px Arial'; g.fillText('RESTRICTED', 128, 53); g.fillStyle = '#1b1d1f'; g.font = '700 30px Arial'; g.fillText('NO ENTRY', 128, 112); g.font = '20px Arial'; g.fillText('Authorized personnel only', 128, 148, 230); })), P = [], N = [], UV = []; for (const s of B.signs) { const c = Math.cos(s.ry), n = Math.sin(s.ry); for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(s.p[0] + (u - .5) * .58 * c, s.p[1] + (v - .5) * .4, s.p[2] - (u - .5) * .58 * n); N.push(n, 0, c); UV.push(u, v); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: t, roughness: .35 })); m.name = 'Signs'; m.userData.keep = true; m.receiveShadow = true; S.add(m); }
     await pause();
     // plants keep off the yard, the tracks and whatever stands there
@@ -307,14 +322,14 @@ window.CRATER = window.CRATER || {};
     const free = (x, z) => { if (B.covers.some(({ a, b, hw }) => { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz || 1, k = clamp(((x - a.x) * dx + (z - a.z) * dz) / l, 0, 1); return Math.hypot(x - a.x - dx * k, z - a.z - dz * k) < hw + .9; })) return 0; for (const [a, b] of lines) { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz || 1, k = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l, 0, 1); if (Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) < 3.6) return .01; } return inside(x, z) ? .07 : 1; };
     scatter(S, H, set, U, B.stones, free, lite); await pause();
     // light: the first floodlights shine for real, cabin doors and the tubes in the corridors light what stands near them
-    let real = 0, dark = 0; for (const l of B.lamps) { if (!l.real || real >= (lite ? 5 : 9)) continue; real++; const o = new T.SpotLight(l.col, 0, l.r, l.angle, .55, 1.6); o.intensity = 2.9 * l.k; o.position.set(...l.p); o.target.position.set(l.p[0] + l.d[0] * 10, l.p[1] + l.d[1] * 10, l.p[2] + l.d[2] * 10); if (l.shadow && !lite && dark < 2) { dark++; o.castShadow = true; o.shadow.mapSize.setScalar(2048); o.shadow.camera.near = 1.2; o.shadow.camera.far = l.r; o.shadow.bias = -.0006; o.shadow.normalBias = .03; } S.add(o, o.target); }
+    let real = 0, dark = 0; for (const l of B.lamps) { if (!l.real || real >= (lite ? 5 : 9)) continue; real++; const o = new T.SpotLight(l.col, 0, l.r, l.angle * 1.15, 1, 1.6); o.intensity = 2.9 * l.k; o.position.set(...l.p); o.target.position.set(l.p[0] + l.d[0] * 10, l.p[1] + l.d[1] * 10, l.p[2] + l.d[2] * 10); if (l.shadow && !lite && dark < 2) { dark++; o.castShadow = true; o.shadow.mapSize.setScalar(2048); o.shadow.camera.near = 1.2; o.shadow.camera.far = l.r; o.shadow.bias = -.0006; o.shadow.normalBias = .03; } S.add(o, o.target); }
     const spots = B.tubes.map(t => ({ p: [(t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2 - .4, (t.a[2] + t.b[2]) / 2], c: '#d6f2ff', k: Math.min(1.8, .75 * t.k), r: 6 + Math.min(9, Math.hypot(t.a[0] - t.b[0], t.a[2] - t.b[2]) * .5) })); for (const g of [...B.glows.map(g => ({ ...g, k: g.k * set.light })), ...spots].slice(0, lite ? 6 : 12)) { const o = new T.PointLight(g.c, g.k, g.r, 1.7); o.position.set(...g.p); S.add(o); }
     CRATER.weather(S, U, { ...set, lamps: B.lamps, drips: B.drips }); S.up(t => { U.u.uT.value = t; if (S._sun) S._sun.castShadow = false; });   // no moon through this cloud: the lamps throw the shadows S.crater = { B, U, anchors };
 
     S.near = .12; S.far = 6000; S.camPlanned = true; S.swing = 0; S.still = 3.2; S.maxPolar = PI * .56; S.camFloor = -99; S.blocked = (x, y, z) => y < H(x, z) + .3; Object.assign(VIEWS, L.views);
-    const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main'; S.cam = { ...VIEWS[v] }; if (tall && v !== 'phone') S.cam.fov = Math.min(80, S.cam.fov * 1.35); S.views = Object.keys(VIEWS);
-    S.orbit = /main|wide|phone|above/.test(v) ? { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } : { az: [-1, 1], dist: [.4, 1.3], polar: [.7, 1.75] };
-    S.label('The hammer', 0, H(0, 0) + 1.2, 0); S.label('Gallery over the crater', 0, 6.4, -11); S.label('Research tents', -44, 5.6, -4); S.label('Gate', 60, 3.6, 26.5); S.label('Site cabins', 46, 4, 5);
+    const v = Object.hasOwn(VIEWS, q.get('view') || '') ? q.get('view') : tall ? 'phone' : 'main'; S.cam = { ...VIEWS[v] }; if (tall && v !== 'phone') S.cam.fov = Math.min(80, S.cam.fov * 1.35); S.views = Object.keys(VIEWS);
+    S.orbit = /main|wide|phone|above|ridge/.test(v) ? { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } : { az: [-1, 1], dist: [.4, 1.3], polar: [.7, 1.75] };
+    S.label('The hammer', 0, H(0, 0) + 1.2, 0); S.label('Containment cube', 0, 4.2, -5.5); S.label('Command trailer', 25, 4.6, 13.4); S.label('Research tents', -44, 5.6, -4); S.label('Gate', 60, 3.6, 26.5); S.label('Site trailers', 46, 4, 5);
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
   Object.assign(CRATER, { layout, views: VIEWS, resolve });
