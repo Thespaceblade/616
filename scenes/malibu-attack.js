@@ -38,11 +38,11 @@
   // What goes when: the supports in the cliff first, then the terrace and the living rooms over them, then the roof and the floor above (Scanline's account).
   const ORDER = { glass: [.04, .34], under: [.4, .8], deck: [.44, .9], rooms: [.46, .82], roof: [.54, .88], upper: [.58, .92], east: null };
   // The helicopters: where each hangs, what it looks at, how far it wanders. Metres; the sea is to the south, +z.
-  const FLY = [{ at: [30, 40.5, 65], to: [4, 37, -10], sway: 2.2, f: 0 }, { at: [-15, 51.5, 37], to: [-2, 37, -14], sway: 2.2, f: 2.1 }, { at: [41, 50, 15], to: [2, 38, -14], sway: 1.8, f: 4.4 }];
+  const FLY = [{ at: [30, 40.5, 65], to: [4, 37, -10], sway: 2.2, f: 0 }, { at: [-10, 52.5, 34], to: [-2, 37, -14], sway: 2.2, f: 2.1 }, { at: [30, 51, 10], to: [2, 38, -14], sway: 1.8, f: 4.4 }];
   // Missiles: who fires, from which tube, when, where it strikes (scene metres), how big. A flight of .9 to 1.5 seconds.
   const SHOTS = [{ who: 0, tube: 1, t: .9, to: [6, 37, -15], size: 5 }, { who: 1, tube: 0, t: 3.4, to: [-4, 39.4, -15], size: 5 }, { who: 2, tube: 1, t: 5.2, to: [12, 36, -10], size: 4.4 }, { who: 0, tube: 0, t: 8.4, to: [1, 33, 9], size: 5.4 }, { who: 1, tube: 1, t: 12.2, to: [4, 38.6, -17], size: 5 }, { who: 2, tube: 0, t: 16.7, to: [9, 37, -13], size: 5 }];
   const POINTS = [
-    { id: '', name: 'The attack, from off the headland', p: [52, 38, 92], t: [-4, 31.5, 4], fov: 41, tall: { p: [42, 38, 116], t: [3, 37, 4], fov: 58 } },
+    { id: '', name: 'The attack, from off the headland', p: [52, 38, 92], t: [-4, 31.5, 4], fov: 41, tall: { p: [42, 38, 116], t: [3, 37, 4], fov: 65 } },
     { id: 'rooms', name: 'The broken rooms, from over the terrace', site: true, p: [-12.5, F1 + 6.2, 13], t: [3.5, F1 + 1.6, -13], fov: 58, orbit: { az: [-.5, .5], dist: [.6, 1.3], polar: [1.0, 1.6] }, camFloor: F1 + 1 },
     { id: 'under', name: 'The wreck on the sea floor', site: true, wreck: true, fov: 60, orbit: { az: [-.5, .5], dist: [.6, 1.1], polar: [1.1, 1.62] }, camFloor: -40 },
     { id: 'court', name: 'Behind the house', p: [9, 36.4, -47], t: [-1, 35.6, -34], fov: 50 }, { id: 'heli', name: 'A helicopter', p: [41, 41.5, 77], t: [30, 41.6, 64], fov: 44 },
