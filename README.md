@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-37-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 37">
+  <img src="https://img.shields.io/badge/events-38-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 38">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -82,6 +82,10 @@ The map also leaves New York. In London, the Old Royal Naval College, Tower Brid
 
 Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
 
+Afghanistan has one event from *Iron Man*: [Out of the cave](https://616.jasonindata.com/map.html#caveescape), Tony Stark's escape in the Mark I.
+
+The Alps have one event from *Captain America: The First Avenger*: [Out of the Hydra factory](https://616.jasonindata.com/map.html#hydraFactory), with Bucky Barnes crossing a beam over the fire.
+
 ## How it works
 
 - **A real city.** Over a million buildings from NYC Open Data, with real footprints, streets, trees and shorelines.
@@ -148,8 +152,6 @@ Then open http://localhost:8616.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
   draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
   software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
-  A scene whose event is not finished has no entry in `pages/data.js`, so the site does not show it; it opens on its own page in
-  `dev/`, and `PAGE` in `tools/perf/run.mjs` sends the check there.
   After an intended change, `--update [keys…]` rewrites the `local` budget of the scenes it ran. CI splits the
   scenes over ten runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
   pass them to `node tools/perf/run.mjs --update --from <files…>`: the highest number of each scene counts.

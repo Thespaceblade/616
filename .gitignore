@@ -12,6 +12,7 @@ shot.html
 *-test.html
 .cache-osm/
 dev/*
+!dev/armor.html
 !dev/dc.html
 !dev/hydra-factory.html
 !dev/molten.html
