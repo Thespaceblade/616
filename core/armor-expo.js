@@ -34,7 +34,8 @@
   function slab(at, { off = .02, edge = .012, w = .2, h = .2, nu = 8, nv = 5 }) {
     const P = [], U = [], I = [], eu = Math.min(.3, edge / w), ev = Math.min(.3, edge / h), put = (u, v, o) => { const p = at(u, v, o); P.push(p[0], p[1], p[2]); U.push(u * w, v * h); return P.length / 3 - 1; };
     const quad = (n, f) => { let a = f(0); for (let i = 1; i <= n; i++) { const b = f(i); I.push(a[0], b[0], b[1], a[0], b[1], a[1]); a = b; } };
-    for (let j = 0; j < nv; j++) { const row = v => Array.from({ length: nu + 1 }, (_, i) => put(lerp(eu, 1 - eu, i / nu), lerp(ev, 1 - ev, v / nv), off)); const A = row(j), B = row(j + 1); quad(nu, i => [A[i], B[i]]); }
+    const rows = Array.from({ length: nv + 1 }, (_, j) => Array.from({ length: nu + 1 }, (_, i) => put(lerp(eu, 1 - eu, i / nu), lerp(ev, 1 - ev, j / nv), off)));   // one skin, so a curved plate shades as a curve
+    for (let j = 0; j < nv; j++) quad(nu, i => [rows[j][i], rows[j + 1][i]]);
     quad(nu, i => [put(i / nu, 0, 0), put(lerp(eu, 1 - eu, i / nu), ev, off)]); quad(nu, i => [put(lerp(eu, 1 - eu, i / nu), 1 - ev, off), put(i / nu, 1, 0)]);
     quad(nv, i => [put(1, i / nv, 0), put(1 - eu, lerp(ev, 1 - ev, i / nv), off)]); quad(nv, i => [put(eu, lerp(ev, 1 - ev, i / nv), off), put(0, i / nv, 0)]);
     let g = geom(P, U, I); const n = g.attributes.normal, c = at(.5, .5, off), o = at(.5, .5, 0), k = Math.floor(nu / 2);   // the right way out
