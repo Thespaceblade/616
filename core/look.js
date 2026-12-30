@@ -205,6 +205,7 @@ window.LOOK = (() => {
   const v0 = new T.Vector3(), v1 = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
   // Two places and dates and a share k of the way from the first to the second: the sky a flight is under.
   const between = (a, b) => ({ a, b, k: 0, row: b.row, glow: a.glow, s: new T.Vector3(), m: new T.Vector3() });
+  const airOf = W => W.b ? airOf(W.a) + (airOf(W.b) - airOf(W.a)) * W.k : W.row.air || 0;   // (eased over a flight)
   function sight(W, t, sun, moon = v1) {
     if (!W.b) { const lit = astro(W, t, sun, moon), o = W.row.sun; if (W.row.facing) { sun.applyAxisAngle(UP, W.row.facing * RAD); moon.applyAxisAngle(UP, W.row.facing * RAD); } if (o) sun.set(Math.sin(o[0] * RAD) * Math.cos(o[1] * RAD), Math.sin(o[1] * RAD), -Math.cos(o[0] * RAD) * Math.cos(o[1] * RAD)); return lit; }
     const p = sight(W.a, t, W.s, W.m), q = sight(W.b, t, sun, moon);
@@ -264,7 +265,7 @@ window.LOOK = (() => {
       top: new T.Color(), mid: new T.Color(), bot: new T.Color(), fog: new T.Color(), disc: new T.Color() };
     const x = typeof wx === 'string' ? weights(wx) : wx || {}, oc = x.overcast || 0, rain = x.rain || 0, snow = x.snow || 0, smoke = x.smoke || 0, brood = x.brood || 0, haze = x.haze || 0;
     w.moonLit = sight(W, t, w.sunDir, w.moonDir);
-    const e = Math.asin(w.sunDir.y) / RAD, tone = e + CLEAN * (W.row.air || 0) * ss(0, 8, e), [si, sk] = keyAt(tone), [i, k] = keyAt(tone, AIR), day = ss(-6, 6, e), deck = Math.max(oc, rain, snow);
+    const e = Math.asin(w.sunDir.y) / RAD, tone = e + CLEAN * airOf(W) * ss(0, 8, e), [si, sk] = keyAt(tone), [i, k] = keyAt(tone, AIR), day = ss(-6, 6, e), deck = Math.max(oc, rain, snow);
     for (const n in tc) { if (SUNLIT[n]) w[n].copy(tc[n][si]).lerp(tc[n][si + 1], sk); else w[n].copy(tc[n][i]).lerp(tc[n][i + 1], k); }
     w.t = t; w.weather = { overcast: oc, rain, snow, smoke, haze }; if (brood) w.weather.brood = brood; if (x.veil) w.weather.veil = x.veil; if (x.flurry) w.weather.flurry = x.flurry; if (x.cloud != null) w.weather.cloud = x.cloud;
     w.elevation = e; w.tone = tone; w.day = day; w.haze = 1 + 3 * haze;
@@ -293,7 +294,7 @@ window.LOOK = (() => {
   }
   // The kind (window lights, bloom rules, grade) that goes with a place's hour and weather.
   function nameOf(W) {
-    sight(W, W.t, v0); const low = Math.asin(v0.y) / RAD, e = low > 0 ? low + CLEAN * (W.row.air || 0) * ss(0, 8, low) : low, x = weights(W.wx), deck = Math.max(x.overcast || 0, x.rain || 0, x.snow || 0);
+    sight(W, W.t, v0); const low = Math.asin(v0.y) / RAD, e = low > 0 ? low + CLEAN * airOf(W) * ss(0, 8, low) : low, x = weights(W.wx), deck = Math.max(x.overcast || 0, x.rain || 0, x.snow || 0);
     if (e < 0) return x.rain > .5 ? 'wetNight' : x.snow > .5 ? 'snow' : 'night';
     return deck >= .5 ? 'overcast' : x.smoke > .5 ? 'smoke' : e < 20 ? 'dusk' : e < 28 ? 'golden' : 'midday';
   }

@@ -327,7 +327,7 @@
 
   // ------------------------------------------------------------------ the people
   function people(S, { doors, seed }) {
-    const E = ESCAPE.troupe(S), R = rng(107 + seed), man = (o = {}) => E.person(CAST43.prisoner, 0, 0, { look: R() * 60 | 0, pose: 'run', phase: R() * 6, ...o }), squad = n => [...Array(n)].map((_, i) => man({ look: i * 7 + (R() * 5 | 0) })), gun = (f, stance) => { CAST43.arm(f, stance); return f; }, hold = f => f.gun && f.hold(), few = innerWidth < 760 ? .6 : 1;
+    const E = ESCAPE.troupe(S), R = rng(107 + seed), man = (o = {}) => E.person(CAST43.prisoner, 0, 0, { look: R() * 60 | 0, pose: 'run', phase: R() * 6, ...o }), squad = n => [...Array(n)].map((_, i) => man({ look: i * 7 + (R() * 5 | 0) })), gun = (f, stance) => { CAST43.arm(f, stance); return f; }, hold = f => f.gun && f.hold(), few = LOOK.state.tier !== 'full' ? .6 : 1;
     if (doors) {
       // out of the cell block, across in front of the burning hall, to the gate and down the road
       const yard = [[-43, -14], [-33, -5], [-20, -3], [-8, -1], [0, 8], [2.5, 24], [2, 42], [0, 60], [0, 76], [roadX(104), 104], [roadX(130), 130]], way = (from, dx = 0) => ESCAPE.path([...from, ...yard.map(([x, z], i) => [x + dx * (i > 1 && i < 6), z])]);
@@ -396,7 +396,7 @@
   const STILL = { '': 10.2, yard: 16.4 }, STILL_TALL = { '': 8.7 };
 
   async function build(S) {
-    S.key = 'hydraFactory'; S.year = 1943; S.anchors = S.anchors || {}; const D = SC.hydraFactory, o = { spot: '', moment: NaN, damage: null, power: 1, seed: 0, doors: true, blasts: null, ...D.options }, pause = SC._h.pause, few = innerWidth < 760, tall = innerWidth < innerHeight * .8, R = rng(1943 + o.seed);
+    S.key = 'hydraFactory'; S.year = 1943; S.anchors = S.anchors || {}; const D = SC.hydraFactory, o = { spot: '', moment: NaN, damage: null, power: 1, seed: 0, doors: true, blasts: null, ...D.options }, pause = SC._h.pause, few = LOOK.state.tier !== 'full', tall = innerWidth < innerHeight * .8, R = rng(1943 + o.seed);
     LOOK.start(S, 'hydraFactory', { size: 78, at: [4, 0, -8] }); await pause();
     terrain(S); await pause(); forest(S, few); await pause(); const k = STK.kit(S, { seed: 1943 + o.seed });
     const B = { hall: hall(S, k) }; await pause(); works(k, R); cranes(k); gallery(k); beam(S); bombs(S); await pause(); machine(S, k); await pause(); const jail = cells(S, k, o.doors); B.cells = jail.B; await pause(); B.power = power(S, k); B.tanks = tanks(S, k); await pause(); compound(S, k, R); beams(S, [{ p: tower(k, -34, 24, 1.1), a0: 2.05, da: .34, dip: .17, w: 0 }, { p: tower(k, 48, 46, -2.4), a0: 3.4, da: .32, dip: .15, w: 2 }, { p: tower(k, -74, -80, .8), a0: 1.3, da: .6, dip: .16, w: 4 }]); await pause(); k.finish('Compound'); await pause();

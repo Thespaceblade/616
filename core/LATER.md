@@ -11,6 +11,7 @@ Paths and line numbers are as of that commit. Anything that changes a picture ne
 
 ## Not yet through the engine
 - Daylight smoke and dust that ignores the scene's sun: `scenes/dodc.js:445`, `monument.js:200`, `village.js:644`, `liberty2024.js:618`, `gargantos.js:628`, `kitchen.js:526`, `rockefeller.js:541`, `venice-attack.js:49`. Use `K.fx.billows`; no thin cards against walls, nothing in front of figures.
+- The Hydra factory's spruces and ground (`scenes/hydra-factory.js:78-112`) and the smoke and flames of `core/destruction.js`: `K.nature`, `K.ground`, `K.fx`.
 - Own human figure in `scenes/gargantos.js:100-222`: `CH.figure`.
 - Plain glossy water in `districts/flushing.js:248` and `districts/greenwich.js:198`: `K.water`.
 - London's trees (`districts/london.js:382`) and willows (`districts/london-spots.js:108`): `K.nature`.
