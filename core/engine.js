@@ -79,7 +79,7 @@ engine: {
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
-    puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'core/army.js', 'core/cast2011.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo-cast.js', 'scenes/puenteantiguo.js'],   // an environment without an event: it opens on its page in dev/ only
+    puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'core/army.js', 'core/cast2011.js', 'core/cast-asgard.js', 'core/destroyer.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo-cast.js', 'scenes/puenteantiguo.js'],   // an environment without an event: it opens on its page in dev/ only
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],

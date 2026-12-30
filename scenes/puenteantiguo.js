@@ -43,14 +43,9 @@
 //   Donut Land         DONUTS            known only from a list of the town's businesses, and close to a real chain's name
 //
 // WHAT IS MISSING. Who and what the film has here, the slot meant for it, and what the repository has that is nearest (CH: core/characters.js):
-//   The Destroyer                    street-south, crossing     nothing: no such model. Its heated plates could use EFFECTS.metal, its fire
-//                                                               EFFECTS.plasma (core/effects-energy.js, -bolt.js)
-//   Thor in borrowed clothes         street-centre, diner-window   to adapt: CH 'thor-street' (made for another film: it carries an umbrella)
-//   Thor in armour, with the hammer  street-centre, plaza       to adapt: CH 'thor' (a later suit). The hammer is built inside that figure
-//   Jane Foster                      plaza-east, lab-door       only a CH 'civilian' to start from
-//   Erik Selvig, Darcy Lewis         diner-window, lab-roof     the same
-//   Sif, Volstagg, Hogun, Fandral    plaza, lab-door            nothing: no such models
-//   Phil Coulson and his agents      first-street-west, roof-northwest   only a CH 'civilian' in a suit
+//   (Thor, Jane Foster, Erik Selvig, Darcy Lewis, Sif, the Warriors Three and the Destroyer are placed: scenes/puenteantiguo-cast.js)
+//   Thor in armour, with the hammer  street-centre, plaza       core/cast2011.js 'thorArmour' (a later suit), for a later moment
+//   Phil Coulson and his agents      first-street-west, roof-northwest   core/cast2011.js 'coulson' and 'agent'; not at this moment of the film
 //   People of the town               any slot on a pavement     CH 'civilian', and person() of core/stillkit.js
 //   Jane Foster's off-road van       trailer-door               no such vehicle in core/cars.js
 (() => {
@@ -224,13 +219,16 @@
     roofs: { p: [13, 24, 84], t: [-1, 0, -8], fov: 46 },              // 64g: over the filling station
     street: { p: [6.4, 5.2, -38], t: [-3.4, 1.6, -6], fov: 58 },      // 64i: from the diner down the block
     phone: { p: [1.8, 2.7, 28], t: [-.6, 7, -20], fov: 58 },
+    // the moment 'stand' (scenes/puenteantiguo-cast.js): behind Thor, the same on a tall screen, over the Destroyer's shoulder, the friends up the street
+    stand: { p: [5.7, 3, -11.6], t: [.7, 1.5, 5], fov: 56 }, standTall: { p: [2.6, 3, -13], t: [-1.06, 1.8, 5], fov: 62 }, shoulder: { p: [3.6, 4.6, 12.6], t: [-.2, 1.3, -7], fov: 56 }, friends: { p: [.2, 2.2, -13.6], t: [4, 1.2, -20.5], fov: 58 },
   };
 
+  const EVENT = { preset: 'heavy', cast: 'stand' };   // what the site shows, when no page has set PUENTE_LAYOUT
   async function build(S) {
     S.key = 'puenteantiguo'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, still = 4;
     const bad = (e, why) => console.error(`puenteantiguo: ${e && e.id ? '"' + e.id + '"' : 'an entry'} ${why}. It was left out.`);
     S.shadowSpan = 58; LOOK.start(S, 'puenteantiguo', { size: 220 });   // its hour and weather: the row in core/look.js
-    const { props, slots } = layout(window.PUENTE_LAYOUT || {}, bad), box = [], winds = []; S.layout = { props, slots };
+    const { props, slots } = layout(window.PUENTE_LAYOUT || EVENT, bad), box = [], winds = []; S.layout = { props, slots };
     land(S, lite); await pause(); streets(S, lite); await pause();
 
     const B = PUENTE.builder(S, 11, ground), P = B.P, k = STK.kit(S, { seed: 616 }), fleet = CARS.of(S), air = PUENTE.air(S, still), SET = PUENTE.set(B, P, ground), trees = [], ids = new Map(props.map(e => [e.id, e])), sun = new T.Vector3().subVectors(S.sunLight.position, S.sunLight.target.position).normalize();
@@ -283,10 +281,10 @@
     }
 
     S.near = .25; S.far = 14000; S.camPlanned = true; S.swing = 0; S.still = still; S.maxPolar = PI * .56; S.camFloor = .5; S.solid = () => 0;
-    const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main', c = VIEWS[v]; const near = { main: 13, phone: 13, south: 16, crossing: 14, entrance: 16, street: 11, diner: 13 }[v], L = Math.hypot(...c.p.map((a, i) => a - c.t[i])), f = near ? near / L : 1; S.cam = { p: [...c.p], t: c.t.map((a, i) => lerp(c.p[i], a, f)), fov: c.fov };   // in a street the camera turns about a point close by, so that turning keeps it out of the buildings S.views = Object.keys(VIEWS);
-    S.orbit = { az: [-.8, .8], dist: [.4, 1.5], polar: [.7, 1.64] };
+    const stand = (window.PUENTE_LAYOUT || EVENT).cast === 'stand', v = VIEWS[q.get('view')] ? q.get('view') : stand ? tall ? 'standTall' : 'stand' : tall ? 'phone' : 'main', c = VIEWS[v]; const near = { stand: 11, standTall: 11, main: 13, phone: 13, south: 16, crossing: 14, entrance: 16, street: 11, diner: 13 }[v], L = Math.hypot(...c.p.map((a, i) => a - c.t[i])), f = near ? near / L : 1; S.cam = { p: [...c.p], t: c.t.map((a, i) => lerp(c.p[i], a, f)), fov: c.fov };   // in a street the camera turns about a point close by, so that turning keeps it out of the buildings S.views = Object.keys(VIEWS);
+    S.orbit = v === 'stand' ? { az: [-.35, .8], dist: [.4, 1.2], polar: [.7, 1.64] } : { az: [-.8, .8], dist: [.4, 1.5], polar: [.7, 1.64] };   // behind Thor the shops are close on one side
     S.buildings = B.stats; if (Object.values(slots).some(s => s.figure)) STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
   Object.assign(PUENTE, { layout, ground, VIEWS });
-  SC.puenteantiguo = { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the town', build };
+  SC.puenteantiguo = { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the town', build, points: () => [['shoulder', "Over the Destroyer's shoulder"], ['friends', "Thor's friends"]].map(([id, name]) => ({ id, name, ...VIEWS[id], glide: true, orbit: { az: [-.6, .6], dist: [.5, 1.2], polar: [.8, 1.64] } })) };
 })();

@@ -47,7 +47,7 @@
 <script>
 (() => {
   const q = new URLSearchParams(location.search), VIEWS = { main: 'Main Street', lab: 'Smith Motors', south: 'Looking south', sign: 'Past the star', diner: 'Diner', crossing: 'Traffic light', entrance: 'Edge of town', roofs: 'Over the roofs', street: 'Down the block', phone: 'Phone' }, PRESETS = { intact: 'Intact', partial: 'Partly damaged', heavy: 'Heavily damaged', storm: 'The storm' };
-  const now = { view: VIEWS[q.get('view')] ? q.get('view') : 'main', preset: PRESETS[q.get('preset')] ? q.get('preset') : 'intact', still: q.get('still'), slots: q.get('slots'), damage: q.get('damage'), cast: q.get('cast') };
+  const now = { view: VIEWS[q.get('view')] ? q.get('view') : q.get('cast') === 'stand' ? 'stand' : 'main', preset: PRESETS[q.get('preset')] ? q.get('preset') : 'intact', still: q.get('still'), slots: q.get('slots'), damage: q.get('damage'), cast: q.get('cast') };
   const link = o => location.pathname + '?' + new URLSearchParams(Object.entries({ ...now, ...o }).filter(([, v]) => v != null && v !== ''));
   const row = (id, key, L) => Object.entries(L).map(([k, n]) => `<a href="${link({ [key]: k })}"${k === now[key] ? ' aria-current="page"' : ''}>${n}</a>`).join('');
   views.innerHTML = row('views', 'view', VIEWS); presets.innerHTML = row('presets', 'preset', PRESETS) + `<a href="${link({ still: now.still === '0' ? '' : '0' })}">${now.still === '0' ? 'Hold still' : 'Run'}</a><a href="${link({ slots: now.slots ? '' : 'test' })}">${now.slots ? 'Empty the slots' : 'Test blocks in the slots'}</a><a href="${link(now.cast ? { cast: '' } : { cast: 'stand', preset: 'heavy' })}">${now.cast ? 'Without people' : 'Thor and the others'}</a>`;
