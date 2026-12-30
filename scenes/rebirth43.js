@@ -3,6 +3,7 @@
 // The film puts the antique shop on an ordinary Brooklyn shopping street and
 // ends the chase at Pier 13 after a ride through several blocks. Here the shop
 // stands two avenues in from the bulkhead and its street runs down to the pier.
+// The fronts and shop windows of that street are in scenes/rebirth-street.js, the people's clothes in core/streetwear.js.
 (() => {
   'use strict';
   const { T, std, rng, cv, tex, C } = K;
@@ -30,9 +31,11 @@
     const matte = K.surface('matte'), metal = K.surface('metal'),
       glass = K.surface('glass', {roughness: .19, metalness: .35, envMapIntensity: .8}), enamel = K.surface('enamel');
     const lit = K.mat.basic({color: white});
-    const box = (col,x,y,z,w,h,d,m=matte,rx=0,ry=0,rz=0) => k.put(cube,m,col,x,y,z,w,h,d,rx,ry,rz);
-    const cyl = (col,x,y,z,r,h,m=matte,rx=0,rz=0,g=drum) => k.put(g,m,col,x,y,z,r,h,r,rx,0,rz);
-    const oval = (col,x,y,z,w,h,d,m=matte) => k.put(egg,m,col,x,y,z,w,h,d);
+    // The rear of a block, which the still cannot be turned to see: worked through, so that what follows comes out the same, but not drawn.
+    let off = false; const rear = fn => { off = !!K.still; fn(); off = false; }, put = (...a) => off ? null : k.put(...a);
+    const box = (col,x,y,z,w,h,d,m=matte,rx=0,ry=0,rz=0) => put(cube,m,col,x,y,z,w,h,d,rx,ry,rz);
+    const cyl = (col,x,y,z,r,h,m=matte,rx=0,rz=0,g=drum) => put(g,m,col,x,y,z,r,h,r,rx,0,rz);
+    const oval = (col,x,y,z,w,h,d,m=matte) => put(egg,m,col,x,y,z,w,h,d);
     const rod = (col,a,b,r,m=matte) => k.rod(drum,m,col,a,b,r);
     let ship;
     function hull(col,y,h,r){
@@ -68,7 +71,7 @@
       box(white,x,y,z,w,h,.014,cache.get(k));
     }
     const finish = () => k.finish(S, shadow), car = k.car;
-    return {at,car,box,cyl,rod,oval,hull,sign,finish,metal,glass,enamel,lit,cone};
+    return {at,rear,car,box,cyl,rod,oval,hull,sign,finish,metal,glass,enamel,lit,cone};
   }
 
   // Tileable fired brick and worn Belgian blocks with recessed mortar.
@@ -120,8 +123,8 @@
 
   // Brickwork uses metre-scale UVs even when the plot widths change.
   function block(S,A,origin) {
-    const {at,box,cyl,rod,sign,metal,glass,cone}=A, R=rng(1943);
-    const brick=masonry(false), stock=['#a95435','#854536','#c28455','#783d30','#a36147','#bf6847'];
+    const {at,rear,box,cyl,rod,sign,metal,glass,cone}=A, R=rng(1943);
+    const brick=masonry(false), stock=['#97594a','#7a4a3f','#a98062','#6d4239','#92604f','#a4695a'];
     const panes=['#213336','#48606a','#262425','#38484a','#403e37'];
     const pick=a=>a[Math.floor(R()*a.length)];
     const felt=[tar,'#4a4743','#5b564f','#68625a','#45403c','#575049'];
@@ -216,24 +219,6 @@
         box(brass,x,2.83,.39,pane,.065,.06,metal);
         box('#876842',x,.64,.41,pane+.14,.12,.29);
         sign(s<0?shopName:sub,x,2.33,.41,pane*.9,.48,null,'#ffda87');
-        if(!no){
-          // Clock faces, cases and lamps in the dark display recesses.
-          for(let j=-1;j<2;j++){
-            const u=x+j*1.22;
-            if(j===s){
-              cyl(brass,u,1.1,.45,.043,.93,metal);
-              cyl(brass,u,.74,.45,.27,.098,metal);
-              cyl('#ffbd65',u,1.58,.48,.38,.56,A.lit,0,0,cone);
-              continue;
-            }
-            box(oak,u,1.11,.39,.59,.93,.19);
-            cyl(brass,u,1.52,.5,.34,.1,metal,half);
-            cyl(bone,u,1.52,.56,.274,.03,undefined,half);
-            box(iron,u,1.61,.58,.03,.2,.03);
-            box(iron,u+.068,1.52,.58,.14,.03,.03);
-            cyl(brass,u,.91,.51,.10,.03,metal,half);
-          }
-        }
       }
       box('#171916',0,1.81,.29,1.44,3.31,.22);
       box(oak,0,1.69,.43,1.23,2.95,.16);
@@ -246,17 +231,12 @@
         for(const y of [.42,3.33,4.05])box(brass,x,y,.38,.59,.13,.65,metal);
       }
       box(tar,0,4.23,.39,w,.17,1);
-      sign(no?shopName:'S.  ROSE   •   ANTIQUES',0,3.76,.56,w-.87,.84,bg);
-      if(no){
-        const n=Math.ceil(w/.48);
-        for(let i=0;i<n;i++){
-          const x=(i+.5)*w/n-w/2, col=i%2?bone:bg;
-          box(col,x,3.01,1.02,w/n+.006,.064,1.58,undefined,.38);
-          box(col,x,2.6,1.74,w/n,.26,.055);
-        }
-      }else{
-        box(iron,.88,3.47,1.41,.067,.068,2.1);
-        at(.88,2.91,1.89,-half,()=>sign('OPEN',0,0,0,1.07,.71,paint));
+      sign(shopName,0,3.76,.56,w-.87,.84,bg);
+      const n=Math.ceil(w/.48);
+      for(let i=0;i<n;i++){
+        const x=(i+.5)*w/n-w/2, col=i%2?bone:bg;
+        box(col,x,3.01,1.02,w/n+.006,.064,1.58,undefined,.38);
+        box(col,x,2.6,1.74,w/n,.26,.055);
       }
     }
     function ground(w) {
@@ -300,7 +280,7 @@
         if(!o.low)box('#734436',-w/2+.63,h+.87,-d*.75,1.04,2,1.36);
         if(o.left)at(-w/2,0,-d/2,-half,()=>facade(d,floors,o.detail,o.loft));
         if(o.right)at(w/2,0,-d/2,half,()=>facade(d,floors,o.detail,o.loft));
-        if(o.back)at(0,0,-d,PI,()=>facade(w,floors,false,o.loft));
+        if(o.back)rear(()=>at(0,0,-d,PI,()=>facade(w,floors,false,o.loft)));
         if(o.escape!=null)escape(o.escape,floors);
         if(o.tank)tank(0,h,-d*.4);
         if(o.more)o.more(h);
@@ -337,32 +317,43 @@
     // and a stable or store closing the yard on each avenue.
     const plots=[[13,9,8,12,12.4],[9,12.4,13,8,12],[12,8,12.4,9,13]];
     let serial=0, trade=0;
+    // The shop street itself: fronts from scenes/rebirth-street.js, one entry a building from the wharf end up.
+    // [width, style, floors, trade, extras]; the antique shop is the last of the middle block's south side.
+    const F=window.FRONTS43(S,origin), green=['#47604f','#ded4ba'], blue=['#3d5268','#ddd3ba'], rust=['#8a4636','#e0d3b4'];
+    const MAIN={
+      '0s':[[13,'warehouse',4],[10,'painted',3,'hardware',{escape:0}],[9,'italianate',4,'shoes',{awning:rust}],[10.4,'limestone',3,'barber'],[12,'romanesque',4,'furniture',{blank:1,poster:[1,13,0]}]],
+      '1s':[[11,'tenement',4,'luncheonette',{escape:0,awning:rust}],[11.5,'romanesque',5,'tailor',{poster:[1,18.9,1]}],[9.5,'castiron',3,'bridal'],[10,'italianate',4,'bicycles',{awning:blue}],[12.4,'tenement',3,'antiques',{escape:1.48,col:'#8c6050'}]],
+      '0n':[[13,'warehouse',5],[9.4,'tenement',4,'shoes',{escape:0}],[11,'italianate',3,'grocery',{awning:green}],[9,'painted',4,'barber',{escape:0}],[12,'castiron',4,'hardware',{poster:[-1,13,2],blank:1}]],
+      '1n':[[12,'limestone',4,'grocery',{awning:green}],[9.4,'tenement',4,'barber',{escape:0}],[11,'castiron',5,'drugs',{poster:[-1,19,3]}],[10,'painted',3,'bakery',{escape:0,awning:rust}],[12,'romanesque',4,'hardware']],
+      '2s':[[LOT.x1-LOT.x0],[10,'painted',3,'tailor',{escape:0,poster:[-1,9.6,0],blank:-1}],[10,'tenement',3,'shoes',{escape:0}]],
+      '2n':[[13,'painted',0,'luncheonette',{awning:rust}],[9,'castiron',0,'drugs'],[8,'tenement',0,'furniture'],[12,'italianate',3,'bakery',{awning:green}],[12.4,'limestone',4,'grocery']],
+    };
+    function mainRow(c,z,ry,south) {
+      const lots=MAIN[c+(south?'s':'n')]; let x=BX[c][0];
+      lots.forEach(([w,style,floors,trade,o={}],i)=>{
+        const start=x, west=i===0, east=i===lots.length-1, hero=trade==='antiques'; x+=w; if(!style)return;
+        const spec={style,floors,trade,...o,[south?'left':'right']:west,[south?'right':'left']:east,blind:hero,lite:c!==1};   // the blocks the camera stands well away from are plainer
+        if(o.blank)spec[o.blank>0?'right':'left']=false;
+        if(c===0&&!south&&o.blank){spec.left=false;spec.right=false;}
+        let h=0; F.at(start+w/2,0,z,ry,()=>{h=F.building(w,20,spec);});
+        at(start+w/2,0,z,ry,()=>{
+          rear(()=>at(0,0,-20,PI,()=>facade(w,floors,false)));
+          if(o.escape!=null)escape(o.escape,floors);
+          if(floors>3&&i%2)tank(0,h,-9);
+          if(hero)at(w/2+.02,0,-10,half,()=>sign('BROOKLYN  ANTIQUES',-3.2,2.42,.02,9,1.1,paint));
+        });
+      });
+    }
     function row(c,r,south) {
+      if(south?r===1:r===2){mainRow(c,south?BZ[r][1]:BZ[r][0],south?0:PI,south);return;}
       const [x0,x1]=BX[c], [z0,z1]=BZ[r], z=south?z1:z0, ry=south?0:PI;
-      const main=south?r===1:r===2, loft=!main&&(c===0||(r+c)%3===0);
-      const park=main&&south&&c===2;
-      const lots=park?[LOT.x1-LOT.x0,10,10]:loft?[27.2,27.2]:plots[serial++%3];
+      const loft=c===0||(r+c)%3===0, lots=loft?[27.2,27.2]:plots[serial++%3];
       let x=x0;
       lots.forEach((w,i)=>{
         const west=i===0, east=i===lots.length-1, start=x; x+=w;
-        const hero=main&&south&&c===1&&east;
-        // The lot across the avenue is a car park: the row starts beyond it.
-        if(park&&west)return;
-        const open=park&&i===1;
-        // One-storey taxpayer shops on the corner the camera looks over.
-        const low=main&&!south&&c===2&&i<3;
-        const floors=hero||park?3:low?0:loft?2+Math.floor(R()*3):[3,4,3,4,4,3][serial++%6];
-        const o={loft,detail:main,back:true,low:low||park,
-          [south?'left':'right']:west||open,[south?'right':'left']:east,
-          shop:hero?0:main?1+trade++%10:loft?null:R()<.3?1+trade++%10:null,
-          escape:hero?1.48:main&&!low&&!park&&i%3!==2?0:null,tank:!low&&!park&&!hero&&R()<.22};
-        if(hero){
-          o.col=stock[0]; o.right=false;
-          o.more=()=>at(w/2,0,-10,half,()=>{
-            facade(20,floors,true);
-            sign('ANTIQUES',-4,2.42,.176,7.12,1.29,paint);
-          });
-        }
+        const floors=loft?2+Math.floor(R()*3):[3,4,3,4,4,3][serial++%6];
+        const o={loft,back:true,[south?'left':'right']:west,[south?'right':'left']:east,
+          shop:loft?null:R()<.3?1+trade++%10:null,tank:R()<.22};
         building(start+w/2,z,ry,w,20,floors,o);
       });
     }
@@ -411,6 +402,8 @@
       box('#22373b',0,1.75,1.16,1.5,.9,.04,glass);
       sign('PARKING  25¢',0,3.1,1.2,2.7,.52,'#22302c');
     });
+    F.dress((...p)=>V(...p).applyMatrix4(origin).toArray());
+    F.finish();
   }
 
   function laboratory(S,origin) {
@@ -817,15 +810,15 @@
       cyl(iron,.29,3.16,-.86,.124,.47,metal,half);
       for(let j=0;j<3;j++)at(0,1,-3.98,0,()=>oval(brass,0,.36,0,.14,.41,.07,metal),0,j*2*PI/3);
     });
-    function freighter(x,z,angle,name){
+    function freighter(x,z,angle,name,grey){
       at(x,-1.46,z,angle,()=>{
         // Loft the hull through progressively narrower bow and stern stations.
-        for(const [y,h,c,r] of [[-.44,2.64,red,.93],[2.77,3.84,'#202a30',1],[4.81,.34,bone,1.01]])
+        for(const [y,h,c,r] of [[-.44,2.64,red,.93],[2.77,3.84,grey?'#6d777a':'#202a30',1],[4.81,.34,grey?'#7d878a':bone,1.01]])
           A.hull(c,y,h,r);
 
         box('#6e5139',0,5.04,0,12.86,.21,56);
         for(let i=0;i<3;i++){
-          box('#d0c2a2',0,6.38+i*2.14,-5,11-i,2.53,12-i*2);
+          box(grey?'#87908f':'#d0c2a2',0,6.38+i*2.14,-5,11-i,2.53,12-i*2);
           box(tar,0,7.46+i*2.14,-5,11.64-i,.24,12.59-i*2);
           for(let j=-3;j<=3;j++){
             for(const s of sides)box(iron,s*(5.53-i*.5),6.85+i*2.14,-5+j, .13,.69,.73);
@@ -833,7 +826,7 @@
           }
         }
         for(const s of sides)at(s*6.614,3.57,13,s*half,()=>sign(name,0,0,0,9,1.17,null,bone,'Arial'));
-        cyl('#ae4223',0,13,-6,1.86,6);
+        cyl(grey?'#77807f':'#ae4223',0,13,-6,1.86,6);
         cyl(iron,0,16,-6,1.89,1.94);
         for(const s of sides){
           const u=s*21;
@@ -876,26 +869,16 @@
         for(let i=-6;i<=6;i+=2)box(bone,s*3,2.85,i,.055,1,.055);
       }
     });
-    freighter(-98,-26,.39,'HUDSON');
+    freighter(-84,6,.05,'HUDSON',true);
     freighter(-71,77,half,'ATLANTIC');
     freighter(-228,-127,1.1,'EMPIRE');
   }
 
   // The shop street at the frozen moment (model coordinates: x along the street toward the avenue, z across it).
   function stillStreet(S,D,world) {
-    const fig=(kind,x,y,z,ry,o)=>{const [u,v,w]=world(x,y,z); try{return window.CH.figure(S,kind,u,w,{y:v,ry:ry-D.angle,...o});}catch(e){return null;}};
-    // Rogers: characters.js's own figure in a white T-shirt, heroic build; khaki trousers, bare feet.
-    const steve=fig('civilian',116,.09,-.1,-half+.05,{pose:'run',outfit:'casual',build:'heroic',scale:1.05,phase:1.1});
-    if(steve&&steve.rig){
-      const SK=['#d6956e','#704634','#bf805d','#e7b990'], re=new Map();
-      const paintAll=(parts,col)=>parts.forEach(g=>g&&g.traverse(o=>{ if(!o.isMesh||!o.material||!o.material.color)return;
-        const k=o.material.uuid+col; if(!re.has(k)){const m=o.material.clone(); m.color.set(col); m.map=null; re.set(k,m);} o.material=re.get(k); }));
-      let skin='#e7b990'; steve.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color){const h='#'+o.material.color.getHexString(); if(SK.includes(h))skin=h;} });
-      const r=steve.rig, arr=v=>Array.isArray(v)?v:v?[v]:[];
-      const legM=new Set(); [...arr(r.legs),...arr(r.knees)].forEach(g=>g&&g.traverse(o=>{ if(o.isMesh)legM.add(o.material); }));
-      const rest=[]; steve.traverse(o=>{ if(o.isMesh&&legM.has(o.material))rest.push(o); });
-      paintAll(rest,'#a8926a'); paintAll(arr(r.feet),skin);
-    }
+    // Rogers in the white T-shirt and khakis he was handed, barefoot; everybody else from core/streetwear.js's 1943 rack.
+    const put=(make,x,y,z,ry,o)=>{const [u,v,w]=world(x,y,z); return make(S,u,w,{y:v,ry:ry-D.angle,...o});};
+    put(WEAR.steve,116,.09,-.1,-half+.05,{pose:'run',scale:1.05,phase:1.1,shoes:false});
     if(!window.STK)return;
     const k=STK.kit(S,{seed:1943}), rnd=k.rnd;
     k.push(0,0,0,-D.angle); k.push(0,0,ZS);
@@ -906,19 +889,20 @@
     // what the chase has already knocked over: a fruit stand's crates, a hat, a dropped case, a bicycle down
     k.push(109.5,.22,-5.4,.5); k.crate(0,0,0); k.pop(); k.push(110.4,.22,-4.7,1.9,1,0,1.35); k.crate(0,0,0); k.pop();
     for(let i=0;i<18;i++)k.ball('paint',k.pick(['#b8321f','#c9a227','#7d9a3a']),109.6+rnd(-1.6,2.2),.1+(i%4?0:.13),-4+rnd(-.6,1.6),.05);
-    k.cyl('matte','#3a332c',118.6,.1,1.2,.15,.11,12); k.cyl('matte','#3a332c',118.6,.09,1.2,.24,.02,12);
-    k.push(116.8,.22,-4.4,2.2,1,0,1.4); k.bike(0,0,0); k.pop();
+    k.push(116.5,.22,-5.5,2.2,1,0,1.18); k.bike(0,0,0); k.pop();   // lying on its wheels and one end of the handlebar
     k.pop(); k.pop();
     const sm=world(119.6,2.2,-6.6); k.plume(sm[0],sm[1],sm[2],10,{n:16,size:2.4,shade:.22,wind:[.1,.3]});
     const d1=world(118.6,0,-5.4); k.dust(d1[0],d1[2],2.6,12,{y:.8,h:2.6,size:2.4,shade:.4,alpha:.3});
     // passers-by: thrown clear of the cab, ducking, turning to look; an agent down at the door
-    const P=(x,z,ry,o)=>{const q=world(x,(o&&o.yy)||.22,z); return k.person(q[0],q[2],ry-D.angle,{y:q[1],...o});};
-    P(118.3,-5.2,1.2,{pose:'crouch',outfit:'tailored'});
-    P(121.2,-5.6,-2.2,{pose:'crouch',outfit:'tailored'}); P(116.2,-6.2,-1.9,{pose:'run',outfit:'uniform'});
-    P(111.2,-5.6,.9,{pose:'crouch',outfit:'tailored'}); P(108.2,-5.2,-.6,{pose:'gesture',outfit:'uniform'});
-    P(106.3,-5.9,2.4,{pose:'watch',outfit:'tailored'}); P(113.4,-6.4,2.8,{pose:'gesture',outfit:'tailored'});
-    P(104.4,5.4,-2.1,{pose:'watch',outfit:'uniform'}); P(109.8,5.8,-2.6,{pose:'crouch',outfit:'tailored'}); P(113.5,-4.9,.4,{pose:'run',outfit:'tailored'}); P(111.8,2.6,-1.9,{pose:'run',outfit:'tailored',yy:.09});
-    P(99.5,-5.3,1.6,{pose:'run',outfit:'tailored'}); P(96,5.2,-1.2,{pose:'watch',outfit:'tailored'}); P(123.6,-5.1,-1.4,{pose:'run',outfit:'uniform'});
+    let n=0; const P=(look,x,z,ry,o={})=>put(WEAR.y43,x,o.yy||.21,z,ry,{look,n:n++,...o});
+    P('suit',118.4,-5.1,1.2,{pose:'crouch',bare:true}); P('coat',121.4,-5.5,-2.2,{pose:'crouch'});
+    P('worker',111.9,-5.3,.9,{pose:'crouch'}); P('dress',109.2,-5.9,-.5,{pose:'gesture'}); P('coat',113.7,-6.3,2.8,{pose:'gesture'});
+    P('braces',105.1,-4.9,-1.3,{pose:'gesture'}); P('soldier',102.9,-5.9,-2.6,{pose:'watch'}); P('frock',99.6,-5.4,1.5,{pose:'run'});
+    P('suit',96.2,-5.8,.6,{pose:'watch'}); P('sailor',90.4,-5.6,.8,{pose:'watch'}); P('dress',89.6,-5.9,.4,{pose:'watch'}); P('coat',82,-5.6,1.3,{pose:'walk'});
+    P('suit',110.6,2.5,-1.9,{pose:'run',yy:.09}); P('soldier',109.6,5.6,-2.6,{pose:'crouch'}); P('dress',113.6,6.1,-2.4,{pose:'crouch'});
+    P('worker',104.2,5.3,-2.1,{pose:'watch'}); P('frock',100.8,5.9,-1.6,{pose:'watch'}); P('coat',95.4,5.3,-1.2,{pose:'watch'}); P('braces',88,5.7,1.6,{pose:'walk'}); P('suit',78.6,5.5,1.5,{pose:'walk'});
+    // the felt hat somebody ran out from under
+    const felt=new T.Group(), hatAt=world(118.9,.1,1.1); WEAR.hat({rig:{head:felt}},'fedora','#5a4c3c'); felt.children[0].position.set(0,0,0); felt.children[0].rotation.set(.12,0,-.1); felt.position.set(...hatAt); felt.rotation.y=.8; S.add(felt);
     k.finish('Rebirth street, still');
     STK.hold(S);
   }
@@ -944,12 +928,13 @@
     laboratory(S,origin);
     await SC._h.pause();
     if(window.CH) {
+      let folk=0;
       for(const [x,y,z,ry,pose] of [[-4.74,.09,-.68,-.38,'run'],[-11.71,.22,-4.22,1.32,'stand'],
         [15.28,.22,-5.16,-1.67,'stand'],[116.5,.22,-5.4,.4,'stand'],[121.8,.09,-1.6,-1.5,'run'],
         [140.4,.22,-12.5,-1.3,'stand'],[104,.22,5.6,2.6,'stand']]){
         const [u,v,w]=world(x,y,z);
-        if(K.still&&pose==='run'&&x>100)continue;
-        window.CH.figure(S,'civilian',u,w,{y:v,ry:ry-D.angle,pose});
+        if(K.still&&x>100)continue;
+        WEAR.y43(S,u,w,{y:v,ry:ry-D.angle,pose,look:['worker','sailor','braces','coat','suit','dress','suit'][folk],n:folk++});
       }
       if(K.still)stillStreet(S,D,world);
     }
