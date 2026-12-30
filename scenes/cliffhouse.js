@@ -45,7 +45,7 @@ window.CLIFFHOUSE = (() => {
       if (mat === 'deck' || mat === 'teak') for (let i = 0; i < n * 3; i++) { u[i * 2] = p[i * 3] * .16; u[i * 2 + 1] = p[i * 3 + 2] * .16 + p[i * 3 + 1] * .2; }   // as works().finish lays it
       const m = box.getCenter(V()), zone = zoneOf(mat, m), w = order[zone], k = whole || cellOf(m.x, m.y, m.z), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(p), 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(u), 2));
       const r = hash(k[0], k[1], 3), early = ss(14, -26, m.z), thr = w ? lerp(w[0], w[1], clamp(r * .62 + (1 - early) * .38 - (m.y - F1) * .006 + .02 * hash(k[2], k[0], k[1]))) : 9;
-      const e = Q.part(M[mat], g, { thr, out: [0, -1], fall: zone === 'deck' || zone === 'under' ? 'down' : 'out', dim: zone === 'glass' ? .2 : .34 + .3 * hash(k[1], k[0], 6) });   // dust and soot on what is down e.zone = zone; list.push(e);
+      const e = Q.part(M[mat], g, { thr, out: [0, -1], fall: zone === 'deck' || zone === 'under' ? 'down' : 'out', dim: zone === 'glass' ? .2 : .34 + .3 * hash(k[1], k[0], 6) }); e.zone = zone; list.push(e);   // dim: dust and soot on what is down
     };
     // The slabs are drawn as shells. A piece torn out of one gets a back and sides, inside the slab until it falls.
     const THICK = { plaster: .2, deck: .16, teak: .1, roof: .12, stone: .4, pave: .16 }, solid = (o, t) => {
