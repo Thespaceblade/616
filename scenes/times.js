@@ -328,7 +328,7 @@
     const s0 = suvs[2]; S.label('S.H.I.E.L.D. SUVs', s0.x, 3.2, s0.z);
     for (const [name, x, y, z] of TS.anchors.labels || []) { const q = TS.at([x, y, z]); S.label(name, q[0], q[1], q[2]); }
     { const p = at2(HE, HU - 120); S.label('Seventh Avenue', p[0], 3, p[1]); }
-    S.stats = { ads: TS.anchors.signs, crowd: people.length + close.length + seated.length, crowdTris: Math.round(crowdTris) };
+    S.stats = { ads: TS.anchors.signs, crowd: people.length + seated.length, crowdTris: Math.round(crowdTris) };
 
     await SC._h.pause();
     // ---------------------------------------------------------------- camera: wide, push in, circle him, Fury, pull back
