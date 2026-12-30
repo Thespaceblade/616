@@ -105,6 +105,7 @@ window.LOOK = (() => {
     // Iron Man: the film shows a clear night and no more. The dates only place the moon, and are shown nowhere: the real one stands
     // where the light of each scene was composed, over the water beside the headland and before the roof.
     malibuFlight: { at: 'malibu', date: '2008-04-18', hour: 2, weather: 'clear', see: [260, 5200], light: { key: 1.7, fill: 1.5, mist: 0 } },   // a bare coast with no light but the moon's
+    malibuAttack: { at: 'malibu', date: '2012-12-22', hour: 14.4, weather: 'broken', see: [500, 9000] },   // Iron Man 3, by day at Christmas (day and hour judged): the sun 23 degrees up in the south-west
     starkroof: { at: 'longbeach', date: '2008-09-14', hour: 23, weather: 'clear', see: [260, 3000] },
     heist: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
     damage: { at: 'nyc', date: '2012-05-04', hour: 14.2, weather: 'smoke' },
@@ -320,7 +321,7 @@ window.LOOK = (() => {
     return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, valkyrie: 0, airForceOne: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
+  const SKYLINE = { airForceOne: 0, today: 0, ferry: .03, liberty: .04, malibuFlight: .03, malibuAttack: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post

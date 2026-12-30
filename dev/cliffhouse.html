@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cliff house (development)</title>
+<!-- scenes/cliffhouse.js alone: dev/cliffhouse.html#sea, #deck, #rooms, #coast, #below. Not an event.
+     ?damage=0..1, ?at=<seconds>, ?still=0 runs the clock, ?hit=x,y,z,time,size sets off one explosion (scene metres; may be given several times),
+     ?hour= &date= as on every page (core/look.js). -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .cbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
+  .cbar a, .cbar label { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .cbar a[aria-current] { background: #16202a; color: #fff; }
+  .cbar input { vertical-align: middle; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="m-stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="cbar" id="cbar" aria-label="Views and damage"></nav>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/flight.js"></script>
+<script src="core/destruction.js"></script>
+<script src="scenes/malibu.js"></script>
+<script src="scenes/cliffhouse.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  // the eye, what it looks at, the field of view: scene metres, the sea to the south (+z)
+  const VIEWS = { sea: ['From the sea', [70, 44, 92], [-2, 31, 2], 42], deck: ['The terrace', [16, 47, 40], [-2, 36, -6], 50], rooms: ['The torn floors', [15, 41.5, 3], [-10, 37.5, -20], 58], coast: ['The coast', [176, 92, 214], [-22, 34, -20], 46], below: ['Under water', [13, -5.4, 72], [-3, -7.6, 46], 62] };
+  const q = new URLSearchParams(location.search), k = location.hash.slice(1), here = VIEWS[k] ? k : 'sea', num = (n, d) => q.has(n) && Number.isFinite(+q.get(n)) ? +q.get(n) : d, damage = num('damage', .6), run = q.get('still') === '0', at = num('at', 6);
+  SC.cliffHouse = { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true, noClear: true, when: { at: 'malibu', date: '2026-12-21', hour: 13.5, weather: 'clear', see: [500, 6400] },
+    async build(S) {
+      LOOK.start(S, 'cliffHouse', { size: 90, at: [0, 30, 0] }); await SC._h.pause(); const H = S.house = await CLIFFHOUSE.build(S, { damage }), [, p, t, fov] = VIEWS[here], tall = innerWidth < innerHeight * .8;
+      for (const h of q.getAll('hit')) { const [x, y, z, time, size] = h.split(',').map(Number); H.hit({ at: [x, y, z], time: time || 0, size: size || 4 }); }
+      S.still = S.stillFrom = at; S.cam = { p, t, fov: tall ? fov + 16 : fov }; S.camPlanned = true; S.swing = 0; S.near = .2; S.far = 9500; S.maxPolar = PI * .9; S.camFloor = here === 'below' ? -8.5 : 1; S.shadowSpan = 60; if (here === 'below') H.underwater(true);
+      await SC._h.pause(true); SC._h.batchScene(S);
+    } };
+  const PI = Math.PI, link = (o, hash) => { const p = new URLSearchParams(q); for (const n in o) o[n] == null ? p.delete(n) : p.set(n, o[n]); const s = p.toString(); return `dev/cliffhouse.html${s ? '?' + s : ''}#${hash}`; };
+  document.getElementById('cbar').innerHTML = Object.entries(VIEWS).map(([n, v]) => `<a href="${link({}, n)}"${n === here ? ' aria-current="page"' : ''}>${v[0]}</a>`).join('') + Object.entries(CLIFFHOUSE.STAGES).map(([n, v]) => `<a href="${link({ damage: v }, here)}"${v === damage ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<label>Damage <input id="k" type="range" min="0" max="1" step=".01" value="${damage}"></label><a href="${link({ still: run ? null : 0 }, here)}">${run ? 'Hold still' : 'Run'}</a>`;
+  document.getElementById('k').oninput = e => window.view.S?.house.setDamage(+e.target.value);
+  addEventListener('hashchange', () => location.reload());
+  window.view = NYC.makeView(document.getElementById('m-stage'), 'cliffHouse', { wheel: true });
+  NYC.redraw();
+})();
+</script>
+</body>
+</html>

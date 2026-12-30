@@ -89,6 +89,8 @@ window.EVENTS = [
     text: "Steve Rogers runs out of a fake 1940s recovery room and stops dead as Nick Fury's cars box him in, in the Times Square of 2011." },
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
+  { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
+    text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
   { id: 'airForceOne', where: 'miami', y: 2012.97, year: '2012', title: 'The Air Force One rescue', place: 'High over the sea, off Miami', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
     text: 'Iron Man\'s Mark 42 armor holds a chain of thirteen people blown out of Air Force One. They fall hand in hand over the sea off Miami, below the smoking aircraft.' },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
