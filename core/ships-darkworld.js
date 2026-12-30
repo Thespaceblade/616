@@ -4,18 +4,28 @@
 //     lit      true: red light in the core, the pods and the slit at the foot, small lit windows. false: dark, for a derelict
 //     detail   1: everything. 0: about a quarter of the triangles, for a ship far off
 //     shadow   false: casts none
+//   SHIPSDW.harrow(S, { lit, detail, broken, shadow })     a Harrow, the Dark Elves' fighter, flying level: 70 m long, 13 m across the wings, 15 m high
+//     broken   true: crashed. The point torn off, the blade bent, a wing crushed, plates gone, its light low
+//     detail   0: about a fifth of the triangles, for the sky
+//   SHIPSDW.harrows(S, [{ at: [x, y, z], turn: [x, y, z], scale }, ...], options)     as many as listed in the same two draws. turn: radians, as rotation.set
 //
 // Returns a THREE.Group that is NOT yet in the scene: the caller places it. Metres, +y up, y = 0 the ground at its foot, +z its front, the way it travels and
 // the side with the red core and the slit. The shaft goes on 15 m below the ground, for a ship that stands in a trench. Two draws, one a material; ships with
 // the same options share their geometry.
 //   .size    { height, span, shaft, foot }     .slots  { core, door, top }  Object3Ds: the middle of the red light, the foot of the slit, the highest tip
+// A Harrow's 0, 0, 0 is its middle, +z the way it flies, +y up, the long blade under it. Upright as in HAS0580, point down and blade to the front (+z):
+//   ship.rotation.set(PI / 2, PI, 0, 'YXZ').     .size { length, span, height }     .slots { core, point }
 //
 // ---------- where it comes from: fxguide's article on the film's effects, 18 November 2013, and the finished frames in it
 //   https://www.fxguide.com/fxfeatured/the-dark-side-behind-the-vfx-of-thor-the-dark-world/
 //   HAS0580 (Heimdall faces it): the whole upper ship. TRD1230 and the trailer frame over the Thames: the shaft, clad in long overlapping plates, narrowing to
 //   the foot, small lights in rows. TM_SDCC 3min30: the tall red slit at the foot. MJD0120: the arms from below, a star with hollow sides.
 //   Said by its makers: "a huge crucifix thing that hangs in space", made over into "a vertical battleship" with "steel plating and nurnies and greebles".
+//   The Harrows: HAS0580 has two upright, one from the front and one from the side: a long blade, blunt above and pointed below; under a third of the way down
+//   short wings with torn tips, a red light between blade and body, and a second, shorter point beside the blade. HM1185, a drawing for the shot, from below.
+//   Said by Atomhawk, who designed them: bird wings and the blades of ancient swords; they hang under the great ship like stalactites.
 // ---------- judged
+//   That a Harrow flies point first: no frame at hand shows which end leads. Its length (70 m, judged against the great ship); its other sizes follow the frame.
 //   Every size: none was published; they are judged against the College at Greenwich. The back, which no frame shows: a longer arm and the same plating. The three
 //   fins stand evenly here; in HAS0580 they are seen from one side. Where each plate, pipe and window sits.
 (() => {
@@ -39,9 +49,9 @@
 
   // ---------------------------------------------------------------- triangles, one list a material
   class Heap {
-    constructor() { this.L = { hull: [[], [], []], glow: [[], [], []] }; this.on = 'hull'; this.k = [1, 1, 1]; }
+    constructor() { this.L = { hull: [[], [], []], glow: [[], [], []] }; this.on = 'hull'; this.k = [1, 1, 1]; this.warp = null; }
     ink(on, h, v = 1) { this.on = on; const c = new T.Color(h); this.k = [c.r * v, c.g * v, c.b * v]; return this; }
-    tri(a, b, c, ka, kb, kc) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = hypot(x, y, z); if (l < 1e-9) return; x /= l; y /= l; z /= l; const [P, N, C] = this.L[this.on]; P.push(...a, ...b, ...c); N.push(x, y, z, x, y, z, x, y, z); C.push(...(ka || this.k), ...(kb || this.k), ...(kc || this.k)); }
+    tri(a, b, c, ka, kb, kc) { if (this.warp) { a = this.warp(a); b = this.warp(b); c = this.warp(c); } const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = hypot(x, y, z); if (l < 1e-9) return; x /= l; y /= l; z /= l; const [P, N, C] = this.L[this.on]; P.push(...a, ...b, ...c); N.push(x, y, z, x, y, z, x, y, z); C.push(...(ka || this.k), ...(kb || this.k), ...(kc || this.k)); }
     // four corners in order; out: a direction the face must look in
     quad(a, b, c, d, out, k) { if (out) { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; if ((u[1] * v[2] - u[2] * v[1]) * out[0] + (u[2] * v[0] - u[0] * v[2]) * out[1] + (u[0] * v[1] - u[1] * v[0]) * out[2] < 0) [b, d] = [d, b], k && (k = [k[0], k[3], k[2], k[1]]); } this.tri(a, b, c, ...(k ? [k[0], k[1], k[2]] : [])); this.tri(a, c, d, ...(k ? [k[0], k[2], k[3]] : [])); }
     // a block on three axes given as half vectors
@@ -147,12 +157,57 @@
     return { hull: h.geo('hull'), glow: h.geo('glow') };
   }
 
-  function ark(S, o = {}) {
-    const lit = o.lit !== false, detail = (o.detail ?? 1) > .5 ? 1 : 0, parts = once(`ark${lit}${detail}`, () => arkParts({ lit, detail })), g = new T.Group(); g.name = 'The Ark';
-    for (const [k, geo] of Object.entries(parts)) if (geo) { const m = new T.Mesh(geo, MAT[k]()); m.name = 'The Ark, ' + k; m.castShadow = k === 'hull' && o.shadow !== false; m.receiveShadow = k === 'hull'; g.add(m); }
-    g.size = { height: 260, span: 195, shaft: 33, foot: 17 }; g.slots = {}; for (const [n, p] of Object.entries({ core: [0, 218.6, 14], door: [0, 0, 9], top: [-5.4, 260, 12] })) { const q = new T.Object3D(); q.name = n; q.position.set(...p); g.add(q); g.slots[n] = q; }
-    return g;
+  // ---------------------------------------------------------------- a Harrow. Built upright, blunt end up, blade to +z, then laid down
+  function harrowParts({ lit, detail, broken }) {
+    const h = new Heap(), R = K.rng(41), full = detail > .5, F = p => lit ? p : [.02, .018, .018], CY = 10, CUT = broken ? -21 : -99;
+    if (broken) { const N = (a, b) => sin(a * 1.7 + b * 2.3) * .5 + sin(a * 3.1 - b * 1.3) * .5; h.warp = p => { let [x, y, z] = p; if (y < -4) { const k = (-4 - y) / 17; x += 2.6 * k * k; z -= 1.8 * k * k; } if (x > 2.4 && y > 4 && y < 17) { const k = x - 2.4; x -= k * .5; z -= k * .55; y -= k * .3; } return [x + .16 * N(y, z), y + .1 * N(z, x), z + .16 * N(x, y)]; }; }
+    const body = new Skin([[-9, .12, .15, .2, 2], [-6, .5, .6, .9, 1.6], [0, 1.4, 1.2, 2.2, 1.2], [4, 2.5, 1.7, 3.8, .92], [7, 4.4, 2, 6.4, .74], [9, 6, 2.1, 8.6, .66], [11, 6.1, 2.1, 8.9, .66], [13, 4.6, 2, 6.6, .74], [15.5, 2.9, 1.7, 4.2, .95], [20, 1.8, 1.4, 2.4, 1.6], [26, 1.4, 1.2, 1.4, 2.4], [30.5, 1, .8, .8, 2.4]]);
+    h.ink('hull', '#2c3138', .7); body.shell(h, full ? 64 : 28, full ? [-9, -6, -3, 0, 2, 4, 5.5, 7, 8, 9, 10, 11, 12, 13, 14, 15.5, 18, 20, 26, 30.5] : [-9, -4, 0, 4, 7, 9, 11, 13, 15.5, 20, 30.5]); body.lid(h, 30.5, 1, 24);
+    // long narrow plates that lie along the ship like feathers
+    const gone = broken ? .5 : .88; for (const [a, b, rows, wide] of [[-6, 6, [3, 6], [.5, 1.2]], [5, 15, [1.6, 3.4], [.6, 1.7]], [15, 30, [4, 9], [.5, 1.4]]]) body.clad(h, R, { y0: a, y1: b, rows: full ? rows : rows.map(v => v * 1.8), wide: full ? wide : wide.map(v => v * 2.6), off: [.05, .34], keep: gone, col: DARK, cut: 1 });
+    // a blade from a to b: a flat six-sided bar that narrows to a point
+    const vane = (a, b, w, t, flat, n = full ? 4 : 2) => { const d = V(...b).sub(V(...a)).normalize(), f = V(...flat), u = V().crossVectors(d, f).normalize(), q = u.clone().cross(d); h.loft(ROW(0, 1, n).map(k => { const c = a.map((v, i) => lerp(v, b[i], k)), W = w * (1 - k ** 1.6 * .93), H = t * (1 - k * .8); return [[W, 0], [W * .5, H], [-W * .5, H], [-W, 0], [-W * .5, -H], [W * .5, -H]].map(([x, y]) => [c[0] + u.x * x + q.x * y, c[1] + u.y * x + q.y * y, c[2] + u.z * x + q.z * y]); })); };
+    const tint = () => h.ink('hull', R() < .3 ? PALE[floor(R() * 3)] : DARK[floor(R() * 4)], lerp(.7, 1.1, R()));
+    // the torn tips of both wings and of the fin behind: feathers of unequal length in two groups with a gap between them
+    const FEATHERS = full ? [[14.4, 14, .56], [13.2, 13.4, .8], [12, 12.8, 1.03], [11, 11.8, .9], [9.4, 9.4, .74], [8.2, 8.2, 1.05], [7, 7.6, .82], [5.6, 6.8, .58]] : [[13, 12.8, .95], [8.4, 8, 1]];
+    for (const s of [-1, 1]) for (const [y0, y1, k] of FEATHERS) { tint(); vane([s * 1.2, y0 + 1.4 * R(), .4 - R()], [s * 6.5 * k, y1, -.6 - .5 * R()], full ? .95 : 1.5, .2, [0, .15, 1]); }
+    for (const [y0, y1, k] of FEATHERS) { tint(); vane([.3 * (R() - .5), y0 + 1.4 * R(), -1.6], [.5 * (R() - .5), y1, -9.5 * k], full ? 1 : 1.6, .22, [1, .1, 0]); }
+
+    // the two blades with the slit between them. [height, across, front edge, back edge, half thickness]
+    const LONG = [[35, -.95, 3.4, 1.2, .35], [34.2, -.95, 4.6, -.1, .7], [30, -.95, 5.2, -.6, .82], [22, -.95, 5.45, -.4, .85], [16, -.95, 5.5, .6, .85], [13.4, -.95, 5.5, 2.3, .8], [4, -.9, 5.45, 2.7, .74], [-7, -.75, 5.1, 2.7, .68], [-8.6, -.7, 5, 2.5, .68], [-10, -.65, 4.95, 1.2, .66], [-16, -.5, 4.6, 1.1, .58], [-21, -.4, 4.3, 1.2, .5], [-27, -.2, 3.8, 1.3, .38], [-32, 0, 3.2, 1.5, .22], [-33.4, .05, 2.9, 1.6, .16], [-33.6, .05, 2.3, 1.6, .14], [-35, .1, 1.9, 1.75, .04]];
+    const SHORT = [[33.6, .85, 3.2, 1.2, .3], [32.8, .85, 4.3, .1, .6], [28, .9, 4.9, -.3, .72], [20, .95, 5.1, .3, .76], [15, .95, 5.1, 1.2, .74], [13.4, .95, 5.1, 2.4, .7], [4, .9, 5, 2.7, .66], [-7, .7, 4.6, 2.7, .55], [-14, .5, 4.1, 2.5, .42], [-22, .3, 3.5, 2.5, .24], [-27, .2, 3, 2.7, .05]];
+    const edge = (B, y) => { for (let i = 1; i < B.length; i++) if (y >= B[i][0]) { const k = (y - B[i][0]) / (B[i - 1][0] - B[i][0]); return B[i].map((v, j) => lerp(v, B[i - 1][j], clamp(k, 0, 1))); } return B[B.length - 1]; };
+    for (const [n, B0] of [[0, LONG], [1, SHORT]]) {
+      const B = B0.filter(b => b[0] > CUT); if (B.length < B0.length) { const e = edge(B0, CUT); B.push([CUT, ...e.slice(1)], [CUT - 1.6, e[1], e[2], lerp(e[2], e[3], .4), e[4] * .7], [CUT - 2.6, e[1], e[2] - .3, e[2] - .5, .06]); }
+      h.ink('hull', '#4a525c', .85); h.loft(B.map(([y, x, f, b, t]) => { const c = min(1, (f - b) * .34), m = min(.4, (f - b) * .2); return [[x, y, f], [x + t, y, f - c], [x + t, y, b + m], [x, y, b], [x - t, y, b + m], [x - t, y, f - c]]; }));
+      // plates and slots on its sides, a pale worn edge along its front
+      for (let i = 0; i < (full ? 120 : 14); i++) { const y = lerp(max(B[B.length - 1][0] + 6, -30), 32, R()), [, x, f, b, t] = edge(B, y), L = (full ? 1 : 2.2) * (.8 + 3.2 * R() * R()), w = (f - b - 1.4) * (.12 + .25 * R()); if (w < .1 || broken && R() < .4) continue; tint(); h.block([x + (R() < .5 ? 1 : -1) * t, y, lerp(b + .5 + w, f - 1.1 - w, R())], [.04 + .1 * R(), 0, 0], [0, L, 0], [0, 0, w]); }
+      if (full) { h.ink('hull', PALE[1], .9); for (let y = 31; y > B[B.length - 1][0] + 5; y -= 2.3) { if (R() < .25) continue; const a = edge(B, y), b = edge(B, y - 2); h.rod([a[1], y, a[2] + .02], [b[1], y - 2, b[2] + .02], .09, .09, 4); } }
+    }
+    // ties between the two blades, above and below the light
+    for (const y of full ? [31, 27, 23, 19, 15.5, 2, -3, -8, -13] : [24, 0, -10]) { const a = edge(LONG, y), b = edge(SHORT, y); h.ink('hull', '#363c44'); h.block([(a[1] + b[1]) / 2, y, (a[2] + a[3]) / 2 - .3], [abs(a[1] - b[1]) / 2, 0, 0], [0, .7 + .8 * R(), 0], [0, 0, .7]); }
+
+    // the light: a red ember held between the blades and the body, dark bars over it
+    h.ink('glow', '#ffffff'); { const n = full ? 24 : 12, m = full ? 14 : 8, p = (i, j) => { const a = i / m * PI, b = j / n * 2 * PI; return [1.95 * sin(a) * cos(b), CY + 3.1 * cos(a), 2.75 + 1.5 * sin(a) * sin(b)]; }, c = i => { const a = sin(i / m * PI), k = broken ? .35 : 1; return F([(.22 + 1 * a * a) * k, (.004 + .016 * a ** 4) * k, .005 * k]); }; for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const q = [p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j)]; h.quad(...q, [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2 - CY, (q[0][2] + q[2][2]) / 2 - 2.75], [c(i), c(i), c(i + 1), c(i + 1)]); } }
+    h.ink('hull', '#22252a'); for (let i = -2; i <= 2; i++) { const y = CY + i * 1.05, w = 2.05 * Math.sqrt(1 - (i / 3.3) ** 2); for (const s of [-1, 1]) { h.rod([s * w, y, 2.2], [s * w * .72, y, 4.1], .1, .1, 4); h.rod([s * w, y, 2.2], [s * w * .8, y, 1], .1, .1, 4); } }
+    if (lit && !broken) { h.ink('glow', '#ffffff'); for (let i = 0; i < 16; i++) { const y = lerp(-26, 30, R()), s = R() < .5 ? 1 : -1, [, x, f, b, t] = edge(LONG, y); h.k = [.9, .05, .02]; h.quad([x + s * (t + .16), y, b + .8], [x + s * (t + .16), y + .5, b + .8], [x + s * (t + .16), y + .5, b + .92], [x + s * (t + .16), y, b + .92], [s, 0, 0]); } }
+    // laid down: the point to +z, the blade underneath
+    const lay = new T.Matrix4().set(-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, 0, 1), out = { hull: h.geo('hull', 9), glow: h.geo('glow') }; for (const g of Object.values(out)) g && g.applyMatrix4(lay); return out;
   }
 
-  window.SHIPSDW = { ark };
+  // one ship as a group of meshes, or many of one kind in the same draws
+  const ship = (name, parts, o) => { const g = new T.Group(); g.name = name; for (const [k, geo] of Object.entries(parts)) if (geo) { const m = new T.Mesh(geo, MAT[k]()); m.name = `${name}, ${k}`; m.castShadow = k !== 'glow' && o.shadow !== false; m.receiveShadow = k !== 'glow'; g.add(m); } return g; };
+  const many = (name, parts, list, o) => { const g = new T.Group(), M = new T.Matrix4(), q = new T.Quaternion(); g.name = name; for (const [k, geo] of Object.entries(parts)) if (geo) { const m = new T.InstancedMesh(geo, MAT[k](), list.length); m.name = `${name}, ${k}`; m.frustumCulled = false; m.castShadow = k !== 'glow' && o.shadow !== false; m.receiveShadow = k !== 'glow'; list.forEach((p, i) => m.setMatrixAt(i, M.compose(V(...p.at), q.setFromEuler(new T.Euler(...(p.turn || [0, 0, 0]))), V(1, 1, 1).multiplyScalar(p.scale || 1)))); g.add(m); } return g; };
+  const slots = (g, L) => { g.slots = {}; for (const [n, p] of Object.entries(L)) { const q = new T.Object3D(); q.name = n; q.position.set(...p); g.add(q); g.slots[n] = q; } return g; };
+
+  const harrowOf = o => { const lit = o.lit !== false, detail = (o.detail ?? 1) > .5 ? 1 : 0, broken = !!o.broken; return once(`harrow${lit}${detail}${broken}`, () => harrowParts({ lit, detail, broken })); };
+  const harrow = (S, o = {}) => { const g = slots(ship('Harrow', harrowOf(o), o), { core: [0, -2.75, -10], point: [0, -1.8, o.broken ? 23 : 35] }); g.size = { length: 70, span: 13, height: 15 }; return g; };
+  const harrows = (S, list, o = {}) => many('Harrows', harrowOf(o), list, o);
+
+  function ark(S, o = {}) {
+    const lit = o.lit !== false, detail = (o.detail ?? 1) > .5 ? 1 : 0, g = ship('The Ark', once(`ark${lit}${detail}`, () => arkParts({ lit, detail })), o);
+    g.size = { height: 260, span: 195, shaft: 33, foot: 17 }; return slots(g, { core: [0, 218.6, 14], door: [0, 0, 9], top: [-5.4, 260, 12] });
+  }
+
+  window.SHIPSDW = { ark, harrow, harrows };
 })();
