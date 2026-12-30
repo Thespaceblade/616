@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Cinder Pass (development)</title>
-<!-- The original event at Cinder Pass (scenes/caveescape.js) and its cameras: dev/caveescape.html?view=main, kiln, workshop, camp, out, phone.
-     Option: ?still=0 runs the loop. -->
+<title>Desert cave environment (development)</title>
+<!-- The unfinished cave escape (scenes/caveescape.js) and its cameras: dev/caveescape.html?view=main, armor, workshop, camp, out, phone.
+     The armor model is pending, so the scene is not on the site. Options: ?still=0 runs the loop; ?armor=placeholder fills the
+     armor slot with a labelled test block (dev/armor-placeholder.glb), to check the slot itself. -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
 <style>
@@ -17,7 +18,7 @@
 </head>
 <body class="mapp" data-overlay>
 <canvas id="gl" aria-hidden="true"></canvas>
-<div class="stage map-stage" id="dc-stage"><p class="load">Building Cinder Pass</p><div class="labels"></div></div>
+<div class="stage map-stage" id="dc-stage"><p class="load">Building the desert</p><div class="labels"></div></div>
 <nav class="dcbar" id="dcbar" aria-label="Views"></nav>
 <div class="dcnote"><p id="dcnote"></p></div>
 <script src="vendor/three-0.147.0/three.min.js"></script>
@@ -38,10 +39,12 @@
 <script src="core/engine.js"></script>
 <script>
 (() => {
-  const VIEWS = { main: 'The breakout', kiln: 'The Kiln', workshop: 'The workshop', camp: 'The camp', out: 'From the cave', phone: 'Phone' };
-  const q = new URLSearchParams(location.search), now = VIEWS[q.get('view')] ? q.get('view') : 'main', loop = q.get('still') === '0';
-  document.getElementById('dcbar').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="${location.pathname}?view=${k}${loop ? '&still=0' : ''}"${k === now ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<a href="${location.pathname}?view=${now}${loop ? '' : '&still=0'}">${loop ? 'Hold still' : 'Run'}</a>`;
-  document.getElementById('dcnote').textContent = 'An original event, from no film: a prisoner walks out of a desert cave in a machine she built there.';
+  const VIEWS = { main: 'Main', armor: 'Armor slot', workshop: 'The workshop', camp: 'The camp', out: 'From the cave', phone: 'Phone' };
+  const q = new URLSearchParams(location.search), now = VIEWS[q.get('view')] ? q.get('view') : 'main', loop = q.get('still') === '0', test = q.get('armor') === 'placeholder';
+  if (test) window.CAVE_ARMOR_TEST = 'dev/armor-placeholder.glb';
+  const link = (k, run, fill) => `${location.pathname}?view=${k}${run ? '&still=0' : ''}${fill ? '&armor=placeholder' : ''}`;
+  document.getElementById('dcbar').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="${link(k, loop, test)}"${k === now ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<a href="${link(now, !loop, test)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link(now, loop, !test)}">${test ? 'Empty the slot' : 'Test block in the slot'}</a>`;
+  document.getElementById('dcnote').textContent = test ? 'Technical placeholder in the armor slot. It is not part of the event.' : 'Not finished: the environment only. The armor model is pending.';
   window.caveView = NYC.makeView(document.getElementById('dc-stage'), 'caveescape', { wheel: true });
   NYC.redraw();
 })();

@@ -1,17 +1,18 @@
-// 616 — Breakout at Cinder Pass: a prisoner walks out of a desert cave in a machine she built there, and burns the camp's stores.
+// 616 — the desert cave environment for the cave escape in Iron Man (2008): valley, cliff, cave workshop, camp, fires.
 //
-// An original scene: the valley, the camp, the prisoner and her machine belong to no film. Nothing here is surveyed.
-// The machine is the Kiln: a boiler for a body, its firebox showing through a grate at the belly, a diver's helm with
-// three portholes set to one side, two chimneys, a digger's yellow shoulder gears, a three-fingered clamp for a left hand
-// and a burner lance for a right.
+// NOT FINISHED. The armored figure is missing, and nothing stands in for it. Until a model is supplied the scene has no event
+// in pages/data.js, so the site does not show it; dev/caveescape.html does. The model goes in the slot described in
+// scenes/caveescape-armor.js; nothing in this file has to change for it.
 //
 // +z is out of the cave and down the valley (south), +x is east. The mouth of the cave is at the origin, 8.6 m wide.
 // Everything in the air is a function of the scene's clock (puffs, chunks, sparks), so the still and ?still=0 agree.
-// Other cameras: ?view=workshop | kiln | camp | out | phone (VIEWS, below).
+// Other cameras: ?view=workshop | armor | camp | out | phone (VIEWS, below).
 (() => {
   const T = THREE, PI = Math.PI, TAU = PI * 2, C = c => new T.Color(c), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
   const { rng, std, cv, tex } = K, held = {}, once = (k, f) => held[k] ??= f();
+
+  const ARMOR = window.CAVE_ARMOR;   // where the armor stands, and its model once there is one (scenes/caveescape-armor.js)
 
   // ------------------------------------------------------------------ noise
   const hash = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647 - 58); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -94,7 +95,7 @@
   function stones(S, lite) {
     const g = once('stone', () => { const q = new T.IcosahedronGeometry(1, 1), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), k = .72 + noise(v.x * 1.7 + 9, v.y * 1.7 + 9, v.z * 1.7 + 9) * .55; p.setXYZ(i, v.x * k * 1.15, v.y * k * .72, v.z * k); } q.computeVertexNormals(); return K.shared(q); });
     const R = rng(41), L = []; const put = (x, z, s, y) => L.push([x, y ?? H(x, z), z, s]);
-    for (let i = 0; i < 1500 * (lite ? .4 : 1); i++) { const a = R() * TAU, r = 7 + 110 * R() ** 1.5, x = Math.sin(a) * r, z = Math.cos(a) * r; if (z < 1.5 || Math.hypot(x - KILN.x, z - KILN.z) < 2) continue; put(x, z, r < 32 ? .05 + R() ** 4 * .3 : .1 + R() ** 5 * 2.6); }
+    for (let i = 0; i < 1500 * (lite ? .4 : 1); i++) { const a = R() * TAU, r = 7 + 110 * R() ** 1.5, x = Math.sin(a) * r, z = Math.cos(a) * r; if (z < 1.5 || Math.hypot(x - ARMOR.x, z - ARMOR.z) < 2) continue; put(x, z, r < 32 ? .05 + R() ** 4 * .3 : .1 + R() ** 5 * 2.6); }
     for (let i = 0; i < 260; i++) { const x = (R() < .5 ? -1 : 1) * (MW + 2.4 + R() ** 1.4 * 70), s = .25 + R() ** 3 * 2.3; put(x, 1.2 + R() * 2.6, s, s * .1); }          // scree at the foot
     for (let i = 0; i < 34; i++) { const a = i / 33 * PI, x = Math.cos(a) * (MW + .5), y = Math.sin(a) * (MH + .35); if (i > 1 && i < 32) put(x + (R() - .5) * .4, .1 + R() * .35,   .26 + R() * .4, y); }  // the broken lip
     const m = new T.InstancedMesh(g, rockMat({ vertexColors: false }), L.length), M = new T.Matrix4(), Q = new T.Quaternion(), c = C(0); L.forEach(([x, y, z, s], i) => { m.setMatrixAt(i, M.compose(V(x, y, z), Q.setFromEuler(new T.Euler(R() * .7, R() * 6, R() * .7)), V(s * (.8 + R() * .5), s * (.7 + R() * .5), s * (.8 + R() * .5)))); m.setColorAt(i, c.copy(ROCK).lerp(R() < .5 ? RUST : PALE, R() * .7).multiplyScalar(.85 + R() * .3)); });
@@ -125,47 +126,6 @@
     return y;
   }
 
-  // ------------------------------------------------------------------ the Kiln, 3 m tall, facing +z, mid-stride
-  const KILN = { x: -1.7, z: 7.6, ry: -.12 };
-  function kiln(S) {
-    const Y = yard(), GREEN = '#4f8a7c', COPPER = '#b8703f', YEL = '#c8922c', IRON = '#5d6264', BLACK = '#26282a', RED = '#7d3a2c'; let muzzle, aim;
-    Y.push(KILN.x, 0, KILN.z, 0, KILN.ry);
-    // legs: short pistons under a wide boiler, on treaded feet
-    for (const [s, up, fwd] of [[-1, 0, .42], [1, .1, -.36]]) {
-      const hip = [s * .36, 1.18, 0], knee = [s * .47, .74 + up, fwd * .8 + .12], foot = [s * .47, .2 + up, fwd];
-      Y.rod('iron', IRON, hip, knee, .17, .14, 16); Y.rod('copper', COPPER, [hip[0] + s * .13, hip[1], .1], [knee[0] + s * .1, knee[1], knee[2] + .06], .045); Y.push(...knee, 0, PI / 2); Y.gear('paint', YEL, .17, .24, 10); Y.pop();
-      Y.rod('paint', GREEN, [knee[0], knee[1] - .02, knee[2]], [foot[0], foot[1] + .08, foot[2]], .15, .24, 18); for (const q of [.3, .75]) Y.ring('iron', BLACK, lerp(knee[0], foot[0], q), lerp(knee[1], foot[1] + .08, q), lerp(knee[2], foot[2], q), lerp(.16, .25, q), .022, PI / 2);
-      Y.push(foot[0], up, foot[2] + .1, s > 0 ? .22 : 0); Y.box('iron', '#474c4e', 0, .13, 0, .46, .2, .74); Y.box('paint', YEL, 0, .25, -.05, .38, .08, .5); for (let i = 0; i < 7; i++) Y.box('iron', BLACK, 0, .025, -.33 + i * .11, .5, .06, .055); for (const t of [-.15, 0, .15]) { Y.box('iron', IRON, t, .12, .43, .12, .16, .2, .18); } Y.pop();
-    }
-    Y.rod('iron', BLACK, [-.42, 1.16, 0], [.42, 1.16, 0], .2, .2, 18);
-    // the boiler
-    Y.push(0, 1.12, 0, .07); const body = [[.02, 0], [.4, .02], [.62, .14], [.76, .38], [.8, .68], [.76, .98], [.62, 1.2], [.42, 1.33], [.02, 1.36]]; Y.lathe('paint', GREEN, body, 40, 0, 0, 0, 1, 1, .86);
-    const rad = h => { for (let i = 1; i < body.length; i++) if (body[i][1] >= h) return lerp(body[i - 1][0], body[i][0], (h - body[i - 1][1]) / (body[i][1] - body[i - 1][1])); return 0; }, on = (a, h, k = 1) => [Math.sin(a) * rad(h) * k, h, Math.cos(a) * rad(h) * .86 * k];
-    for (const h of [.2, .5, .86, 1.16]) { const r = rad(h) * 1.012; Y.put('copper', once('hoop', () => new T.CylinderGeometry(1, 1, 1, 40, 1, true)), COPPER, 0, h, 0, r, .085, r * .86); Y.rivets('#d8a06a', 38, u => on(u * TAU, h, 1.03)); }
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .35; if (Math.cos(a) > .82) continue; for (let q = 0; q < 6; q++) { const p = on(a, .3 + q * .14, 1.012); Y.put('iron', once('ball6', () => new T.SphereGeometry(1, 6, 4)), '#89908c', ...p, .015, .015, .015); } }
-    for (const [a, h, w, t, col] of [[1, .68, .34, .26, RED], [-1.05, .7, .3, .24, YEL], [2.4, .6, .4, .3, IRON], [-.62, 1.02, .2, .12, IRON]]) { const p = on(a, h, 1.0); Y.box('paint', col, ...p, w, t, .05, 0, a); for (const q of [-1, 1]) for (const e of [-1, 1]) Y.ball('iron', '#a5a9a4', p[0] + Math.cos(a) * q * w * .42 + Math.sin(a) * .03, h + e * t * .4, p[2] - Math.sin(a) * q * w * .42 + Math.cos(a) * .03, .018, 1, 6); }
-    // the firebox door in the belly: fire behind bars
-    Y.push(0, .5, .69, -.05); Y.rod('glow', 0, [0, 0, -.06], [0, 0, -.005], .25, .25, 24); Y.ring('iron', BLACK, 0, 0, .01, .28, .055); for (let i = -3; i <= 3; i++) { const h = Math.sqrt(.26 ** 2 - (i * .072) ** 2); Y.rod('iron', BLACK, [i * .072, -h, .03], [i * .072, h, .03], .014, .014, 6); } Y.rod('iron', BLACK, [-.26, 0, .045], [.26, 0, .045], .018, .018, 6); Y.box('iron', IRON, .31, 0, .02, .09, .2, .07); Y.box('iron', IRON, -.32, .02, .03, .05, .1, .09); Y.rivets('#a5a9a4', 12, u => [Math.cos(u * TAU) * .28, Math.sin(u * TAU) * .28, .065], .016); Y.pop();
-    // gauge and valve wheel
-    { const p = on(.62, .98, 1.02); Y.push(...p, 0, .62); Y.rod('copper', COPPER, [0, 0, -.04], [0, 0, .05], .085, .085, 18); Y.rod('amber', 0, [0, 0, .048], [0, 0, .054], .062, .062, 18); Y.pop(); const q = on(-.95, .4, 1.05); Y.push(...q, 0, -.95); Y.rod('iron', IRON, [0, 0, -.05], [0, 0, .09], .02); Y.ring('paint', RED, 0, 0, .1, .1, .016); for (let i = 0; i < 3; i++) Y.box('paint', RED, 0, 0, .1, .19, .016, .014, 0, 0, i * PI / 3); Y.pop(); }
-    // the helm, set to its left, with three portholes in a row
-    Y.push(.12, 1.3, .06, .1, -.12); Y.ring('iron', BLACK, 0, .03, 0, .31, .05, PI / 2); Y.lathe('copper', COPPER, [[.31, 0], [.33, .1], [.33, .27], [.28, .41], [.17, .5], [.02, .53]], 30); Y.ring('iron', IRON, 0, .3, 0, .335, .02, PI / 2); Y.rivets('#e0b07a', 24, u => [Math.sin(u * TAU) * .345, .1, Math.cos(u * TAU) * .345], .014); Y.box('iron', IRON, 0, .47, -.02, .05, .12, .4);
-    for (const a of [-.72, 0, .72]) { Y.push(Math.sin(a) * .3, .19, Math.cos(a) * .3, 0, a); Y.rod('iron', BLACK, [0, 0, -.03], [0, 0, .05], .1, .1, 18); Y.rod('amber', 0, [0, 0, .04], [0, 0, .058], .066, .066, 16); Y.ring('copper', '#d08a52', 0, 0, .06, .088, .018, 0, 0, 0, 20); Y.pop(); } Y.pop();
-    // back: fuel drums, chimneys
-    for (const s of [-1, 1]) { Y.rod('paint', RED, [s * .3, .34, -.86], [s * .3, 1.12, -.86], .23, .23, 20); Y.ball('paint', RED, s * .3, 1.12, -.86, .23, .5); for (const h of [.5, .94]) Y.ring('iron', BLACK, s * .3, h, -.86, .238, .018, PI / 2); Y.pipe('iron', '#3a3331', [[s * .42, .9, -.55], [s * .5, 1.25, -.66], [s * .5, 1.6, -.68], [s * .53, 2.02 + s * .14, -.7]], .085); Y.ring('copper', COPPER, s * .53, 2.03 + s * .14, -.7, .095, .022, PI / 2); }
-    // shoulders: the slewing gears of a digger, striped
-    for (const s of [-1, 1]) { Y.push(s * .82, .98, 0, 0, s * PI / 2, 0); Y.gear('paint', YEL, .33, .2, 14); for (let i = -1; i <= 1; i++) Y.box('paint', BLACK, i * .17, .02, .112, .055, .4 - Math.abs(i) * .1, .012, 0, 0, .5); Y.pop(); }
-    // its left arm (+x): drum forearm, a clamp of three fingers held high, a cut chain hanging from it
-    { const sh = [.95, .98, 0], el = [1.32, .8, .42], wr = [1.9, 1.08, .56]; Y.rod('iron', IRON, sh, el, .13, .12, 14); Y.rod('copper', COPPER, [sh[0], sh[1] + .16, .05], [el[0], el[1] + .2, el[2]], .04); Y.ball('paint', YEL, ...el, .18); Y.rod('paint', GREEN, el, wr, .17, .2, 20); for (const q of [.3, .62, .94]) { Y.push(...el.map((e, i) => lerp(e, wr[i], q))); const d = V(...wr).sub(V(...el)).normalize(); Y.ring('copper', COPPER, 0, 0, 0, .19 + q * .015, .022, -Math.asin(d.y), Math.atan2(d.x, d.z)); Y.pop(); }
-      Y.push(...wr, -.72); Y.rod('iron', BLACK, [0, 0, 0], [0, 0, .14], .2, .2, 18); for (let i = 0; i < 3; i++) { Y.push(0, 0, .12, 0, 0, i * TAU / 3 + .5); Y.box('paint', YEL, 0, .2, .1, .13, .11, .26, -.75); Y.box('iron', IRON, 0, .29, .32, .11, .09, .3, .15); Y.box('iron', '#8d9290', 0, .2, .53, .08, .06, .22, .75); Y.rod('iron', BLACK, [-.09, .28, .2], [.09, .28, .2], .035, .035, 8); Y.pop(); } Y.pop();
-      for (let i = 0; i < 9; i++) Y.ring('iron', '#777c7c', wr[0] + .05 + Math.sin(i) * .012, wr[1] - .26 - i * .078, wr[2] - .1, .042, .012, 0, i % 2 * PI / 2, 0, 10); }
-    // its right arm (-x): the lance, in a cooling jacket, its hose looping to the drums
-    { const sh = [-.95, .98, 0], el = [-1.28, .6, .3], wr = [-1.98, .52, .56]; Y.rod('iron', IRON, sh, el, .13, .12, 14); Y.ball('paint', YEL, ...el, .17); const d = V(...wr).sub(V(...el)).normalize(), p = q => el.map((e, i) => e + d.getComponent(i) * q); Y.rod('paint', GREEN, el, p(.42), .16, .15, 18); Y.rod('iron', IRON, p(.4), p(1.02), .075, .075, 14); for (let i = 0; i < 8; i++) { Y.rod('copper', COPPER, p(.46 + i * .062), p(.482 + i * .062), .125, .125, 18); } Y.rod('iron', BLACK, p(.98), p(1.2), .085, .15, 18); Y.rod('glow', 0, p(1.19), p(1.202), .125, .125, 16);
-      Y.rod('copper', COPPER, [p(.5)[0], p(.5)[1] - .15, p(.5)[2]], [p(1.16)[0], p(1.16)[1] - .15, p(1.16)[2]], .022); Y.pipe('iron', '#1f1d1c', [[-.36, .5, -.8], [-.95, .2, -.72], [-1.42, .18, -.25], [-1.5, .42, .2], [...p(.36)]], .05, 34); muzzle = Y.at(...p(1.24)); aim = Y.at(...p(2.24)).sub(muzzle).normalize(); }
-    const vents = [-1, 1].map(s => Y.at(s * .53, 2.1 + s * .14, -.7)), belly = Y.at(0, .5, .95); Y.pop(); Y.pop();
-    const g = Y.finish(S, 'The Kiln'); return { g, muzzle, aim, vents, belly };
-  }
-
   // ------------------------------------------------------------------ the workshop
   function workshop(S, k) {
     const Y = yard(), W = '#7a5a3a', IR = '#4a4f52'; Y.shade(v => gloom(-v.z) * 1.15);
@@ -182,7 +142,7 @@
     for (let i = 0; i < 16; i++) { const x = -2.5 + R() * 4, z = -.3 + R() * .6; if (i % 4 === 0) Y.box('paint', ['#8c3b2b', '#2f5a63', '#a8752a'][i % 3], x, 1, z, .26, .16, .18, 0, R()); else if (i % 4 === 1) Y.ring('copper', '#b8703f', x, .95, z, .09, .025, PI / 2); else if (i % 4 === 2) Y.rod('iron', '#8b9092', [x, .94, z], [x + .3, .94, z + .1], .02); else { Y.rod('iron', IR, [x, .92, z], [x, 1.12, z], .06); } } Y.pop();
     // rocket casings, opened for their parts, on trestles down the middle
     for (const [x, z, ry, open] of [[1.2, -13.6, .1, 1], [2.3, -15.4, .3, 0]]) { Y.push(x, 0, z, 0, ry + PI / 2); for (const q of [-.8, .8]) { for (const s of [-1, 1]) Y.rod('cloth', W, [s * .32, 0, q], [0, .85, q], .045, .045, 6); } const n = 24, col = '#77805f'; Y.rod('paint', col, [0, 1.06, -1.5], [0, 1.06, open ? .4 : 1.2], .22, .22, n); for (let i = 0; i < 4; i++) { Y.push(0, 1.06, -1.36, 0, 0, i * PI / 2 + PI / 4); Y.box('paint', '#59614a', 0, .32, 0, .02, .26, .34); Y.pop(); } Y.ring('paint', '#b8912f', 0, 1.06, .2, .224, .012); if (open) { Y.pipe('copper', '#b8703f', [[0, 1.06, .4], [.06, 1.1, .7], [-.05, 1, .95], [.04, 1.05, 1.2]], .025); Y.rod('iron', '#8b9092', [0, 1.06, .4], [0, 1.06, .85], .12, .12); Y.push(.55, .24, 1.2, 1.2); Y.lathe('paint', col, [[.22, 0], [.2, .25], [.12, .5], [.01, .66]], 24); Y.pop(); } else Y.push(0, 1.06, 1.2, PI / 2), Y.lathe('paint', '#8c3b2b', [[.22, 0], [.2, .25], [.12, .5], [.01, .66]], 24), Y.pop(); Y.pop(); }
-    // where the Kiln hung: a gantry with its chains let go
+    // a gantry with its chains let go
     for (const s of [-1, 1]) { Y.rod('iron', '#8d8a72', [-.6 + s * 2.3, 0, -8], [-.6 + s * 2.1, 4.1, -8], .07); Y.rod('iron', '#8d8a72', [-.6 + s * 2.8, 0, -8.9], [-.6 + s * 2.1, 3.4, -8], .05); } Y.rod('iron', '#8d8a72', [-2.9, 4.1, -8], [1.7, 4.1, -8], .085); for (const [x, n] of [[-1.7, 15], [-.6, 9], [.5, 18]]) for (let i = 0; i < n; i++) Y.ring('iron', '#80868a', x + Math.sin(i * .3) * .03, 3.95 - i * .12, -8, .06, .016, 0, i % 2 * PI / 2, 0, 10);
     // gas bottles, drums, a cot, shelves at the back
     for (const [x, c] of [[-1.2, '#7d3a2c'], [-.8, '#2f5a63']]) { Y.rod('paint', c, [x, 0, -17], [x, 1.25, -17], .14, .14, 16); Y.ball('paint', c, x, 1.25, -17, .14, .8); Y.rod('copper', '#b8703f', [x, 1.32, -17], [x, 1.48, -17], .03); }
@@ -190,8 +150,8 @@
     Y.box('cloth', '#75705c', -3.3, .45, -16.3, 1.9, .12, .8, 0, .2); Y.box('cloth', '#a39a80', -4, .56, -16.45, .45, .13, .6, 0, .2); for (const s of [-1, 1]) Y.rod('iron', IR, [-3.3 + s * .85, 0, -16.6], [-3.3 + s * .85, .45, -16.1], .025);
     // lamps on a sagging wire
     { const pts = []; for (let i = 0; i <= 8; i++) pts.push([-3 + i * .85, 4.5 - Math.sin(i / 8 * PI) * .35 - (i % 2) * .12, -4.5 - i * 1.25]); Y.pipe('iron', '#111111', pts, .012, 40); for (let i = 1; i < 8; i += 2) { const [x, y, z] = pts[i]; Y.ball('lamp', 0, x, y - .16, z, .065, 1.2); Y.rod('iron', '#222', [x, y - .1, z], [x, y, z], .03, .02, 8); } }
-    // her plan for the machine, chalked on a sheet of iron
-    { const t = K.shared(once('plan', () => tex(cv(512, 384, (g, w, h) => { g.fillStyle = '#23302f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9d3bd'; g.lineWidth = 3; g.lineCap = 'round'; const o = (x, y, r, a = 0, b = TAU) => { g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); }, l = (...p) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); }; g.beginPath(); g.ellipse(200, 190, 74, 88, 0, 0, TAU); g.stroke(); o(200, 205, 26); o(212, 92, 28, PI, 0); for (const x of [196, 212, 228]) o(x, 92, 7); o(126, 150, 28); o(274, 150, 28); l(126, 178, 92, 226, 30, 240); l(274, 178, 318, 200, 330, 140); l(330, 140, 318, 112); l(330, 140, 344, 110); l(330, 140, 330, 104); l(176, 276, 170, 336, 150, 344, 192, 344); l(226, 276, 232, 336, 214, 344, 256, 344); g.lineWidth = 1.5; for (const [x, y, u, v] of [[226, 205, 400, 230], [300, 140, 400, 120], [230, 80, 400, 50]]) { l(x, y, u, v); for (let i = 0; i < 3; i++) l(u + 8, v - 8 + i * 9, u + 60 + i * 11 % 30, v - 8 + i * 9); } l(40, 366, 470, 366); })))); const m = new T.Mesh(new T.PlaneGeometry(2.2, 1.65), std('#8a8a80', .85, .1, { map: t })); m.position.set(3.1, 2, -17.2); m.rotation.y = -.35; m.name = 'Her plan'; m.receiveShadow = true; S.add(m); Y.push(3.1, 0, -17.25, 0, -.35); for (const s of [-1, 1]) Y.rod('cloth', W, [s * 1.05, 0, 0], [s * 1.05, 2.9, 0], .05); Y.pop(); }
+    // a bare iron sheet on posts at the back, for drawings
+    { const m = new T.Mesh(new T.PlaneGeometry(2.2, 1.65), std('#23302f', .85, .1)); m.position.set(3.1, 2, -17.2); m.rotation.y = -.35; m.name = 'Drawing board'; m.receiveShadow = true; S.add(m); Y.push(3.1, 0, -17.25, 0, -.35); for (const s of [-1, 1]) Y.rod('cloth', W, [s * 1.05, 0, 0], [s * 1.05, 2.9, 0], .05); Y.pop(); }
     Y.finish(S, 'Workshop', { env: .16, cast: false });
 
     // the door: a steel frame round the mouth and two leaves, blown out into the yard
@@ -276,14 +236,14 @@
   }
   const fr = x => x - Math.floor(x);
   function emitters(few) {
-    let seed = 100; const pre = (n, f) => { n = Math.max(3, n * few | 0); const R = rng(seed++); return [n, Array.from({ length: n }, (_, i) => f(R, i, n))]; }, r2 = R => (R() - .5) * 2;
+    let seed = 101; const pre = (n, f) => { n = Math.max(3, n * few | 0); const R = rng(seed++); return [n, Array.from({ length: n }, (_, i) => f(R, i, n))]; }, r2 = R => (R() - .5) * 2;
     // a column: up from p along d, opening from s0 to s1, hot at its foot
     const plume = (p, d, s0, s1, n0, { life = 9, hot = .12, tone = .1, pale = .3, a = .7, curl = .42 } = {}) => { const [n, q] = pre(n0, (R, i, n) => ({ u: (i + R()) / n, x: r2(R), y: r2(R), z: r2(R), s: .75 + R() * .6, c: .8 + R() * .5, r: R(), k: R() * 4 | 0, h: .55 + R() * .45, w: r2(R) })); return { n, at(o, i, t) { const e = q[i], u = Math.pow(fr(e.u + t / life), 1.12), s = lerp(s0, s1, Math.pow(u, .8)), b = s * curl, m = Math.sin(u * 7 - t * .5 + p[0]) * d[1] * .05 * u; o.p[0] = p[0] + d[0] * u * u ** .3 + e.x * b + m; o.p[1] = p[1] + d[1] * Math.pow(u, .85) + e.y * b * .7; o.p[2] = p[2] + d[2] * u * u ** .3 + e.z * b + m * .6; o.s = s * e.s; o.c = lerp(tone, pale, u) * e.c; o.a = a * sm(0, .03, u) * (1 - sm(.4, 1, u) * .95); o.heat = u < hot ? (1 - u / hot) * e.h : 0; o.lit = clamp(.62 - e.x * .42 + u * .2, .15, 1); o.r = e.r + t * .02 * e.w; o.k = e.k; } }; };
     // flames: short tongues over something that burns
     const flame = (p, w, d, h, n0, s = 1) => { const [n, q] = pre(n0, R => ({ u: R(), x: r2(R), z: r2(R), s: .7 + R() * .6, r: R(), k: R() * 4 | 0, v: .7 + R() * .6 })); return { n, at(o, i, t) { const e = q[i], u = fr(e.u + t * e.v * .9), tight = 1 - u * .55; o.p[0] = p[0] + e.x * w * tight + Math.sin(t * 3 + e.r * 9) * .12 * u + u * h * .12; o.p[1] = p[1] + u * h * e.s; o.p[2] = p[2] + e.z * d * tight; o.s = s * lerp(1.05, .6, u) * e.s; o.c = .1; o.a = .8 * sm(0, .08, u) * (1 - sm(.55, 1, u)); o.heat = lerp(1, .42, u); o.lit = .7; o.r = e.r + t * .1; o.k = e.k; } }; };
     // a burst every `every` seconds, first at t0: fire at its heart, soot and dust thrown out round it
     const burst = (p, rad, n0, { every = 7, t0 = 0, to = [0, .35, 0], tone = .1, heat = 1 } = {}) => { const [n, q] = pre(n0, R => { const v = V(r2(R), r2(R), r2(R)).normalize(); return { v: [v.x + to[0], v.y + to[1], v.z + to[2]], u: Math.pow(R(), .55), s: .7 + R() * .6, c: .8 + R() * .8, r: R(), k: R() * 4 | 0, h: R() * .35 }; }); return { n, at(o, i, t) { const e = q[i], g = t < t0 ? -1 : (t - t0) % every, x = Math.max(0, g), grow = 1 - Math.exp(-x * 2.6), u = e.u * grow; for (let j = 0; j < 3; j++) o.p[j] = p[j] + e.v[j] * rad * u; o.p[1] = Math.max(o.s * .2, o.p[1]) + x * x * .35 + x * 1.1 * e.u; o.s = rad * lerp(.42, .8, e.u) * e.s * (.35 + .75 * grow) * (1 + x * .07); o.c = tone * e.c * (1 + x * .3); o.a = g < 0 ? 0 : .93 * sm(0, .05, g) * (1 - sm(every * .35, every * .95, x)); o.heat = heat * clamp(1.2 - e.u * .72 - e.h - x * .42, 0, 1); o.lit = clamp(.5 - e.v[0] * .35 + e.v[1] * .2, .15, 1); o.r = e.r + x * .03; o.k = e.k; } }; };
-    // the lance: burning fuel from a to b, drooping, breaking on what it hits
+    // a flamethrower: burning fuel from a to b, drooping, breaking on what it hits
     const jet = (a, b, n0) => { const [n, q] = pre(n0, (R, i, n) => ({ u: (i + R()) / n, x: r2(R), y: r2(R), z: r2(R), s: .75 + R() * .5, r: R(), k: R() * 4 | 0, h: R() })); return { n, at(o, i, t) { const e = q[i], v = fr(e.u + t * 1.15), u = Math.min(1, v / .84), w = clamp((v - .84) / .16, 0, 1), sp = .04 + .62 * u * u; for (let j = 0; j < 3; j++) o.p[j] = lerp(a[j], b[j], u) + [e.x, e.y, e.z][j] * (sp + w * 1.5); o.p[1] += Math.sin(u * PI) * .42 + w * 1.7 * Math.abs(e.y) + Math.sin(u * 9 - t * 11) * .1 * u; o.p[1] = Math.max(.15, o.p[1]); o.s = (lerp(.24, 1.7, u ** .85) + w * .7) * e.s; o.c = .1; o.a = .92 * (1 - w * .6) * sm(0, .02, u + .02); o.heat = clamp(1.08 - u * .28 - w * .35 - e.h * .2, .2, 1); o.lit = .7; o.r = e.r + t * .3; o.k = e.k; } }; };
     const dust = (x, z, w, d, h, s, n0, a = .16, tone = .52) => { const [n, q] = pre(n0, R => ({ x: r2(R), y: R(), z: r2(R), s: .7 + R() * .7, r: R(), k: R() * 4 | 0, c: .85 + R() * .3 })); return { n, at(o, i, t) { const e = q[i]; o.p[0] = x + e.x * w + Math.sin(t * .15 + e.r * 9) * .8; o.p[1] = .3 + e.y * h; o.p[2] = z + e.z * d; o.s = s * e.s; o.c = tone * e.c; o.w = [1, .84, .66]; o.a = a; o.heat = 0; o.lit = .75; o.r = e.r + t * .01; o.k = e.k; } }; };
     return { plume, flame, burst, jet, dust };
@@ -304,34 +264,36 @@
   // ------------------------------------------------------------------ the scene
   const VIEWS = {
     main: { p: [3.2, 2.1, 20.6], t: [-3.3, 3.5, 6.6], fov: 52 }, phone: { p: [1.4, 2.4, 24], t: [-3.7, 3.5, 7], fov: 60 },
-    workshop: { p: [1.4, 2.1, -3], t: [-1.2, 1.5, -12.4], fov: 62 }, kiln: { p: [1.9, 1.9, 13.4], t: [-1.9, 1.62, 7.6], fov: 38 },
+    workshop: { p: [1.4, 2.1, -3], t: [-1.2, 1.5, -12.4], fov: 62 }, armor: { p: [1.9, 1.9, 13.4], t: [-1.9, 1.62, 7.6], fov: 38 },
     camp: { p: [31, 17, 50], t: [-2, 3.5, 11], fov: 50 }, out: { p: [2.3, 2.3, -4.2], t: [-2.2, 2.2, 14], fov: 58 },
   };
   async function build(S) {
-    S.key = 'caveescape'; S.year = 2009; const q = new URLSearchParams(location.search), lite = innerWidth < 760, few = lite ? .55 : 1, tall = innerWidth < innerHeight * .8, pause = SC._h.pause;
+    S.key = 'caveescape'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, few = lite ? .55 : 1, tall = innerWidth < innerHeight * .8, pause = SC._h.pause;
     const pre = { tod: 'golden', weather: 'clear', sky: { top: '#5d7f9f', mid: '#d9b98f', bot: '#9a7a5a', fog: '#cfae88', near: 300, far: 6800 }, li: { sky: '#c3cfe0', ground: '#7a5c40', hemi: .8, sunCol: '#ffd6a0', sun: 2.6, dir: [-.86, .42, .2] }, lit: .1, exp: 1 };
     S.shadowSpan = 46; LOOK.pick(S, 'caveescape', { caveescape: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 180 });
     land(S, lite); await pause(); cliff(S, lite); await pause(); cave(S); stones(S, lite); marks(S); await pause();
-    const k = STK.kit(S, { seed: 909 }); workshop(S, k); await pause(); camp(S, k, lite); await pause(); const it = kiln(S); await pause();
+    const k = STK.kit(S, { seed: 909 }); workshop(S, k); await pause(); camp(S, k, lite); await pause(); const armor = await ARMOR.place(S); await pause();
     k.small(); k.papers(1.5, 4.6, 3, 14); k.finish('Loose');
 
-    const F = emitters(few), hit = [STORE.x + 1.2, 1.05, STORE.z - .3], mz = it.muzzle.toArray(), wind = [16, 46, -10];
+    const F = emitters(few), hit = [STORE.x + 1.2, 1.05, STORE.z - .3], wind = [16, 46, -10];
     const B = [{ p: [17.6, 2.2, 3.6], v: 21, every: 7, t0: .35 }, { p: [STORE.x - 1.2, 1.6, STORE.z - 2.2], v: 15, every: 6.2, t0: .9 }], E = [
-      F.jet(mz, hit, 150), F.flame([STORE.x - .6, .8, STORE.z - 1.6], 2.6, 2.4, 3.6, 70, 1.5), F.flame([hit[0] - .3, .5, hit[2] + .4], 1.6, 1.8, 2.6, 34, 1.2), F.plume([STORE.x - .8, 3, STORE.z - 2], wind, 2.4, 13, 90, { life: 10 }),
+      F.flame([STORE.x - .6, .8, STORE.z - 1.6], 2.6, 2.4, 3.6, 70, 1.5), F.flame([hit[0] - .3, .5, hit[2] + .4], 1.6, 1.8, 2.6, 34, 1.2), F.plume([STORE.x - .8, 3, STORE.z - 2], wind, 2.4, 13, 90, { life: 10 }),
       F.burst(B[0].p, 5.6, 120, B[0]), F.burst(B[1].p, 3, 46, { ...B[1], heat: .95 }), F.plume([18, 3, 3.6], [20, 60, -16], 3.4, 19, 90, { life: 12 }), F.flame([18.2, .6, 5.2], 2.4, 1.8, 3, 40, 1.4),
       F.flame([-24.6, .8, 3], 2.6, 3, 4.4, 40, 1.7), F.flame([-24, .8, 14], 2.6, 3, 4, 40, 1.7), F.plume([-24.4, 3.4, 8], [18, 54, -14], 3.2, 16, 70, { life: 12 }), F.flame([24, 1, 9], 2.6, 3, 4.2, 40, 1.7), F.plume([24, 4, 9], [18, 50, -12], 2.6, 14, 50, { life: 11 }), F.flame([-16.6, .9, 12.4], 1.2, 1.4, 2.6, 24, 1.1), F.plume([-16.6, 2, 12.4], [10, 30, -8], 1.4, 7, 34, { life: 8 }), F.flame([-18.5, 6.6, .4], 1.3, 1.2, 2.2, 22, 1.1),
-      F.plume(it.vents[0].toArray(), [1.3, 4.6, -1.2], .22, 1.3, 26, { life: 3, hot: .08, a: .5, tone: .1 }), F.plume(it.vents[1].toArray(), [1.3, 4.6, -1.2], .22, 1.3, 26, { life: 3, hot: .08, a: .5, tone: .1 }),
       F.plume([0, 4.1, .6], [3, 17, 1.5], 1.5, 6.5, 46, { life: 8, hot: 0, a: .5, tone: .16, pale: .4 }), F.dust(0, 4.5, 7, 3, 1.2, 3.4, 34, .13), F.dust(0, 26, 34, 24, 3, 11, 50, .07), F.dust(17, 6, 7, 4, 1.5, 4.5, 26, .2), F.dust(0, 130, 160, 60, 12, 60, 20, .1, .6)];
+    // what the model brings: a jet from each flamethrower, to the stores if it points near them, else straight on
+    for (const { p, d } of armor.flames) { const to = V(...hit).sub(p); E.push(F.jet(p.toArray(), to.angleTo(d) < .6 ? hit : p.clone().addScaledVector(d, 8).toArray(), 150)); }
     S.puffs = air(S, E, V(-.86, .42, .2).normalize()); flying(S, B, few); await pause();
 
     const lamp = (c, i, r, x, y, z, w = 0) => { const l = new T.PointLight(c, i, r, 1.5); l.position.set(x, y, z); S.add(l); if (w) S.up(t => { l.intensity = i * (1 + w * (Math.sin(t * 13 + x) * .5 + Math.sin(t * 7.7 + z) * .5)); }); };
-    lamp('#ff9c58', 4.4, 13, -4, 1.9, -10.2, .12); lamp('#ffdfb0', 6.5, 19, 1.4, 3.4, -9.5); lamp('#ffa25e', 3.2, 14, mz[0] - 3.6, 2, mz[2] + 1.2, .14); lamp('#ff9a55', 2, 5, ...it.belly.toArray(), .1); lamp('#ffa25e', 6, 34, 16.4, 5, 5.5, .1); lamp('#ffa25e', 3.4, 22, STORE.x, 4, STORE.z + 1, .14);
+    lamp('#ff9c58', 4.4, 13, -4, 1.9, -10.2, .12); lamp('#ffdfb0', 6.5, 19, 1.4, 3.4, -9.5); lamp('#ffa25e', 6, 34, 16.4, 5, 5.5, .1); lamp('#ffa25e', 3.4, 22, STORE.x, 4, STORE.z + 1, .14);
+    for (const { p, d } of armor.flames) lamp('#ffa25e', 3.2, 14, p.x + d.x * 3.6, 2, p.z + d.z * 3.6 + 1.2, .14); if (armor.reactor) { const { p, d } = armor.reactor; lamp('#cfe4ff', 1.6, 5, ...p.clone().addScaledVector(d, .25).toArray()); }
 
     S.near = .2; S.far = 12000; S.camPlanned = true; S.swing = 0; S.still = 1.75; S.maxPolar = PI * .56; S.camFloor = .5; S.solid = () => 0;
     const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main'; S.cam = VIEWS[v]; S.views = Object.keys(VIEWS);
     S.orbit = v === 'main' || v === 'phone' ? { az: [-.8, .8], dist: [.5, 1.35], polar: [.95, 1.62] } : { az: [-.35, .35], dist: [.6, 1.2], polar: [.9, 1.66] };
-    S.label('The Kiln', KILN.x, 3.5, KILN.z); S.label('The workshop', 1.2, 3.2, -6); S.label('Burner lance', mz[0] - 1, mz[1] + .8, mz[2]); S.label('Camp stores', STORE.x - 1, 3.4, STORE.z - 1); S.label('Fuel truck', 17.6, 5.2, 4); S.label('Watchtower', -18.8, 9.6, .4); S.label('The blown door', 3.4, 1.1, 3.9); S.label('The camp', 0, 4, 40);
+    S.label('The workshop', 1.2, 3.2, -6); S.label('Camp stores', STORE.x - 1, 3.4, STORE.z - 1); S.label('Fuel truck', 17.6, 5.2, 4); S.label('Watchtower', -18.8, 9.6, .4); S.label('The blown door', 3.4, 1.1, 3.9); S.label('The camp', 0, 4, 40);
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
-  SC.caveescape = { at: [24.6, 9.9], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building Cinder Pass', build };
+  SC.caveescape = { at: [24.6, 9.9], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the desert', build };
 })();
