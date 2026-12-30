@@ -29,7 +29,7 @@
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['scenes/leipzig.js'],
-    londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
+    londonGreenwich: LDN, londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: LDN,
     veniceRialto: VEN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
     dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],

@@ -43,7 +43,7 @@ window.DRONES = (() => {
   // A pale armoured shell that narrows to a chin, with a slot of sensors in its face; a slab of a pod on each side with a dark intake and a
   // red strip; short launch tubes between them, two clusters of six barrels on each side, and a heavy three-barrelled gun slung under
   // each arm; projector lenses under the chin. Metres, 1.5 across. Every point carries [roughness, metalness, light].
-  const SHELL = '#d9dcdc', DARK = '#1b1e21', STEEL = '#5a6066', BLACK = '#0a0b0c';
+  const SHELL = '#c6cbcd', DARK = '#3a3f44', STEEL = '#7b8288', BLACK = '#0d0f10';
   class Part {
     constructor() { this.p = []; this.c = []; this.s = []; this.sm = []; this.k = [1, 1, 1]; this.f = [.4, .3, 0]; this.soft = 0; }
     use(col, rough = .4, metal = .3, light = 0) { const c = new T.Color(col); this.k = [c.r, c.g, c.b]; this.f = [rough, metal, light]; return this; }
@@ -79,31 +79,31 @@ window.DRONES = (() => {
       const X = o => s > 0 ? o : o.map(([x, y]) => [-x, y]).reverse(), P = (x, y, z) => [s * x, y, z];
       // the pod
       m.use(SHELL, .3, .3); m.loft(X([[.415, -.05], [.51, -.06], [.535, -.125], [.62, -.138], [.7, -.1], [.75, .01], [.755, .185], [.735, .225], [.6, .245], [.4, .228]]), hi ? [[.33, .9, .88], [.29, 1], [-.22, 1], [-.32, .8, .82]] : [[.31, .95], [-.3, .88]], [s * .58, .06]);
-      if (level < 2) { m.use(BLACK, .25, .4); const z = .334, w = X([[.665, .005], [.71, .02], [.715, .15], [.655, .16]]); m.quad(...w.map(([x, y]) => [x, y, z])); m.use('#ff2b33', .5, 0, 2.6); m.quad(...X([[.445, -.012], [.545, -.012], [.545, .012], [.44, .012]]).map(([x, y]) => [x, y, z])); }
+      if (level < 2) { m.use(BLACK, .25, .4); const z = .334, w = X([[.665, .005], [.71, .02], [.715, .15], [.655, .16]]); m.quad(...w.map(([x, y]) => [x, y, z])); m.use('#ff1a20', .5, 0, 1.5); m.quad(...X([[.445, -.012], [.545, -.012], [.545, .012], [.44, .012]]).map(([x, y]) => [x, y, z])); }
       else { m.use(BLACK, .3, .4); m.quad(...X([[.66, .01], [.71, .02], [.71, .15], [.66, .15]]).map(([x, y]) => [x, y, .316])); }
       if (hi) { // markings and panel lines
         m.use('#23272b', .5, .1); const D = (x, y, r, z) => m.quad(P(x, y - r, z), ...(s > 0 ? [P(x + r * .8, y, z), P(x, y + r, z), P(x - r * .8, y, z)] : [P(x - r * .8, y, z), P(x, y + r, z), P(x + r * .8, y, z)])); D(.52, .1, .055, .3335); D(.585, .125, .018, .3335); D(.585, .07, .014, .3335);
         m.use(DARK, .6, .3); m.box(...(s > 0 ? [.4, .226, -.2, .74, .232, -.19] : [-.74, .226, -.2, -.4, .232, -.19])); m.box(...(s > 0 ? [.752, -.01, -.12, .775, .15, .16] : [-.775, -.01, -.12, -.752, .15, .16]));
       }
       // what joins them, the launch tubes, the clusters, the heavy gun on its arm
-      m.use(DARK, .5, .7); m.box(...(s > 0 ? [.3, .0, -.24, .46, .16, .16] : [-.46, .0, -.24, -.3, .16, .16]));
-      if (level < 2) for (const [x, y, z] of hi ? [[.375, .262, .3], [.425, .295, .27], [.47, .262, .28]] : [[.425, .28, .28]]) { m.use(STEEL, .3, .9); m.tube(P(x, y, z - .3), P(x, y, z), hi ? .029 : .05, hi ? 10 : 5); if (hi) { m.use(BLACK, .8, 0); m.disc(s * x, y, z + .002, .021, 8); } }
-      for (const [x, y, z, r] of hi ? [[.345, .095, .36, .056], [.335, -.185, .3, .056]] : mid ? [[.34, -.04, .33, .075]] : []) { m.use(DARK, .35, .85); m.tube(P(x, y, z - .36), P(x, y, z), r, n); if (hi) { m.use('#000000', .9, 0); for (let i = 0; i < 6; i++) { const a = i * PI / 3; m.disc(s * x + cos(a) * .034, y + sin(a) * .034, z + .002, .013, 6); } m.use(STEEL, .3, .9); m.tube(P(x, y, z - .07), P(x, y, z - .05), r + .007, 12); } }
-      m.use(DARK, .5, .75); if (hi) { m.tube(P(.22, -.13, -.05), P(.39, -.33, -.02), .032, 8); m.tube(P(.33, -.2, -.1), P(.4, -.3, .05), .022, 6); }
-      m.use('#30353a', .32, .85); m.tube(P(.39, -.36, -.18), P(.39, -.36, .17), level === 2 ? .09 : .1, n, level === 2 ? .06 : .092);
-      if (hi) { m.use('#3e444a', .3, .9); m.tube(P(.39, -.36, .02), P(.39, -.36, .06), .11, 14); for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3 + .5; m.use(STEEL, .28, .95); m.tube([s * .39 + cos(a) * .046, -.36 + sin(a) * .046, .1], [s * .39 + cos(a) * .046, -.36 + sin(a) * .046, .34], .02, 7); } }
-      else if (mid) { m.use(STEEL, .3, .9); m.tube(P(.39, -.36, .15), P(.39, -.36, .33), .035, 5); }
+      m.use(DARK, .5, .4); m.box(...(s > 0 ? [.3, .0, -.24, .46, .16, .16] : [-.46, .0, -.24, -.3, .16, .16]));
+      if (level < 2) for (const [x, y, z] of hi ? [[.375, .262, .3], [.425, .295, .27], [.47, .262, .28]] : [[.425, .28, .28]]) { m.use(STEEL, .3, .5); m.tube(P(x, y, z - .3), P(x, y, z), hi ? .029 : .05, hi ? 10 : 5); if (hi) { m.use(BLACK, .8, 0); m.disc(s * x, y, z + .002, .021, 8); } }
+      for (const [x, y, z, r] of hi ? [[.345, .095, .36, .056], [.335, -.185, .3, .056]] : mid ? [[.34, -.04, .33, .075]] : []) { m.use(DARK, .35, .4); m.tube(P(x, y, z - .36), P(x, y, z), r, n); if (hi) { m.use('#000000', .9, 0); for (let i = 0; i < 6; i++) { const a = i * PI / 3; m.disc(s * x + cos(a) * .034, y + sin(a) * .034, z + .002, .013, 6); } m.use(STEEL, .3, .5); m.tube(P(x, y, z - .07), P(x, y, z - .05), r + .007, 12); } }
+      m.use(DARK, .5, .4); if (hi) { m.tube(P(.22, -.13, -.05), P(.39, -.33, -.02), .032, 8); m.tube(P(.33, -.2, -.1), P(.4, -.3, .05), .022, 6); }
+      m.use('#4a5056', .36, .5); m.tube(P(.39, -.36, -.18), P(.39, -.36, .17), level === 2 ? .09 : .1, n, level === 2 ? .06 : .092);
+      if (hi) { m.use('#5b6268', .34, .5); m.tube(P(.39, -.36, .02), P(.39, -.36, .06), .11, 14); for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3 + .5; m.use(STEEL, .28, .5); m.tube([s * .39 + cos(a) * .046, -.36 + sin(a) * .046, .1], [s * .39 + cos(a) * .046, -.36 + sin(a) * .046, .34], .02, 7); } }
+      else if (mid) { m.use(STEEL, .3, .5); m.tube(P(.39, -.36, .15), P(.39, -.36, .33), .035, 5); }
       // lift: a jet in the back of each pod and one under it
-      m.use('#9fdcff', .5, 0, 2.2); if (level < 2) { const z = -.325; m.quad(...X([[.5, .0], [.5, .13], [.68, .13], [.68, .0]]).map(([x, y]) => [x, y, z])); m.quad(P(.6, -.139, .1), ...(s > 0 ? [P(.6, -.139, -.12), P(.665, -.125, -.12), P(.665, -.125, .1)] : [P(.665, -.125, .1), P(.665, -.125, -.12), P(.6, -.139, -.12)])); }
+      m.use('#8fd0f5', .5, 0, .8); if (level < 2) { const z = -.325; m.quad(...X([[.5, .0], [.5, .13], [.68, .13], [.68, .0]]).map(([x, y]) => [x, y, z])); m.quad(P(.6, -.139, .1), ...(s > 0 ? [P(.6, -.139, -.12), P(.665, -.125, -.12), P(.665, -.125, .1)] : [P(.665, -.125, .1), P(.665, -.125, -.12), P(.6, -.139, -.12)])); }
     }
     // the underside, the sensor slot, the lenses
-    m.use(DARK, .55, .65); m.loft([[-.2, -.2], [.2, -.2], [.27, -.02], [-.27, -.02]], [[.16, 1], [-.36, .9]]);
-    if (level < 2) { m.use(BLACK, .3, .5); m.box(-.028, -.035, .28, .028, .165, .352); m.use('#ff2a30', .5, 0, 4); m.disc(0, .005, .354, .017, hi ? 10 : 5); }
+    m.use(DARK, .55, .4); m.loft([[-.2, -.2], [.2, -.2], [.27, -.02], [-.27, -.02]], [[.16, 1], [-.36, .9]]);
+    if (level < 2) { const z = hi ? .366 : .346; m.use(BLACK, .3, .3); m.box(-.03, -.04, .28, .03, .17, z); m.use('#ff1c22', .5, 0, 2.2); m.disc(0, .005, z + .002, .018, hi ? 10 : 5); }
     if (hi) {
-      m.use('#36ff7a', .5, 0, 2); m.disc(-.012, .13, .354, .006, 6); m.disc(.012, .1, .354, .006, 6); m.use('#ffc24a', .5, 0, 2); m.disc(.01, .07, .354, .005, 6);
-      m.use('#23272b', .5, .1); m.quad([-.075, -.075, .318], [0, -.115, .316], [.075, -.075, .318], [0, -.05, .32]); m.use(SHELL, .4, .3); m.disc(0, -.08, .321, .012, 8); m.use('#23272b', .5, .1); for (const s of [-1, 1]) m.quad(...(s > 0 ? [[.1, .34, .15], [.16, .334, .02], [.1, .347, -.1], [.045, .352, .02]] : [[-.045, .352, .02], [-.1, .347, -.1], [-.16, .334, .02], [-.1, .34, .15]]).map(([x, y, z]) => [x, y + .012, z]));
-      m.use(DARK, .5, .6); m.box(-.0025, .1, -.5, .0025, .365, .3); m.use(STEEL, .35, .85); m.tube([0, .35, -.02], [0, .4, -.02], .03, 8); m.tube([0, .392, -.08], [0, .392, .1], .014, 6);
-      m.use(DARK, .4, .8); for (const [x, y, r] of [[0, -.17, .036], [-.1, -.21, .034], [.1, -.21, .034]]) { m.tube([x, y, .1], [x, y, .3], r, 10); m.use('#cfe9ff', .2, 0, 1.5); m.disc(x, y, .302, r * .62, 9); m.use(DARK, .4, .8); }
+      m.use('#36ff7a', .5, 0, 2); m.disc(-.012, .13, .368, .006, 6); m.disc(.012, .1, .368, .006, 6); m.use('#ffc24a', .5, 0, 2); m.disc(.01, .07, .368, .005, 6);
+      m.use('#23272b', .5, .1); m.quad([-.06, -.1, .364], [0, -.15, .364], [.06, -.1, .364], [0, -.062, .364]); m.use(SHELL, .4, .3); m.disc(0, -.1, .366, .011, 8); m.use('#23272b', .5, .1); for (const s of [-1, 1]) m.quad(...(s > 0 ? [[.1, .34, .15], [.16, .334, .02], [.1, .347, -.1], [.045, .352, .02]] : [[-.045, .352, .02], [-.1, .347, -.1], [-.16, .334, .02], [-.1, .34, .15]]).map(([x, y, z]) => [x, y + .012, z]));
+      m.use(DARK, .5, .4); m.box(-.0025, .1, -.5, .0025, .365, .3); m.use(STEEL, .35, .5); m.tube([0, .35, -.02], [0, .4, -.02], .03, 8); m.tube([0, .392, -.08], [0, .392, .1], .014, 6);
+      m.use(DARK, .4, .4); for (const [x, y, r] of [[0, -.17, .036], [-.1, -.21, .034], [.1, -.21, .034]]) { m.tube([x, y, .1], [x, y, .3], r, 10); m.use('#cfe9ff', .2, 0, 1.5); m.disc(x, y, .302, r * .62, 9); m.use(DARK, .4, .4); }
     }
     return m.geo();
   }
@@ -117,8 +117,8 @@ window.DRONES = (() => {
         float dHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float dNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(dHash(i), dHash(i + vec3(1,0,0)), f.x), mix(dHash(i + vec3(0,1,0)), dHash(i + vec3(1,1,0)), f.x), f.y), mix(mix(dHash(i + vec3(0,0,1)), dHash(i + vec3(1,0,1)), f.x), mix(dHash(i + vec3(0,1,1)), dHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
       ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        { float w = dNoise(vOwn * 9. + vState.z * 60.) * .6 + dNoise(vOwn * 31. + vState.z * 17.) * .4;     // chipped paint, and soot over it when it is hit
-          diffuseColor.rgb *= mix(1., .3, smoothstep(.66, .72, w) * step(vSurf.z, .01)); float so = smoothstep(.78, .3, w + .55 - vState.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.022, .02, .019), clamp(so * vState.x * 1.3, 0., .95)); }`)
+        { float w = dNoise(vOwn * 9. + vState.z * 60.) * .6 + dNoise(vOwn * 31. + vState.z * 17.) * .4, sc = dNoise(vOwn * vec3(24., 90., 38.) + vState.z * 31.) * .55 + dNoise(vOwn * vec3(70., 160., 70.)) * .25 + w * .2;     // chipped paint, and soot over it when it is hit
+          diffuseColor.rgb *= mix(1., .36, smoothstep(.69, .76, sc) * step(vSurf.z, .01)) * (.8 + .32 * w); float so = smoothstep(.78, .3, w + .55 - vState.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.022, .02, .019), clamp(so * vState.x * 1.3, 0., .95)); }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vSurf.x + .35 * vState.x, 0., 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y * (1. - .6 * vState.x);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vSurf.z * vState.y;');
     };
@@ -128,7 +128,7 @@ window.DRONES = (() => {
   // ------------------------------------------------------------------ smoke, fire and dust
   // Puffs that face the eye, each with a round shape of its own under the scene's sun and sky, frayed by noise; heat is the fire inside.
   // list: puffs { p: [x, y, z], r, shade: 0 black to 1 white, alpha, heat: 0 to 1, v: [x, y, z] how it sways }, and columns
-  // { at, h, r, n, shade, heat, alpha, wind: [x, z], rise } that climb for as long as the clock runs. o: { clock, order, seed, name, light }
+  // { at, h, r, n, shade, heat, alpha, wind: [x, z], rise } that climb for as long as the clock runs. o: { clock, order, seed, name, light, tint }
   let grain = null; function noise() {
     if (grain) return grain; const N = 256, h = new Float32Array(N * N), R = rng(4711), smooth = t => t * t * (3 - 2 * t);
     for (const [c, a] of [[6, .42], [12, .27], [24, .17], [48, .1], [96, .04]]) { const g = new Float32Array(c * c); for (let i = 0; i < g.length; i++) g[i] = R(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * c, v = y / N * c, i = u | 0, j = v | 0, p = smooth(u - i), q = smooth(v - j), G = (a, b) => g[b % c * c + a % c]; h[y * N + x] += a * lerp(lerp(G(i, j), G(i + 1, j), p), lerp(G(i, j + 1), G(i + 1, j + 1), p), q); } }
@@ -141,7 +141,7 @@ window.DRONES = (() => {
   function clouds(S, list = [], o = {}) {
     const puffs = list.filter(q => q.p), cols = list.filter(q => q.at), R = rng((o.seed || 1) * 97 + 13), parts = []; for (const c of cols) for (let i = 0, n = c.n || 16; i < n; i++) parts.push([c, (i + R() * .7) / n, R(), R(), R()]);
     const seeds = puffs.map(q => q.seed ?? R()), cap = puffs.length + parts.length + (o.room || 0), A = new Float32Array(cap * 4), B = new Float32Array(cap * 4), g = quad(), a = new T.InstancedBufferAttribute(A, 4), b = new T.InstancedBufferAttribute(B, 4); a.setUsage(T.DynamicDrawUsage); b.setUsage(T.DynamicDrawUsage); g.setAttribute('iAt', a); g.setAttribute('iLook', b);
-    const U = { ...FOG(), cN: { value: noise() }, cT: { value: 0 }, cSun: { value: V(0, 1, 0) }, cSunC: { value: new T.Color(1, 1, 1) }, cSky: { value: new T.Color(1, 1, 1) }, cGnd: { value: new T.Color(.2, .2, .2) }, cHot: { value: o.hot ?? 1 }, cNear: { value: o.near ?? 2 } };
+    const U = { ...FOG(), cN: { value: noise() }, cT: { value: 0 }, cSun: { value: V(0, 1, 0) }, cSunC: { value: new T.Color(1, 1, 1) }, cSky: { value: new T.Color(1, 1, 1) }, cGnd: { value: new T.Color(.2, .2, .2) }, cTint: { value: new T.Color(o.tint || '#ffffff') }, cHot: { value: o.hot ?? 1 }, cNear: { value: o.near ?? 2 } };
     const m = new T.ShaderMaterial({ ...OVER, uniforms: U, vertexShader: `#include <common>
       #include <logdepthbuf_pars_vertex>
       attribute vec4 iAt, iLook; uniform float cT; varying vec2 vQ; varying vec4 vL; varying float vFar; varying vec3 vX, vY, vZ;
@@ -150,15 +150,15 @@ window.DRONES = (() => {
         #include <logdepthbuf_vertex>
       }`, fragmentShader: `#include <common>
       #include <logdepthbuf_pars_fragment>
-      uniform sampler2D cN; uniform float cT, cHot, cNear, fogNear, fogFar; uniform vec3 cSun, cSunC, cSky, cGnd, fogColor; varying vec2 vQ; varying vec4 vL; varying float vFar; varying vec3 vX, vY, vZ;
+      uniform sampler2D cN; uniform float cT, cHot, cNear, fogNear, fogFar; uniform vec3 cSun, cSunC, cSky, cGnd, cTint, fogColor; varying vec2 vQ; varying vec4 vL; varying float vFar; varying vec3 vX, vY, vZ;
       void main() {
         #include <logdepthbuf_fragment>
         float r = length( vQ ); if ( r > 1. ) discard; vec2 q = vQ * .21 + vec2( fract( vL.w * 13. ), fract( vL.w * 29. ) ), w = vec2( cT * .012, - cT * .02 );
         vec4 n1 = texture2D( cN, q + w ), n2 = texture2D( cN, q * 2.7 - w * 1.6 + .37 ); float n = n1.b * .64 + n2.b * .36;
-        float d = smoothstep( 1., .28, r + ( .5 - n ) * 1.15 ); d *= vL.z * smoothstep( 0., cNear, vFar ); if ( d < .004 ) discard;
-        vec2 e = vQ * .62 - ( n1.rg - .5 ) * 1.5 - ( n2.rg - .5 ) * .9; vec3 N = normalize( vX * e.x + vY * e.y + vZ * sqrt( max( .06, 1. - dot( e, e ) ) ) );
+        float d = smoothstep( 1., .28, r + ( .5 - n ) * 1.15 ) * smoothstep( 1., .72, r ); d *= vL.z * smoothstep( 0., cNear, vFar ); if ( d < .004 ) discard;
+        vec2 e = vQ * .66 - ( n1.rg - .5 ) * 1.05 - ( n2.rg - .5 ) * .4; vec3 N = normalize( vX * e.x + vY * e.y + vZ * sqrt( max( .06, 1. - dot( e, e ) ) ) );
         float shade = vL.x * vL.x * .82 + .012, up = N.y * .5 + .5, hole = smoothstep( .3, .72, n );
-        vec3 c = shade * ( mix( cGnd, cSky, up ) * ( .42 + .58 * hole ) + cSunC * max( dot( N, cSun ) * .8 + .2, 0. ) * ( .5 + .5 * hole ) );
+        vec3 c = shade * cTint * ( mix( cGnd, cSky, up ) * ( .42 + .58 * hole ) + cSunC * max( dot( N, cSun ) * .8 + .2, 0. ) * ( .5 + .5 * hole ) );
         float t = vL.y * cHot, f = smoothstep( 1.02 - .62 * t, 1.25 - .5 * t, n + .42 * ( 1. - r ) + .12 * n2.b );      // where the fire shows through
         c = mix( c, vec3( 0. ), f * .7 ) + f * min( t, 1.3 ) * mix( vec3( 1.5, .16, .012 ), vec3( 3.4, 1.35, .22 ), smoothstep( .45, 1., f ) ) + vec3( .5, .075, .012 ) * t * t * smoothstep( .75, .1, r ) * ( 1. - n ) * .5;
         c = mix( c, fogColor, smoothstep( fogNear, fogFar, vFar ) ); gl_FragColor = vec4( c * d, d ); ${K.OUT}
