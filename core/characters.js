@@ -679,7 +679,7 @@ window.CH = (() => {
     const upper=pivot(joints,a),lower=pivot(joints,e),hand=group(parent,...w);
     const dir=new T.Vector3(),bend=new T.Vector3(),axis=new T.Vector3();
     // Two rigid links. The elbow pole stays outside the rib cage as the wrist crosses it.
-    const arm={palm:null,wrist:{hint:[-s*.92,0,.38],bend:0,axis:null}};
+    const arm={palm:null,wrist:{hint:[-s*.92,0,.38],bend:0,axis:null,tool:null}};
     const fd=new T.Vector3(),hX=new T.Vector3(),hY=new T.Vector3(),hZ=new T.Vector3(),hm=new T.Matrix4();
     // The palm follows the forearm (fingers continue it, palm towards the
     // hint), or grips a prop whose axis is given in the hand frame.
@@ -701,6 +701,13 @@ window.CH = (() => {
       p.quaternion.setFromRotationMatrix(hm.makeBasis(hX,hY,hZ));
       if(W.bend)p.rotateX(-W.bend);
       p.position.copy(fd).multiplyScalar(-.035);
+      // A tool goes where the hand goes: out of the fist on the thumb's side, the wrist cocked by tilt towards the forearm's line, the handle lying a little aslant.
+      if(W.tool){
+        const {o,at,tilt,slant}=W.tool;hX.set(0,.045,0);p.position.add(hZ.copy(hX).applyQuaternion(p.quaternion));p.rotateZ(-s*tilt);p.position.sub(hZ.copy(hX).applyQuaternion(p.quaternion));   // it turns where the wrist goes into the cuff
+        hY.set(s*Math.cos(slant),-Math.sin(slant),0);hZ.set(0,0,1);hX.crossVectors(hY,hZ);
+        o.quaternion.setFromRotationMatrix(hm.makeBasis(hX,hY,hZ)).premultiply(p.quaternion);
+        o.position.copy(at).multiplyScalar(p.scale.x).applyQuaternion(p.quaternion).add(p.position);
+      }
     };
     function reach(x,y,z,poleX=s,poleY=-1,poleZ=-.48){
       dir.set(x,y,z).sub(shoulder);
@@ -1656,6 +1663,7 @@ window.CH = (() => {
     slick:{t:(f,q)=>.0085+.006*gauss(q-.6,.4),line:'high',fall:{len:.27,wave:.011,width:.01,from:1.5},flow:f=>[Math.sin(f)*.7,1-2.05*front(f)],locks:[70,.1,.016,.002]},
     ponytail:{t:(f,q)=>.0085,line:'f',tail:true,flow:f=>[Math.sin(f)*.8,1-2*front(f)],locks:[44,.1,.014,.0015]},
     get lank(){return this.long;},
+    get mane(){return this.slick;},
     bun:{t:(f,q)=>.0085,line:'f',bun:true,flow:f=>[Math.sin(f)*.8,1-2*front(f)],locks:[44,.1,.014,.0015]},
     bald:null
   };
@@ -2119,6 +2127,8 @@ window.CH = (() => {
     relaxed:{f:[[.32,.42,.24],[.38,.48,.28],[.44,.54,.3],[.52,.6,.34]],spread:.06,thumb:[[.55,-.75,.38],[.45,-.7,.55],[.25,-.65,.72]]},
     fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]],wrap:[[.36,-.8,.48],[-.66,-.58,.48],[-.98,-.14,.02]]},
     grip:{f:[[1.15,1.4,.8],[1.15,1.45,.85],[1.15,1.45,.85],[1.1,1.4,.8]],spread:0,thumb:[[.4,-.6,.7],[-.2,-.45,.87],[-.55,-.3,.78]],wrap:[[.42,-.66,.62],[-.2,-.62,.76],[-.78,-.5,.38]]},
+    // Round a thick handle, such as Mjolnir's: open just as far as haftCentre and a radius of 18 mm ask.
+    haft:{f:[[.9,.7,1.2],[1,1,.6],[.9,.8,.75],[.5,.6,.75]],spread:0,thumb:[[.3,-.35,.88],[-.2,-.5,.84],[-.3,-.95,.05]]},
     open:{f:[[.08,.1,.05],[.06,.08,.04],[.08,.1,.05],[.1,.12,.06]],spread:.13,thumb:[[.78,-.58,.22],[.82,-.52,.22],[.82,-.55,.18]]},
     flat:{f:[[0,.02,0],[0,.02,0],[0,.02,0],[0,.02,0]],spread:.02,thumb:[[.42,-.88,.2],[.32,-.94,.12],[.25,-.96,.1]]},
     point:{f:[[.05,.06,.03],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:.02,thumb:[[.3,-.7,.65],[-.4,-.4,.82],[-.75,-.2,.62]],wrap:[[.28,-.78,.56],[-.5,-.62,.6],[-.93,-.36,-.06]]},
@@ -2165,7 +2175,13 @@ window.CH = (() => {
       return merge(parts);
     });
   }
-  const gripCentre=vec([0,-.07,.022]);
+  const gripCentre=vec([0,-.07,.022]),haftCentre=vec([0,-.095,.042]);
+  // Put a tool with a thick handle (about 18 mm in radius) into a hand made with the grip 'haft'. Its handle is along +y with the fist at its
+  // origin, the head up. It then goes where the hand goes. palm: which way the palm faces, in the trunk's frame (none: as the pose has it).
+  function wield(arm,o,{tilt=.38,slant=.14,palm}={}){
+    arm.hand.add(o);arm.grip.copy(haftCentre);if(palm)arm.wrist.hint=palm;
+    arm.wrist.axis=null;arm.wrist.tool={o,at:haftCentre,tilt,slant};arm.orient();return o;
+  }
 
   // ---------------------------------------------------------------- shoes
   // Heel at z = -.075, toe at z = .195, sole on y = 0 (in the foot frame).
@@ -2422,7 +2438,7 @@ window.CH = (() => {
       if(!is('blackwidow','sentry'))box(trunk,is('loki','wong')?gold:steel,0,.072,.129,.077,.058,.019);
     }
     const holds=s=>s<0?is('thor','thor-street')||archer:king;
-    const handStyle=s=>holds(s)?'grip':casting?(is('strange')?'cast':'open'):iron&&(hover||weld||fly)?'flat':fall?'open':
+    const handStyle=s=>is('thor')&&s<0?'haft':holds(s)?'grip':casting?(is('strange')?'cast':'open'):iron&&(hover||weld||fly)?'flat':fall?'open':
       pose==='gesture'&&s>0?'open':spidey&&crouch&&s<0?'thwip':monster||fight||punch||swing||pull||throwing||arching?'fist':
       passenger||hold||run||crouch?'grip':'relaxed';
     const hands=[],arms=[],hips=[],knees=[],feet=[],gear=[];let patch;
@@ -2598,7 +2614,7 @@ window.CH = (() => {
       }else if(!flesh)at(palm,()=>handGeo(style,s,nude,monster||iron,civ?(btype==='child'?'c0':woman?'f0':'m0'):kind),nude?(folk()&&!monster&&!iron?realSkin(skin):skinMat(skin)):gloves),levels[levels.length-1].hand=folk()&&!monster&&!iron;
       arm.palm=palm;arm.style=style;
       if(casting||fall)arm.wrist.hint=[s*.25,.1,1];
-      else if(punch&&s>0||throwing)arm.wrist.hint=[0,-1,.2];
+      else if(punch&&s>0||throwing&&!(is('thor')&&s<0))arm.wrist.hint=[0,-1,.2];
       else if(pose==='gesture'&&s>0)arm.wrist.hint=[-s*.3,1,.3];
       else if(iron&&(hover||weld||fly))arm.wrist.hint=[0,0,1];
       else if(swing||pull||passenger)arm.wrist.hint=[0,0,1];
@@ -2770,7 +2786,7 @@ window.CH = (() => {
     const hair=!tac&&(woman||lokian||coatSuit||is('strange','wong','docock','falcon','hulk','hawkeye','hawkeye-2021','civilian','sentry','thor'));
     if(hair||hairOpt){
       const color=hairColor;
-      const style=hairStyles[hairOpt]!==undefined&&hairOpt?hairOpt:is('blackwidow')?'wavy':is('thor','thor-street','katebishop','sentry')?'long':lokian||is('loki-suit')?'slick':
+      const style=hairStyles[hairOpt]!==undefined&&hairOpt?hairOpt:is('blackwidow')?'wavy':is('thor','thor-street')?'mane':is('katebishop','sentry')?'long':lokian||is('loki-suit')?'slick':
         is('docock')?'curly':is('hulk')?'crop':is('hawkeye','hawkeye-2021','falcon','wong')?'crew':is('strange')?'side':woman?(civ&&!outfit?pick2(['long','long','ponytail','bun']):'long'):
         outfit==='casual'?'swept':outfit==='tailored'?'side':outfit==='student'?'messy':outfit==='uniform'?'crew':outfit==='crew'||outfit?'short':
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
@@ -3023,12 +3039,11 @@ window.CH = (() => {
         for(const s of sides)bone(head,steel,[s*.086,-.071,.123],[s*.119,.048,.029],.012);
       }
       if(is('thor')){
-        const hammer=group(hands[0],-.04,0,.047);
+        const hammer=group(hands[0],0,0,0);
         if(throwing)thrown=hammer;
-        hammer.rotation.z=.29;
-        arms[0].wrist.axis=[-Math.sin(.29),Math.cos(.29),0];arms[0].orient();
-        bone(hammer,hide,[0,-.132,0],[0,.326,0],.024);
-        for(let i=0;i<9;i++)section(hammer,steel,[0,-.12,0],[0,.29,0],i/10,i/10+.022,.025);
+        wield(arms[0],hammer,fly?{tilt:.7}:{});
+        bone(hammer,hide,[0,-.132,0],[0,.326,0],.0185);
+        for(let i=0;i<9;i++)section(hammer,steel,[0,-.12,0],[0,.29,0],i/10,i/10+.022,.0195);
         plate(hammer,steel,[[-.154,.279],[-.129,.254],[.129,.254],[.154,.279],[.154,.401],[.129,.426],[-.129,.426],[-.154,.401]],.155).position.z=-.078;
         for(const s of sides)box(hammer,gun,s*.12,.34,0,.012,.17,.164);
       }else if(is('thor-street')){
@@ -3425,6 +3440,7 @@ window.CH = (() => {
           .212-.46*wind+.36*release+.22*catching,sign,.6,-1);
         arms[+(sign<0)].reach(-sign*(.43+.12*release),.31+.22*wind,.19+.31*wind-.42*release);
         if(thrown){
+          if(arms[0].wrist.tool){grip.copy(thrown.position);angle.copy(thrown.rotation);}
           const f=T.MathUtils.clamp((beat-.86)/1.1,0,1),arc=Math.sin(pi*f);
           thrown.position.copy(grip);
           thrown.rotation.copy(angle);
@@ -3478,7 +3494,8 @@ window.CH = (() => {
         head.rotation.y=.5*breath;
       }else if(fight&&!bound){
         trunk.rotation.y=.28*sway;
-        arms[0].reach(-.206,.5+.09*sway,.42+.096*breath);
+        if(arms[0].wrist.tool)arms[0].reach(-.45,.4+.09*sway,.36+.096*breath);   // wide of his face: a hammer stands out of this hand
+        else arms[0].reach(-.206,.5+.09*sway,.42+.096*breath);
         arms[1].reach(.24,.42-.06*sway,.38-.085*breath);
       }else if(fly){
         hips[0].rotation.x=.084*breath;hips[1].rotation.x=-.071*breath;
@@ -3512,6 +3529,6 @@ window.CH = (() => {
   // skull(angle, y) is the point of the skin there, angle 0 in front and + towards +x; skull.front(x, y) is how far forward the face is. The eyes are at y = 0, x = +-.034.
   const skull=fig=>fig.rig.skull;
   const api={skull,figure,settle,fit,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
-    hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
+    wield,hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
   return api;
 })();
