@@ -149,7 +149,7 @@ Then open http://localhost:8616.
   draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
   software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
   After an intended change, `--update [keys…]` rewrites the `local` budget of the scenes it ran. CI splits the
-  scenes over five runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
+  scenes over ten runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
   pass them to `node tools/perf/run.mjs --update --from <files…>`: the highest number of each scene counts.
 
 </details>
