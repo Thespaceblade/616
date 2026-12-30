@@ -154,5 +154,5 @@
   }
   const TK = K.dc.triskelion = { Pile, noise, FRONT, RO, RI, window: WIN };
   SC.triskelion = { at: AT, r: 900, sky: 0, bare: true, away: true, building: 'Building the Triskelion', build };
-  SC.triskelion.points = () => Object.entries({ bay: 'In the glass bay', glass: 'Under the glass', sam: 'Sam Wilson', window: 'At the window' }).map(([id, name]) => ({ id, name, stand: s => { K.dc.triskelion.spot = s; } }));
+  SC.triskelion.points = () => Object.entries({ bay: 'Steve Rogers and the Winter Soldier', sam: 'Sam Wilson jumps' }).map(([id, name]) => ({ id, name, stand: s => { K.dc.triskelion.spot = s; } }));
 })();
