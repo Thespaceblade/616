@@ -434,7 +434,10 @@
   }
   // While the front page opens into the globe (swoop, below), or the cloud parts from a scene, nothing is built behind it:
   // the picture has every frame to itself.
-  const hush = () => views.some(v => v.swoop || v.mist?.open || v.fly?.quiet), hushed = async () => { while (hush()) await new Promise(r => setTimeout(r, 80)); };
+  // On the way from one viewpoint to another of the same finished scene, in the open or in the cloud: no other scene is made or drawn
+  // meanwhile. A viewpoint that has to be built is not 'ready' until it is, so its own making is never held up.
+  const stroll = v => !!(v.fly?.quiet || v.points && v.mist && v.state === 'ready');
+  const hush = () => views.some(v => v.swoop || v.mist?.open || stroll(v)), hushed = async () => { while (hush()) await new Promise(r => setTimeout(r, 80)); };
   let breath = 0;
   K.breathe = async () => {
     if (hush()) await hushed();
@@ -1588,7 +1591,7 @@
     for (const R of reels) R.step(dt, top);
     let busy = reels.some(R => R.fade) || staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.mist || v.state === 'loading');
     queue();
-    const Se = eager && !views.some(v => v.trip || v.fly?.quiet) ? built.get(eager) : null;
+    const Se = eager && !views.some(v => v.trip || stroll(v)) ? built.get(eager) : null;
     if (Se && (Se.drawn || Se.costly && guessed)) eager = null;
     const priming = !!Se && !Se.drawn && !!eager;
     // First, move everything to this frame's state and see whether any view's picture changed.
