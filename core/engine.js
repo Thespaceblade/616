@@ -76,7 +76,7 @@ engine: {
     dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: [...DC, 'core/brave.js', 'scenes/hains.js', 'scenes/whitehouse-event.js'], dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'core/pile.js', 'core/smoke.js', 'core/carrier.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
-    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof.js'],
+    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
