@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-44-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 44">
+  <img src="https://img.shields.io/badge/events-48-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 48">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/places-13-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 13">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond it. Click one to fly there.
+All 48 events, in order: 23 in New York, 24 elsewhere on Earth, and one beyond it. Click one to fly there.
 
 <table>
   <tr>
@@ -103,7 +103,7 @@ All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond i
 
 Four of them show the place as it stands, without the action: Greenwich in London, and the three in San Francisco.
 
-One more event is on the map but not in the table yet: [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+Four more events are on the map but not in the table yet. [The attack on Tony Stark's house](https://616.jasonindata.com/map.html#malibuAttack), from *Iron Man 3*, is at Point Dume in Malibu. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. [Thor faces the Destroyer](https://616.jasonindata.com/map.html#puenteantiguo), from the same film, is in the town of Puente Antiguo, which was a set near Galisteo. The third is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
 
 ## How it works
 
