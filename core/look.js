@@ -143,21 +143,23 @@ window.LOOK = (() => {
   const GREY = { top: '#7c858c', mid: '#b9bec1', bot: '#7e8488', fog: '#b0b5b8', sky: '#c2cfde', ground: '#57534c', sun: '#f3f0e8' };
   // Colours are made on first use: lib.js switches three's colour management on after this file has loaded.
   const BROOD = { top: '#283140', mid: '#5c646d', bot: '#262b33', fog: '#70757a', sky: '#8796ad', ground: '#3a3531', sun: '#ffc581' };
+  const FAIR = { top: '#5686bd', mid: '#dcdfda', bot: '#a3a49c', fog: '#cdd0cb', sky: '#c9d6e6', ground: '#7a6e5b', sun: '#ffe9c9', disc: '#fff0d0' };
   const tc = {}; let SMOKE, SNOWSKY, SNOWFOG, RAINFOG, BLACK;
   function colours() {
     for (const k in TABLE) tc[k] = TABLE[k].map(h => new T.Color(h)); for (const k in GREY) GREY[k] = new T.Color(GREY[k]);
-    SMOKE = new T.Color('#bfb19b'); for (const k in BROOD) BROOD[k] = new T.Color(BROOD[k]); SNOWSKY = new T.Color('#8f9bb8'); SNOWFOG = new T.Color('#27324a'); RAINFOG = new T.Color('#161d2a'); BLACK = new T.Color(0);
+    SMOKE = new T.Color('#bfb19b'); for (const k in BROOD) BROOD[k] = new T.Color(BROOD[k]); for (const k in FAIR) FAIR[k] = new T.Color(FAIR[k]); SNOWSKY = new T.Color('#8f9bb8'); SNOWFOG = new T.Color('#27324a'); RAINFOG = new T.Color('#161d2a'); BLACK = new T.Color(0);
   }
   function keyAt(e, K = KEYS) { let i = 0; while (i < K.length - 2 && e > K[i + 1]) i++; return [i, ss(K[i], K[i + 1], e)]; }
   const SUNLIT = { sun: 1, disc: 1 };
   const WEATHER = { clear: {}, overcast: { overcast: 1 }, broken: { overcast: .5 },
     brooding: { overcast: .3, brood: 1 },   // a broken storm sky: slate to near black away from the sun, gold low toward it (the village's ship)
+    fair: { fair: 1 },                       // a clean early morning: the sun low and warm, the sky and the shade already those of the day
     rain: { rain: 1 }, snow: { snow: 1 }, smoke: { smoke: 1 } };
   function world(t, wx, out, decl) {
     if (!BLACK) colours();
     const w = out || { sunDir: new T.Vector3(), keyDir: new T.Vector3(), sun: new T.Color(), sky: new T.Color(), ground: new T.Color(),
       top: new T.Color(), mid: new T.Color(), bot: new T.Color(), fog: new T.Color(), disc: new T.Color() };
-    const x = typeof wx === 'string' ? WEATHER[wx] || {} : wx || {}, oc = x.overcast || 0, rain = x.rain || 0, snow = x.snow || 0, smoke = x.smoke || 0, brood = x.brood || 0;
+    const x = typeof wx === 'string' ? WEATHER[wx] || {} : wx || {}, oc = x.overcast || 0, rain = x.rain || 0, snow = x.snow || 0, smoke = x.smoke || 0, brood = x.brood || 0, fair = x.fair || 0;
     sunDir(t, w.sunDir, decl);
     const e = Math.asin(w.sunDir.y) * 180 / Math.PI, [si, sk] = keyAt(e), [i, k] = keyAt(e, AIR), day = ss(-6, 6, e);
     for (const n in tc) { if (SUNLIT[n]) w[n].copy(tc[n][si]).lerp(tc[n][si + 1], sk); else w[n].copy(tc[n][i]).lerp(tc[n][i + 1], k); }
@@ -171,6 +173,7 @@ window.LOOK = (() => {
     if (oc) { const g = oc * day; for (const n of ['top', 'mid', 'bot', 'fog', 'sky', 'ground', 'sun']) w[n].lerp(GREY[n], g * (n === 'sun' ? .8 : 1));
       w.key *= 1 - .42 * oc * day; w.hemi *= 1 + .75 * oc * day; w.exposure *= 1 + .32 * oc * day; w.disc.lerp(BLACK, oc); }
     if (brood) { const g = brood * day; for (const n in BROOD) w[n].lerp(BROOD[n], g * (n === 'sun' ? .7 : .85)); w.key *= 1 + .18 * g; w.hemi *= 1 - .2 * g; }
+    if (fair) { const g = fair * day; for (const n in FAIR) w[n].lerp(FAIR[n], g * (n === 'sun' || n === 'disc' ? .62 : .86)); w.key *= 1 + .12 * g; w.hemi *= 1 + .16 * g; w.weather.fair = fair; }
     if (smoke) { w.fog.lerp(SMOKE, .8 * smoke * day); w.mid.lerp(SMOKE, .6 * smoke * day); w.key *= 1 - .15 * smoke; }
     if (rain) { w.fog.lerp(RAINFOG, rain * (1 - day)); w.exposure *= 1 + .04 * rain; }
     if (snow) { w.sky.lerp(SNOWSKY, snow * (1 - day)); w.fog.lerp(SNOWFOG, snow * (1 - day)); w.hemi *= 1 + .75 * snow * (1 - day); }
@@ -194,6 +197,7 @@ window.LOOK = (() => {
     thor: [13, 'clear'], gargantos: [12, 'clear'], queens: [11, 'clear'],
     ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
     triskelion: [15.8, 'broken'],                                       // a bright afternoon with cloud about, the sun beyond the tower (hour judged)
+    randys: [7.08, 'fair', 21.9 * Math.PI / 180],                       // the morning after: the real sun at Inglewood about 7 in late May, 73 degrees east of north, 14 up (hour judged)
     leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night
@@ -207,7 +211,7 @@ window.LOOK = (() => {
     if (key === 'today') return 'map';
     const e = Math.asin(sunDir(tw[0], undefined, tw[2]).y) * 180 / Math.PI, wx = tw[1];
     if (e < 0) return wx === 'rain' ? 'wetNight' : wx === 'snow' ? 'snow' : 'night';
-    return wx === 'overcast' ? 'overcast' : wx === 'smoke' ? 'smoke' : e < 20 ? 'dusk' : e < 28 ? 'golden' : 'midday';
+    return wx === 'overcast' ? 'overcast' : wx === 'smoke' ? 'smoke' : wx === 'fair' ? 'morning' : e < 20 ? 'dusk' : e < 28 ? 'golden' : 'midday';
   }
   // A scene's own preset may say when it is: { tod: 'morning' | 'day' | 'afternoon' | 'golden' | 'dusk' | 'night' | 'dawn', weather }.
   const TOD = { dawn: 6.4, morning: 9.4, day: 12.6, midday: 12.6, noon: 12.6, afternoon: 15.5, golden: 17.3, dusk: 18.5, night: N };
@@ -221,7 +225,7 @@ window.LOOK = (() => {
     return [Math.max(6.2, Math.min(19.2, best)), wx];
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // custom sky handling: lights and sky left alone (or set S.lookOwn); same post
@@ -306,7 +310,7 @@ window.LOOK = (() => {
     const r = S._w, a = r && r.anim; if (!a) return;
     const k = a.dur ? Math.min(1, (performance.now() - a.start) / a.dur) : 1, e = k * k * (3 - 2 * k);
     r.t = a.t0 + (a.t1 - a.t0) * e;
-    for (const n of ['overcast', 'rain', 'snow', 'smoke', 'brood']) if (n !== 'brood' || a.w0[n] || a.w1[n]) r.wx[n] = (a.w0[n] || 0) + ((a.w1[n] || 0) - (a.w0[n] || 0)) * e;
+    for (const n of ['overcast', 'rain', 'snow', 'smoke', 'brood', 'fair']) if (n !== 'brood' && n !== 'fair' || a.w0[n] || a.w1[n]) r.wx[n] = (a.w0[n] || 0) + ((a.w1[n] || 0) - (a.w0[n] || 0)) * e;
     if (k >= 1) r.anim = null;
     applyWorld(S, k >= 1);
   }

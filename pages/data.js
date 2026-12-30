@@ -11,6 +11,8 @@ window.PLACES = {
     credit: 'Streets, buildings and trees: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and City and County of San Francisco, <a href="https://data.sf.gov/">DataSF</a> (<a href="https://opendatacommons.org/licenses/pddl/1-0/">PDDL</a>). Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
+  inglewood: { name: 'Inglewood', at: [33.962, -118.37],
+    credit: 'Streets: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Building outlines: <a href="https://egis-lacounty.hub.arcgis.com/">County of Los Angeles</a>. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   beyond: { name: 'Beyond Earth' },
 };
@@ -50,6 +52,9 @@ window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
+  { id: 'randys', where: 'inglewood', y: 2009.98, year: 'c. 2010', title: 'Tony Stark in the donut', place: "Randy's Donuts, West Manchester Boulevard", boro: 'Inglewood', film: 'Iron Man 2', rel: '2010',
+    text: "The palladium in his chest is poisoning him, and the night before, Tony Stark got drunk in the armor at his own birthday party and fought James Rhodes through the house. Rhodes left with the Mark II. In the morning Tony lies in the giant donut on the roof of Randy's Donuts, helmet off, eating donuts.",
+    after: 'Nick Fury calls him down. Inside the shop he learns that Natalie Rushman from his own office is Natasha Romanoff of S.H.I.E.L.D., who gives him an injection that eases the poisoning for a while.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Justin Hammer's drone showcase at the Stark Expo turns into an ambush. Ivan Vanko has rewritten the drones and Rhodes's War Machine armor, and they open fire on the crowd. Natasha Romanoff breaks into Hammer Industries and gives Rhodes back control of his suit.",
     after: 'Tony and Rhodes wipe out the drones, then Vanko in his Whiplash armor. The last drones self-destruct across the Expo grounds, and Tony pulls Pepper Potts clear just in time.' },

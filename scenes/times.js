@@ -283,14 +283,9 @@
     // Nick Fury: long black leather coat, black turtleneck, eyepatch, shaved head; walking up through the cars.
     const FU = K.still ? at2(HE + 2.4, HU - 1.3) : at2(HE + 2, HU - 16.5);   // the still has him already through the cars, a few steps from Steve
     const fury = CH.figure(S, 'civilian', FU[0], FU[1], { ry: head(H[0] - FU[0], H[1] - FU[1]), outfit: 'tailored' });
-    const fs = '#4b2f22';
-    recolor(fury, (h, o) => isSkin(h) ? fs : h === '513227' ? fs : h === '323541' ? '#0d0d0f' : h === '161922' ? '#0c0c0e' : null);
+    FURY.dress(fury);
     legs(fury, [-.3, .1, .25, .05], .03);
     fury.rig.arms[0].reach(-.3, -.06, -.1); fury.rig.arms[1].reach(.3, -.06, .14);
-    { const coat = std('#111113', .42, .05, { side: T.DoubleSide }), sk = new T.Mesh(new T.CylinderGeometry(.215, .36, .68, 20, 1, true), coat); sk.position.set(0, -.3, -.01); sk.scale.z = .78; fury.rig.trunk.add(sk);
-      const col = new T.Mesh(new T.CylinderGeometry(.11, .17, .13, 16, 1, true), coat); col.position.set(0, .62, 0); fury.rig.trunk.add(col);
-      const patch = new T.Mesh(new T.SphereGeometry(.05, 12, 8), std('#050505', .5)); patch.position.set(.052, .01, .128); patch.scale.set(1, .85, .35); fury.rig.head.add(patch);
-      const strap = new T.Mesh(new T.TorusGeometry(.142, .006, 4, 28), std('#050505', .5)); strap.position.set(0, .03, -.02); strap.rotation.set(PI / 2 - .35, 0, 0); fury.rig.head.add(strap); }
     cast.push(fury);
     await SC._h.pause();
     // S.H.I.E.L.D. agents at the open doors: dark suits and tactical black, sidearms up
