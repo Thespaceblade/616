@@ -18,7 +18,7 @@ window.CAMDEN = (() => {
   const geo = (k, f) => GEO[k] || (GEO[k] = K.shared(f())), both = { side: T.DoubleSide };
   const mat = (c, r = .85, m = 0, o) => { const k = [c, r, m, JSON.stringify(o || 0)].join(); return MAT[k] || (MAT[k] = K.lend(K.mat({ color: c, roughness: r, metalness: m, ...both, ...o }))); };
   const hex = m => '#' + m.color.getHexString(), each = (o, f) => o.traverse(m => { if (m.isMesh && m.material && m.material.color) f(m, hex(m.material)); });
-  const dyed = new Map(), dye = (m, c) => { const k = m.uuid + c; if (!dyed.has(k)) { const n = K.lend(K.twin(m)); n.color.set(c); dyed.set(k, n); } return dyed.get(k); };
+  const dyed = new Map(), dye = (m, c) => { const k = m.uuid + c; if (!dyed.has(k)) { const n = K.lend(K.twin(m)); n.color.set(c); if (!m.defines?.NYC_SKIN && !m.defines?.NYC_HAIR) n.roughness = .93; dyed.set(k, n); } return dyed.get(k); };
   const paint = (o, map) => each(o, (m, c) => { if (map[c]) m.material = dye(m.material, map[c]); }), hairs = (f, c) => each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, c); });
   const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
   const SKINS = ['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e'], skin = c => Object.fromEntries(SKINS.map(s => [s, c]));
@@ -63,14 +63,14 @@ window.CAMDEN = (() => {
   const tuck = f => { for (const l of f.rig.levels) if (l.hair) { const make = l.make; l.make = () => close(make()); l.m.geometry = close(l.m.geometry); } };
 
   function sersi(into, x, z, o = {}) {
-    const { does = 'stand', ...rest } = o, f = CH.figure(into, 'civilian', x, z, { scale: 1.0, lod: 0, hands: 'open', ...rest, pose: does === 'cast' ? 'fight' : 'stand', build: 'female', outfit: 'longcoat', hair: 'wavy', hatted: true, head: 'sersi', coat: { len: .34, open: .5, flare: .16 } }), R = f.rig;
-    f.name = 'sersi'; const green = '#525c3d', M = () => R.laid.find(l => l.k === 'skirt').m.material;
+    const { does = 'stand', ...rest } = o, f = CH.figure(into, 'civilian', x, z, { scale: 1.0, lod: 0, hands: 'open', ...rest, pose: 'stand', build: 'female', outfit: 'longcoat', hair: 'wavy', hatted: true, head: 'sersi', coat: { len: .34, open: .5, flare: .16 } }), R = f.rig;
+    f.name = 'sersi'; const green = '#424a34', M = () => R.laid.find(l => l.k === 'skirt').m.material;
     paint(f, { '#17171a': green, '#0c0c0e': '#262c42', '#161922': '#24262c', ...skin('#d9a47f') }); hairs(f, '#3a2620'); tuck(f); boots(f, '#26262a');
     // the parka hangs open: its two edges with their storm flap, the cord at the waist, pockets, and the hood lying down
-    const cloth = M(), dark = mat('#434d2c', .8); for (const s of [-1, 1]) { patch(f, cloth, s * .3, s * .52, -.05, .555, (u, v) => .034 + .004 * sin(u * PI) - .012 * step(.3, 1, v), 5, 16); patch(f, cloth, s * .72, s * 1.32, -.03, .1, (u, v) => .042 + .008 * sin(v * PI), 6, 4); patch(f, dark, s * .7, s * 1.34, .085, .12, .05, 6, 2); } hips(f, cloth, .3);
-    cord(f, dark, Array.from({ length: 19 }, (_, i) => { const a = lerp(.4, 2 * PI - .4, i / 18); return [a, .235 + .003 * sin(a * 9)]; }), .0045, .02); hoodDown(f, cloth); beanie(f, '#5c616d');
+    const cloth = M(), dark = mat('#363d29', .9); for (const s of [-1, 1]) { patch(f, cloth, s * .3, s * .52, -.05, .555, (u, v) => .034 + .004 * sin(u * PI) - .012 * step(.3, 1, v), 5, 16); patch(f, cloth, s * .72, s * 1.32, -.03, .1, (u, v) => .042 + .008 * sin(v * PI), 6, 4); patch(f, dark, s * .7, s * 1.34, .085, .12, .05, 6, 2); } hips(f, cloth, .3);
+    cord(f, dark, Array.from({ length: 19 }, (_, i) => { const a = lerp(.4, 2 * PI - .4, i / 18); return [a, .235 + .003 * sin(a * 9)]; }), .0045, .02); hoodDown(f, cloth); beanie(f, '#4b4f59');
     if (does === 'touch') { bend(f, .4, 1.08, [[-.2, .09, -.2, .5], [.24, .09, .16]], [[-.5, -.2, 1], [.7, .1, 1]]); hand(f, 1, [.1, .06, .6], [1, .2, -.3], [-.1, -.45, 1]); R.laid.find(l => l.k === 'skirt').m.visible = false; fall(f, cloth); hand(f, 0, [-.42, .52, .28], [-1, -.2, -.6], [-.3, -.2, 1]); R.head.rotation.x = -.86; }
-    else if (does === 'cast') { hand(f, 0, [-.66, 1.12, .24], [-.4, -1, -.3], [-1, -.3, .5]); hand(f, 1, [.64, 1.08, .3], [.4, -1, -.3], [1, -.3, .6]); }
+    else if (does === 'cast') { bend(f, .84, .12, [[-.33, .09, -.14], [.33, .09, .14]], [[-.3, 0, 1], [.3, 0, 1]]); hand(f, 0, [-.66, 1.04, .26], [-.4, -1, -.3], [-1, -.3, .5]); hand(f, 1, [.64, 1.0, .34], [.4, -1, -.3], [1, -.3, .6]); }
     return f;
   }
 
@@ -78,7 +78,7 @@ window.CAMDEN = (() => {
   const isle = () => MAT.isle || (MAT.isle = K.shared(K.tex(K.cv(64, 256, (g, W, H) => { const C = ['#23303a', '#a59b86', '#4c3b34', '#6d7f86', '#c9c0aa', '#2b2a30']; for (let y = 0; y < H; y += 4) { const b = y / 4 | 0, k = b % 16, bg = C[(b / 16 | 0) % 2 ? 0 : 2]; for (let x = 0; x < W; x += 4) { const i = x / 4 % 8, d = abs(i - 4); g.fillStyle = k < 2 ? C[4] : k < 4 ? C[3] : k < 11 ? (abs(k - 7) + d === 3 || abs(k - 7) + d < 2 ? C[1] : bg) : k < 13 ? C[5] : (i + k) % 2 ? C[3] : bg; g.fillRect(x, y, 4, 4); } } }))));
   function sprite(into, x, z, o = {}) {
     const f = CH.figure(into, 'civilian', x, z, { lod: 0, scale: .845, ...o, build: 'child', outfit: 'tailored', hair: 'swept', beard: '', head: 'sprite', coat: { len: .52, open: .3, flare: .12 } }), R = f.rig; f.name = 'sprite';
-    paint(f, { '#323541': '#2c434c', '#e9e7e1': '#c8ced2', '#5a1d24': '#2f6a88', '#161922': '#27292f', ...skin('#e6b596') }); hairs(f, '#d9803f'); boots(f, '#25211f', .45);
+    paint(f, { '#323541': '#1f3037', '#e9e7e1': '#c8ced2', '#5a1d24': '#2a5c76', '#161922': '#27292f', ...skin('#e6b596') }); hairs(f, '#c4713a'); boots(f, '#25211f', .45);
     // the cardigan under the coat, and the scarf: once round the neck, its two ends hanging in front
     const knit = mat('#6a5a50', .95); for (const s of [-1, 1]) patch(f, knit, s * .15, s * .42, .1, .43, .013, 4, 6); hips(f, R.laid.find(l => l.k === 'skirt').m.material, .22, .03, -.05, .12);
     const wool = MAT.wool || (MAT.wool = K.lend(K.mat({ color: '#d8d8d8', roughness: .97, map: isle(), ...both }))), scarf = (g, m) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * m[0], U.getY(i) * m[1]); return g; };
@@ -89,8 +89,8 @@ window.CAMDEN = (() => {
 
   function dane(into, x, z, o = {}) {
     const { does = 'stand', ...rest } = o, f = CH.figure(into, 'civilian', x, z, { lod: 0, scale: .985, hands: does === 'back' ? 'open' : '', ...rest, build: 'average', outfit: 'tailored', hair: 'messy', beard: 'short', head: 'dane', coat: { len: .07, open: .3, flare: .03 } }), R = f.rig; f.name = 'dane';
-    paint(f, { '#323541': '#7d6140', '#e9e7e1': '#2a2f42', '#161922': '#2a2c34', ...skin('#d3a07e') }); hairs(f, '#38271f'); boots(f, '#33271e');
-    drop(f, '#5a1d24'); const cloth = R.laid.find(l => l.k === 'skirt').m.material, rib = mat('#54402c', .95), brass = mat('#6b5a3a', .4, .7);
+    paint(f, { '#323541': '#59462f', '#e9e7e1': '#2a2f42', '#161922': '#2a2c34', ...skin('#d3a07e') }); hairs(f, '#38271f'); boots(f, '#33271e');
+    drop(f, '#5a1d24'); const cloth = R.laid.find(l => l.k === 'skirt').m.material, rib = mat('#3e2f20', .95), brass = mat('#6b5a3a', .4, .7);
     // open at the throat; the jacket's zip edges, its four pockets and its collar of corduroy, turned up
     patch(f, mat('#c99574', .6), -.24, .24, .53, .605, (u, v) => .013 - .004 * v, 8, 5); hips(f, cloth, .28, .026, -.045, .12); for (const s of [-1, 1]) { patch(f, cloth, s * .28, s * .4, -.04, .55, (u, v) => .03 - .012 * step(.25, .6, v), 4, 14); patch(f, cloth, s * .62, s * 1.12, .0, .12, (u, v) => .033 + .007 * sin(v * PI), 6, 4); patch(f, cloth, s * .6, s * 1.14, .11, .155, .041, 6, 2); on(R.trunk, geo('stud', () => new T.SphereGeometry(.007, 8, 6)), brass, CH.surface(f, s * .87, .128, .044)); }
     on(R.trunk, sheet(30, 4, (u, v) => { const a = lerp(.52, 2 * PI - .52, u), q = CH.surface(f, a, .6, .016 + .022 * v), k = .058 + .022 * step(.6, 1.7, front(a)); return [q[0], .578 + k * v, q[2]]; }), rib);
@@ -117,8 +117,8 @@ window.CAMDEN = (() => {
   // a path with a frame that does not spin: [point, side, up] at t
   function rail(pts, n = 48) { const c = new T.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), F = c.computeFrenetFrames(n, false), P = Array.from({ length: n + 1 }, (_, i) => c.getPoint(i / n)); return t => { const q = min(n - 1e-6, max(0, t * n)), i = q | 0, k = q - i; return [P[i].clone().lerp(P[i + 1], k), F.normals[i].clone().lerp(F.normals[i + 1], k).normalize(), F.binormals[i].clone().lerp(F.binormals[i + 1], k).normalize(), F.tangents[i]]; }; }
   function kro(o = {}) {
-    const { pose = 'caught', light = false } = o, D = LINES[pose] || LINES.caught, R = K.rng(1021), G = new T.Group(), S = new Skein(), pal = TONES.flatMap(([c, w]) => Array(w * 2 | 0).fill(rgb(c))), dark = rgb('#1c2526'), k = light ? .34 : 1; G.name = 'kro';
-    const core = (at, th, a0 = 0, a1 = 1, wide = 1) => S.loft(light ? 12 : 22, light ? 8 : 12, t => { const u = lerp(a0, a1, t), [c, a, b] = at(u), r = knots(th, u) * .86; return [c, a, b, r, r * wide]; }, () => dark);
+    const { pose = 'caught', light = false } = o, D = LINES[pose] || LINES.caught, R = K.rng(1021), G = new T.Group(), S = new Skein(), Core = new Skein(), pal = TONES.flatMap(([c, w]) => Array(w * 2 | 0).fill(rgb(c))), dark = rgb('#1c2526'), k = light ? .34 : 1; G.name = 'kro';
+    const core = (at, th, a0 = 0, a1 = 1, wide = 1) => Core.loft(light ? 12 : 22, light ? 8 : 12, t => { const u = lerp(a0, a1, t), [c, a, b] = at(u), r = knots(th, u) * .86; return [c, a, b, r, r * wide]; }, () => dark);
     // a strand: along a rail from t0 to t1 at an angle that drifts; it dives into the body at both ends. gold: how much of its edge is gold
     const strand = (at, th, t0, t1, ang, twist, w, col, gold, lift = 0) => { const n = light ? 8 : 15, ph = R() * 6, wob = .05 + .06 * R(); const P = j => { const u = lerp(t0, t1, j), [c, a, b] = at(u), q = ang + twist * j + wob * sin(j * 9 + ph), e = min(1, min(j, 1 - j) * 6), r = knots(th, u) * lerp(.72, 1.0 + lift * sin(j * PI), e); return [c.addScaledVector(a, cos(q) * r).addScaledVector(b, sin(q) * r), a.multiplyScalar(cos(q)).addScaledVector(b, sin(q)).normalize()]; };
       S.loft(n, light ? 4 : 5, t => { const [c, out] = P(t), d = P(min(1, t + .02))[0].sub(P(max(0, t - .02))[0]).normalize(), s = V().crossVectors(d, out).normalize(), v = w * (.35 + .65 * sin(PI * min(1, max(0, .06 + t * .9))) ** .5); return [c, s, out, v, v * .8]; }, (q, t) => { const g = gold * step(.55, 1, abs(cos(q))) * step(.05, .4, t), s = .75 + .5 * step(-.2, 1, sin(q)); return col.map((v, i) => lerp(v * s, GOLD[i], g)); }); };
@@ -140,7 +140,7 @@ window.CAMDEN = (() => {
     for (let i = 0; i < (light ? 9 : 18); i++) { const s = i % 2 ? 1 : -1, t0 = .36 + .5 * R(), [c] = spine(t0), r0 = knots(THICK.spine, t0), a0 = s * (.15 + 1.15 * R()), d = V(sin(a0), cos(a0) * .9, (R() - .5) * .9).normalize(), p = [c.clone().addScaledVector(d, r0 * .7)], w = .024 + .02 * R(), col = tone(), n = 6, l = (.75 + 1.0 * R()) / n; let q = p[0].clone(), v = d.clone(); const sway = V(s * (.1 + .3 * R()), -.32 - .3 * R(), (R() - .45) * .55), curl = (R() - .5) * 1.1, ax = V(R() - .5, R() - .5, R() - .5).normalize();
       for (let j = 0; j < n; j++) { v.addScaledVector(sway, .55).applyAxisAngle(ax, curl * (j > 2 ? 1.2 : .25)).normalize(); q = q.clone().addScaledVector(v, l); p.push(q); }
       const at = rail(p.map(v => v.toArray()), 40); S.loft(light ? 14 : 28, 5, t => { const [v, x, y] = at(t), r = w * (1.15 - .95 * t) + .003; return [v, x, y, r, r]; }, (u, t) => col.map((v, i) => lerp(v * 1.1, GOLD[i], step(.78, .97, t)))); }
-    const hide = MAT.kro || (MAT.kro = K.lend(K.mat({ color: '#ffffff', roughness: .4, metalness: .12, vertexColors: true, ...both }))); on(G, S.geometry(), hide);
+    const hide = MAT.kro || (MAT.kro = K.lend(K.mat({ color: '#ffffff', roughness: .4, metalness: .12, vertexColors: true, ...both }))); on(G, S.geometry(), hide).userData.noShadow = true; on(G, Core.geometry(), hide);
     // the head: a short blunt block, heavy over the brows, with a jaw of its own
     const H = new T.Group(); H.position.set(...D.head[0]); H.rotation.x = D.head[1]; G.add(H); const N = light ? .5 : 1, len = .6;
     const noise = (x, y, z) => .5 + .25 * sin(x * 61 + 4 * sin(z * 23)) * sin(z * 53 + y * 40) + .25 * sin(x * 131 + y * 97) * sin(z * 117 + 2), hue = (n, y) => { const v = .55 + .75 * n; return [lerp(.05, .15, y) * v, lerp(.085, .155, y) * v, lerp(.088, .135, y) * v]; };
@@ -161,6 +161,6 @@ window.CAMDEN = (() => {
   }
 
   // who a slot of the Camden event asks for
-  const POSE = { sersi: { does: 'touch' }, dane: { does: 'back' } }, slot = name => ({ S }) => { if (name === 'kro') return kro(); const G = new T.Group(), f = CAMDEN[name](Object.assign(G, { up: S && S.up ? S.up.bind(S) : undefined }), 0, 0, POSE[name] || {}); f.position.set(0, 0, 0); return G; };
+  const POSE = { sersi: { does: 'touch' }, dane: { does: 'back' } }, slot = name => ({ S }) => { if (name === 'kro') return kro({ light: !!(window.LOOK && LOOK.state.tier !== 'full') }); const G = new T.Group(), f = CAMDEN[name](Object.assign(G, { up: S && S.up ? S.up.bind(S) : undefined }), 0, 0, POSE[name] || {}); f.position.set(0, 0, 0); return G; };
   return { sersi, sprite, dane, kro, slot };
 })();
