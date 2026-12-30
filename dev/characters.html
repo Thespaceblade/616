@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Characters · development</title>
+<!-- Every character of the site on its own, in the engine's own light: dev/characters.html?who=hulk
+       who=hulk,abomination   one or several (CHARACTERS.list in dev/characters.js)      pose=run   face=smile   an expression (CH.expressions)
+       view=body|face|chest|hands|feet    light=day|golden|grey|night|fire               lod=0|1|2  the level of detail (none: the engine picks one)
+       sheet=turn|poses|faces             one character from four sides, in every pose, or with every expression
+       t=.68   second of the pose         az=, side=, up=   turn of the figure (degrees), of the camera (radians), its height        ui=0  no controls
+     Before and after: "Compare" shows an older version of the site beside this one, with both cameras moving together. That version is read from
+     .cache/before/, which `node tools/look/characters.mjs --keep <commit>` fills; without it, the stored pictures (.github/images/characters). -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#15181b;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  form.dev{position:fixed;left:12px;top:12px;z-index:5;background:#000b;padding:10px 12px;border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;width:250px}
+  form.dev h1{grid-column:1/-1;font-size:15px;margin:0}
+  form.dev select{width:100%;font:inherit}
+  form.dev .row{grid-column:1/-1;display:flex;gap:6px 12px;flex-wrap:wrap}
+  form.dev output{grid-column:1/-1;white-space:pre-line;font:12px/1.45 ui-monospace,Menlo,monospace;color:#cfd4d8}
+  #past{position:fixed;inset:0 50% 0 0;width:50%;height:100%;border:0;z-index:3;background:#15181b;display:none}
+  .split #past{display:block}.split .stage,.split #gl{left:50%;width:50%}
+  .tag{position:fixed;bottom:12px;z-index:6;background:#000b;padding:4px 10px;border-radius:6px;display:none}.split .tag{display:block}
+  .bare form.dev{display:none}
+  @media (max-width:700px){form.dev{width:auto;right:12px}form.dev output{display:none}}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<iframe id="past" title="Before"></iframe><span class="tag" style="left:12px">Before</span><span class="tag" style="left:calc(50% + 12px)">Now</span>
+<form class="dev" onsubmit="return false">
+  <h1>Characters</h1>
+  <label for="who">Who</label><select id="who"></select>
+  <label for="pose">Pose</label><select id="pose"></select>
+  <label for="face">Face</label><select id="face"></select>
+  <label for="view">View</label><select id="view"><option>body</option><option>face</option><option>chest</option><option>hands</option><option>feet</option></select>
+  <label for="sheet">Show</label><select id="sheet"><option value="">one</option><option value="turn">from four sides</option><option value="poses">every pose</option><option value="faces">every expression</option></select>
+  <label for="light">Light</label><select id="light"></select>
+  <label for="lod">Detail</label><select id="lod"><option value="">by size, as in a scene</option><option value="-1">close-up</option><option value="0">0, near</option><option value="1">1, middle</option><option value="2">2, far</option></select>
+  <div class="row"><label><input id="wire" type="checkbox"> Wireframe</label><label><input id="spin" type="checkbox"> Turn</label><label><input id="both" type="checkbox"> Compare</label><button id="bench" type="button">Time a frame</button></div>
+  <output id="cost"></output>
+</form>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/people.js"></script>
+<script src="core/people-faces.js"></script>
+<script src="core/people-skin.js"></script>
+<script src="core/people-hair.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/armor.js"></script>
+<script src="core/armor-mark4.js"></script>
+<script src="core/armor-mark5.js"></script>
+<script src="core/brave.js"></script>
+<script src="core/civilwar.js"></script>
+<script src="core/cast1943.js"></script>
+<script src="core/fury.js"></script>
+<script src="core/whiplash.js"></script>
+<script src="core/mysterio.js"></script>
+<script src="dev/characters.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), { list, POSES, LIGHT, want } = CHARACTERS;
+  // the cast by group; what this version of the site does not have is left out
+  const groups = new Map(); for (const r of list) if (!r.there || r.there()) groups.set(r.group, [...(groups.get(r.group) || []), r]);
+  $('who').innerHTML = [...groups].map(([g, rows]) => `<optgroup label="${g}">${rows.map(r => `<option value="${r.id}">${r.name}</option>`).join('')}</optgroup>`).join('');
+  $('pose').innerHTML = POSES.map(p => `<option>${p}</option>`).join(''); $('light').innerHTML = Object.keys(LIGHT).map(p => `<option>${p}</option>`).join('');
+  $('face').innerHTML = '<option value="">as built</option>' + (window.CH.expressions || []).map(p => `<option>${p}</option>`).join('');
+  $('who').value = want.who[0];
+  for (const k of ['pose', 'face', 'view', 'sheet', 'light', 'lod']) $(k).value = q.get(k) ?? (k === 'pose' ? 'stand' : k === 'view' ? 'body' : k === 'light' ? 'day' : '');
+  const go = (k, v) => { v === '' ? q.delete(k) : q.set(k, v); location.search = q; };
+  for (const k of ['who', 'pose', 'face', 'view', 'sheet', 'light', 'lod']) $(k).onchange = e => go(k, e.target.value);
+  if (q.get('ui') === '0') document.body.classList.add('bare');
+  const view = window.VIEW = NYC.makeView($('stage'), 'characterStage', { wheel: true });
+  const tell = more => { const s = CHARACTERS.stats(view.S); $('cost').textContent = `${s.figures} figure${s.figures > 1 ? 's' : ''}, detail ${s.lods.join(' ')}\n${s.tris.toLocaleString('en')} triangles, ${s.parts} parts\n${s.draws} joined draws, ${s.materials} materials\n${s.textures} textures, ${s.textureMB} MB\nbuilt in ${s.build} ms${more ? '\n' + more : ''}`; };
+  const ready = setInterval(() => { if (view.state !== 'ready') return; clearInterval(ready); tell(); $('wire').dispatchEvent(new Event('change')); }, 100);
+  $('wire').checked = q.get('wire') === '1'; $('wire').onchange = e => { if (view.S) { CHARACTERS.wire(view.S, e.target.checked); NYC.redraw(3); } };
+  $('spin').onchange = e => { view.controls.autoRotate = e.target.checked; view.controls.autoRotateSpeed = 2; (function on() { if (!$('spin').checked) return; NYC.redraw(2); requestAnimationFrame(on); })(); };
+  $('bench').onclick = () => { const r = view.el.getBoundingClientRect(), ms = LOOK.bench(view.S, view.cam, view.controls.target, r, 30); tell(`${ms.toFixed(1)} ms a frame`); NYC.redraw(3); };
+  // The older version beside this one, on the same address; its camera follows.
+  $('both').checked = q.get('both') === '1'; let follow = 0;
+  const compare = async on => {
+    cancelAnimationFrame(follow); document.body.classList.toggle('split', on); dispatchEvent(new Event('resize')); NYC.redraw(4); if (!on) return;
+    const old = '.cache/before/dev/characters.html', there = await fetch(old, { method: 'HEAD' }).then(r => r.ok, () => false), p = new URLSearchParams(q); p.set('ui', '0'); p.delete('both');
+    if (!there) { $('past').srcdoc = `<body style="margin:0;background:#15181b;color:#fff;font:14px system-ui;display:grid;place-items:center;height:100vh;text-align:center"><div><img src="${new URL('.github/images/characters/before/' + want.who[0] + '.jpg', document.baseURI)}" style="max-width:100%;max-height:90vh" alt="No stored picture of ${want.who[0]}"><p>Stored picture. For a live one: node tools/look/characters.mjs --keep origin/main</p></div>`; return; }
+    $('past').src = old + '?' + p;
+    (function run() { follow = requestAnimationFrame(run); const v = $('past').contentWindow?.VIEW; if (v?.state !== 'ready' || view.state !== 'ready' || !v.cam) return; if (v.cam.position.distanceToSquared(view.cam.position) + v.controls.target.distanceToSquared(view.controls.target) > 1e-9) { v.cam.position.copy(view.cam.position); v.controls.target.copy(view.controls.target); $('past').contentWindow.NYC.redraw(2); } })();
+  };
+  $('both').onchange = e => compare(e.target.checked); if ($('both').checked) compare(true);
+})();
+</script>
+</body>
+</html>

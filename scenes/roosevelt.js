@@ -443,8 +443,8 @@
       refinish(f, h => h === '282b39' ? jacket : h === '161922' ? camoMat() : h === '301c19' ? hair : null);
       const hd = f.rig.head, yellow = cloth('#d8a51f', .003, .9);
       const hood = new T.Mesh(new T.SphereGeometry(1, 18, 12, PI * .62, PI * 1.76, 0, PI * .72), yellow);
-      hood.scale.set(.152, .185, .162); hood.position.set(0, .012, -.01); hood.castShadow = true; hd.add(hood);
-      const rim = new T.Mesh(new T.TorusGeometry(1, .09, 6, 20, PI * 1.25), yellow); rim.scale.set(.15, .17, .15); rim.rotation.set(-.15, 0, -PI * .125 + PI / 2 - PI * .5); rim.position.set(0, .01, .07); hd.add(rim);
+      hood.scale.set(.17, .2, .182); hood.position.set(0, .008, .008); hood.castShadow = true; hd.add(hood);
+      const rim = new T.Mesh(new T.TorusGeometry(1, .09, 6, 20, PI * 1.25), yellow); rim.scale.set(.168, .186, .15); rim.rotation.set(-.15, 0, -PI * .125 + PI / 2 - PI * .5); rim.position.set(0, .01, .07); hd.add(rim);
       const front = new T.Mesh(new T.BoxGeometry(.11, .34, .03), yellow); front.position.set(0, .42, .135); f.rig.trunk.add(front);
       const drape = new T.Mesh(new T.BoxGeometry(.2, .16, .06), yellow); drape.position.set(0, .64, -.14); drape.rotation.x = .3; f.rig.trunk.add(drape);
       for (const hnd of f.rig.hands) { const g = new T.Mesh(new T.SphereGeometry(.045, 8, 6), std('#151517', .8)); g.scale.set(1.05, .8, 1.1); hnd.add(g); }

@@ -28,14 +28,18 @@ window.WEAR = (() => {
   // ---------- hats: turned on a lathe, longer than wide, the crown pinched where a hand holds it
   const turned = (k, rows, bend) => geo(k, () => { const g = new T.LatheGeometry(rows.map(p => new T.Vector2(...p)), 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = [p.getX(i) * .93, p.getY(i), p.getZ(i) * 1.13]; if (bend) bend(v); p.setXYZ(i, ...v); } g.computeVertexNormals(); return g; });
   const HATS = {
-    fedora: () => [turned('fed', [[0, .118], [.045, .122], [.082, .118], [.1, .102], [.111, .05], [.117, .006], [.122, 0], [.168, .004], [.186, .012], [.187, .008], [.168, -.001], [.118, -.006]].reverse(), v => { const [x, y, z] = v, t = Math.max(0, (y - .05) / .07); v[1] -= .034 * t * Math.exp(-((x / .03) ** 2)) + .012 * t * Math.max(0, z / .1); v[0] *= 1 - .22 * t * Math.max(0, Math.min(1, z / .09)); if (y < .02) v[1] += (Math.abs(x) > .12 ? (Math.abs(x) - .12) * .32 : 0) - Math.max(0, z - .13) * .3; }), turned('fedb', [[.1125, .046], [.119, .034], [.1235, .006]].reverse()), [0, .078, -.012], [-.06, 0, 0]],
-    flat: () => [turned('flat', [[0, .062], [.07, .058], [.125, .036], [.143, .012], [.138, -.002], [.12, -.008]].reverse(), v => { v[1] -= Math.max(0, v[2]) * .3; if (v[2] < 0) v[1] -= .012; }), geo('peak', () => { const g = new T.CircleGeometry(.115, 16, PI, PI); g.rotateX(PI / 2); g.scale(1, 1, .72); return g; }), [0, .108, -.008], [.02, 0, 0]],
-    cloche: () => [turned('clo', [[0, .1], [.06, .094], [.108, .066], [.125, .02], [.132, 0], [.17, .004], [.171, 0], [.13, -.008]].reverse(), v => { v[1] += v[0] * .16; }), turned('clob', [[.119, .042], [.127, .024], [.134, .004]].reverse(), v => { v[1] += v[0] * .16; }), [0, .098, -.03], [-.2, 0, .06]],
-    garrison: () => [geo('gar', () => { const g = new T.SphereGeometry(1, 20, 10, 0, PI * 2, 0, PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * .124 * (1 - .75 * y), y * .1, z * .152); } g.computeVertexNormals(); return g; }), null, [.012, .088, -.012], [.02, 0, -.16]],
+    fedora: () => [turned('fed', [[0, .118], [.045, .122], [.082, .118], [.1, .102], [.111, .05], [.117, .006], [.122, 0], [.168, .004], [.186, .012], [.187, .008], [.168, -.001], [.118, -.006]].reverse(), v => { const [x, y, z] = v, t = Math.max(0, (y - .05) / .07); v[1] -= .034 * t * Math.exp(-((x / .03) ** 2)) + .012 * t * Math.max(0, z / .1); v[0] *= 1 - .22 * t * Math.max(0, Math.min(1, z / .09)); if (y < .02) v[1] += (Math.abs(x) > .12 ? (Math.abs(x) - .12) * .32 : 0) - Math.max(0, z - .13) * .3; }), turned('fedb', [[.1125, .046], [.119, .034], [.1235, .006]].reverse()), [0, .078, 0], [-.06, 0, 0]],
+    flat: () => [turned('flat', [[0, .062], [.07, .058], [.125, .036], [.143, .012], [.138, -.002], [.12, -.008]].reverse(), v => { v[1] -= Math.max(0, v[2]) * .3; if (v[2] < 0) v[1] -= .012; }), geo('peak', () => { const g = new T.CircleGeometry(.115, 16, PI, PI); g.rotateX(PI / 2); g.scale(1, 1, .72); return g; }), [0, .108, .012], [-.16, 0, 0]],
+    cloche: () => [turned('clo', [[0, .1], [.06, .094], [.108, .066], [.125, .02], [.132, 0], [.17, .004], [.171, 0], [.13, -.008]].reverse(), v => { v[1] += v[0] * .16; }), turned('clob', [[.119, .042], [.127, .024], [.134, .004]].reverse(), v => { v[1] += v[0] * .16; }), [0, .098, -.012], [-.2, 0, .06]],
+    garrison: () => [geo('gar', () => { const g = new T.SphereGeometry(1, 20, 10, 0, PI * 2, 0, PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * .124 * (1 - .75 * y), y * .1, z * .152); } g.computeVertexNormals(); return g; }), null, [.012, .088, .006], [.02, 0, -.16]],
     dixie: () => [turned('dix', [[0, .075], [.06, .072], [.092, .05], [.104, .012], [.126, .052], [.131, .05], [.122, .0], [.112, -.006]].reverse()), null, [0, .11, -.004], [.06, 0, .1]],
   };
+  const FIT = { fedora: [.113, .138, .066, 1.12], flat: [.108, .126, .074, 1.75], cloche: [.121, .147, .058, 1.12], garrison: [.1, .132, .07, 1.3], dixie: [.103, .125, .076, 1.25] };
   function hat(f, kind, c = '#4a4038', band = '#231d1a') {
-    const [g, b, p, r] = HATS[kind](), G = new T.Group(); G.name = 'hat'; G.position.set(...p); G.rotation.set(...r); f.rig.head.add(G);
+    // It is let out to the head it goes on, with room for the hair: in = half the width and length of its opening, at = how high it sits, up = how much taller it is made.
+    const [g, b, p, r] = HATS[kind](), G = new T.Group(), [iw, il, at, up] = FIT[kind], H = f.rig.skull; let wide = iw - .012, front = il - .012, back = -front; if (H) wide = front = back = 0;   // a hat by itself has nobody under it
+    if (H) for (let a = 0; a < 6.28; a += .1) { const q = H(a, at); wide = Math.max(wide, q[0]); front = Math.max(front, q[2]); back = Math.min(back, q[2]); }
+    const sx = (wide + .012) / iw, sz = ((front - back) / 2 + .012) / il; G.name = 'hat'; G.position.set(p[0], at, (front + back) / 2 + p[2]); G.rotation.set(...r); G.scale.set(sx, up, sz); f.rig.head.add(G);
     on(G, g, mat(c, .92, 0, { side: T.DoubleSide })); if (b) { if (kind === 'flat') on(G, b, mat(c, .92, 0, { side: T.DoubleSide }), [0, -.012, .098], [1, 1, 1], [.28, 0, 0]); else on(G, b, mat(band, .7, 0, { side: T.DoubleSide })); }
     G.children.forEach(m => { m.userData.keepSmall = true; }); return f;
   }
@@ -49,7 +53,7 @@ window.WEAR = (() => {
   })) })));
 
   function steve(into, x, z, o = {}) {
-    const { shoes = true, badge = true, ...rest } = o, f = CH.figure(into, 'civilian', x, z, { build: 'heroic', scale: 1.02, lod: 0, ...rest, outfit: 'casual', sleeves: 'short', hair: 'side', beard: '' }), r = f.rig;
+    const { shoes = true, badge = true, ...rest } = o, f = CH.figure(into, 'civilian', x, z, { build: 'heroic', scale: 1.02, lod: 0, ...rest, outfit: 'casual', sleeves: 'short', hair: 'side', beard: '', head: 'cap' }), r = f.rig;
     f.name = 'steve'; paint(f, { ...skin('#dfab88'), '#3d5577': '#a38e63', '#2a211c': '#4a2e1b' }); hair(f, '#a47a45');
     paint(f, { '#af8049': '#a47a45', '#161922': '#a38e63' }); legs(f, '#a38e63');
     r.feet.forEach(q => each(q, (m, c) => { if (c === '#15171c' || !shoes) m.material = shoes ? mat('#4a2c1a', .45) : dye(m.material, '#dfab88'); }));
@@ -58,15 +62,14 @@ window.WEAR = (() => {
   }
 
   function fury(into, x, z, o = {}) {
-    const f = CH.figure(into, 'civilian', x, z, { build: 'heroic', scale: 1.02, lod: 0, ...o, outfit: 'longcoat', hair: 'bald', beard: 'goatee' }), H = f.rig.head, tone = '#5d3a2a';
+    const f = CH.figure(into, 'civilian', x, z, { build: 'heroic', scale: 1.02, lod: 0, ...o, outfit: 'longcoat', hair: 'bald', beard: 'goatee', head: 'fury' }), tone = '#5d3a2a';
     f.name = 'fury'; paint(f, skin(tone)); hair(f, '#1a1412');
-    const black = mat('#08080a', .55), on2 = (a, b) => { const c = new T.CatmullRomCurve3([[.05, .012, .124], [.1, .045, .09], [.128, .068, .0], [.1, .082, -.09], [0, .082, -.15], [-.09, .07, -.115], [-.125, .055, -.02], [-.1, .045, .085], [-.03, .035, .137], [.02, .02, .14]].map(p => new T.Vector3(...p)), true); return on(H, geo('strap', () => new T.TubeGeometry(c, 48, .0042, 5)), black); };
-    on2(); on(H, geo('ball', () => new T.SphereGeometry(1, 16, 12)), black, [.044, .008, .117], [.03, .024, .014], [0, .3, 0]).userData.keepSmall = true;
+    FURY.patch(f);
     return f;
   }
 
   function agent(into, x, z, o = {}) {
-    const { aim, look = 0, ...rest } = o, f = CH.figure(into, 'civilian', x, z, { scale: 1, ...rest, outfit: 'tailored', hair: ['side', 'crew', 'short', 'bald'][look % 4], beard: '' }), r = f.rig;
+    const { aim, look = 0, ...rest } = o, f = CH.figure(into, 'civilian', x, z, { scale: 1, ...(aim ? { hands: 'grip' } : {}), ...rest, outfit: 'tailored', hair: ['side', 'crew', 'short', 'bald'][look % 4], beard: '' }), r = f.rig;
     paint(f, { ...skin(TONES[(look * 5 + 3) % 6]), '#323541': ['#1b1d22', '#23262d', '#1d2027'][look % 3], '#161922': ['#17191e', '#1f2229', '#191c22'][look % 3] }); hair(f, ['#2b1c14', '#17120f', '#4a3626', '#17120f'][look % 4]);
     if (aim) {
       r.arms[1].reach(.05, .52, .54, 1, -1, -.2); r.arms[0].reach(-.0, .5, .5, -1, -1, -.2);
@@ -79,7 +82,7 @@ window.WEAR = (() => {
   const LOOKS43 = ['coat', 'suit', 'braces', 'worker', 'dress', 'frock', 'soldier', 'sailor'], WOOL = ['#4b4640', '#5a4a38', '#3b4048', '#6a6152', '#2f3338', '#574d44'], FELT = ['#4a4038', '#6b5a45', '#33363b', '#7a6f5e', '#2b2622'], PRINT = ['#7b3b3a', '#3f5b6b', '#5d6b46', '#8a6a3f', '#6a4a63', '#456059'];
   function y43(into, x, z, o = {}) {
     const { look = 'suit', n = 0, bare = false, ...rest } = o, P = a => a[(n * 7 + 3) % a.length], her = look === 'dress' || look === 'frock';
-    const f = CH.figure(into, 'civilian', x, z, { ...rest, beard: '', ...(her ? { outfit: 'mj', build: 'female', hair: 'wavy', skirt: { len: .5, color: P(PRINT), flare: .22 } } : look === 'coat' ? { outfit: 'tailored', hair: 'side', coat: { len: .56, open: .08, flare: .16 } } : look === 'suit' ? { outfit: 'tailored', hair: 'side' } : { outfit: 'uniform', hair: look === 'braces' ? 'side' : 'crew' }) });
+    const f = CH.figure(into, 'civilian', x, z, { ...rest, beard: '', hatted: !bare, ...(her ? { outfit: 'mj', build: 'female', hair: 'wavy', skirt: { len: .5, color: P(PRINT), flare: .22 } } : look === 'coat' ? { outfit: 'tailored', hair: 'side', coat: { len: .56, open: .08, flare: .16 } } : look === 'suit' ? { outfit: 'tailored', hair: 'side' } : { outfit: 'uniform', hair: look === 'braces' ? 'side' : 'crew' }) });
     paint(f, skin(TONES[(n * 5) % 6])); hair(f, ['#2b1c14', '#5a3d25', '#17120f', '#3d2a1c', '#80603c'][(n * 3) % 5]);
     if (her) { paint(f, { '#282b39': P(PRINT) }); if (look === 'frock') CH.layer(f, mat('#ddd5c4', .9), .52, .622, .012, { open: .28 }); if (!bare) hat(f, 'cloche', P(['#3a3436', '#5b4a3a', '#2f3b46', '#6d3834']), '#d8cdb8'); return f; }
     if (look === 'coat' || look === 'suit') { const c = P(WOOL); paint(f, { '#323541': c, '#161922': look === 'coat' ? '#2c2b2d' : c }); legs(f, look === 'coat' ? '#2c2b2d' : c); if (!bare) hat(f, 'fedora', P(FELT)); return f; }
