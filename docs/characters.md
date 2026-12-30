@@ -60,6 +60,8 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
    - `dev/characters.html?who=...` close up, from four sides, at night. Add it to the list in `dev/characters.js`.
    - `node tools/look/events.mjs harlem battle@portal` opens real events and zooms in on their figures from the event's own camera, with triangles, draws, seconds and memory. A figure is finished when it is right there.
 
+**What a hand holds** goes at `rig.arms[i].grip`, the middle of the closed hand in the frame of `rig.arms[i].palm`. A giant's fist closes further out than a man's, so do not write the numbers into a scene.
+
 **Variants** share parts: Bucky in 1943 and as the Winter Soldier have one face (`head: 'bucky'`) and two outfits.
 
 **A supplied model.** `const m = await RIGGED.load('models/someone.glb'); CH.figure(S, kind, x, z, { model: m, pose })` draws a rigged `.glb` on the figure's joints in place of the drawn body (`core/rigged.js`; Mixamo, Unreal, VRM and MakeHuman bone names are known, others can be named). Load `core/glb.js` and `core/rigged.js` for the scene in the engine's `NEED`. For a model that moves in view, `GLB.live(await GLB.load(url))` gives live bones by name instead. Limits: no Draco, meshopt or KTX2; fingers keep the pose of the file; the model's own expressions are not read. Keep the licence beside the file.
@@ -73,8 +75,12 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 | close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | 3,800 long locks to 9,500 short hairs |
 | 0 | the next largest, sixteen in all | the whole mesh, 9,000 | 800 long locks, 3,200 of middle length or 2,600 short hairs |
 | 0, `rig.mid` | those of level 0 whose head is under 80 px | from the 7,200 body, 2,000 | half as many, each half as wide again |
-| 1 | the middle distance | 750 | 150 to 200 broad locks over a cap |
-| 2 | the far crowd | 260 | 60 |
+| 1 | the middle distance | 750 | 110 broad locks over a cap |
+| 2 | the far crowd | 260 | 32 |
+
+**A scene that welds a figure into its own meshes** (Venice's Peter Parker, Monaco's three, the Triskelion's three) takes it out of `settleAll`'s sight. It calls `CH.fit(S, fig, { view, at })` first, which applies the same rule: as fine as the view shows it, never finer than its `lod`. `view` is `{ cam: { p, t, fov }, orbit }` when `S.cam` is not set yet; `at` is where the head will be when the figure is not in its place yet. `CH.settle(fig, 0)` there means full detail at any distance, drawn again for every shadow map and reflection: that alone put four events over their triangle budget.
+
+Hair that lies on the head casts no shadow of its own below level 0's full detail; the skull under it casts the same one.
 
 Long hair is grown in full steps at every level and only drawn with fewer points, so it falls the same way near and far.
 
