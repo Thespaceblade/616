@@ -25,7 +25,7 @@
   const face = v => { const P = PE.data.P; return [Math.abs(P[v * 3]), P[v * 3 + 1], P[v * 3 + 2]]; };
   const cheek = curve([[0, 6.9], [.22, 6.88], [.3, 6.76], [.42, 6.62], [.55, 6.72], [.66, 7.02], [.75, 7.25]]);
   const BEARD = {
-    full: ([x, y, z]) => smooth(.0, -.16, y - cheek(x)) * smooth(6.06, 6.2, y + .3 * smooth(.95, .4, z)) * smooth(.02, .14, z + .12 * (y - 6)) * smooth(.74, .68, x), short: p => BEARD.full(p),
+    full: ([x, y, z]) => smooth(.0, -.16, y - cheek(x)) * smooth(6.06, 6.2, y + .3 * smooth(.95, .4, z)) * smooth(.02, .14, z + .12 * (y - 6)) * smooth(.74, .68, x), short: p => BEARD.full(p) * smooth(6.16, 6.34, p[1] - .34 * smooth(.95, .3, p[2])),
     goatee: ([x, y, z]) => smooth(6.86, 6.79, y + .5 * Math.max(0, x - .1)) * smooth(5.98, 6.08, y) * smooth(.31, .25, x) * smooth(.8, .95, z) * (y > 6.52 ? Math.max(smooth(6.68, 6.72, y), smooth(.21, .245, x)) : 1), moustache: ([x, y, z]) => smooth(6.68, 6.71, y) * smooth(6.87, 6.82, y) * smooth(.32, .28, x) * smooth(.8, 1, z)
   };
 
@@ -129,9 +129,16 @@
     });
   }
   // The close cap under the strands: the faces of the skin that grow hair, lifted off it.
+  // Near, its edge is cut along the hairline, through the faces it crosses.
   function under(G, recipe, big, field, { lod, mid, from, lift, shade, some = false }) {
     const D = PE.data, P = PE.shape(recipe), N = PE.whole(P), M = PE.middle(P), light = lod > 0 || mid > 1, F = light ? D.level[lod > 1 ? 700 : 2200] : D.faces.body, w = light ? 3 : 4, C = D.corner, id = new Map(), k = .1 * big;
     const at = v => { let i = id.get(v); if (i === undefined) { id.set(v, i = G.pos.length / 3); const h = .0006 + lift * smooth(.3, 1, field(v)); for (let c = 0; c < 3; c++) G.pos.push((P[v * 3 + c] - M[c]) * k + N[v * 3 + c] * h); G.nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); if (some && light) G.uv.push(.0625, .5); else G.uv.push(.0625 + .055 * Math.sin((P[v * 3] + P[v * 3 + 2] * .7) * 5), .5 + .4 * Math.sin(P[v * 3 + 1] * 3)); G.col.push(shade, shade, shade); } return i; };
+    if (!light && !some) {
+      const W = new Map(), val = v => { let f = W.get(v); if (f === undefined) W.set(v, f = v < 13380 ? field(v) : -9); return f; }, cut = new Map();
+      const cross = (a, b) => { if (a > b) [a, b] = [b, a]; const key = a * 1e5 + b; let i = cut.get(key); if (i !== undefined) return i; const t = clamp((from - val(a)) / (val(b) - val(a)), 0, 1), m = unit([0, 1, 2].map(c => mix(N[a * 3 + c], N[b * 3 + c], t))); cut.set(key, i = G.pos.length / 3); const p = [0, 1, 2].map(c => mix(P[a * 3 + c], P[b * 3 + c], t)); for (let c = 0; c < 3; c++) G.pos.push((p[c] - M[c]) * k + m[c] * .0005); G.nor.push(...m); G.uv.push(.0625 + .055 * Math.sin((p[0] + p[2] * .7) * 5), .5 + .4 * Math.sin(p[1] * 3)); G.col.push(shade, shade, shade); return i; };
+      for (let i = 0; i < F.length; i += 4) { const q = [0, 1, 2, 3].map(j => C[F[i + j]]), f = q.map(val); if (Math.min(...f) < -1 || Math.max(...f) <= from) continue; const L = []; for (let j = 0; j < 4; j++) { const n = (j + 1) % 4; if (f[j] > from) L.push(at(q[j])); if (f[j] > from !== f[n] > from) L.push(cross(q[j], q[n])); } for (let j = 2; j < L.length; j++) G.idx.push(L[0], L[j - 1], L[j]); }
+      return;
+    }
     for (let i = 0; i < F.length; i += w) { const q = []; let sum = 0, ok = true; for (let j = 0; j < w; j++) { const v = C[F[i + j]], f = v < 13380 ? field(v) : -9; sum += f; if (f < (some ? 0 : from)) ok = false; q.push(v); } if (!ok || sum / w < from) continue; const a = q.map(at); G.idx.push(a[0], a[1], a[2]); if (w === 4) G.idx.push(a[0], a[2], a[3]); }
   }
   const nameOf = o => [o.recipe.key || JSON.stringify(o.recipe), o.style, o.lod, o.scale.map(v => v.toFixed(4)), o.wide, o.big, o.seed].join('|');
@@ -143,8 +150,8 @@
       const R = rng(977 + seed * 31 + style.length * 7), K = skull(recipe, big), short = Math.max(...St.len) < .04, long = Math.max(...St.len) > .12, G = start(), P0 = PE.data.P, field = brim ? v => PE.scalp(v, St.line) * smooth(brim, brim - .1, P0[v * 3 + 1]) : hat < 0 ? v => PE.scalp(v, St.line) * smooth(-hat - .06, -hat + .08, P0[v * 3 + 1]) : hat ? v => PE.scalp(v, St.line) * smooth(hat, hat - .12, P0[v * 3 + 1] + .5 * P0[v * 3 + 2]) : v => PE.scalp(v, St.line);
       const n = lod < 0 ? (long ? 3800 : short ? big > 1.02 ? 6000 : 9500 : 7500) : lod < 1 ? (long ? 800 : short ? 2600 : 3200) * (mid > 1 ? .24 : mid ? .38 : 1) | 0 : lod < 2 ? (long ? 72 : 84) : 32, steps = mid && lod === 0 && !long ? (short ? 1 : 2) : lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 8 : short ? 1 : 3) : long ? 8 : 1, points = !long ? 0 : lod === 0 ? (mid ? 6 : 0) : lod === 1 ? 5 : lod > 1 ? 4 : 0, width = [.0054, .0118, .032, .055][lod + 1] * (short ? big > 1.02 ? .5 : lod === 0 ? .27 : .36 : long ? (lod === 1 ? 1.55 : 1.1) : lod === 0 ? .6 : lod === 1 ? 1.25 : 1) * (mid && lod === 0 ? mid > 1 ? 2.4 : 1.8 : 1);
       // under the strands, a close cap: no skin shows between them
-      under(G, recipe, big, field, { lod, mid, from: lod > 0 ? .3 : short ? .34 : .55, lift: lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28), shade: lod > 0 ? .86 : .5 });
-      strands(G, roots(recipe, big, field, n, R), St, K, { steps, points, width, R, grey, fine: short && lod < 1, thin: !short && !long && lod < 1 });   // grey: how light the temples are; fine: single hairs where short hair runs out
+      under(G, recipe, big, field, { lod, mid, from: lod > 0 ? .3 : short ? .42 : .55, lift: lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28), shade: lod > 0 ? .86 : .5 });
+      strands(G, roots(recipe, big, short && lod < 1 ? v => smooth(.04, .5, field(v)) : field, n, R), St, K, { steps, points, width, R, grey, fine: short && lod < 1, thin: !short && !long && lod < 1 });   // grey: how light the temples are; fine: single hairs where short hair runs out
       if (St.tail || St.bun) {
         const A = St.tie, m = lod < 0 ? 500 : lod < 1 ? 160 : 36, q = lod > 0 ? 4 : 9;
         for (let i = 0; i < m; i++) {
@@ -165,7 +172,7 @@
       // hair of the lip goes to the corners of the mouth, that of the cheeks down, that of the chin down and forward
       const St = { ...s0, ...(style === 'full' && lod > 0 ? { pile: .012, len: [.026, .026, .026] } : {}), jaw: 1, guides: 400, flow: p => { const lip = smooth(-.066, -.06, p[1]) * smooth(.032, .02, Math.abs(p[0])); return blend([p[0] * 2.5, -1, .12 + .35 * smooth(.03, .0, Math.abs(p[0]))], style === 'full' ? [clamp(p[0] * 22, -.6, .6), -1, .05] : [sg(p[0]) * .9, -.75, .15], lip); } };
       const L = roots(recipe, big, v => { const f = PE.beardField(v, style); return style === 'full' ? smooth(.12, .5, f) * f : f; }, n, R); for (const r of L) if (r.o[1] > 6.66 && r.o[0] < .4 && r.o[0] > -.4) r.g *= style === 'full' ? .1 : .3;
-      if (style === 'full') for (const r of L) r.l = mix(1, .42, smooth(6.5, 6.58, r.o[1]) * smooth(.42, .3, Math.abs(r.o[0])));   // round the mouth it is kept short, clear of the lips
+      if (style === 'full' || style === 'short') for (const r of L) r.l = mix(1, .42, smooth(6.5, 6.58, r.o[1]) * smooth(.42, .3, Math.abs(r.o[0])));   // round the mouth it is kept short, clear of the lips
      
       // Under it a close layer, so that no skin shows between the tufts, near or far.
       if (style === 'full') under(G, recipe, big, v => PE.beardField(v, style), { lod, mid, from: lod > 0 ? .3 : .45, some: true, lift: lod > 0 ? .009 : .0025, shade: lod > 0 ? .84 : .62 });

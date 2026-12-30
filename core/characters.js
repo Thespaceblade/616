@@ -2685,7 +2685,7 @@ window.CH = (() => {
     const rib=(m,h=.012,off=.004)=>round(m,N=>grid(LOD?12:28,4,(u,v)=>{
       const th=-u*2*pi,c=Math.cos(th),j=Math.round(v*4),k=[[-h,-.001],[-h*.8,off],[h*.5,off],[h*.8,off*.3],[h*.3,-.004]][j],y=.622-.022*Math.max(0,.4+.6*c)**2+k[0];
       const p=hug(.07*Math.sin(th),y,TZ+.07*c,k[1]);if(!N)return p;
-      const a=Math.atan2(p[0],p[2]-TZ),r=Math.hypot(p[0],p[2]-TZ),want=N(a,y)+[.001,.0035,.0035,.002,-.003][j];return want>r?[p[0]*want/r,y,TZ+(p[2]-TZ)*want/r]:p;
+      const a=Math.atan2(p[0],p[2]-TZ),r=Math.hypot(p[0],p[2]-TZ),n=N(a,y),want=n+[.001,.0035,.0035,.002,-.003][j];return want>r||j===4&&n>.03?[p[0]*want/r,y,TZ+(p[2]-TZ)*want/r]:p;
     }));
     // A turned-down collar round the neck: a stand, a fold and a leaf that ends in two points. fall: how far it comes down.
     const collar=(m,{y=.64,fall=.034,gap=.2,point=.018,r=.004,lean=.012}={})=>{
