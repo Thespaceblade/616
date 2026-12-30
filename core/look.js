@@ -135,6 +135,7 @@ window.LOOK = (() => {
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
     triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)
     monaco: { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: .3, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [500, 6500] },   // the Grand Prix's own Sunday in 2010; a bright morning, the sun over the harbour (hour judged)
+    randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
     veniceRialto: { at: 'venice', date: '2024-06-27', hour: 12.7, weather: 'clear', see: [200, 1700] },   // a school trip in early summer; just after midday the sun stands where the scene's own light did (163 degrees), but higher
     dcmonument: { at: 'dc', date: '2016-09-17', hour: 16.4, weather: 'clear', see: [900, 8200] },
     dcwhitehouse: { at: 'dc', date: '2027-04-10', hour: 16.9, weather: 'clear', see: [900, 8200] },   // spring flower beds: pages/data.js
@@ -315,7 +316,7 @@ window.LOOK = (() => {
     return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post
