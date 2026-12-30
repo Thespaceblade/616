@@ -12,6 +12,8 @@
 //            --wait 300 (seconds a scene may take to show: 90, on CI 600),
 //            --shard 2/10 (the second of ten shares that should take about equally long)
 //            --env=jason-pc (that Windows PC's GPU, with a budget of its own; --env=ci is the same as --ci)
+//            --phone (a phone's screen, which gets the lighter look and the cameras for tall screens; its budget is kept under
+//            `phone` beside the desktop's. By hand only: no check on GitHub opens scenes this way)
 //
 //            --base=<folder> (the site before the change: a scene that is only slow is opened there too, slow.mjs)
 //
@@ -36,7 +38,7 @@ import { listed, there } from './views.mjs';
 
 const root = normalize(join(fileURLToPath(new URL('.', import.meta.url)), '../..'));
 const args = process.argv.slice(2), flag = n => args.includes(n), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
-const ENV = args.find(a => a.startsWith('--env='))?.slice(6) || (flag('--ci') || process.env.CI ? 'ci' : 'local'), CI = ENV === 'ci';
+const ENV = args.find(a => a.startsWith('--env='))?.slice(6) || (flag('--ci') || process.env.CI ? 'ci' : 'local'), CI = ENV === 'ci', PHONE = flag('--phone');
 if (!['local', 'ci', 'jason-pc'].includes(ENV)) { console.error('--env is local, ci or jason-pc'); process.exit(2); }
 const budgetPath = join(root, 'tools/perf/budget.json');
 const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : { scenes: {} };
@@ -60,7 +62,7 @@ const scenes = shards === 1 ? (keys.length ? keys : ALL) : shares[shard - 1].key
 // passes by what the GPU offers. tris and calls get a margin: figures animate, and on the runner how much of the
 // city has streamed in and been batched by the opening shot varies with the machine. Seconds: generous.
 const SLACK = { local: { count: 1.03, secs: [2, 4] }, ci: { count: 1.08, secs: [3, 10] }, 'jason-pc': { count: 1.03, secs: [2, 4] } };
-function update(env, results, gpu) {
+function update(env, results, gpu, phone) {
   results = results.filter(r => !r.key.startsWith('page:'));
   if (gpu) (budget.environments = budget.environments || {})[env] = { renderer: gpu };
   budget.note = 'Per scene and environment: triangles and draw calls of the opening shot and seconds until the scene shows. Written by node tools/perf/run.mjs --update [--ci] [keys] or --update --from <perf.json files>. targets: where scenes should get to (not checked).';
@@ -69,11 +71,14 @@ function update(env, results, gpu) {
   for (const key of new Set(results.map(r => r.key))) {
     const ok = results.filter(r => r.key === key && !r.fail), top = f => Math.max(...ok.map(r => r[f]));
     if (!ok.length) { console.log(`${key}: not measured, budget kept`); continue; }
-    (budget.scenes[key] = budget.scenes[key] || {})[env] = { tris: Math.ceil(top('tris') * count), calls: Math.ceil(top('calls') * count), secs: +(top('secs') * k + c).toFixed(1) };
+    const b = { tris: Math.ceil(top('tris') * count), calls: Math.ceil(top('calls') * count), secs: +(top('secs') * k + c).toFixed(1) };
     const views = {}; for (const w of ok.flatMap(r => r.views || [])) if (w.tris != null) { const o = views[w.id] ||= { tris: 0, calls: 0 }; for (const f in o) o[f] = Math.max(o[f], Math.ceil(w[f] * count)); }
-    if (Object.keys(views).length) budget.scenes[key][env].views = views;
+    if (Object.keys(views).length) b.views = views;
+    // Desktop and phone share the entry: writing one keeps the other.
+    const all = budget.scenes[key] ||= {}, was = all[env];
+    if (phone) (all[env] ||= {}).phone = b; else all[env] = was?.phone ? { ...b, phone: was.phone } : b;
   }
-  if (env === 'ci') for (const key of new Set(results.map(r => r.key))) {
+  if (env === 'ci' && !phone) for (const key of new Set(results.map(r => r.key))) {
     const w = results.filter(r => r.key === key && !r.fail && r.wall).map(r => r.wall);
     if (w.length) (budget.wall = budget.wall || {})[key] = Math.round(w.reduce((a, b) => a + b) / w.length);
   }
@@ -85,9 +90,10 @@ if (from.length) {
   if (!flag('--update')) { console.error('--from goes with --update'); process.exit(2); }
   const files = from.map(f => JSON.parse(readFileSync(f, 'utf8'))), envs = [...new Set(files.map(f => f.env))];
   if (envs.length > 1) { console.error('--from files mix environments: ' + envs.join(', ')); process.exit(2); }
+  if (new Set(files.map(f => !!f.phone)).size > 1) { console.error('--from files mix desktop and phone'); process.exit(2); }
   // With scenes named, only theirs: a pull request's run has the smoke tests in it too, whose budgets are not its own.
   const lost = keys.filter(k => !files.some(f => f.results.some(r => r.key === k))); if (lost.length) { console.error('not in these files: ' + lost.join(' ')); process.exit(2); }
-  update(envs[0], files.flatMap(f => f.results).filter(r => !keys.length || keys.includes(r.key)), files.find(f => f.renderer)?.renderer);
+  update(envs[0], files.flatMap(f => f.results).filter(r => !keys.length || keys.includes(r.key)), files.find(f => f.renderer)?.renderer, !!files[0].phone);
   process.exit(0);
 }
 
@@ -113,7 +119,7 @@ const chromePath = opt('--chrome') || process.env.CHROME || [
 ].find(existsSync);
 if (!chromePath) { console.error('No Chrome found (set CHROME=...)'); process.exit(2); }
 const gl = CI ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : process.env.ANGLE || process.platform === 'darwin' ? [`--use-angle=${process.env.ANGLE || 'metal'}`] : [];   // ANGLE=gl: another way to the card, on Windows
-const W = 1600, H = 1000, dport = 9300 + Math.floor(Math.random() * 500);
+const [W, H] = PHONE ? [390, 844] : [1600, 1000], dport = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), 'perf-')); // Chrome's throwaway profile: deleted on exit
 const chrome = spawn(chromePath, ['--headless=new', ...gl, '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', ...(CI ? ['--no-sandbox'] : []),
   `--window-size=${W},${H}`, `--remote-debugging-port=${dport}`, `--user-data-dir=${prof}`, 'about:blank'], { stdio: 'ignore' });
@@ -147,7 +153,8 @@ const evaluate = async expr => {
   return m.result?.result?.value;
 };
 await send('Runtime.enable');
-await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: PHONE ? 2 : 1, mobile: PHONE });
+if (PHONE) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 // Frame times from the first frame on, kept by the page itself.
 await send('Page.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; (function f(t) { window.__f.push(t); requestAnimationFrame(f); })(performance.now());` });
@@ -263,10 +270,11 @@ const renderer = await evaluate(`(() => { const g = document.createElement('canv
 console.log('drawn by', renderer, 'on', cpus()[0]?.model);
 if (!CI && /swiftshader|llvmpipe|basic render|no webgl/i.test(renderer)) { console.error(`${ENV} is a GPU's budget, and this is software: nothing measured`); process.exit(2); }
 if (ENV === 'jason-pc' && budget.environments?.[ENV]?.renderer && budget.environments[ENV].renderer !== renderer && !flag('--update')) console.log(`(its budget was measured on ${budget.environments[ENV].renderer})`);
+const budgetOf = key => { const b = budget.scenes[key]?.[ENV]; return PHONE ? b?.phone : b?.tris == null ? undefined : b; };   // this machine's, at this screen size
 for (const key of scenes) {
   const t0 = Date.now(); let r = await measure(key); r.files = [...asked].sort();
   // Slow and nothing else wrong: once more, and then as it was before the change, on this same machine (slow.mjs).
-  const limit = budget.scenes[key]?.[ENV]?.secs, late = r.fail ? r.slow : r.secs > limit;
+  const limit = budgetOf(key)?.secs, late = r.fail ? r.slow : r.secs > limit;
   if (late && !r.errors.length && !flag('--keep') && !flag('--update')) {
     const first = r, secs = r.fail ? null : r.secs; let again, base;
     const more = async () => { const q = await measure(key); again = q.fail || q.errors.length ? null : q.secs; if (r.fail || q.errors.length || q.fail && !q.slow) r = q; };
@@ -282,10 +290,10 @@ for (const key of scenes) {
   console.log(key.padEnd(12), r.fail ? 'FAIL ' + r.fail : r.tris == null ? `showed in ${r.secs} s  took ${r.wall} s` : `tris ${String(r.tris).padStart(8)}  calls ${String(r.calls).padStart(5)}  toScene ${String(r.secs).padStart(5)} s  worst frame ${r.worst} ms  programs ${r.programs}  took ${r.wall} s${r.spikes.length ? `  (other frames: ${r.spikes.join(' ')} calls)` : ''}${(r.views || []).map(w => `\n    from ${w.id}: ` + (w.skipped || w.fail || `tris ${w.tris}  calls ${w.calls}`)).join('')}`, r.errors.length ? '\n    uncaught: ' + r.errors.slice(0, 3).join(' | ') : '', r.logs.length ? '\n    console errors: ' + r.logs.slice(0, 2).join(' | ') : '');
 }
 ws.close(); chrome.kill(); server.close();
-if (opt('--out')) writeFileSync(opt('--out'), JSON.stringify({ env: ENV, renderer, cpu: cpus()[0]?.model, results }, null, 1));
+if (opt('--out')) writeFileSync(opt('--out'), JSON.stringify({ env: ENV, ...(PHONE ? { phone: true } : {}), renderer, cpu: cpus()[0]?.model, results }, null, 1));
 
 // ---------- the budget
-if (flag('--update')) { update(ENV, results, renderer); process.exit(0); }
+if (flag('--update')) { update(ENV, results, renderer, PHONE); process.exit(0); }
 if (flag('--keep')) process.exit(0);
 let bad = 0;
 // Worth knowing, but no reason to fail: shown on the pull request as a warning.
@@ -294,8 +302,8 @@ for (const r of results) {
   // CI without its own budget yet: triangles and calls against the Mac's (software GL mostly gets the same or a lower
   // tier of the look); seconds are not checked. Set one with --update --from and the perf files of a CI run.
   // The PC is never held against another machine's numbers: without its own it checks for errors only.
-  const own = (budget.scenes[r.key] || {})[ENV], mac = (budget.scenes[r.key] || {}).local;
-  const b = own || (CI && mac ? { tris: mac.tris, calls: mac.calls, secs: Infinity } : null), why = [];
+  const own = budgetOf(r.key), mac = (budget.scenes[r.key] || {}).local;
+  const b = own || (CI && mac && !PHONE ? { tris: mac.tris, calls: mac.calls, secs: Infinity } : null), why = [];
   if (r.fail) why.push(r.fail + (r.late ? ` (${r.late.why})` : ''));
   else if (b) {
     if (r.tris > b.tris) why.push(`triangles ${r.tris} > budget ${b.tris}`);
@@ -304,10 +312,10 @@ for (const r of results) {
     for (const w of r.views || []) {
       const c = b.views?.[w.id];
       if (w.skipped) note(r.key, `viewpoint ${w.id} was not counted: ${w.skipped}`);
-      else if (!c) note(r.key, `no ${ENV} budget for its viewpoint ${w.id} yet (${w.tris} triangles, ${w.calls} calls)`);
+      else if (!c) note(r.key, `no ${ENV}${PHONE ? ' phone' : ''} budget for its viewpoint ${w.id} yet (${w.tris} triangles, ${w.calls} calls)`);
       else { if (w.tris > c.tris) why.push(`viewpoint ${w.id}: triangles ${w.tris} > budget ${c.tris}`); if (w.calls > c.calls) why.push(`viewpoint ${w.id}: draw calls ${w.calls} > budget ${c.calls}`); }
     }
-  } else if (!r.key.startsWith('page:')) console.log(`(no ${ENV} budget for ${r.key}, so only its errors were checked: node tools/perf/run.mjs --update${ENV === 'local' ? '' : ' --env=' + ENV} ${r.key})`);
+  } else if (!r.key.startsWith('page:')) console.log(`(no ${ENV}${PHONE ? ' phone' : ''} budget for ${r.key}, so only its errors were checked: node tools/perf/run.mjs --update${ENV === 'local' ? '' : ' --env=' + ENV}${PHONE ? ' --phone' : ''} ${r.key})`);
   // Uncaught exceptions fail, and so does a scene that says it left out a figure or a part, or could not make a shader. Other console
   // errors are listed only (main already logs one from three's texture upload).
   const holes = (r.logs || []).filter(l => /stays empty|left out|Shader Error/i.test(l)); if (holes.length) why.push('incomplete: ' + holes.slice(0, 2).join(' | '));
