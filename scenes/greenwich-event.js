@@ -1,0 +1,198 @@
+// 616 | The Convergence at Greenwich (Thor: The Dark World, 2013), laid over the set londonGreenwich (scenes/london.js).
+// The moment: the Dark Elves' ship has come up out of the Thames and stopped in the lower Grand Square, the worlds are lining up
+// overhead, and Thor faces Malekith in the upper square between the colonnades.
+// londonGreenwich calls LONDON.events.greenwich at the end of its own make, and only if this file is loaded. Without it the place is as it was.
+//
+// NOT FINISHED: the ship, Malekith and the Dark Elves have no model in 616 yet, so their slots are empty and only dev/greenwich.html loads this.
+//
+// Everything that can be set is in LONDON.greenwichEvent, before the place is built:
+//   on       false: leave the place alone
+//   set      amounts, 0 for none: ground (torn-up earth and paving), water (what the Thames does), dust, open (the openings, 0 shut to 1),
+//            distort (bent air round the openings and the ship), drift (rubble leaving the ground), overcast (true: the film's grey sky)
+//   slots    who and what stands where, see below. { thor: { x: 10 } } changes one value and keeps the rest
+//   sky      the openings overhead, a list for PORTALS.align (core/portals.js); near: the one low in the square, for PORTALS.open
+//   cams     places to stand, picked by LONDON.spot; main is the first view, tall the one for a phone held upright
+// After it is built: LONDON.greenwichEvent.live.set({ open, distort, drift }) moves those three at once.
+//
+// Slots: { x, z, y?, ry?, scale?, figure }  metres; y is the ground there when left out; ry 0 faces +z. figure(S, slot) returns an Object3D,
+// +y up, facing +z, its origin on the ground between the feet; null leaves the slot empty. Nothing else has to change when one is filled.
+(() => {
+  'use strict';
+  const T = THREE, { PI, sin, cos, abs, min, max, hypot, atan2, floor, exp, sqrt } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const clamp = (x, a, b) => max(a, min(b, x)), lerp = (a, b, k) => a + (b - a) * k, ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  // The College's own directions: u runs up its axis from the river to the Queen's House, v across it to the east. The axis itself is v = 45.7.
+  const EU = [.477, .879], EV = [.879, -.477], AX = 45.7, at = (u, v = AX) => ({ x: u * EU[0] + v * EV[0], z: u * EU[1] + v * EV[1] }), uv = (x, z) => [x * EU[0] + z * EU[1], x * EV[0] + z * EV[1]];
+  const UP = atan2(EU[0], EU[1]), DOWN = UP + PI, WALL = -126, pt = (u, v, y) => { const p = at(u, v); return [p.x, y, p.z]; };      // UP: facing the Queen's House; DOWN: facing the river; WALL: the river wall
+
+  const CONF = {
+    on: true,
+    set: { ground: 1, water: 1, dust: 1, open: 1, distort: 1, drift: 1, overcast: true },
+    slots: {
+      // The Dark Elves' ship (the film's crew called it the Ark). Upright: a long dark tapering shaft that widens upward, four wide arms like a cross
+      // near the top with thin masts on them, red light in slits. It came across the river from the north and stopped here, so +z is the way it was going.
+      // size, metres: height; span of the arms over their masts; shaft, the width below the arms; foot, the width and depth where it stands. No size was ever
+      // published: these were judged from stills against the College. The trench, the banks, the water, the dust, the shade and the bent air are all worked out
+      // from x, z, ry, size and scale here. glow is the red light it throws on the ground (0 none). The shade, the glow and its bent air come with the figure only.
+      ship: { ...at(-101), y: -6.6, ry: UP, size: { height: 260, span: 195, shaft: 33, foot: 17 }, glow: 1, figure: null },
+      // Thor, armoured, with Mjolnir. The nearest suit 616 has, adapted: see EVENT.thor below, the one place to change him.
+      thor: { ...at(65.2, 44.9), ry: DOWN - .42, figure: null },
+      // Malekith, king of the Dark Elves: white hair in long braids, pale face burned black down his right side, black and silver plate, a long dark coat. Standing,
+      // arms a little out from the sides, about 1.9 m. In the film the Aether, a dark red vapour, comes off his hands here: it belongs with his figure.
+      malekith: { ...at(31, 45.2), ry: UP, figure: null },
+      // Dark Elf soldiers: white masks with round eyes, black plate, long rifles. They come up from the ship behind him.
+      elf1: { ...at(20, 38), ry: UP + .1, figure: null }, elf2: { ...at(17, 53.5), ry: UP - .12, figure: null }, elf3: { ...at(9, 33.5), ry: UP + .2, figure: null }, elf4: { ...at(5, 57), ry: UP - .1, figure: null },
+      // Jane Foster and Erik Selvig, with the hand-held device that opens and shuts the openings. Both are at the College in this fight and use its buildings and
+      // colonnades for cover; that they stand at this bay is a choice made here, not read off a still.
+      jane: { ...at(55, 64.6), ry: DOWN + .9, figure: null }, selvig: { ...at(57.4, 66), ry: DOWN + .7, figure: null },
+    },
+    // The other worlds, lined up over the ship and turned to face the square: along, side and up are metres from the first of them.
+    sky: { at: pt(-149, 203, 207), dir: [.124, .924, -.362], face: pt(40, 46, 0), far: 2.2, bend: 1, edge: { width: .1, rough: .55, wisps: .5 },
+      list: [{ view: 'green', radius: 67, air: .08 }, { along: 163, side: 65, up: 67, view: 'fire', radius: 36, air: .08, edge: { col: '#d9d4cf' } }, { along: 262, view: 'night', radius: 28, air: .18 }, { along: 145, side: -79, up: -77, view: 'ice', radius: 55, air: .14 }] },
+    // One low in the square, big enough to fall through, with the clear skin the film's openings have.
+    near: { ...at(41, 55.2), y: 3.9, ry: UP - .5, radius: 2.5, view: 'waste', level: true, film: .8, push: [.1, -.1, .5], bend: 1, far: 2.4, edge: { width: .09, rough: .7, wisps: .5 }, seed: 5 },
+    cams: {
+      main: { p: pt(72.2, 45.9, 2.35), t: pt(20, 47.6, 25.5), fov: 70 }, tall: { p: pt(71.4, 45, 2.2), t: pt(20, 52, 27), fov: 82 },
+      thor: { p: pt(60.2, 46.4, 2.5), t: pt(65.2, 44.9, 2.62), fov: 46 }, ship: { p: pt(-58, 37, 1.5), t: pt(-100, 46.6, 14), fov: 72 }, square: { p: pt(22, 47.6, 3), t: pt(62, 44.6, 4.6), fov: 62 }, colonnade: { p: pt(66, 66.6, 3.6), t: pt(30, 52, 6.2), fov: 72 },
+      sky: { p: pt(24, 47, 3), t: pt(-20, 60, 48), fov: 74 }, river: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(66, 4, 62), t: pt(-84, 52, 24), fov: 66, eye: 0 },
+    },
+  };
+
+  const h2 = (i, j, s = 0) => { let n = Math.imul(i + 911 * s, 374761393) ^ Math.imul(j, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
+  const nz = (x, z, s = 0) => { const i = floor(x), j = floor(z), f = t => t * t * (3 - 2 * t), a = f(x - i), b = f(z - j); return lerp(lerp(h2(i, j, s), h2(i + 1, j, s), a), lerp(h2(i, j + 1, s), h2(i + 1, j + 1, s), a), b); };
+
+  // ---------------------------------------------------------------- the ground a ship has gone through
+  // A trench from the river to the ship, as wide as its foot; a bank thrown up round it, highest ahead of the bow; and past that the lawn and paving pushed into folds.
+  function gouge(k, ship, amount) {
+    const s = ship.scale || 1, R = ship.size.foot * s / 2 + 3, dir = [sin(ship.ry), cos(ship.ry)], B = [ship.x, ship.z], L = 78, A = [B[0] - dir[0] * L, B[1] - dir[1] * L], big = clamp(ship.size.foot * s / 17, .3, 3) * amount, OUT = R + 13 + 12 * sqrt(big), floorY = k.D.water - 2.6;
+    const away = (x, z) => { const t = clamp(((x - A[0]) * dir[0] + (z - A[1]) * dir[1]) / L, 0, 1); return hypot(x - A[0] - dir[0] * L * t, z - A[1] - dir[1] * L * t); }, ahead = (x, z) => ss(-R * .5, R * 1.2, (x - B[0]) * dir[0] + (z - B[1]) * dir[1]);
+    const lift = (x, z) => { const d = away(x, z) - R; if (d > OUT - R) return -.2; const b = ahead(x, z), n = nz(x * .23, z * .23, 1), m = nz(x * .8, z * .8, 2), wide = (9 + 6 * b) * sqrt(big); const bank = (2.7 + 4 * b) * big * (.45 + .75 * n + .25 * m) * (1 - ss(1.5, wide, d)) * ss(-3, 1.2, d);
+      const fold = .8 * big * exp(-max(0, d - 6) / (7 + 3 * b)) * ss(3, 8, d) * (.5 + .5 * sin(d * 1.25 + 3.4 * nz(x * .09, z * .09, 3))) ** 3 * (.4 + 1.1 * nz(x * .3, z * .3, 4)); return bank + fold + .06 - .28 * ss(OUT - R - 5, OUT - R, d); };
+    const y = (x, z) => { const d = away(x, z) - R, g = k.H(x, z), up = max(g, k.D.water + .9) + lift(x, z); return d < 0 ? lerp(up, floorY, ss(.3, -3.6, d + 1.1 * (nz(x * .5, z * .5, 5) - .5))) : g + lift(x, z); };
+    const raw = (x, z) => { const d = away(x, z) - R + 3.4 * (nz(x * .35, z * .35, 6) - .5); return clamp(1 - ss(4 + 3 * ahead(x, z), 9 + 5 * ahead(x, z), d), 0, 1); };
+    return { R, A, B, dir, L, OUT, away, ahead, y, raw, big, scale: s };
+  }
+  const NEAR = `uniform vec4 gwSeg; uniform vec3 gwR; float gwD(vec2 p) { vec2 a = gwSeg.xy, d = gwSeg.zw - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }`;
+  // The set's own ground keeps its paint and only loses what lies in the trench; a finer net with the same paint takes its place round it.
+  function ground(k, G, has) {
+    const S = k.S, old = S.scene.children.find(o => o.name === 'Ground') || find(S.scene, 'Ground'); if (!old) return; const base = old.material, prev = base.onBeforeCompile, key = base.customProgramCacheKey();
+    const U = { gwSeg: { value: new T.Vector4(...G.A, ...G.B) }, gwR: { value: V(G.R, has ? .62 : 0, G.R * 2.6) }, gwN: { value: PORTALS.noise() } };
+    const shade = `{ float s = gwR.y * exp(-max(0., length(vGW.xz - gwSeg.zw) - gwR.x) / gwR.z); outgoingLight *= 1. - s; }`;
+    const patch = (cut) => (sh, r) => { prev(sh, r); Object.assign(sh.uniforms, U); sh.fragmentShader = NEAR + sh.fragmentShader.replace('#include <output_fragment>', shade + '\n#include <output_fragment>');
+      if (cut) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'if (gwD(vGW.xz) < gwR.x + 1.) discard;\n#include <map_fragment>');
+      else { sh.vertexShader = 'attribute float soil; varying float gwS;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngwS = soil;');
+        sh.fragmentShader = 'uniform sampler2D gwN; varying float gwS;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', `
+          { vec4 a = texture2D(gwN, vGW.xz * .06), b = texture2D(gwN, vGW.xz * .31 + a.xy * .1), c = texture2D(gwN, vGW.xz * 1.3); float steep = 1. - abs(normalize(cross(dFdx(vGW), dFdy(vGW))).y), cut = gwS + (b.r - .5) * .5 + steep * .35, crack = smoothstep(.74, .86, b.b * .7 + a.b * .3) * smoothstep(.02, .25, gwS);
+            vec3 clay = mix(vec3(.052, .036, .023), vec3(.19, .135, .085), clamp(b.g * .7 + c.r * .5 - .1, 0., 1.)) * (.7 + .6 * c.a); clay = mix(clay, vec3(.2, .185, .16), smoothstep(.62, .8, a.g) * .5); float wet = smoothstep(2.4, -.4, vGW.y + 4.4); clay *= 1. - .55 * wet;
+            diffuseColor.rgb = mix(diffuseColor.rgb, clay, clamp(smoothstep(.42, .6, cut) + crack * .85, 0., 1.)); }
+          #include <alphatest_fragment>`); } };
+    base.onBeforeCompile = patch(true); base.customProgramCacheKey = () => key + '-gwcut'; base.needsUpdate = true;
+    const m = base.clone(); m.onBeforeCompile = patch(false); m.customProgramCacheKey = () => key + '-gwsoil';
+    const [x0, z0, x1, z1] = k.D.win, C = .46, w = [G.dir[1], -G.dir[0]], nu = Math.ceil((G.L + G.OUT) / C), nv = Math.ceil(2 * G.OUT / C), id = new Int32Array((nu + 1) * (nv + 1)).fill(-1), p = [], uvs = [], so = [], ix = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = i * C, b = j * C - G.OUT, x = G.A[0] + G.dir[0] * a + w[0] * b, z = G.A[1] + G.dir[1] * a + w[1] * b; if (G.away(x, z) > G.OUT + C) continue; id[i * (nv + 1) + j] = p.length / 3; p.push(x, G.y(x, z), z); uvs.push((x - x0) / (x1 - x0), 1 - (z - z0) / (z1 - z0)); so.push(G.raw(x, z)); }
+    const lone = (a, b, c) => { const q = [a, b, c].every(e => k.water(p[e * 3], p[e * 3 + 2])); if (!q) ix.push(a, b, c); };
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = id[i * (nv + 1) + j], b = id[(i + 1) * (nv + 1) + j], c = id[i * (nv + 1) + j + 1], d = id[(i + 1) * (nv + 1) + j + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; lone(a, c, b); lone(b, c, d); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setAttribute('soil', new T.Float32BufferAttribute(so, 1)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.setIndex(ix); g.computeVertexNormals(); }
+    const q = new T.Mesh(g, m); q.name = 'Torn ground'; q.receiveShadow = q.castShadow = true; q.userData.keep = true; S.add(q);
+  }
+  const find = (o, n) => { let r = null; o.traverse(q => { if (!r && q.name === n) r = q; }); return r; };
+
+  // What stood there: walls, lamps, benches and railings in the trench are gone; those on the folds move with the ground.
+  function clear(k, G) {
+    const keys = Object.keys(k).filter(n => k[n] instanceof LONDON.Solid), out = {}, reach = G.OUT;
+    for (const n of keys) { const s = k[n], { p, n: N, u, c } = s; if (!p.length) continue; const P = [], Q = [], W = [], X = []; let lost = 0;
+      const vert = i => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2], u[i * 2], u[i * 2 + 1], c[i * 3], c[i * 3 + 1], c[i * 3 + 2]], half = (a, b) => a.map((q, i) => (q + b[i]) / 2);
+      const put = t => { for (const q of t) { const v = q.slice(), f = G.y(v[0], v[2]) - k.H(v[0], v[2]); if (f > 0 && G.away(v[0], v[2]) < reach) v[1] += f; P.push(v[0], v[1], v[2]); Q.push(v[3], v[4], v[5]); W.push(v[6], v[7]); X.push(v[8], v[9], v[10]); } };
+      const cut = (t, deep) => { const d = t.map(v => G.away(v[0], v[2])), e = [0, 1, 2].map(i => hypot(t[i][0] - t[(i + 1) % 3][0], t[i][2] - t[(i + 1) % 3][2])), l = max(...e); if (min(...d) > reach + l) return put(t);
+        if (l > 1.2 && deep < 9) { const i = e.indexOf(l), a = t[i], b = t[(i + 1) % 3], o = t[(i + 2) % 3], m = half(a, b); cut([a, m, o], deep + 1); cut([m, b, o], deep + 1); return; }
+        if (min(...d) < G.R + 1.2) { lost++; return; } put(t); };
+      for (let i = 0; i < p.length / 3; i += 3) cut([vert(i), vert(i + 1), vert(i + 2)], 0);
+      s.p = P; s.n = Q; s.u = W; s.c = X; out[n] = lost; }
+    return out;
+  }
+
+  // Broken paving, sods and clods on the bank and the folds, and blocks of the river wall where the ship came through it.
+  function rubble(k, G) {
+    const R = K.rng(1313), S = k.S, N = Math.round(360 * min(2, G.big)), side = [G.dir[1], -G.dir[0]], M = new T.Matrix4(), q = new T.Quaternion(), slab = (sol, x, y, z, a, b, c, tilt, col, sh) => { const was = sol.m, e = new T.Euler((R() - .5) * tilt, R() * 6.3, (R() - .5) * tilt); sol.m = new T.Matrix4().compose(V(x, y, z), q.setFromEuler(e), V(1, 1, 1)); sol.tint(col, sh); sol.box(-a / 2, -b / 2, -c / 2, a / 2, b / 2, c / 2, ''); sol.m = was; };
+    const spot = f => { for (let i = 0; i < 40; i++) { const a = G.L + G.OUT * (R() * 1.9 - .95) - G.OUT * .1, b = (R() * 2 - 1) * G.OUT, x = G.A[0] + G.dir[0] * a + side[0] * b, z = G.A[1] + G.dir[1] * a + side[1] * b, d = G.away(x, z) - G.R; if (d < -1.5 || d > G.OUT - G.R - 1 || k.water(x, z) || R() > f(d, x, z)) continue; return [x, z, d]; } return null; };
+    // paving: thickest where the path up the axis was
+    for (let i = 0; i < N; i++) { const p = spot((d, x, z) => (abs(uv(x, z)[1] - AX) < 6 ? 1 : .16) * exp(-d / 13)); if (!p) continue; const a = .5 + .75 * R(), y = G.y(p[0], p[1]); slab(k.plain, p[0], y + .08 + .22 * R(), p[1], a, .1 + .05 * R(), a * (.5 + .5 * R()), p[2] < 9 ? 1.9 : .5, '#8a8375', .62 + .5 * R()); }
+    const wall = k.wet && G.big > .05; if (wall) for (let i = 0; i < 90; i++) { const s = R() < .5 ? -1 : 1, off = G.R + (R() * 9 - 3.5), u0 = WALL + 2 + R() * 9 - 2, base = at(u0, 0), v = uv(G.B[0], G.B[1])[1] + s * off, p = pt(u0, v, 0), y = max(k.D.water - .3, G.y(p[0], p[2])), a = .5 + R() * .9; slab(k.stone, p[0], y + .1 + .3 * R(), p[2], a, .38 + .2 * R(), .45 + .3 * R(), 1.6, '#a8a08e', .55 + .5 * R()); }
+    // clods with the grass still on them
+    const g = PORTALS.lump(4, .5, 1), n = g.attributes.normal, c = []; for (let i = 0; i < n.count; i++) { const f = i - i % 3, t = (n.getY(f) + n.getY(f + 1) + n.getY(f + 2)) / 3 > .55; c.push(...(t ? [.052, .078, .02] : [.085, .06, .038])); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    const L = []; for (let i = 0; i < N * 1.7; i++) { const p = spot(d => exp(-max(0, d - 2) / 6)); if (p) L.push(p); } const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), L.length); m.name = 'Clods'; m.castShadow = m.receiveShadow = true; m.userData.keep = true;
+    L.forEach(([x, z, d], i) => { const s = (.22 + 1.25 * R() ** 3.2) * (d < 7 ? 1 : .55) * sqrt(G.big); m.setMatrixAt(i, M.compose(V(x, G.y(x, z) + s * .08, z), q.setFromEuler(new T.Euler((R() - .5) * 1.4, R() * 6.3, (R() - .5) * 1.4)), V(s * (1 + .5 * R()), s, s))); }); m.frustumCulled = false; if (L.length) S.add(m); return { geo: g, mat: m.material };
+  }
+
+  // The Thames: it follows the ship into the trench, and lies in a wake behind it.
+  function water(k, G, amount) {
+    const S = k.S, Y = k.D.water, back = d => [G.B[0] - G.dir[0] * d, G.B[1] - G.dir[1] * d], side = [G.dir[1], -G.dir[0]], off = (d, s) => { const p = back(d); return [p[0] + side[0] * s, p[1] + side[1] * s]; }, f = G.scale * amount, list = [];
+    for (const s of [-1, 1]) for (const [d0, s0, d1, s1, r, h, fm] of [[24, G.R + 1, 170, 74, 5, 1.5, .9], [40, G.R * .4, 190, 40, 4, .7, .5], [30, 0, 80, 9, 6, -.7, .55]]) { const a = off(d0, s * s0), b = off(d1, s * s1); list.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r: r * sqrt(G.scale), h: h * f, foam: fm * amount }); }
+    const h = back(0); list.push({ x: h[0], z: h[1], ring: G.R - 1.6, w: 2.6, h: .5 * f, foam: .85 * amount }); const mid = back(70), sh = WATERBODY.swell(list), w = WATERBODY.surface(S, { y: Y + .03, at: mid, r: 170, fine: .5, shape: sh, calm: (x, z) => 1 - ss(130, 165, hypot(x - mid[0], z - mid[1])) });
+    const river = find(S.scene, 'Thames'); if (river) { const m = river.material.clone(), P = w.mesh.geometry.attributes.position, u = []; for (let i = 0; i < P.count; i++) u.push((P.getX(i) + 4500) / 9000, 1 - (P.getZ(i) + 4500) / 9000); w.mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); w.mesh.material.dispose(); w.mesh.material = m; } w.mesh.name = 'The Thames, pushed aside'; WATERBODY.froth(w.mesh, { white: [.5, .5, .47] });
+    const B = []; for (const s of [-1, 1]) { const a = off(26, s * (G.R - .5)), b = off(13, s * (G.R - 2)); B.push({ at: [a[0], Y, a[1]], n: 260 * amount, up: 9, out: 3, r: 3, size: .09, floor: Y }, { at: [b[0], Y, b[1]], n: 160 * amount, up: 6, out: 2, r: 2, size: .07, floor: Y }); } WATERBODY.spray(S, B, { col: '#cdd2cc' });
+  }
+
+  // Dust off the bank, low and drifting to the east, and thinner higher up; mist where the river comes in.
+  function dust(k, G, amount) {
+    const R = K.rng(404), q = STK.kit(k.S), side = [G.dir[1], -G.dir[0]], s = sqrt(G.scale), P = [];
+    for (let i = 0; i < 60; i++) { const a = R() * 2 * PI, d = G.R + 2 + 16 * R() ** 1.5, x = G.B[0] + cos(a) * d * s, z = G.B[1] + sin(a) * d * s, up = R() ** 2; P.push([x + up * 14, G.y(x, z) + 1 + 13 * up * s, z - up * 5, (5 + 13 * up + 5 * R()) * s, .5, (.13 - .08 * up) * amount]); }
+    for (let i = 0; i < 26; i++) { const a = 16 + R() * 60, b = (R() * 2 - 1) * (G.R + a * .3), x = G.B[0] - G.dir[0] * a + side[0] * b, z = G.B[1] - G.dir[1] * a + side[1] * b; P.push([x, k.D.water + .8 + 2.4 * R(), z, 5 + 7 * R(), .7, .1 * amount]); }
+    q.smoke(P); q.finish();
+  }
+
+  // ---------------------------------------------------------------- figures
+  // One figure in a still, as few meshes as it has materials. The figure is posed at the origin; dress(f) may change it before it is laid.
+  function still(kind, o, dress) {
+    const on = new T.Group(), ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); dress && dress(f); CH.settle(f, o.lod); on.updateWorldMatrix(true, true);
+    const by = new Map(), N = ['position', 'normal', 'uv', 'color'], v = V();
+    f.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, { cast: 0, d: N.map(() => []) }); const b = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, M = m.matrixWorld, NM = new T.Matrix3().getNormalMatrix(M), n = g.attributes.position.count, flip = M.determinant() < 0, u = g.attributes.uv, c = g.attributes.color; b.cast ||= m.castShadow;
+      for (let i = 0; i < n; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; v.fromBufferAttribute(g.attributes.position, j).applyMatrix4(M); b.d[0].push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, j).applyMatrix3(NM).normalize(); b.d[1].push(v.x, v.y, v.z); b.d[2].push(u ? u.getX(j) : 0, u ? u.getY(j) : 0); b.d[3].push(...(c ? [c.getX(j), c.getY(j), c.getZ(j)] : [1, 1, 1])); } });
+    on.clear(); for (const [m, b] of by) { const g = new T.BufferGeometry(); N.forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(b.d[i], i === 2 ? 2 : 3))); const q = new T.Mesh(g, m); q.name = kind; q.castShadow = !!b.cast; q.receiveShadow = true; q.userData.keep = true; if (m.transparent) q.renderOrder = 7; on.add(q); } return on;
+  }
+  const dyes = new Map(), dye = (f, to) => f.traverse(o => { const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return; const key = o.material.uuid + c; if (!dyes.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); dyes.set(key, K.shared ? K.shared(m) : m); } o.material = dyes.get(key); if (o.userData.kit) o.userData.kit = o.material; });
+
+  // THOR, the one place to change him. The model is core/characters.js 'thor': the suit of The Avengers (2012), with its round discs, mail sleeves, red cape and Mjolnir.
+  // Towards The Dark World: darker, browner leather; duller, darker mail; a deeper red cape; the hair drawn back off the face.
+  // Still not right: the film's plates are bigger and layered, with worked edges; mail shows at the thighs too; the forearm guards are longer and engraved; the hair is half up with thin braids.
+  const thor = () => still('thor', { pose: 'stand', lod: 0, phase: .4 }, f => {
+    dye(f, { '#272a31': '#211f20', '#929399': '#74767b', '#971427': '#5e0d18' });
+    const A = f.rig.arms; A[0].reach(-.47, -.02, .2, -1, -.2, -.7); A[1].reach(.43, -.03, .13, 1, -.2, -.8); f.rig.legs.forEach((l, i) => { l.rotation.z = (i ? 1 : -1) * .13; }); f.rig.head.rotation.y = -.12;
+  });
+  CONF.slots.thor.figure = thor;
+
+  // ---------------------------------------------------------------- the whole of it
+  const join = (a, b) => { const o = { ...a }; for (const n in b || {}) o[n] = b[n] && typeof b[n] === 'object' && !Array.isArray(b[n]) && a[n] && typeof a[n] === 'object' && !b[n].isObject3D ? join(a[n], b[n]) : b[n]; return o; };
+  function placed(k, C, G) {
+    const S = k.S, done = {};
+    for (const [name, s] of Object.entries(C.slots)) {
+      try {
+        if (s === null) continue; if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) throw new Error('needs x and z'); if (s.figure == null) continue; if (typeof s.figure !== 'function') throw new Error('figure must be a function that returns an Object3D');
+        const o = s.figure(S, s); if (!o || !o.isObject3D) throw new Error('figure returned no Object3D'); const g = new T.Group(); g.name = 'Slot ' + name; g.add(o); g.position.set(s.x, s.y ?? G.y(s.x, s.z), s.z); g.rotation.y = s.ry || 0; g.scale.setScalar(s.scale || 1); S.add(g); done[name] = g;
+      } catch (e) { console.error(`Greenwich event: slot '${name}' left out: ${e.message}`); }
+    }
+    return done;
+  }
+  async function build(k, step) {
+    const C = LONDON.greenwichEvent.used = join(CONF, LONDON.greenwichEvent), S = k.S; if (!C.on) return; const A = C.set, ship = C.slots.ship;
+    if (!ship || !(ship.size?.foot > 0) || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) { console.error('Greenwich event: the ship\'s slot needs x, z and size, filled or not: the ground is torn up to fit it'); return; }
+    const tall = innerWidth < innerHeight * .8, spot = C.cams[LONDON.spot]; S.cam = spot || tall && C.cams.tall || C.cams.main; k.eye = S.cam.p;
+    if (A.overcast) { S._pre = { ...S._pre, weather: 'overcast', look: 'overcast' }; S.lookName = 'overcast'; }
+    // the still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up (as scenes/dc.js does)
+    let first = true; S.up(() => { if (!first) return; first = false; S.maxPolar = 2.6; if (S.orbit) S.orbit = { ...S.orbit, polar: [S.orbit.polar[0], 2.6] }; const was = S.onStill; S.onStill = t => { was?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u && u.value) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; });
+    const G = gouge(k, { ...ship, ry: ship.ry || 0 }, A.ground), has = typeof ship.figure === 'function'; let turf = null;
+    if (A.ground > 0) { await step(() => clear(k, G)); await step(() => ground(k, G, has)); await step(() => { turf = rubble(k, G); }); const blades = find(S.scene, 'Grass'); if (blades) { blades.parent.remove(blades); blades.geometry.dispose(); } }
+    else { G.y = k.H; }
+    if (A.water > 0 && A.ground > 0) await step(() => water(k, G, A.water)); if (A.dust > 0) await step(() => dust(k, G, A.dust));
+    const there = placed(k, C, G), h = ship.size.height * (ship.scale || 1), live = { slots: there, gouge: G, lenses: [] };
+    // the other worlds, and the air bent round them and the ship
+    await step(() => { live.sky = PORTALS.align(S, { ...C.sky, open: A.open, bend: (C.sky.bend ?? 1) * A.distort }); live.near = C.near && PORTALS.open(S, { ...C.near, open: A.open, bend: (C.near.bend ?? 1) * A.distort });
+      const lens = (o, s) => live.lenses.push([PORTALS.lens(S, { ...o, strength: s * A.distort }), s]); lens({ x: ship.x, z: ship.z, y: 5, size: [G.R * 2.4, 13 * sqrt(G.scale)], swirl: .1, ripple: .8 }, .5); if (there.ship) { lens({ x: ship.x, z: ship.z, y: h * .52, size: [ship.size.span * .42 * (ship.scale || 1), h * .62], swirl: .12, ripple: .5 }, .55); if (ship.glow > 0) { const l = new T.PointLight('#ff3016', ship.glow * 1.6, G.R * 7, 1.6); l.position.set(ship.x + G.dir[0] * G.R, 9 * G.scale, ship.z + G.dir[1] * G.R); S.add(l); } } });
+    // where the worlds touch, broken paving and earth go up instead of down
+    if (turf && A.drift >= 0) await step(() => { const R = K.rng(88), L = []; for (let i = 0; i < 150; i++) { const a = (R() - .5) * 4.6 + atan2(G.dir[1], G.dir[0]), d = G.R + .5 + 11 * R(); L.push([G.B[0] + cos(a) * d, G.B[1] + sin(a) * d, .2 + 1.5 * R() ** 3]); } const o = { floor: G.y, top: 46 * sqrt(G.scale), to: [ship.x, ship.z], gather: .25, turn: .35, spread: 2.2, amount: A.drift, sink: -.6 };
+      live.adrift = [PORTALS.adrift(S, { ...o, geo: turf.geo, mat: turf.mat, list: L.slice(0, 90), seed: 21, name: 'Earth adrift' }), PORTALS.adrift(S, { ...o, geo: new T.BoxGeometry(1, .16, .72), mat: new T.MeshStandardMaterial({ color: '#7d766a', roughness: .92 }), list: L.slice(90), seed: 22, name: 'Paving adrift' })]; });
+    live.set = n => { if (n.open != null) { live.sky.set({ open: n.open }); live.near?.set({ open: n.open }); } if (n.distort != null) { live.sky.set({ bend: (C.sky.bend ?? 1) * n.distort }); live.near?.set({ bend: (C.near.bend ?? 1) * n.distort }); for (const [l, s] of live.lenses) l.set({ strength: s * n.distort }); } if (n.drift != null) live.adrift?.forEach(a => a.set({ amount: n.drift })); return live; };
+    LONDON.greenwichEvent.live = live;
+  }
+  LONDON.greenwichEvent = LONDON.greenwichEvent || {}; Object.assign(LONDON.greenwichEvent, { defaults: CONF, thor, at, uv, UP, DOWN });
+  (LONDON.events = LONDON.events || {}).greenwich = build;
+})();
