@@ -6,7 +6,7 @@
 // How he lies, what he holds and where the light comes from follow the film's picture of him from behind the donut; where Fury stands is judged.
 // Not as in the film: his head is the site's plain one, the hand at his glasses has straight fingers, the box is plain, the sun stands just
 // higher than in the picture, and nobody else is in the lot. The PR has the full table.
-// SC.randys.points lists the other places to stand (core/viewpoints.js draws the buttons for them). dev/randys.html#<id> opens at one.
+// SC.randys.points lists the other places to stand (core/viewpoints.js), SC.randys.spots every camera. dev/randys.html#<id> opens at one.
 (() => {
   'use strict';
   const T = THREE, { PI, sin, cos } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = INGLEWOOD.donut;
@@ -22,8 +22,8 @@
     back: { p: [-13, 6.2, -15], t: [0, 5.7, -.8], fov: 46 }, backTall: { p: [-14, 6.4, -16], t: [0, 5.7, -.8], fov: 56 },
     wide: { p: [20, 6, 38], t: [-2, 4.8, -5], fov: 38 }, air: { p: [-46, 34, 44], t: [8, 2, -8], fov: 48 },
   };
-  const CLOSE = { orbit: { az: [-.35, .35], dist: [.75, 1.35], polar: [1.25, 1.72] }, camFloor: 6 }, POINTS = [['donut', 'In the donut', CLOSE], ['fury', 'By Fury', { orbit: { az: [-.5, .5], dist: [.7, 1.3], polar: [1.3, 2.2] }, maxPolar: 2.2 }], ['back', 'Behind the donut'], ['wide', 'Across the junction'], ['air', 'From above']];
-  const upright = () => innerWidth < innerHeight * .8, pick = n => (upright() && CAMS[n + 'Tall']) || CAMS[n], points = () => [{ id: '', name: 'From the street' }, ...POINTS.map(([id, name, o]) => ({ id, name, ...pick(id), ...o }))];
+  const CLOSE = { glide: true, orbit: { az: [-.35, .35], dist: [.75, 1.35], polar: [1.25, 1.72] }, camFloor: 6 }, POINTS = [['donut', 'In the donut', CLOSE], ['fury', 'By Fury', { orbit: { az: [-.5, .5], dist: [.7, 1.3], polar: [1.3, 2.2] }, maxPolar: 2.2 }], ['back', 'Behind the donut'], ['wide', 'Across the junction', { glide: true }], ['air', 'From above']];
+  const upright = () => innerWidth < innerHeight * .8, pick = n => (upright() && CAMS[n + 'Tall']) || CAMS[n], spots = () => [{ id: '', name: 'From the street' }, ...POINTS.map(([id, name, o]) => ({ id, name, ...pick(id), ...o }))], points = () => spots().filter(p => !p.id || p.glide);   // the site has those that glide; all of them are on dev/randys.html
 
   // ------------------------------------------------------------------ how he lies: hips at the bottom of the hole, back against the south-west
   // side, facing the morning. tilt: the whole body back; at: the hips, along the plane, up and out. The rest is a pose of core/armor.js.
@@ -72,5 +72,5 @@
     S.solid = (x, z) => (x > -6 && x < 4.4 && z > -14.8 && z < 3.2 ? 3.6 : 0); S.orbit = { az: [-.8, .8], dist: [.35, 2.2], polar: [.7, 1.66] };
     STK.hold(S); await K.slice();
   }
-  SC.randys = { at: [33.9618, -118.37037], r: 900, sky: 0, build, bare: true, away: true, building: "Building Randy's Donuts", points, lie: LIE };
+  SC.randys = { at: [33.9618, -118.37037], r: 900, sky: 0, build, bare: true, away: true, building: "Building Randy's Donuts", points, spots, lie: LIE };
 })();
