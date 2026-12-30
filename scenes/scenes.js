@@ -207,11 +207,8 @@ window.SC = (() => {
   // Park Avenue at 40th Street for the heist's still. Frame: x east, z north toward the tower (metres from it), y up.
   function heistStill(S, hf, an) {
     const o = hf(0, 0, 0), n = hf(0, 0, 1), ry = Math.atan2(n[0] - o[0], n[2] - o[2]), PI = Math.PI;
-    const fig = (kind, x, z, o2) => { const q = hf(x, 0, z); try { return CH.figure(S, kind, q[0], q[2], { y: .12, ry, ...o2 }); } catch (e) { return null; } };
-    // Rogers in the suit, Banner as the Hulk, and two in plain dark clothes for Stark and Lang (characters.js has no
-    // figure of either out of armour): its civilians, as they are.
-    const team = [fig('civilian', 1.9, -348.6, { pose: 'stand', outfit: 'tailored', build: 'average', ry: ry + .2 }), fig('cap', 3.5, -348.9, { pose: 'stand', ry: ry - .05 }),
-      fig('civilian', 5.0, -348.4, { pose: 'watch', outfit: 'student', build: 'slim', ry: ry - .2 }), fig('hulk', 6.9, -346.6, { pose: 'stand', ry: ry - .3 })];
+    // Rogers, Stark, Lang and Banner as they arrive: scenes/heist-team.js.
+    const team = window.HEIST ? HEIST.place(S, HEIST.slots, (x, z) => { const q = hf(x, 0, z); return [q[0], q[2]]; }, { y: .12, ry, tall: innerWidth < innerHeight * .8 }) : [];
     const p = hf(1.2, 2.5, -348.6); S.label('Arrived from 2023', ...p);
     const k = STK.kit(S, { seed: 2023 }), rnd = k.rnd;
     k.push(o[0], .1, o[2], ry);
@@ -235,7 +232,7 @@ window.SC = (() => {
     P(-11.8, -342.6, 1.4, { pose: 'crouch' }); P(-6.2, -340.4, 3.1, { pose: 'run' }); P(12.6, -340, -1.4, { pose: 'gesture', role: 'cop' }); P(-12.8, -337, 1.6, { pose: 'gesture', role: 'cop' });
     P(4, -335, 3, { pose: 'run' }); P(-2, -328, 2.8, { pose: 'run' }); P(7, -320, 3.3, { pose: 'run' });
     k.finish('Heist street, still');
-    const was = S.onStill; S.onStill = t => { was && was(t); team.forEach((f, i) => { if (f && f.rig && f.rig.head) f.rig.head.rotation.x = i === 3 ? -.42 : -.5; }); };
+    const was = S.onStill; S.onStill = t => { was && was(t); if (team.length) HEIST.look(team); };
     STK.hold(S);
   }
   // The bridge deck at the frozen moment: what the invasion has left on it, and who is still there.
