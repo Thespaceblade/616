@@ -48,7 +48,7 @@
     veniceRialto: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
     triskelion: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
-    starkroof: { at: [34.0522, -118.2275], r: 900, sky: 0, bare: true, away: true },
+    starkroof: { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true },
     world: { at: [0, 0], r: 1000, bare: true } };
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.

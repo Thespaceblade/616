@@ -26,7 +26,7 @@
 //   - The scene carries the whole armor through its loop (PLAY in scenes/starkroof.js), so nothing is set here for place or bearing.
 //   - A file has no rig, so it moves as one piece in one pose: legs do not walk, arms do not aim. A beam or shot follows its node.
 //   - An armor whose limbs move has to come as a `figure` with userData.pose, built in code or put together from posed parts.
-// Then: node tools/perf/run.mjs --update starkroof, and add the event to pages/data.js when both are in.
+// Then: node tools/perf/run.mjs --update starkroof.
 window.STARK_ARMOR = (() => {
   const T = THREE;
   // Poses in the numbers of core/armor.js. The Mark III hovers, and puts its right palm up at the Iron Monger for the beam.

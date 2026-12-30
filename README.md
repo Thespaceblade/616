@@ -82,7 +82,7 @@ The map also leaves New York. In London, the Old Royal Naval College, Tower Brid
 
 Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
 
-Los Angeles has the last fight from *Iron Man*: [Iron Man and the Iron Monger](https://616.jasonindata.com/map.html#starkroof), on the roof of Stark Industries.
+Long Beach, California, has the last fight from *Iron Man*: [Iron Man and the Iron Monger](https://616.jasonindata.com/map.html#starkroof), on the roof of Stark Industries.
 
 ## How it works
 

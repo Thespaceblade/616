@@ -1,9 +1,6 @@
 // 616 — the roof of the arc reactor building at Stark Industries: the setting of the rooftop fight in Iron Man (2008).
 //
-// NOT FINISHED. Both armors are missing, the Mark III and the Iron Monger, and nothing stands in for them. Until they are supplied the
-// scene has no event in pages/data.js, so the site does not show it; dev/starkroof.html does. The models go in the slots described in
-// scenes/starkroof-armor.js; nothing in this file has to change for them. The plant, its site and the reactor's build are judged, not
-// measured from the film.
+// The Mark III and the Iron Monger are in the slots of scenes/starkroof-armor.js. dev/starkroof.html has every view.
 //
 // Metres. The roof deck is at y = RY, its front edge toward the camera (+z). It is one 16 s loop, act(t), and it rests at S.still in it;
 // ?still=0 plays it. The roof, reactor, fires and arcs run with the slots empty. Beam, gunfire and thrusters start at the nodes of the
@@ -242,7 +239,7 @@
   }
 
   // ------------------------------------------------------------------ places to stand: [eye], [looked at], field of view; heights from the deck
-  const SPOTS = { '': [[4.4, 6.6, 20.5], [-.9, 2.5, 2.4], 36], low: [[5.2, 1.7, 13.2], [-1.6, 2.3, 2.2], 46], reactor: [[-2, 12.6, 9.6], [0, -2.2, -9.4], 50], works: [[34, 24, 58], [-4, -1, -12], 46], mark: [[.6, 3.1, 9.4], [4.4, 2.5, 3.2], 40], monger: [[.8, 2.6, 13], [-5.5, 1.7, 6.5], 40] };
+  const SPOTS = { '': [[-3.4, 6.6, 22], [-2.3, 2.5, 2.4], 42], low: [[5.2, 1.7, 13.2], [-1.6, 2.3, 2.2], 46], reactor: [[-2, 12.6, 9.6], [0, -2.2, -9.4], 50], works: [[34, 24, 58], [-4, -1, -12], 46], mark: [[.6, 3.1, 9.4], [4.4, 2.5, 3.2], 40], monger: [[.8, 2.6, 13], [-5.5, 1.7, 6.5], 40] };
   async function build(S) {
     S.key = 'starkroof'; S.year = 2008; S.anchors = S.anchors || {}; const q = new URLSearchParams(location.search), tall = innerWidth < innerHeight * .8, pause = SC._h.pause, D = SC.starkroof;
     const pre = { tod: 'night', weather: 'clear', sky: { top: '#0a1020', mid: '#26283a', bot: '#1b1c26', fog: '#23243a', stars: 1, near: 260, far: 3000 }, li: { sky: '#7f90b8', ground: '#3a3038', hemi: .9, sunCol: '#b4c1e4', sun: .6, dir: [.45, .75, .5] }, lit: 1, exp: 1.2 };
@@ -274,10 +271,10 @@
       for (const e of bits.ember) { const a = (e.o + t * .16) % 1; A.set(e.src[0] + e.x + Math.sin(e.w + a * 7) * .7 + a * a * 4, RY + .6 + a * e.h, e.src[1] + e.z + Math.cos(e.w + a * 5) * .6); B.copy(A).add(V(.03, .07, 0)); sparks.seg(A, B, .016 * Math.sin(a * PI)); } sparks.end();
     });
     const [e, l, f] = SPOTS[D.spot || ''] || SPOTS['']; S.near = .2; S.far = 6000; S.camPlanned = true; S.swing = .35;   // running, the camera sways instead of circling the building
-    S.cam = { p: [e[0], RY + e[1], e[2]], t: [l[0], RY + l[1], l[2]], fov: f }; if (tall && !D.spot) S.cam = { p: [3.6, RY + 11.5, 30], t: [-.1, RY + 2.4, 3], fov: 58 };
+    S.cam = { p: [e[0], RY + e[1], e[2]], t: [l[0], RY + l[1], l[2]], fov: f }; if (tall && !D.spot) S.cam = { p: [1.6, RY + 8.6, 25.5], t: [-.7, RY + 1.6, 3], fov: 73 };
     S.still = Number.isFinite(D.moment) ? D.moment : 5.75; S.stillFrom = S.still; S.maxPolar = 1.6; S.camFloor = RY + .4; S.solid = () => 0; S.orbit = { az: [-.8, .8], dist: [.5, 1.9], polar: [.6, 1.52] };
-    S.label('Arc reactor', CORE.x, CORE.y + 2.4, CORE.z); S.label('Stark Industries', 88, 22, -52); S.label('Los Angeles', 210, 300, -950);
+    S.label('Arc reactor', CORE.x, CORE.y + 2.4, CORE.z); S.label('Stark Industries', 88, 22, -52); S.label('Long Beach', 210, 300, -950);
     S.starkroof = { now, armors }; await pause(true); SC._h.batchScene(S);
   }
-  SC.starkroof = { at: [34.0522, -118.2275], r: 900, sky: 0, bare: true, away: true, noClear: true, building: 'Building the rooftop', spots: Object.keys(SPOTS).slice(1), build };
+  SC.starkroof = { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true, noClear: true, building: 'Building the rooftop', spots: Object.keys(SPOTS).slice(1), build };
 })();
