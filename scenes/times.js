@@ -16,38 +16,23 @@
   // ------------------------------------------------------------------ instanced parts
   // One draw per geometry/finish (as in rebirth43.js): vehicles, steps, furniture.
   function workshop(S, shadow = true, lod = 1) {
-    const groups = new Map(); let parent = new T.Matrix4();
-    const wheel = new T.CylinderGeometry(1, 1, 1, lod < 1 ? 8 : 18); wheel.rotateZ(PI / 2);
-    const G = { box: new T.BoxGeometry(), cyl: new T.CylinderGeometry(1, 1, 1, lod < 1 ? 7 : 14), wheel, ball: new T.SphereGeometry(1, lod < 1 ? 8 : 14, lod < 1 ? 6 : 10) };
+    const SH = K.kit.shape, wheel = SH.own('times-wheel' + (lod < 1 ? 8 : 18), () => new T.CylinderGeometry(1, 1, 1, lod < 1 ? 8 : 18).rotateZ(PI / 2));
+    const G = { box: SH.cube, cyl: SH.drum(lod < 1 ? 7 : 14), wheel, ball: SH.ball(lod < 1 ? 8 : 14, lod < 1 ? 6 : 10) };
     const M = {
-      paint: std('#fff', .26, .35, { envMapIntensity: 1.25 }), matte: std('#fff', .84), metal: std('#fff', .32, .85),
-      glass: std('#fff', .05, .3, { envMapIntensity: 1.7 }), rubber: std('#fff', .92),
-      lit: new T.MeshBasicMaterial({ color: '#fff' }),
+      paint: K.surface('enamel', { envMapIntensity: 1.25 }), matte: K.surface('matte'), metal: K.surface('metal'),
+      glass: K.surface('glass'), rubber: K.surface('rubber'),
+      lit: K.mat.basic({ color: '#fff' }),
       redglass: std('#fff', .12, .05, { emissive: '#ff1d22', emissiveIntensity: .55, envMapIntensity: 1.4 }),
       clear: std('#fff', .04, .1, { transparent: true, opacity: .28, envMapIntensity: 1.8, depthWrite: false }),
     };
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); parent = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
-    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => part(G.box, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0) => part(G.cyl, m, col, mat(x, y, z, r, h, r, rx, 0, rz));
-    const whl = (col, x, y, z, r, w, m = M.rubber) => part(G.wheel, m, col, mat(x, y, z, w, r, r));
-    const ball = (col, x, y, z, w, h, d, m = M.matte) => part(G.ball, m, col, mat(x, y, z, w, h, d));
-    function rod(col, a, b, r, m = M.metal) {
-      const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A);
-      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize());
-      part(G.cyl, m, col, new T.Matrix4().compose(A.lerp(B, .5), q, new T.Vector3(r, u.length(), r)));
-    }
-    function finish(name) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
-        im.castShadow = shadow && m !== M.lit && m !== M.clear; im.receiveShadow = shadow && m !== M.lit;
-        im.name = name || 'Times Square props'; S.add(im);
-      }
-      groups.clear();
-    }
-    return { S, here: () => parent.clone(), at, box, cyl, whl, ball, rod, finish, M };
+    const k = K.kit({ ...K.kit.baked, to: S, cast: (m, s) => s && m !== M.lit && m !== M.clear, receive: (m, s) => s && m !== M.lit }), { at } = k;
+    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => k.put(G.box, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0) => k.put(G.cyl, m, col, x, y, z, r, h, r, rx, 0, rz);
+    const whl = (col, x, y, z, r, w, m = M.rubber) => k.put(G.wheel, m, col, x, y, z, w, r, r);
+    const ball = (col, x, y, z, w, h, d, m = M.matte) => k.put(G.ball, m, col, x, y, z, w, h, d);
+    const rod = (col, a, b, r, m = M.metal) => k.rod(G.cyl, m, col, a, b, r);
+    const finish = name => { for (const im of k.finish(S, shadow)) im.name = name || 'Times Square props'; };
+    return { S, here: () => k.frame.clone(), at, box, cyl, whl, ball, rod, finish, M };
   }
 
   // ------------------------------------------------------------------ 2011 vehicles (local +z forward)
@@ -153,9 +138,9 @@
     let tris = 0;
     for (const [v, ps] of byV) {
       const g = variants[v](near);
-      const im = new T.InstancedMesh(g, mat, ps.length);
-      ps.forEach((p, i) => { Q.setFromAxisAngle(Y, p.ry); const s = p.s || 1; Mx.compose(P.set(p.x, p.y || 0, p.z), Q, Sc.set(s, s, s)); im.setMatrixAt(i, Mx); im.setColorAt(i, C('#ffffff').multiplyScalar(.86 + ((i * 37) % 23) / 100)); });
-      im.castShadow = near === true; im.receiveShadow = true; im.name = near === true ? 'Crowd near' : 'Crowd'; S.add(im);
+      const ck = K.kit({ cast: () => near === true, receive: () => true, each: m => { m.name = near === true ? 'Crowd near' : 'Crowd'; } });
+      ps.forEach((p, i) => { Q.setFromAxisAngle(Y, p.ry); const s = p.s || 1; Mx.compose(P.set(p.x, p.y || 0, p.z), Q, Sc.set(s, s, s)); ck.part(g, mat, C('#ffffff').multiplyScalar(.86 + ((i * 37) % 23) / 100), Mx); });
+      ck.finish({ add: o => S.add(o) }, true);
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * ps.length;
     }
     return tris;
@@ -182,7 +167,7 @@
     let TK = { e: -19, u: 133, w: 10.5, l: 21 };          // the red steps (the district's survey replaces this below)
     const eB = u => -43 - .234 * (u - 150);   // Broadway's line through the bowtie, from the survey
     { const c0 = at2(TK.e, TK.u); S.streetCut = [[H[0], H[1], 14], [c0[0], c0[1], 30]]; for (let u = -240; u <= 110; u += 30) { const q = at2(eB(u), u); S.streetCut.push([q[0], q[1], 12]); } }
-    const B = await SC._h.baseA(S, D, 'day', { shadow: 300, at: [H[0], 0, H[1]] });
+    const B = await SC._h.baseA(S, D, { shadow: 300, at: [H[0], 0, H[1]] });
     const ix = B.ix, ST = surveyTests(D);
     const open = (x, z) => !ix.inside(x, z, .6);
 
@@ -356,7 +341,7 @@
   // and the avenue gets its paint, worn through where the wheels run.
   function roadway(S, c, on, kerb) {
     const grain = new T.CanvasTexture(K.cv(512, 512, g => { const R = rng(88); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 26000; i++) { const v = 128 + (R() - .5) * 190 | 0, r = .5 + R() * R() * 2.6; g.fillStyle = `rgba(${v},${v},${v},.75)`; g.beginPath(); g.ellipse(R() * 512, R() * 512, r, r * (.6 + R() * .4), R() * 3, 0, 7); g.fill(); } })); grain.wrapS = grain.wrapT = T.RepeatWrapping; grain.anisotropy = 8;   // stones in tar, 1.5 m of it, linear about a half
-    const map = K.surfaces.road(), done = new Map(); S.scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || m.map !== map) return; if (!done.has(m)) { const n = m.clone(); n.roughness = .86; n.onBeforeCompile = sh => { sh.uniforms.gritMap = { value: grain }; sh.fragmentShader = 'uniform sampler2D gritMap;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= .55 + .9 * texture2D(gritMap, vUv * 6.).r;'); }; n.customProgramCacheKey = () => 'avenue grit'; done.set(m, n); } o.material = done.get(m); });
+    const map = K.surfaces.road(), done = new Map(); S.scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || m.map !== map) return; if (!done.has(m)) { const n = K.twin(m), prev = n.onBeforeCompile, was = n.customProgramCacheKey(); n.roughness = .86; n.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.gritMap = { value: grain }; sh.fragmentShader = 'uniform sampler2D gritMap;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= .55 + .9 * texture2D(gritMap, vUv * 6.).r;'); }; n.customProgramCacheKey = () => was + '-avenueGrit'; done.set(m, n); } o.material = done.get(m); });
     const worn = K.tex(K.cv(256, 256, g => { const R = rng(61); g.fillStyle = 'rgba(172,172,164,.74)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${R() * .5})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, .4 + R() * R() * 2, .4 + R() * R() * 1.6, R() * 3, 0, 7); g.fill(); } g.strokeStyle = 'rgba(0,0,0,.8)'; for (let i = 0; i < 16; i++) { g.lineWidth = .3 + R() * .8; let x = R() * 256, y = R() * 256; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += (R() - .5) * 40, y += (R() - .5) * 40); g.stroke(); } })); worn.wrapS = worn.wrapT = T.RepeatWrapping;
     const b = new K.Batch(), Y = .047, bar = (e0, u0, e1, u1) => { if (![[e0, u0], [e1, u0], [e1, u1], [e0, u1], [(e0 + e1) / 2, (u0 + u1) / 2]].every(q => on(...q))) return; const P = (e, u) => { const q = at2(c.HE + e, c.HU + u); return [q[0], Y, q[1]]; }, k = 1.7; b.quad(P(e0, u0), P(e1, u0), P(e1, u1), P(e0, u1), [0, 1, 0], [[e0 / k, u0 / k], [e1 / k, u0 / k], [e1 / k, u1 / k], [e0 / k, u1 / k]]); };
     // the crossing south of 47th Street: a ladder of bars from kerb to kerb, and the lanes either side of the junction

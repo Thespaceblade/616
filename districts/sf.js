@@ -12,7 +12,7 @@ window.SF = (() => {
   const { Solid, wind, area } = LONDON, { inside, lerp, clamp, small, aged, skin: lskin } = LONDON.parts;
   const pts = f => { const p = []; for (let i = 0; i < f.length; i += 2) p.push([f[i] / 10, f[i + 1] / 10]); return p; };
   const hash = n => { const s = sin(n * 127.1 + 11.7) * 43758.5453; return s - floor(s); };
-  const store = {}, load = n => store[n] || (store[n] = fetch(`data/sf/${n}.json${window.V616 && V616.d ? '?v=' + V616.d : ''}`).then(r => { if (!r.ok) throw new Error('data/sf/' + n + ' ' + r.status); return r.json(); }).catch(e => { delete store[n]; throw e; }));
+  const store = {}, load = n => store[n] || (store[n] = K.data(`data/sf/${n}.json`).catch(e => { delete store[n]; throw e; }));
 
   // The London solid with one frame shared by all of them, so a house front sets it once: x along the wall as you face it, y up,
   // z out towards you.
@@ -181,18 +181,19 @@ window.SF = (() => {
   // ---------------------------------------------------------------- into the scene
   function finish(k) {
     const S = k.S, tex = (n, w, h = w, own) => { const t = (own || skin)(n).clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / w, 1 / h); return t; };
-    const std = (t, rough, bump, x = {}) => new T.MeshStandardMaterial({ map: t || null, vertexColors: true, roughness: rough, metalness: 0, ...(t && bump && !small() ? { bumpMap: t, bumpScale: bump } : {}), ...x });
+    // Every finish is the engine's (core/surfaces.js), by name and bare: the numbers below are the scene's own, no wear or limit is added.
+    const std = (as, t, rough, bump, x = {}) => K.surface(as, { bare: true, map: t || null, vertexColors: true, roughness: rough, metalness: 0, ...(as === 'glass' ? { envMapIntensity: 1 } : {}), ...(t && bump && !small() ? { bumpMap: t, bumpScale: bump } : {}), ...x });
     const put = (n, m, name, o) => { const q = k[n].mesh(m, { name, ...o }); k.sum.tris = (k.sum.tris || 0) + k[n].p.length / 9; if (q) { q.userData.keep = true; S.add(q); } k[n].p = k[n].n = k[n].u = k[n].c = null; };
-    put('siding', aged(std(tex('siding', 1.26), .72, .02), .3), 'Siding'); put('shingle', aged(std(tex('shingle', 1.3), .86, .02), .4), 'Shingle'); put('scallop', aged(std(tex('scallop', 1.3), .8, .02), .3), 'Scallops'); put('stucco', aged(std(tex('stucco', 1.7), .88, .008), .42), 'Stucco'); put('brick', aged(std(tex('brick', 2.25, 2.4, lskin), .92, .012), .5), 'Brick'); put('ashlar', aged(std(tex('ashlar', 4.4, 3.6, lskin), .86, .02), .38), 'Masonry');
-    put('trim', aged(std(null, .66), .26), 'Trim'); put('tile', std(tex('tile', 2.4), .8, .03), 'Tiles'); put('roof', std(tex('gravel', 2.2), .96), 'Roofs'); put('wood', std(tex('wood', 1.3, 1.3, lskin), .74, .01), 'Timber');
-    const w = panes(); put('pane', new T.MeshStandardMaterial({ map: w.m, roughnessMap: w.v, roughness: 1, metalness: .06, vertexColors: true, envMapIntensity: 1.15 }), 'Windows', { cast: false });
-    put('paint', std(null, .5, 0, { metalness: .08 }), 'Painted'); put('metal', std(null, .42, 0, { metalness: .55 }), 'Metal', { cast: false }); put('glass', std(null, .08, 0, { metalness: .3 }), 'Glass');
-    put('walk', aged(std(tex('walk', 2.75), .93, .012), .42), 'Paving', { cast: false }); put('slab', aged(std(tex('slab', 4.6), .92, .01), .5), 'Road', { cast: false }); put('tar', aged(std(tex('tar', 3.4), .94, .012), .4), 'Road', { cast: false }); put('pavers', aged(std(tex('pavers', 1.72, 1.72), .88, .02), .4), 'Road', { cast: false }); put('yard', aged(std(tex('grass', 2.4), .97), .5), 'Grass', { cast: false });
-    put('kerb', aged(std(null, .82), .35), 'Paving');   // (one of the floors, for the shade at the foot of things)
-    put('mark', aged(std(null, .8, 0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), .5), 'Markings', { cast: false });
-    put('rail', std(null, .5, 0, { metalness: .35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'Rails', { cast: false });
-    put('far', std(tex('block', 1), .82), 'Blocks'); put('tower', std(tex('tower', 1), .5, 0, { metalness: .1 }), 'Towers'); put('hill', std(null, .97), 'Hills', { cast: false });
-    if (k.signs) put('sign', new T.MeshStandardMaterial({ map: k.signs(), vertexColors: true, roughness: .55, side: T.DoubleSide }), 'Signs');
+    put('siding', aged(std('paint', tex('siding', 1.26), .72, .02), .3), 'Siding'); put('shingle', aged(std('timber', tex('shingle', 1.3), .86, .02), .4), 'Shingle'); put('scallop', aged(std('timber', tex('scallop', 1.3), .8, .02), .3), 'Scallops'); put('stucco', aged(std('plaster', tex('stucco', 1.7), .88, .008), .42), 'Stucco'); put('brick', aged(std('stone', tex('brick', 2.25, 2.4, lskin), .92, .012), .5), 'Brick'); put('ashlar', aged(std('stone', tex('ashlar', 4.4, 3.6, lskin), .86, .02), .38), 'Masonry');
+    put('trim', aged(std('paint', null, .66), .26), 'Trim'); put('tile', std('stone', tex('tile', 2.4), .8, .03), 'Tiles'); put('roof', std('matte', tex('gravel', 2.2), .96), 'Roofs'); put('wood', std('timber', tex('wood', 1.3, 1.3, lskin), .74, .01), 'Timber');
+    const w = panes(); put('pane', K.surface('glass', { bare: true, map: w.m, roughnessMap: w.v, roughness: 1, metalness: .06, vertexColors: true, envMapIntensity: 1.15 }), 'Windows', { cast: false });
+    put('paint', std('paint', null, .5, 0, { metalness: .08 }), 'Painted'); put('metal', std('metal', null, .42, 0, { metalness: .55 }), 'Metal', { cast: false }); put('glass', std('glass', null, .08, 0, { metalness: .3 }), 'Glass');
+    put('walk', aged(std('concrete', tex('walk', 2.75), .93, .012), .42), 'Paving', { cast: false }); put('slab', aged(std('concrete', tex('slab', 4.6), .92, .01), .5), 'Road', { cast: false }); put('tar', aged(std('matte', tex('tar', 3.4), .94, .012), .4), 'Road', { cast: false }); put('pavers', aged(std('stone', tex('pavers', 1.72, 1.72), .88, .02), .4), 'Road', { cast: false }); put('yard', aged(std('matte', tex('grass', 2.4), .97), .5), 'Grass', { cast: false });
+    put('kerb', aged(std('concrete', null, .82), .35), 'Paving');   // (one of the floors, for the shade at the foot of things)
+    put('mark', aged(std('paint', null, .8, 0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), .5), 'Markings', { cast: false });
+    put('rail', std('steelwork', null, .5, 0, { metalness: .35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'Rails', { cast: false });
+    put('far', std('matte', tex('block', 1), .82), 'Blocks'); put('tower', std('concrete', tex('tower', 1), .5, 0, { metalness: .1 }), 'Towers'); put('hill', std('matte', null, .97), 'Hills', { cast: false });
+    if (k.signs) put('sign', K.surface('enamel', { bare: true, map: k.signs(), vertexColors: true, roughness: .55, metalness: 0, side: T.DoubleSide }), 'Signs');
   }
   const SITES = { california: [37.79195, -122.40925], lombard: [37.80210, -122.41860], buenavista: [37.76695, -122.44393] };
   return { site, streets, steps, backdrop, drape, band, walkAlong, frame, pane, skin, hash, pts, Batch, SITES };

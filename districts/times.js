@@ -37,28 +37,18 @@
   const OTS = { h: DATA.ots[0] / 10, ring: pts(DATA.ots[1]) }; OTS.x = OTS.ring.reduce((s, p) => s + p[0], 0) / OTS.ring.length; OTS.z = OTS.ring.reduce((s, p) => s + p[1], 0) / OTS.ring.length;
   const STEPS = 27, RISE = 4.9 / STEPS, TREAD = (TK.l - 3.2) / STEPS;
 
-  // ------------------------------------------------------------------ instanced parts
+  // ------------------------------------------------------------------ instanced parts (core/kit.js)
   function kit(lo) {
-    const groups = new Map(); let parent = new T.Matrix4();
-    const G = { box: new T.BoxGeometry(), cyl: new T.CylinderGeometry(1, 1, 1, lo ? 6 : 10), ball: new T.IcosahedronGeometry(1, 1) };
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, 0, ry, 0)); fn(); parent = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
-    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(G.box, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (m, col, x, y, z, r, h, rx, rz) => part(G.cyl, m, col, mat(x, y, z, r, h, r, rx, 0, rz));
-    const ball = (m, col, x, y, z, w, h = w, d = w) => part(G.ball, m, col, mat(x, y, z, w, h, d));
-    function rod(m, col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A); part(G.cyl, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize()), new T.Vector3(r, u.length(), r))); }
-    function finish(group, name, shadow) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
-        im.castShadow = !!shadow && !m.userData.flat; im.receiveShadow = !m.userData.flat; im.name = name; im.frustumCulled = false; group.add(im);
-      }
-      groups.clear();
-    }
-    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry));   // K.nature.tree's put
-    const crown = (col, x, y, z, w, h) => part(K.leaves.clump(true), K.leaves.mat, col, mat(x, y, z, w, h, w, 0, x));
-    return { any, at, box, cyl, ball, crown, rod, finish };
+    const k = K.kit({ ...K.kit.baked, cull: false, cast: (m, s) => s && !m.userData.flat, receive: m => !m.userData.flat });
+    const G = { box: K.kit.shape.cube, cyl: K.kit.shape.drum(lo ? 6 : 10), ball: K.kit.shape.ico };
+    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(G.box, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (m, col, x, y, z, r, h, rx, rz) => k.put(G.cyl, m, col, x, y, z, r, h, r, rx, 0, rz);
+    const ball = (m, col, x, y, z, w, h = w, d = w) => k.put(G.ball, m, col, x, y, z, w, h, d);
+    const rod = (m, col, a, b, r) => k.rod(G.cyl, m, col, a, b, r);
+    const finish = (group, name, shadow) => { for (const im of k.finish(group, !!shadow)) im.name = name; };
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => k.put(g, m, col, x, y, z, w, h, d, 0, ry);   // K.nature.tree's put
+    const crown = (col, x, y, z, w, h) => k.put(K.leaves.clump(true), K.leaves.mat, col, x, y, z, w, h, w, 0, x);
+    return { any, at: (x, y, z, ry, fn) => k.at(x, y, z, ry, fn), box, cyl, ball, crown, rod, finish };
   }
 
   // ------------------------------------------------------------------ signs: one atlas of invented advertisements
@@ -270,7 +260,7 @@
     const gy = ctx.groundY, anchors = { labels: [] };
     const M = {
       matte: std('#fff', .84), metal: std('#fff', .34, .8), paint: std('#fff', .3, .3),
-      glass: std('#fff', .06, .3), lit: new T.MeshBasicMaterial({ color: '#fff' }),
+      glass: std('#fff', .06, .3), lit: K.mat.basic({ color: '#fff' }),
       red: std('#fff', .14, .05, { emissive: '#ff1d22', emissiveIntensity: night ? .9 : .55 }),
       clear: std('#fff', .04, .1, { transparent: true, opacity: .28, depthWrite: false }),
     };
@@ -472,7 +462,7 @@
         life.people(G, ctx, { paths: PLAZA.map(l => ({ pts: l, half: HALF - 1.2 })).concat(walk), walkers: year >= 2009 ? 420 : 300, stand, y: (x, z) => STRIPS.some(r => pip(x, z, r)) ? gy : (ctx.map ? gy : .17) });
       }
       // ---- night: the signs light the street (a few local lamps down the bowtie, no shadows)
-      if (night && !ctx.phone) for (const [u, col] of [[120, '#ffd9c0'], [40, '#c0d8ff'], [-40, '#ffe0f0'], [-120, '#d0ffe8'], [-200, '#fff0c8']]) { const [x, z] = at2((eB(u) + e7(u)) / 2, u), l = new T.PointLight(col, 2.2, 150, 1.4); l.position.set(x, 16, z); G.add(l); }
+      if (night && !ctx.phone) for (const [u, col] of [[120, '#ffd9c0'], [40, '#c0d8ff'], [-40, '#ffe0f0'], [-120, '#d0ffe8'], [-200, '#fff0c8']]) { const [x, z] = at2((eB(u) + e7(u)) / 2, u), l = K.lamp('screen', col, 2.2, 150, 1.4); l.position.set(x, 16, z); G.add(l); }
     }
     A.finish(G, 'Times Square', true); Af.finish(G, 'Times Square details', false);
     anchors.signs = nAds; anchors.eB = eB; anchors.e7 = e7; anchors.at2 = at2; anchors.toEU = toEU;

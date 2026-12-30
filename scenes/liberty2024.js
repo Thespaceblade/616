@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const { T, std, emis, rng } = K;
-  const { base, cam, P, inLand } = SC._h;
+  const { base, cam, inLand } = SC._h;
   const pi = Math.PI, tau = pi * 2;
   const RY = .575;                       // the statue faces south-east, down the harbour
   // The scaffold, shield and cast are laid out in the units of the statue as it was first built here (1.22
@@ -16,68 +16,40 @@
   const toWorld = p => v(p).multiplyScalar(FIT.s).applyAxisAngle(v([0, 1, 0]), RY).add(v([0, FIT.y, 0])).toArray();
   const toLocal = p => v(p).sub(v([0, FIT.y, 0])).applyAxisAngle(v([0, 1, 0]), -RY).divideScalar(FIT.s).toArray();
 
-  P.libertyNWH = {
-    sky: { top: '#05040e', mid: '#1f1533', bot: '#0b0912', stars: 1, sun: [.1, .5, -.86], sunCol: '#dfe4ff', fog: '#1a1429', near: 500, far: 6400 },
-    li: { sky: '#6a62a8', ground: '#17131c', hemi: .62, sunCol: '#b4c0ff', sun: 1.05, dir: [.1, .5, -.86] }, lit: 2.4, exp: 1.02,
-  };
-
-  // Instanced workshop: everything is a box, ball or tapered tube, batched by finish.
+  // The workshop (core/kit.js): everything is a box, ball or tapered tube, batched by finish.
   function kit(g) {
-    const sets = new Map(), tmp = new T.Object3D(), up = v([0, 1, 0]);
-    const cube = new T.BoxGeometry(), ball = new T.SphereGeometry(1, 12, 9), taper = new T.CylinderGeometry(.72, 1, 1, 8);
-    function save(mat, geo) {
-      if (!sets.has(mat)) sets.set(mat, new Map());
-      const shapes = sets.get(mat);
-      if (!shapes.has(geo)) shapes.set(geo, []);
-      tmp.updateMatrix(); shapes.get(geo).push(tmp.matrix.clone());
-    }
-    function form(geo, m, p, scale, rot = [0, 0, 0]) { tmp.position.set(...p); tmp.scale.set(...scale); tmp.rotation.set(...rot); save(m, geo); }
-    function span(m, a, b, w, d = w, geo = cube) {
-      const axis = v(b).sub(v(a)), len = axis.length(); if (len < 1e-4) return;
-      tmp.position.set(...mix(a, b, .5)); tmp.scale.set(w, len, d);
-      tmp.quaternion.setFromUnitVectors(up, axis.normalize()); save(m, geo);
-    }
+    const SH = K.kit.shape, cube = SH.cube, ball = SH.ball(12, 9), taper = SH.taper(.72, 8);
+    const k = K.kit({ ...K.kit.baked, to: g, tint: false, cull: false, receive: () => true });
+    const span = (m, a, b, w, d = w, geo = cube) => k.span(geo, m, a, b, w, d, 1e-4);
     return {
-      box: (...a) => form(cube, ...a), oval: (...a) => form(ball, ...a), span,
+      box: (...a) => k.form(cube, ...a), oval: (...a) => k.form(ball, ...a), span,
       limb: (m, a, b, r) => span(m, a, b, r, r, taper),
-      finish(shadow) {
-        for (const [mat, shapes] of sets) for (const [geo, ms] of shapes) {
-          const batch = new T.InstancedMesh(geo, mat, ms.length);
-          ms.forEach((a, i) => batch.setMatrixAt(i, a));
-          batch.receiveShadow = true; batch.castShadow = !!shadow; batch.frustumCulled = false;
-          g.add(batch);
-        }
-      }
+      finish: shadow => k.finish(g, !!shadow)
     };
   }
-  // One draw call of soft light blooms.
-  function blooms(parent, pts, color, size, opacity) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
-    const m = new T.PointsMaterial({ map: K.glowTex, color, size, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true });
-    const o = new T.Points(g, m); o.frustumCulled = false; parent.add(o); return o;
-  }
+  const blooms = K.fx.blooms;   // one draw call of soft light blooms (core/fx.js)
 
   const M = {
-    tube: std('#9aa3ad', .42, .7), dark: std('#4d5562', .55, .5), plank: std('#54483b', .9), toe: std('#a8701f', .55, .3),
-    net: new T.MeshStandardMaterial({ color: '#2f6d86', roughness: .9, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false }),
-    lamp: emis('#ffe3ad', 4), red: emis('#ff3626', 5), crane: std('#e0a12b', .5, .35), cab: std('#2a3442', .4, .4),
+    tube: K.surface('metal', { color: '#9aa3ad' }), dark: K.surface('steelwork', { color: '#4d5562' }), plank: K.surface('timber', { color: '#54483b' }), toe: K.surface('steelwork', { color: '#a8701f' }),
+    net: K.mat({ color: '#2f6d86', roughness: .9, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false }),
+    lamp: emis('#ffe3ad', 4), red: emis('#ff3626', 5), crane: K.surface('paint', { color: '#e0a12b' }), cab: K.surface('paint', { color: '#2a3442' }),
     copper: std('#a8673d', .5, .45), copperHi: std('#c28050', .42, .5), copperLo: std('#86502f', .55, .4),
     line: emis('#e9edf5', 1.3), bolt: emis('#ffb800', 2.6), boltHot: emis('#ffe98a', 4),
     sand: std('#b9986a', .97), sandDk: std('#8f7450', .97),
     copperBack: std('#7a4a2e', .6, .35, { side: T.DoubleSide }), crack: std('#4a443c', .9),
-    web: new T.MeshBasicMaterial({ color: '#f4f6ff' }), webGlow: new T.MeshBasicMaterial({ color: '#c9d6ff', transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false }),
+    web: K.mat.basic({ color: '#f4f6ff' }), webGlow: K.mat.basic({ color: '#c9d6ff', transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false }),
     // the Lizard: green scales, a paler belly, yellow eyes
     scales: null, belly: std('#a8a56c', .7), lizDark: std('#2e4220', .7), eye: emis('#ffd23a', 2.2), mouth: std('#5a1d1d', .8), tooth: std('#efe6cf', .5),
     // the Goblin: battered green armour, purple hood, the glider's grey-green and yellow eyes
     gobArmour: std('#4f6a34', .42, .55), gobArmourDk: std('#2f3f22', .5, .45), gobHair: std('#6e6459', .8), gobPurple: std('#4c2a63', .75), strap: std('#3a2a22', .7),
-    glider: std('#3d4a3c', .38, .7), gliderDk: std('#232a25', .45, .6), gobEye: emis('#ffd84a', 3), jet: std('#1a1a1a', .5, .7), jetFlame: new T.MeshBasicMaterial({ color: '#ffb056', transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false }),
+    glider: std('#3d4a3c', .38, .7), gliderDk: std('#232a25', .45, .6), gobEye: emis('#ffd84a', 3), jet: std('#1a1a1a', .5, .7), jetFlame: K.mat.basic({ color: '#ffb056', transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false }),
     pumpkin: std('#e2741e', .45, .2, { emissive: '#ff6a10', emissiveIntensity: .35 }), carve: emis('#ffe27a', 4),
     // Electro: olive jacket, dark trousers, the arc reactor
     elJacket: std('#4b5233', .8), elTrousers: std('#1e2024', .8), elHair: std('#17120f', .9), elSkin: std('#6a4330', .62), reactor: emis('#fff4c4', 5),
     // Doc Ock's arms: dark core, dark steel segments, bronze bands, bright claw tips (bluer than on the bridge: Electro's yellow light turns a plain grey olive), red-gold nanotech patches from the bridge
     ockCore: std('#1b1b26', .5, .6), ockSeg: std('#45455f', .32, .85), ockGold: std('#70482f', .38, .7), ockTip: std('#a6a6c4', .3, .85), ockNano: std('#9e1b24', .3, .7, { emissive: '#3a0508', emissiveIntensity: .5 }), ockEye: emis('#ff1a0a', 3),
     kadavus: std('#3b2416', .6), kadavusGold: std('#d9a441', .35, .8),
-    box: std('#6b727c', .6, .3), box2: std('#8a3b30', .65, .25), box3: std('#2d5a6e', .65, .25), cabin: std('#d8d5cc', .7),
+    box: K.surface('paint', { color: '#6b727c' }), box2: K.surface('paint', { color: '#8a3b30' }), box3: K.surface('paint', { color: '#2d5a6e' }), cabin: K.surface('paint', { color: '#d8d5cc' }),
     glyph: emis('#ffa42b', 5),
   };
   // Restored copper: warm brown-orange, satin rather than mirror, laid in hammered plates with dark seams.
@@ -213,7 +185,7 @@
     blooms(root, lampPts, '#ffd9a0', 7.5, .8); blooms(root, redPts, '#ff3a22', 9, .9);
     // Real light on the work: a few pools on the statue and base.
     for (const [p, c, i, d] of [[[-22, 72, 18], '#ffe2b8', 2.2, 70], [[-14, 98, 12], '#ffe6c4', 1.6, 45], [[-30, 30, 30], '#ffd6a0', 1.3, 60], [[24, 30, 26], '#ffd6a0', 1, 55], [[-10, 114, 9], '#ffe6c4', 1.2, 32]]) {
-      const l = new T.PointLight(c, i, d, 1.5); l.position.set(...p); root.add(l);
+      const l = K.lamp('lamp', c, i, d, 1.5); l.position.set(...p); root.add(l);
     }
     return { mount: mc };
   }
@@ -261,7 +233,7 @@
     // Cracked paving where the rim hit.
     for (let i = 0; i < 26; i++) { const a = R() * tau, r = 6 + R() * 4; w.box(M.crack, [C0[0] + Math.cos(a) * r, 7.03, C0[2] + Math.sin(a) * r], [.08, .02, 1.5 + R() * 3], [0, a + (R() - .5), 0]); }
     w.finish(true);
-    const l = new T.PointLight('#ffd9b0', 1.5, 46, 1.4); l.position.set(C0[0] - 5, 22, C0[2] + 9); root.add(l);
+    const l = K.lamp('lamp', '#ffd9b0', 1.5, 46, 1.4); l.position.set(C0[0] - 5, 22, C0[2] + 9); root.add(l);
     S.labelObj('The fallen shield', sh, 6);
     return C0;
   }
@@ -308,7 +280,7 @@
   }
   function limb(g, m, pts, r0, r1, prof) { const o = new T.Mesh(taper(pts, r0, r1, 18, 10, prof), m); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
   function claw(g, m, a, b, r) { const o = new T.Mesh(new T.ConeGeometry(r, 1, 6), m), d = v(b).sub(v(a)); o.scale.y = d.length(); o.position.copy(v(a).add(v(b)).multiplyScalar(.5)); o.quaternion.setFromUnitVectors(v([0, 1, 0]), d.normalize()); g.add(o); return o; }
-  const lightAt = (root, p, c, i, d) => { const l = new T.PointLight(c, i, d, 1.6); l.position.set(...p); root.add(l); return l; };
+  const lightAt = (root, p, c, i, d) => { const l = K.lamp('magic', c, i, d, 1.6); l.position.set(...p); root.add(l); return l; };
 
   // ---- the three Spider-Men, each mid-swing on his own line
   function spiderMan(S, root, k, kind, com, anchor, face, o = {}) {
@@ -520,9 +492,9 @@
     ring.material.opacity = .85;
     // the released spell climbing toward the sky in a violet thread
     const path = K.curve([at, add3(at, [-2, 10, -3]), add3(at, [2, 30, -12]), add3(at, [-6, 70, -40]), add3(at, [-20, 160, -110])]);
-    const thread = new T.Mesh(new T.TubeGeometry(path, 60, .14, 6), new T.MeshBasicMaterial({ color: '#f2b6ff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+    const thread = new T.Mesh(new T.TubeGeometry(path, 60, .14, 6), K.mat.basic({ color: '#f2b6ff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
     root.add(thread);
-    const halo = new T.Mesh(new T.TubeGeometry(path, 60, .7, 8), new T.MeshBasicMaterial({ color: '#9b3dff', transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+    const halo = new T.Mesh(new T.TubeGeometry(path, 60, .7, 8), K.mat.basic({ color: '#9b3dff', transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
     root.add(halo);
     lightAt(root, add3(at, [0, 1.2, 1]), '#ffb24a', 5, 22);
     return g;
@@ -634,7 +606,7 @@
     }
     const pts = (arr, cols, size, op) => {
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(arr, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
-      const o = new T.Points(geo, new T.PointsMaterial({ size, vertexColors: true, map: K.dotTex, transparent: true, opacity: op, depthWrite: false, alphaTest: .05 }));
+      const o = new T.Points(geo, K.fx.points('debris', { size, vertexColors: true, map: K.dotTex, transparent: true, opacity: op, depthWrite: false, alphaTest: .05 }));
       o.frustumCulled = false; return o;
     };
     g.add(pts(pos, col3, .7, .95));
@@ -643,12 +615,12 @@
     const dust = [];
     for (let i = 0; i < 380; i++) { const a = R() * tau, r = 6 + R() * 30, y = R() * R() * 44; dust.push(Math.cos(a) * r, y, Math.sin(a) * r * .9); }
     const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.Float32BufferAttribute(dust, 3));
-    const haze = new T.Points(dg, new T.PointsMaterial({ map: K.smokeTex, color: '#b39468', size: 16, transparent: true, opacity: .22, depthWrite: false })); haze.frustumCulled = false; g.add(haze);
+    const haze = new T.Points(dg, K.fx.points('dust', { map: K.smokeTex, color: '#b39468', size: 16, transparent: true, opacity: .22, depthWrite: false })); haze.frustumCulled = false; g.add(haze);
     // the dune he stands in
     const k = kit(g);
     for (let i = 0; i < 46; i++) { const a = R() * tau, r = 10 + R() * 18; k.oval(i % 3 ? M.sand : M.sandDk, [Math.cos(a) * r, .1, Math.sin(a) * r], [4 + R() * 6, .7 + R() * 1.4, 4 + R() * 6], [0, R() * 3, 0]); }
     k.finish(true);
-    const l = new T.PointLight('#e8dccb', 1.3, 90, 1.3); l.position.set(-26, 60, 40); g.add(l);
+    const l = K.lamp('fill', '#e8dccb', 1.3, 90, 1.3); l.position.set(-26, 60, 40); g.add(l);
     S.up(t => { storm.rotation.y = -t * .12; haze.rotation.y = -t * .05; });
     return g;
   }
@@ -751,7 +723,7 @@
     const Rd = 1900, fwd = v([look[0], 0, look[2]]).normalize(); fwd.y = Math.tan(.21); fwd.normalize();
     const right = fwd.clone().cross(v([0, 1, 0])).normalize(), upv = right.clone().cross(fwd).normalize();
     const at = (x, y) => fwd.clone().multiplyScalar(Rd).addScaledVector(right, x).addScaledVector(upv, y).setLength(Rd);
-    const flat = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
+    const flat = (color, opacity) => K.mat.basic({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
     // the tears: centre x, y, length, width, angle; the visitors as [kind, along (-.5..5), above-axis (in widths), height (in widths), flip]
     const tears = [
       [-130, 250, 760, 250, .28, [['rhino', -.12, -.3, 0.5, 1], ['person', .1, -.18, 0.36, -1], ['scorpion', -.33, -.22, 0.37, -1], ['person', .22, -.05, 0.23, 1], ['person', .3, -.02, 0.19, -1], ['person', -.02, -.05, 0.17, 1]]],
@@ -794,7 +766,7 @@
       const geo = new T.ShapeGeometry(sh), p = geo.attributes.position, uv = geo.attributes.uv;
       for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + cx - x0) / (x1 - x0), (p.getY(i) + cy - y0) / (y1 - y0));
       const map = tearTexture(R, W, H, ang, cast); map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
-      const c = at(cx, cy), hole = new T.Mesh(geo, new T.MeshBasicMaterial({ map, fog: false, depthWrite: false, side: T.DoubleSide, transparent: true }));
+      const c = at(cx, cy), hole = new T.Mesh(geo, K.mat.basic({ map, fog: false, depthWrite: false, side: T.DoubleSide, transparent: true }));
       hole.position.copy(c); hole.lookAt(0, 0, 0); hole.renderOrder = -890; g.add(hole); hole.updateMatrixWorld(true);
       // the plane is tangent at its centre; bend it onto the sky sphere so the edges meet the fissures
       for (let i = 0; i < p.count; i++) { const q = at(p.getX(i) + cx, p.getY(i) + cy); hole.worldToLocal(q); p.setXYZ(i, q.x, q.y, q.z); }
@@ -817,7 +789,7 @@
       const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = -900; g.add(m); return m;
     };
     const outer = ribbon(3, flat('#7426c9', .2)), mid = ribbon(1.1, flat('#d65cff', .75)); ribbon(.34, flat('#fff6ff', 1));
-    const hl = new T.LineSegments(new T.BufferGeometry().setFromPoints(hair), new T.LineBasicMaterial({ color: '#c58cff', transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+    const hl = new T.LineSegments(new T.BufferGeometry().setFromPoints(hair), K.fx.line('magic', { color: '#c58cff', transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
     hl.renderOrder = -898; hl.frustumCulled = false; g.add(hl);
     const glows = glowPts.map(([c, len], i) => { const s = K.glow(S, '#a24cff', len * 1.5, c.x, c.y, c.z, .22); s.renderOrder = -895; return s; });
     const centre = at(0, 260), big = K.glow(S, '#4a1a96', 2600, centre.x, centre.y, centre.z, .07); big.renderOrder = -899;
@@ -928,8 +900,6 @@
 
     k.finish(false);
     await SC._h.pause();
-    // A cool rim from the rift behind and a warm bounce from the blast pick everyone out of the night.
-    const rim = new T.DirectionalLight('#b98cff', .9); rim.position.set(...toWorld(v(AIM).sub(v(CAM)).setY(-10).multiplyScalar(3).add(v(AIM)).toArray())); rim.target.position.set(...toWorld(AIM)); S.add(rim, rim.target);
     S.up(t => { const fl = .78 + .22 * Math.sin(t * 23) * Math.sin(t * 7.3); M.bolt.emissiveIntensity = 2.8 * fl; elL.intensity = 6 * fl; eg.material.opacity = .75 * fl; });
   }
 
@@ -960,8 +930,7 @@
   }
 
   SC.liberty.build = async function (S, D) {
-    const B = await SC._h.baseA(S, D, 'libertyNWH', { shadow: 190, at: [0, 50, 0], cut: [[0, 0, 320]], lit: 2.4, land: { water: '#0e1c30', park: '#22332f' } });
-    S.scene.fog.far = 6400;
+    const B = await SC._h.baseA(S, D, { shadow: 190, at: [0, 50, 0], cut: [[0, 0, 320]], lit: 2.4, land: { water: '#0e1c30', park: '#22332f' } });
     const root = new T.Group(); root.rotation.y = RY; root.scale.setScalar(FIT.s); root.position.y = FIT.y; S.add(root);
     await SC._h.pause();
     // In 2024 the refit has stripped the patina: the statue stands in bare, new copper.
@@ -980,11 +949,6 @@
     const camP = toWorld(CAM), camT = toWorld(AIM);
     rift(S, v(camT).sub(v(camP)).toArray());
     await SC._h.pause();
-    // Moon behind the crown and a soft fill from the camera side.
-    const fill = new T.DirectionalLight('#aab4e6', .55); fill.position.set(-150, 120, 320); fill.target.position.set(0, 60, 0); S.add(fill, fill.target);
-    const upl = new T.DirectionalLight('#ffd9a8', .5); upl.position.set(...toWorld([-30, -20, 80])); upl.target.position.set(0, 70, 0); S.add(upl, upl.target);
-    const moonDir = v(P.libertyNWH.sky.sun).normalize();
-    const moon = K.glow(S, '#dfe6ff', 520, moonDir.x * 3600, moonDir.y * 3600, moonDir.z * 3600, .55); moon.renderOrder = -950;
     await SC._h.pause();
     // One World Trade's spire and beacon across the water.
     const w = K.ll(D, 40.71274, -74.01338), lot = B.lots.filter(l => Math.hypot(l.x - w[0], l.z - w[1]) < 150).sort((a, b) => b.h - a.h)[0];

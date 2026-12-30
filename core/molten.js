@@ -354,7 +354,7 @@ window.MOLTEN = (() => {
 
   // ---------- what it is made of
   function rockMaterial(U) {
-    const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9, metalness: 0 });
+    const m = K.mat({ color: '#ffffff', roughness: .9, metalness: 0 });
     m.name = 'Molten rock'; m.userData.keep = true;   // never merged with others (lib.js batch): the shader knows its own mesh
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
@@ -432,7 +432,7 @@ window.MOLTEN = (() => {
     for (let i = 0; i < n.smoke; i++) add(0, i % 7); for (let i = 0; i < MAX * n.tongues; i++) add(1, i); for (let i = 0; i < n.embers; i++) add(2, i);
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('aKind', new T.InstancedBufferAttribute(new Float32Array(kind), 2)); g.setAttribute('aR', new T.InstancedBufferAttribute(new Float32Array(r), 4)); g.instanceCount = kind.length / 2;
-    const m = new T.ShaderMaterial({ ...over, uniforms: { ...FOG(), ...U }, vertexShader: `#include <common>
+    const m = K.mat.shader({ ...over, uniforms: { ...FOG(), ...U }, vertexShader: `#include <common>
       #include <logdepthbuf_pars_vertex>
       attribute vec2 aKind; attribute vec4 aR; varying vec2 vQ; varying vec4 vA, vB; ${FOGV}
       uniform vec4 src[ ${MAX} ]; uniform float mTime, mH, mFire, mSmoke, mEmber, mPx; uniform vec2 mWind;
@@ -486,7 +486,7 @@ window.MOLTEN = (() => {
     const g = new T.InstancedBufferGeometry(), s = new T.IcosahedronGeometry(1, 1), R = K.rng(41 + o.seed), a = [], r = [], each = LITE() ? 3 : 5; g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal);
     for (let i = 0; i < MAXD; i++) for (let j = 0; j < each; j++) { a.push(i, j ? 1 : 0); r.push(R(), R(), R()); }
     g.setAttribute('aKind', new T.InstancedBufferAttribute(new Float32Array(a), 2)); g.setAttribute('aR', new T.InstancedBufferAttribute(new Float32Array(r), 3)); g.instanceCount = r.length / 3;
-    const m = new T.ShaderMaterial({ fog: true, uniforms: { ...FOG(), ...U }, vertexShader: `#include <common>
+    const m = K.mat.shader({ fog: true, uniforms: { ...FOG(), ...U }, vertexShader: `#include <common>
       #include <logdepthbuf_pars_vertex>
       attribute vec2 aKind; attribute vec3 aR; uniform vec4 dsrc[ ${MAXD} ]; uniform float mTime, mH, mDrip; varying float vT; varying vec3 vN; ${FOGV}
       void main() {
@@ -510,7 +510,7 @@ window.MOLTEN = (() => {
   function haze(U, H, o, spots) {
     const g = new T.InstancedBufferGeometry(), a = spots.flatMap(s => s); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('aAt', new T.InstancedBufferAttribute(new Float32Array(a), 4)); g.instanceCount = spots.length;
-    const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { ...U, tDepth: { value: null }, wPx: { value: new T.Vector2() }, wZ: { value: new T.Vector2() } },
+    const m = K.mat.shader({ depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { ...U, tDepth: { value: null }, wPx: { value: new T.Vector2() }, wZ: { value: new T.Vector2() } },
       vertexShader: `attribute vec4 aAt; uniform float mH, mTime; varying vec2 vQ; varying vec3 vK;
       void main() { vQ = position.xy; vec4 mv = modelViewMatrix * vec4( aAt.xyz * mH, 1. ); vK = vec3( mH * projectionMatrix[ 1 ][ 1 ] / max( - mv.z, 1e-3 ) * .5, - mv.z, aAt.x * 3. + aAt.y * 5. ); mv.xy += position.xy * aAt.w * mH * vec2( .72, 1.1 ); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `${GLSL}
@@ -549,7 +549,7 @@ window.MOLTEN = (() => {
       src: u(Array.from({ length: MAX }, () => new T.Vector4())), dsrc: u(Array.from({ length: MAXD }, () => new T.Vector4())) };
     const material = rockMaterial(U), fire = plume(U, H, o), drip = drops(U, H, o), lights = []; group.add(fire, drip);
     fire.onBeforeRender = (r, s, cam) => { U.mPx.value = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, r.getDrawingBufferSize(size).y)); };
-    for (let i = 0; i < o.lights; i++) { const l = new T.PointLight('#ff6a1e', 1, H * (i ? 1.5 : 2.6), 1.5); group.add(l); lights.push(l); }
+    for (let i = 0; i < o.lights; i++) { const l = K.lamp('fire', '#ff6a1e', 1, H * (i ? 1.5 : 2.6), 1.5); group.add(l); lights.push(l); }
     let hot = null;
     const h = { group, material, lights, height: H, options: o, uniforms: U,
       set(p = {}) {
