@@ -243,7 +243,7 @@
     aim(S, S1, cam); S.camPlanned = true; S.still = STILL; S.swing = 0; S.spin = 1e-4; S.maxPolar = 2.2; S.camFloor = -400; S.orbit = { dist: [.35, 2.2], polar: [.4, 2.1] };
     if (cam.indoors) { const f = () => { for (const q of S._sky?.weather || []) q.visible = false; }; S.up(f); S.indoors = f; }    // flakes are drawn round the camera, roof or no roof
     // The still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up (as dev/hydro.js does).
-    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; S.indoors?.(); if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
+    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (S.dropped || ++n > 400 || u && u.value.x >= 1) return; S.indoors?.(); if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
   }
   window.ALPINE = { set, stage, aim, demo, CAMS, EXPRESS, FREIGHT, ground, spot: '' };
   SC.hydraTrain = { at: [47.1, 12.7], r: 900, sky: 0, build, bare: true, away: true, building: 'Laying the track' };

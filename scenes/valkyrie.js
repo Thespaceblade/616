@@ -154,7 +154,7 @@
       v.cam.up.set(...(c.up || [0, 1, 0])); v.cam.position.set(...c.p); q.target.set(...c.t); const d = v.cam.position.distanceTo(q.target); q.minDistance = inside ? Math.min(.4, d * .5) : d * .4; q.maxDistance = inside ? d * 1.15 : d * 2.2; q.minAzimuthAngle = -Infinity; q.maxAzimuthAngle = Infinity; q.minPolarAngle = .1; q.maxPolarAngle = PI * .92; v.cam.fov = c.fov; v.home = { fov: c.fov, p: v.cam.position.clone(), t: q.target.clone() }; q.update(); NYC.redraw(4);
     };
     // the still's clock has stopped before the dome's own clouds are painted: keep them coming until they are there
-    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; S._sky.update(.06); NYC.redraw(); requestAnimationFrame(go); }; requestAnimationFrame(go); };
+    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (S.dropped || ++n > 400 || u && u.value.x >= 1) return; if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
     S.views = VIEWS; S.still = 5; S.stillFrom = 4; S.swing = 0; S.spin = .12; S.maxPolar = PI * .82; S.camFloor = -ALT + 30; S.orbit = { az: [-1.3, 1.3], dist: [.3, 3.4], polar: [.35, 2.3] };
     const tall = innerWidth < innerHeight; S.cam = tall ? { p: [-22, 12, -60], t: [3, -3, -14], fov: 56 } : { p: VIEWS.hero.p, t: VIEWS.hero.t, fov: VIEWS.hero.fov }; S.camPlanned = true;
     S.label('Steve Rogers', 0, 1.2, -24.5); S.label('The Valkyrie', 0, 6, -6); S.label('Parasit flying bombs', 40, 3, 20);
