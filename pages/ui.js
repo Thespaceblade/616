@@ -268,18 +268,35 @@ window.UI = (() => {
       `${drawFilm(f, sm)}<i class="film-y">${esc(e.rel)}</i></span>`;
   }
 
-  // ---------- places: a row of buttons that keeps only one place's events in a list. It is left out while there is one place.
-  const whereOf = e => e.where || 'nyc';
-  function places(el, onPick) {
-    const E = window.EVENTS || [], P = window.PLACES || {}, used = Object.keys(P).filter(k => E.some(e => whereOf(e) === k));
-    if (!el || used.length < 2) { el && el.remove(); return { get: () => '', set() {} }; }
-    let cur = '';
-    el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Show events in');
-    el.innerHTML = [['', 'Everywhere', E.length], ...used.map(k => [k, P[k].name, E.filter(e => whereOf(e) === k).length])]
-      .map(([k, n, c]) => `<button type="button" data-place="${k}" aria-pressed="${!k}">${esc(n)}<i>${c}</i></button>`).join('');
-    const set = (k, quiet) => { if (k === cur) return; cur = k; el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === k)); if (!quiet) onPick(k); };
-    el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) set(b.dataset.place); });
-    return { get: () => cur, set };
+  // ---------- phases: a row of numbers that keeps only one phase's events in a list. The chosen phase opens to the places its
+  // events are in, and one of those narrows it again. Pressing what is already chosen lets it go.
+  const whereOf = e => e.where || 'nyc', phaseOf = e => F[e.film]?.phase;
+  const ORDINAL = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  function phases(el, onPick) {
+    const E = window.EVENTS || [], P = window.PLACES || {}, used = [...new Set(E.map(phaseOf))].filter(Boolean).sort((a, b) => a - b);
+    let phase = 0, where = '';
+    const keeps = e => (!phase || phaseOf(e) === phase) && (!where || whereOf(e) === where);
+    el.innerHTML = `<div class="nums" role="group" aria-label="Show events of"><span aria-hidden="true">Phase</span><button type="button" data-phase="0">All<i>${E.length}</i></button>` +
+      used.map(n => `<button type="button" data-phase="${n}" aria-label="Phase ${ORDINAL[n] || n}">${n}</button>`).join('') + '</div><div class="in" role="group" hidden></div>';
+    const within = el.querySelector('.in');
+    const mark = () => {
+      el.querySelectorAll('[data-phase]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.phase === phase));
+      within.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === where));
+    };
+    const open = () => {
+      const L = E.filter(e => phaseOf(e) === phase), at = Object.keys(P).filter(k => L.some(e => whereOf(e) === k));
+      within.hidden = !phase; within.scrollLeft = 0; within.setAttribute('aria-label', `Places in Phase ${ORDINAL[phase] || phase}`);
+      // A phase that is all in one place has nothing to narrow: the place is only named.
+      within.innerHTML = at.map(k => { const t = `${esc(P[k].name)}<i>${L.filter(e => whereOf(e) === k).length}</i>`; return at.length < 2 ? `<span>${t}</span>` : `<button type="button" data-place="${k}">${t}</button>`; }).join('');
+    };
+    el.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.place) where = where === b.dataset.place ? '' : b.dataset.place;
+      else { const n = +b.dataset.phase; if (!n && !phase) return; phase = n === phase ? 0 : n; where = ''; open(); }
+      mark(); onPick();
+    });
+    mark();
+    return { keeps };
   }
 
   // ---------- stained glass
@@ -448,5 +465,5 @@ window.UI = (() => {
     const ro = window.ResizeObserver && new ResizeObserver(es => es.forEach(e => fill(e.target)));
     root.querySelectorAll('[data-script]').forEach(el => { fill(el); ro && ro.observe(el); });
   }
-  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH, EARTH_R, EARTH_RIM, script: MARBLE.script, throne: MARBLE.mount, cracks: MARBLE.cracks, bands, places, whereOf };
+  return { FEATURED, FALLBACK, hasScene, featuredScene, reel, badge, glass, draw, EARTH, EARTH_R, EARTH_RIM, script: MARBLE.script, throne: MARBLE.mount, cracks: MARBLE.cracks, bands, phases, whereOf };
 })();
