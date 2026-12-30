@@ -63,7 +63,7 @@
   const dyed = new Map(), dye = (m, c) => { const k = m.uuid + c; if (!dyed.has(k)) { const n = m.clone(); if (m.defines) n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(c); dyed.set(k, K.shared(n)); } return dyed.get(k); };
   const paint = (f, map) => f.traverse(m => { const c = m.isMesh && m.material?.color && map['#' + m.material.color.getHexString()]; if (c) m.material = dye(m.material, c); });
   function dress(S, w, i) {
-    const o = { pose: 'stand', hands: 'grip', phase: i, scale: (w.woman ? .93 : .955) + .012 * (i * 7 % 5), hair: w.hair, beard: '' }, base = w.woman ? { build: 'female', outfit: 'mj' } : w.uniform ? { build: 'average', outfit: 'uniform' } : w.shirt ? { build: ['average', 'heavy'][i % 2], outfit: 'mj' } : { build: ['average', 'slim', 'heavy'][i % 3], outfit: 'tailored' };
+    const o = { pose: 'stand', hands: 'grip', face: ['fear', 'shout', 'surprise', 'pain', 'fear'][i % 5], phase: i, scale: (w.woman ? .93 : .955) + .012 * (i * 7 % 5), hair: w.hair, beard: '' }, base = w.woman ? { build: 'female', outfit: 'mj' } : w.uniform ? { build: 'average', outfit: 'uniform' } : w.shirt ? { build: ['average', 'heavy'][i % 2], outfit: 'mj' } : { build: ['average', 'slim', 'heavy'][i % 3], outfit: 'tailored' };
     if (w.skirt) o.skirt = { len: .5, color: w.skirt, hose: '#5b4238' };
     const f = CH.figure(S, 'civilian', 0, 0, { ...o, ...base }), map = Object.fromEntries(KNOWN.map(c => [c, SKIN[w.skin]])); map['#323541'] = w.suit; map['#645e48'] = w.uniform; map['#282b39'] = w.blouse || w.shirt || w.jacket; map['#161922'] = w.uniform ? '#4c4a3a' : w.suit || (w.skirt || '#1d2028'); paint(f, map); f.name = 'Falling ' + (i + 1); return f;
   }
@@ -74,7 +74,7 @@
     const w = (b, i, o = V()) => o.copy(b.sh[i]).applyQuaternion(b.q).add(b.p), a = V(), b = V();
     // which hand goes to which neighbour: the one that lies nearer
     B.forEach((k, i) => { const l = B[i - 1], r = B[i + 1], d = (j, o) => o ? w(k, j).distanceTo(o.p) : 0; k.left = d(0, l) + d(1, r) <= d(1, l) + d(0, r) ? 0 : 1; });
-    for (let n = 0; n < 240; n++) for (let i = 0; i < B.length - 1; i++) { const x = B[i], y = B[i + 1]; w(x, 1 - x.left, a); w(y, y.left, b); const d = b.distanceTo(a), t = clamp(d, REACH * 1.55, REACH * 1.94), u = b.sub(a).multiplyScalar((d - t) / d * .5); if (!x.fixed) x.p.add(u); if (!y.fixed) y.p.sub(u); }
+    for (let n = 0; n < 240; n++) for (let i = 0; i < B.length - 1; i++) { const x = B[i], y = B[i + 1]; w(x, 1 - x.left, a); w(y, y.left, b); const d = b.distanceTo(a), t = clamp(d, REACH * 1.55, REACH * (1.94 - (x.short || 0) - (y.short || 0))), u = b.sub(a).multiplyScalar((d - t) / d * .5); if (!x.fixed) x.p.add(u); if (!y.fixed) y.p.sub(u); }
     return B;
   }
 
@@ -142,11 +142,11 @@
   }
 
   // ---------------------------------------------------------------- where to stand
-  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-5.2, 2.2, 15.2], [.9, 2.5, 0], 53), tall: cam([-.6, 2.6, 31], [.2, 4.4, 0], 62) };
+  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-6.1, 2.2, 17.9], [.9, 2.5, 0], 53), tall: cam([-.6, 2.6, 31], [.2, 4.4, 0], 62) };
   const POINTS = [
     { id: '', name: 'The thirteen, hand in hand' },
     { id: 'hole', name: 'The hole in the side of Air Force One', site: true, craft: true, ...cam([26, -5.5, 33], [5, -.6, 14], 44) },
-    { id: 'above', name: 'The chain from above, over Biscayne Bay', site: true, ...cam([10, 17, 15], [-.6, -1.5, -5], 52) },
+    { id: 'above', name: 'The chain from above, over Biscayne Bay', ...cam([10, 17, 15], [-.6, -1.5, -5], 52) },
     { id: 'first', name: 'The top of the arch', ...cam([.6, 1.9, 5.4], [0, 2.4, 0], 44) }, { id: 'left', name: 'The left arm', ...cam([-7, -2.6, 9], [-4.4, .2, 0], 44) }, { id: 'right', name: 'The right arm', ...cam([7.4, -2.6, 9], [4.8, .4, 0], 44) },
     { id: 'craft', name: 'The whole aircraft', craft: true, ...cam([62, 4, 40], [2, 1, 0], 46) }, { id: 'coast', name: 'The coast', ...cam([0, 6, 40], [0, -11, -40], 50) },
   ];
@@ -167,7 +167,7 @@
     const suit = await AFO_ARMOR.place(S, 'mark42'), patriot = await AFO_ARMOR.place(S, 'ironPatriot'), who = [], hips = V(), order = [...PEOPLE];
     for (const [i, r] of PEOPLE.entries()) {
       const f = dress(S, r.look, i), g = new T.Group(), rig = f.rig; g.name = 'Placement ' + r.n; S.add(g); f.position.set(0, 0, 0); f.updateMatrixWorld(true); rig.trunk.getWorldPosition(hips); const y = hips.y; f.position.y = -y; f.rotation.y = 0; g.add(f); g.updateMatrixWorld(true);
-      const sh = rig.arms.map(a => a.shoulder.getWorldPosition(V())); who.push({ r, f, g, rig, k: f.scale.y, body: { p: V(...r.p), q: turned(r.turn), sh } }); await pause();
+      const sh = rig.arms.map(a => a.shoulder.getWorldPosition(V())); who.push({ r, f, g, rig, k: f.scale.y, body: { p: V(...r.p), q: turned(r.turn), sh, short: r.look.woman ? .13 : 0 } }); await pause();
     }
     const line = who.map(w => w.body), gap = PEOPLE.findIndex(r => r.top) + 1;
     if (suit) line.splice(gap, 0, { p: V(0, 4.1, .1), q: turned([0, 62, 0]), sh: [V(-.22, .5, 0), V(.22, .5, 0)], fixed: true, suit: true });
@@ -188,12 +188,19 @@
     const paths = { aircraft: fly }, chainTop = suit ? line[gap].p.clone() : V(0, 3.4, 0), byTurn = [...who].sort((a, b) => a.r.n - b.r.n);
     paths.mark42 = FLIGHT.path([{ t: 0, p: local(H.p, 0).toArray() }, { t: 7, p: local(H.p, 7).toArray() }, ...byTurn.slice(0, 1).map(w => ({ t: w.r.on - 4, p: w.path.at(w.r.on - 4).add(V(0, 1.4, 0)).toArray() })), { t: 27, p: chainTop.toArray() }, { t: LOOP, p: chainTop.toArray() }]);
     paths.ironPatriot = FLIGHT.path([{ t: -3, p: local(V(3.5, 0, -8), 0).toArray() }, { t: 0, p: local(V(16, 3, -16), 0).toArray() }, { t: 3, p: [120, 40, -260] }, { t: 7, p: [900, 160, -2200] }]);
-    const flyers = []; if (suit) { const top = line[gap], f = FLIGHT.flier(S, suit.fig, { path: paths.mark42, jets: suit.jets, trail: false, light: { strength: 2, range: 24, wash: 0 }, face: [0, 1], pose: t => t > 27 ? { hover: .35, cruise: .65 } : null }); flyers.push(t => { f.at(t); if (t > 27) { sway(top.p, t, SW); f.root.position.copy(top.p).add(SW); f.root.quaternion.copy(top.q); f.root.updateMatrixWorld(true); } }); }
+    const flyers = []; if (suit) { const top = line[gap], f = FLIGHT.flier(S, suit.fig, { path: paths.mark42, jets: suit.jets, trail: false, light: { strength: 2, range: 24, wash: 0 }, face: [0, 1], pose: t => t > 27 ? { hover: .35, cruise: .65 } : null }); const own = FLIGHT.flames(S, { max: 8 }), sizes = f.nozzles.map(n => n.size); flyers.push(t => { const late = t > 27; f.nozzles.forEach((n, i) => { n.size = late ? 0 : sizes[i]; }); f.at(t); own.begin(t); if (late) { sway(top.p, t, SW); f.root.position.copy(top.p).add(SW); f.root.quaternion.copy(top.q); f.root.updateMatrixWorld(true); grasp(suit.fig.rig, top, t);
+      f.nozzles.forEach((n, i) => { if (n.like === 'palm') return; n.on.getWorldPosition(P); D.copy(n.dir).transformDirection((n.from || n.on).matrixWorld); own.add(P, D, .8 * sizes[i], .13 * sizes[i], .75); }); } own.end(); }); }   // in the chain it lies as the arch has it, so its boot flames are set here; the palms hold hands and burn nothing
     if (patriot) { const f = FLIGHT.flier(S, patriot.fig, { path: paths.ironPatriot, jets: patriot.jets, light: false }); flyers.push(t => { f.show(t < 7); if (t < 7) f.at(t); }); }
 
     // ---------- everything, at second t
     const SW = V(), P = V(), D = V(), J = V(), X = V(), Y = V(), Z = V(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), M4 = new T.Matrix4(), UP = V(0, 1, 0), INV = new T.Matrix4(), E = new T.Euler();
     const shoulder = (b, i, t, out) => { out.copy(b.sh[i]).applyQuaternion(b.q).add(b.p); return out.add(sway(b.p, t, SW)); };
+    // the suit's own arms: each hand goes to where it meets the hand of the person beside it, once that person is caught
+    const grasp = (rig, b, t) => {
+      if (!rig?.arms?.[0]?.reach) return; INV.copy(rig.trunk.matrixWorld).invert();
+      for (const a of [0, 1]) { const mate = line[a === b.left ? b.i - 1 : b.i + 1]; if (!mate || t < secs(mate)) continue; shoulder(b, a, t, P); shoulder(mate, line.indexOf(mate) > b.i ? mate.left : 1 - mate.left, t, D); P.lerp(D, .5).applyMatrix4(INV); rig.arms[a].reach(P.x, P.y, P.z, (a ? 1 : -1) * .5, -.5, -.8); }
+      rig.trunk.updateMatrixWorld(true);
+    };
     function at(t) {
       const alt = height(t); water.deep.value = alt; water.time.value = t; city.position.y = -alt; cloud.set({ top: 1150 - alt }); cloud.update(t); M.position.copy(fly.at(t)); M.quaternion.setFromEuler(attitude(t, E)); M.updateMatrixWorld(true); wreck(t); papers(t); loose.u.time.value = t;
       for (const f of flyers) f(t);
@@ -204,7 +211,7 @@
         rig.trunk.rotation.set(-.08 + .05 * sin(t * 1.3 + r.n), .12 * sin(t * .8 + r.n), .05 * kick); rig.head.rotation.set(-.24 + .12 * sin(t * 1.1 + r.n * 2), .3 * sin(t * .5 + r.n * 1.3), 0); rig.trunk.updateMatrixWorld(true); INV.copy(rig.trunk.matrixWorld).invert();
         for (const a of [0, 1]) {
           const mate = line[a === body.left ? i - 1 : i + 1], arm = rig.arms[a], s = a ? 1 : -1; J.set(s * (.62 + .06 * sin(t * 6 + r.n)), .78 + .1 * sin(t * 5.3 + a + r.n), .1);   // free: thrown up by the wind
-          if (mate) { const when = max(r.on, secs(mate)), k = ss(when - 2.4, when, t); if (k > 0) { shoulder(body, a, t, P); shoulder(mate, line.indexOf(mate) > i ? mate.left : 1 - mate.left, t, D); P.lerp(D, .5); D.sub(P).normalize(); P.addScaledVector(D, -.045); P.applyMatrix4(INV); J.lerp(P, k); } }
+          if (mate) { const when = max(r.on, secs(mate)), k = ss(when - 2.4, when, t); if (k > 0) { shoulder(body, a, t, P); shoulder(mate, line.indexOf(mate) > i ? mate.left : 1 - mate.left, t, D); P.lerp(D, .5); D.sub(P).normalize(); P.addScaledVector(D, r.look.woman ? .012 : -.045); P.applyMatrix4(INV); J.lerp(P, k); } }
           arm.wrist.bend = 0; arm.reach(J.x, J.y, J.z, s * .5, -.5, -.8);
         }
       }
