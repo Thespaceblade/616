@@ -51,7 +51,7 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 ## Adding a character
 
 1. **A face.** Add a line to `core/people-faces.js`: `name: { r: man({ 'nose-hump': .3, ... }, { old: .2, weight: .1, race: { af: 1 } }), brow: .4, stubble: .3, lip: .5 }`. The names in it are the shapes in `human.bin` (`PEOPLE.names` lists them); a minus takes the opposite shape. A wrong name fails `tools/people/people.test.mjs`.
-2. **Hair and beard.** Choose from `PEOPLE.STYLES` (`crew short side swept messy crop curly long lank wavy slick ponytail bun`) and `short full goatee moustache`. A new style is one line in `core/people-hair.js`: lengths, how the comb goes, how it falls.
+2. **Hair and beard.** Choose from `PEOPLE.STYLES` (`crew short side swept messy crop curly long lank mane wavy slick ponytail bun`; `mane` is Thor's, swept back and behind the shoulders) and `short full goatee moustache`. A new style is one line in `core/people-hair.js`: lengths, how the comb goes, how it falls.
 3. **A figure.** `CH.figure(S, 'civilian', x, z, { head: 'name', build: 'heroic', outfit: 'tailored', hair: 'side', beard: '' })`. A kind of its own takes the face with its own name without being told.
 4. **Expression and pose.** `face: 'smile'` (`CH.expressions` lists them), or your own mix, `face: { 'mouth-open': .4 }`. After the figure is made: `CH.express(fig, 'shout')`.
 5. **Costume.** Cut pieces to the body with `CH.surface`, `CH.layer`; a mask or a cowl to the head with `PEOPLE.shell({ field })`, where `field(x, y, z) > 0` is where it covers. All materials go through `K.mat` / `K.surface`.
@@ -60,7 +60,7 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
    - `dev/characters.html?who=...` close up, from four sides, at night. Add it to the list in `dev/characters.js`.
    - `node tools/look/events.mjs harlem battle@portal` opens real events and zooms in on their figures from the event's own camera, with triangles, draws, seconds and memory. A figure is finished when it is right there.
 
-**What a hand holds** goes at `rig.arms[i].grip`, the middle of the closed hand in the frame of `rig.arms[i].palm`. A giant's fist closes further out than a man's, so do not write the numbers into a scene.
+**What a hand holds** goes at `rig.arms[i].grip`, the middle of the closed hand in the frame of `rig.arms[i].palm`. A giant's fist closes further out than a man's, so do not write the numbers into a scene. A tool with a thick handle can follow the hand by itself, as Thor's hammer does: make the figure with `hands: 'haft'` and call `CH.wield(rig.arms[i], tool, { tilt, slant, palm })`, the tool's handle along +y with the fist at its origin. A prop that stays where the scene puts it uses `wrist.axis`, as before.
 
 **Variants** share parts: Bucky in 1943 and as the Winter Soldier have one face (`head: 'bucky'`) and two outfits.
 
@@ -89,6 +89,8 @@ The numbers of the body are read once and kept. Heads and hair made for a scene 
 ## Clothes and hats from elsewhere
 
 `core/streetwear.js` (`WEAR`) dresses the site's civilian for 1943 and 2011. What sits on a head is fitted to the head it goes on, never to fixed numbers: `CH.skull(fig)` gives the skin of any head, `WEAR.hat` lets its hats out to it, `FURY.patch(fig)` lays the eyepatch on it. Pass `hatted: true` to `CH.figure` when a hat will follow, so that no hair grows where it sits.
+
+`core/cast-asgard.js` (`ASGARDIANS`) holds the people of Asgard, each with `film: 2011` or `2013`: `heimdall`, `guard` (an Einherjar; `look` picks the man, `lod: 1` is the light one) and `crowd(S, places)` for many guards at once. Helmet, sword, spear and shield are parts of their own (`fig.helm`, `.sword`, `.lance`, `.disc`). `odin`, `sif`, `volstagg`, `fandral` and `hogun` follow the same rules; `armed: 'rest'`, `'ready'` or `false` says how the last four carry their weapons, and `gungnir()` gives Odin's spear alone, for Loki too.
 
 ## One system: what became of #285
 
