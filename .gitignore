@@ -18,5 +18,7 @@ dev/*
 !dev/forest.js
 !dev/molten.html
 !dev/molten.js
+!dev/starkroof.html
 !dev/venice.html
+!dev/towerbridge.html
 notes/
