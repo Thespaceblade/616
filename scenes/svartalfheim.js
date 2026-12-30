@@ -58,8 +58,14 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const on = new T.Group(), f = CASTDW[name]({ add: m => on.add(m), up() {}, label() {}, labelObj() {} }, 0, 0, o); CH.fit(S, f, { view: S, at: [q.x, q.y + 1.7, q.z], lod: name === 'elf' ? 2 : S.cam && hypot(q.x - S.cam.p[0], q.z - S.cam.p[2]) > 16 ? 1 : 0 }); const out = joined(gloom(on), name); if (name === 'elf') out.userData.shade = false; had.set(key, out); return out.clone();
   } : null;
   const ship = (kind, o, k = .3) => window.SHIPSDW ? S => gloom(SHIPSDW[kind](S, o), {}, k) : null;
-  // A wreck: the same ship, dark and half the size (judged: a smaller one of the kind). The place says how it leans; it lies with its middle there, `deep` metres down in the sand.
-  const wreck = (along, deep) => window.SHIPSDW ? S => { const g = new T.Group(), q = gloom(SHIPSDW.ark(S, { lit: false, detail: 0, shadow: false }), {}, .22); q.scale.setScalar(.5); q.position.set(0, -along, -deep); g.add(q); g.userData.shade = false; return g; } : null;
+  // A wreck: the same ship, dark and half the size (judged: a smaller one of the kind). The place says how it leans; it lies with its middle there,
+  // `deep` metres down in the sand. Its metal has gone dull, so that it does not mirror the bright sky, and it stands in a dark haze like the land's, a little lighter so that its shape keeps some depth.
+  const old = was => { const key = 'old' + was.uuid; if (dim.has(key)) return dim.get(key);
+    const m = was.clone(), own = k => Object.prototype.hasOwnProperty.call(was, k), before = own('onBeforeCompile') ? was.onBeforeCompile : null, name = own('customProgramCacheKey') ? was.customProgramCacheKey() : '';
+    m.defines = { ...was.defines }; if (m.metalness > .1) { m.color.multiplyScalar(3.4); m.metalness = .1; m.roughness = .95; m.envMapIntensity = .25; }
+    m.onBeforeCompile = (sh, r) => { before?.(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace(/gl_FragColor\.rgb = mix\( gl_FragColor\.rgb, ([^,]+), fogFactor \)/, 'gl_FragColor.rgb = mix( gl_FragColor.rgb, $1, fogFactor * .8 )').replace('vec3 skyFogCol = fogColor;', `vec3 skyFogCol = fogColor * vec3( ${SVART_LAND.HAZE.map(v => v * 1.9).join(', ')} );`)); };
+    m.customProgramCacheKey = () => 'svart old ' + name; dim.set(key, K.shared ? K.shared(m) : m); return m; };
+  const wreck = (along, deep) => window.SHIPSDW ? S => { const g = new T.Group(), q = gloom(SHIPSDW.ark(S, { lit: false, detail: 0, shadow: false }), {}, .22); q.traverse(o => { if (o.isMesh && o.material?.color && !o.material.isMeshBasicMaterial) o.material = old(o.material); }); q.scale.setScalar(.5); q.position.set(0, -along, -deep); g.add(q); g.userData.shade = false; return g; } : null;
   function joined(on, name) {
     const by = new Map(), v = V(); on.updateWorldMatrix(true, true);
     on.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, [[], [], [], []]); const [P, N, U, C] = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, { position: p, normal: n, uv: u, color: c } = g.attributes, M = m.matrixWorld, NM = new T.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0;
