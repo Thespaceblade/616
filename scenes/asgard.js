@@ -31,12 +31,12 @@
 //     floating      { height, seed }             drums that hang in the air. Give it a y
 //     crystals      { n, height, spread, seed, material }     a cluster of crystals; material as in core/crystal.js
 //     rock          { radius, tall, seed }
-//     waterfall     { drop, width }              y is its lip
+//     waterfall     { drop, width }              y is its lip. With `run` (metres) in place of drop it follows the ground downhill from x, z instead
 //     mist          { size, strength, flat, warm }
 //   slots  { name: { x, z, y?, ry?, scale?, figure } }   an empty place for a figure, named by where it is. figure is null (empty) or a function
 //     (scene) that returns a THREE.Object3D, or a promise of one: metres, +y up, front to +z, origin on the ground between its feet. On the deck, a
 //     slot may say `along` (metres from the bridge's start) and `across` in place of x and z. A figure on a segment that falls goes with it.
-//   bridge { length, width, depth, cell, segment, glow, material }    its crystal: material as in core/crystal.js
+//   bridge { length, width, depth, cell, segment, lip, glow, material }    its crystal: material as in core/crystal.js
 //   broken { at, severity, spread, fall, moment }                     as span().break() in core/crystal.js. severity 0: whole
 //   bifrost { strength, to, colour, colour2, radius }                 0 (as it comes): nothing. Above 0: a beam from the round opening to `to`, and lightning from
 //                                       the stand into the dome (core/effects-bolt.js). It hangs from the Observatory
@@ -88,9 +88,10 @@
     ];
     // falls from the terraces into the bay and off the mountains
     [[-.42, 13], [.40, 15], [-.66, 10], [.70, 12], [-.24, 7], [.26, 8]].forEach(([a, width], i) => props.push({ id: `fall-city-${i + 1}`, type: 'waterfall', x: W.CITY[0] + sin(a) * 564.6, z: W.CITY[1] + cos(a) * 564.6, y: 22, ry: a, options: { drop: 24, width } }));
+    [[-784, 78, 13], [-1048, 158, 11], [-1098, -131, 12], [1093, 98, 13], [1332, 227, 11], [1205, -187, 12]].forEach(([x, z, width], i) => props.push({ id: `fall-mountain-${i + 1}`, type: 'waterfall', x, z, options: { run: 900, width } }));
     const slot = (along, across, turn = 0) => ({ along, across, ry: turn, figure: null }), at = (x, z, ry = 0, y) => ({ x, z, ry, ...(y == null ? {} : { y }), figure: null });
     return {
-      bridge: { length, width: 14, depth: 2.4, cell: 3.1, segment: 20, glow: 1.25, material: { color: '#d5ebf7', spectrum: ['#ff7a6a', '#ffc27a', '#4fd6c8', '#5a8cff', '#c66bff', '#ff9a4a'], facet: .8, grain: 7, cut: .17, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.1, spread: 26, pulse: .55 } } },
+      bridge: { length, width: 14, depth: 2.4, cell: 3.1, segment: 20, lip: .007, glow: 1.25, material: { color: '#d5ebf7', spectrum: ['#ff7a6a', '#ffc27a', '#4fd6c8', '#5a8cff', '#c66bff', '#ff9a4a'], facet: .8, grain: 7, cut: .17, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.1, spread: 26, pulse: .55 } } },
       bifrost: { strength: 0, to: [60, 210, 2600], colour: '#ffd7a6', colour2: '#8fc4ff', radius: 1.7 },
       broken: { at: 1350, severity: 0, spread: 15, fall: 0, moment: 1.6 },
       props,
@@ -130,7 +131,7 @@
     city: { name: 'The city', p: [306, 128, 262], t: [6, 214, -640], fov: 42, orbit: [-.95, .95], tall: { p: [200, 128, 420], t: [0, 230, -640], fov: 60 } },
     bridge: { name: 'On the deck', p: [3.4, DECK + 1.75, 566], t: [-2.2, DECK + 9.4, 470], fov: 50, near: .15, orbit: [-1, 1] },
     deck: { name: 'The crystal', p: [4.6, DECK + 1.5, 712], t: [.2, DECK - .6, 702.5], fov: 44, near: .08 },
-    break: { name: 'The break', p: [58, 36, 1330], t: [-2, 12, 1372], fov: 52, near: .3 },
+    break: { name: 'The break', p: [-52, 50, 1296], t: [6, 9, 1366], fov: 52, near: .3 },
     span: { name: 'The far span', p: [-190, 60, 1240], t: [6, 14, 1400], fov: 44, near: .5 },
     observatory: { name: 'The Observatory', p: [-88, 40, 1348], t: [2, 32, 1440], fov: 48, near: .5, orbit: [-1.4, 1.4] },
     edge: { name: 'The falls', p: [172, -28, 1640], t: [-28, -14, 1452], fov: 46, near: 1, floor: -900 },
@@ -155,7 +156,7 @@
     W.terrain(S); await pause(); W.sea(S); await pause(); W.edgeFalls(S); await pause();
 
     // ---------- the bridge
-    const { length, width, depth, cell, segment, material, glow } = L.bridge, bridge = CRYSTAL.span(S, { length, width, depth, cell, segment, water: -DECK, brink: 1478 - START, air: W.AIR, material: { ...material, glow } });
+    const { length, width, depth, cell, segment, material, glow } = L.bridge, bridge = CRYSTAL.span(S, { length, width, depth, cell, segment, lip: L.bridge.lip, water: -DECK, brink: 1478 - START, air: W.AIR, material: { ...material, glow } });
     bridge.group.position.set(0, DECK, START); S.add(bridge.group); await pause();
     const onDeck = (x, z) => abs(x) <= width / 2 && z >= START && z <= START + length, far = [];
 
@@ -165,7 +166,7 @@
       city: (o, p) => { at(p, () => A.city(B, o)); }, palace: (o, p) => { at(p, () => A.palace(B, o)); }, gate: (o, p) => { at(p, () => A.gate(B, o)); },
       observatory: (o, p) => { const g = A.observatory(o); place(g, p); S.add(g); far.push(g); }, pylon: (o, p) => { pylons.push([p, o]); },
       crystals: (o, p) => { const m = CRYSTAL.material({ facet: (o.height || 5) * .16, depth: (o.height || 5) * .2, glow: .9, clarity: .7, flat: true, rough: .08, ...o.material, flow: { dir: [0, 1, 0], speed: 2.4, scale: (o.height || 5) * .16, spread: (o.height || 5) * 1.3, pulse: .5, ...o.material?.flow } }, null, W.AIR), g = new T.Mesh(CRYSTAL.cluster({ height: 5, ...o }), m); g.castShadow = g.receiveShadow = true; g.userData.keep = true; place(g, p); S.add(g); loose.push(m); },
-      rock: (o, p) => { rocks.push([p.x, p.y, p.z, (o.radius || 5) * p.scale, o.tall ?? 1, o.seed ?? 1]); }, waterfall: (o, p) => { falls.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, drop: (o.drop || 40) * p.scale, width: (o.width || 10) * p.scale }); },
+      rock: (o, p) => { rocks.push([p.x, p.y, p.z, (o.radius || 5) * p.scale, o.tall ?? 1, o.seed ?? 1]); }, waterfall: (o, p) => { falls.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, run: o.run, drop: (o.drop || 40) * p.scale, width: (o.width || 10) * p.scale }); },
       mist: (o, p) => { mists.push([p.x, p.y, p.z, (o.size || 60) * p.scale, o.strength ?? .4, o.flat ?? .5, o.warm ?? .5]); },
     };
     for (const k of A.kinds.concat('tree')) MAKE[k] = (o, p) => at(p, () => A.single(B, k, o));
@@ -202,7 +203,7 @@
     for (let i = 0; i < (lite ? 16 : 40); i++) { const a = (R() - .5) * .34; mists.push([...edge(a, -8 + 26 * R(), 4 + 9 * R()), 16 + 22 * R(), .26, .5, .7]); }
     for (let i = 0; i < (lite ? 20 : 54); i++) { const a = (R() - .5) * 2.4, r = 566 + 70 * R(); mists.push([W.CITY[0] + sin(a) * r, 6 + 12 * R(), W.CITY[1] + cos(a) * r, 34 + 46 * R(), .17, .34, .75]); }
     for (let i = 0; i < (lite ? 24 : 72); i++) { const a = (R() < .5 ? -1 : 1) * (.72 + 1.7 * R()), r = 800 + 1050 * R(), x = W.CITY[0] + sin(a) * r, z = W.CITY[1] + cos(a) * r, h = max(0, W.land(x, z)); mists.push([x, h + 25 + 60 * R(), z, 130 + 170 * R(), .26 + .16 * R(), .26, .7]); }
-    for (const f of falls) mists.push([f.x + sin(f.ry) * 7, f.y - f.drop + 3, f.z + cos(f.ry) * 7, f.width * .9 + 5, .4, .55, .7]);
+    for (const f of falls) if (!f.run) mists.push([f.x + sin(f.ry) * 7, f.y - f.drop + 3, f.z + cos(f.ry) * 7, f.width * .9 + 5, .4, .55, .7]);
     if (falls.length) W.falls(S, falls); W.mist(S, mists);
     W.shafts(S, [[-120, 20, -330, 900, 70, .085], [160, 30, -470, 1000, 95, .075], [-300, 10, 60, 900, 60, .07], [330, 60, -250, 900, 80, .06], [-40, 0, 620, 1000, 55, .05], [70, 0, 1330, 700, 34, .06], [-90, 0, 1430, 600, 26, .065]]); await pause();
 

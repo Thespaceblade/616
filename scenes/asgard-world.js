@@ -97,8 +97,8 @@ window.ASGARD_WORLD = (() => {
       // nebulae, as over the film's bridge: torn cloud lit red and gold on the sun's side, blue-green on the other, with stars thick along its edges
       vec3 q = v * 1.9, w = vec3( cxF( q + 3., 4 ), cxF( q + 17., 4 ), cxF( q + 31., 4 ) ) - .5; float fire = smoothstep( .02, .95, dot( v, normalize( vec3( -.88, .34, -.10 ) ) ) + w.x * .7 ), teal = smoothstep( .05, .95, dot( v, normalize( vec3( .80, .42, -.36 ) ) ) + w.y * .7 ), band = max( fire, teal );
       float n1 = cxF( q * 1.5 + w * 2.8 + 9., 6 ), n2 = cxF( q * 2.6 + w * 3.6 + 41., 6 ), body = smoothstep( .40, .76, n1 ) * ( .06 + 1.1 * band ), thread = pow( 1. - abs( n2 * 2. - 1. ), 9. ) * smoothstep( .38, .62, n1 );
-      vec3 hot = mix( vec3( .34, .045, .022 ), vec3( 1.05, .44, .13 ), smoothstep( .46, .74, n1 + .25 * ( n2 - .5 ) ) ), cold = mix( vec3( .012, .085, .13 ), vec3( .16, .46, .47 ), smoothstep( .46, .80, n1 ) ), hue = mix( mix( vec3( .035, .06, .13 ), cold, teal ), hot, fire );
-      float dust = smoothstep( .48, .68, cxF( q * 2.2 + w * 2.2 + 77., 5 ) ); vec3 neb = hue * body * .62 + mix( hue, vec3( 1., .86, .66 ), .35 ) * thread * band * .20; neb *= 1. - .8 * dust; c += neb * dark * mix( 1., .8, day );
+      vec3 hot = mix( vec3( .50, .042, .012 ), vec3( 1.35, .50, .10 ), smoothstep( .46, .74, n1 + .25 * ( n2 - .5 ) ) ), cold = mix( vec3( .012, .085, .13 ), vec3( .16, .46, .47 ), smoothstep( .46, .80, n1 ) ), hue = mix( mix( vec3( .035, .06, .13 ), cold, teal ), hot, fire );
+      float dust = smoothstep( .48, .68, cxF( q * 2.2 + w * 2.2 + 77., 5 ) ); vec3 neb = hue * body * .74 + mix( hue, vec3( 1., .86, .66 ), .35 ) * thread * band * .20; neb *= 1. - .8 * dust; c += neb * dark * mix( 1., .8, day );
       #ifndef ENV_SKY
         vec3 st = stars( v, 70., .05, .075 ) * 1.3 + stars( v, 190., .09, .15 ) * .6 + stars( v, 430., min( .5, .08 + .5 * thread + .22 * body ), .30 ) * .42; c += st * dark * ( .35 + .65 * smoothstep( .15, .6, y + under ) ) * ( 1. - .6 * dust );
       #endif
@@ -136,7 +136,7 @@ window.ASGARD_WORLD = (() => {
       for ( int i = 0; i < 4; i ++ ) { float L = i == 0 ? 46. : i == 1 ? 15. : i == 2 ? 4.6 : 1.3, k = 1. / ( 1. + 9. * px * px / ( L * L ) ); if ( k < .04 ) continue; vec3 p = w / L + float( i ) * 9.3; float a = 1. - abs( cxF( p, 3 ) * 2. - 1. ); g += ( vec3( 1. - abs( cxF( p + vec3( .2, 0., 0. ), 3 ) * 2. - 1. ), 1. - abs( cxF( p + vec3( 0., .2, 0. ), 3 ) * 2. - 1. ), 1. - abs( cxF( p + vec3( 0., 0., .2 ), 3 ) * 2. - 1. ) ) - a ) * ( i == 0 ? 1.7 : 2.3 ) * k; rough_ += ( a - .7 ) * k; }
       float slope = n.y; vec3 rock = normalize( n - g ); float big = cxF( w * .0045, 4 ), mott = cxF( w * .03 + 9., 4 );
       float strata = cxN( vec3( w.x * .006, w.y * .045 + big * 6. + w.x * .012, w.z * .006 ) );
-      vec3 c = mix( vec3( .026, .028, .032 ), vec3( .100, .098, .098 ), strata * .28 + mott * .72 ) * clamp( 1. + rough_ * 1.5, .35, 1.6 ); float fine = clamp( .5 + rough_, 0., 1. );
+      vec3 c = mix( vec3( .023, .026, .032 ), vec3( .088, .092, .100 ), strata * .28 + mott * .72 ) * clamp( 1. + rough_ * 1.5, .35, 1.6 ); float fine = clamp( .5 + rough_, 0., 1. );
       float green = smoothstep( .66, .86, slope + ( mott - .5 ) * .35 ) * smoothstep( 420., 170., w.y + 160. * ( big - .5 ) ), snow = smoothstep( .46, .68, slope + ( mott - .5 ) * .5 ) * smoothstep( 230., 450., w.y + 260. * ( big - .5 ) );
       c = mix( c, mix( vec3( .018, .030, .011 ), vec3( .058, .060, .022 ), mott ) * ( .6 + .8 * fine ), green ); c = mix( c, vec3( .72, .76, .82 ), snow );
       float wet = smoothstep( 7., 1., w.y ); c *= 1. - .6 * wet; c *= .55 + .9 * smoothstep( .25, .62, hollow );
@@ -164,7 +164,7 @@ window.ASGARD_WORLD = (() => {
     const m = new T.Mesh(g, rockMat(true)); m.name = 'Land'; m.receiveShadow = m.castShadow = true; m.userData.keep = true; S.add(m);
     // The edge: a wall of rock all round, drawing in as it goes down.
     const na = lite() ? 260 : 520, rows = 18, q = [], qi = [];
-    for (let k = 0; k <= rows; k++) for (let i = 0; i <= na; i++) { const a = i / na * 2 * PI - PI, t = k / rows, R0 = rim(a), x0 = CITY[0] + sin(a) * R0, z0 = CITY[1] + cos(a) * R0, top = max(-5, land(CITY[0] + sin(a) * (R0 - 26), CITY[1] + cos(a) * (R0 - 26))), y = lerp(top, -1500, t * t * .75 + t * .25), rr = R0 - 14 - (k < rows ? R0 * .9 * t ** 1.5 : R0 - 14) + ((fb(a * 26 + 50, y / 120 + 60, 4) - .5) * 210 * (1 - t * .5) + (ridge(sin(a) * 2.1 + 5, cos(a) * 2.1 + y / 640 + 9, 6) - .42) * 1150 * t * (1 - .75 * t)) * ss(0, .1, t) * (k < rows ? 1 : 0); q.push(k ? CITY[0] + sin(a) * rr : lerp(CITY[0], x0, .992), y, k ? CITY[1] + cos(a) * rr : CITY[1] + (z0 - CITY[1]) * .992); }
+    for (let k = 0; k <= rows; k++) for (let i = 0; i <= na; i++) { const a = i / na * 2 * PI - PI, t = k / rows, R0 = rim(a), x0 = CITY[0] + sin(a) * R0, z0 = CITY[1] + cos(a) * R0, top = max(-5, land(CITY[0] + sin(a) * (R0 - 26), CITY[1] + cos(a) * (R0 - 26))), q0 = 1 - .97 * t ** 1.7, y = lerp(top, -860, t ** .8) - 380 * sin(t * PI) * (ridge(sin(a) * q0 * 3.1 + 5, cos(a) * q0 * 3.1 + 9, 5) - .25), rr = R0 - 14 - (k < rows ? R0 * .97 * t ** 1.7 : R0 - 14) + ((fb(a * 26 + 50, y / 120 + 60, 4) - .5) * 210 * (1 - t * .5) + (ridge(sin(a) * 2.1 + 5, cos(a) * 2.1 + y / 640 + 9, 6) - .42) * 700 * t * (1 - t)) * ss(0, .1, t) * (k < rows ? 1 : 0); q.push(k ? CITY[0] + sin(a) * rr : lerp(CITY[0], x0, .992), y, k ? CITY[1] + cos(a) * rr : CITY[1] + (z0 - CITY[1]) * .992); }
     for (let k = 0; k < rows; k++) for (let i = 0; i < na; i++) { const a = k * (na + 1) + i, b = a + na + 1; qi.push(a, b, a + 1, a + 1, b, b + 1); }
     const g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.Float32BufferAttribute(q, 3)); g2.setIndex(qi); g2.computeVertexNormals(); const e = new T.Mesh(g2, rockMat(false)); e.name = 'Edge of the world'; e.userData.keep = true; e.userData.dry = true; S.add(e);
     return m;
@@ -207,8 +207,8 @@ window.ASGARD_WORLD = (() => {
     void main() {   // vF: metres along the lip, metres fallen, metres it falls in all, layer
       float x = vF.x, s = vF.y, H = vF.z, k = clamp( s / H, 0., 1. ), v = sqrt( s + 6. ), run = v * 4.2 - asT * 9.;   // even spacing in time: it stretches as it speeds up
       float w = cxF( vec3( x / 34., run * .05, vF.w * 7. ), 3 ) - .5, big = cxF( vec3( x / 71. + w * .8, run * .045, vF.w ), 4 ), a = cxF( vec3( x / 9.5 + w * 3.4, run * .13, vF.w * 5. + .5 ), 5 ), b = cxF( vec3( x / 2.6 + w * 6. + a * 2., run * .30, vF.w * 3. ), 3 );   // broad sheets first, threads only on them
-      float body = a * .46 + b * .14 + big * .60 - .10, thr = mix( .30, .54, pow( k, .55 ) ) + vF.w * .03, al = smoothstep( thr, thr + .24, body ) * ( 1. - smoothstep( .5, 1., k ) ) * mix( 1., .7, k ) * smoothstep( 0., 3., s + 2. );
-      float lit = smoothstep( .34, .80, a * .52 + b * .20 + big * .36 ); vec3 c = mix( vec3( .15, .20, .26 ), vec3( .80, .72, .65 ), lit * smoothstep( 1.1, .0, k ) * asFace ) * mix( 1., .7, k ) + vec3( .02, .06, .12 ) * k;
+      float px = fwidth( x ), e = cxF( vec3( x / .95 + w * 9. + b * 1.6, run * .42, vF.w * 9. + 2.5 ), 3 ); e = mix( e, .5, smoothstep( .12, .7, px ) ); float body = a * .44 + b * .20 + big * .50 + e * .10 - .12, thr = mix( .30, .54, pow( k, .55 ) ) + vF.w * .03, al = smoothstep( thr, thr + .24, body ) * ( 1. - smoothstep( .5, 1., k ) ) * mix( 1., .7, k ) * smoothstep( 0., 3., s + 2. );
+      float lit = smoothstep( .34, .80, a * .50 + b * .30 + big * .22 + ( e - .5 ) * .5 ); vec3 c = mix( vec3( .15, .20, .26 ), vec3( .80, .72, .65 ), lit * smoothstep( 1.1, .0, k ) * asFace ) * mix( 1., .7, k ) + vec3( .02, .06, .12 ) * k;
       c = mix( c * vec3( .75, .95, 1.05 ), c, smoothstep( 0., 14., s ) ); if ( al < .01 ) discard;
       gl_FragColor = vec4( asAir( c, asvW ), al * .96 );
       #include <tonemapping_fragment>
@@ -227,7 +227,13 @@ window.ASGARD_WORLD = (() => {
   }
   // A single fall. x, z, y: the lip; ry: the way it faces; drop, width in metres
   const fallAt = ({ x, z, y, ry = 0, drop = 60, width = 12 }) => [0, 1].map(layer => ({ n: max(3, round(width / 5)), rows: 14, H: drop * 1.25, layer, at(u, k) { const s = k * k * drop, across = (u - .5) * width * (1 + .35 * k), out = layer * 1.2 + sqrt(s + .2) * 1.1; return [x + cos(ry) * across + sin(ry) * out, y - s, z - sin(ry) * across + cos(ry) * out, u * width + x, s]; } }));
-  const falls = (S, list) => list.length ? strips(S, 'Waterfalls', list.flatMap(fallAt), .8) : null;
+  // Water that runs down a mountain: it starts at x, z and goes where the ground falls most, until it reaches the sea or has gone `run` metres.
+  function cascadeAt({ x, z, run = 600, width = 8 }) {
+    const P = [[x, z]], st = 9; let dx = 0, dz = 0; const up = (a, b) => land(a, b);
+    for (let i = 0; i < run / st; i++) { const e = 14, gx = up(x - e, z) - up(x + e, z), gz = up(x, z - e) - up(x, z + e), l = hypot(gx, gz) || 1; dx = dx * .55 + gx / l * .45; dz = dz * .55 + gz / l * .45; const m = hypot(dx, dz) || 1; x += dx / m * st; z += dz / m * st; P.push([x, z]); if (up(x, z) < 1) break; }
+    const n = P.length - 1, y0 = up(...P[0]), H = max(20, y0); return n < 3 ? [] : [{ n: 2, rows: n, H: H * 1.9, layer: 0, at(u, k) { const i = round(k * n), a = P[max(0, i - 1)], b = P[min(n, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], m = hypot(tx, tz) || 1, w = width * (.4 + .7 * k + .9 * noise(i * .31 + x * .01, 3.3)) * (u - .5), px = P[i][0] - tz / m * w, pz = P[i][1] + tx / m * w, mid = up(...P[i]); return [px, max(up(px, pz), mid) + 1.6 - abs(u - .5) * 1.6, pz, (u * width + i * .5) * 5, max(0, y0 - mid)]; } }];
+  }
+  const falls = (S, list) => { const parts = list.flatMap(f => f.run ? cascadeAt(f) : fallAt(f)); return parts.length ? strips(S, 'Waterfalls', parts, .8) : null; };
 
   // ------------------------------------------------------------------ mist and shafts of light
   // list: [x, y, z, size, strength, how flat (1 round), warmth 0..1]
@@ -258,5 +264,5 @@ window.ASGARD_WORLD = (() => {
     m.userData.nycFx = 1; const o = new T.Mesh(g, m); o.name = 'Shafts of light'; o.frustumCulled = false; o.renderOrder = 5; o.userData.keep = o.userData.dry = true; S.up(t => { m.uniforms.asT.value = t; }); return S.add(o);
   }
 
-  return { CITY, RIM, SUN, AIR, AIR_F, land, rim, polar, noise, fb, std, sky, terrain, rocks, sea, edgeFalls, falls, mist, shafts, lite };
+  return { CITY, RIM, SUN, AIR, AIR_F, land, rim, polar, noise, fb, std, sky, terrain, rocks, sea, edgeFalls, falls, cascadeAt, mist, shafts, lite };
 })();

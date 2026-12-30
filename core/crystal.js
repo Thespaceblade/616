@@ -25,7 +25,7 @@
 //     A flat deck of crystal along its own +z, top at y = 0. It is built of segments, and every segment of separate pieces, so it can
 //     break anywhere without being built again.
 //     length, width, depth   metres; depth is how far the points hang below the deck in the middle
-//     cell, segment          size of a piece and of a segment, metres        water   height of the water below, in its own frame
+//     cell, segment          size of a piece and of a segment, metres        lip     width of the worn edge round a piece        water   height of the water below, in its own frame
 //     brink                  how far along the ground ends: what falls beyond that falls on
 //   b.break({ at, severity, spread, fall, moment })
 //     at        metres along it          spread   metres to each side that shatter at full severity (cracks run on further)
