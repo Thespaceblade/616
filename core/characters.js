@@ -2003,10 +2003,10 @@ window.CH = (() => {
   }
   // How large a figure's head is drawn on a 1000 px high screen: in the still's own view, or, at half the weight,
   // from the closest its orbit allows. Phones on the lite look count it smaller.
-  function size(S,fig){
+  function size(S,fig,at){
     const C=S.cam,rig=fig.rig;if(!C||!C.p||!C.t||!rig.head)return null;
     const p=C.p.isVector3?C.p:_c1.fromArray(C.p),t=C.t.isVector3?C.t:_c2.fromArray(C.t),k=1000/(2*Math.tan((C.fov||50)*pi/360)),h=.33*Math.abs(rig.head.getWorldScale(_c3).y);
-    rig.head.getWorldPosition(_v3);
+    if(at)_v3.set(at[0],at[1],at[2]);else rig.head.getWorldPosition(_v3);
     const d=_v3.distanceTo(p),reach=p.distanceTo(t),near=S.orbit&&S.orbit.dist?S.orbit.dist[0]:.8,close=Math.max(d*near*.8,d-(1-near)*reach,.4);
     _c3.subVectors(t,p).normalize();
     return Math.max(_v3.sub(p).dot(_c3)/d>.45?h*k/d:0,.5*h*k/close)/(LITE?1.9:1);
@@ -2040,13 +2040,23 @@ window.CH = (() => {
       o.geometry=out;o.material=kept.get(key);
     });
   }
+  // What a head px high is worth: the first few in view are kept whole for longer. mid: a head this small shows no single
+  // hair: half as many, each half as wide again, on a head and hands of a third of the triangles.
+  const MIDDLE=80,detail=(px,first,room)=>px>=(first?22:42)&&room?0:px>=10?1:2;
+  // For a scene that welds a figure into its own meshes, where settleAll no longer finds it: settles the figure as finely
+  // as the view shows it, never finer than lod. view: { cam: { p, t, fov }, orbit }, when S has no camera yet; at: where its
+  // head will be, when the figure is not in its place yet. With no camera to go by, the figure is as fine as lod says.
+  function fit(S,fig,{lod=fig.rig&&fig.rig.lod||0,view=S,at}={}){
+    if(!fig.rig||!fig.rig.levels||fig.rig.settled)return fig;fig.updateWorldMatrix(true,true);
+    const px=size(view||{},fig,at),l=px===null?lod:Math.max(lod,detail(px,true,true));
+    fig.rig.mid=l===0&&px!==null&&px<MIDDLE;return settle(fig,l);
+  }
   function settleAll(S,root,take,live){
     const all=[];
     for(const r of Array.isArray(root)?root:[root])if(r)r.traverse(o=>{if(o.rig&&o.rig.levels&&!o.rig.settled&&(!take||take(o))){o.updateWorldMatrix(true,true);all.push([o,size(S,o)]);}});
     all.sort((a,b)=>(b[1]??99)-(a[1]??99)).forEach(([o,px],i)=>{
-      const lod=px===null?o.rig.lod:px>=(i<5?22:42)&&i<FINE?0:px>=10?1:2;
-      // A head this small shows no single hair: half as many, each half as wide again, on a head and hands of a third of the triangles.
-      o.rig.mid=lod===0&&px!==null&&px<80;
+      const lod=px===null?o.rig.lod:detail(px,i<5,i<FINE);
+      o.rig.mid=lod===0&&px!==null&&px<MIDDLE;
       try{settle(o,lod,live,lod===0&&i<CLOSEST&&px!==null&&px>=130);if(live)pool(S,o,lod===2);}catch(e){console.warn('settle',o.name,e);}
     });
   }
@@ -3490,7 +3500,7 @@ window.CH = (() => {
   // The outline of a figure's own head, in the frame of rig.head, for what a scene puts on it (a patch, glasses, a hat):
   // skull(angle, y) is the point of the skin there, angle 0 in front and + towards +x; skull.front(x, y) is how far forward the face is. The eyes are at y = 0, x = +-.034.
   const skull=fig=>fig.rig.skull;
-  const api={skull,figure,settle,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
+  const api={skull,figure,settle,fit,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
     hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
   return api;
 })();

@@ -22,3 +22,10 @@ test('every hand of the crowd hangs from its wrist, a child\'s too', () => {
   }
 });
 test('a head measures as a head: no shoulder beside it', () => { for (const n in PEOPLE.FACES) { const R = PEOPLE.radial(PEOPLE.face(n).r, [1, 1, 1], [1, 1], 1); for (const y of [.07, .09]) for (let a = 0; a < 6.28; a += .1) if (Math.abs(Math.sin(a)) > .8) assert.ok(R.at(y, a) < .085, `${n} ${y} ${a.toFixed(1)}: ${R.at(y, a)}`); } });
+test('a figure that a scene welds is as fine as its view shows it, and no finer', () => {
+  const at = (d, o = {}) => { const f = CH.figure(stage(), 'civilian', 0, 0, { pose: 'stand', outfit: 'casual', hair: 'side', lod: 0 }); CH.fit(null, f, { view: d ? { cam: { p: [0, 1.6, d], t: [0, 1.6, 0], fov: 55 }, orbit: { dist: [1, 1] } } : undefined, ...o }); let n = 0; f.traverseVisible(m => { if (m.isMesh && m.geometry.attributes.position) n += (m.geometry.index || m.geometry.attributes.position).count / 3; }); return [f.rig.lod, !!f.rig.mid, n]; };
+  const near = at(1.5), some = at(6), far = at(20), crowd = at(90), plain = at(0);
+  assert.deepEqual(near, plain, 'close up, or with no camera to go by, nothing is left out'); assert.deepEqual(some.slice(0, 2), [0, true]); assert.equal(far[0], 1); assert.equal(crowd[0], 2);
+  assert.ok(some[2] < near[2] * .5 && far[2] < some[2] * .4 && crowd[2] < far[2] * .7, [near, some, far, crowd].join(' | '));
+  assert.equal(at(1.5, { lod: 2 })[0], 2, 'never finer than asked');
+});

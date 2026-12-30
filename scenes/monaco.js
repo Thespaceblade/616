@@ -35,8 +35,8 @@
     const k = await MONACO.site(S, { eye: CAMS.main.p, at: [-74, -38], race: true });
     for (const f of ['ground', 'sea', 'hills']) await step(() => MONACO[f](k)); await step(() => MONACO.buildings(k, { at: [-74, -38], tone: { [k.D.n.heracles]: '#dcbf98', [k.D.n.shangrila]: '#e3cba6' } })); await step(() => MONACO.trees(k));
     const r = await step(() => MONACO_RACE.build(k)); await step(() => k.finish());
-    await step(() => people(S, r)); await step(() => wrecks(S, r)); await step(() => limousine(S, r));
-    S.cam = c; S.camPlanned = true; S.still = 3; S.swing = .22; S.solid = k.solid; S.camFloor = 2.5; S.maxPolar = 1.62; S.orbit = { az: [-.8, .8], dist: [.55, 2.2], polar: [.9, 1.6] }; LONDON.keepShadow(S); LONDON.sunReach(S, 90); STK.hold(S);
+    S.cam = c; S.orbit = { az: [-.8, .8], dist: [.55, 2.2], polar: [.9, 1.6] }; await step(() => people(S, r)); await step(() => wrecks(S, r)); await step(() => limousine(S, r));
+    S.camPlanned = true; S.still = 3; S.swing = .22; S.solid = k.solid; S.camFloor = 2.5; S.maxPolar = 1.62; LONDON.keepShadow(S); LONDON.sunReach(S, 90); STK.hold(S);
   }
 
   function people(S, r) {
@@ -68,7 +68,7 @@
   function aboard(car, seat, { name, born, o, dye, lean, look, nod, hands, pole }) {
     const f = CH.figure({ add() {}, up() {}, label() {}, labelObj() {} }, 'civilian', born[0], born[1], { ...o, lod: 0 }), g = f.rig, k = f.scale.y; f.name = name; STK.dress(f, dye);
     g.legs.forEach((l, i) => l.rotation.set(-1.4, 0, (i ? 1 : -1) * .07)); g.knees.forEach(n => n.rotation.set(1.22, 0, 0)); g.feet.forEach(n => n.rotation.set(.12, 0, 0)); g.trunk.rotation.set(lean, .1, 0); g.head.rotation.set(nod, look, 0); g.arms.forEach((a, i) => a.reach(...hands[i], ...pole[i]));
-    f.position.set(seat[0], seat[1] - .94 * k, seat[2]); f.rotation.set(0, 0, 0); CH.settle(f, 0); car.add(f); f.updateMatrixWorld(true); return f;
+    f.position.set(seat[0], seat[1] - .94 * k, seat[2]); f.rotation.set(0, 0, 0); car.add(f); CH.fit(S, f); f.updateMatrixWorld(true); return f;
   }
 
   function wrecks(S, r) {
