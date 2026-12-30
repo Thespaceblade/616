@@ -2326,7 +2326,7 @@ window.CH = (() => {
     if(brute)trunk.rotation.x+=.33;
     // Skin, clothes and armour are laid over the joints as one surface.
     // A giant's skin is one piece from the neck to the toes (core/people.js), so none of its patches are laid.
-    const laid=[],plugs=[],soles=[],flesh=monster&&folk();
+    let mine=null;const laid=[],plugs=[],soles=[],flesh=monster&&folk();
     const wide=mk50?.236:monster?.302:king?.264:woman?.215:builds[btype].wide;
     const B={...builds[btype],...(mk50?{waist:.88}:{}),...(iron?{neck:1.06}:{}),type:monster?(brute?'blonsky':'banner'):btype,giant:monster,armor:iron,nano:mk50,lean:brute?.125:.045,wide,king,zf:king?.85:iron?.78:.70};
     B.laid=true;B.deep=civ?.86:.95;
@@ -2445,8 +2445,8 @@ window.CH = (() => {
       const blended=!monster&&!iron&&!spidey&&!is('thor');
       plug(ball(trunk,suit,a[0]-s*(blended?.022:.012),a[1]-(blended?.02:.006),a[2],.074*bulky,.074*bulky,.08*bulky,8)).scale.multiplyScalar(.8);
       const foreM=sam?navy:homemade||ffh||integrated?spiderBase:is('sentry')?navy:is('hawkeye-2021','katebishop','wong')?sleeve:cap||spidey?boot:is('thor')?gun:is('hawkeye')?skin:suit;
-      const ai=+(s>0),dressed=m=>m===skin?skinMat(skin):cloth(m,weave),bare=m=>m===skin?{skin:true,tint:flesh}:{};
-      lay(upper,monster?pelt:iron?plated:dressed(sleeve===suit&&!spidey?fabric:sleeve),{k:'upper',i:ai,webbed:sleeve===web,seam:seamed?4:1,...bare(sleeve),...raw});lay(fore,monster?pelt:iron?plated:dressed(foreM),{k:'fore',i:ai,...bare(foreM),...raw});
+      const ai=+(s>0),dressed=m=>m===skin?skinMat(skin):cloth(m,weave),bare=m=>m===skin?{skin:true,tint:flesh}:{},skinArm=sleeve===skin&&foreM===skin&&!monster&&folk();
+      if(!skinArm)lay(upper,monster?pelt:iron?plated:dressed(sleeve===suit&&!spidey?fabric:sleeve),{k:'upper',i:ai,webbed:sleeve===web,seam:seamed?4:1,...bare(sleeve),...raw});if(!skinArm)lay(fore,monster?pelt:iron?plated:dressed(foreM),{k:'fore',i:ai,...bare(foreM),...raw});
       if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey});
       // The dark cloth of the sides runs on down the inside of the sleeve.
       const inside=(m,s0,s1,mid,half)=>lay(upper,cloth(m,weave),{k:'cuff',limb:'arm',i:ai,s0,s1,off:.002,arc:[mid-half,mid+half]});
@@ -2516,7 +2516,14 @@ window.CH = (() => {
       palm.scale.setScalar((monster?1.62:iron?1.06:woman?.9:1)*(btype==='child'?.94:1)*(monster?1:Math.sqrt(bulky/(iron?.96:.83))));
       const style=handOpt||handStyle(s);
       const nude=gloves===skin&&!voided;
-      if(!flesh)at(palm,()=>handGeo(style,s,nude,monster||iron,civ?(btype==='child'?'c0':woman?'f0':'m0'):kind),nude?(folk()&&!monster&&!iron?realSkin(skin):skinMat(skin)):gloves);
+      if(skinArm){
+        // A bare arm is one skin from under the sleeve to the fingertips, on the pose the figure ends in.
+        const f=folk(),face=f.face(kind),get=()=>{
+          root.updateWorldMatrix(true,true);const inv=new T.Matrix4().copy(trunk.matrixWorld).invert(),at3=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray(),L=[at3(arm.shoulder),at3(arm.elbow),at3(arm.hand)],P=new T.Matrix4().multiplyMatrices(inv,palm.matrixWorld).elements.slice(),q=.108*bulky,h=.1*palm.scale.x;
+          return f.arm({recipe:face.r,side:s,lod:mine?near():2,j:{arms:[L,L]},palms:[P,P],hands:[handPoses[style],handPoses[style]].map(p=>p||handPoses.relaxed),wide:[g.scale.x,g.scale.z],girth:{arm:q,fore:q,thigh:.1,shin:.1,hand:h,foot:.1},chest:[[.1,.1],[.1,.1]],scale:[1,1,1],gain:1.25});
+        };
+        at(trunk,get,realSkin(skin));levels[levels.length-1].turns=true;
+      }else if(!flesh)at(palm,()=>handGeo(style,s,nude,monster||iron,civ?(btype==='child'?'c0':woman?'f0':'m0'):kind),nude?(folk()&&!monster&&!iron?realSkin(skin):skinMat(skin)):gloves);
       arm.palm=palm;arm.style=style;
       if(casting||fall)arm.wrist.hint=[s*.25,.1,1];
       else if(punch&&s>0||throwing)arm.wrist.hint=[0,-1,.2];
@@ -2609,7 +2616,7 @@ window.CH = (() => {
     }
     if(bound)bone(trunk,gun,[-.125,hold?.278:.145,hold?.33:.284],[.125,hold?.278:.145,hold?.33:.284],.021);
     // Everyone whose own face shows has a head from core/people.js, when its numbers are in; the bare neck comes with it.
-    let mine=null,hairdo=null,beardDo=null,necked=true;const real=!iron&&!voided&&!spidey&&!monster&&!tac&&!is('bullseye')&&folk();
+    let hairdo=null,beardDo=null,necked=true;const real=!iron&&!voided&&!spidey&&!monster&&!tac&&!is('bullseye')&&folk();
     if(!monster){const neckMat=iron&&!mk50?gun:mk50?shell:spidey||voided||is('bullseye','daredevil')||tac?suit:skin;
       const bare=neckMat===skin&&!voided;necked=bare;if(!(bare&&real))at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):mk50?material('#17131a',.45):cloth(neckMat,'tight'));
     }
@@ -2623,7 +2630,7 @@ window.CH = (() => {
     const tinted=(o,t)=>{if(t){o.userData.tint=t;o.userData.tintOf=o.material;}return o;};
     // Whose face it is: civilians draw one from the crowd's, each hero has their own.
     const cast=PEOPLE[htype],crowdFace=civ?R3()*cast|0:(({thor:1,'thor-street':1,loki:3,'loki-muzzled':3,'loki-suit':3,hawkeye:2,'hawkeye-2021':2,strange:5,wong:4,docock:2,falcon:0,kingpin:4,sentry:3,cap:0,'cap-ww2':0,daredevil:3,blackwidow:1,katebishop:0})[kind]||0)%cast;
-    const big=flesh?brute?.92:1.02:woman?.96:1,who=real||flesh?(given.head||(civ?htype+crowdFace+(['#704634','#bf805d'].includes(skin)?'/af':''):kind))+'@'+[...head.scale.toArray(),g.scale.x,g.scale.z,big].map(v=>+v.toFixed(4)).join():crowdFace;
+    const big=flesh?brute?1.04:1.15:woman?.96:1,who=real||flesh?(given.head||(civ?htype+crowdFace+(['#704634','#bf805d'].includes(skin)?'/af':''):kind))+'@'+[...head.scale.toArray(),g.scale.x,g.scale.z,big].map(v=>+v.toFixed(4)).join():crowdFace;
     const iris=monster?1:civ?(['#704634','#bf805d'].includes(skin)?(R3()<.7?3:0):R3()*3.4|0):is('thor','thor-street','sentry','cap','cap-ww2','strange','loki','loki-muzzled','loki-suit')?2:is('blackwidow','hawkeye','hawkeye-2021')?1:is('falcon','wong')?3:0;
     const shade=!civ?null:(()=>{const v=R3(),k=.75+.6*R3();return v<.13&&crowdFace<3?[3.4+k,4.4+k,5.6+k]:v<.3?[k*1.5,k*1.35,k*1.1]:v<.62?[k*.32,k*.36,k*.42]:[k,k,k];})();
     const faceSkin=real?realSkin(skin):skinMat(skin);let visage=null,scalpLine;
@@ -2636,7 +2643,7 @@ window.CH = (() => {
         const J=mine?jointsOf(mine):null,at=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray();
         const want={recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,lean:brute?.05:.02,flush:.25,lip:.35,brow:brute?0:.4,
           j:{arms:arms.map(a=>[at(a.shoulder),at(a.elbow),at(a.hand)]),legs:hips.map((h,i)=>[at(h),at(knees[i]),at(feet[i])])},front:J&&J.legs.map(l=>l.z),head:rel(head),palms:arms.map(a=>rel(a.palm)),hands:arms.map(a=>handPoses[a.style]||handPoses.relaxed),
-          soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.155,shin:.19,hand:.24,foot:.165},chest:[[.115,.135],[.17,.17]]}:{gain:1.7,girth:{arm:.235,fore:.28,thigh:.172,shin:.2,hand:.235,foot:.17},chest:[[.125,.15],[.186,.185]],trousers:{from:-.14,to:1.42,off:.02,fold:.01,rag:.05}})},key=JSON.stringify(want);
+          soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.16,shin:.19,hand:.24,foot:.17},chest:[[.12,.135],[.182,.178]]}:{gain:1.7,girth:{arm:.24,fore:.285,thigh:.172,shin:.21,hand:.24,foot:.175},chest:[[.13,.15],[.204,.196]],trousers:{from:-.14,to:1.42,off:.02,fold:.01,rag:.05}})},key=JSON.stringify(want);
         if(!last||last[0]!==key)last=[key,f.body(want)];return last[1];
       };
       const part=(name,m,fit)=>{const o=at(trunk,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};

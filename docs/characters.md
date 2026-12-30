@@ -48,6 +48,32 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 - Expressions are baked into the head when it is made (`opts.face`, `CH.express`): live morph targets would take a figure out of the joined draws.
 - A face recipe describes a character's look in the film in general terms. It is not a scan and must not be called a likeness.
 
+## Adding a character
+
+1. **A face.** Add a line to `core/people-faces.js`: `name: { r: man({ 'nose-hump': .3, ... }, { old: .2, weight: .1, race: { af: 1 } }), brow: .4, stubble: .3, lip: .5 }`. The names in it are the shapes in `human.bin` (`PEOPLE.names` lists them); a minus takes the opposite shape. A wrong name fails `tools/people/people.test.mjs`.
+2. **Hair and beard.** Choose from `PEOPLE.STYLES` (`crew short side swept messy crop curly long lank wavy slick ponytail bun`) and `short full goatee moustache`. A new style is one line in `core/people-hair.js`: lengths, how the comb goes, how it falls.
+3. **A figure.** `CH.figure(S, 'civilian', x, z, { head: 'name', build: 'heroic', outfit: 'tailored', hair: 'side', beard: '' })`. A kind of its own takes the face with its own name without being told.
+4. **Expression and pose.** `face: 'smile'` (`CH.expressions` lists them), or your own mix, `face: { 'mouth-open': .4 }`. After the figure is made: `CH.express(fig, 'shout')`.
+5. **Costume.** Cut pieces to the body with `CH.surface`, `CH.layer`; a mask or a cowl to the head with `PEOPLE.shell({ field })`, where `field(x, y, z) > 0` is where it covers. All materials go through `K.mat` / `K.surface`.
+6. **Look at it:** `dev/characters.html?who=...`, close up, from four sides, at night. Add it to the list in `dev/characters.js`.
+
+**Variants** share parts: Bucky in 1943 and as the Winter Soldier have one face (`head: 'bucky'`) and two outfits.
+
+**A supplied model.** `const m = await RIGGED.load('models/someone.glb'); CH.figure(S, kind, x, z, { model: m, pose })` draws a rigged `.glb` on the figure's joints in place of the drawn body (`core/rigged.js`; Mixamo, Unreal, VRM and MakeHuman bone names are known, others can be named). Load `core/glb.js` and `core/rigged.js` for the scene in the engine's `NEED`. Limits: no Draco, meshopt or KTX2; fingers keep the pose of the file; the model's own expressions are not read. Keep the licence beside the file.
+
+## Levels of detail
+
+`settleAll` measures how large each head is on screen when a scene is ready.
+
+| Level | Who | Head | Hair |
+|---|---|---|---|
+| close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | up to 5,200 locks |
+| 0 | the next largest, sixteen in all | the whole mesh, 9,000 | about 1,000 locks |
+| 1 | the middle distance | 750 | 200 broad locks over a cap |
+| 2 | the far crowd | 260 | 60 |
+
+The numbers of the body are read once and kept. Heads and hair made for a scene are held only until the scene is built (`PEOPLE.drop`, called by the engine); after that they belong to the scene's meshes, which the engine disposes of when it closes.
+
 ## Missing assets
 
-No scanned or licensed likeness of any actor exists in this repo, and none is claimed. The recipes give each character their own bones, hair and age; a true likeness needs a supplied, licensed head mesh. Such a mesh plugs in as a face recipe with `glb:` (see "Adding a character").
+No scanned or licensed likeness of any actor exists in this repo, and none is claimed. The recipes give each character their own bones, hair and age; a true likeness needs a supplied, licensed head mesh. Such a model plugs in with `model:` (see "Adding a character").

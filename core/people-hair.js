@@ -22,9 +22,9 @@
   PE.scalp = (v, k = 'm') => PE.data.P[v * 3 + 1] < 6.3 || isEar(v) ? 0 : smooth(-.04, .16, line(v, k));
   // The beard's own field: under the cheekbone and round the mouth, not on the lips.
   const face = v => { const P = PE.data.P; return [Math.abs(P[v * 3]), P[v * 3 + 1], P[v * 3 + 2]]; };
-  const cheek = curve([[0, 6.9], [.22, 6.88], [.3, 6.8], [.42, 6.7], [.55, 6.8], [.66, 7.06], [.75, 7.25]]);
+  const cheek = curve([[0, 6.9], [.22, 6.88], [.3, 6.76], [.42, 6.62], [.55, 6.72], [.66, 7.02], [.75, 7.25]]);
   const BEARD = {
-    full: ([x, y, z]) => smooth(.0, -.16, y - cheek(x)) * smooth(5.86, 6.0, y + .45 * smooth(.75, .2, z)) * smooth(.02, .14, z + .12 * (y - 6)) * smooth(.74, .68, x), short: p => BEARD.full(p),
+    full: ([x, y, z]) => smooth(.0, -.16, y - cheek(x)) * smooth(5.98, 6.14, y + .3 * smooth(.95, .4, z)) * smooth(.02, .14, z + .12 * (y - 6)) * smooth(.74, .68, x), short: p => BEARD.full(p),
     goatee: ([x, y, z]) => smooth(6.88, 6.8, y) * smooth(5.98, 6.08, y) * smooth(.36, .3, x) * smooth(.8, .95, z) * (y > 6.52 ? Math.max(smooth(6.68, 6.72, y), smooth(.24, .27, x)) : 1), moustache: ([x, y, z]) => smooth(6.68, 6.71, y) * smooth(6.87, 6.82, y) * smooth(.32, .28, x) * smooth(.8, 1, z)
   };
 
@@ -93,11 +93,11 @@
     return { L, U, len, ph };
   }
   // A lock as a ribbon that lies on the hair under it and ends in a point.
-  function ribbon(G, L, U, width, shade, u0, R) {
+  function ribbon(G, L, U, width, shade, u0, R, part = 1) {
     const n = L.length, o = G.pos.length / 3, roll = (R() - .5) * .9; if (n < 2) return;
     for (let i = 0; i < n; i++) {
       const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], t = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), u = U[i], c = dot(u, t), up = unit([u[0] - t[0] * c, u[1] - t[1] * c, u[2] - t[2] * c]), s = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]], v = i / (n - 1), w = width * (.75 + .25 * Math.min(1, v * 4)) * (1 - .3 * v * v) / 2, cr = Math.cos(roll * v), sr = Math.sin(roll * v), k = shade * mix(.62, 1.06, smooth(0, .45, v));
-      for (const e of [-1, 1]) { for (let q = 0; q < 3; q++) G.pos.push(L[i][q] + (s[q] * cr + up[q] * sr) * e * w); const m = unit([up[0] + s[0] * e * .35, up[1] + s[1] * e * .35, up[2] + s[2] * e * .35]); G.nor.push(...m); G.uv.push(u0 + (e + 1) / 16, .015 + .97 * v); G.col.push(k, k, k); }
+      for (const e of [-1, 1]) { for (let q = 0; q < 3; q++) G.pos.push(L[i][q] + (s[q] * cr + up[q] * sr) * e * w); const m = unit([up[0] + s[0] * e * .35, up[1] + s[1] * e * .35, up[2] + s[2] * e * .35]); G.nor.push(...m); G.uv.push(u0 + (e + 1) / 16 * part, .015 + .97 * v); G.col.push(k, k, k); }
     }
     for (let i = 0; i < n - 1; i++) { const a = o + i * 2; G.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
@@ -107,7 +107,7 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(m, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(G.col.map(v => v * HAIR), 3)); g.setIndex(p.length / 3 > 65535 ? new T.Uint32BufferAttribute(G.idx, 1) : new T.Uint16BufferAttribute(G.idx, 1)); return g;
   }
   // Strands of one field: a few hundred guides are grown, the rest follow the nearest one and gather towards it.
-  function strands(G, L, St, K, { steps, width, R, shade = 1 }) {
+  function strands(G, L, St, K, { steps, width, R, shade = 1, part = 1 }) {
     const n = Math.max(12, Math.min(L.length, St.guides || 260)), lead = L.slice(0, n).map(r => ({ r, s: grow(r, St, K, steps, R), c: .84 + .3 * R() }));
     L.forEach((r, i) => {
       let best = lead[0], d = 9; if (i < n) best = lead[i]; else for (const q of lead) { const a = r.p, b = q.r.p; let e = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (St.part && (a[0] - PART * (St.part === 1)) * (b[0] - PART * (St.part === 1)) < 0 && a[1] > .03) e += .01; if (e < d) { d = e; best = q; } }
@@ -117,7 +117,7 @@
         const w = St.wave || St.curl; if (w) { const phase = St.curl ? s.ph + a / (m - 1) * w[1] * 6.28 + own * .8 : t * s.len / .1 * w[1] * 1.6 + s.ph * .6 + own * .4, amp = w[0] * smooth(.05, .4, t), sx = Math.sin(phase), cx = Math.cos(phase), side = unit([u[2], 0, -u[0]]); for (let c = 0; c < 3; c++) p[c] += (side[c] * sx + (St.curl ? (c === 1 ? 1 : 0) * cx : u[c] * cx * .5)) * amp; }
         const [g, q] = K.out(p); if (g < .0008) for (let c = 0; c < 3; c++) p[c] += q[c] * (.0008 - g); P.push(p); U.push(u);
       }
-      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()), best.c * shade * deep * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8, R);
+      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()), best.c * shade * deep * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8 + (1 - part) / 16, R, part);
     });
   }
   const nameOf = o => [o.recipe.key || JSON.stringify(o.recipe), o.style, o.lod, o.scale.map(v => v.toFixed(4)), o.wide, o.big, o.seed].join('|');
@@ -125,7 +125,7 @@
     const { recipe, style, lod = 0, scale = [1, 1, 1], wide = [1, 1], big = 1, seed = 0, hat = 0 } = o, St = S[style]; if (!St) return null;
     return PE.keep('hair' + nameOf({ recipe, style, lod, scale, wide, big, seed }) + hat, () => {
       const R = rng(977 + seed * 31 + style.length * 7), K = skull(recipe, big), short = Math.max(...St.len) < .04, long = Math.max(...St.len) > .12, G = start(), P0 = PE.data.P, field = hat ? v => PE.scalp(v, St.line) * smooth(hat, hat - .12, P0[v * 3 + 1] + .5 * P0[v * 3 + 2]) : v => PE.scalp(v, St.line);
-      const n = lod < 0 ? (long ? 2400 : short ? 5200 : 3400) : lod < 1 ? (long ? 800 : short ? 1500 : 1000) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 7 : short ? 1 : 3) : long ? 4 : 1, width = [.0082, .0135, .024, .04][lod + 1] * (short ? .6 : long ? 1.15 : 1);
+      const n = lod < 0 ? (long ? 3400 : short ? 6000 : 4200) : lod < 1 ? (long ? 800 : short ? 1500 : 1000) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 7 : short ? 1 : 3) : long ? 4 : 1, width = [.0062, .0125, .024, .04][lod + 1] * (short ? .55 : long ? 1.1 : 1);
       // under the strands, a close cap: no skin shows between them
       { const D = PE.data, P = PE.shape(recipe), N = PE.whole(P), M = PE.middle(P), F = lod > 0 ? D.level[lod > 1 ? 700 : 2200] : D.faces.body, w = lod > 0 ? 3 : 4, C = D.corner, id = new Map(), k = .1 * big, lift = lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28); const at = v => { let i = id.get(v); if (i === undefined) { id.set(v, i = G.pos.length / 3); const e = field(v), h = .0006 + lift * smooth(.3, 1, e); for (let c = 0; c < 3; c++) G.pos.push((P[v * 3 + c] - M[c]) * k + N[v * 3 + c] * h); G.nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); G.uv.push(.0625 + .055 * Math.sin((P[v * 3] + P[v * 3 + 2] * .7) * 5), .5 + .4 * Math.sin(P[v * 3 + 1] * 3)); const s = lod > 0 ? .86 : .5; G.col.push(s, s, s); } return i; };
         for (let i = 0; i < F.length; i += w) { const q = []; let ok = true; for (let j = 0; j < w; j++) { const v = C[F[i + j]]; if (v >= 13380 || field(v) < (lod > 0 ? .3 : .55)) { ok = false; break; } q.push(v); } if (!ok) continue; const a = q.map(at); G.idx.push(a[0], a[1], a[2]); if (w === 4) G.idx.push(a[0], a[2], a[3]); } }
@@ -146,11 +146,11 @@
   PE.beard = o => {
     const { recipe, style, lod = 0, scale = [1, 1, 1], wide = [1, 1], big = 1, seed = 0 } = o, s0 = B[style]; if (!s0) return null;
     return PE.keep('beard' + nameOf({ recipe, style, lod, scale, wide, big, seed }), () => {
-      const R = rng(311 + seed * 17), K = skull(recipe, big), G = start(), part = style === 'goatee' || style === 'moustache' ? .4 : 1, n = (lod < 0 ? 3600 : lod < 1 ? 1300 : lod < 2 ? 260 : 80) * part | 0, steps = style === 'full' ? (lod < 0 ? 4 : lod < 1 ? 3 : 1) : lod < 0 ? 2 : 1;
+      const R = rng(311 + seed * 17), K = skull(recipe, big), G = start(), part = style === 'goatee' || style === 'moustache' ? .4 : 1, n = (lod < 0 ? 6500 : lod < 1 ? 1900 : lod < 2 ? 260 : 80) * part | 0, steps = style === 'full' ? (lod < 0 ? 4 : lod < 1 ? 3 : 1) : lod < 0 ? 2 : 1;
       // hair of the lip goes to the corners of the mouth, that of the cheeks down, that of the chin down and forward
       const St = { ...s0, guides: 400, flow: p => { const lip = smooth(-.066, -.06, p[1]) * smooth(.032, .02, Math.abs(p[0])); return blend([p[0] * 2.5, -1, .12 + .35 * smooth(.03, .0, Math.abs(p[0]))], [sg(p[0]) * .9, -.75, .15], lip); } };
       const L = roots(recipe, big, v => PE.beardField(v, style), n, R); for (const r of L) if (r.o[1] > 6.66 && r.o[0] < .4 && r.o[0] > -.4) r.g *= style === 'full' ? .1 : .3;
-      strands(G, L, St, { out: p => K.out(p) }, { steps, width: [.0048, .0075, .014, .026][lod + 1], R }); return done(G, scale, wide);
+      strands(G, L, St, { out: p => K.out(p) }, { steps, width: [style === 'full' ? .0028 : .0017, .0042, .014, .026][lod + 1], R, part: lod < 1 ? .4 : 1 }); return done(G, scale, wide);
     });
   };
 })();

@@ -72,7 +72,7 @@ window.PEOPLE = (() => {
   function piece(name, quads) { return { name, quads, triangles: null }; }
   const PICK = {
     // the head, the neck and the top of the chest that a collar leaves bare
-    head: () => { const h = set(/^(head|jaw|neck)/), B = D.P; return v => { const x = Math.abs(B[v * 3]), y = B[v * 3 + 1], z = B[v * 3 + 2]; return share(v, h) > .02 && y > 5.6 + 1.7 * Math.max(0, x - .46) || y > 5.05 && x < .42 && z > .1; }; },
+    head: () => { const h = set(/^(head|jaw|neck)/), B = D.P; return v => { const x = Math.abs(B[v * 3]), y = B[v * 3 + 1], z = B[v * 3 + 2]; return share(v, h) > .02 && y > 5.66 + 2.6 * Math.max(0, x - .4 - .1 * smooth(-.1, .3, z)) || y > 5.05 && x < .42 && z > .1; }; },
     // the same without a neck, for a head in a cowl
     face: () => { const h = set(/^(head|jaw)/); return v => share(v, h) > .55; },
     hand1: () => handPick('L'), hand0: () => handPick('R'),
@@ -162,7 +162,7 @@ window.PEOPLE = (() => {
     return (v, c) => {
       const x = Math.abs(B[v * 3]), y = B[v * 3 + 1], z = B[v * 3 + 2], face = z > .35 && y > 6 ? 1 : 0; let r = 1, g = 1, b = 1;
       const put = (a, R, G, Q) => { r *= 1 + (R - 1) * a; g *= 1 + (G - 1) * a; b *= 1 + (Q - 1) * a; };
-      const h = clamp(hol[v] * 9, -.5, 1); if (h > 0) put(h, .52, .4, .36); else put(-h, 1.12, 1.1, 1.08);
+      const h = clamp(hol[v] * (y > 6 ? 5 : 8), -.5, 1); if (h > 0) put(h, y > 6 ? .66 : .55, y > 6 ? .54 : .44, y > 6 ? .5 : .4); else put(-h, 1.12, 1.1, 1.08);
       if (y > 6) {
         put(flush * .5 * gauss(x - .42, .2) * gauss(y - 6.98, .19) * face, 1.03, .82, .8); put(flush * .5 * gauss(x, .17) * gauss(y - 6.95, .17) * smooth(1, 1.25, z), 1.03, .82, .79);     // cheeks, nose
         put(.3 * smooth(.62, .72, x) * smooth(6.7, 6.9, y) * smooth(7.6, 7.45, y) * smooth(.4, .1, z), 1.02, .78, .74);           // ears
@@ -194,7 +194,7 @@ window.PEOPLE = (() => {
       own(i => { if (i >= D.n) return D.P[i * 3 + 1] > 6 ? 1 : 0; let t = 0; for (let j = 0; j < 4; j++) { const b = D.bone[i * 4 + j], w = D.weight[i * 4 + j] / 255; t += w * (b === H || b === J ? 1 : b === N[2] ? .78 : b === N[1] ? .5 : b === N[0] ? .2 : 0); } return t; });
       const paint = tone(R, { stubble, brow, lip, flush, scalp, beard }), part = neck ? 'head' : 'face', piece = lod > 0 ? coarse(part, lod > 1 ? 700 : 2200) : region(part);
       const out = { skin: build(piece, P, paint, { fine: lod < 0 }) }; out.P = P; out.eyes = eyes(P, lod); if (lod < 1) out.lash = lashes(P);
-      const open = F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15; if (lod < 1) out.brow = brows(P, lod < 0 ? 150 : 70, brow || .4, R); if (open && lod < 2) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true);
+      const open = F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15; if (lod < 1) out.brow = brows(P, lod < 0 ? 170 : 60, brow || .4, R); if (open && lod < 2) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true);
       return out;
     });
   }
@@ -232,10 +232,10 @@ window.PEOPLE = (() => {
   const on = (P, x, y, lift = 0, N) => { const s = spot(x, y); if (!s) return null; const o = [0, 0, 0]; for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) o[k] += (P[s[j] * 3 + k] + (N ? N[s[j] * 3 + k] * lift : 0)) * s[j + 3]; return o; };
   // Brows: short hairs that rise at the nose, lie back over the arch and thin out towards the temple.
   function brows(P, n, thick, recipe) {
-    const N = whole(P), pos = [], nor = [], uv = [], col = [], idx = []; let q = 9; const R = () => (q = q * 16807 % 2147483647) / 2147483647, f = recipe.sex || 0, high = mix(.07, .04, f) * (.6 + .8 * thick), y0 = x => 7.40 + .26 * Math.min(.36, x) + mix(0, .035, f) - .45 * Math.max(0, x - .43);
+    const N = whole(P), pos = [], nor = [], uv = [], col = [], idx = []; let q = 9; const R = () => (q = q * 16807 % 2147483647) / 2147483647, f = recipe.sex || 0, high = mix(.066, .036, f) * (.55 + .7 * thick), y0 = x => 7.40 + .26 * Math.min(.36, x) + mix(0, .035, f) - .45 * Math.max(0, x - .43);
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const t = Math.pow(R(), .85), x = .13 + .5 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = R() * 2 - 1, y = y0(x) + e * w * .5, l = (.075 + .05 * R()) * (1 - .25 * t), a = mix(.85, -.12, smooth(0, .28, t)) - e * .4 * smooth(.05, .4, t) + (R() - .5) * .3, o = pos.length / 3, b = .03 + .016 * R(), shade = .55 + .3 * R(), u = (1 + (R() * 7 | 0)) / 8;
-      for (let k = 0; k <= 2; k++) { const v = k / 2, p = on(P, s * (x + Math.cos(a) * l * v), y + Math.sin(a) * l * v, .0006 + .0022 * v, N), r = on(P, s * (x + Math.cos(a) * l * v - Math.sin(a) * b), y + Math.sin(a) * l * v + Math.cos(a) * b, .0006 + .0022 * v, N); if (!p || !r) { pos.length = o * 3; nor.length = o * 3; uv.length = o * 2; col.length = o * 3; break; } pos.push(...p, ...r); nor.push(0, .3, .95, 0, .3, .95); uv.push(u, .1 + .88 * v, u + .125, .1 + .88 * v); col.push(shade, shade, shade, shade, shade, shade); }
+      const t = Math.pow(R(), .85), x = .13 + .5 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = R() * 2 - 1, y = y0(x) + e * w * .5, l = (.075 + .05 * R()) * (1 - .25 * t), a = mix(.85, -.12, smooth(0, .28, t)) - e * .4 * smooth(.05, .4, t) + (R() - .5) * .3, o = pos.length / 3, b = (n > 100 ? .011 : .02) * (.8 + .5 * R()), shade = .8 + .45 * R(), u = (1 + (R() * 7 | 0)) / 8 + .035;
+      for (let k = 0; k <= 2; k++) { const v = k / 2, p = on(P, s * (x + Math.cos(a) * l * v), y + Math.sin(a) * l * v, .0006 + .0022 * v, N), r = on(P, s * (x + Math.cos(a) * l * v - Math.sin(a) * b), y + Math.sin(a) * l * v + Math.cos(a) * b, .0006 + .0022 * v, N); if (!p || !r) { pos.length = o * 3; nor.length = o * 3; uv.length = o * 2; col.length = o * 3; break; } pos.push(...p, ...r); nor.push(0, .3, .95, 0, .3, .95); uv.push(u, .1 + .88 * v, u + .05, .1 + .88 * v); col.push(shade, shade, shade, shade, shade, shade); }
       if (pos.length / 3 === o + 6) for (let k = 0; k < 2; k++) { const c = o + k * 2; s > 0 ? idx.push(c, c + 2, c + 1, c + 1, c + 2, c + 3) : idx.push(c, c + 1, c + 2, c + 1, c + 3, c + 2); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col.map(v => v / .52), 3)); g.setIndex(idx); return g;
@@ -330,13 +330,14 @@ window.PEOPLE = (() => {
   }
   function pose(o) {
     const { recipe, face, j, palms, head: hm, soles, wide, girth, chest, scale, big = 1, gain = 1.4, hands } = o, R = shape(recipe), P0 = face ? shape(recipe, face) : R, B = D.bones, id = b => B.indexOf(b), true3 = p => [p[0] * wide[0], p[1], p[2] * wide[1]], T1 = new Array(B.length);
-    const hip = jointAt(R, 'upperleg01.L/head'), sh = jointAt(R, 'upperarm01.L/head'), up = (j.arms[1][0][1] - j.legs[1][0][1]) / (sh[1] - hip[1]), y0 = j.legs[1][0][1], lean = o.lean || 0;
+    const hip = jointAt(R, 'upperleg01.L/head'), sh = jointAt(R, 'upperarm01.L/head'), only = o.only, up = only ? .1 : (j.arms[1][0][1] - j.legs[1][0][1]) / (sh[1] - hip[1]), y0 = only ? j.arms[1][0][1] - (sh[1] - hip[1]) * up : j.legs[1][0][1], lean = o.lean || 0;
     const kx = y => mix(chest[0][0], chest[1][0], smooth(hip[1] + .4, sh[1] - 1.2, y)), kz = y => mix(chest[0][1], chest[1][1], smooth(hip[1] + .4, sh[1] - 1.2, y));
     const torso = p => [p[0] * kx(p[1]), y0 + (p[1] - hip[1]) * up, (p[2] - .12) * kz(p[1]) + lean * smooth(sh[1] - 1, sh[1] + 1, p[1])];
     // the head: upright proportions in the frame of the head group
-    const M = middle(R), k = UNIT * big, H = affine(hm), skull = p => true3(H([p[0] * k / scale[0] / wide[0], (p[1] - M[1]) * k / scale[1], (p[2] - M[2]) * k / scale[2] / wide[1]]));
+    const M = middle(R), k = UNIT * big, H = hm && affine(hm), skull = only ? torso : p => true3(H([p[0] * k / scale[0] / wide[0], (p[1] - M[1]) * k / scale[1], (p[2] - M[2]) * k / scale[2] / wide[1]]));
     B.forEach((b, i) => { if (/^(root|pelvis|spine)/.test(b)) T1[i] = torso; if (/^(head|jaw)/.test(b)) T1[i] = skull; }); [['neck01', .25], ['neck02', .55], ['neck03', .85]].forEach(([b, t]) => { T1[id(b)] = p => { const a = torso(p), c = skull(p); return [mix(a[0], c[0], t), mix(a[1], c[1], t), mix(a[2], c[2], t)]; }; });
-    for (const s of [0, 1]) {
+    B.forEach((b, i) => { if (!T1[i]) T1[i] = torso; });
+    for (const s of only ? [only - 1] : [0, 1]) {
       const S = s ? 'L' : 'R', sg = s ? 1 : -1, J = b => jointAt(R, `${b}.${S}/head`), A = [J('upperarm01'), J('lowerarm01'), J('wrist')], Q = j.arms[s].map(true3), bend0 = bones2(...A, [0, 0, 1]), bend1 = bones2(...Q, [-sg * .55, 0, 1]);
       const seg = (F0, F1, from, to, girthX, long, girthZ = girthX) => { const I = back3(F0); return p => { const q = mul3(I, sub(p, from)); q[0] *= girthX; q[1] *= long; q[2] *= girthZ; return add(to, mul3(F1, q)); }; };
       const ka = girth.arm, kf = girth.fore, L0 = bend1[2] / bend0[2], L1 = bend1[3] / bend0[3];
@@ -349,6 +350,7 @@ window.PEOPLE = (() => {
       const straight = mm3(mm3(bend1[1], back3(bend0[1])), HF.M), y1 = unit(sub(Q[2], Q[1])), u = unit(add([straight[0], straight[1], straight[2]], y1, -dot([straight[0], straight[1], straight[2]], y1))), v = unit(add(ax[0], y1, -dot(ax[0], y1))), tw = Math.atan2(dot(cross(u, v), y1), dot(u, v));
       T1[id('lowerarm01.' + S)] = seg(bend0[1], mm3(turn(y1, tw * .22), bend1[1]), A[1], Q[1], kf, L1); T1[id('lowerarm02.' + S)] = seg(bend0[1], mm3(turn(y1, tw * .72), bend1[1]), A[1], Q[1], mix(kf, girth.hand, .45), L1);
       const wrist = true3(o3); for (const b in HB.bones) { const [r, from, to] = HB.bones[b]; T1[b] = p => add(wrist, mul3(PF, add(to, mul3(r, sub(mul3(HB.inv, sub(p, HB.F.o)), from))).map(v => v * girth.hand))); }
+      if (only) continue;
       const G = [J('upperleg01'), J('lowerleg01'), J('foot')], K = j.legs[s].map(true3), l0 = bones2(...G, [0, 0, 1], true), l1 = bones2(...K, o.front ? true3(o.front[s]) : [0, 0, 1], true), M0 = l1[2] / l0[2], M1 = l1[3] / l0[3];
       T1[id('upperleg01.' + S)] = seg(l0[0], l1[0], G[0], K[0], mix(girth.thigh, chest[0][0], .35), M0, girth.thigh); T1[id('upperleg02.' + S)] = seg(l0[0], l1[0], G[0], K[0], girth.thigh, M0); T1[id('lowerleg01.' + S)] = seg(l0[1], l1[1], G[1], K[1], girth.shin, M1); T1[id('lowerleg02.' + S)] = seg(l0[1], l1[1], G[1], K[1], girth.shin * .97, M1);
       const F = affine(soles[s].m), at = soles[s].at, foot = p => true3(F([at[0] + (p[0] - G[2][0]) * girth.foot / wide[0], at[1] + (p[1] - G[2][1]) * soles[s].high / (G[2][1] + 8.18), at[2] + (p[2] - G[2][2]) * girth.foot / wide[1]]));
@@ -361,11 +363,13 @@ window.PEOPLE = (() => {
     }
     // Joints smooth out, and the muscles come back on top, stronger than they were: what stands out of the resting body, along its normals.
     const soft = keep('soft', () => { const f = new Float32Array(D.n), S = set(/^(root|pelvis|spine|clavicle|shoulder|upperarm|lowerarm|upperleg|lowerleg|neck01)/); for (let v = 0; v < 13380; v++) f[v] = smooth(.35, .95, share(v, S)); return f; });
-    const rise = keep('rise' + stamp(recipe), () => { const N = whole(R), S = relax(R, 14, .6), h = new Float32Array(D.n); for (let v = 0; v < 13380; v++) { const i = v * 3; h[v] = (R[i] - S[i]) * N[i] + (R[i + 1] - S[i + 1]) * N[i + 1] + (R[i + 2] - S[i + 2]) * N[i + 2]; h[v] = clamp(h[v], -.1, .16) * (1 - smooth(.1, .3, Math.abs(h[v]))); } return h; });
-    const Q = relax(P, 14, .6), N = whole(Q), wide1 = (girth.arm + girth.thigh) / 2; for (let v = 0; v < 13380; v++) { const f = soft[v]; if (!f) continue; const i = v * 3, h = rise[v] * wide1 * gain; for (let q = 0; q < 3; q++) P[i + q] = mix(P[i + q], Q[i + q] + N[i + q] * h, f); }
+    const rise = keep('rise' + stamp(recipe), () => { const N = whole(R), S = relax(R, 16, .6), Z = relax(R, 2, .5), h = new Float32Array(D.n); for (let v = 0; v < 13380; v++) { const i = v * 3; h[v] = (Z[i] - S[i]) * N[i] + (Z[i + 1] - S[i + 1]) * N[i + 1] + (Z[i + 2] - S[i + 2]) * N[i + 2]; h[v] = clamp(h[v], -.1, .16) * (1 - smooth(.1, .3, Math.abs(h[v]))); } return h; });
+    const Q = relax(P, 14, .6), Q2 = relax(Q, 40, .6), N = whole(Q), pit = keep('pit', () => { const f = new Float32Array(D.n), a = [1.42, 4.5, .02]; for (let v = 0; v < 13380; v++) { const o = v * 3; f[v] = smooth(.85, .3, Math.hypot(Math.abs(D.P[o]) - a[0], (D.P[o + 1] - a[1]) * .9, (D.P[o + 2] - a[2]) * .75)); } return f; }), wide1 = (girth.arm + girth.thigh) / 2; for (let v = 0; v < 13380; v++) { const f = soft[v]; if (!f) continue; const i = v * 3, a = pit[v], h = rise[v] * wide1 * gain * (1 - a); for (let q = 0; q < 3; q++) P[i + q] = mix(P[i + q], mix(Q[i + q], Q2[i + q], a) + N[i + q] * h, f); }
     if (o.shape) o.shape(P, N);
     for (let v = 0; v < D.all; v++) { P[v * 3] /= wide[0]; P[v * 3 + 2] /= wide[1]; } return P;
   }
+  // One bare arm with its hand, from under the sleeve: o as for pose(), with side -1 or 1.
+  function arm(o) { const s = +(o.side > 0), name = 'arm' + s, lod = o.lod || 0, P = pose({ ...o, only: s + 1 }); return build(lod > 0 ? coarse(name, lod > 1 ? 700 : 2200) : region(name), P, tone(o.recipe, o), { fine: lod < 0 }); }
   // How far down a leg a vertex is, on the undistorted body: 0 the hip, 1 the knee, 2 the ankle; above the hip it is less than nothing.
   const down = v => { const y = D.P[v * 3 + 1]; return y > -3.7 ? (.49 - y) / 4.19 : 1 + (-3.7 - y) / 3.75; };
   const legs = () => keep('legs', () => { const S = set(/^(root|pelvis|spine05|spine04|upperleg|lowerleg)/), o = new Uint8Array(D.n); for (let v = 0; v < 13380; v++) o[v] = share(v, S) > .5 && D.P[v * 3 + 1] < 1.35 ? 1 : 0; return o; });
@@ -390,6 +394,6 @@ window.PEOPLE = (() => {
     out.eyes = eyes(P, lod); const F = faceOf(o.face); if (lod < 1) out.lash = lashes(P); if (F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true); return out;
   }
 
-  Object.assign(API, { shape, pose, body, head, shell, hand, radial, middle, lips: LIPS, region, spot: on, build, relax, whole, jointAt, tone, keep, drop: () => { for (const k of [...kept.keys()]) if (/^(head|hand|shape|hair|beard|shell|eyesof)/.test(k)) kept.delete(k); } });
+  Object.assign(API, { shape, pose, body, arm, head, shell, hand, radial, middle, lips: LIPS, region, spot: on, build, relax, whole, jointAt, tone, keep, drop: () => { for (const k of [...kept.keys()]) if (/^(head|hand|shape|hair|beard|shell|eyesof)/.test(k)) kept.delete(k); } });
   return API;
 })();

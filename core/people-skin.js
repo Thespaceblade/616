@@ -16,14 +16,14 @@
     // No skin is one colour: large soft patches, small ones, and the fine red and brown grain between the pores.
     g.globalCompositeOperation = 'multiply'; for (let i = 0; i < 700; i++) blot(g, R() * N, R() * N, (16 + R() * 60) * S, (16 + R() * 60) * S, R() < .5 ? '255,205,192' : R() < .5 ? '226,218,196' : '232,206,214', .05 + R() * .13); g.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 90000; i++) { const v = R(); g.fillStyle = v < .55 ? `rgba(168,104,86,${.03 + R() * .06})` : v < .9 ? `rgba(255,246,236,${.03 + R() * .06})` : `rgba(120,86,70,${.05 + R() * .08})`; const s = (1 + R() * 2) * S; g.fillRect(R() * N, R() * N, s, s); }
-    for (let i = 0; i < 260; i++) blot(g, R() * N, R() * N, (1.6 + R() * 2.4) * S, (1.6 + R() * 2.4) * S, '118,70,54', .1 + R() * .3);
+    for (let i = 0; i < 260; i++) blot(g, R() * N, R() * N, (1.6 + R() * 2.4) * S, (1.6 + R() * 2.4) * S, '118,70,54', .05 + R() * .16);
     // Pores and the net of fine lines between them.
     for (let i = 0; i < 260000; i++) { const s = (1 + R()) * S; h.fillStyle = R() < .66 ? `rgba(70,70,70,${.1 + R() * .22})` : `rgba(178,178,178,${.08 + R() * .16})`; h.fillRect(R() * M, R() * M, s, s); }
     h.lineWidth = .8 * S; for (let i = 0; i < 26000; i++) { const x = R() * M, y = R() * M, a = R() * 7, l = (3 + R() * 7) * S; h.strokeStyle = `rgba(92,92,92,${.06 + R() * .1})`; h.beginPath(); h.moveTo(x, y); h.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); h.stroke(); }
     // The face, in places of its own: finer lines over the lips, larger pores on the nose and cheeks, and where it is oily.
     const p = (x, y, k) => { const q = at(x, y); return [q[0] * k, q[1] * k]; };
     for (let i = 0; i < 60; i++) { const x = (i / 59 - .5) * .44; for (const [y0, y1] of [[6.62, 6.7], [6.6, 6.5]]) { const a = p(x, y0, M), b = p(x * 1.04, y1, M); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 40 * S) continue; h.strokeStyle = `rgba(60,60,60,${.2 + R() * .2})`; h.lineWidth = (1 + R()) * S; h.beginPath(); h.moveTo(...a); h.lineTo(...b); h.stroke(); } }
-    for (let i = 0; i < 2600; i++) { const x = (R() + R() - 1) * .55, y = 6.75 + R() * .5, q = p(x, y, M); h.fillStyle = `rgba(60,60,60,${.12 + R() * .2})`; h.beginPath(); h.arc(q[0] + (R() - .5) * 9 * S, q[1] + (R() - .5) * 9 * S, (.7 + R() * .7) * S, 0, 7); h.fill(); }
+    for (let i = 0; i < 2600; i++) { const x = (R() + R() - 1) * .55, y = 6.75 + R() * .5, q = p(x, y, M); h.fillStyle = `rgba(70,70,70,${.07 + R() * .12})`; h.beginPath(); h.arc(q[0] + (R() - .5) * 9 * S, q[1] + (R() - .5) * 9 * S, (.7 + R() * .7) * S, 0, 7); h.fill(); }
     const oil = (x, y, w, v) => { const q = p(x, y, N / 4); blot(r, q[0], q[1], w * S, w * S, `0,${v},0`, .8); };
     for (const x of [-.2, 0, .2]) oil(x, 7.85, 42, 178); oil(0, 7.1, 20, 160); oil(0, 6.9, 18, 150); for (const s of [-1, 1]) oil(s * .42, 7.05, 22, 190); for (const x of [-.15, 0, .15]) { oil(x, 6.66, 9, 120); oil(x, 6.53, 10, 112); }
     for (let i = 0; i < 9000; i++) { r.fillStyle = `rgba(0,${R() < .5 ? 205 : 255},0,${R() * .16})`; const s = 1 + R() * 2; r.fillRect(R() * N / 4, R() * N / 4, s, s); }
@@ -48,7 +48,7 @@
       g.save(); g.beginPath(); g.rect(k * w, 0, w, H); g.clip(); const n = k ? 78 - k * 4 : 170, m = (k + .5) * w;
       for (let i = 0; i < n; i++) {
         const deep = i / n, e = (R() * 2 - 1), x0 = m + e * w * (k ? .43 : .52), gather = k ? .45 + R() * .5 : 0, x1 = mix(x0, m + (R() - .5) * w * .3, gather), top = k ? H * (.02 + .62 * Math.pow(R(), 1.6) * (.4 + Math.abs(e))) : -4, v = (.34 + .26 * deep + .22 * (R() - .5)) * 255 | 0, bow = (R() - .5) * w * .12;
-        for (const [c, col, lw] of [[g, `rgb(${v},${v * .985 | 0},${v * .96 | 0})`, 1.1 + R() * 1.5], [h, `rgb(${70 + v},${70 + v},${70 + v})`, 1.6]]) { const seg = 7; let px = x0, py = H + 4; for (let j = 1; j <= seg; j++) { const s = j / seg, x = mix(x0, x1, s * s) + bow * Math.sin(s * 3.1), y = mix(H + 4, top, s); c.strokeStyle = col; c.lineWidth = lw * S * (k ? 1.25 - .75 * s : 1.2); c.beginPath(); c.moveTo(px, py); c.lineTo(x, y); c.stroke(); px = x; py = y; } }
+        for (const [c, col, lw] of [[g, `rgb(${v},${v * .985 | 0},${v * .96 | 0})`, 1.1 + R() * 1.5], [h, `rgb(${70 + v},${70 + v},${70 + v})`, 1.6]]) { const seg = 7; const y0 = k ? H * (1 - .16 * Math.pow(R(), 1.5)) + 2 : H + 4; let px = x0, py = y0; for (let j = 1; j <= seg; j++) { const s = j / seg, x = mix(x0, x1, s * s) + bow * Math.sin(s * 3.1), y = mix(y0, top, s); c.strokeStyle = col; c.lineWidth = lw * S * (k ? 1.25 - .75 * s : 1.2); c.beginPath(); c.moveTo(px, py); c.lineTo(x, y); c.stroke(); px = x; py = y; } }
       }
       g.restore();
     }
