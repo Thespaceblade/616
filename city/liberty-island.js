@@ -148,7 +148,7 @@
       return g;
     }
   }
-  // Repeated parts: one InstancedMesh for each shape and finish.
+  // Repeated parts: the building kit (core/kit.js) draws them, once for each shape and finish.
   const SHAPE = {};
   const shape = name => name.isBufferGeometry ? name : SHAPE[name] || (SHAPE[name] = K.shared(({
     box: () => new T.BoxGeometry(1, 1, 1).translate(0, .5, 0),
@@ -167,12 +167,13 @@
     push(e, col) { const o = this.o; o.updateMatrix(); const m = o.matrix.clone(); if (this.base) m.premultiply(this.base); e.ms.push(m); e.cs.push(col || null); }
     put(name, mat, x, y, z, sx, sy, sz, ry = 0, col) { const o = this.o; o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(0, ry, 0); this.push(this.list(name, mat), col); }
     rod(name, mat, a, b, r, col) { const o = this.o, d = this.d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); if (l < 1e-3) return; o.position.set(a[0], a[1], a[2]); o.scale.set(r, l, r); o.quaternion.setFromUnitVectors(this.up, d.divideScalar(l)); this.push(this.list(name, mat), col); o.rotation.set(0, 0, 0); }
+    // only the groups with a colour somewhere are tinted: the rest keep the plain shader
     into(g, shadow = true) {
-      for (const e of this.m.values()) {
-        const im = new T.InstancedMesh(shape(e.name), e.mat, e.ms.length), tint = e.cs.some(Boolean), c = new T.Color();
-        e.ms.forEach((m, i) => { im.setMatrixAt(i, m); if (tint) im.setColorAt(i, e.cs[i] ? c.set(e.cs[i]) : c.set('#ffffff')); });
-        im.castShadow = shadow && !e.mat.userData.flat; im.receiveShadow = true; im.frustumCulled = false; g.add(im);
-      }
+      const o = { cull: false, cast: (m, s) => s && !m.userData.flat, receive: () => true }, plain = K.kit({ ...o, tint: false }), tinted = K.kit(o);
+      const order = [];
+      for (const e of this.m.values()) { const tint = e.cs.some(Boolean), k = tint ? tinted : plain, s = shape(e.name); order.push([tint, s, e.mat]); e.ms.forEach((m, i) => k.part(s, e.mat, tint ? new T.Color(e.cs[i] || '#ffffff') : null, m)); }
+      const made = [plain.finish(g, shadow), tinted.finish(g, shadow)];
+      for (const [tint, s, m] of order) { const im = made[tint ? 1 : 0].find(x => x.geometry === s && x.material === m); if (im) g.add(im); }   // in the order they were made, as before (look.js: contact shadows)
       return g;
     }
   }
@@ -259,7 +260,7 @@
       apron: std('#8d877d', .96, 0, { map: X.rock }), bark: std('#b9b2a8', .95), leaf: std('#ffffff', .88), lamp: emis('#ffe6b8', night ? 3.2 : .5), bench: std('#7a5a3c', .85),
       hull: std('#f2f1ec', .45, .1), stripe: std('#1f4f8c', .5, .1), deck: std('#7d8a8f', .8), port: std('#1c2a36', .2, .5, glow),
       red: std('#b3202a', .6), flagCloth: null,
-      foam: new T.MeshBasicMaterial({ map: X.foam, color: night ? '#8fa3b8' : '#ffffff', transparent: true, opacity: .8, depthWrite: false, fog: true }),
+      foam: K.mat.basic({ map: X.foam, color: night ? '#8fa3b8' : '#ffffff', transparent: true, opacity: .8, depthWrite: false, fog: true }),
     };
   }
 
@@ -561,14 +562,14 @@
     const [x, z] = D.flag.map(v => v / 10);
     for (const [r, y0, y1] of [[2.4, 0, .35], [1.7, .35, .7], [.5, .7, 1.5]]) inst.put('post', M.cope, x, GY + y0, z, r, y1 - y0, r);
     inst.put('post', M.white, x, GY + 1.5, z, .16, 23.5, .16); inst.put('ball', M.lamp, x, GY + 25.15, z, .26, .26, .26);
-    const map = K.shared(tex(cv(256, 128, (c, w, h) => {
+    const map = tex(cv(256, 128, (c, w, h) => {
       for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#e9e6df' : '#b22234'; c.fillRect(0, i * h / 13, w, h / 13 + 1); }
       c.fillStyle = '#27336b'; c.fillRect(0, 0, w * .4, h * 7 / 13); c.fillStyle = '#e9e6df';
       for (let j = 0; j < 9; j++) for (let i = 0; i < (j % 2 ? 5 : 6); i++) { c.beginPath(); c.arc(w * .4 * ((i + (j % 2 ? 1 : .5)) / 6), h * 7 / 13 * ((j + .7) / 10), 2.1, 0, tau); c.fill(); }
-    })));
+    }));
     map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
     const geo = new T.PlaneGeometry(6.4, 3.4, 18, 6); geo.translate(3.2, 0, 0);
-    const flag = new T.Mesh(geo, new T.MeshStandardMaterial({ map, side: T.DoubleSide, roughness: .85 })); flag.position.set(x, GY + 23.2, z); flag.rotation.y = -.5; flag.castShadow = true; g.add(flag);
+    const flag = new T.Mesh(geo, K.mat({ map, side: T.DoubleSide, roughness: .85 })); flag.position.set(x, GY + 23.2, z); flag.rotation.y = -.5; flag.castShadow = true; g.add(flag);
     const p = geo.attributes.position, x0 = Float32Array.from(p.array);
     S.up(t => { for (let i = 0; i < p.count; i++) { const u = x0[i * 3] / 6.4; p.setZ(i, Math.sin(u * 9 - t * 4.2 + x0[i * 3 + 1] * .5) * .34 * u); p.setY(i, x0[i * 3 + 1] - u * u * .35 + Math.sin(u * 5 - t * 3) * .05 * u); } p.needsUpdate = true; geo.computeVertexNormals(); });
   }
@@ -614,7 +615,7 @@
     }
     if (night && lights.length) {
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(lights.flat(), 3));
-      const pts = new T.Points(geo, new T.PointsMaterial({ map: K.glowTex, color: '#ffd9a0', size: 9, transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true })); pts.frustumCulled = false; g.add(pts);
+      const pts = new T.Points(geo, K.fx.points('glow', { map: K.glowTex, color: '#ffd9a0', size: 9, transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true })); pts.frustumCulled = false; g.add(pts);
     }
     g.userData.statue = statue(S, g, o);
     S.add(g);

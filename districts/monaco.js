@@ -14,7 +14,7 @@ window.MONACO = (() => {
   const hash = n => { const s = sin(n * 127.1 + 11.7) * 43758.5453; return s - floor(s); };
   const QUAY = 2;                                    // the quays above the water (tools/monaco/build.py)
   let data = null;
-  const load = () => data || (data = fetch(`data/monaco/harbour.json${window.V616 && V616.d ? '?v=' + V616.d : ''}`).then(r => { if (!r.ok) throw new Error('data/monaco ' + r.status); return r.json(); }).catch(e => { data = null; throw e; }));
+  const load = () => data || (data = K.data('data/monaco/harbour.json').catch(e => { data = null; throw e; }));
   function field(g) {                                // a grid of heights, read as the triangles it is drawn with
     const raw = atob(g.h), h = new Float32Array(raw.length / 2); for (let i = 0; i < h.length; i++) { const v = raw.charCodeAt(2 * i) | raw.charCodeAt(2 * i + 1) << 8; h[i] = (v > 32767 ? v - 65536 : v) / 10; }
     const cell = (i, j) => h[clamp(j, 0, g.nz - 1) * g.nx + clamp(i, 0, g.nx - 1)];
@@ -88,7 +88,7 @@ window.MONACO = (() => {
   }
 
   function finish(k) {
-    const sm = small(), std = (o, bump) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, ...(bump && !sm ? { bumpMap: o.map, bumpScale: bump } : {}), ...o }), rep = (t, u, v = u) => { const m = t.clone(); m.needsUpdate = true; m.repeat.set(u, v); return m; };
+    const sm = small(), std = (o, bump) => K.mat({ vertexColors: true, roughness: .9, ...(bump && !sm ? { bumpMap: o.map, bumpScale: bump } : {}), ...o }), rep = (t, u, v = u) => { const m = t.clone(); m.needsUpdate = true; m.repeat.set(u, v); return m; };
     const put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; k.S.add(q); } return q; };
     for (const n of ['old', 'flat', 'office']) { const t = wallTile(n); put(k[n], std({ map: t.map, roughnessMap: t.rough, roughness: 1, metalness: 0, envMapIntensity: 1.2 }), 'Walls ' + n); }
     put(k.far, std({ map: wallTile('old').map, roughness: .95 }), 'The town behind', { cast: false });
@@ -110,7 +110,7 @@ window.MONACO = (() => {
       for (const n of [0, 1, 2, 1, 3, 2]) { P.push(...q[n]); const e = col(q[n][0], q[n][2], q[n][1]); C.push(e.r, e.g, e.b); }
     }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.computeVertexNormals();
-    const m = new T.Mesh(geo, aged(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), .5)); m.receiveShadow = true; m.name = 'Ground'; m.userData.keep = true; k.S.add(m);
+    const m = new T.Mesh(geo, aged(K.mat({ vertexColors: true, roughness: 1 }), .5)); m.receiveShadow = true; m.name = 'Ground'; m.userData.keep = true; k.S.add(m);
     // the level quays, and their walls down into the water
     k.pave.tint('#c4bdaf'); for (const [r, ...h] of k.D.quay) k.pave.flat(wind(pts(r)), QUAY + .03, h.map(q => wind(pts(q), true)));
     for (const [a, b] of k.shore) { const l = hypot(b[0] - a[0], b[1] - a[1]); if (l < .3) continue; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (mx < -130 || mx > 420 || mz < -210 || mz > 345) continue; const nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, s = k.wet(mx + nx * .3, mz + nz * .3) ? 1 : -1, [p, q] = s > 0 ? [a, b] : [b, a], ox = nx * s, oz = nz * s;
@@ -125,9 +125,7 @@ window.MONACO = (() => {
   }
 
   function sea(k) {
-    const g = new Solid(); g.tint('#ffffff'); const F = 5200; g.quad([-F, 0, F], [F, 0, F], [F, 0, -F], [-F, 0, -F]);        // one sheet; the land stands in it
-    const n = LONDON.ripples().clone(); n.needsUpdate = true; n.repeat.set(1 / 9, 1 / 9); const m = new T.MeshStandardMaterial({ color: '#1f5c6b', roughness: .1, metalness: .1, normalMap: n, normalScale: new T.Vector2(.42, .42), envMapIntensity: 1.25 });
-    const q = g.mesh(m, { cast: false, name: 'Harbour' }); q.userData.keep = true; k.S.add(q); if (!k.S.still) k.S.up(t => n.offset.set(t * .012, t * .02)); return q;
+    const q = K.water(k.S, { w: 10400, d: 10400, y: 0, rep: 300, col: '#1f5c6b', chop: 1.2, rough: .12, sky: 1.1, mirror: false }); q.name = 'Harbour'; q.userData.keep = true; return q;   // one sheet; the land stands in it
   }
 
   // The coarse ground beyond the town: limestone and scrub, up to the Tete de Chien.
@@ -138,7 +136,7 @@ window.MONACO = (() => {
       const sl = hypot(q[2][1] - q[0][1], q[1][1] - q[0][1]) / G.cell, y = q[0][1], r = hash(i * 1.7 + j * 9.1); c.copy(a).lerp(h, y < 160 && sl < .4 ? .6 * r + .25 : 0).lerp(b, clamp((sl - .5) * 1.5 + (r - .5) * .3 + (y > 380 ? .2 : 0), 0, .9));
       for (const n of [0, 1, 2, 1, 3, 2]) { P.push(...q[n]); C.push(c.r, c.g, c.b); }
     }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); m.name = 'Hills'; m.userData.keep = true; k.S.add(m);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, K.mat({ vertexColors: true, roughness: 1 })); m.name = 'Hills'; m.userData.keep = true; k.S.add(m);
   }
 
   // ---------------------------------------------------------------- buildings

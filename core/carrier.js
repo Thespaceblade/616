@@ -263,7 +263,7 @@ window.CARRIER = (() => {
       for (const s of o.spots) L.push({ size: 4, smoke: 1, fire: .7, debris: 0, sparks: .4, rise: 45, floor: true, ...s, ...at(s) });
       return L.map(e => ({ ...e, smoke: e.smoke * o.smoke, fire: e.fire * o.fire, debris: e.debris * o.debris, sparks: e.sparks * o.debris }));
     }
-    const lamps = Array.from({ length: o.lights }, () => { const l = new T.PointLight('#ff8a3a', 0, 70, 1.4); body.add(l); return l; }), haze = () => o.clouds && o.clouds.haze > 0 ? { n: 26, from: group, at: [0, -26, 0], box: [330, 60, 170], gap: 70, size: 95, thick: .34 * o.clouds.haze } : null;
+    const lamps = Array.from({ length: o.lights }, () => { const l = K.lamp('fire', '#ff8a3a', 0, 70, 1.4); body.add(l); return l; }), haze = () => o.clouds && o.clouds.haze > 0 ? { n: 26, from: group, at: [0, -26, 0], box: [330, 60, 170], gap: 70, size: 95, thick: .34 * o.clouds.haze } : null;
     let fires = [], plumes = null, falling = null, sea = null, last = 0;
     const burn = () => { const L = sources(); fires = L.filter(e => e.fire > .1).sort((a, b) => b.fire * b.size - a.fire * a.size); lamps.forEach((l, i) => { const e = fires[i]; l.userData.k = e ? 1.1 * Math.min(1, e.fire) : 0; if (e) { const p = V(...(e.at || [0, 0, 0])); if (e.from !== body) p.applyMatrix4(e.from.matrix); l.position.copy(p).y += e.size * 1.1; } }); return L; };
     const L0 = burn(); plumes = SMOKE.plumes(S, { spots: L0, wind: wind(), few, seed: o.seed, haze: haze() }); falling = SMOKE.falling(S, { spots: L0, wind: wind(), few, seed: o.seed }); yield;

@@ -5,11 +5,8 @@
 (() => {
   'use strict';
   const { T, std } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const PI = Math.PI, half = PI / 2, HYD = '#1b1c1e';
-
-  P.sanctum16 = { ...P.grey, sky: { ...P.grey.sky, top: '#7d8790', mid: '#bcc2c5', bot: '#8a8f92', fog: '#b4b9bc', near: 300, far: 2300 },
-    li: { ...P.grey.li, sun: 1.45, hemi: 1.4, dir: [.25, .85, .35] }, lit: .22, exp: 1.02 };
 
   // recolour a shared figure by material colour
   function recolor(root, map) {
@@ -29,7 +26,7 @@
   }
   function hand(root, i) { let h = null; root.traverse(o => { if (o.name === (i ? 'hand-positive-x' : 'hand-negative-x')) h = o; }); return h; }
   // the zealots' weapons: long clear shards, faintly lit from inside
-  const shardMat = () => new T.MeshPhysicalMaterial({ color: '#d9ecff', roughness: .05, metalness: 0, transparent: true, opacity: .42, depthWrite: false, emissive: '#7fb6ff', emissiveIntensity: .25 });   // no transmission: it makes three draw the whole scene a second time
+  const shardMat = () => K.mat.physical({ color: '#d9ecff', roughness: .05, metalness: 0, transparent: true, opacity: .42, depthWrite: false, emissive: '#7fb6ff', emissiveIntensity: .25 });   // no transmission: it makes three draw the whole scene a second time
   function shard(parent, len) {
     const g = new T.Mesh(new T.OctahedronGeometry(1, 0), shardMat()); g.scale.set(.025, len / 2, .06); g.position.y = -len / 2 + .05; g.rotation.x = .2;
     const p = new T.Group(); p.add(g); p.rotation.set(half, 0, 0); parent.add(p); return p;
@@ -55,7 +52,7 @@
     const Sx = SANCTUM.site(D), st = Sx.st; S.frameAt = Sx.at; S.maxPolar = Math.PI * .72;
     const su = (Sx.su0 + Sx.su1) / 2, SAN = SANCTUM.SAN;
     S.streetCut = [[...st(su, 0, Sx.frontN - 2.5).filter((_, i) => i !== 1), 6]];
-    await SC._h.baseA(S, D, 'sanctum16', { filter: (x, z) => Sx.keepStreet(x, z), shadow: K.still ? 130 : 220, at: [Sx.x, 0, Sx.z] });
+    await SC._h.baseA(S, D, { filter: (x, z) => Sx.keepStreet(x, z), lit: .22, shadow: K.still ? 130 : 220, at: [Sx.x, 0, Sx.z] });
     await SC._h.pause();
     // Bleecker Street is the city's own (districts/greenwich.js); the Sanctum comes from the MCU registry, doors open.
     await SC._h.pause();
@@ -131,7 +128,7 @@
     const seams = [];
     for (let k = 0; k < 6; k++) { const a = (k + .5) * PI / 3, r = HC / Math.cos(PI / 6); seams.push([-900, Math.sin(a) * r, Math.cos(a) * r, 900, Math.sin(a) * r, Math.cos(a) * r]); }
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(seams.flat(), 3));
-    const seamLines = new T.LineSegments(sg, new T.LineBasicMaterial({ color: '#cfe6ff', transparent: true, opacity: .18, blending: T.AdditiveBlending, depthWrite: false }));
+    const seamLines = new T.LineSegments(sg, K.fx.line('magic', { color: '#cfe6ff', transparent: true, opacity: .18, blending: T.AdditiveBlending, depthWrite: false }));
     const sp = new T.Group(); sp.position.set(mid[0], axisY, mid[2]); sp.rotation.y = ry; sp.add(seamLines); S.add(sp);
 
     await SC._h.pause();

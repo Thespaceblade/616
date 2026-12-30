@@ -52,7 +52,7 @@
     float plateUp( vec3 r, vec3 n ) { vec3 e = plateAt( r, n ); return smoothstep( .012 * fmSeam, .075 * fmSeam, e.x ) + .5 * smoothstep( .1, .16, e.x ) * step( .45, e.y ) * .35; }`;
 
   function metalMaterial(h, kind, baked) {
-    const o = h.options, m = new T.MeshStandardMaterial({ color: o.base, roughness: o.rough, metalness: .92 }); m.name = 'Plated metal'; m.userData.keep = true; m.defines = { ...m.defines, FM_KIND: kind, ...(baked ? { FM_BAKED: 1 } : {}) };
+    const o = h.options, m = K.mat({ color: o.base, roughness: o.rough, metalness: .92 }); m.name = 'Plated metal'; m.userData.keep = true; m.defines = { ...m.defines, FM_KIND: kind, ...(baked ? { FM_BAKED: 1 } : {}) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, { fxN: h.U.fxN, fxT: h.U.fxT, fxC: h.U.fxC, ...h.M });
       s.vertexShader = '#ifdef FM_BAKED\nattribute vec3 aRest;\n#endif\nvarying vec3 vFx;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

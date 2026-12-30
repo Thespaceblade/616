@@ -40,7 +40,7 @@
       const fr = h.curve.computeFrenetFrames(h.N, false); h.nor = fr.normals; h.bin = fr.binormals;
       h.at = (x, t = h.clock(h.t)) => { const i = clamp(x, 0, 1) * h.N, j = Math.min(h.N - 1, Math.floor(i)), f = i - j; return point(h, j, t, V()).lerp(point(h, j + 1, t, b), f); };
       if (o.cable) {                                                                        // three strands laid round one another, with a collar every so often
-        const m = new T.MeshStandardMaterial({ color: o.cable, roughness: .42, metalness: .35 }); m.name = 'Whip cable'; const K5 = 5, n = (h.N + 1) * K5 * 3, g = new T.BufferGeometry(), I = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
+        const m = K.mat({ color: o.cable, roughness: .42, metalness: .35 }); m.name = 'Whip cable'; const K5 = 5, n = (h.N + 1) * K5 * 3, g = new T.BufferGeometry(), I = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
         for (let s = 0; s < 3; s++) for (let i = 0; i < h.N; i++) for (let j = 0; j < K5; j++) { const q = (x, y) => (s * (h.N + 1) + x) * K5 + y % K5; I.push(q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i, j), q(i + 1, j + 1), q(i + 1, j)); } g.setIndex(I);
         h.cable = part(h, new T.Mesh(g, m), 0); h.cable.castShadow = true; h.cable.frustumCulled = false; h.cable.onBeforeRender = () => {};
       } else h.cable = null;
