@@ -12,7 +12,7 @@
 //   ASGARD.LAYOUT() gives a fresh copy of the default. Set ASGARD.layout, before the scene is built, to what should differ:
 //     ASGARD.layout = {
 //       bridge: { glow: 1.6, material: { flow: { speed: 20 } } },
-//       broken: { at: 1150, severity: 1, spread: 16, fall: .5, moment: 1.6 },
+//       broken: { at: 1350, severity: 1, spread: 16, fall: 1, moment: 1.6 },
 //       props:  [{ id: 'lamp-1', type: 'crystals', x: 12, z: -30, options: { height: 6 } },      a new id adds one
 //                { id: 'palace', options: { height: 480 } },                                     a known id changes that one
 //                { id: 'gate', remove: true }],                                                  and this takes it out
@@ -24,10 +24,11 @@
 //     type          options
 //     city          { seed, count }              the terraces and everything on them, about their middle
 //     palace        { height, wide, deep, seed }
-//     gate          { height, width }
-//     observatory   { lean, mast, light }        lean tips the mast toward space, radians. It stands on, and falls with, the bridge's far end
-//     pylon         { width, down, height }      a support of the bridge. One that stands on the deck's line falls with its segment
-//     spire dome steps shell hall blades block tree      { height, seed }      single buildings, and a tree
+//     gate          { height, width, reach, down }       the two walls that rise to the bridge. width: half the gap; reach: how far each one goes
+//     observatory   { lean, mast, light }        lean tips the spire toward space, radians. It stands on, and falls with, the bridge's far end
+//     pylon         { width, down, height }      a pair of claws the bridge runs between. A pair on the deck's line falls with its segment
+//     spire dome steps shell hall blades block terrace tree      { height, seed }      single buildings, and a tree
+//     floating      { height, seed }             drums that hang in the air. Give it a y
 //     crystals      { n, height, spread, seed, material }     a cluster of crystals; material as in core/crystal.js
 //     rock          { radius, tall, seed }
 //     waterfall     { drop, width }              y is its lip
@@ -37,6 +38,8 @@
 //     slot may say `along` (metres from the bridge's start) and `across` in place of x and z. A figure on a segment that falls goes with it.
 //   bridge { length, width, depth, cell, segment, glow, material }    its crystal: material as in core/crystal.js
 //   broken { at, severity, spread, fall, moment }                     as span().break() in core/crystal.js. severity 0: whole
+//   bifrost { strength, to, colour, colour2, radius }                 0 (as it comes): nothing. Above 0: a beam from the round opening to `to`, and lightning from
+//                                       the stand into the dome (core/effects-bolt.js). It hangs from the Observatory
 //   An unknown type or a bad entry is reported once in the console and left out; the rest still builds.
 //
 // ---------- once it is built (S.asgard)
@@ -45,6 +48,27 @@
 //   S.asgard.break({ ... })             breaks it somewhere else, or mends it ({ severity: 0 }), without building anything again
 //   S.asgard.bridge                     the span; .set({ glow, flow, ... }) changes its light
 //   S.asgard.ground(x, z)               the height of the ground, deck, stairs and terraces
+//
+// ---------- what comes from the film, and what is filled in
+//   Seen in stills of Thor (2011): the palace of golden pipes; the wide low skyline with towers in groups, lawns between them and snow peaks behind; the
+//   building that hangs in the air beside the palace; the two golden walls that sweep out from the bridge to the shore; claws in pairs along the bridge; the
+//   deck of long thin bars of light, and its torn end over the falls; the smooth dome with its solid spire, round opening and row of lobes; its walls
+//   of spoked wheels, dark ring steps, lit drum and stand; the sea running over the edge; the red and gold, and blue-green, clouds of stars.
+//   Filled in: every distance and height, the plan of the streets, what each building is, the shape under the edge, the number of claws, and where the
+//   beam leaves the Observatory. In the film the broken end hangs out past the falls; here the Observatory stands on the lip, so the break is just short of it.
+//
+// ---------- what is missing. Nobody is in the scene; every slot is empty. Models named here are Avengers-era (2012) and would need the 2011 clothes.
+//   in the film                          slot meant for it                      in the repository                    still to be made
+//   Heimdall, with his sword             observatoryCentre, observatoryDoor     -                                    figure, armour, horned helmet, sword
+//   Thor                                 bridgeFar, bridgeMiddle                CH.figure 'thor' (core/characters)   2011 armour; Mjolnir is made by the hammer crater
+//   Loki                                 bridgeFarFacing, observatoryWindow     CH.figure 'loki' (core/characters)   2011 armour, Odin's spear
+//   Odin                                 bridgeEnd, observatoryLeft             -                                    figure, armour, eye patch, spear
+//   Sif, Volstagg, Hogun, Fandral        bridgeStart, bridgeNear, middle L/R    -                                    four figures
+//   the palace guard                     cityGate, left and right, palaceStairs -                                    figure, helmet, shield, spear
+//   Laufey and the Frost Giants          observatoryDoor, observatoryRight      -                                    figures
+//   the riders' horses                   bridgeNear                             -                                    model
+//   ice over the Observatory's stand     (the prop would be new)                -                                    ice that grows from the Casket
+//   the hall of giant statues, the throne room, the vault                       -                                    places in the city that are not built
 (() => {
   'use strict';
   const T = THREE, W = ASGARD_WORLD, A = ASGARD_CITY, { PI, hypot, abs, min, max, sin, cos } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -52,27 +76,28 @@
 
   const LAYOUT = () => {
     const length = 1400, end = START + length + OBS, props = [
-      { id: 'city', type: 'city', x: W.CITY[0], z: W.CITY[1], y: 0, options: { seed: 616, count: 620 } },
+      { id: 'city', type: 'city', x: W.CITY[0], z: W.CITY[1], y: 0, options: { seed: 616, count: 430 } },
       { id: 'palace', type: 'palace', x: W.CITY[0], z: W.CITY[1], options: { height: 560 } },
       { id: 'gate', type: 'gate', x: 0, z: -3 },
       { id: 'observatory', type: 'observatory', x: 0, z: end, y: DECK },
-      ...Array.from({ length: 19 }, (_, i) => ({ id: `pylon-${i + 1}`, type: 'pylon', x: 0, z: START + 50 + i * 72, y: DECK })),
+      ...Array.from({ length: 7 }, (_, i) => ({ id: `pylon-${i + 1}`, type: 'pylon', x: 0, z: START + 130 + i * 194, y: DECK })),
+      { id: 'floating', type: 'floating', x: 455, z: -470, y: 215, options: { height: 175, seed: 9 } },
       // the crag the Observatory stands on, and rock along the lip to both sides of it
       ...[[0, -44, 0, 46, 1.0, 3], [-46, -26, 14, 30, 1.2, 4], [47, -27, 12, 31, 1.2, 5], [-33, -16, -36, 19, .9, 6], [35, -17, -35, 20, .9, 7], [-22, -50, 42, 34, 1.7, 8], [26, -56, 40, 36, 1.7, 9], [-68, -24, 14, 20, 1.6, 10], [71, -26, 10, 22, 1.6, 11], [-55, -9, -20, 12, .9, 12], [58, -8, -24, 11, .9, 13], [-88, -20, 6, 13, 1.7, 14], [92, -18, 4, 14, 1.6, 15], [-164, -22, -2, 19, 1.5, 16], [-181, -24, -4, 16, 1.6, 17], [-150, -17, 0, 12, 1.5, 18], [-173, -9, -14, 11, 1, 19], [-84, -3, -34, 6, .9, 20], [-196, -14, -8, 10, 1.4, 21], [-140, -14, 2, 8, 1.6, 22]].map(([x, y, z, radius, tall, seed], i) => ({ id: `crag-${i + 1}`, type: 'rock', x, y, z: end + z, options: { radius, tall, seed } })),
       ...[[-92, 4, 9, 22], [84, 2, 11, 23], [-128, -26, 14, 24], [122, -34, 13, 25], [-66, 16, 6, 26], [61, 18, 5, 27], [-190, -60, 20, 28], [186, -80, 22, 29]].map(([x, z, radius, seed], i) => ({ id: `shore-${i + 1}`, type: 'rock', x, y: -1, z, options: { radius, tall: .8, seed } })),
-      ...[[-35, -13, 7, 41], [35, -13, 7, 42]].map(([x, z, height, seed], i) => ({ id: `crystals-${i + 1}`, type: 'crystals', x, z, options: { height, seed, n: 11, spread: .55 } })),
     ];
     // falls from the terraces into the bay and off the mountains
     [[-.42, 13], [.40, 15], [-.66, 10], [.70, 12], [-.24, 7], [.26, 8]].forEach(([a, width], i) => props.push({ id: `fall-city-${i + 1}`, type: 'waterfall', x: W.CITY[0] + sin(a) * 564.6, z: W.CITY[1] + cos(a) * 564.6, y: 22, ry: a, options: { drop: 24, width } }));
     const slot = (along, across, turn = 0) => ({ along, across, ry: turn, figure: null }), at = (x, z, ry = 0, y) => ({ x, z, ry, ...(y == null ? {} : { y }), figure: null });
     return {
-      bridge: { length, width: 14, depth: 5, cell: 3.1, segment: 20, glow: 1.25, material: { color: '#d5ebf7', facet: 1.5, cut: .22, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.7, spread: 17, pulse: .55 } } },
-      broken: { at: 1180, severity: 0, spread: 15, fall: 0, moment: 1.6 },
+      bridge: { length, width: 14, depth: 2.4, cell: 3.1, segment: 20, glow: 1.25, material: { color: '#d5ebf7', spectrum: ['#ff7a6a', '#ffc27a', '#4fd6c8', '#5a8cff', '#c66bff', '#ff9a4a'], facet: .8, grain: 7, cut: .17, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.1, spread: 26, pulse: .55 } } },
+      bifrost: { strength: 0, to: [60, 210, 2600], colour: '#ffd7a6', colour2: '#8fc4ff', radius: 1.7 },
+      broken: { at: 1350, severity: 0, spread: 15, fall: 0, moment: 1.6 },
       props,
       slots: {
         cityGate: at(0, -14), cityGateLeft: at(-9, -20), cityGateRight: at(9, -20), palaceStairs: at(0, W.CITY[1] + 234, 0),
         bridgeStart: slot(20, 0), bridgeNear: slot(300, 0), bridgeMiddle: slot(700, 0), bridgeMiddleLeft: slot(694, 4, .25), bridgeMiddleRight: slot(694, -4, -.25), bridgeFar: slot(1130, 0), bridgeFarFacing: slot(1142, 0, PI), bridgeEnd: slot(1385, 0),
-        observatoryDoor: at(0, end - 22, 0, DECK), observatoryCentre: at(0, end - 1.6, PI, DECK + 1.5), observatoryLeft: at(12.5, end + 3, -PI / 2, DECK + .05), observatoryRight: at(-12.5, end + 3, PI / 2, DECK + .05), observatoryWindow: at(0, end + 17, 0, DECK + .05),
+        observatoryDoor: at(0, end - 22, 0, DECK), observatoryCentre: at(0, end - 2.1, PI), observatoryLeft: at(14.2, end + 2, -PI / 2), observatoryRight: at(-14.2, end + 2, PI / 2), observatoryWindow: at(0, end + 21, PI),
       },
     };
   };
@@ -83,7 +108,7 @@
   function layoutOf(over) {
     const L = LAYOUT(); if (!over) return L; if (typeof over === 'function') return over(L) || L;
     const mix = (a, b) => ({ ...a, ...b, ...(a?.material || b?.material ? { material: { ...a?.material, ...b?.material, flow: { ...a?.material?.flow, ...b?.material?.flow } } } : {}) });
-    if (over.bridge) L.bridge = mix(L.bridge, over.bridge); if (over.broken) L.broken = { ...L.broken, ...over.broken };
+    if (over.bridge) L.bridge = mix(L.bridge, over.bridge); if (over.broken) L.broken = { ...L.broken, ...over.broken }; if (over.bifrost) L.bifrost = { ...L.bifrost, ...over.bifrost };
     if (over.props) if (!Array.isArray(over.props)) bad('props', 'is not a list'); else for (const q of over.props) { if (!q || typeof q !== 'object' || !q.id) { bad('a prop', 'has no id'); continue; } const i = L.props.findIndex(p => p.id === q.id); if (q.remove) { if (i >= 0) L.props.splice(i, 1); else bad(`prop "${q.id}"`, 'is to be removed but is not there'); } else if (i >= 0) L.props[i] = { ...L.props[i], ...q, options: { ...L.props[i].options, ...q.options } }; else L.props.push(q); }
     if (over.slots) for (const k in over.slots) { if (over.slots[k] === null) delete L.slots[k]; else L.slots[k] = { ...(L.slots[k] || { figure: null }), ...over.slots[k] }; }
     return L;
@@ -92,7 +117,7 @@
   // ---------- how high the ground is
   const groundOf = L => (x, z) => {
     const end = START + L.bridge.length + OBS, r = hypot(x, z - end); if (abs(x) <= L.bridge.width / 2 && z >= START && z <= START + L.bridge.length + 1) return DECK;
-    if (r < 43) return DECK + (r < 5.6 ? 1.5 : r < 7.2 ? 1.05 : r < 9 ? .55 : .03);
+    if (r < 43) return DECK + (r < 25 ? A.obsFloor(x, z - end) : .03);
     const c = hypot(x - W.CITY[0], z - W.CITY[1]), dz = z - W.CITY[1]; if (hypot(x, z + 57) < 65.5 && c > A.TIERS[0][0] + 12) return DECK;
     if (abs(x) < 19 && dz > 0) for (let i = 0; i < 4; i++) { const [R, y] = A.TIERS[i], y0 = i ? A.TIERS[i - 1][1] : DECK, run = (y - y0) * 2.1; if (dz > R - 1 && dz < R - 1 + run) { const n = Math.round((y - y0) / .7); return y0 + Math.ceil((1 - (dz - R + 1) / run) * n) / n * (y - y0); } }
     return c < A.TIERS[0][0] ? A.tierY(c) : hypot(x, z + 57) < 65.5 ? DECK : max(0, W.land(x, z));
@@ -105,13 +130,14 @@
     city: { name: 'The city', p: [306, 128, 262], t: [6, 214, -640], fov: 42, orbit: [-.95, .95], tall: { p: [200, 128, 420], t: [0, 230, -640], fov: 60 } },
     bridge: { name: 'On the deck', p: [3.4, DECK + 1.75, 566], t: [-2.2, DECK + 9.4, 470], fov: 50, near: .15, orbit: [-1, 1] },
     deck: { name: 'The crystal', p: [4.6, DECK + 1.5, 712], t: [.2, DECK - .6, 702.5], fov: 44, near: .08 },
-    break: { name: 'The break', p: [56, 33, 1226], t: [-3, 10, 1182], fov: 50, near: .3 },
-    span: { name: 'The far span', p: [-150, 44, 1090], t: [6, 18, 1318], fov: 44, near: .5 },
+    break: { name: 'The break', p: [58, 36, 1330], t: [-2, 12, 1372], fov: 52, near: .3 },
+    span: { name: 'The far span', p: [-190, 60, 1240], t: [6, 14, 1400], fov: 44, near: .5 },
     observatory: { name: 'The Observatory', p: [-88, 40, 1348], t: [2, 32, 1440], fov: 48, near: .5, orbit: [-1.4, 1.4] },
     edge: { name: 'The falls', p: [172, -28, 1640], t: [-28, -14, 1452], fov: 46, near: 1, floor: -900 },
-    inside: { name: 'Inside it', p: [7.6, DECK + 4.6, 1463], t: [-2.6, DECK + 6.6, 1430], fov: 74, near: .1, orbit: [-.35, .35] },
-    window: { name: 'Its window', p: [-3.4, DECK + 2.6, 1429], t: [1.4, DECK + 10.4, 1474], fov: 66, near: .1, orbit: [-.35, .35] },
-    gate: { name: 'The gate', p: [-13, DECK + 1.8, 52], t: [2.5, DECK + 23, -30], fov: 62, near: .15 },
+    inside: { name: 'Inside it', p: [8.4, DECK + 3.4, 1464], t: [-2.4, DECK + 5.2, 1436], fov: 70, near: .1, orbit: [-.35, .35] },
+    window: { name: 'Its window', p: [-3.0, DECK + 2.3, 1433.5], t: [.6, DECK + 5.6, 1474], fov: 62, near: .1, orbit: [-.35, .35] },
+    gate: { name: 'The gate', p: [-4.4, DECK + 1.8, 78], t: [1.6, DECK + 21, -30], fov: 62, near: .15 },
+    wings: { name: 'Over the gate', p: [205, 128, 210], t: [-34, 6, -46], fov: 48, near: 1, orbit: [-.9, .9] },
     palace: { name: 'Over the city', p: [-420, 392, -980], t: [70, 130, 300], fov: 46, orbit: [-.7, .7] },
     under: { name: 'From below', p: [900, -420, 3900], t: [-60, -330, -200], fov: 44, near: 5, floor: -3000 },
   };
@@ -164,6 +190,11 @@
     const slide = () => { const b = bridge.broken, T_ = b && b.fall > 0 ? max(0, bridge.coming() - (length - b.at) / 95 - .5) : 0, w = min(1.5, .058 * T_ * T_), y = -2.6 * max(0, T_ - 1.2) ** 2, z = 5 * max(0, T_ - .7) ** 1.3; return tipped.makeTranslation(0, y, z).multiply(new T.Matrix4().makeTranslation(0, DECK - 14, START + length + OBS + 34)).multiply(new T.Matrix4().makeRotationX(w)).multiply(new T.Matrix4().makeTranslation(0, 14 - DECK, -(START + length + OBS + 34))); };
     bridge.after(() => { const M = slide(), v = V(), q = new T.Quaternion(), s = V(); M.decompose(v, q, s); for (const o of tip) { o.g.position.copy(o.p).applyMatrix4(M); o.g.quaternion.copy(q).multiply(o.q); } });
     if (loose.length) CRYSTAL.drive(S, ...loose);
+
+    // ---------- the way opened: a beam from the round opening out into space, and lightning from the stand up into the dome. Nothing is made unless asked for
+    const way = L.bifrost, hall = far[0]; if (way && way.strength > 0) { if (!window.EFFECTS || !EFFECTS.plasma || !hall) bad('bifrost', 'needs core/effects.js, core/effects-bolt.js and an Observatory'); else { hall.updateMatrixWorld(true); const to = hall.worldToLocal(V(0, 0, 0).set(...way.to)).toArray(), k = min(2, way.strength);
+      EFFECTS.plasma(S, { parent: hall, position: [0, 5.4, 24], to, radius: way.radius, colour: way.colour, colour2: way.colour2, strands: 6, flow: 1.6, hit: false, intensity: k, lights: 0, seed: 5 });
+      for (const [x, y, z, seed] of [[9, 25, -9, 3], [-11, 21, 5, 8], [2, 28, 9, 14]]) EFFECTS.lightning(S, { parent: hall, position: [0, 2.3, 0], to: [x, y, z], colour: '#a9cbff', forks: 1.3, hit: false, intensity: k * .8, lights: seed === 3 ? 1 : 0, seed }); } }
 
     // ---------- water in the air: along the foot of the falls, over the lip, round the city's feet and in the valleys
     const R = K.rng(4242), edge = (a, out, y) => { const r = W.rim(a) + out; return [W.CITY[0] + sin(a) * r, y, W.CITY[1] + cos(a) * r]; };

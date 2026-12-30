@@ -9,6 +9,7 @@
      #crystal, #crystal.close, #crystal.slab, #crystal.cluster: the crystal of core/crystal.js on simple shapes (dev/asgard-crystal.js).
      ?still=0 runs the loop      ?t=<seconds> the moment a still shows      ?ui=0 hides the controls
      ?at=<metres>&severity=<0..1>&spread=<metres>&fall=<0..1>&moment=<seconds> breaks the bridge       ?glow=<0..3> its light
+     ?bifrost=<0..2> the way opened: the beam from the Observatory, and lightning from the stand inside it (off unless asked for)
      ?fill=1 puts a plain labelled block in every slot; ?fill=<name>,<name> in those. They only test the slots. -->
 <base href="../">
 <link rel="icon" href="assets/icon-32.png">
@@ -55,6 +56,8 @@
 <script src="city/districts.js"></script>
 <script src="scenes/scenes.js"></script>
 <script src="core/crystal.js"></script>
+<script src="core/effects.js"></script>
+<script src="core/effects-bolt.js"></script>
 <script src="scenes/asgard-world.js"></script>
 <script src="scenes/asgard-city.js"></script>
 <script src="scenes/asgard.js"></script>
@@ -74,7 +77,7 @@
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const m = new T.MeshStandardMaterial({ map: t, roughness: .7 }), p = new T.MeshStandardMaterial({ color: '#c9c5bb', roughness: .7 }), b = new T.Mesh(new T.BoxGeometry(.6, 1.85, .4), [p, p, p, p, m, p]); b.position.y = .925; g.add(b); return g;
   };
   const set = {}, num = n => q.get(n) != null && isFinite(+q.get(n)) ? +q.get(n) : undefined; for (const n of ['at', 'severity', 'spread', 'fall', 'moment']) if (num(n) !== undefined) set[n] = num(n);
-  const names = q.get('fill'), L = ASGARD.LAYOUT(), over = { broken: set, bridge: num('glow') !== undefined ? { glow: num('glow') } : {}, slots: {} };
+  const names = q.get('fill'), L = ASGARD.LAYOUT(), over = { broken: set, bridge: num('glow') !== undefined ? { glow: num('glow') } : {}, bifrost: num('bifrost') !== undefined ? { strength: num('bifrost') } : {}, slots: {} };
   if (names) for (const n of Object.keys(L.slots)) if (names === '1' || names.split(',').includes(n)) over.slots[n] = { figure: block(n) };
   ASGARD.layout = window.ASGARD_LAYOUT_TEST ? { ...over, ...window.ASGARD_LAYOUT_TEST } : over;
   if (num('t') !== undefined) SC.asgard.still = num('t');

@@ -7,6 +7,7 @@
 //     glow       how bright that light is: 0 none, 1 as designed, up to about 3
 //     clarity    0 milky, 1 clear: how much of what is behind (the reflections' sky) comes through, bent
 //     facet      size of the facets, metres       cut    how far they are tilted against each other, 0 to 1
+//     grain      1 facets as wide as they are long; more draws them out along the flow, that many times: a bundle of long bars
 //     depth      how deep the eye sees into it, metres        rough   polish of the surface, 0 to 1
 //     flow       { dir: [x, y, z] in the object's own frame, speed: metres a second (negative turns it round), scale: how
 //                coarse the streaks are, metres, spread: metres across the flow for one run through the spectrum,
@@ -56,7 +57,7 @@ window.CRYSTAL = (() => {
 
   // ------------------------------------------------------------------ the material
   const SPECTRUM = ['#2b5cff', '#12c4ff', '#2ff0a8', '#ffc23d', '#ff4f8b', '#8a3dff'];
-  const BASE = { color: '#cfe6f5', spectrum: SPECTRUM, glow: 1, clarity: .7, facet: 1.2, cut: .35, depth: 2.4, rough: .14, crack: 0, flicker: 0, flat: false, flow: { dir: [0, 0, 1], speed: 5, scale: 1, spread: 12, pulse: .5 } };
+  const BASE = { color: '#cfe6f5', spectrum: SPECTRUM, glow: 1, clarity: .7, facet: 1.2, cut: .35, depth: 2.4, rough: .14, grain: 1, crack: 0, flicker: 0, flat: false, flow: { dir: [0, 0, 1], speed: 5, scale: 1, spread: 12, pulse: .5 } };
 
   const V_PARS = `varying vec3 cxvP, cxvV, cxvW; varying vec4 cxvB;`;
   // The place of a point in the crystal as it was cut, whatever has become of the piece since, and the eye seen from there.
@@ -86,13 +87,13 @@ window.CRYSTAL = (() => {
     // how bright the light is at one moment: a stutter that is the same every time
     float cxStutter( float t, float s ) { float a = cxN( vec3( t * 7.3, s, .5 ) ), b = cxN( vec3( t * 23., s + 9., 2.5 ) ); return smoothstep( .3, .62, a ) * ( .55 + .75 * b ); }`;
 
-  // cxA: clarity, 1 / facet, cut, depth    cxB: crack, 1 / streak size, 1 / spread, pulse    cxFlow: speed
+  // cxA: clarity, 1 / facet, cut, depth    cxB: crack, 1 / streak size, 1 / spread, pulse    cxFlow: speed, 1 / grain, how much each facet's hue is its own
   const F_MAIN = `
     {
       vec3 P = cxvP, E = normalize( cxvV ), G = cross( dFdx( P ), dFdy( P ) ); G = dot( G, E ) < 0. ? -G : G; G = normalize( G + E * 1e-6 );
       float dist = length( cxvV ), fine = 1. / ( 1. + dist * dist * cxA.y * cxA.y * .000004 );   // far off, facets smaller than a pixel would only shimmer
       float crack = clamp( cxB.x + cxvB.x, 0., 1. ), power = cxvB.y, stut = mix( 1., cxStutter( cxTime, 1.7 ), max( cxFlick, cxvB.z ) );
-      float w0, w1; vec4 id = cxCell( P * cxA.y, w0 ), id2 = cxCell( P * cxA.y * 2.7 + 5.3, w1 );
+      vec3 Pg = P - cxDir * dot( P, cxDir ) * ( 1. - cxFlow.y ); float w0, w1; vec4 id = cxCell( Pg * cxA.y, w0 ), id2 = cxCell( Pg * cxA.y * 2.7 + 5.3, w1 );
       vec3 tilt = ( ( id.xyz - .5 ) + ( id2.xyz - .5 ) * .35 ) * cxA.z * fine;
       normal = normalize( normal + ( viewMatrix * vec4( tilt, 0. ) ).xyz );
       vec3 N = normalize( G + tilt ), D = refract( -E, N, 1. / 1.5 ), side = normalize( cross( cxDir, abs( cxDir.y ) > .9 ? vec3( 1., 0., 0. ) : vec3( 0., 1., 0. ) ) ), up = cross( side, cxDir );
@@ -108,14 +109,14 @@ window.CRYSTAL = (() => {
       vec3 sum = vec3( 0. ); float seen = 1.;
       for ( int i = 0; i < CX_LAYERS; i ++ ) {
         float s = ( float( i ) + .35 + .3 * id.w ) / float( CX_LAYERS ), d = cxA.w * s; vec3 q = P + D * d;
-        float wq; vec4 iq = cxCell( q * cxA.y * .8 + float( i ) * 3.7, wq );
+        float wq; vec4 iq = cxCell( ( q - cxDir * dot( q, cxDir ) * ( 1. - cxFlow.y ) ) * cxA.y * .8 + float( i ) * 3.7, wq );
         q += ( iq.xyz - .5 ) * .5 / cxA.y;   // every inner facet shows a slightly shifted view of what lies behind it
         float a = dot( q, cxDir ), x = dot( q, side ), y = dot( q, up ), run = a - cxFlow.x * cxTime;
         vec3 f = vec3( x, y, run * .16 ) * cxB.y;
         float n1 = cxN( f * .8 + 11. ), n2 = cxN( f * vec3( 2.7, 2.7, 1.6 ) + 5. ), n3 = cxN( vec3( x, y, ( a - cxFlow.x * 1.9 * cxTime ) * .1 ) * cxB.y * vec3( 5.5, 5.5, 3. ) + 31. );
         float vein = pow( 1. - abs( n1 * 2. - 1. ), 7. ) + .8 * pow( 1. - abs( n2 * 2. - 1. ), 9. ), thread = pow( 1. - abs( n3 * 2. - 1. ), 14. );
         float wave = cxN( vec3( ( a - cxFlow.x * 2.6 * cxTime ) * .045 * cxB.y + iq.y * .3, 3.5, 8.5 ) ), surge = smoothstep( .56, .82, wave ) * cxB.w;
-        vec3 hue = cxHue( x * cxB.z + ( n1 - .5 ) * .5 + run * cxB.z * .06 + iq.z * .1 );
+        vec3 hue = cxHue( x * cxB.z + ( n1 - .5 ) * .5 + run * cxB.z * .06 + iq.z * cxFlow.z );
         float lum = .055 + .75 * vein * ( 1. - .5 * cxB.w + 1.6 * surge ) + thread * ( .8 + 2.4 * surge ) + .34 * surge;
         sum += seen * mix( hue, vec3( 1. ), clamp( thread * .34 + surge * vein * .22, 0., .5 ) ) * lum * ( .2 + 1.5 * iq.w * iq.w ) * ( 1. + smoothstep( .07, .0, wq ) * .8 );
         sum += seen * vec3( .7, .92, 1. ) * smoothstep( .05, .0, wq ) * crack * .5;
@@ -159,7 +160,7 @@ window.CRYSTAL = (() => {
     m.set = p => {
       Object.assign(cur, p, { flow: { ...cur.flow, ...(p.flow || {}) } }); const f = cur.flow;
       m.color.copy(C(cur.color)); m.roughness = cur.rough; for (let i = 0; i < 6; i++) u.cxCol.value[i].copy(C(cur.spectrum[i % cur.spectrum.length]));
-      u.cxDir.value.set(...f.dir).normalize(); u.cxFlow.value.set(f.speed, 0, 0, 0);
+      u.cxDir.value.set(...f.dir).normalize(); u.cxFlow.value.set(f.speed, 1 / Math.max(1, cur.grain), cur.grain > 1 ? .5 : .1, 0);
       u.cxA.value.set(clamp(cur.clarity, 0, 1), 1 / Math.max(.02, cur.facet), cur.cut, cur.depth); u.cxB.value.set(clamp(cur.crack, 0, 1), 1 / Math.max(.02, f.scale), 1 / Math.max(.1, f.spread), clamp(f.pulse, 0, 1));
       u.cxGlow.value = cur.glow; u.cxFlick.value = clamp(cur.flicker, 0, 1); return m;
     };
@@ -290,7 +291,7 @@ window.CRYSTAL = (() => {
     lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setAttribute('aL', new T.Float32BufferAttribute(la, 4)); lg.setIndex(li);
     const leak = new T.Mesh(lg, new T.ShaderMaterial({ uniforms: { cxT: mat.cx.cxT, cxTime: mat.cx.cxTime, cxCol: mat.cx.cxCol, cxB: mat.cx.cxB, cxGlow: mat.cx.cxGlow, ...uniforms }, vertexShader: LEAK_V, fragmentShader: LEAK_F, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }));
     leak.name = 'Leaking light'; leak.frustumCulled = false; leak.userData.keep = true; leak.material.userData.nycFx = 1; group.add(leak);
-    const lamp = new T.PointLight('#bfe2ff', 0, Math.min(90, -water * .95), 1.6);   // it does not reach the water: it would show there as a spot group.add(lamp);
+    const lamp = new T.PointLight('#bfe2ff', 0, Math.min(90, -water * .95), 1.6); group.add(lamp);   // it does not reach the water: it would show there as a spot
 
     const api = { group, deck, material: mat, length: L, width: W, segments: count, broken: null };
     const st = { at: L * .6, severity: 0, spread: 9, fall: 0, moment: 1.6, every: 9 }, ups = [];

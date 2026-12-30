@@ -1,5 +1,5 @@
-// 616 | Asgard's buildings, for scenes/asgard.js: the palace of organ-pipe towers, the city on its terraces, the gate, the bridge's pylons and
-// the Observatory at the far end. Everything is drawn into one batch (kit) with one material that knows metal from stone by the
+// 616 | Asgard's buildings, for scenes/asgard.js: the palace of organ-pipe towers, the city on its terraces and along the shore, the winged gate,
+// the claws the bridge runs between, and the Observatory at the far end. The shapes follow stills of Thor (2011). Everything is drawn into one batch (kit) with one material that knows metal from stone by the
 // numbers each point carries, so the whole city is a handful of draws. Metres; each part is built in its own frame, front to +z.
 window.ASGARD_CITY = (() => {
   'use strict';
@@ -8,7 +8,7 @@ window.ASGARD_CITY = (() => {
   // ------------------------------------------------------------------ surfaces: colour, then metal, polish, windows (0 to 1; 2 and up: an arcade with bays that many metres wide)
   const M = {
     gold: [[.80, .47, .17], .97, .27, 0], goldLit: [[.72, .42, .16], .95, .32, .32], pipe: [[.76, .43, .17], .97, .29, .10], rose: [[.66, .37, .165], .94, .34, .08], bronze: [[.30, .175, .095], .9, .40, .22], pale: [[.92, .64, .32], .94, .28, .1],
-    copper: [[.54, .285, .125], .92, .36, 0], stone: [[.40, .335, .262], .0, .78, .45], pave: [[.33, .29, .245], .0, .62, 0], dark: [[.045, .040, .038], .3, .6, 0], wall: [[.34, .285, .225], .0, .8, 9], slate: [[.105, .125, .135], .35, .5, .25], leaf: [[.040, .062, .022], 0, .95, 0], leaf2: [[.075, .080, .026], 0, .95, 0],
+    copper: [[.54, .285, .125], .92, .36, 0], stone: [[.40, .335, .262], .0, .78, .45], pave: [[.33, .29, .245], .0, .62, 0], dark: [[.045, .040, .038], .3, .6, 0], wall: [[.34, .285, .225], .0, .8, 9], slate: [[.105, .125, .135], .35, .5, .25], iron: [[.17, .125, .095], .92, .42, 0], lamp: [[3.4, 2.1, .95], 0, .5, 0], pale2: [[.46, .43, .37], .0, .7, .5], leaf: [[.040, .062, .022], 0, .95, 0], leaf2: [[.075, .080, .026], 0, .95, 0],
   };
   function kit() {
     const p = [], n = [], u = [], c = [], a = [], B = { p, m: new T.Matrix4() }, v = V(), w = V(), nm = new T.Matrix3(), stack = [];
@@ -26,6 +26,11 @@ window.ASGARD_CITY = (() => {
         len += d;
       }
     };
+    B.vert = vert;
+    // rings of points, one above another, joined by walls; k: a surface, or a function of the ring's number
+    B.skin = (rings, k, cap = true) => { for (let j = 0; j + 1 < rings.length; j++) { const a = rings[j], b = rings[j + 1], m = typeof k === 'function' ? k(j) : k; for (let i = 0; i < a.length; i++) { const l = (i + 1) % a.length; B.quad(a[i], a[l], b[l], b[i], m); } } if (cap) { const t = rings[rings.length - 1], m = typeof k === 'function' ? k(rings.length - 1) : k; for (let i = 1; i + 1 < t.length; i += 2) B.quad(t[0], t[i], t[i + 1], t[(i + 2) % t.length] === t[0] ? t[i + 1] : t[i + 2], m); } };
+    // a tower with flat sides whose top is cut at a slant. o: { top: how much narrower above, slant: metres the cut falls across it, dir: where it falls to, sx, ry }
+    B.shaft = (x, z, r, sides, y0, h, k, o = {}) => { const { top = .9, slant = 0, dir = 0, sx = 1, ry = 0, lid = k } = o, at = (i, q, y) => { const a = ry + (i + .5) / sides * 2 * PI, u = sin(a) * r * q * sx, v = cos(a) * r * q; return [x + u, y + (y > y0 ? -slant * (sin(dir) * u + cos(dir) * v) / r : 0), z + v]; }, a = [], b = []; for (let i = 0; i < sides; i++) { a.push(at(i, 1, y0)); b.push(at(i, top, y0 + h)); } B.skin([a, b], j => j ? lid : k); };
     B.quad = (A, C, D, E, k, uv) => { const e1 = V(C[0] - A[0], C[1] - A[1], C[2] - A[2]), e2 = V(E[0] - A[0], E[1] - A[1], E[2] - A[2]), q = V().crossVectors(e1, e2).normalize(), l1 = e1.length(), l2 = e2.length(), U = uv || [[0, 0], [l1, 0], [l1, l2], [0, l2]], P = [A, C, D, E]; for (const i of [0, 1, 2, 0, 2, 3]) vert(...P[i], q.x, q.y, q.z, U[i][0], U[i][1], k); };
     // a box standing on y0, middle at x, z; top: how much narrower it is above
     B.box = (x, z, bw, bd, y0, h, k, top = 1, lid = k) => { const f = bw / 2, g = bd / 2, y1 = y0 + h, q = (s, t, e) => [x + s * f * (e ? top : 1), e ? y1 : y0, z + t * g * (e ? top : 1)]; for (const [s, t, s2, t2] of [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]]) B.quad(q(s, t), q(s2, t2), q(s2, t2, 1), q(s, t, 1), k); B.quad(q(-1, 1, 1), q(1, 1, 1), q(1, -1, 1), q(-1, -1, 1), lid); };
@@ -95,8 +100,21 @@ window.ASGARD_CITY = (() => {
 
   // ---- the city's other buildings, each about as many metres high as h
   const KINDS = {
-    // slim towers in a bundle, pointed
-    spire(B, R, h) { const n = 2 + (R() * 4 | 0); for (let i = 0; i < n; i++) { const r = h * (.035 + .025 * R()) + 1.2, a = i * 2.4, d = i ? h * .075 + 1.5 : 0, y = h * (i ? .5 + .38 * R() : 1); B.push(sin(a) * d, 0, cos(a) * d); B.lathe([[r * 1.15, 0], [r, y * .1], [r * .88, y * .74], [r * 1.12, y * .75, M.gold], [r * 1.12, y * .775, M.gold], [r * .8, y * .79], [r * .72, y * .86], [0, y, M.gold]], 9, R() < .45 ? M.goldLit : R() < .5 ? M.stone : M.bronze); B.pop(); } B.lathe([[h * .15 + 3, 0], [h * .15 + 3, h * .10], [h * .12, h * .115, M.gold], [0, h * .115]], 14, M.stone); },
+    // slabs shoulder to shoulder, their tops cut at a slant, highest in the middle, on a stepped foot; now and then a needle
+    spire(B, R, h) {
+      const n = 4 + (R() * 4 | 0), line = R() * PI, r0 = h * .058 + 1.3, main = [M.gold, M.bronze, M.goldLit, M.copper, M.pale2, M.goldLit][R() * 6 | 0], two = [M.bronze, M.stone, M.goldLit, M.pale2][R() * 4 | 0];
+      for (let i = 0; i < n; i++) { const e = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0, off = i % 3 === 2 ? 1 : 0, x = sin(line) * e * r0 * 1.35 + cos(line) * off * r0, z = cos(line) * e * r0 * 1.35 - sin(line) * off * r0, y = h * (i ? (.86 - .15 * abs(e)) * (.8 + .3 * R()) : 1), r = r0 * (1 - .1 * abs(e)) * (.8 + .35 * R()), dir = i ? atan2(x, z) : line, o = { sx: .8 + .3 * R(), ry: line, dir, slant: r * (.7 + 1.1 * R()), top: .86, lid: M.gold };
+        B.shaft(x, z, r, i % 2 ? 4 : 6, 0, y, i % 2 ? two : main, o); if (R() < .6) B.shaft(x + sin(dir) * r * .8, z + cos(dir) * r * .8, r * .45, 4, 0, y * (.55 + .2 * R()), M.bronze, { ...o, slant: r * .5 }); }
+      if (R() < .4) B.lathe([[r0 * .16, h * .9], [r0 * .1, h * 1.12, M.pale], [0, h * 1.26, M.pale]], 4, M.gold, { flat: true }); B.lathe([[r0 * 3, 0], [r0 * 2.8, h * .07], [r0 * 2.1, h * .085, M.gold], [r0 * 2.0, h * .15], [0, h * .155, M.gold]], 8, M.stone, { flat: true });
+    },
+    // long low roofs in curved layers, one over another, each with a bright edge
+    terrace(B, R, h) { const n = 4 + (R() * 3 | 0), r = h * (1.3 + .5 * R()), span = 1.0 + .5 * R(), t = h / n * .8; for (let i = 0; i < n; i++) { const q = r * (1 - i * .115), w = r * .26, a = span * (1 - i * .09), sh = (i % 2 ? .06 : -.05), y = i * t; B.push(0, 0, -r * .6); B.lathe([[q, 0], [q, y + t * .55], [q + w * .13, y + t * .6, M.gold], [q + w * .13, y + t * .74, M.gold], [q - w, y + t * 1.25, i % 2 ? M.rose : M.pale2], [q - w, 0, M.stone]], 12, i % 2 ? M.goldLit : M.stone, { arc: [sh - a, sh + a] }); for (const e of [-1, 1]) { const an = sh + e * a, P = (g, y2) => [sin(an) * g, y2, cos(an) * g], A = P(q, 0), C = P(q - w, 0), D = P(q - w, y + t * 1.25), E = P(q, y + t * .6); e > 0 ? B.quad(A, C, D, E, M.bronze) : B.quad(C, A, E, D, M.bronze); } B.pop(); } },
+    // drums hung side by side on a mast, with no ground under them. It is this building's own height that h gives
+    floating(B, R, h) {
+      const drum = (x, z, r, y0, y1) => { const P = [[r * .55, y0 - r * .3, M.dark], [r * .98, y0]], m = max(4, round((y1 - y0) / (h * .045))); for (let i = 0; i < m; i++) { const a = lerp(y0, y1, i / m), b = lerp(y0, y1, (i + 1) / m); P.push([r, a + (b - a) * .2], [r, b - (b - a) * .2], [r * .955, b, M.bronze]); } P.push([r * .8, y1 + r * .12, M.gold], [0, y1 + r * .12, M.gold]); B.push(x, 0, z); B.lathe([[0, y0 - r * .3], ...P], 18, M.goldLit); B.pop(); };
+      drum(0, 0, h * .105, h * .12, h); drum(h * .24, h * .03, h * .10, h * .05, h * .52); drum(-h * .22, h * .02, h * .085, h * .2, h * .62); drum(h * .06, -h * .2, h * .08, h * .16, h * .74); drum(h * .09, h * .17, h * .06, h * .02, h * .4);
+      B.lathe([[h * .022, -h * .04], [h * .03, h * .02], [h * .03, h * .3]], 6, M.bronze); for (const y of [.3, .46]) { B.box(0, 0, h * .5, h * .03, h * y, h * .022, M.bronze); B.box(h * .06, 0, h * .03, h * .4, h * y, h * .022, M.bronze); }
+    },
     // a drum and a dome with a lantern
     dome(B, R, h) { const r = h * (.42 + .16 * R()), y = h * .42, P = [[r, 0], [r, y], [r * 1.07, y + .4, M.gold], [r * 1.07, y + h * .045, M.gold], [r * .97, y + h * .05]], k = R() < .6 ? M.gold : R() < .5 ? M.copper : M.slate; for (let i = 1; i <= 7; i++) { const a = i / 7 * PI / 2 * .93; P.push([r * .97 * cos(a), y + h * .05 + h * .43 * sin(a), k]); } P.push([r * .1, y + h * .56, M.pale], [0, h * 1.12, M.pale]); B.lathe(P, 20, [M.stone[0], 0, .75, 4 + R() * 3]); if (R() < .5) for (const s of [-1, 1]) { B.push(s * r * 1.2, 0, r * .4); B.lathe([[h * .07 + .6, 0], [h * .06 + .4, h * .72], [h * .085 + .5, h * .73, M.gold], [0, h * .95, M.gold]], 8, M.stone); B.pop(); } },
     // stepped, each stage smaller, edged with metal
@@ -115,79 +133,135 @@ window.ASGARD_CITY = (() => {
   // ---- the terraces: walls with arcades, one above another, a stair up the middle
   const TIERS = [[562, 22], [436, 36], [334, 50], [246, 64]], FORE = 16;   // radius about the city's middle, height of its top; FORE: the plaza at the gate, level with the bridge
   const tierY = r => { let y = 9; for (const [R, h] of TIERS) if (r < R) y = h; return y; };
+  // Where the city is green: lawns and trees between the quarters.
+  const lawn = (x, z) => { const k = W.noise(x / 88 + 3.3, z / 88 + 9.1) * .72 + W.noise(x / 27 + 11, z / 27 + 5) * .28, t = min(1, max(0, (k - .47) / .1)); return abs(x) < 30 && z > 0 ? 0 : t * t * (3 - 2 * t); };
+  function top(B, r0, r1, y) {
+    const na = 132, nr = max(2, round((r1 - r0) / 22)), G = [.060, .074, .026], at = (i, j) => { const a = i / na * 2 * PI, r = lerp(r0, r1, j / nr), x = sin(a) * r, z = cos(a) * r, g = lawn(x, z); return [x, z, [M.pave[0].map((c, n) => lerp(c, G[n], g)), 0, lerp(.62, .95, g), 0]]; };
+    for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; for (const o of [0, 1, 2, 0, 2, 3]) B.vert(q[o][0], y, q[o][1], 0, 1, 0, q[o][0], q[o][1], q[o][2]); }
+  }
   function terraces(B) {
-    TIERS.forEach(([r, y], i) => { const y0 = i ? TIERS[i - 1][1] : -6, k = [M.wall[0], 0, .8, 8 + i]; B.lathe([[r + 2, y0], [r, y - 1.6], [r + 1.6, y - 1.5, M.gold], [r + 1.6, y + .9, M.gold], [r + .6, y + .9, M.gold], [r + .6, y, M.pave], [i < 3 ? TIERS[i + 1][0] - 4 : 0, y, M.pave]], 200, k); });
+    TIERS.forEach(([r, y], i) => { const y0 = i ? TIERS[i - 1][1] : -6, k = [M.wall[0], 0, .8, 8 + i]; B.lathe([[r + 2, y0], [r, y - 1.6], [r + 1.6, y - 1.5, M.gold], [r + 1.6, y + .9, M.gold], [r + .6, y + .9, M.gold], [r + .6, y, M.pave]], 160, k); top(B, i < 3 ? TIERS[i + 1][0] - 4 : 0, r + .6, y); });
     B.push(0, 0, W.CITY[1] * -1 - 57); B.lathe([[66, -8], [64, FORE - 1.4], [65.5, FORE - 1.3, M.gold], [65.5, FORE - .02, M.gold], [0, FORE - .02, M.pave]], 90, M.wall); B.pop();
     for (let i = 0; i < 4; i++) { const [r, y] = TIERS[i], y0 = i ? TIERS[i - 1][1] : FORE, n = round((y - y0) / .7), z1 = r - 1, run = (y - y0) * 2.1; for (let k = 0; k < n; k++) B.quad([-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 0) / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 1) / n)], [-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 1) / n)], M.pave), B.quad([-19, y0 + k / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + k / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], [-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], M.pave); for (const s of [-1, 1]) { B.box(s * 21, z1 + run / 2, 4, run + 6, y0 - 8, y - y0 + 9.4, M.stone); B.push(s * 21, y + 1.4, z1 + run + 1); B.lathe([[1.5, 0], [1.3, 5], [2.1, 5.4, M.gold], [2.1, 6, M.gold], [0, 9, M.pale]], 8, M.gold); B.pop(); } }
   }
-  // Everything that fills them. o: { seed, count }
+  // Everything that fills them, and what stands on the shore to both sides. o: { seed, count }
+  // Tall towers stand together in quarters of different heights; between them it is low and green, so the skyline has peaks and gaps.
+  const QUARTERS = [[-.52, 470, 175, 62], [.62, 430, 150, 58], [-1.02, 400, 125, 60], [1.12, 455, 185, 66], [-.24, 330, 70, 46], [.30, 372, 84, 50], [-1.5, 440, 140, 70], [1.7, 420, 120, 70], [.02, 505, 46, 60]];   // angle, distance, height, how wide
   function city(B, o = {}) {
-    const R = rng(o.seed || 616), n = (o.count ?? 620) * (W.lite() ? .6 : 1), taken = []; terraces(B);
+    const R = rng(o.seed || 616), n = (o.count ?? 430) * (W.lite() ? .6 : 1), taken = [], at = QUARTERS.map(([a, r, h, w]) => [sin(a) * r, cos(a) * r, h, w]); terraces(B);
     const free = (x, z, r) => { for (const q of taken) if (hypot(q[0] - x, q[1] - z) < (q[2] + r) * .92) return false; return true; };
     const room = (r, s) => { for (const [e] of TIERS) if (abs(r - e) < s + 4) return false; return true; };
-    for (let tries = 0, done = 0; tries < n * 14 && done < n; tries++) {
-      const r = 130 + 440 * Math.pow(R(), .62), a = (R() - .5) * 2 * PI * (tries % 5 ? .62 : 1), x = sin(a) * r, z = cos(a) * r, big = R(), front = cos(a) > .3; if (abs(x) < 30 && z > 0) continue; if (hypot(x / 262, z / 168) < 1) continue;
-      const side = abs(sin(a)), h = big > .955 ? 95 + 85 * R() * side : big > .8 ? 46 + 42 * R() : 13 + 24 * R() * R() + (front ? 0 : 6), kind = big > .8 ? ['spire', 'shell', 'blades', 'spire', 'steps', 'shell'][R() * 6 | 0] : ['block', 'dome', 'steps', 'hall', 'block', 'spire', 'dome'][R() * 7 | 0], foot = h * { spire: .16, dome: .55, steps: .5, shell: .22, hall: .9, blades: .24, block: 1.05 }[kind] + 2;
-      if (r + foot > 556 || !room(r, foot * .75) || !free(x, z, foot)) continue; taken.push([x, z, foot]); done++;
-      B.push(x, tierY(r), z, a + (R() - .5) * .3); B.tint(.8 + .4 * R()); KINDS[kind](B, R, h); B.tint(1); B.pop();
+    const FOOT = { spire: .22, dome: .55, steps: .5, shell: .22, hall: .9, blades: .24, block: 1.05, terrace: 1.25 }, put = (kind, x, z, y, h, a, foot) => { taken.push([x, z, foot]); B.push(x, y, z, a); B.tint(.72 + .5 * R()); KINDS[kind](B, R, h); B.tint(1); B.pop(); };
+    // a few that everybody would know the city by
+    for (const [kind, a, r, h] of [['dome', -.80, 498, 74], ['terrace', .86, 500, 34], ['terrace', -.36, 488, 26], ['dome', .47, 494, 48], ['shell', -.66, 505, 150], ['blades', .74, 500, 128], ['terrace', -1.22, 500, 32], ['dome', 1.3, 500, 66]]) put(kind, sin(a) * r, cos(a) * r, tierY(r), h, a, h * FOOT[kind] + 2);
+    for (let tries = 0, done = 0; tries < n * 16 && done < n; tries++) {
+      const r = 130 + 440 * Math.pow(R(), .62), a = (R() - .5) * 2 * PI * (tries % 7 ? .62 : 1), x = sin(a) * r, z = cos(a) * r; if (abs(x) < 30 && z > 0) continue; if (hypot(x / 262, z / 168) < 1) continue;
+      let k = 0, H = 0; for (const [qx, qz, qh, qw] of at) { const e = Math.exp(-((x - qx) ** 2 + (z - qz) ** 2) / (qw * qw)); if (e > k) { k = e; H = qh; } } const big = k * (.55 + .75 * R()) > .42; if (!big && lawn(x, z) > .35 && R() < .85) continue;
+      const h = big ? H * (.38 + .62 * R() * R() + .25 * k) : 10 + 20 * R() * R() + 14 * k, kind = big ? ['spire', 'spire', 'shell', 'blades', 'spire', 'steps', 'spire'][R() * 7 | 0] : ['block', 'dome', 'terrace', 'hall', 'block', 'steps', 'dome', 'terrace'][R() * 8 | 0], foot = h * FOOT[kind] + 2;
+      if (r + foot > 556 || !room(r, foot * .75) || !free(x, z, foot)) continue; done++; put(kind, x, z, tierY(r), h, a + (R() - .5) * .3, foot);
     }
-    for (let i = 0, k = 0; i < 5000 && k < (W.lite() ? 260 : 760); i++) { const r = 150 + 410 * sqrt(R()), a = (R() - .5) * 2 * PI * .7, x = sin(a) * r, z = cos(a) * r, s = 3 + 5 * R(); if (abs(x) < 27 && z > 0 || hypot(x / 250, z / 160) < 1 || !room(r, s) || !free(x, z, s * .5)) continue; k++; B.push(x, tierY(r), z); tree(B, R, s); B.pop(); }
+    // along the shore to both sides, on the low ground at the mountains' feet
+    for (let tries = 0, done = 0, m = W.lite() ? 26 : 64; tries < 4000 && done < m; tries++) {
+      const a = (R() < .5 ? -1 : 1) * (.5 + 1.0 * R()), r = 612 + 330 * R(), x = sin(a) * r, z = cos(a) * r, L = (u, v) => W.land(W.CITY[0] + x + u, W.CITY[1] + z + v), y = L(0, 0); if (y < 4 || y > 75) continue; const big = R() < .4, h = big ? 50 + 80 * R() * R() : 14 + 16 * R(), kind = big ? ['spire', 'shell', 'spire', 'blades'][R() * 4 | 0] : ['dome', 'terrace', 'block', 'steps', 'hall'][R() * 5 | 0], foot = h * FOOT[kind] + 2, low = min(L(foot, 0), L(-foot, 0), L(0, foot), L(0, -foot)); if (y - low > 9 || low < 1 || !free(x, z, foot * 1.15)) continue; done++;
+      B.push(x, 0, z); B.lathe([[foot * 1.02, low - 4], [foot, y + 1], [foot * .97, y + 1.6, M.gold], [0, y + 1.6, M.pave]], 14, M.stone); B.pop(); put(kind, x, z, y + 1.6, h, a, foot);
+    }
+    for (let i = 0, k = 0; i < 6000 && k < (W.lite() ? 220 : 560); i++) { const r = 150 + 410 * sqrt(R()), a = (R() - .5) * 2 * PI * .66, x = sin(a) * r, z = cos(a) * r, s = 3.4 + 5.5 * R() * R() + 2 * R(); if (abs(x) < 27 && z > 0 || hypot(x / 250, z / 160) < 1 || lawn(x, z) < .3 && R() < .85 || !room(r, s) || !free(x, z, s * .5)) continue; k++; B.push(x, tierY(r), z); tree(B, R, s); B.pop(); }
     return taken;
   }
   // One building by itself, for a prop. o: { height, seed }
   const single = (B, kind, o = {}) => { if (kind === 'tree') return tree(B, rng(o.seed || 5), o.height || 7); KINDS[kind](B, rng(o.seed || 5), o.height || 40); };
 
-  // ---- the gate at the head of the bridge: horns to each side and a ring between them
+  // ---- the gate at the head of the bridge: two golden walls that sweep out over the water to the shore on both sides, and rise toward the bridge
+  // to a pair of prows, as a ship's bow does. y = 0 is the deck. o: { height: of the prows above the deck, width: half the gap between them, reach, down }
   function gate(B, o = {}) {
-    const h = o.height ?? 58, w = o.width ?? 19;
-    for (const s of [-1, 1]) { B.push(s * w, 0, 0, s > 0 ? 0 : PI);   // turned round, so both horns lean in
-      B.box(1, 0, 13, 15, -1, 7, M.stone, .92); B.box(1, 0, 11, 12.6, 6, 1.4, M.gold); let px = 1, py = 7.4, pr = 4.6; for (let i = 1; i <= 12; i++) { const t = i / 12, x = 1 - 9.5 * t ** 2.3 + 1.6 * sin(t * PI), y = 7.4 + (h - 7.4) * t, r = 4.6 * (1 - t) ** .75 + .15, k = i % 3 ? M.rose : M.pale, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; for (let j = 0; j < 4; j++) { const a = C[j], b = C[(j + 1) % 4], P = [[px + a[0] * pr, py, a[1] * pr], [px + b[0] * pr, py, b[1] * pr], [x + b[0] * r, y, b[1] * r], [x + a[0] * r, y, a[1] * r]]; B.quad(...P, k, [[j * 9, py * .3], [j * 9 + pr * .6, py * .3], [j * 9 + pr * .6, y * .3], [j * 9, y * .3]]); } [px, py, pr] = [x, y, r]; }
-      for (const z of [-9.5, 9.5]) { B.push(2, 0, z); B.lathe([[2.2, 0], [1.7, 1.5], [1.35, 20], [2.1, 20.5, M.pale], [2.1, 21.5, M.pale], [0, 27, M.gold]], 10, M.goldLit); B.pop(); } B.pop(); }
-    const ring = (r, t, k, z, sq) => B.geo(new T.TorusGeometry(r, t, 6, 72), k, new T.Matrix4().makeTranslation(0, 13.5, z).multiply(new T.Matrix4().makeScale(1, 1, sq))); ring(17.6, 1.5, M.gold, 0, 2.2); ring(15.5, .5, M.pale, 1.6, 1); ring(15.5, .5, M.pale, -1.6, 1); for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * PI + .07, y = 13.5 + cos(a) * 17.6; if (y < 4) continue; B.geo(new T.BoxGeometry(.7, 4.4, 5), i % 2 ? M.copper : M.pale, new T.Matrix4().makeTranslation(sin(a) * 17.8, y, 0).multiply(new T.Matrix4().makeRotationZ(-a))); }
+    const h = o.height ?? 40, w = o.width ?? 10.4, reach = (o.reach ?? 264) / 264, down = o.down ?? 22, n = 34, cur = new T.CatmullRomCurve3([[0, 17], [27, 5], [66, -6], [118, -15], [174, -33], [226, -73], [253, -114]].map(([x, z]) => V(x * reach, 0, z)));
+    // the wall seen end on: [out toward the sea, part of the height]
+    const SEC = [[4.6, 0], [3.9, .2], [2.7, .55], [2.5, .86], [3.3, .93], [3.3, 1], [-1.9, 1], [-1.9, .93], [-1.2, .86], [-2.6, 0]], K_ = [M.rose, M.gold, M.gold, M.pale, M.pale, M.gold, M.pale, M.rose, M.bronze, M.dark];
+    for (const s of [-1, 1]) { B.push(s * w, 0, 0); let last = null, lastU = 0;
+      for (let i = 0; i <= n; i++) { const t = i / n, p = cur.getPoint(t), d = cur.getTangent(t), top_ = -down + 12 + (h * .74 + down - 12) * (1 - t) ** 2.1, thick = 1 + .5 * (1 - t) ** 3, ring = SEC.map(([e, y]) => [s * (p.x + -d.z * e * thick), -down + (top_ + down) * y, p.z + d.x * e * thick]), U = t * 290;
+        if (last) for (let j = 0; j < SEC.length; j++) { const l = (j + 1) % SEC.length, A = [last[j], ring[j], ring[l], last[l]], y = q => q[1]; const uv = [[lastU, y(A[0])], [U, y(A[1])], [U, y(A[2])], [lastU, y(A[3])]]; s > 0 ? B.quad(A[0], A[1], A[2], A[3], K_[j], uv) : B.quad(A[3], A[2], A[1], A[0], K_[j], [uv[3], uv[2], uv[1], uv[0]]); }
+        else { const c = ring; for (const [a, b, e, f] of [[0, 1, 8, 9], [1, 2, 7, 8], [2, 3, 6, 7], [3, 4, 5, 6]]) s < 0 ? B.quad(c[a], c[f], c[e], c[b], M.gold) : B.quad(c[a], c[b], c[e], c[f], M.gold); }
+        if (i && i < n && i % 2) { const e = 3.4 * thick, a = atan2(d.x * s, d.z) , y0 = -down, H = (top_ + down) * .9; B.push(s * (p.x - d.z * e), y0, p.z + d.x * e, a); B.box(0, 0, 1.5, 1.6, 0, H, M.bronze, .62); B.pop(); B.push(s * (p.x - d.z * 1), top_, p.z + d.x * 1, a); B.box(0, 0, .8, .8, 0, 1.3, M.lamp, .7); B.pop(); }
+        last = ring; lastU = U; }
+      // the prow: a tall stem that leans out over the sea, in plates
+      const R_ = []; for (let i = 0; i <= 12; i++) { const t = i / 12, y = lerp(-down, h, t), z = 17 + 5 * sin(t * PI * .55) + 7 * t ** 3, x = s * (1.4 + 2.2 * t * t), a = 3.5 * (1 - t) ** .7 + .12, b = 6.6 * (1 - t) ** .62 + .2; R_.push([[-a, -b], [-a * .4, b], [a * .4, b], [a, -b]].map(([u, v]) => [x + u, y, z + v])); } B.skin(R_, j => j % 3 ? M.gold : M.pale);
+      for (const y of [-2, 8]) B.box(s * 1.6, 26 - (y < 0 ? 2 : 0), 1.6, .8, y, 1.4, M.lamp); B.pop(); }
   }
 
-  // ---- a pylon of the bridge: a bar under the deck, a pile down into the sea, and a slim mast with a lamp at each end. y = 0 is the deck.
+  // ---- a pair of claws the bridge runs between: they stand in the sea, rise past the deck on both sides and bend in over it, in plates laid one
+  // over another. A beam under the deck joins them. y = 0 is the deck. o: { width: of the deck, down, height }
   function pylon(B, o = {}) {
-    const w = (o.width ?? 14) / 2 + 3.2, down = o.down ?? 26, up = o.height ?? 11;
-    B.push(0, 0, 0); B.lathe([[2.6, -down], [1.7, -8], [2.3, -6.8, M.pale], [2.3, -5.8, M.pale], [1.6, -5.6]], 10, M.rose); B.pop();
-    B.box(0, 0, w * 2 + 1.6, 1.7, -5.6, 1.1, M.gold); for (const s of [-1, 1]) { B.push(0, 0, 0, s * PI / 2); B.blade([[1.4, -7.6], [w * .6, -5.6], [1.4, -5.6]], 1, M.rose); B.pop(); B.push(s * w, 0, 0); B.lathe([[.0, -11], [.75, -6.6], [.95, -5.6], [.62, -3], [.40, up * .8], [.72, up * .82, M.pale], [.72, up * .86, M.pale], [.34, up * .87]], 8, M.gold); B.lathe([[.34, up * .87], [.55, up * .94, [[3.2, 3.6, 4], 0, .4, 0]], [0, up * 1.12, [[3.2, 3.6, 4], 0, .4, 0]]], 6, M.gold, { flat: true }); B.pop(); }
+    const in_ = (o.width ?? 14) / 2 + 1.9, down = o.down ?? 26, up = o.height ?? 34;
+    const claw = (s, x0, z0, big, tall, turn, k) => { B.push(s * x0, 0, z0, s * turn); const N = 10, rings = []; for (let i = 0; i <= N; i++) for (const lap of i && i < N && i % 2 === 0 ? [1.07, .97] : [1]) { const t = i / N, y = lerp(-down, tall, t), wx = (14 * sqrt(max(0, 1 - t * t)) + .5) * big * lap, dz = (6.2 * (1 - t) ** .62 + .25) * big * lap, xi = -1.6 * t ** 3; rings.push([[xi, -dz * .5], [xi, dz * .5], [xi + wx * .5, dz], [xi + wx, dz * .16], [xi + wx, -dz * .16], [xi + wx * .5, -dz]].map(([u, v]) => [s * u, y, v])); }
+      B.skin(s > 0 ? rings : rings.map(r => r.slice().reverse()), j => k[(j / 3 | 0) % k.length]); B.pop(); };
+    for (const s of [-1, 1]) { claw(s, in_, 0, 1, up, 0, [M.bronze, M.rose, M.iron]); claw(s, in_ + 4.5, 8.4, .62, up * .52, -.35, [M.rose, M.gold]); claw(s, in_ + 4.5, -8.4, .62, up * .46, .35, [M.rose, M.gold]);
+      for (const z of [-1.7, 1.7]) B.box(s * (in_ - .1), z, .5, .7, 1.2, 1.1, M.lamp); B.push(s * (in_ + .3), 1.2, 0); B.geo(new T.TorusGeometry(3.4, .5, 5, 20), M.pale, new T.Matrix4().makeRotationY(PI / 2)); B.pop(); }
+    B.box(0, 0, in_ * 2 + 3, 3.4, -5.4, 1.7, M.gold); B.box(0, 0, in_ * 2, 1.4, -7.6, 2.2, M.bronze, 1.1);
   }
 
-  // ------------------------------------------------------------------ the Observatory: a ribbed golden dome on a flared round base, a mast on top. Its door
-  // faces the bridge (-z), its round window space (+z). y = 0 is its floor, level with the deck. Everything hangs from one group.
-  const DOOR = { w: 5.8, h: 7.4 }, EYE = { y: 12.6, r: 7.6 }, RD = 26, CY = 9.5;
+  // ------------------------------------------------------------------ the Observatory: a smooth dome of bronze plates on a low flared skirt with a row of round
+  // lobes under its rim, a solid spire on top. Its door faces the bridge (-z) and its round opening space (+z); that reaches the floor, so a figure can
+  // stand in it. Inside: walls of great spoked wheels, dark ring steps to both sides, and in the middle the lit drum with the stand the sword goes in.
+  // y = 0 is its floor, level with the deck. Everything hangs from one group.
+  const DOOR = { w: 5.6, h: 6.2 }, EYE = { y: 5.4, r: 7.2 }, RD = 26, CY = 7, AISLE = .40, DAIS = { r: 3.1, y: 1.25 }, STEPS = { n: 6, r: 11, w: 2.1, h: .30 };
   const CUT = `if ( asO.z < 0. && abs( asO.x ) < ${DOOR.w.toFixed(2)} && asO.y < ${DOOR.h.toFixed(2)} + sqrt( max( 0., ${(DOOR.w ** 2).toFixed(2)} - asO.x * asO.x ) ) ) discard; if ( asO.z > 0. && length( asO.xy - vec2( 0., ${EYE.y.toFixed(2)} ) ) < ${EYE.r.toFixed(2)} ) discard;`;
-  // chased metal: fans and rings in low relief
-  const RELIEF = `{ float an = atan( asO.x, asO.z ), el = atan( asO.y - ${CY.toFixed(1)}, length( asO.xz ) ), rr = length( asO.xz ); vec2 e = vec2( an * 22.92, el * 18. ); vec2 c = floor( e / 3. ) * 3. + vec2( 1.5, .2 ); vec2 l = e - c; float r = length( l ), th = atan( l.x, l.y ); float g = smoothstep( .2, .5, abs( fract( r * 1.7 ) - .5 ) ) * .6 + smoothstep( .1, .5, abs( fract( th * 3.2 ) - .5 ) ) * .5 * step( .5, r ), fd = 1. / ( 1. + dot( fwidth( e ), vec2( 14. ) ) ); diffuseColor.rgb *= mix( 1., .35 + .8 * g, fd ); roughnessFactor = .34; normal = normalize( normal + ( clamp( vec3( dFdx( g ), dFdy( g ), 0. ), -.3, .3 ) ) * .9 * fd ); }`;
+  // The wheels on the inner wall: [angle, how far up in radians, radius in metres]. They leave the door (at PI) and the opening (at 0) free.
+  const WHEELS = (() => { const o = []; for (const s of [1, -1]) o.push([s * .66, .20, 5.6], [s * 1.15, .13, 4.9], [s * 1.63, .24, 6.4], [s * 2.13, .13, 5.0], [s * 2.60, .27, 5.2], [s * .88, .60, 5.2], [s * 1.36, .63, 4.2], [s * 1.88, .63, 5.0], [s * 2.42, .70, 5.0], [s * .40, .62, 3.6], [s * .64, .98, 4.3], [s * 1.40, 1.0, 4.6], [s * 2.15, 1.04, 4.4], [s * 2.88, .78, 3.7]); return o; })();
+  const wheelAt = ([a, e, r], R = RD - 1.1) => ({ c: V(sin(a) * cos(e) * R, CY + R * 1.02 * sin(e), cos(a) * cos(e) * R), n: V(-sin(a) * cos(e), -sin(e), -cos(a) * cos(e)), r });
+  // chased metal in low relief: spokes, rings and curling leaves in the wheels, fine leaves between them
+  const RELIEF = () => `{ vec4 wh[ ${WHEELS.length} ]; ${WHEELS.map((w, i) => { const { c, r } = wheelAt(w); return `wh[${i}] = vec4( ${[c.x, c.y, c.z, r].map(v => v.toFixed(2)).join()} );`; }).join(' ')}
+    float best = 9., rr = 0.; vec3 ctr = vec3( 0. ); for ( int i = 0; i < ${WHEELS.length}; i ++ ) { float q = length( asO - wh[i].xyz ) / wh[i].w; if ( q < best ) { best = q; ctr = wh[i].xyz; rr = wh[i].w; } }
+    vec3 dn = normalize( ctr - vec3( 0., ${CY.toFixed(1)}, 0. ) ), e1 = normalize( cross( vec3( 0., 1., 0. ), dn ) ), e2 = cross( dn, e1 ), pd = asO - ctr; float th = atan( dot( pd, e1 ), dot( pd, e2 ) ), r = best * rr, px = length( fwidth( asO ) );
+    float leaf = cxF( vec3( asO * 1.5 ) + 3. * cxN( asO * .6 ), 3 ), curl = smoothstep( .10, .0, abs( leaf - .5 ) ); float g = .35 + .5 * curl;
+    if ( best < 1. ) { float n = floor( rr * 4.2 ), sp = abs( fract( th / 6.2831853 * n ) - .5 ) * 6.2831853 / n * r, spoke = smoothstep( .16, .07, abs( sp - 3.14159265 / n * r ) ), ring = smoothstep( .16, .05, abs( best - .55 ) * rr ) + smoothstep( .16, .05, abs( best - .27 ) * rr ), scroll = smoothstep( .28, .05, abs( sin( r * 3.4 + 2.2 * sin( th * n ) + leaf * 3. ) ) );
+      g = .22 + .42 * scroll * step( .27, best ) + .9 * max( spoke, min( ring, 1. ) ); g = mix( g, .25, smoothstep( .90, .97, best ) ); }
+    float fd = 1. / ( 1. + px * px * 60. ); g = mix( .45, g, fd ); diffuseColor.rgb *= .16 + 1.05 * g; roughnessFactor = mix( .5, .27, g ); normal = normalize( normal + clamp( vec3( dFdx( g ), dFdy( g ), 0. ) / max( px, .004 ) * .05, -.6, .6 ) * fd ); }`;
   function observatory(o = {}) {
-    const G = new T.Group(); G.name = 'Observatory'; const B = kit(), A = kit(), I = kit(), F = kit();
-    // the bowl it stands on, with copper wings
-    B.lathe([[17, -30], [34, -14], [42, -5], [44.5, -2.6, M.gold], [45, -1.4, M.gold], [44, -.4, M.gold], [42.6, 0, M.gold], [RD, 0, M.pave]], 96, M.copper); B.lathe([[44.2, -.4], [44.2, 1.1], [43.2, 1.1], [43.2, 0]], 96, M.gold, { arc: [PI + .22, 3 * PI - .22] });
-    for (let i = 0; i < 14; i++) { const a = PI + .42 + i / 13 * (2 * PI - .84); if (abs(((a + PI) % (2 * PI)) - PI) < .30) continue; B.push(0, 0, 0, a); B.blade([[RD - .5, 0], [40.5, 0], [39.6, 2.6], [36.6, 4.4], [33.4, 8], [31.6, 12.6], [31.2, 16.5], [29.2, 17.6], [27.0, 14.5], [RD - .5, 10]], 2.3, i % 2 ? M.rose : M.gold, M.pale); B.pop(); }
-    for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; B.push(0, 0, 0, a); B.blade([[33.5, -14.6], [43.6, -3.6], [43.6, -5.4], [35, -16.5]], 1.1, M.gold); B.pop(); }
-    // drum and dome, cut for the door and the window
-    A.lathe([[RD + .6, 0], [RD + .6, 7.6], [RD + 1.8, 8, M.pale], [RD + 1.8, 9.3, M.pale], [RD, 9.6, M.pale]], 120, [M.bronze[0], .85, .4, 0]); { const P = []; for (let i = 0; i <= 26; i++) { const e = i / 26 * 1.24; P.push([RD * cos(e), CY + RD * 1.02 * sin(e)]); } A.lathe(P, 120, [[.50, .29, .16], .92, .34, 0]); }
+    const G = new T.Group(); G.name = 'Observatory'; const B = kit(), A = kit(), I = kit(), F = kit(), low = W.lite();
+    const two = f => { for (const s of [0, PI]) f([s + AISLE, s + PI - AISLE]); };   // everything round the dome but the two ways through it, at the door and at the opening
+    // the bowl it stands on, its deck, and the skirt: a sloping roof of plates with ribs, cut where the ways go through
+    B.lathe([[17, -32], [33, -17], [39.5, -9, M.bronze], [41, -8.4, M.pale], [41, -3.2, M.iron], [44.6, -2.4, M.gold], [45.2, -1.2, M.gold], [44, -.3, M.gold], [42.6, 0, M.gold], [RD, 0, M.pave]], low ? 64 : 96, M.copper);
+    two(arc => { B.lathe([[44.4, -.3], [43.4, 1.0, M.pale], [40.5, 1.5, M.bronze], [31.0, 5.0, M.bronze], [30.4, 6.0, M.pale], [27.8, 6.6, M.bronze], [27.2, 7.9, M.gold], [RD, 8.1, M.gold]], low ? 26 : 40, M.gold, { arc });
+      for (const a of arc) { const out = a === arc[0] ? -1 : 1, P = (r, y) => [sin(a) * r, y, cos(a) * r], L = [[RD, 8.1], [27.2, 7.9], [30.4, 6.0], [31, 5], [40.5, 1.5], [43.4, 1.0], [44.4, 0]]; for (let i = 0; i + 1 < L.length; i++) { const p = P(L[i][0], 0), q = P(L[i + 1][0], 0), u = P(...L[i + 1]), v = P(...L[i]); out < 0 ? B.quad(p, q, u, v, M.bronze) : B.quad(q, p, v, u, M.bronze); } B.push(0, 0, 0, a); B.blade([[RD, 0], [44.8, 0], [44.4, 1.6], [40.8, 2.4], [31.6, 6.6], [27.6, 9.0], [RD, 9.0]], 1.0, M.gold, M.pale); B.pop(); }
+      for (let i = 1; i < 15; i++) { const a = lerp(arc[0], arc[1], i / 15); B.push(0, 0, 0, a); B.blade([[40.4, 1.5], [40.2, 2.15], [31.4, 5.6], [31.2, 5.0]], i % 3 ? .5 : 1.3, i % 3 ? M.rose : M.gold, M.pale); B.pop(); } });
+    // round lobes under the rim, each with a light behind it
+    for (let i = 0, n = 26; i < n; i++) { const a = (i + .5) / n * 2 * PI; B.push(sin(a) * 40.6, -5.8, cos(a) * 40.6, a); B.geo(new T.TorusGeometry(2.0, .62, 5, 14), M.gold, new T.Matrix4().makeTranslation(0, 0, .8)); B.geo(new T.CircleGeometry(1.6, 12), i % 2 ? M.bronze : M.lamp, new T.Matrix4().makeTranslation(0, 0, .75)); B.pop(); }
+    for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * 2 * PI; B.push(0, 0, 0, a); B.blade([[33, -17.4], [39.4, -9.2], [39.4, -11.6], [34, -19]], 1.6, M.gold); B.pop(); }
+    // drum and dome, cut for the door and the opening: plain plates, a few broad bands
+    { const P = [[RD, 0], [RD, CY]]; for (let i = 1; i <= 26; i++) { const e = i / 26 * 1.36, band = i === 13 ? .32 : 0; P.push([(RD + band) * cos(e), CY + (RD + band) * 1.02 * sin(e), i === 13 || i === 14 ? M.gold : undefined]); } A.lathe(P.map(q => q[2] ? q : q.slice(0, 2)), low ? 72 : 112, [[.40, .235, .13], .95, .27, 0]); }
     // inside: the same, facing in
-    { const P = []; for (let i = 26; i >= 0; i--) { const e = i / 26 * 1.5; P.push([(RD - 1.1) * cos(e), CY + (RD - 1.1) * 1.02 * sin(e)]); } P.push([RD - 1.1, 0]); I.lathe(P, 110, [[.70, .39, .16], .92, .34, 0]); }
-    // ribs up the dome and hoops round it; they give way to the door and the window
-    const open = (x, y, z, k = 1) => z < 0 && abs(x) < DOOR.w + 1.1 * k && y < DOOR.h + DOOR.w + 1 * k || z > 0 && hypot(x, y - EYE.y) < EYE.r + 1.2 * k;
-    const bars = (r, th, k, nm, no, sd) => { for (let i = 0; i < nm; i++) { const a = i / nm * 2 * PI; let run = []; const end = () => { if (run.length > 1) B.tube(run, th, sd, k); run = []; }; for (let j = 0; j <= 16; j++) { const e = j / 16 * 1.24, p = [sin(a) * cos(e) * r, CY + r * 1.02 * sin(e), cos(a) * cos(e) * r]; open(...p) ? end() : run.push(p); } end(); }
-      for (let j = 1; j <= no; j++) { const e = j / (no + .4) * 1.2; let run = []; const end = () => { if (run.length > 2) B.tube(run, th * .8, sd, M.pale); run = []; }; for (let i = 0; i <= 48; i++) { const a = PI + i / 48 * 2 * PI, p = [sin(a) * cos(e) * r, CY + r * 1.02 * sin(e), cos(a) * cos(e) * r]; open(...p) ? end() : run.push(p); } end(); } };
-    W.lite() ? bars(RD + .25, .34, M.gold, 24, 6, 3) : bars(RD + .25, .30, M.gold, 40, 11, 4);
-    // frames of the door and of the window, with teeth round it
-    { const P = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * PI; P.push([-cos(a) * (DOOR.w + .5), DOOR.h + sin(a) * (DOOR.w + .5)]); } P.unshift([-(DOOR.w + .5), 0]); P.push([DOOR.w + .5, 0]); for (const [z, r, k] of [[-RD - 3.2, 1, M.pale], [-RD - .4, 1.1, M.gold], [-RD + 1.6, .8, M.gold]]) B.tube(P.map(q => [q[0], q[1], z]), r, 6, k); for (let i = 0; i + 1 < P.length; i++) { const z0 = -RD - 3.4, z1 = -RD + 3.2, a = P[i], b = P[i + 1]; B.quad([a[0], a[1], z0], [a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], z0], M.goldLit); B.quad([a[0] * 1.09, a[1] * 1.05, z0], [b[0] * 1.09, b[1] * 1.05, z0], [b[0] * 1.09, b[1] * 1.05, z1], [a[0] * 1.09, a[1] * 1.05, z1], M.rose); } }
-    { const z = sqrt(RD * RD - EYE.r * EYE.r * .6), at = (r, t, k, dz, sq = 1) => B.geo(new T.TorusGeometry(r, t, 8, 64), k, new T.Matrix4().makeTranslation(0, EYE.y, z + dz).multiply(new T.Matrix4().makeScale(1, 1, sq))); at(EYE.r + .5, 1.1, M.gold, 1.4, 2.4); at(EYE.r + 2.4, .7, M.pale, .4, 2); at(EYE.r - .3, .35, M.pale, -2, 1); for (let i = 0; i < 36; i++) { const a = i / 36 * 2 * PI; B.geo(new T.BoxGeometry(.55, 1.5, 2.2), i % 3 ? M.copper : M.pale, new T.Matrix4().makeTranslation(sin(a) * (EYE.r + 1.5), EYE.y + cos(a) * (EYE.r + 1.5), z + 1.6).multiply(new T.Matrix4().makeRotationZ(-a))); } }
-    // collar and mast: an open lattice that narrows to a point; options.lean tips it toward space
-    B.push(0, CY + RD * .955, 0); B.lathe([[11, -1.6], [11, .6], [8.4, 1.1, M.pale], [8.4, 3.4], [6.8, 4, M.pale], [6.8, 5.2, M.pale], [0, 5.4]], 48, M.gold); B.m.multiply(new T.Matrix4().makeRotationX(o.lean || 0)); { const h = o.mast ?? 56, n = 8, st = 11, r = t => 5.4 * (1 - t) + 1.15 * t, P = (i, j) => { const a = (i + .5) / n * 2 * PI, t = j / st; return [sin(a) * r(t), 4.5 + h * t, cos(a) * r(t)]; }; for (let i = 0; i < n; i++) { B.tube([P(i, 0), P(i, st / 2), P(i, st)], .34, 4, M.pale); for (let j = 0; j < st; j++) { const bar = (a, b, w) => { const x = V(...a), y = V(...b), d = y.clone().sub(x), g = new T.CylinderGeometry(w, w, d.length(), 4, 1, true); B.geo(g, M.gold, new T.Matrix4().compose(x.clone().add(y).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1))); }; bar(P(i, j), P(i + 1, j + 1), .16); bar(P(i + 1, j), P(i, j + 1), .16); bar(P(i, j), P(i + 1, j), .2); } } B.lathe([[3.4, 4], [.7, 4 + h * .98], [1.7, 4.4 + h, M.pale], [1.1, 7 + h, M.pale], [0, 15 + h, M.pale]], 10, M.bronze); } B.pop();
-    // floor inside: rings of inlay, three steps, and the stand in the middle
-    const glow = [[1.5, .82, .34], 0, .5, 0]; F.lathe([[RD - 1.0, .02], [21, .02, M.bronze], [20.6, .03, glow], [15.4, .03, M.rose], [15.0, .04, M.pale], [9.6, .04, M.bronze], [9.3, .05, glow], [9, .05, M.pale], [9, .55, M.gold], [7.2, .55, M.rose], [7.2, 1.05, M.gold], [5.6, 1.05, M.rose], [5.6, 1.5, M.gold], [0, 1.5, M.bronze]], 96, M.pave); F.push(0, 1.5, 1.6); F.lathe([[1.15, 0], [.8, .15], [.62, .95], [.95, 1.05, M.pale], [.95, 1.2, M.pale], [.28, 1.22], [.28, .9, M.dark], [0, .9, M.dark]], 24, M.gold); F.pop();
-    for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 2 * PI; if (abs(sin(a)) < .3) continue; F.push(0, 0, 0, a); F.blade([[RD - 1.3, 0], [RD - 1.3, 20], [21.5, 24.5], [23.2, 18], [23.6, 6], [22, 1.4], [22, 0]], .9, M.gold, M.pale); F.pop(); }
-    for (const [y, r] of [[22.5, 21.2], [30.6, 13.2]]) F.geo(new T.TorusGeometry(r, .28, 6, 90), glow, new T.Matrix4().makeTranslation(0, y, 0).multiply(new T.Matrix4().makeRotationX(PI / 2)));
-    const dim = { envMapIntensity: .22 }, add = (k, name, mat) => { const m = mesh(k, name, mat); G.add(m); return m; };
-    add(B, 'Observatory frame'); add(A, 'Observatory dome', material('observatory dome', CUT, { std: { side: T.DoubleSide } })); add(I, 'Observatory inside', material('observatory inside', CUT + RELIEF, { std: { ...dim, side: T.DoubleSide } })).castShadow = false; add(F, 'Observatory floor', material('observatory floor', '', { fresh: true, std: dim })).castShadow = false;
-    for (const [x, y, z, i] of [[0, 9, -11, .95], [0, 17, 4, 1.15]]) { const l = new T.PointLight('#ffb468', i * (o.light ?? 1), 62, 1.3); l.position.set(x, y, z); G.add(l); }
+    { const P = []; for (let i = 26; i >= 0; i--) { const e = i / 26 * 1.5; P.push([(RD - 1.1) * cos(e), CY + (RD - 1.1) * 1.02 * sin(e)]); } P.push([RD - 1.1, 0]); I.lathe(P, low ? 72 : 110, [[.62, .36, .15], .92, .34, 0]); }
+    // a housing round the door and round the opening, with rings one inside another as in a lens
+    { const P = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * PI; P.push([-cos(a) * (DOOR.w + .5), DOOR.h + sin(a) * (DOOR.w + .5)]); } P.unshift([-(DOOR.w + .5), 0]); P.push([DOOR.w + .5, 0]); for (const [z, r, k] of [[-RD - 3.2, 1, M.pale], [-RD - .4, 1.1, M.gold], [-RD + 1.6, .8, M.gold]]) B.tube(P.map(q => [q[0], q[1], z]), r, 5, k); for (let i = 0; i + 1 < P.length; i++) { const z0 = -RD - 3.4, z1 = -RD + 3.2, a = P[i], b = P[i + 1]; B.quad([a[0], a[1], z0], [a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], z0], M.goldLit); B.quad([a[0] * 1.09, a[1] * 1.05, z0], [b[0] * 1.09, b[1] * 1.05, z0], [b[0] * 1.09, b[1] * 1.05, z1], [a[0] * 1.09, a[1] * 1.05, z1], M.rose); } }
+    { const cut = (r, y0 = 0) => { const lo = Math.asin(max(-1, min(1, (y0 - EYE.y) / r))); return [lo, PI - lo]; }, ringUp = (r, tr, z, k, sq = 1) => { const [a0, a1] = cut(r), g = new T.TorusGeometry(r, tr, 6, low ? 30 : 48, a1 - a0); g.rotateZ(a0); B.geo(g, k, new T.Matrix4().makeTranslation(0, EYE.y, z).multiply(new T.Matrix4().makeScale(1, 1, sq))); };
+      const zi = RD - 3.4, zo = RD + 3.0, sleeve = (r0, z0, r1, z1, k, inward) => { const n = 36, [a0, a1] = cut(max(r0, r1)); for (let i = 0; i < n; i++) { const a = lerp(a0, a1, i / n), b = lerp(a0, a1, (i + 1) / n), p = (r, t, z) => [cos(t) * r, max(0, EYE.y + sin(t) * r), z]; inward ? B.quad(p(r0, a, z0), p(r0, b, z0), p(r1, b, z1), p(r1, a, z1), k) : B.quad(p(r0, b, z0), p(r0, a, z0), p(r1, a, z1), p(r1, b, z1), k); } };
+      sleeve(EYE.r + .1, zi, EYE.r + .1, zo, M.iron, true); sleeve(EYE.r + .1, zo, EYE.r + 2.6, zo - .5, M.gold, false); sleeve(EYE.r + 2.6, zo - .5, EYE.r + 3.4, RD - 4, M.bronze, false); sleeve(EYE.r + 2.2, zi, EYE.r + .1, zi, M.iron, false);
+      for (const [r, tr, z, k] of [[EYE.r + .15, .42, zo, M.pale], [EYE.r + 1.3, .34, zo - .1, M.gold], [EYE.r + 2.6, .5, zo - .5, M.pale], [EYE.r + .1, .22, RD + 1.2, M.lamp], [EYE.r + .1, .3, RD - .6, M.gold], [EYE.r + .1, .22, RD - 2.0, M.lamp], [EYE.r + .4, .5, zi, M.pale], [EYE.r + 2.1, .4, zi, M.gold]]) ringUp(r, tr, z, k);
+      const [t0, t1] = cut(EYE.r + 1.9); for (let i = 0; i < 30; i++) { const a = lerp(t0, t1, (i + .5) / 30); B.geo(new T.BoxGeometry(.5, .9, 1), i % 3 ? M.copper : M.pale, new T.Matrix4().makeTranslation(cos(a) * (EYE.r + 1.95), EYE.y + sin(a) * (EYE.r + 1.95), zo - .1).multiply(new T.Matrix4().makeRotationZ(a - PI / 2))); } }
+    // collar and spire: solid, fluted, narrowing to a blunt point; options.lean tips it toward space, as it does when the way is opened
+    B.push(0, CY + RD * .985, 0); B.lathe([[9.6, -2.2], [9.4, -.5], [8.2, .2, M.pale], [7.4, 1.2]], 40, M.gold); B.m.multiply(new T.Matrix4().makeRotationX(o.lean || 0)); { const h = o.mast ?? 46, n = 12, P = [[6.6, 0], [6.2, h * .05, M.pale], [5.7, h * .07, M.rose], [4.4, h * .34, M.bronze], [4.55, h * .345, M.gold], [4.45, h * .37, M.gold], [3.2, h * .66, M.bronze], [3.3, h * .665, M.gold], [3.2, h * .685, M.gold], [2.0, h * .95, M.bronze], [2.2, h * .955, M.pale], [1.5, h, M.pale], [0, h + .8, M.pale]]; B.lathe(P, n, M.gold, { flat: true }); for (let i = 0; i < n; i += 2) { B.push(0, 0, 0, (i + .5) / n * 2 * PI); B.blade([[5.4, .5], [7.6, .5], [2.35, h * .93], [1.8, h * .93]], .42, M.gold, M.pale); B.pop(); } } B.pop();
+
+    // ---- inside. The floor: a pale disc, a dark polished ring round it with thin bright lines, and steps up to the wall on both sides
+    const pale = [[.42, .40, .30], .25, .34, 0], black = [[.022, .020, .019], .35, .16, 0], line = [[.95, .60, .26], .4, .4, 0], glow = [[1.7, 1.05, .5], 0, .5, 0], N = low ? 56 : 84;
+    F.lathe([[RD - 1.0, .02], [STEPS.r, .02, black], [STEPS.r - .12, .03, line], [9.4, .03, black], [9.2, .04, line], [6.4, .04, pale], [6.2, .05, M.pale], [0, .05, pale]], N, black);
+    two(arc => { for (let i = 0; i < STEPS.n; i++) { const r = STEPS.r + i * STEPS.w, y = i * STEPS.h, y1 = y + STEPS.h, r1 = i < STEPS.n - 1 ? r + STEPS.w : RD - 1.05; F.lathe([[r1, y1], [r + .13, y1, black], [r, y1 - .04, line], [r, y, black]], low ? 24 : 34, black, { arc });
+        for (const a of arc) { const out = a === arc[0] ? -1 : 1, P = (q, h) => [sin(a) * q, h, cos(a) * q]; out < 0 ? F.quad(P(r, y), P(RD - 1.05, y), P(RD - 1.05, y1), P(r, y1), black) : F.quad(P(RD - 1.05, y), P(r, y), P(r, y1), P(RD - 1.05, y1), black); } }
+      for (let i = 0; i < 9; i++) { const a = lerp(arc[0], arc[1], (i + .5) / 9); F.push(sin(a) * (STEPS.r + .02), .17, cos(a) * (STEPS.r + .02), a + PI); F.box(0, .03, .5, .06, -.05, .1, glow); F.pop(); } });
+    // the drum: louvred, lit from inside, a thin plate on top; and the stand on it
+    { const { r, y } = DAIS, n = 5; F.lathe([[r + .95, .05], [r + .95, .1, M.gold], [r + .8, .1, M.gold], [r + .28, y - .12, [[2.6, 1.85, .95], 0, .5, 0]]], 40, M.gold); for (let i = 0; i < n; i++) { const t = (i + .5) / n, q = lerp(r + .86, r + .34, t), h = lerp(.12, y - .14, t); F.lathe([[q - .04, h - .02], [q + .16, h], [q + .16, h + .035], [q - .04, h + .05]], 40, M.pale); } for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; F.push(0, 0, 0, a); F.blade([[r + .76, .1], [r + .98, .1], [r + .42, y - .1], [r + .26, y - .1]], .16, M.gold, M.pale); F.pop(); }
+      F.lathe([[r + .3, y - .13], [r + .5, y - .1], [r + .5, y - .02], [r + .42, y], [1.25, y, pale], [1.2, y + .02, M.pale], [.62, y + .10, M.pale], [.30, y + .34, M.gold], [.20, y + .62, M.pale], [.26, y + .66, M.gold], [.26, y + .74, M.gold], [.17, y + .78, M.pale], [.17, y + .98, M.gold], [.23, y + 1.0, M.pale], [.23, y + 1.06, M.pale], [.08, y + 1.07, M.gold], [.08, y + .9, M.dark], [0, y + .9, M.dark]], 40, M.gold); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI; F.push(0, y, 0, a); F.blade([[.2, .0], [1.12, .0], [.66, .15], [.34, .38], [.22, .62]], .035, M.gold); F.pop(); } }
+    // the wheels stand out from the wall: a rim, a boss, and a stud at the end of every third spoke
+    for (const w of WHEELS) { const { c, n, r } = wheelAt(w, RD - 1.25), q = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), n), m = new T.Matrix4().compose(c, q, V(1, 1, 1)); F.geo(new T.TorusGeometry(r * .955, .19, 5, low ? 22 : 34), M.gold, m); F.geo(new T.SphereGeometry(r * .085, 10, 6), M.pale, m); F.geo(new T.TorusGeometry(r * .15, .08, 4, 14), M.bronze, m); const k = 9; for (let i = 0; i < k; i++) { const a = i / k * 2 * PI; F.geo(new T.OctahedronGeometry(.19), M.pale, m.clone().multiply(new T.Matrix4().makeTranslation(cos(a) * r * .80, sin(a) * r * .80, .16))); } }
+    // broad bands over the top, and a ring round the crown
+    for (const a of [AISLE, PI - AISLE, PI + AISLE, -AISLE]) { const L = [[], []]; for (let i = 0; i <= 16; i++) { const e = i / 16 * 1.42; for (const [k, r] of [[0, RD - 1.2], [1, RD - 2.1]]) L[k].push([r * cos(e), CY + r * 1.02 * sin(e)]); } F.push(0, 0, 0, a); F.blade([[RD - 1.2, .05], ...L[0], ...L[1].reverse(), [RD - 2.1, .05]], .7, M.bronze, M.pale); F.pop(); }
+    F.geo(new T.TorusGeometry(4.6, .5, 6, 40), M.pale, new T.Matrix4().makeTranslation(0, CY + (RD - 1.8) * 1.0, 0).multiply(new T.Matrix4().makeRotationX(PI / 2)));
+    const dim = { envMapIntensity: .10 }, add = (k, name, mat) => { const m = mesh(k, name, mat); G.add(m); return m; };
+    add(B, 'Observatory frame'); add(A, 'Observatory dome', material('observatory dome', CUT, { std: { side: T.DoubleSide } })); add(I, 'Observatory inside', material('observatory inside', CUT + RELIEF(), { std: { ...dim, side: T.DoubleSide } })).castShadow = false; add(F, 'Observatory floor', material('observatory floor', '', { fresh: true, std: { envMapIntensity: .16 } })).castShadow = false;
+    for (const [x, y, z, i, c] of [[0, 3.6, 0, .75, '#ffcf8c'], [0, 15, 3, .62, '#ffae60']]) { const l = new T.PointLight(c, i * (o.light ?? 1), 62, 1.2); l.position.set(x, y, z); G.add(l); }
     return G;
   }
+  // How high its floor is above the deck, x and z from its middle.
+  const obsFloor = (x, z) => { const r = hypot(x, z), a = abs(atan2(x, z)); return r < DAIS.r + .4 ? DAIS.y : r > STEPS.r && r < RD - 1 && a > AISLE && a < PI - AISLE ? min(STEPS.n, Math.floor((r - STEPS.r) / STEPS.w) + 1) * STEPS.h : .05; };
 
-  return { M, kit, mesh, material, palace, city, single, kinds: Object.keys(KINDS), gate, pylon, observatory, tierY, TIERS, FORE };
+  return { M, kit, mesh, material, palace, city, single, kinds: Object.keys(KINDS), gate, pylon, observatory, obsFloor, tierY, TIERS, FORE };
 })();

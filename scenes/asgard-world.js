@@ -36,7 +36,7 @@ window.ASGARD_WORLD = (() => {
     let h = isle * 10;
     if (on > 0) {
       const back = lerp(.34, 1, ss(.05, .75, PI - f)), up = ss(690, 1500, r + 210 * w) * back * on, tall = 1010 * (.62 + .8 * noise(x / 900 + 21, z / 900 + 5)), k = 1 - ss(1420, 2010, r) * .95;
-      h = max(h, on * (12 + 70 * fb(x / 260, z / 260, 4) * ss(620, 900, r)) + up * k * (tall * ridge(x / 980 + 1.3, z / 980 + 7.1, 7) + 130 * ridge(x / 260 + 3.3, z / 260 + 1.1, 5)) - (1 - on) * 24);
+      h = max(h, on * (12 + 70 * fb(x / 260, z / 260, 4) * ss(620, 900, r)) + up * k * (tall * ridge(x / 980 + 1.3, z / 980 + 7.1, 7) + 230 * ridge(x / 430 + 3.3 + w2 * .5, z / 430 + 1.1 - w * .8, 6) + 70 * ridge(x / 130 + 1.3, z / 130 + 4.1, 4)) - (1 - on) * 24);
     }
     return h - (1 - max(isle, on)) * 24;
   }
@@ -46,7 +46,7 @@ window.ASGARD_WORLD = (() => {
   const GN = 560, GS = 5000, CELL = GS / GN; let grid = null;
   function carve() {
     if (grid) return grid; const H = new Float32Array(GN * GN), R = rng(77), N = GN; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = raw(CITY[0] + (i + .5 - N / 2) * CELL, CITY[1] + (j + .5 - N / 2) * CELL);
-    const B = [[0, 0, .3], [1, 0, .12], [-1, 0, .12], [0, 1, .12], [0, -1, .12], [1, 1, .055], [-1, 1, .055], [1, -1, .055], [-1, -1, .055]], drops = lite() ? 26000 : 80000;
+    const B = [[0, 0, .3], [1, 0, .12], [-1, 0, .12], [0, 1, .12], [0, -1, .12], [1, 1, .055], [-1, 1, .055], [1, -1, .055], [-1, -1, .055]], drops = lite() ? 14000 : 30000;
     for (let d = 0; d < drops; d++) {
       let x = 3 + R() * (N - 7), z = 3 + R() * (N - 7), dx = 0, dz = 0, v = 1, water = 1, load = 0; if (H[(z | 0) * N + (x | 0)] < 60) continue;
       for (let s = 0; s < 46; s++) {
@@ -80,7 +80,7 @@ window.ASGARD_WORLD = (() => {
 
   // ------------------------------------------------------------------ the sky
   const SKY_F = `
-    varying vec3 vDir; uniform vec3 sd, sc; uniform vec4 pl[4]; uniform vec3 pc[4];
+    varying vec3 vDir; uniform vec3 sd, sc;
     ${NZ}
     float h1( vec3 p ) { p = fract( p * .1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }
     vec3 stars( vec3 v, float s, float keep, float rr ) {
@@ -94,29 +94,14 @@ window.ASGARD_WORLD = (() => {
       vec3 c = mix( zen, mid, exp( - h * 3.4 ) ); c = mix( c, vec3( .0024, .0045, .0135 ), under ); c = mix( c, hor, exp( - abs( y ) * ( y > 0. ? 11.5 : 17. ) ) );
       float dark = max( smoothstep( .03, .34, y ), under * smoothstep( -.02, -.2, y ) );   // where space shows through
 
-      // nebulae: torn cloud in a band across the sky, bright threads along its edges
-      vec3 q = v * 1.9, w = vec3( cxF( q + 3., 4 ), cxF( q + 17., 4 ), cxF( q + 31., 4 ) ) - .5; float ax = dot( v, normalize( vec3( .38, .56, .74 ) ) ) + w.x * .35, band = exp( - ax * ax * 7. );
-      float n1 = cxF( q * 1.5 + w * 2.6 + 9., 6 ), n2 = cxF( q * 2.3 + w * 3.4 + 41., 5 ), body = smoothstep( .38, .78, n1 ) * ( .28 + 1.1 * band ), thread = pow( 1. - abs( n2 * 2. - 1. ), 7. ) * smoothstep( .36, .62, n1 );
-      vec3 hue = mix( vec3( .10, .30, .62 ), vec3( .52, .14, .50 ), smoothstep( .38, .62, cxF( q * .9 + 57., 3 ) ) ); hue = mix( hue, vec3( .95, .48, .22 ), smoothstep( .6, .86, n1 ) * .7 );
-      vec3 neb = hue * body * .52 + mix( hue, vec3( .7, .9, 1. ), .4 ) * thread * ( .12 + band ) * .42; float dust = smoothstep( .5, .7, cxF( q * 2. + w * 2. + 77., 5 ) ) * band; neb *= 1. - .75 * dust;
-      c += neb * dark * mix( 1., .7, day );
+      // nebulae, as over the film's bridge: torn cloud lit red and gold on the sun's side, blue-green on the other, with stars thick along its edges
+      vec3 q = v * 1.9, w = vec3( cxF( q + 3., 4 ), cxF( q + 17., 4 ), cxF( q + 31., 4 ) ) - .5; float fire = smoothstep( .02, .95, dot( v, normalize( vec3( -.88, .34, -.10 ) ) ) + w.x * .7 ), teal = smoothstep( .05, .95, dot( v, normalize( vec3( .80, .42, -.36 ) ) ) + w.y * .7 ), band = max( fire, teal );
+      float n1 = cxF( q * 1.5 + w * 2.8 + 9., 6 ), n2 = cxF( q * 2.6 + w * 3.6 + 41., 6 ), body = smoothstep( .40, .76, n1 ) * ( .06 + 1.1 * band ), thread = pow( 1. - abs( n2 * 2. - 1. ), 9. ) * smoothstep( .38, .62, n1 );
+      vec3 hot = mix( vec3( .34, .045, .022 ), vec3( 1.05, .44, .13 ), smoothstep( .46, .74, n1 + .25 * ( n2 - .5 ) ) ), cold = mix( vec3( .012, .085, .13 ), vec3( .16, .46, .47 ), smoothstep( .46, .80, n1 ) ), hue = mix( mix( vec3( .035, .06, .13 ), cold, teal ), hot, fire );
+      float dust = smoothstep( .48, .68, cxF( q * 2.2 + w * 2.2 + 77., 5 ) ); vec3 neb = hue * body * .62 + mix( hue, vec3( 1., .86, .66 ), .35 ) * thread * band * .20; neb *= 1. - .8 * dust; c += neb * dark * mix( 1., .8, day );
       #ifndef ENV_SKY
-        vec3 st = stars( v, 70., .05, .075 ) * 1.3 + stars( v, 190., .09, .15 ) * .6 + stars( v, 430., .12 + .30 * band, .30 ) * .34; c += st * dark * ( .35 + .65 * smoothstep( .15, .6, y + under ) ) * ( 1. - .6 * dust );
+        vec3 st = stars( v, 70., .05, .075 ) * 1.3 + stars( v, 190., .09, .15 ) * .6 + stars( v, 430., min( .5, .08 + .5 * thread + .22 * body ), .30 ) * .42; c += st * dark * ( .35 + .65 * smoothstep( .15, .6, y + under ) ) * ( 1. - .6 * dust );
       #endif
-
-      // worlds: lit by the same sun, and seen through the same air near the horizon
-      for ( int i = 0; i < 4; i ++ ) {
-        vec3 d = pl[i].xyz; float R = pl[i].w; vec3 a = normalize( cross( d, vec3( .2, 1., .1 ) ) ), b = cross( a, d ); vec2 p = vec2( dot( v, a ), dot( v, b ) ) / R; if ( dot( v, d ) < 0. ) continue; float r = length( p );
-        float ring = 0.; if ( i == 0 ) { vec2 e = mat2( .94, .34, -.34, .94 ) * p; e.y *= 4.6; float rr = length( e ); ring = smoothstep( 1.36, 1.42, rr ) * smoothstep( 2.25, 2.15, rr ) * ( .3 + .7 * cxN( vec3( rr * 22., .5, .5 ) ) ) * ( 1. - .8 * smoothstep( .02, .0, abs( rr - 1.86 ) ) ); if ( r < 1. && e.y < 0. ) ring = 0.; }
-        vec3 pal = pc[i]; float see = mix( 1., .45, exp( - h * 6. ) * ( 1. - under ) );
-        if ( r < 1.02 ) {
-          vec3 n = a * p.x + b * p.y - d * sqrt( max( 0., 1. - r * r ) ); float l = dot( n, sd ), lit = smoothstep( -.12, .75, l ), bands = cxF( vec3( p.x * .8 + 4.3 * float( i ), ( p.y + p.x * .18 ) * ( i == 1 ? 3. : 7. ), 2. * float( i ) + .5 ), 5 ), bl = cxF( vec3( p * 3.4, 7. * float( i ) ) + bands, 5 );
-          vec3 g = pal * ( .35 + 1.1 * bands ) * mix( .7, 1.25, bl ) * lit * .95; g += pal * vec3( .5, .8, 1.3 ) * pow( r, 9. ) * ( .05 + .5 * lit );
-          c = mix( c, g + c * .6, smoothstep( 1.01, .985, r ) * see );
-        }
-        c += vec3( .32, .52, .8 ) * exp( - max( r - 1., 0. ) * 13. ) * step( 1., r ) * .10 * see * smoothstep( -.6, .6, dot( normalize( a * p.x + b * p.y ), sd ) );
-        c = mix( c, pal * vec3( 1.0, .92, .85 ) * .85, ring * .62 * see );
-      }
 
       // the sun, and cloud lit by it
       c += sc * ( pow( max( s, 0. ), 7. ) * .16 + pow( max( s, 0. ), 60. ) * .55 ) * ( 1. - under * .85 );
@@ -138,8 +123,7 @@ window.ASGARD_WORLD = (() => {
       #include <encodings_fragment>
     }`;
   function sky(S) {
-    const P = (x, y, z, deg, col) => [new T.Vector4(...V(x, y, z).normalize().toArray(), sin(deg * PI / 180)), V(...col)], list = [P(-.335, .285, -.90, 4.6, [.60, .49, .40]), P(-.02, .335, -.94, 1.5, [.55, .62, .70]), P(-.90, .25, -.38, 4.6, [.60, .30, .22]), P(.46, .05, .85, 9.5, [.26, .42, .60])];
-    const m = new T.ShaderMaterial({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...nz(), sd: { value: SUN.clone() }, sc: { value: new T.Color(1, .62, .3) }, pl: { value: list.map(p => p[0]) }, pc: { value: list.map(p => p[1]) } },
+    const m = new T.ShaderMaterial({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...nz(), sd: { value: SUN.clone() }, sc: { value: new T.Color(1, .62, .3) } },
       vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; }', fragmentShader: SKY_F });
     const o = new T.Mesh(new T.BoxGeometry(200, 200, 200), m); o.name = 'Cosmic sky'; o.frustumCulled = false; o.renderOrder = -1000; o.userData.keep = true; m.userData.nycFx = 1; S.add(o); S.skyMesh = o; S.skyKey = 'asgard'; return o;
   }
@@ -152,8 +136,8 @@ window.ASGARD_WORLD = (() => {
       for ( int i = 0; i < 4; i ++ ) { float L = i == 0 ? 46. : i == 1 ? 15. : i == 2 ? 4.6 : 1.3, k = 1. / ( 1. + 9. * px * px / ( L * L ) ); if ( k < .04 ) continue; vec3 p = w / L + float( i ) * 9.3; float a = 1. - abs( cxF( p, 3 ) * 2. - 1. ); g += ( vec3( 1. - abs( cxF( p + vec3( .2, 0., 0. ), 3 ) * 2. - 1. ), 1. - abs( cxF( p + vec3( 0., .2, 0. ), 3 ) * 2. - 1. ), 1. - abs( cxF( p + vec3( 0., 0., .2 ), 3 ) * 2. - 1. ) ) - a ) * ( i == 0 ? 1.7 : 2.3 ) * k; rough_ += ( a - .7 ) * k; }
       float slope = n.y; vec3 rock = normalize( n - g ); float big = cxF( w * .0045, 4 ), mott = cxF( w * .03 + 9., 4 );
       float strata = cxN( vec3( w.x * .006, w.y * .045 + big * 6. + w.x * .012, w.z * .006 ) );
-      vec3 c = mix( vec3( .042, .040, .040 ), vec3( .125, .106, .088 ), strata * .45 + mott * .6 ) * clamp( 1. + rough_ * 1.5, .35, 1.6 ); float fine = clamp( .5 + rough_, 0., 1. );
-      float green = smoothstep( .66, .86, slope + ( mott - .5 ) * .35 ) * smoothstep( 420., 170., w.y + 160. * ( big - .5 ) ), snow = smoothstep( .54, .74, slope + ( mott - .5 ) * .5 ) * smoothstep( 400., 610., w.y + 260. * ( big - .5 ) );
+      vec3 c = mix( vec3( .026, .028, .032 ), vec3( .100, .098, .098 ), strata * .28 + mott * .72 ) * clamp( 1. + rough_ * 1.5, .35, 1.6 ); float fine = clamp( .5 + rough_, 0., 1. );
+      float green = smoothstep( .66, .86, slope + ( mott - .5 ) * .35 ) * smoothstep( 420., 170., w.y + 160. * ( big - .5 ) ), snow = smoothstep( .46, .68, slope + ( mott - .5 ) * .5 ) * smoothstep( 230., 450., w.y + 260. * ( big - .5 ) );
       c = mix( c, mix( vec3( .018, .030, .011 ), vec3( .058, .060, .022 ), mott ) * ( .6 + .8 * fine ), green ); c = mix( c, vec3( .72, .76, .82 ), snow );
       float wet = smoothstep( 7., 1., w.y ); c *= 1. - .6 * wet; c *= .55 + .9 * smoothstep( .25, .62, hollow );
       diffuseColor.rgb = c; roughnessFactor = mix( .95, .42, wet );${ground ? '' : ' totalEmissiveRadiance += vec3( .010, .034, .085 ) * smoothstep( -120., -1100., w.y ) * ( .3 + 1.2 * fine ) * ( .4 + 1.2 * mott );'} normal = normalize( ( viewMatrix * vec4( normalize( mix( rock, n, .55 * snow + .25 * green ) ), 0. ) ).xyz ); }`;
@@ -222,9 +206,9 @@ window.ASGARD_WORLD = (() => {
     varying vec4 vF; varying vec3 asvW; uniform float asT; ${NZ} ${AIR_F}
     void main() {   // vF: metres along the lip, metres fallen, metres it falls in all, layer
       float x = vF.x, s = vF.y, H = vF.z, k = clamp( s / H, 0., 1. ), v = sqrt( s + 6. ), run = v * 4.2 - asT * 9.;   // even spacing in time: it stretches as it speeds up
-      float w = cxF( vec3( x / 26., run * .06, vF.w * 7. ), 3 ) - .5, a = cxF( vec3( x / 5.5 + w * 2.2, run * .16, vF.w * 5. + .5 ), 4 ), b = cxF( vec3( x / 1.3 + w * 3., run * .34, vF.w * 3. ), 3 ), big = cxF( vec3( x / 60., run * .035, vF.w ), 3 );
-      float body = a * .62 + b * .26 + big * .30 - .09, thr = mix( .33, .57, pow( k, .5 ) ) + vF.w * .035, al = smoothstep( thr, thr + .20, body ) * ( 1. - smoothstep( .55, 1., k ) ) * mix( 1., .72, k ) * smoothstep( 0., 3., s + 2. );
-      float lit = smoothstep( .40, .86, a * .8 + b * .42 ); vec3 c = mix( vec3( .085, .135, .19 ), vec3( .82, .69, .58 ), lit * smoothstep( 1.1, .0, k ) * asFace ) * mix( 1., .7, k ) + vec3( .02, .06, .12 ) * k;
+      float w = cxF( vec3( x / 34., run * .05, vF.w * 7. ), 3 ) - .5, big = cxF( vec3( x / 71. + w * .8, run * .045, vF.w ), 4 ), a = cxF( vec3( x / 9.5 + w * 3.4, run * .13, vF.w * 5. + .5 ), 5 ), b = cxF( vec3( x / 2.6 + w * 6. + a * 2., run * .30, vF.w * 3. ), 3 );   // broad sheets first, threads only on them
+      float body = a * .46 + b * .14 + big * .60 - .10, thr = mix( .30, .54, pow( k, .55 ) ) + vF.w * .03, al = smoothstep( thr, thr + .24, body ) * ( 1. - smoothstep( .5, 1., k ) ) * mix( 1., .7, k ) * smoothstep( 0., 3., s + 2. );
+      float lit = smoothstep( .34, .80, a * .52 + b * .20 + big * .36 ); vec3 c = mix( vec3( .15, .20, .26 ), vec3( .80, .72, .65 ), lit * smoothstep( 1.1, .0, k ) * asFace ) * mix( 1., .7, k ) + vec3( .02, .06, .12 ) * k;
       c = mix( c * vec3( .75, .95, 1.05 ), c, smoothstep( 0., 14., s ) ); if ( al < .01 ) discard;
       gl_FragColor = vec4( asAir( c, asvW ), al * .96 );
       #include <tonemapping_fragment>
@@ -238,7 +222,7 @@ window.ASGARD_WORLD = (() => {
   // The sea going over the edge, wherever the edge is sea.
   function edgeFalls(S, drop = 620) {
     const parts = [], N = 400; let run = null; const runs = []; for (let i = 0; i <= N; i++) { const a = lerp(-1.75, 1.75, i / N), wet = land(CITY[0] + sin(a) * (rim(a) - 20), CITY[1] + cos(a) * (rim(a) - 20)) < 1; if (wet && !run) run = [a, a]; if (wet) run[1] = a; if ((!wet || i === N) && run) { if (run[1] - run[0] > .02) runs.push(run); run = null; } }
-    for (const [a0, a1] of runs) for (const layer of [0, 1, 2]) parts.push({ n: max(3, round((a1 - a0) * RIM / (lite() ? 24 : 12))), rows: lite() ? 14 : 26, H: drop, layer, at(u, k) { const a = lerp(a0, a1, u), t = k * k, s = max(0, t * drop - 0), out = -16 + layer * 3.5 + 7 * sqrt(max(0, s + 1)) * (.55 + .22 * layer) + (noise(a * 46 + layer * 9, k * 3) - .5) * 16 * k, R = rim(a) + min(out, 90 + layer * 20); return [CITY[0] + sin(a) * R, .35 - s - layer * .3 * (k > 0), CITY[1] + cos(a) * R, a * RIM, s]; } });
+    for (const [a0, a1] of runs) for (const layer of [0, 1, 2]) parts.push({ n: max(3, round((a1 - a0) * RIM / (lite() ? 24 : 12))), rows: lite() ? 12 : 17, H: drop, layer, at(u, k) { const a = lerp(a0, a1, u), t = k * k, s = max(0, t * drop - 0), out = -16 + layer * 3.5 + 7 * sqrt(max(0, s + 1)) * (.55 + .22 * layer) + (noise(a * 46 + layer * 9, k * 3) - .5) * 16 * k, R = rim(a) + min(out, 90 + layer * 20); return [CITY[0] + sin(a) * R, .35 - s - layer * .3 * (k > 0), CITY[1] + cos(a) * R, a * RIM, s]; } });
     return strips(S, 'Sea over the edge', parts, 1);
   }
   // A single fall. x, z, y: the lip; ry: the way it faces; drop, width in metres
