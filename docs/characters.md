@@ -72,10 +72,17 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 |---|---|---|---|
 | close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | 3,800 long locks to 9,500 short hairs |
 | 0 | the next largest, sixteen in all | the whole mesh, 9,000 | 800 long locks, 3,200 of middle length or 2,600 short hairs |
-| 1 | the middle distance | 750 | 200 broad locks over a cap |
+| 0, `rig.mid` | those of level 0 whose head is under 80 px | the same, 9,000 | half as many, each half as wide again |
+| 1 | the middle distance | 750 | 150 to 200 broad locks over a cap |
 | 2 | the far crowd | 260 | 60 |
 
+Long hair is grown in full steps at every level and only drawn with fewer points, so it falls the same way near and far.
+
 The numbers of the body are read once and kept. Heads and hair made for a scene are held only until the scene is built (`PEOPLE.drop`, called by the engine); after that they belong to the scene's meshes, which the engine disposes of when it closes.
+
+## Clothes and hats from elsewhere
+
+`core/streetwear.js` (`WEAR`) dresses the site's civilian for 1943 and 2011. What sits on a head is fitted to the head it goes on, never to fixed numbers: `CH.skull(fig)` gives the skin of any head, `WEAR.hat` lets its hats out to it, `FURY.patch(fig)` lays the eyepatch on it. Pass `hatted: true` to `CH.figure` when a hat will follow, so that no hair grows where it sits.
 
 ## One system: what became of #285
 
