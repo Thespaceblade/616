@@ -25,7 +25,7 @@ const args = process.argv.slice(2), flag = n => args.includes(n), opt = n => { c
 const CI = flag('--ci') || !!process.env.CI, ENV = CI ? 'ci' : 'local';
 const budgetPath = join(root, 'tools/perf/budget.json');
 const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : { scenes: {} };
-const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
+const ALL = ['world', 'rebirth', 'caveescape', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
 // Scenes that only a page of dev/ can open: run when named, never by themselves.
 const PAGE = { effectsTest: 'dev/effects.html', forestTest: 'dev/forest.html' };
 const from = flag('--from') ? args.slice(args.indexOf('--from') + 1).filter(a => !a.startsWith('--')) : [];
