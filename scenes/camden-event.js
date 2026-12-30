@@ -42,6 +42,7 @@
     out: { u: .9, v: -1.9, size: 6.5, start: .3 }, over: .8,
     change: { path: .42, pools: [[0, 0, 1.75], [.7, -.9, 1.1]], soft: { at: -.75, speed: 6 }, set: { at: .42, speed: 3.6 } },     // pools: from Kro's slot, in u and v
     lamp: [47.5, 9.4], lean: [-.16, .1],
+    tall: { p: [52, 3.4, -3.2], t: [52.9, 1.7, 6.4], fov: 72 },       // the first view on an upright screen
     views: {
       attack: { p: [52.6, 3.2, -1], t: [53, 1.4, 7.4], fov: 62 }, behind: { p: [49.9, 3.3, -.6], t: [53.6, 1.5, 7.4], fov: 62 }, water: { p: [58.5, 3.3, 17.5], t: [53.2, 1.6, 5.6], fov: 55 }, gate: { p: [52, 3.4, 17.5], t: [53.5, 1.5, 6], fov: 52 },
       paving: { p: [51.7, 3.1, 2.7], t: [54.6, 1.1, 7.2], fov: 60 }, wall: { p: [50.6, 2.5, 4.2], t: [46.9, 2, 6.2], fov: 56 }, railing: { p: [47.8, 2.9, 14.5], t: [44.6, 1.6, 12.4], fov: 60 }, bridge: { p: [83.5, 5.4, -1.2], t: [78.2, 3.8, 2.8], fov: 58 },
@@ -136,7 +137,7 @@
   }
 
   // ------------------------------------------------------------------ the towpath
-  // The ground of the stage is cut out of the place's own and laid again with a vertex every 7 cm, in the same material: broken, wet, or softened. dm: r where the
+  // The ground of the stage is cut out of the place's own and laid again in the same material, with a vertex every 7 cm if Sersi is there to make it flow and 11 cm if not: broken, wet, or softened. dm: r where the
   // setts are gone, g cracks, b wet.
   const STAGE = [-6.5, 0, 5.3, 8.3];
   function plan(L, set) {
@@ -158,7 +159,7 @@
       for (let i = 0; i < src.length; i += 3) { const t = [src[i], src[i + 1], src[i + 2]]; if (!t.some(near)) { ix.push(...t); continue; } for (const v of t) { q.p.push(pos.getX(v), pos.getY(v), pos.getZ(v)); q.n.push(up.getX(v), up.getY(v), up.getZ(v)); q.u.push(uv.getX(v), uv.getY(v)); q.c.push(0, 0, 0); } }
       cut(q, B); const n = pos.count, join = (a, b, s) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return new T.BufferAttribute(o, s); }, h = new T.BufferGeometry(); h.setAttribute('position', join(pos.array, q.p, 3)); h.setAttribute('normal', join(up.array, q.n, 3)); h.setAttribute('uv', join(uv.array, q.u, 2)); for (let i = 0; i < q.p.length / 3; i++) ix.push(n + i); h.setIndex(ix); G.geometry = h; g.dispose(); }
     const c = plan(L, set), W = c.width, Hh = c.height, px = c.getContext('2d').getImageData(0, 0, W, Hh).data, dm = (u, v, ch) => px[4 * (clamp(floor((v - v0) / (v1 - v0) * Hh), 0, Hh - 1) * W + clamp(floor((u - u0) / (u1 - u0) * W), 0, W - 1)) + ch] / 255;
-    const nu = round((u1 - u0) / .07), nv = round((v1 - v0) / .07), p = [], n = [], uv = [], ix = [], o = set.over, a = L.paving, nrm = V(), dip = (u, v) => { if (a <= 0) return 0; const r = hypot(u - o, v - .5) / a, e = min(1, min(u - u0, u1 - u, v1 - v) / .4); return e * (-.06 * a * Math.exp(-r * r * 1.6) + .035 * a * Math.exp(-(((r - 1.05) / .28) ** 2)) * (.6 + .8 * rnd(floor(u * 5) + floor(v * 8) * 31)) - .045 * dm(u, v, 0)); };
+    const fine = set.flow ? .07 : .11, nu = round((u1 - u0) / fine), nv = round((v1 - v0) / fine), p = [], n = [], uv = [], ix = [], o = set.over, a = L.paving, nrm = V(), dip = (u, v) => { if (a <= 0) return 0; const r = hypot(u - o, v - .5) / a, e = min(1, min(u - u0, u1 - u, v1 - v) / .4); return e * (-.06 * a * Math.exp(-r * r * 1.6) + .035 * a * Math.exp(-(((r - 1.05) / .28) ** 2)) * (.6 + .8 * rnd(floor(u * 5) + floor(v * 8) * 31)) - .045 * dm(u, v, 0)); };
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = lerp(u0, u1, i / nu), v = lerp(v0, v1, j / nv), [x, z] = at(u, v); p.push(x, H(x, z) + dip(u, v), z); nrm.copy(grid(x, z, q => V(up.getX(q), up.getY(q), up.getZ(q)))).normalize(); n.push(nrm.x, nrm.y, nrm.z); uv.push((x - X0) / (X1 - X0), 1 - (z - Z0) / (Z1 - Z0)); if (i && j) { const q = j * (nu + 1) + i, r = q - nu - 1; ix.push(r - 1, r, q, r - 1, q, q - 1); } }
     const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(p, 3)); h.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); h.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); h.setIndex(ix);
     const m = G.material.clone(), was = G.material.onBeforeCompile, wasKey = G.material.customProgramCacheKey(), t = K.tex(c, false); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.anisotropy = 8; t.flipY = false; t.needsUpdate = true; m.name = 'Towpath';
@@ -193,11 +194,11 @@
       try { if (![s.x, s.z, s.ry ?? 0, s.y ?? 0, s.scale ?? 1].every(Number.isFinite)) throw new Error('x, z, y, ry and scale must be numbers'); if (typeof s.figure !== 'function') throw new Error('figure must be a function'); const g = await s.figure({ name: n, pose: s.pose, S }); if (!g?.isObject3D) throw new Error('figure gave no Object3D'); s.g = new T.Group(); s.g.add(g); s.own = g; s.g.name = s.label || n; who[n] = s; } catch (e) { bad(`slot "${n}"`, e.message); }
     }
     const some = Object.values(L).some(v => v > 0); if (!some && !Object.keys(who).length) return;
-    if (view) { S.cam = view; k.eye = view.p; }
+    if (view) { S.cam = view === set.views.attack && innerWidth < innerHeight * .8 ? set.tall : view; k.eye = S.cam.p; }
     const clock = t => { const e = t + set.moment - (S.still ?? 1); return e < 0 ? e : (e + 1) % set.period - 1; }, up = f => S.up(t => f(clock(t))), H0 = k.H, KRO = { ...LAYOUT.slots.kro, ...(over.slots || {}).kro }, kc = back(KRO.x, KRO.z);
 
     // ---- the ground, and what changes it
-    const path = L.paving > 0 || L.wet > 0 || who.sersi ? towpath(k, S, L, set) : null, H = path ? path.y : H0;
+    const path = L.paving > 0 || L.wet > 0 || who.sersi ? towpath(k, S, L, { ...set, flow: !!who.sersi }) : null, H = path ? path.y : H0;
     const lamp = k.lampList.reduce((m, q) => hypot(q[0] - set.lamp[0], q[1] - set.lamp[1]) < hypot(m[0] - set.lamp[0], m[1] - set.lamp[1]) ? q : m);
     for (const s of Object.values(who)) { s.g.position.set(s.x, H0(s.x, s.z) + (s.y || 0), s.z); s.g.rotation.y = s.ry || 0; s.g.scale.setScalar(s.scale || 1); s.g.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } }); S.add(s.g); s.g.updateMatrixWorld(true); if (s.label) S.labelObj(s.label, s.g, new T.Box3().setFromObject(s.g).max.y - s.g.position.y + .3); }
     if (who.sersi) {
@@ -213,7 +214,7 @@
     if (L.quay > 0) {
       const o = set.over, a = L.quay, w = 1.05 * min(1.3, .45 + .55 * a), g0 = o - w, g1 = o + w, M = stand(E[0], 0, E[1], RY), rest = [box(M, [g0, top - .32, -.5], [g1, top + .05, .14])]; for (const b of rest) cut(k.plain, b);
       frame(k, E[0], 0, E[1], RY, () => { const s = k.plain; s.tint('#8d8678', .8); for (const x of [g0, g1]) { const d = x === g0 ? 1 : -1, z = .1, b = -.42, y0 = top - .3, q = [[x, y0, b], [x, y0, z], [x, top, z], [x, top, b]], c = q.map(([X, y, Z], i) => [X + d * (.05 + .16 * rnd(i + x * 9)), y - (i > 1 ? .03 : 0), Z]); d > 0 ? s.quad(c[1], c[0], c[3], c[2]) : s.quad(...c); s.tint('#9d978a'); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; d > 0 ? s.quad(q[j], q[i], c[i], c[j]) : s.quad(q[i], q[j], c[j], c[i]); } }
-        s.tint('#4a4238'); s.quad([g0 - .1, top - .17, .0], [g1 + .1, top - .17, .0], [g1 + .1, top - .2, -.45], [g0 - .1, top - .2, -.45]); });
+        s.tint('#4a4238'); s.quad([g0 - .1, top - .17, .035], [g1 + .1, top - .17, .035], [g1 + .1, top - .2, -.45], [g0 - .1, top - .2, -.45]); });
       const bits = [[-.55, .75, .1, .55, .3, .15, .2], [.35, 1.05, -.5, .7, .34, .1, -.1], [1.15, .5, .7, .42, .28, .35, .3], [-.95, .28, .3, .4, .3, -.5, .15], [.5, .22, 1.2, .3, .24, .2, .5]]; bits.forEach(([u, v, ry, w, d, rx, rz], i) => { const [x, z] = at(o + u * a, v); k.plain.tint('#9d978a', .9 + .1 * rnd(i)); lump(k.plain, stand(x, max(H(x, z), v < .35 ? top - .22 : 0) - .03, z, RY + ry, rx, rz), w, .26, d, i * 5 + 3, .22); });
       tear(k, at(5.4, 0), at(-3.54, 0), [o + 3.54 - 1.05, .56, o + 3.54 + 1.05, top - .17], '#75604a', a, 5);
     }
@@ -258,7 +259,8 @@
 
     // ---- water: what he threw up, what fell on the paving, what runs off him
     const O = set.out, [ox, oz] = at(O.u, O.v), wy = (k.water(ox, oz) || { y: .3 }).y, water = [], R = K.rng(606), pale = [.5, .56, .58];
-    if (L.splash > 0) { const sp = HYDRO.splash(S, { x: ox, z: oz, water: wy + .015, size: O.size * sqrt(L.splash), power: .92, radius: .15, grain: .5, lean: [DV[0] * .16, DV[1] * .16], moment: null, colours: { deep: '#0f1a18', glow: '#2b3f3c', foam: '#8f9a98', sea: '#0d1413' }, intensity: { all: min(1.4, L.splash), mist: .5 }, parent: { add: g => S.add(g) }, own: true }); up(t => { sp.at(t < O.start ? 1e3 : t - O.start); sp.uniforms.hyR.value.w *= .16; });
+    if (L.splash > 0) { const sp = HYDRO.splash(S, { x: ox, z: oz, water: wy + .015, size: O.size * sqrt(L.splash), power: .92, radius: .15, grain: .5, lean: [DV[0] * .16, DV[1] * .16], moment: null, colours: { deep: '#0f1a18', glow: '#2b3f3c', foam: '#8f9a98', sea: '#0d1413' }, intensity: { all: min(1.4, L.splash), mist: .5 }, parent: { add: g => S.add(g) }, own: true }); { const d = sp.group.getObjectByName('Splash drops').geometry; d.instanceCount = round(d.instanceCount * .45); }      // they are in no order, so this thins them evenly
+      up(t => { sp.at(t < O.start ? 1e3 : t - O.start); sp.uniforms.hyR.value.w *= .16; });
       for (let i = 0; i < 420 * L.splash * (few ? .5 : 1); i++) { const q = -.2 + PI * R(), s = .8 + 3.2 * R(), v = 2 + 5 * R(), u = O.u + (R() - .5) * 1.6; const [x, z] = at(u, O.v + (R() - .5) * 1.2), vx = DU[0] * cos(q) * s + DV[0] * sin(q) * s, vz = DU[1] * cos(q) * s + DV[1] * sin(q) * s; water.push({ p: [x, wy + .1, z], v: [vx, v, vz], born: O.start + .02 + .3 * R(), life: 2, size: .006 + .012 * R() ** 2, trail: .03, floor: wy, col: pale }); } }
     if (who.kro) { const own = [], v = V(); who.kro.g.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position) return; const p = o.geometry.attributes.position; for (let i = 0; i < 160; i++) { v.fromBufferAttribute(p, floor(R() * p.count)).applyMatrix4(o.matrixWorld); if (v.y > who.kro.g.position.y + .45) own.push(v.toArray()); } }); for (let i = 0; own.length && i < 420 * (few ? .5 : 1); i++) { const p = own[floor(R() * own.length)]; water.push({ p: p.map(q => q + (R() - .5) * .12), v: [(R() - .5) * .5, -.2 * R(), (R() - .5) * .5], born: R() * 1.4, life: 1, size: .005 + .007 * R(), trail: .05, floor: H0(p[0], p[2]) + .02, every: 1.4, col: pale }); } }
     bits(S, water, clock, set.period, false, 'Drops');
