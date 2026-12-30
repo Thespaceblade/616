@@ -124,9 +124,7 @@ window.ARMOR = (() => {
   function pose(fig, p, k = 1, from = 'stand') {
     const r = fig.rig, own = SUITS[fig.userData.armor]?.poses || {}, of = n => (typeof n === 'string' ? { ...POSES[n], ...own[n] } : n); if (typeof p === 'string' && !POSES[p]) throw new RangeError('Unknown pose ' + p); const q = mix(of(from), of(p), k);
     r.trunk.rotation.set(q.bend, q.twist, 0); r.head.rotation.set(q.nod, q.look - q.twist * .5, 0);
-    for (let i = 0; i < 2; i++) { const s = SIDES[i], h = q.hand[i], e = q.pole[i], w = q.palm[i], a = r.arms[i]; r.legs[i].rotation.set(q.hip[i][0], 0, s * q.hip[i][1]); r.knees[i].rotation.set(q.knee[i], 0, 0); r.feet[i].rotation.set(q.foot[i] - (q.foot[i] > .1 ? 0 : q.hip[i][0] + q.knee[i]), 0, 0); if (a.wrist) { a.wrist.axis = null; a.wrist.bend = fig.userData.own ? 1.15 : 0; a.wrist.hint = [s * w[0], w[1], w[2]]; } a.reach(s * h[0], h[1], h[2], s * e[0], e[1], e[2]);
-      if (a.wrist && !fig.userData.own) {   // there `bend` is how far the wrist turns back, not the most it may
-        const d = a.hand.position.clone().sub(a.elbow.position).normalize(), H = V(...a.wrist.hint).normalize(), up = -H.dot(d); a.wrist.bend = clamp(Math.atan2(up, Math.sqrt(Math.max(0, 1 - up * up))), -1.1, 1.15); a.orient(); } }
+    for (let i = 0; i < 2; i++) { const s = SIDES[i], h = q.hand[i], e = q.pole[i], w = q.palm[i], a = r.arms[i]; r.legs[i].rotation.set(q.hip[i][0], 0, s * q.hip[i][1]); r.knees[i].rotation.set(q.knee[i], 0, 0); r.feet[i].rotation.set(q.foot[i] - (q.foot[i] > .1 ? 0 : q.hip[i][0] + q.knee[i]), 0, 0); if (a.wrist) { a.wrist.axis = null; a.wrist.bend = 1.15; a.wrist.hint = [s * w[0], w[1], w[2]]; } a.reach(s * h[0], h[1], h[2], s * e[0], e[1], e[2]); }
     return fig;
   }
   const _a = V(), _b = V();
@@ -252,9 +250,11 @@ window.ARMOR = (() => {
     mark3: { red: ['#a00f17', .24, .78], gold: ['#cf963a', .26, .8], dark: '#1b1c1f', trim: ['#7e0b12', .3, .78], light: '#dcf3ff' },
   };
   // The pose comes first: the figure's shell is laid on its joints once, and only then takes its finish, so its panel lines stay where they are.
+  // In core/characters.js wrist.bend is how far a wrist turns back. Here, as in core/flight.js, it is the most it may: it turns as far as the palm asks.
+  function wrists(arms) { for (const a of arms) { const lay = a.orient, W = a.wrist, d = V(), h = V(); a.orient = () => { const most = W.bend; if (!W.axis) { d.subVectors(a.hand.position, a.elbow.position).normalize(); const up = -h.fromArray(W.hint).normalize().dot(d); W.bend = clamp(Math.asin(clamp(up, -1, 1)), -most, most); } lay(); W.bend = most; }; } }
   function articulated(S, name, p) {
     const C = FINISH[name], fig = CH.figure({ add: () => {}, up: () => {}, scene: S.scene, cam: S.cam }, 'ironman', 0, 0, { pose: 'stand', lod: 0 }), r = fig.rig; fig.updateMatrixWorld(true);
-    { const b = new T.Box3().setFromObject(fig); fig.userData.rest = { y: r.body.position.y, sole: Math.min(...r.feet.map(f => f.getWorldPosition(V()).y)) - b.min.y}; } fig.userData.armor = name; pose(fig, p); CH.settle(fig, 0);
+    { const b = new T.Box3().setFromObject(fig); fig.userData.rest = { y: r.body.position.y, sole: Math.min(...r.feet.map(f => f.getWorldPosition(V()).y)) - b.min.y}; } fig.userData.armor = name; wrists(r.arms); pose(fig, p); CH.settle(fig, 0);
     const paint = (m, [c, rough, met], tag) => once(`${name} ${tag} ${m.uuid}`, () => { const k = m.clone(); k.defines = { ...m.defines }; k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.color.set(c); k.roughness = rough; k.metalness = met; k.envMapIntensity = 1.2; return k; });
     fig.traverse(o => { if (!o.isMesh || !o.material.color) return; o.userData.dynamic = true; const h = o.material.color.getHexString(); if (h === 'c21c28') o.material = paint(o.material, C.red, 'red'); else if (h === 'e2aa48') o.material = paint(o.material, C.gold, 'gold'); else if (h === '1d2126' && name === 'mark2') o.material = paint(o.material, [C.dark, .5, .6], 'joint'); });
     const own = (key, c) => once(name + key, () => { const m = metal(name + key + ' sheet', { base: '#f4f4f4', tone: 8, scratch: name === 'mark2' ? 240 : 70, seed: 51 }, c[1], c[2], .0008, 1.2); m.color.set(c[0]); return m; });
