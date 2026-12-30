@@ -31,16 +31,16 @@
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { sin, cos, min, max, hypot, atan2 } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), lerp = (a, b, k) => a + (b - a) * k, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-  const LOOP = 40, STILL = 12.4, F1 = 34.45, WIND = [7, 3];
+  const LOOP = 40, STILL = 17.3, F1 = 34.45, WIND = [7, 3];
   // How far the house is gone at each second (scenes/cliffhouse.js: 0 whole, 1 down). It holds between the hits and runs when the supports go.
   const DAMAGE = [[0, .04], [2, .06], [3.4, .24], [5.2, .32], [6.6, .4], [9, .46], [12, .6], [15, .68], [20, .84], [27, 1], [LOOP, 1]];
   const damageAt = t => { for (let i = 1; i < DAMAGE.length; i++) if (t <= DAMAGE[i][0]) { const [a, p] = DAMAGE[i - 1], [b, q] = DAMAGE[i]; return lerp(p, q, ss(a, b, t)); } return 1; };
   // What goes when: the supports in the cliff first, then the terrace and the living rooms over them, then the roof and the floor above (Scanline's account).
   const ORDER = { glass: [.04, .34], under: [.36, .66], deck: [.44, .74], rooms: [.5, .84], roof: [.54, .88], upper: [.58, .92], east: null };
   // The helicopters: where each hangs, what it looks at, how far it wanders. Metres; the sea is to the south, +z.
-  const FLY = [{ at: [30, 40.5, 65], to: [4, 37, -10], sway: 2.2, f: 0 }, { at: [-27, 45, 60], to: [-2, 37, -12], sway: 2.6, f: 2.1 }, { at: [41, 50, 15], to: [2, 38, -14], sway: 1.8, f: 4.4 }];
+  const FLY = [{ at: [30, 40.5, 65], to: [4, 37, -10], sway: 2.2, f: 0 }, { at: [-6, 53, 31], to: [-2, 37, -14], sway: 2.2, f: 2.1 }, { at: [41, 50, 15], to: [2, 38, -14], sway: 1.8, f: 4.4 }];
   // Missiles: who fires, from which tube, when, where it strikes (scene metres), how big. A flight of .9 to 1.5 seconds.
-  const SHOTS = [{ who: 0, tube: 1, t: .9, to: [6, 37, -15], size: 5 }, { who: 1, tube: 0, t: 3.4, to: [-4, 39.4, -15], size: 5 }, { who: 2, tube: 1, t: 5.2, to: [12, 36, -10], size: 4.4 }, { who: 0, tube: 0, t: 8.4, to: [1, 33, 9], size: 5.4 }, { who: 1, tube: 1, t: 11.5, to: [4, 38.6, -17], size: 5 }, { who: 2, tube: 0, t: 14.6, to: [8, 30, 14], size: 5 }];
+  const SHOTS = [{ who: 0, tube: 1, t: .9, to: [6, 37, -15], size: 5 }, { who: 1, tube: 0, t: 3.4, to: [-4, 39.4, -15], size: 5 }, { who: 2, tube: 1, t: 5.2, to: [12, 36, -10], size: 4.4 }, { who: 0, tube: 0, t: 8.4, to: [1, 33, 9], size: 5.4 }, { who: 1, tube: 1, t: 12.2, to: [4, 38.6, -17], size: 5 }, { who: 2, tube: 0, t: 16.7, to: [9, 37, -13], size: 5 }];
   const POINTS = [
     { id: '', name: 'The attack, from off the headland', p: [66, 39, 82], t: [2, 37.5, 4], fov: 42, tall: { p: [66, 40, 104], t: [6, 38, 4], fov: 60 } },
     { id: 'rooms', name: 'The broken rooms, from over the terrace', site: true, p: [-12.5, F1 + 6.2, 13], t: [3.5, F1 + 1.6, -13], fov: 58, orbit: { az: [-.5, .5], dist: [.6, 1.3], polar: [1.0, 1.6] }, camFloor: F1 + 1 },
