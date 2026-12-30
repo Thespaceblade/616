@@ -29,6 +29,7 @@
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['scenes/leipzig.js'],
+    hammercrater: ['scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater.js'],   // no event in pages/data.js: dev/hammercrater.html only
     londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
     veniceRialto: VEN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
@@ -38,10 +39,11 @@
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'hammercrater', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
+    hammercrater: { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true },
     londonGreenwich: { at: [51.4829, -.006], r: 600, sky: 0, bare: true, away: true }, londonBridge: { at: [51.5055, -.0754], r: 600, sky: 0, bare: true, away: true }, londonCamden: { at: [51.5413, -.1463], r: 600, sky: 0, bare: true, away: true },
     sfCalifornia: { at: [37.79195, -122.40925], r: 600, sky: 0, bare: true, away: true }, sfLombard: { at: [37.8021, -122.4186], r: 600, sky: 0, bare: true, away: true }, sfBuenaVista: { at: [37.76695, -122.44393], r: 600, sky: 0, bare: true, away: true },
     veniceRialto: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
