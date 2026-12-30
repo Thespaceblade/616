@@ -79,6 +79,7 @@ window.LOOK = (() => {
     nyc: { at: [40.7128, -74.006], tz: 'America/New_York', glow: .7 }, dc: { at: [38.89, -77.036], tz: 'America/New_York', glow: .55 },
     sf: { at: [37.79, -122.425], tz: 'America/Los_Angeles', glow: .55 }, london: { at: [51.507, -.08], tz: 'Europe/London', glow: .7 },
     leipzig: { at: [51.4186, 12.2211], tz: 'Europe/Berlin', glow: .25 }, venice: { at: [45.438, 12.3359], tz: 'Europe/Rome', glow: .3 },
+    kunar: { at: [34.85, 71.1], tz: 'Asia/Kabul', glow: .04 },
   };
   const WHEN = {
     // the site's own present (owner's choice): a clear evening late in August, the sun 28 degrees up in the west
@@ -91,6 +92,7 @@ window.LOOK = (() => {
     harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear' },   // the moon not yet up: the street's own lamps and the city's glow
     times: { at: 'nyc', date: '2011-04-21', hour: 14, weather: 'overcast' },
     battle: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
+    caveescape: { at: 'kunar', date: '2008-04-01', hour: 16.6, weather: 'clear', see: [900, 6800] },   // the site has only the year; day and hour judged: a low sun raking across the cliff, about 17 degrees up in the west
     heist: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
     damage: { at: 'nyc', date: '2012-05-04', hour: 14.2, weather: 'smoke' },
     centralpark: { at: 'nyc', date: '2012-05-05', hour: 12.2, weather: 'clear' },
