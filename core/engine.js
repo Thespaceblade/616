@@ -58,7 +58,7 @@ engine: {
   const SFO = ['districts/london.js', 'districts/london-light.js', 'districts/sf.js', 'districts/sf-houses.js', 'districts/sf-street.js', 'districts/sf-places.js', 'scenes/sf.js'];
   const VEN = ['core/waterbody.js', 'core/hydro.js', 'districts/london.js', 'districts/london-light.js', 'districts/venice.js', 'core/mysterio.js', 'scenes/venice-attack.js'];
   const NEED = {
-    rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['scenes/expo2010.js'],
+    rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['core/armor.js', 'core/armor-expo.js', 'core/destruction.js', 'scenes/expo-drones.js', 'scenes/expo-set.js', 'scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
     reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/fury.js', 'scenes/times.js'], harlem: ['scenes/times.js', 'scenes/harlem.js'],
     rockefeller: ['scenes/rockefeller.js'], gargantos: ['scenes/gargantos.js'], ultron: ['scenes/ultron.js'], void: ['scenes/void.js'],
@@ -69,7 +69,7 @@ engine: {
     caveescape: ['core/armor.js', 'scenes/caveescape-armor.js', 'scenes/caveescape.js'],
     londonGreenwich: LDN, londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: LDN,
     veniceRialto: VEN,
-    monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
+    monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/limousine.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
     randys: ['core/armor.js', 'core/armor-mark4.js', 'core/fury.js', 'districts/inglewood.js', 'scenes/randys.js'],
     valkyrie: ['core/valkyrie.js', 'scenes/valkyrie.js'],
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
