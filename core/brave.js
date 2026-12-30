@@ -1,0 +1,73 @@
+// 616 | The two of Captain America: Brave New World's last fight, for every scene that shows it. Both stand on the
+// figure kit (core/characters.js): feet at y = 0, facing +z, metres, posed by the caller through fig.rig.
+//
+//   BNW.redHulk(S, x, z, { y, ry, pose, scale, roar })   Thaddeus Ross as the Red Hulk, 2.75 m tall at scale 1. roar: 0 shut to 1 wide open
+//   BNW.sam(S, x, z, { y, ry, pose, wings: [negX, posX], shield })   Sam Wilson; false leaves a wing (or the shield) off
+//   BNW.tornWing(side)   one of his wings on its own (side -1 or 1), its root at the origin
+//   BNW.shield()         the shield on its own, face to +z, its middle at the origin
+//   fig.rig: trunk, head, arms[i].reach(x, y, z, elbow hint x, y, z), legs[i], knees[i], feet[i], wings[i], shield; i = 0 is the -x side
+//
+// Sourced: the red skin, the torn dark trousers, bare chest and feet, Harrison Ford's own eyes and features in the face (Weta FX
+// to Art of VFX, March 2025). Sam's suit is deep blue with red and white stripes across the middle, no cowl, red goggles, wings in
+// blue and white, and the shield (JoBlo, Inverse and ComicBookMovie on the film's promotional art, 2024). Judged by eye: the
+// height, the exact colours, how far the grey runs in the hair.
+window.BNW = (() => {
+  'use strict';
+  const T = THREE, made = new Map();
+  // Other colours on a figure: one copy of each material, kept, so that its parts still draw together.
+  const dye = (fig, to) => fig.traverse(o => {
+    const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return;
+    const key = o.material.uuid + c; if (!made.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); made.set(key, K.shared ? K.shared(m) : m); } o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;
+  });
+
+  // ------------------------------------------------------------------ the roar
+  // The head is one closed skin. Everything under the line of the lips turns about the hinge of the jaw, the skin
+  // between the lips is left out, and behind the gap stand the teeth, the tongue and the dark of the throat.
+  const LIP = -.097, HINGE = [-.03, .0], jaws = new Map();
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const swing = (y, z, a) => { const c = Math.cos(a), s = Math.sin(a), Y = y - HINGE[0], Z = z - HINGE[1]; return [HINGE[0] + Y * c - Z * s, HINGE[1] + Y * s + Z * c]; };
+  function openMouth(geo, a) {
+    const key = geo.uuid + a.toFixed(3); if (jaws.has(key)) return jaws.get(key);
+    const g = geo.clone(), P = g.attributes.position, G = geo.attributes.position, wide = .044;
+    for (let i = 0; i < P.count; i++) {
+      const x = G.getX(i), y = G.getY(i), z = G.getZ(i), side = Math.max(0, 1 - Math.pow(Math.abs(x) / wide, 4)), front = sm(.05, .085, z);
+      const soft = sm(-.045, -.15, y), hard = y < LIP ? 1 : 0, w = (soft + (hard - soft) * side * front) * sm(-.1, .0, z), lift = hard ? 0 : .007 * a * side * front * sm(-.04, LIP, y);
+      const [Y, Z] = swing(y, z, a * w); P.setXYZ(i, x * (1 - .07 * w * front), Y + lift, Z);
+    }
+    if (g.index) { const I = g.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]], up = t.filter(q => G.getY(q) >= LIP).length; if (up && up < 3 && t.every(q => Math.abs(G.getX(q)) < wide * .93 && G.getZ(q) > .07)) continue; keep.push(...t); } g.setIndex(keep); }
+    g.computeVertexNormals(); if (K.shared) K.shared(g); jaws.set(key, g); return g;
+  }
+  function insides(head, a) {
+    const gum = K.std('#3d0f0d', .45), tooth = K.std('#b9ae92', .4), at = (geo, m, x, y, z, sx, sy, sz, rx = 0, ry = 0) => { const e = new T.Mesh(geo, m); e.position.set(x, y, z); e.scale.set(sx, sy, sz); e.rotation.set(rx, ry, 0); e.userData.keepSmall = true; head.add(e); return e; };
+    const ball = new T.SphereGeometry(1, 18, 12), box = new T.BoxGeometry(), low = (y, z) => swing(y, z, a);
+    // the dark of the throat: a shell close behind the teeth, in front of the neck
+    { const [y, z] = low(LIP, .085), throat = K.mat({ color: '#190504', roughness: .9, side: T.DoubleSide }); at(new T.SphereGeometry(1, 18, 8, 0, Math.PI), throat, 0, (LIP + y) / 2, .064, .05, (LIP - y) * .5 + .022, .022, a * .6); at(ball, gum, 0, y - .001, z + .004, .024, .008, .02, a); }
+    for (let i = -4; i <= 4; i++) { const t = i * .155, x = Math.sin(t) * .062, z = .046 + Math.cos(t) * .062, eye = Math.abs(i) === 2 ? 1.35 : 1; at(box, tooth, x, LIP + .001 - .0045 * eye, z, .0088, .0125 * eye, .006, 0, t); const [y, q] = low(LIP - .001, z - .003); at(box, tooth, x * .95, y + .003 * eye, q, .0082, .011 * eye, .006, a, t); }
+  }
+
+  function redHulk(S, x, z, { scale = 1, roar = 0, ...o } = {}) {
+    const f = CH.figure(S, 'hulk', x, z, { ...o, scale: scale * 1.075, lod: 0 }), r = f.rig;
+    dye(f, { '#304a22': '#6c0e09', '#392745': '#23252b', '#211e22': '#3a3634' });
+    if (roar) {
+      const a = .5 * roar, l = r.levels.find(q => q.m.parent === r.head && (q.m.material.defines || {}).NYC_SKIN), was = l.make;
+      l.make = () => openMouth(was(), a); l.m.geometry = l.make(); insides(r.head, a);
+    }
+    f.name = 'Red Hulk'; return f;
+  }
+
+  // ------------------------------------------------------------------ Sam
+  const isShield = g => g.isGroup && g.children.length > 4 && g.children[0].geometry?.type === 'LatheGeometry';
+  function sam(S, x, z, { wings = [true, true], shield = true, ...o } = {}) {
+    const f = CH.figure(S, 'falcon', x, z, { lod: 0, hood: false, ...o }), r = f.rig;
+    f.traverse(g => { if (isShield(g)) r.shield = g; });
+    const kept = r.shield.parent; kept.remove(r.shield);
+    dye(f, { '#f2eee9': '#1c3767', '#182c49': '#13213c', '#c6cfd1': '#e9ecee', '#283645': '#1e3d78', '#15171c': '#191c24' });
+    kept.add(r.shield); if (!shield) kept.remove(r.shield);
+    r.wings.forEach((w, i) => { if (!wings[i]) w.removeFromParent(); });
+    f.name = 'Sam Wilson'; return f;
+  }
+  const spare = () => sam({ add() {}, up: null }, 0, 0, { pose: 'hover' });
+  function tornWing(side = 1) { const w = spare().rig.wings[side > 0 ? 1 : 0], g = new T.Group(); w.removeFromParent(); w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); g.add(w); g.scale.setScalar(.97); g.name = 'Torn wing'; return g; }
+  function shield() { const s = spare().rig.shield, g = new T.Group(); s.removeFromParent(); s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); g.add(s); g.name = 'Shield'; return g; }
+  return { redHulk, sam, tornWing, shield, dye };
+})();

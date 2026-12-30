@@ -3,7 +3,7 @@
 //   dcmonument    the Washington Monument                       Spider-Man: Homecoming
 //   dcwhitehouse  the White House from the south lawn           Captain America: Brave New World
 //   dchains       Hains Point, East Potomac Park, in blossom    Captain America: Brave New World
-// The places as they are; the Monument has its event in it (scenes/monument.js). On the timeline and the map (pages/data.js); dev/dc.html opens them on their own.
+// The places as they are; the Monument and Hains Point have their events in them (scenes/monument.js, scenes/hains.js). On the timeline and the map (pages/data.js); dev/dc.html opens them on their own.
 (() => {
   'use strict';
   const PI = Math.PI;
@@ -43,16 +43,16 @@
         W.flowers(beds);
         for (const p of W.pools) W.jet(p);
       } },
-    // The path along the sea wall under the trees, the Monument at the end of it.
+    // The path along the sea wall under the trees, and the fight on it, from just off the wall. eye: where the grass and the petals are thickest.
     dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],
-      cam: { p: [-9.4, 1.65, 25], t: [-23, 2.9, -15], fov: 58 }, tall: { p: [-9, 1.65, 25], t: [-22, 3.8, -15], fov: 74 }, orbit: { az: [-1.1, 1.1], dist: [.5, 1.3], polar: [1.25, 1.62] },
+      eye: [-14.6, 12.6], cam: { p: [-21, 2, 11.2], t: [-14.3, 2.45, 11.8], fov: 60 }, tall: { p: [-23.2, 2, 12.6], t: [-14.9, 2.6, 11.2], fov: 80 }, orbit: { az: [-1.1, 1.1], dist: [.45, 1.6], polar: [1.05, 1.62] },
       labels: [['Washington Monument', 38.889484, -77.035242, 185], ['Potomac River', 38.8590, -77.0275, 6]],
-      dress(W) {
-        W.trees({ close: 48 }); W.quay(); W.promenade(); W.petals({ n: 7000, r: 20 }); W.litter(); const lamps = [], seats = [], bins = [], pads = [];
+      dress(W, S) {
+        const F = K.dc.hains; W.trees({ close: 26, mid: 90, skip: F.felled }); W.quay(); W.promenade(); W.petals({ n: 7000, r: 20 }); W.litter(); const lamps = [], seats = [], bins = [], pads = [];
         // the airport's shore, across the river to the south-west, is open ground
         const [ax, az] = W.ll(38.8615, -77.0285), [, bz] = W.ll(38.8405, -77.03); W.farshore({ skip: (x, z) => x < ax && z > az && z < bz });
-        for (const l of W.shore()) { const P = []; W.along(l, 1, (x, z, nx, nz) => { P.push([x - nx * .32, z - nz * .32]); }); if (P.length > 8) W.rail(P, 1.08, '#3b4448', .22); let i = 0; W.along(l, 11, (x, z, nx, nz) => { i++; const a = Math.atan2(nx, nz); if (i % 3 === 0) lamps.push([x - nx * 4.4, z - nz * 4.4]); else if (i % 3 === 1) { seats.push([x - nx * 4, z - nz * 4, a]); pads.push([x - nx * 3.9, z - nz * 3.9, a]); if (i % 6 === 1) bins.push([x - nx * 3.9 + nz * 1.7, z - nz * 3.9 - nx * 1.7]); } }); }
-        const lawn = ([x, z]) => W.kind(x, z) === 1; W.lamps(lamps.filter(([x, z]) => W.kind(x, z) !== 3)); W.benches(seats); W.tufts({ n: 15000, r: 16, skip: (x, z) => W.paved(x, z) || pads.some(([a, b]) => Math.hypot(a - x, b - z) < 1) }); W.bins(bins); W.slabs(pads, 2.5, 1.8); W.tables([[-1.5, 14.5, .5], [6, 21, 1.3], [-6.5, -4, .2], [3, 1, 2.1]].filter(lawn));
+        for (const l of W.shore()) { const P = []; W.along(l, 1, (x, z, nx, nz) => { P.push([x - nx * .32, z - nz * .32]); }); if (P.length > 8) for (const L of F.rails(P)) W.rail(L, 1.08, '#3b4448', .22); let i = 0; W.along(l, 11, (x, z, nx, nz) => { i++; const a = Math.atan2(nx, nz); if (i % 3 === 0) lamps.push([x - nx * 4.4, z - nz * 4.4]); else if (i % 3 === 1 && !F.hit(x - nx * 4, z - nz * 4)) { seats.push([x - nx * 4, z - nz * 4, a]); pads.push([x - nx * 3.9, z - nz * 3.9, a]); if (i % 6 === 1) bins.push([x - nx * 3.9 + nz * 1.7, z - nz * 3.9 - nx * 1.7]); } }); }
+        const lawn = ([x, z]) => W.kind(x, z) === 1; W.lamps(lamps.filter(([x, z]) => W.kind(x, z) !== 3)); W.benches(seats); W.tufts({ n: 12000, r: 14, far: 14000, reach: 48, skip: (x, z) => F.dug(x, z) || W.paved(x, z) || pads.some(([a, b]) => Math.hypot(a - x, b - z) < 1) }); W.bins(bins); W.slabs(pads, 2.5, 1.8); W.tables([[-1.5, 14.5, .5], [6, 21, 1.3], [-6.5, -4, .2], [3, 1, 2.1]].filter(lawn)); F.stage(W, S);
       } },
   };
   const q = new URLSearchParams(location.search);
@@ -60,7 +60,7 @@
     at: v.at, r: 900, sky: 0, bare: true, away: true, building: 'Building ' + v.name,
     async build(S) {
       const c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
-      const W = await K.dc.build(S, { ...v, key, season, blossom: b == null ? undefined : b !== '0', eye: [c.p[0], c.p[2]] });
+      const W = await K.dc.build(S, { ...v, key, season, blossom: b == null ? undefined : b !== '0', eye: v.eye || [c.p[0], c.p[2]] });
       await v.dress(W, S); K.dc.split(S);
       const up = a => v.up ? [a[0], W.ground(0, 0) + a[1], a[2]] : [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];
       S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .12; S.still = 4; S.maxPolar = v.orbit.polar[1]; S.orbit = v.orbit;
