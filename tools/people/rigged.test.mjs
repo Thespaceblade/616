@@ -24,3 +24,9 @@ for (const pose of ['stand', 'run', 'fly', 'punch']) test('a supplied model take
   const P = m.geometry.attributes.position, near = o => { const p = m.worldToLocal(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)); let d = 9; for (let i = 0; i < P.count; i++) d = Math.min(d, p.distanceTo(new THREE.Vector3().fromBufferAttribute(P, i))); return d; };
   for (const o of [f.rig.arms[0].hand, f.rig.arms[1].hand, f.rig.arms[0].elbow, ...f.rig.knees, ...f.rig.feet]) assert.ok(near(o) < .09, 'skin round every joint: ' + near(o).toFixed(3)); m.geometry.computeBoundingBox(); assert.ok(m.geometry.boundingBox.getSize(new THREE.Vector3()).length() < 3.2);
 });
+test('the same file with live joints: turning a bone bends the skin', async () => {
+  const g = GLB.live(await GLB.read(glb())), m = []; g.traverse(o => { if (o.isSkinnedMesh) m.push(o); }); assert.equal(m.length, 1); const bone = n => m[0].skeleton.bones.find(b => b.name === n), arm = bone('lowerarm01.L'); assert.ok(arm?.isBone);
+  const at = i => { g.updateMatrixWorld(true); m[0].skeleton.update(); return m[0].boneTransform(i, new THREE.Vector3().fromBufferAttribute(m[0].geometry.attributes.position, i)).applyMatrix4(m[0].matrixWorld); };
+  const P = m[0].geometry.attributes.position, rest = i => new THREE.Vector3().fromBufferAttribute(P, i); let tip = 0, toe = 0; for (let i = 0; i < P.count; i++) { if (P.getX(i) > P.getX(tip)) tip = i; if (P.getY(i) < P.getY(toe)) toe = i; }
+  assert.ok(at(tip).distanceTo(rest(tip)) < 1e-3, 'at rest nothing moves'); arm.rotation.y = 1; assert.ok(at(tip).distanceTo(rest(tip)) > .5, 'the hand follows'); assert.ok(at(toe).distanceTo(rest(toe)) < 1e-3, 'the foot does not');
+});

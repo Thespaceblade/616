@@ -2,6 +2,7 @@
 //   GLB.load(url) -> Promise of a THREE.Group with the file's nodes, by name       GLB.read(arrayBuffer) the same from bytes
 // It takes one binary glTF 2.0 file with its buffers and its PNG or JPEG textures inside, triangles only, metal-roughness materials.
 // A skinned mesh comes as it rests, with its bones in mesh.userData.skin { joints, inverse }: core/rigged.js puts it on a figure's pose.
+//   GLB.live(group) -> the same group with those meshes as THREE.SkinnedMesh on its bones: turn a bone, by name, and the skin follows. For what moves in view; a still wants core/rigged.js.
 // It refuses, with the reason: compression (Draco, meshopt, KTX2), sparse accessors, files that point to other files.
 window.GLB = (() => {
   const T = THREE;
@@ -31,12 +32,21 @@ window.GLB = (() => {
       const g = new T.BufferGeometry(); for (const [k, i] of Object.entries(p.attributes)) if (NAME[k]) g.setAttribute(NAME[k], data(i)); if (p.indices != null) g.setIndex(data(p.indices)); if (!g.attributes.normal) g.computeVertexNormals(); if (g.attributes.uv && !g.attributes.uv2) g.setAttribute('uv2', g.attributes.uv);
       let m = mats[p.material ?? mats.length - 1]; if (g.attributes.color) { m = m.clone(); m.vertexColors = true; } const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o;
     });
-    const nodes = [], skinned = [], node = i => { const d = J.nodes[i], o = nodes[i] = new T.Group(); o.name = d.name || ''; if (d.matrix) o.applyMatrix4(new T.Matrix4().fromArray(d.matrix)); if (d.translation) o.position.fromArray(d.translation); if (d.rotation) o.quaternion.fromArray(d.rotation); if (d.scale) o.scale.fromArray(d.scale); if (d.mesh != null) { const L = mesh(J.meshes[d.mesh]); o.add(...L); if (d.skin != null) skinned.push([L, J.skins[d.skin]]); } (d.children || []).forEach(c => o.add(node(c))); return o; };
+    const joints = new Set((J.skins || []).flatMap(s => s.joints)), nodes = [], skinned = [], node = i => { const d = J.nodes[i], o = nodes[i] = joints.has(i) ? new T.Bone() : new T.Group(); o.name = d.name || ''; if (d.matrix) o.applyMatrix4(new T.Matrix4().fromArray(d.matrix)); if (d.translation) o.position.fromArray(d.translation); if (d.rotation) o.quaternion.fromArray(d.rotation); if (d.scale) o.scale.fromArray(d.scale); if (d.mesh != null) { const L = mesh(J.meshes[d.mesh]); o.add(...L); if (d.skin != null) skinned.push([L, J.skins[d.skin]]); } (d.children || []).forEach(c => o.add(node(c))); return o; };
     const g = new T.Group(); (J.scenes[J.scene || 0].nodes || []).forEach(i => g.add(node(i)));
     for (const [L, s] of skinned) { const m = s.inverseBindMatrices == null ? null : data(s.inverseBindMatrices).array, skin = { joints: s.joints.map(i => nodes[i]), inverse: s.joints.map((_, i) => { const q = new T.Matrix4(); if (m) q.fromArray(m, i * 16); return q; }) }; for (const o of L) o.userData.skin = skin; }
     return g;
   }
 
+  function live(group) {
+    const rest = [], rigs = new Map(); group.traverse(o => { if (o.isMesh && o.userData.skin && !o.isSkinnedMesh) rest.push(o); });
+    for (const o of rest) {
+      const s = o.userData.skin, k = o.geometry.attributes; if (!k.skinIndex || !k.skinWeight) throw new Error('has a skin without joints or weights'); if (!rigs.has(s)) rigs.set(s, new T.Skeleton(s.joints, s.inverse));
+      const m = new T.SkinnedMesh(o.geometry, o.material); m.name = o.name; m.castShadow = m.receiveShadow = true; m.userData = o.userData; m.normalizeSkinWeights(); m.bind(rigs.get(s), new T.Matrix4()); m.frustumCulled = false; o.parent.add(m); o.parent.remove(o);
+    }
+    return group;
+  }
+
   const load = async url => { const b = await K.data(url); return read(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
-  return { load, read };
+  return { load, live, read };
 })();
