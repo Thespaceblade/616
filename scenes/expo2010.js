@@ -1138,8 +1138,8 @@
         for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       };
       S._expoCrowd = crowd;
-      // Once the still is frozen nobody moves, so all who are drawn become one mesh for the near level (it casts shadows) and one for the rest.
-      if (K.still) { const prev = S.onStill; S.onStill = t => { if (prev) prev(t); crowdStill(S, [banksC[0], [...banksC[1], ...banksC[2]]], mat0); }; }
+      // They take their places when a frame is drawn, so here that is done first, for the opening camera. Once the still is frozen nobody moves, so all who are drawn become one mesh for the near level (it casts shadows) and one for the rest.
+      if (K.still) { const prev = S.onStill; S.onStill = t => { if (prev) prev(t); crowd(t, { position: V(...S.cam.p) }); S._expoCrowd = null; crowdStill(S, [banksC[0], [...banksC[1], ...banksC[2]]], mat0); }; }
     }
 
     await SC._h.pause();
