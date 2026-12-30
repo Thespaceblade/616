@@ -148,7 +148,8 @@
     }
     await SC._h.pause();
     // ---------------------------------------------------------------- the Army: Humvees and soldiers holding the block ends
-    for (const [e, u, ry] of [[FE - 118, -2, EAST], [FE - 112, -2, EAST + .5], [FE + 128, 3, WEST], [FE + 122, 3, WEST - .45]]) { const [x, z] = at2(e, UC + u); ARMY.humvee(S, { x, y: ROAD, z, ry, lights: true, seed: e }); }
+    const parked = [];   // where the Humvees stand: nobody stands or runs through one
+    for (const [e, u, ry] of [[FE - 118, -2, EAST], [FE - 112, -2, EAST + .5], [FE + 128, 3, WEST], [FE + 122, 3, WEST - .45]]) { const [x, z] = at2(e, UC + u); parked.push([x, z]); ARMY.humvee(S, { x, y: ROAD, z, ry, lights: true, seed: e }); }
     const soldierV = i => () => HARLEM.camo(bake('civilian', {
       seed: 40 + i, seed2: 7 + i * 3, outfit: 'uniform', pose: 'stand',
       after: f => {
@@ -159,7 +160,7 @@
     }, .055));
     const troops = [];
     for (const side of [-1, 1]) for (let k = 0; k < 9; k++) {
-      let e, u, x, z, n = 0; do { e = FE + side * (104 + R() * 14); u = UC - 6 + R() * 12; [x, z] = at2(e, u); } while (n++ < 30 && troops.some(p => Math.hypot(p.x - x, p.z - z) < 1.7));
+      let e, u, x, z, n = 0; do { e = FE + side * (104 + R() * 14); u = UC - 6 + R() * 12; [x, z] = at2(e, u); } while (n++ < 30 && (troops.some(p => Math.hypot(p.x - x, p.z - z) < 1.7) || parked.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.2)));
       troops.push({ x, y: ROAD, z, ry: side < 0 ? EAST + (R() - .5) * .5 : WEST + (R() - .5) * .5, v: k % 3 });
     }
     crowd(S, troops, [0, 1, 2].map(soldierV), false);
@@ -176,7 +177,7 @@
     const fleeing = [];
     for (let k = 0; k < 900 && fleeing.length < 70; k++) {
       const side = R() < .5 ? -1 : 1, e = FE + side * (30 + Math.pow(R(), .8) * 95), u = UC - 15 + R() * 30, [x, z] = at2(e, u);
-      if (Math.hypot(e - 64, u - UC - 2) < 8 || ix.inside(x, z, .5) || fleeing.some(p => Math.hypot(p.x - x, p.z - z) < 1)) continue;
+      if (Math.hypot(e - 64, u - UC - 2) < 8 || parked.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.2) || ix.inside(x, z, .5) || fleeing.some(p => Math.hypot(p.x - x, p.z - z) < 1)) continue;
       fleeing.push({ x, y: Math.abs(u - UC) > 8.2 ? WALK : ROAD, z, ry: (side < 0 ? WEST : EAST) + (R() - .5) * .6, v: (R() * 8) | 0 });
     }
     crowd(S, fleeing, [0, 1, 2, 3, 4, 5, 6, 7].map(fleeV), false);
