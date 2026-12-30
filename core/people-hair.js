@@ -125,7 +125,7 @@
         const w = St.wave || St.curl; if (w) { const phase = St.curl ? s.ph + a / (m - 1) * w[1] * 6.28 + own * .8 : t * s.len / .1 * w[1] * 1.6 + s.ph * .6 + own * .4, amp = w[0] * smooth(.05, .4, t), sx = Math.sin(phase), cx = Math.cos(phase), side = unit([u[2], 0, -u[0]]); for (let c = 0; c < 3; c++) p[c] += (side[c] * sx + (St.curl ? (c === 1 ? 1 : 0) * cx : u[c] * cx * .5)) * amp; }
         const [g, q] = K.out(p, r); if (g < .0008) for (let c = 0; c < 3; c++) p[c] += q[c] * (.0008 - g); P.push(p); U.push(u);
       }
-      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()) * (thin ? mix(.3, 1, smooth(.012, .05, s.len)) : 1) * (fine ? mix(.22, 1, smooth(.15, .75, r.g)) : 1), best.c * shade * deep * (grey ? 1 + grey * smooth(.06, .066, Math.abs(r.p[0])) * smooth(.035, .015, r.p[1]) * (R() < .75 ? 1 : .2) : 1) * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8 + (1 - part) / 16, R, part, !!St.wave || St.whole, even, St.lay ? .8 : .62);
+      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()) * (thin ? mix(.3, 1, smooth(.012, .05, s.len)) : 1) * (fine ? mix(.3, 1, smooth(.08, .45, r.g)) : 1), best.c * shade * deep * (grey ? 1 + grey * smooth(.06, .066, Math.abs(r.p[0])) * smooth(.035, .015, r.p[1]) * (R() < .75 ? 1 : .2) : 1) * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8 + (1 - part) / 16, R, part, !!St.wave || St.whole, even, St.lay ? .8 : .62);
     });
   }
   // The close cap under the strands: the faces of the skin that grow hair, lifted off it.
@@ -143,7 +143,7 @@
       const R = rng(977 + seed * 31 + style.length * 7), K = skull(recipe, big), short = Math.max(...St.len) < .04, long = Math.max(...St.len) > .12, G = start(), P0 = PE.data.P, field = brim ? v => PE.scalp(v, St.line) * smooth(brim, brim - .1, P0[v * 3 + 1]) : hat < 0 ? v => PE.scalp(v, St.line) * smooth(-hat - .06, -hat + .08, P0[v * 3 + 1]) : hat ? v => PE.scalp(v, St.line) * smooth(hat, hat - .12, P0[v * 3 + 1] + .5 * P0[v * 3 + 2]) : v => PE.scalp(v, St.line);
       const n = lod < 0 ? (long ? 3800 : short ? big > 1.02 ? 6000 : 9500 : 7500) : lod < 1 ? (long ? 800 : short ? 2600 : 3200) * (mid > 1 ? .24 : mid ? .38 : 1) | 0 : lod < 2 ? (long ? 72 : 84) : 32, steps = mid && lod === 0 && !long ? (short ? 1 : 2) : lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 8 : short ? 1 : 3) : long ? 8 : 1, points = !long ? 0 : lod === 0 ? (mid ? 6 : 0) : lod === 1 ? 5 : lod > 1 ? 4 : 0, width = [.0054, .0118, .032, .055][lod + 1] * (short ? big > 1.02 ? .5 : lod === 0 ? .27 : .36 : long ? (lod === 1 ? 1.55 : 1.1) : lod === 0 ? .6 : lod === 1 ? 1.25 : 1) * (mid && lod === 0 ? mid > 1 ? 2.4 : 1.8 : 1);
       // under the strands, a close cap: no skin shows between them
-      under(G, recipe, big, field, { lod, mid, from: lod > 0 ? .3 : .55, lift: lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28), shade: lod > 0 ? .86 : .5 });
+      under(G, recipe, big, field, { lod, mid, from: lod > 0 ? .3 : short ? .34 : .55, lift: lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28), shade: lod > 0 ? .86 : .5 });
       strands(G, roots(recipe, big, field, n, R), St, K, { steps, points, width, R, grey, fine: short && lod < 1, thin: !short && !long && lod < 1 });   // grey: how light the temples are; fine: single hairs where short hair runs out
       if (St.tail || St.bun) {
         const A = St.tie, m = lod < 0 ? 500 : lod < 1 ? 160 : 36, q = lod > 0 ? 4 : 9;
@@ -169,7 +169,7 @@
      
       // Under it a close layer, so that no skin shows between the tufts, near or far.
       if (style === 'full') under(G, recipe, big, v => PE.beardField(v, style), { lod, mid, from: lod > 0 ? .3 : .45, some: true, lift: lod > 0 ? .009 : .0025, shade: lod > 0 ? .84 : .62 });
-      strands(G, L, St, { out: (p, r) => r && r.o[1] > 6.58 ? [dot([p[0] - r.p[0], p[1] - r.p[1], p[2] - r.p[2]], r.n), r.n] : K.out(p) }, { steps, width: [style === 'full' ? .0017 : .0009, style === 'full' ? .0036 : .0021, .014, .026][lod + 1] * (mid && lod === 0 ? mid > 1 ? 2 : 1.5 : 1), R, part: lod < 1 ? .4 : 1, fine: lod < 1, even: .6 }); return done(G, scale, wide);
+      strands(G, L, St, { out: (p, r) => r && (r.o[1] > 6.58 || style !== 'full' && r.n[1] < -.25) ? [dot([p[0] - r.p[0], p[1] - r.p[1], p[2] - r.p[2]], r.n), r.n] : K.out(p) }, { steps, width: [style === 'full' ? .0017 : .0009, style === 'full' ? .0036 : .0021, .014, .026][lod + 1] * (mid && lod === 0 ? mid > 1 ? 2 : 1.5 : 1), R, part: lod < 1 ? .4 : 1, fine: lod < 1, even: .6 }); return done(G, scale, wide);
     });
   };
 })();

@@ -2679,19 +2679,22 @@ window.CH = (() => {
       }),m);
     };
     // The knitted band round the neck of a pullover.
-    const rib=(m,h=.012,off=.004)=>mesh(trunk,grid(lod?12:28,4,(u,v)=>{
-      const th=-u*2*pi,c=Math.cos(th),k=[[-h,-.001],[-h*.8,off],[h*.5,off],[h*.8,off*.3],[h*.3,-.004]][Math.round(v*4)],y=.622-.022*Math.max(0,.4+.6*c)**2+k[0];
-      return hug(.07*Math.sin(th),y,TZ+.07*c,k[1]);
-    }),m);
+    // Round the neck of the figure's own head it keeps clear of the skin, and is made again when the head turns.
+    let neckOf=null,tucked=0;
+    const round=(m,make)=>{tucked=.22;const o=at(trunk,()=>make(neckOf&&neckOf()),m);if(neckOf)levels[levels.length-1].turns=true;return o;};
+    const rib=(m,h=.012,off=.004)=>round(m,N=>grid(LOD?12:28,4,(u,v)=>{
+      const th=-u*2*pi,c=Math.cos(th),j=Math.round(v*4),k=[[-h,-.001],[-h*.8,off],[h*.5,off],[h*.8,off*.3],[h*.3,-.004]][j],y=.622-.022*Math.max(0,.4+.6*c)**2+k[0];
+      const p=hug(.07*Math.sin(th),y,TZ+.07*c,k[1]);if(!N)return p;
+      const a=Math.atan2(p[0],p[2]-TZ),r=Math.hypot(p[0],p[2]-TZ),want=N(a,y)+[.001,.0035,.0035,.002,-.003][j];return want>r?[p[0]*want/r,y,TZ+(p[2]-TZ)*want/r]:p;
+    }));
     // A turned-down collar round the neck: a stand, a fold and a leaf that ends in two points. fall: how far it comes down.
     const collar=(m,{y=.64,fall=.034,gap=.2,point=.018,r=.004,lean=.012}={})=>{
-      const nk=B.neck;
-      const o=mesh(trunk,grid(lod?12:28,5,(u,v)=>{
+      const nk=B.neck,build=N=>grid(LOD?12:28,5,(u,v)=>{
         const th=Math.min(2*pi-gap,Math.max(gap,gap+(2*pi-2*gap)*u)),c=Math.cos(th),q=Math.sin(th),f=Math.max(0,c),tip=Math.pow(f,5)*point;
         const top=y+.014*(1-c)/2-.012*f,k=[[-.03,-.001],[0,0],[.0045,.004],[-fall*.3-tip*.3,.0075],[-fall*.75-tip*.7,.0075+lean*.7],[-fall-tip,.0085+lean]][Math.round(v*5)];
-        const rx=.0635*nk+r+k[1],zf=.0515*(.55+.45*nk)+r+k[1]+.006*f,zb=.084*(.4+.6*nk)+r+k[1],zc=(zf-zb)/2,rz=(zf+zb)/2;
-        return [q*rx,top+k[0],zc+c*rz];
-      }),m);
+        const rx=.0635*nk+r+k[1],zf=.0515*(.55+.45*nk)+r+k[1]+.006*f,zb=.084*(.4+.6*nk)+r+k[1],zc=(zf-zb)/2,rz=(zf+zb)/2,p=[q*rx,top+k[0],zc+c*rz];if(!N)return p;
+        const a=Math.atan2(p[0],p[2]-TZ),d=Math.hypot(p[0],p[2]-TZ),want=N(a,p[1])+k[1]+.0035;return want>d?[p[0]*want/d,p[1],TZ+(p[2]-TZ)*want/d]:p;
+      }),o=gap>.3?mesh(trunk,build(),m):round(m,build);
       o.material=o.material.clone();o.material.side=T.DoubleSide;return o;
     };
     // Standing at ease: weight on one leg, the other knee soft, hips tilted
@@ -2744,9 +2747,10 @@ window.CH = (() => {
     const darkLash=()=>shared('lashmat',()=>std('#1b1412',.7,0,{side:T.DoubleSide})),ivory=()=>shared('teethmat',()=>std('#e8dfcf',.25,0,{vertexColors:true,side:T.DoubleSide}));
     const realHead=()=>{
       const f=folk(),face=f.face(who.split('@')[0]),scale=head.scale.toArray(),wide=[g.scale.x,g.scale.z],M4=new T.Matrix4();
-      let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),browTint:browTint(),lip:face.lip,collar:necked&&civ?0:.2,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
+      let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),browTint:browTint(),lip:face.lip,collar:necked&&civ?0:.2,tuck:tucked,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
       const part=(name,m,fit)=>{const o=at(head,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
       const o=first=part('skin',faceSkin);
+      neckOf=()=>{const P=get().P,h=first.parent;h.updateMatrix();const e=h.matrix.elements;return f.keep('neckline'+first.geometry.uuid+[...e].map(v=>v.toFixed(4)),()=>f.neckline(P,e,TZ));};
       const eye=part('eyes',realEyes(),eyesOf);eye.castShadow=false;const lash=part('lash',darkLash());lash.castShadow=false;part('teeth',ivory());
       if(!cowl)part('brow',lockMat(hairColor));
       return o;
@@ -3225,7 +3229,7 @@ window.CH = (() => {
         }
         for(const arm of arms)section(arm.fore,onyx,arm.bindE,arm.bindW,.84,1,.05);
       }else if(garb==='hoodie'){
-        at(trunk,()=>hoodGeo(B),cloth(suit));
+        tucked=.22;at(trunk,()=>hoodGeo(B),cloth(suit));
         for(const s of sides)tube(trunk,shirt,.0035,[[s*.03,.606,fz(.03,.606,.008)],[s*.04,.55,fz(.04,.55,.005)],[s*.045,.46,fz(.045,.46,.007)]]);
         panel(cloth(suit),[[.12,-.105,.105],[.2,-.095,.095],[.26,-.065,.065]],.0225,.012,1,8);
         hem();
