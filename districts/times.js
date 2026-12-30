@@ -295,7 +295,7 @@
     ctx.up(t => { vid.t.offset.x = Math.floor(t / 3.2) / vid.F; });
     const bAd = new Batch(), bVid = new Batch(), bSt = new Batch(), bFr = new Batch(), stores = near ? storeAtlas() : null;
     const led = year < 2005 ? .08 : year < 2015 ? .22 : year < 2020 ? .4 : .58;      // how much of it is video, by year
-    let nAds = 0; const last = [];
+    let nAds = 0; const up = [];   // the still advertisements so far: x, z, whose
     function quad(batch, c, n, w, h, uv) {   // c centre [x, y, z], n outward normal [nx, nz]
       const r = [n[1], 0, -n[0]], hw = w / 2, hh = h / 2, P = (a, b) => [c[0] + r[0] * a, c[1] + b, c[2] + r[2] * a];
       batch.quad(P(-hw, -hh), P(hw, -hh), P(hw, hh), P(-hw, hh), [n[0], 0, n[1]], uv);
@@ -304,7 +304,8 @@
       if (video) { const f = (R() * vid.F) | 0; quad(bVid, c, n, w, h, [[f, 0], [f + 1, 0], [f + 1, 1], [f, 1]]); }
       else {
         const a = w / h; let fit = atlas.cells.filter(q => q.a / a < 1.45 && a / q.a < 1.45), q = (fit.length ? fit : atlas.cells)[(R() * (fit.length || atlas.cells.length)) | 0];
-        if (last.includes(q.name)) q = fit.find(p => !last.includes(p.name)) || fit.find(p => p.name !== last[0]) || q; last.unshift(q.name); last.length = Math.min(last.length, 6);   // not the advertiser next door, whichever of its pictures
+        const gap = p => up.reduce((d, u) => u[2] === p.name ? Math.min(d, Math.hypot(u[0] - c[0], u[1] - c[2])) : d, 1e9);
+        if (gap(q) < 70 && fit.length) q = fit.reduce((b, p) => gap(p) > gap(b) ? p : b); up.push([c[0], c[2], q.name]);   // whoever is advertised farthest from here, not next door
         quad(bAd, c, n, w, h, [[q.u0, q.v0], [q.u1, q.v0], [q.u1, q.v1], [q.u0, q.v1]]);
       }
       if (near) Af.at(c[0] - n[0] * .35, c[1], c[2] - n[1] * .35, Math.atan2(n[0], n[1]), () => Af.box(M.metal, '#1b1c1e', 0, 0, 0, w + .4, h + .4, .6));

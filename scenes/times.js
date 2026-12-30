@@ -206,7 +206,7 @@
     // ---------------------------------------------------------------- traffic: stopped dead around him
     const SUV = [   // e, u, heading (rad), open doors — six black Suburbans box him in at the 47th Street crossing
       [HE - 4.6, HU + 7.4, UPT + 1.15, [11]], [HE + 5.4, HU + 7.2, UPT - 1.0, [-11]], [HE + 10.5, HU + .8, WESTW + .25, [11, 12]],
-      [HE - 11.6, HU + 1.2, EASTW - .3, [-11]], [HE + 4.6, HU - 12.4, DOWN + .32, [11, -11]], [HE - 3.2, HU - 13.2, DOWN - .28, [-11, 12]],
+      [HE - 18, HU + 3, EASTW - .3, [-11]], [HE + 4.6, HU - 12.4, DOWN + .32, [11, -11]], [HE - 3.2, HU - 13.2, DOWN - .28, [-11, 12]],
     ];
     const suvs = SUV.map(([e, u, ry, doors]) => { const [x, z] = at2(e, u); vehicle(A, 'suv', x, z, ry, { col: '#08090b', doors }); return { x, z, ry }; });
     const near = [];
@@ -263,7 +263,7 @@
     cast.push(fury);
     await SC._h.pause();
     // S.H.I.E.L.D. agents at the open doors: dark suits, sidearms up
-    const agents = [[HE - 3.2, HU + 4.2, 1], [HE + 3.6, HU + 4.6, 1], [HE + 7.8, HU - .6, 1], [HE - 7.4, HU + 3.9, 1], [HE + 7.2, HU - 10.4, 1], [HE - 5.6, HU - 11.4, 0], [HE + 8.8, HU + 3.2, 0], [HE - 1.2, HU + 9.8, 1], [HE + .7, HU - 11.2, 0]];
+    const agents = [[HE - 3.2, HU + 4.2, 1], [HE + 3.6, HU + 4.6, 1], [HE + 7.8, HU - .6, 1], [HE - 7.6, HU + 1.6, 1], [HE + 7.2, HU - 10.4, 1], [HE - 5.6, HU - 11.4, 0], [HE + 8.8, HU + 3.2, 0], [HE - 1.2, HU + 9.8, 1], [HE + .7, HU - 11.2, 0]];
     agents.forEach(([e, u, aim], i) => {
       const [x, z] = at2(e, u), f = WEAR.agent(S, x, z, { ry: head(H[0] - x, H[1] - z) + (R() - .5) * .3, aim: !!aim, look: i + (i === 3 ? 2 : 0), lod: i === 8 || i === 0 ? 0 : 1 });
       if (aim) legs(f, [-.28, .2, .22, .12], .03); else { f.rig.arms[0].reach(-.28, -.08, .04); f.rig.arms[1].reach(.18, .1, .3); }
@@ -279,11 +279,11 @@
     const street = Array.from({ length: 14 }, (_, i) => near => bake('civilian', { make: S0 => WEAR.y11(S0, 0, 0, { look: i, lod: 1, pose: 'stand' }), after: f => POSE[poses[i % 12]](f, i % 2 ? 1 : -1) }, near === true ? 0 : near || CELL));
     // and nobody stands where that camera is, or where it swings to
     const E0 = [-1.5, -5.8], E1 = [2.3, 12], swept = Array.from({ length: 29 }, (_, i) => { const a = (i - 14) * .06, de = E0[0] - E1[0], du = E0[1] - E1[1]; return at2(HE + E1[0] + de * Math.cos(a) - du * Math.sin(a), HU + E1[1] + de * Math.sin(a) + du * Math.cos(a)); });
-    const people = [], close = [];
+    const people = [];
     const toward = (x, z) => head(H[0] - x, H[1] - z);
     await SC._h.pause();
     // onlookers along the curbs and on Duffy Square, many turned towards him, phones up
-    for (let k = 0; k < 4200 && people.length < 340; k++) {
+    for (let k = 0; k < 4200 && people.length < 374; k++) {
       const a = R() * 6.283, d = 10 + Math.pow(R(), 1.6) * 230, x = H[0] + Math.cos(a) * d, z = H[1] + Math.sin(a) * d;
       const [e, u] = toEU(x, z), band = bandOf(u);
       const inSquare = e > band[0] + 18 && e < band[1] - 18 && u > -270 && u < 200;
@@ -291,13 +291,13 @@
       if (!open(x, z)) continue;
       if (ST.road(x, z)) continue;
       if (Math.hypot(e - TK.e, u - TK.u) < Math.max(TK.w, TK.l) / 2 + 1.5) continue;
-      if (people.some(p => Math.hypot(p.x - x, p.z - z) < .9) || close.some(p => Math.hypot(p.x - x, p.z - z) < .9)) continue;
+      if (people.some(p => Math.hypot(p.x - x, p.z - z) < .9)) continue;
       if (swept.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
       const looks = d < 60 ? .85 : .35;
       const v = (R() * street.length) | 0;
       const ry = R() < looks ? toward(x, z) + (R() - .5) * .5 : (R() < .5 ? DOWN : UPT) + (R() - .5) * .4;
       const p = { x, z, ry, v, s: .93 + R() * .12 };
-      p.d = d; (d < 32 && close.length < 34 ? close : people).push(p);
+      p.d = d; people.push(p);
     }
     await SC._h.pause();
     // people sitting on the red steps, looking down the square
@@ -309,8 +309,10 @@
       seated.push({ x, z, y: (i + 1) * rise - .44, ry: DOWN + (R() - .5) * .35, v: (R() * 6) | 0 });
     }
     await SC._h.pause();
-    // three tiers: full detail near him, a finer LOD across the square, a coarse one only far off where it is a few pixels
-    const mid = people.filter(p => p.d < 55).slice(0, 70), far = people.filter(p => !mid.includes(p));
+    // three tiers, by how near the camera can come to each of them: whole figures, a finer LOD across the square, and a coarse
+    // one only far off, where it is a few pixels
+    for (const p of people) p.d = Math.min(...swept.map(q => Math.hypot(q[0] - p.x, q[1] - p.z))); people.sort((a, b) => a.d - b.d);
+    const close = people.slice(0, 34), mid = people.slice(34, 150), far = people.slice(150);
     let crowdTris = crowd(S, mid, street, .055);
     await SC._h.pause();
     crowdTris += crowd(S, far, street, .16);
