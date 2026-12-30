@@ -79,7 +79,7 @@ window.EVENTS = [
   { id: 'coney', y: 2016.6, year: '2016', title: 'Moving-day crash', place: 'Coney Island beach', boro: 'Brooklyn', film: 'Spider-Man: Homecoming', rel: '2017',
     text: "Peter Parker and the Vulture come down with the Avengers' hijacked cargo jet, on the beach at Coney Island." },
   { id: 'sfLombard', where: 'sf', y: 2017.9, year: '2018', title: 'The crooked street', place: 'Lombard Street, Hyde to Leavenworth', boro: 'San Francisco', film: 'Ant-Man and the Wasp', rel: '2018',
-    text: "Hope van Dyne is chased by Sonny Burch's men in Ant-Man and the Wasp, partly down the eight tight turns of Lombard Street. It is shown on a clear morning, without the chase." },
+    text: "Hope van Dyne gets away in a shrinking van in Ant-Man and the Wasp, partly down the eight tight turns of Lombard Street. It is shown on a clear morning, without the chase." },
   { id: 'village', y: 2018, year: '2018', title: "Thanos's children land", place: 'Bleecker Street to Washington Square', boro: 'Manhattan', film: 'Avengers: Infinity War', rel: '2018',
     text: "Strange, Wong, Tony Stark and Peter Parker fight Ebony Maw and Cull Obsidian for the Time Stone, in the streets of Greenwich Village." },
   { id: 'heist', y: 2023, year: '2023 → 2012', title: 'The time heist', place: 'Stark Tower, during the Battle of New York', boro: 'Manhattan', film: 'Avengers: Endgame', rel: '2019',
