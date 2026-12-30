@@ -25,9 +25,7 @@ const args = process.argv.slice(2), flag = n => args.includes(n), opt = n => { c
 const CI = flag('--ci') || !!process.env.CI, ENV = CI ? 'ci' : 'local';
 const budgetPath = join(root, 'tools/perf/budget.json');
 const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : { scenes: {} };
-const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'boreas', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
-// Scenes that are not on the map: they open on their development page.
-const PAGE = { boreas: 'dev/boreas.html' };
+const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'valkyrie', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
 const from = flag('--from') ? args.slice(args.indexOf('--from') + 1).filter(a => !a.startsWith('--')) : [];
 const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out', '--shard'].includes(args[i - 1]) && !from.includes(a));
 const [shard, shards] = (opt('--shard') || '1/1').split('/').map(Number);
@@ -134,7 +132,7 @@ async function measure(key) {
   // A fresh page per scene (only the hash would change otherwise, and the page would not reload).
   await send('Page.navigate', { url: 'about:blank' }); await sleep(300);
   errs = []; logs = [];
-  await send('Page.navigate', { url: `${site}/${PAGE[key] || 'map.html'}?bench=1#${key}` });
+  await send('Page.navigate', { url: `${site}/map.html?bench=1#${key}` });
   const t0 = Date.now(); let ok = false;
   while (Date.now() - t0 < LIMIT) {
     await sleep(250);

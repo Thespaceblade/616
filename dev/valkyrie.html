@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>The Boreas · development</title>
-<!-- scenes/boreas.js on its own page: dev/boreas.html?view=hero, or any name in the bar. Options: ?still=0 (let it run)  ?ui=0 (picture only)
-     ?figure=1 (a plain 1.8 m dummy in the pilot's seat, for scale)  ?energy= ?power= ?pitch= ?bank= ?heading= ?flap= ?ramp= ?lights= (set by hand, the autopilot off) -->
+<title>The Valkyrie · development</title>
+<!-- scenes/valkyrie.js on its own page: dev/valkyrie.html?view=hero, or any name in the bar. Options: ?still=0 (let it run)  ?ui=0 (picture only)
+     ?figure=1 (a plain 1.8 m dummy in the engineer's seat, for scale)  ?energy= ?tesseract= (0 or 1) ?power= ?boost= ?pitch= ?bank= ?heading= ?flap= ?ramp= ?lights= (set by hand, the descent off) -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
 <style>
@@ -31,7 +31,7 @@
 <div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
 <nav class="dev" aria-label="Cameras"></nav>
 <form class="dev"><p id="about"></p><span id="knobs" style="display:contents"></span>
-  <label><input type="checkbox" id="auto"> Autopilot</label><label><input type="checkbox" id="figure"> Scale dummy</label><label><input type="checkbox" id="run"> Let it run</label>
+  <label><input type="checkbox" id="auto"> The descent</label><label><input type="checkbox" id="figure"> Scale dummy</label><label><input type="checkbox" id="run"> Let it run</label>
 </form>
 <script src="vendor/three-0.147.0/three.min.js"></script>
 <script src="vendor/three-0.147.0/OrbitControls.js"></script>
@@ -48,15 +48,16 @@
 <script src="city/landmarks.js"></script>
 <script src="city/districts.js"></script>
 <script src="scenes/scenes.js"></script>
-<script src="core/boreas.js"></script>
-<script src="scenes/boreas.js"></script>
+<script src="core/valkyrie.js"></script>
+<script src="scenes/valkyrie.js"></script>
+<script src="core/characters.js"></script>
 <script src="core/engine.js"></script>
 <script>
 (() => {
-  const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), view = window.VIEW = NYC.makeView($('stage'), 'boreas', { wheel: true });
+  const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), view = window.VIEW = NYC.makeView($('stage'), 'valkyrie', { wheel: true });
   if (q.get('ui') === '0') document.body.classList.add('bare');
-  const KNOBS = [['energy', 0, 1.5, .7], ['power', 0, 1, .72], ['heading', -45, 45, 0], ['pitch', -20, 20, 1.5], ['bank', -40, 40, 0], ['y', -250, 300, 0], ['elevator', -1, 1, 0], ['aileron', -1, 1, 0], ['rudder', -1, 1, 0], ['flap', 0, 1, 0], ['spoiler', 0, 1, 0], ['ramp', 0, 1, 0], ['lights', 0, 1, 1]], FLIGHT = ['heading', 'pitch', 'bank', 'y', 'elevator', 'aileron', 'rudder'];
-  $('knobs').innerHTML = KNOBS.map(([k, a, b, v]) => `<label>${k === 'y' ? 'height' : k} <input type="range" id="k-${k}" min="${a}" max="${b}" step="any" value="${q.get(k) ?? v}"></label>`).join('');
+  const KNOBS = [['energy', 0, 1.5, .4], ['tesseract', 0, 1, 0], ['power', 0, 1, .75], ['boost', 0, 1, 0], ['heading', -45, 45, 0], ['pitch', -20, 20, -6], ['bank', -40, 40, 0], ['y', -250, 300, 0], ['elevator', -1, 1, 0], ['aileron', -1, 1, 0], ['rudder', -1, 1, 0], ['flap', 0, 1, 0], ['spoiler', 0, 1, 0], ['ramp', 0, 1, 0], ['lights', 0, 1, 1]], FLIGHT = ['heading', 'pitch', 'bank', 'y', 'elevator', 'aileron', 'rudder'];
+  $('knobs').innerHTML = KNOBS.map(([k, a, b, v]) => `<label>${k === 'y' ? 'height' : k} <input type="range" id="k-${k}" min="${a}" max="${b}" step="${k === 'tesseract' ? 1 : 'any'}" value="${q.get(k) ?? v}"></label>`).join('');
   $('run').checked = !NYC.still; $('run').onchange = e => { q.set('still', e.target.checked ? '0' : '1'); location.search = q; };
   $('auto').checked = !KNOBS.some(([k]) => FLIGHT.includes(k) && q.has(k)); $('figure').checked = q.get('figure') === '1';
   let off = null, name = q.get('view') || 'hero';
@@ -72,7 +73,7 @@
     const read = keys => Object.fromEntries(KNOBS.filter(([k]) => keys(k)).map(([k]) => [k, +$('k-' + k).value]));
     const apply = () => { S.fly({ auto: $('auto').checked }); S.craft.set(read(k => !$('auto').checked || !FLIGHT.includes(k))); if (NYC.still) S.craft.update(S.t); S.ride(); NYC.redraw(4); };
     $('knobs').oninput = e => { if (FLIGHT.includes(e.target.id.slice(2))) $('auto').checked = false; apply(); }; $('auto').onchange = apply;
-    const seat = () => { off?.(); off = $('figure').checked ? S.craft.attach('pilot', dummy()) : null; NYC.redraw(4); }; $('figure').onchange = seat;
+    const seat = () => { off?.(); off = $('figure').checked ? S.craft.attach('engineer', dummy()) : null; NYC.redraw(4); }; $('figure').onchange = seat;
     apply(); seat(); go(names.includes(name) ? name : 'hero'); window.READY = true;
   });
 })();

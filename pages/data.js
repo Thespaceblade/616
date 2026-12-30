@@ -12,6 +12,7 @@ window.PLACES = {
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
+  arctic: { name: 'The Arctic', at: [79, -8] },
   beyond: { name: 'Beyond Earth' },
 };
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,
@@ -49,6 +50,9 @@ window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
+  { id: 'valkyrie', where: 'arctic', y: 1945, year: '1945', title: 'The Valkyrie goes down', place: 'Over the Arctic ice', boro: 'The Arctic', film: 'Captain America: The First Avenger', rel: '2011',
+    text: "Hydra's flying wing is on its way to New York with bombs for America's cities. The Tesseract has pulled the Red Skull away through a hole in space and burnt its way out through the floor. Steve Rogers is alone at the controls, and there is nowhere he can land without the risk of setting the bombs off.",
+    after: 'He says goodbye to Peggy Carter over the radio and puts the plane down in the ice. Howard Stark searches for him and finds only the Tesseract, on the ocean floor. Almost seventy years pass before anyone finds the plane.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Justin Hammer's drone showcase at the Stark Expo turns into an ambush. Ivan Vanko has rewritten the drones and Rhodes's War Machine armor, and they open fire on the crowd. Natasha Romanoff breaks into Hammer Industries and gives Rhodes back control of his suit.",
     after: 'Tony and Rhodes wipe out the drones, then Vanko in his Whiplash armor. The last drones self-destruct across the Expo grounds, and Tony pulls Pepper Potts clear just in time.' },

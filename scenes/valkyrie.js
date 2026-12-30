@@ -1,13 +1,17 @@
-// 616 | The Boreas over the pack ice: an original experimental flying wing (core/boreas.js) over an invented stretch of the Arctic.
-// It is not the Valkyrie and shows no event of a film. Nobody is aboard: the pilot's seat is a slot (S.craft.attach('pilot', figure)).
-// It is not in pages/data.js or core/engine.js, so no page but dev/boreas.html opens it; tools/perf/run.mjs measures it there.
+// 616 | The Valkyrie goes down, 1945 (Captain America: The First Avenger). Hydra's flying wing is on its way to New York with its
+// bombs aboard. The Red Skull is gone and the Tesseract has burnt its way out through the floor. Steve Rogers, alone at the controls,
+// puts the nose down towards the ice.
 //
-// The aircraft stays near the origin and the world goes past it: +z is astern. Everything outside repeats every L metres along z,
-// so the flight has no end and no seam. The ice lies at y = -ALT.
-//   S.craft            the aircraft (its API is at the top of core/boreas.js)
-//   S.fly({ ... })     { auto: true|false (its own gentle turns), speed: m/s over the ice, clouds: 0 to 1 }
+// The aircraft (core/valkyrie.js) stays near the origin and the world goes past it: +z is astern. Everything outside repeats every L
+// metres along z, so the flight has no seam. The ice lies at y = -ALT. The running loop comes down out of the first height and holds
+// low over the ice; the crash itself is not shown.
+//   S.craft            the aircraft (its API is at the top of core/valkyrie.js)   S.steve   the figure in the pilot's seat
+//   S.fly({ ... })     { auto: true|false (the descent), speed: m/s over the ice, clouds: 0 to 1 }
 //   S.shoot(view, n)   puts a view at a named camera: any of craft.cams, or VIEWS below. Cabin cameras ride with the aircraft.
-//   ?view=<name> on dev/boreas.html opens there.
+//   ?view=<name> on dev/valkyrie.html opens there.
+// Steve is the kit's `cap-ww2`, seated by pilot() below. To use a better model, change that one function: the seat is
+// S.craft.slots.pilot, its origin at the hips. Not as in the film, as far as can be told: his suit is the kit's, without wear or damage.
+// The place is an unnamed stretch of the Arctic; the film does not say where. The mountains are made up.
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, ALT = 430, L = 24000, SPEED = 108, V = (x, y, z) => new T.Vector3(x, y, z), C = c => new T.Color(c), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -15,8 +19,8 @@
   const SKY = { time: 'day', sunDir: SUN.toArray(), top: '#3f70ac', mid: '#d7dfe4', art: .55, sc: '#ffe0b8', clouds: { cover: .3, kind: 'cumulus', cirrus: .55 },
     fog: { color: '#cbd6e1', near: 2600, far: 27000, haze: .00005, height: 420, ground: -ALT, clear: .2, clearHeight: 1400, tint: [1.2, 1.06, .9] }, ground: '#aebccb' };
   const VIEWS = {
-    hero: { p: [-33, 14, -64], t: [6, -1.5, 0], fov: 50, about: 'Off the left bow' }, front: { p: [9, 3, -92], t: [0, 0, 0], fov: 40, about: 'Head on' }, above: { p: [-26, 74, 40], t: [2, 0, 0], fov: 46, about: 'From above, with the ice below' },
-    aft: { p: [38, 13, 58], t: [-4, 1, -4], fov: 46, about: 'Astern: propellers, fins and control surfaces' }, below: { p: [-34, -26, -34], t: [2, 0, 2], fov: 50, about: 'From below' }, engines: { p: [23, 8, 27], t: [10, 1, 10], fov: 44, about: 'Engines 3 and 4, flap and rudder' }, nose: { p: [-9, 3.4, -36], t: [0, 0, -23], fov: 40, about: 'The glazed nose, with the flight deck behind it' }, far: { p: [-210, 48, -190], t: [30, -25, 30], fov: 42, about: 'The aircraft in its landscape' },
+    hero: { p: [-8.5, 3.6, -39.5], t: [4.6, -1.9, -17], fov: 52, about: 'Off the nose, with the pilot behind the glass' }, whole: { p: [-74, 30, -104], t: [9, -8, 4], fov: 50, about: 'The whole wing off the left bow' }, front: { p: [12, 7, -165], t: [0, -1, 0], fov: 46, about: 'Head on' }, above: { p: [-34, 128, 34], t: [0, 0, 6], fov: 60, about: 'From above, with the ice below' },
+    aft: { p: [66, 24, 92], t: [-8, -2, 4], fov: 52, about: 'Astern: the jets, the docked Parasits and the control surfaces' }, below: { p: [-52, -34, -58], t: [6, 0, 6], fov: 56, about: 'From below' }, parasits: { p: [60, 8, 38], t: [36, .5, 18], fov: 48, about: 'The Parasits in the right wing' }, nose: { p: [-3.6, 1.5, -31], t: [.35, -.5, -23.9], fov: 38, about: 'The glazed nose and the pilot' }, far: { p: [-330, 70, -300], t: [60, -60, 40], fov: 44, about: 'The aircraft in its landscape' },
   };
 
   // ---------- noise that repeats every n cells along z
@@ -123,36 +127,48 @@
 
   async function build(S) {
     S.scene.fog = new T.Fog(C(SKY.fog.color), SKY.fog.near, SKY.fog.far); S.lookOwn = S.skyOwn = true; S.far = 34000; S.exposure = .74;
-    K.lights(S, { sky: '#b4cdec', ground: '#b9c8d8', hemi: .5, sunCol: '#ffd6a2', sun: 3, dir: SUN.toArray(), size: 120 }); S.shadowSpan = 46;
+    K.lights(S, { sky: '#b4cdec', ground: '#b9c8d8', hemi: .5, sunCol: '#ffd6a2', sun: 3, dir: SUN.toArray(), size: 200 }); S.shadowSpan = 90;
     S._sky = K.sky.apply(S, SKY); S.scene.environment = S._sky.env(NYC.renderer);
     const U = { off: { value: 0 }, cloud: { value: 1 } }, flow = new T.Group(); flow.position.y = -ALT; flow.userData.keep = true; S.add(flow);
     ice(S, U); await K.slice(); mountains(S, flow, 1, 4300, 12500, 2250, 3); await K.slice(); mountains(S, flow, -1, 8200, 16500, 1900, 11); await K.slice(); bergs(S, flow); clouds(S, U); await K.slice();
-    const craft = S.craft = BOREAS.build(S, { bank: 0, pitch: 1.5, power: .72, energy: .7 }); await K.slice();
+    const craft = S.craft = VALKYRIE.build(S, { pitch: -6, power: .75, energy: .4, tesseract: 0 }); await K.slice();
+    pilot(S, craft); await K.slice();
     const air = { auto: true, speed: SPEED, clouds: 1 }; let way = 5200;
     S.fly = o => { Object.assign(air, o); U.cloud.value = air.clouds; };
-    // the wind and the pilot's hand: slow turns of a few degrees, the surfaces a little ahead of them
-    const wave = t => { const a = t * .21, b = t * .13 + 1; return { bank: 5.5 * Math.sin(a) + .8 * Math.sin(t * .47), pitch: 1.6 + 1.1 * Math.sin(b), x: 5 * Math.sin(a - .9), y: 3.4 * Math.sin(b - 1.1) + .5 * Math.sin(t * .6), aileron: .32 * Math.cos(a) + .1 * Math.sin(t * .47 + 1), elevator: .22 * Math.cos(b), rudder: .16 * Math.cos(a - .3), climb: 2.6 * Math.cos(b - 1.1), turn: 1.6 * Math.sin(a), altitude: ALT + 3 * Math.sin(b), heading: 5 * Math.sin(a - 1.2) }; };
+    // the way down: steep at first, then flatter, to LOW metres over the ice. The nose follows the path, and the surfaces the nose
+    const LOW = 80, FROM = 420, FALL = 26;
+    const wave = t => { const h = LOW + FROM * Math.exp(-t / FALL), v = -FROM / FALL * Math.exp(-t / FALL), a = t * .21, b = t * .13 + 1; return { bank: 2.6 * Math.sin(a) + .5 * Math.sin(t * .47), pitch: Math.atan2(v, SPEED) / PI * 180 + .8 + .4 * Math.sin(b), x: 3 * Math.sin(a - .9), y: h - ALT + .5 * Math.sin(t * .6), aileron: .2 * Math.cos(a) + .1 * Math.sin(t * .47 + 1), elevator: -.25 + .3 * (1 - Math.exp(-t / FALL)) + .1 * Math.cos(b), rudder: .1 * Math.cos(a - .3), climb: v, turn: .8 * Math.sin(a), altitude: h, speed: SPEED * 3.6, heading: 2.5 * Math.sin(a - 1.2) }; };
     S.up((t, dt) => {
       way = (way + air.speed * dt) % L; U.off.value = way; flow.position.z = way > L / 2 ? way - L : way;
       if (air.auto) craft.set(wave(t)); craft.update(t); ride();
     });
-    // a cabin camera is fixed to the aircraft: it takes the aircraft's movement, and its up, each frame
-    const was = new T.Matrix4().copy(craft.group.matrixWorld), step = new T.Matrix4();
+    // a cabin camera is fixed to the aircraft: it takes the aircraft's movement, and its up, each frame. One outside only goes down with it
+    const was = new T.Matrix4().copy(craft.group.matrixWorld), step = new T.Matrix4(); let wasY = craft.group.position.y;
     function ride() {
-      craft.group.updateMatrixWorld(true); step.copy(was).invert().premultiply(craft.group.matrixWorld); was.copy(craft.group.matrixWorld);
-      for (const v of (window.NYC && NYC.views) || []) if (v.S === S && v.ride && v.controls) { v.cam.position.applyMatrix4(step); v.controls.target.applyMatrix4(step); v.cam.up.set(0, 1, 0).transformDirection(craft.group.matrixWorld); }
+      craft.group.updateMatrixWorld(true); step.copy(was).invert().premultiply(craft.group.matrixWorld); was.copy(craft.group.matrixWorld); const dy = craft.group.position.y - wasY; wasY += dy;
+      for (const v of (window.NYC && NYC.views) || []) if (v.S === S && v.controls) { if (v.ride) { v.cam.position.applyMatrix4(step); v.controls.target.applyMatrix4(step); v.cam.up.set(0, 1, 0).transformDirection(craft.group.matrixWorld); } else if (dy) { v.cam.position.y += dy; v.controls.target.y += dy; if (v.home) { v.home.p.y += dy; v.home.t.y += dy; } } }
     }
     S.ride = ride;
-    S.shot = n => n === 'hero' ? S.cam : craft.cams[n] ? craft.camera(n) : VIEWS[n];
+    S.shot = n => { if (craft.cams[n]) return craft.camera(n); const c = n === 'hero' ? S.cam : VIEWS[n], y = craft.group.position.y; return c && { ...c, p: [c.p[0], c.p[1] + y, c.p[2]], t: [c.t[0], c.t[1] + y, c.t[2]] }; };
     S.shoot = (v, n) => {
       const c = S.shot(n); if (!c || !v.controls) return; ride(); const inside = !!craft.cams[n], q = v.controls; v.ride = inside; v.swing = 0; v.fly = null; q.autoRotate = false;
       v.cam.up.set(...(c.up || [0, 1, 0])); v.cam.position.set(...c.p); q.target.set(...c.t); const d = v.cam.position.distanceTo(q.target); q.minDistance = inside ? Math.min(.4, d * .5) : d * .4; q.maxDistance = inside ? d * 1.15 : d * 2.2; q.minAzimuthAngle = -Infinity; q.maxAzimuthAngle = Infinity; q.minPolarAngle = .1; q.maxPolarAngle = PI * .92; v.cam.fov = c.fov; v.home = { fov: c.fov, p: v.cam.position.clone(), t: q.target.clone() }; q.update(); NYC.redraw(4);
     };
     // the still's clock has stopped before the dome's own clouds are painted: keep them coming until they are there
     S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; S._sky.update(.06); NYC.redraw(); requestAnimationFrame(go); }; requestAnimationFrame(go); };
-    S.views = VIEWS; S.still = 5; S.stillFrom = 4; S.swing = 0; S.spin = .12; S.maxPolar = PI * .82; S.camFloor = -ALT + 40; S.orbit = { az: [-1.3, 1.3], dist: [.45, 2.2], polar: [.35, 2.3] };
-    const tall = innerWidth < innerHeight; S.cam = tall ? { p: [-52, 34, -142], t: [2, -10, 0], fov: 56 } : { p: VIEWS.hero.p, t: VIEWS.hero.t, fov: VIEWS.hero.fov }; S.camPlanned = true;
-    S.label('The Boreas', 0, 7, -6);
+    S.views = VIEWS; S.still = 5; S.stillFrom = 4; S.swing = 0; S.spin = .12; S.maxPolar = PI * .82; S.camFloor = -ALT + 30; S.orbit = { az: [-1.3, 1.3], dist: [.3, 3.4], polar: [.35, 2.3] };
+    const tall = innerWidth < innerHeight; S.cam = tall ? { p: [-22, 12, -60], t: [3, -3, -14], fov: 56 } : { p: VIEWS.hero.p, t: VIEWS.hero.t, fov: VIEWS.hero.fov }; S.camPlanned = true;
+    S.label('Steve Rogers', 0, 1.2, -24.5); S.label('The Valkyrie', 0, 6, -6); S.label('Parasit flying bombs', 40, 3, 20);
   }
-  SC.boreas = { at: [81.5, 20], r: 600, sky: 0, bare: true, away: true, build };
+
+  // Steve Rogers in the pilot's seat, both hands on the wheel, his shield against the console beside him
+  function pilot(S, craft) {
+    const f = CH.figure(S, 'cap-ww2', 0, 0, { hands: 'fist' }), r = f.rig, k = f.scale.y; f.updateWorldMatrix(true, true);
+    const hip = r.legs[0].getWorldPosition(V(0, 0, 0)).y, shield = r.hands[1].children.find(o => o.isGroup && o !== r.arms[1].palm && Math.abs(o.rotation.y - .38) < .01);
+    r.legs.forEach((q, i) => { const s = i ? 1 : -1; q.rotation.set(-1.42, 0, s * .1); r.knees[i].rotation.x = 1.12; r.feet[i].rotation.x = .12; });
+    r.trunk.rotation.x = .05; r.head.rotation.x = .1; for (const s of [-1, 1]) r.arms[+(s > 0)].reach(s * .17, .19, .55, s, -.8, -.4);
+    if (shield) { const g = new T.Group(); shield.position.set(0, 0, 0); shield.rotation.set(0, 0, 0); g.add(shield); g.scale.setScalar(k); craft.attach('pilot', g, { x: -.98, y: -.32, z: .62, ry: -.5 }); g.scale.setScalar(k); g.rotation.x = -.28; }
+    f.traverse(o => { o.userData.keep = true; }); craft.attach('pilot', f, { y: -hip + .1, z: .02, ry: PI, scale: k }); S.steve = f;
+  }
+  SC.valkyrie = { at: [79, -8], r: 900, sky: 0, bare: true, away: true, building: 'Building the Valkyrie', build };
 })();

@@ -12,7 +12,7 @@ shot.html
 *-test.html
 .cache-osm/
 dev/*
-!dev/boreas.html
+!dev/valkyrie.html
 !dev/dc.html
 !dev/molten.html
 !dev/molten.js
