@@ -2,7 +2,7 @@
  "scenes": {
   "world": { "local": { "tris": 45033, "calls": 9, "secs": 5.8 }, "ci": { "tris": 47219, "calls": 9, "secs": 60.1 } },
   "rebirth": { "local": { "tris": 2930360, "calls": 377, "secs": 5.4 }, "ci": { "tris": 1872762, "calls": 380, "secs": 320.8 } },
-  "caveescape": { "local": { "tris": 865037, "calls": 77, "secs": 39.8 } },
+  "caveescape": { "local": { "tris": 834767, "calls": 76, "secs": 11.8 } },
   "expo": { "local": { "tris": 2000327, "calls": 280, "secs": 6.6 }, "ci": { "tris": 1979628, "calls": 278, "secs": 351.7 } },
   "harlem": { "local": { "tris": 1436138, "calls": 338, "secs": 11.8 }, "ci": { "tris": 1432883, "calls": 270, "secs": 275.8 } },
   "times": { "local": { "tris": 1823893, "calls": 306, "secs": 6.4 }, "ci": { "tris": 1686453, "calls": 296, "secs": 296.8 } },

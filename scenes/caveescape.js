@@ -1,8 +1,6 @@
 // 616 — the desert cave environment for the cave escape in Iron Man (2008): valley, cliff, cave workshop, camp, fires.
 //
-// NOT FINISHED. The armored figure is missing, and nothing stands in for it. Until a model is supplied the scene has no event
-// in pages/data.js, so the site does not show it; dev/caveescape.html does. The model goes in the slot described in
-// scenes/caveescape-armor.js; nothing in this file has to change for it.
+// The Mark I walks out of the cave; it stands in the slot of scenes/caveescape-armor.js. dev/caveescape.html has every view.
 //
 // +z is out of the cave and down the valley (south), +x is east. The mouth of the cave is at the origin, 8.6 m wide.
 // Everything in the air is a function of the scene's clock (puffs, chunks, sparks), so the still and ?still=0 agree.

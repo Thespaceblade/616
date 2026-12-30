@@ -44,7 +44,7 @@
   if (test || q.get('armor') === 'none') window.CAVE_ARMOR_TEST = test ? 'dev/armor-placeholder.glb' : 'none';
   const link = (k, run, fill) => `${location.pathname}?view=${k}${run ? '&still=0' : ''}${fill ? '&armor=placeholder' : ''}`;
   document.getElementById('dcbar').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="${link(k, loop, test)}"${k === now ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<a href="${link(now, !loop, test)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link(now, loop, !test)}">${test ? 'Empty the slot' : 'Test block in the slot'}</a>`;
-  document.getElementById('dcnote').textContent = test ? 'Technical placeholder in the armor slot. It is not part of the event.' : 'Not on the site yet.';
+  document.getElementById('dcnote').textContent = test ? 'Technical placeholder in the armor slot. It is not part of the event.' : '';
   window.caveView = NYC.makeView(document.getElementById('dc-stage'), 'caveescape', { wheel: true });
   NYC.redraw();
 })();

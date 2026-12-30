@@ -16,7 +16,7 @@
 //               reactor        in the middle of the chest light, +z forward
 //             A missing one is reported, and its effect is left out.
 //   size      up to about 250,000 triangles and 20 materials, to stay inside the scene's performance target.
-// Then: node tools/perf/run.mjs --update caveescape, and add the event to pages/data.js when the rest of it is ready.
+// Then: node tools/perf/run.mjs --update caveescape.
 window.CAVE_ARMOR = (() => {
   const T = THREE, slot = { file: null, figure: markI, scale: 1, x: -1.7, z: 7.6, ry: -.12 };
   // striding out of the cave with its right arm out at the stores
