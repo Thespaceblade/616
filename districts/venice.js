@@ -62,12 +62,12 @@ window.VENICE = (() => {
   }
 
   function finish(k) {
-    const std = (map, rough, metal, rep, x = {}, bump) => { let m = null; if (map) { m = skin(map).clone(); m.needsUpdate = true; m.repeat.set(1 / rep[0], 1 / rep[1]); } return new T.MeshStandardMaterial({ map: m, vertexColors: true, roughness: rough, metalness: metal, ...(bump && !small() ? { bumpMap: m, bumpScale: bump } : {}), ...x }); };
+    const std = (map, rough, metal, rep, x = {}, bump) => { let m = null; if (map) { m = skin(map).clone(); m.needsUpdate = true; m.repeat.set(1 / rep[0], 1 / rep[1]); } return K.mat({ map: m, vertexColors: true, roughness: rough, metalness: metal, ...(bump && !small() ? { bumpMap: m, bumpScale: bump } : {}), ...x }); };
     const put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; k.S.add(q); } };
     const wall = std('noise', .92, 0, [3.6, 3.6], {}, .014); wall.map = plaster().clone(); wall.map.needsUpdate = true; wall.map.repeat.set(1 / 3.6, 1 / 3.6); if (wall.bumpMap) wall.bumpMap = wall.map;
     put(k.stucco, weather(k, aged(wall, .12), 'stucco', { fall: 1 }), 'Stucco'); put(k.brick, weather(k, aged(std('brick', .93, 0, [2.25, 2.4], {}, .018), .3), 'brick'), 'Brick'); put(k.stone, weather(k, aged(std(null, .72, 0, 1), .16), 'stone', { soil: .4, lift: 1.22 }), 'Istrian stone');
     put(k.roof, aged(std('slate', .88, 0, [2.6, 2.2], {}, .02), .6), 'Tiles'); put(k.flag, std('flags', .85, 0, [3.4, 3.4], {}, .012), 'Paving'); put(k.wood, std('wood', .72, 0, [1.3, 1.3], {}, .008), 'Timber');
-    put(k.paint, std(null, .34, .05), 'Painted'); put(k.metal, std(null, .52, .6), 'Metal'); put(k.glass, std(null, .06, .15, 1, { envMapIntensity: 2.1 }), 'Glass', { cast: false }); if (k.glow.p.length) put(k.glow, new T.MeshBasicMaterial({ vertexColors: true }), 'Lights', { cast: false });
+    put(k.paint, std(null, .34, .05), 'Painted'); put(k.metal, std(null, .52, .6), 'Metal'); put(k.glass, std(null, .06, .15, 1, { envMapIntensity: 2.1 }), 'Glass', { cast: false }); if (k.glow.p.length) put(k.glow, K.mat.basic({ vertexColors: true }), 'Lights', { cast: false });
   }
 
   // ---------------------------------------------------------------- ground, quays, water
@@ -84,8 +84,10 @@ window.VENICE = (() => {
   // The canal. calm: the shape dies away at the walls, so the water keeps to its bed; o.over lets some of it run up them.
   function water(k, o = {}) {
     const at = o.at || [0, 0], shape = o.shape || WATERBODY.swell([]), calm = (x, z) => { if (hypot(x - at[0], z - at[1]) > (o.reach || 75) || !k.wet(x, z)) return 0; const t = clamp(k.toShore(x, z, 9) / 7, 0, 1); return lerp(o.over || .12, 1, t * t * (3 - 2 * t)); };
-    const w = WATERBODY.surface(k.S, { at, r: 330, y: k.wy, shape, calm, col: '#27463e' });
-    LONDON.mirror(k, w.mesh, { y: k.wy, col: '#234a41', f: ['.07', '.23', '.018'], a: ['.17', '.1', '.09'], blur: '.055', reach: '24.', res: .55 }); WATERBODY.froth(w.mesh, { white: o.white }); k.level = w.h; return w;
+    // what stands on the banks shows in it softly, as in the Thames and the Regent's Canal (K.water.soft; LONDON.mirror: not on phones)
+    const soft = LONDON.mirror ? LONDON.mirror(k, { col: '#234a41', f: ['.07', '.23', '.018'], a: ['.17', '.1', '.09'], blur: '.055', reach: '24.', res: .55 }) : null;
+    const w = WATERBODY.surface(k.S, { at, r: 330, y: k.wy, shape, calm, col: '#27463e', soft });
+    WATERBODY.froth(w.mesh, { white: o.white }); k.level = w.h; return w;
   }
 
   // ---------------------------------------------------------------- houses

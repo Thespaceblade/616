@@ -37,21 +37,21 @@
     const add = (on, g, m, x, y, z, s = [1, 1, 1], rot = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(...s); o.rotation.set(...rot); o.castShadow = m === gold; on.add(o); return o; }, ball = new T.SphereGeometry(1, 28, 20);
     const hands = pose(h, 'strange', { pose: 'cast', phase: .4 }, f => {
       dye(f); const { trunk, head, hands } = f.rig; CH.layer(f, gold, .3, .56, .022);
-      for (const s of [-1, 1]) { add(trunk, ball, gold, s * .235, .56, -.01, [.115, .085, .12]); add(trunk, new T.TorusGeometry(.055, .012, 8, 20), std('#2b2118', .5, .5), s * .13, .47, .185); add(trunk, ball, new T.MeshBasicMaterial({ color: C('#7dffb0').multiplyScalar(1.6) }), s * .13, .47, .18, [.036, .036, .014]); }
+      for (const s of [-1, 1]) { add(trunk, ball, gold, s * .235, .56, -.01, [.115, .085, .12]); add(trunk, new T.TorusGeometry(.055, .012, 8, 20), std('#2b2118', .5, .5), s * .13, .47, .185); add(trunk, ball, K.mat.basic({ color: C('#7dffb0').multiplyScalar(1.6) }), s * .13, .47, .18, [.036, .036, .014]); }
       head.visible = false; const y = head.position.y + .02; add(trunk, new T.TorusGeometry(.16, .035, 10, 28), gold, 0, y - .19, .02, [1, 1, 1], [PI / 2, 0, 0]);
       add(trunk, ball, std('#8fb7a4', .9, 0, { emissive: C('#3f7d62'), emissiveIntensity: .5 }), 0, y + .02, .02, [.165, .18, .165]);
-      add(trunk, ball, new T.MeshStandardMaterial({ color: '#cfeee2', roughness: .04, metalness: .1, transparent: true, opacity: .34, envMapIntensity: 1.6, depthWrite: false }), 0, y + .02, .02, [.222, .236, .222]).renderOrder = 7;
-      const beam = new T.MeshBasicMaterial({ color: C(GREEN).multiplyScalar(1.7), transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false }); for (const q of hands) add(q, ball, beam, 0, -.02, .03, [.12, .12, .12]);
+      add(trunk, ball, K.mat({ color: '#cfeee2', roughness: .04, metalness: .1, transparent: true, opacity: .34, envMapIntensity: 1.6, depthWrite: false }), 0, y + .02, .02, [.222, .236, .222]).renderOrder = 7;
+      const beam = K.mat.basic({ color: C(GREEN).multiplyScalar(1.7), transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false }); for (const q of hands) add(q, ball, beam, 0, -.02, .03, [.12, .12, .12]);
       f.traverse(o => { const m = o.material; if (o.isMesh && m && !m.isMeshStandardMaterial && m !== beam && m.color && m.color.r > m.color.g && m.color.g > m.color.b) { o.material = m.clone(); o.material.color.set('#3dff96').multiplyScalar(1.4); } else if (o.isMesh && m.emissive && m.emissive.r > m.emissive.g * 1.3 && m.emissiveIntensity > .5) { o.material = m.clone(); o.material.emissive.set('#3dff96'); o.material.color.set('#0c3a22'); } }); });
-    const l = new T.PointLight(GREEN, .8, 5, 1.6); l.position.copy(p).add(V(0, 1.2, 0)); S.add(l); return hands;
+    const l = K.lamp('magic', GREEN, .8, 5, 1.6); l.position.copy(p).add(V(0, 1.2, 0)); S.add(l); return hands;
   }
 
   // Puffs of coloured light or smoke that face the eye: [point, size, alpha]
   let blot = null; const soft = () => blot || (blot = K.shared(K.tex(K.cv(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.4, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }))));
-  const puffs = (S, list, col, add) => { for (const [p, s, a] of list) { const q = new T.Sprite(new T.SpriteMaterial({ map: soft(), color: col, transparent: true, opacity: a, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending })); q.position.copy(p); q.scale.setScalar(s); q.renderOrder = 8; S.add(q); } };
+  const puffs = (S, list, col, add) => { for (const [p, s, a] of list) { const q = new T.Sprite(K.fx.sprite(add ? 'magic' : 'smoke', { map: soft(), color: col, transparent: true, opacity: a, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending })); q.position.copy(p); q.scale.setScalar(s); q.renderOrder = 8; S.add(q); } };
   function bolt(S, a, b, seed) {     // a jet of green fire, a hot core in a wider glow, wavering on its way
     const R = rng(seed), pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8, w = sin(t * PI) * .35; pts.push(a.clone().lerp(b, t).add(V((R() - .5) * w, (R() - .5) * w, (R() - .5) * w))); } const c = new T.CatmullRomCurve3(pts);
-    for (const [r, col, o] of [[.035, '#b8ffd6', .9], [.1, '#35f08c', .4], [.24, '#1fc970', .16]]) { const m = new T.Mesh(new T.TubeGeometry(c, 40, r, 8), new T.MeshBasicMaterial({ color: C(col).multiplyScalar(.8), transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false })); m.renderOrder = 8; m.userData.noContact = true; S.add(m); }
+    for (const [r, col, o] of [[.035, '#b8ffd6', .9], [.1, '#35f08c', .4], [.24, '#1fc970', .16]]) { const m = new T.Mesh(new T.TubeGeometry(c, 40, r, 8), K.mat.basic({ color: C(col).multiplyScalar(.8), transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false })); m.renderOrder = 8; m.userData.noContact = true; S.add(m); }
   }
 
   // A water taxi, 9 m, bow along +z: varnished hull, cream cabin with dark windows. Its roof is at y = 2.05
@@ -115,7 +115,7 @@
     await step(() => {
       const hands = mysterio(S, M, atan2(aim.x - M.x, aim.z - M.z)); S.beck = M; hands.forEach((q, i) => bolt(S, q, aim.clone().add(V(...dir(i * 1.4 - .7, i * .8, 0))), 31 + i));
       const L = []; for (let i = 0; i < (lite ? 26 : 60); i++) { const t = i / 60, q = M.clone().add(V(...dir(-t * 9 + (R() - .5) * (.4 + t * 2.4), -.1 - t * 3.4 + sin(t * 7) * .5 + (R() - .5) * (.3 + t), t * 3.5 + (R() - .5) * t * 2))); L.push([q, .8 + t * 2.6, .085 * (1 - t * .6)]); } puffs(S, L, '#5fd69a', false);
-      puffs(S, [[aim, 4.2, .32], [aim, 1.8, .6], ...Array.from({ length: 9 }, () => [aim.clone().add(V((R() - .5) * 4, (R() - .5) * 4, (R() - .5) * 4)), 1 + R() * 2, .16])], '#3df08f', true); const l = new T.PointLight('#46ff9a', 1.3, 9, 1.8); l.position.copy(aim).add(V(...dir(0, 0, 1.5))); S.add(l);
+      puffs(S, [[aim, 4.2, .32], [aim, 1.8, .6], ...Array.from({ length: 9 }, () => [aim.clone().add(V((R() - .5) * 4, (R() - .5) * 4, (R() - .5) * 4)), 1 + R() * 2, .16])], '#3df08f', true); const l = K.lamp('magic', '#46ff9a', 1.3, 9, 1.8); l.position.copy(aim).add(V(...dir(0, 0, 1.5))); S.add(l);
     });
 
     // ---- water thrown up at its foot, where the arm goes through the bridge, and where the bridge lands
