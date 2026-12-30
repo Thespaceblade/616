@@ -10,7 +10,6 @@
   'use strict';
   const T = THREE, { PI, sin, cos, atan2, hypot } = Math, { std, C, rng } = K, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const BR = VENICE.BR, W = (u, y, v) => { const [x, z] = VENICE.world(u, v); return V(x, y, z); }, A = p => p.toArray(), dir = (u, y, v) => W(u, y, v).sub(W(0, 0, 0)).toArray();
-  const LIGHT = { day: { tod: 'afternoon', weather: 'clear', look: 'day', lit: 0, exp: 1, sky: { top: '#4d7fb4', mid: '#c9d8e2', bot: '#99a5a8', sun: dir(.72, .62, .3), sunCol: '#fff0d4', fog: '#bccbd2', near: 200, far: 1700 }, li: { sky: '#cfe0f0', ground: '#6b6a55', hemi: 1.1, sunCol: '#ffe6bd', sun: 3.3, dir: dir(.74, .6, .5) } } };
   const HYDRO_AT = [-1, 21], TALL = 28.5, GAP = [4.2, 15.6];
   const cam = (u, y, v, tu, ty, tv, fov) => ({ p: A(W(u, y, v)), t: A(W(tu, ty, tv)), fov });
   const CAMS = {
@@ -19,40 +18,8 @@
     bridge: cam(-15.5, 6.2, 9.4, 1.5, 10.5, 25, 66), quay: cam(-15.5, 1.8, 46, 2, 10.5, 18, 60), air: cam(27, 38, 58, 0, 6, 15, 44),
   };
 
-  // A posed figure as one mesh for each of its materials; dress: changes made before it is joined. Gives back where its hands are.
-  function pose(on, kind, o, dress) {
-    const ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); CH.settle(f, o.lod); dress?.(f); on.updateWorldMatrix(true, true);
-    const hands = f.rig.hands.map(h => h.getWorldPosition(V())), inv = on.matrixWorld.clone().invert(), by = new Map(), N = ['position', 'normal', 'uv', 'color'], v = V();
-    f.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, { cast: 0, d: N.map(() => []) }); const b = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, M = inv.clone().multiply(m.matrixWorld), NM = new T.Matrix3().getNormalMatrix(M), n = g.attributes.position.count, flip = M.determinant() < 0; b.cast ||= m.castShadow;
-      for (let i = 0; i < n; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; v.fromBufferAttribute(g.attributes.position, j).applyMatrix4(M); b.d[0].push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, j).applyMatrix3(NM).normalize(); b.d[1].push(v.x, v.y, v.z); const u = g.attributes.uv, c = g.attributes.color; b.d[2].push(u ? u.getX(j) : 0, u ? u.getY(j) : 0); c ? b.d[3].push(c.getX(j), c.getY(j), c.getZ(j)) : b.d[3].push(1, 1, 1); } });
-    on.remove(f); for (const [m, b] of by) { const g = new T.BufferGeometry(); N.forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(b.d[i], i === 2 ? 2 : 3))); const q = new T.Mesh(g, m); q.name = kind; q.castShadow = !!b.cast; q.receiveShadow = true; q.userData.keep = true; if (m.transparent) q.renderOrder = 7; on.add(q); } return hands;
-  }
-
-  // Mysterio: a figure of core/characters.js in his green suit, with gold plates on the chest, shoulders and forearms, a dark red cape,
-  // and a bowl of glass over the head with vapour in it.
-  function mysterio(S, p, ry) {
-    const h = new T.Group(); h.position.copy(p); h.rotation.set(.3, ry, -.08, 'YXZ'); S.add(h);
-    const gold = std('#b98a3c', .34, .8), swap = new Map(), DYE = { '152e4a': '#24523f', '1a2233': '#1d4234', '971427': '#561a2c' }, GREEN = '#46ff9a';
-    const dye = f => f.traverse(o => { if (!o.isMesh || !o.material.color) return; const m = o.material; if (!swap.has(m)) { const x = m.color.getHexString(), k = Object.keys(DYE).find(k => C('#' + k).getHexString() === x); if (k) { const d = m.clone(); d.color.copy(C(DYE[k])); swap.set(m, d); } else swap.set(m, m); } o.material = swap.get(m); });
-    const add = (on, g, m, x, y, z, s = [1, 1, 1], rot = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(...s); o.rotation.set(...rot); o.castShadow = m === gold; on.add(o); return o; }, ball = new T.SphereGeometry(1, 28, 20);
-    const hands = pose(h, 'strange', { pose: 'cast', phase: .4 }, f => {
-      dye(f); const { trunk, head, hands } = f.rig; CH.layer(f, gold, .3, .56, .022);
-      for (const s of [-1, 1]) { add(trunk, ball, gold, s * .235, .56, -.01, [.115, .085, .12]); add(trunk, new T.TorusGeometry(.055, .012, 8, 20), std('#2b2118', .5, .5), s * .13, .47, .185); add(trunk, ball, new T.MeshBasicMaterial({ color: C('#7dffb0').multiplyScalar(1.6) }), s * .13, .47, .18, [.036, .036, .014]); }
-      head.visible = false; const y = head.position.y + .02; add(trunk, new T.TorusGeometry(.16, .035, 10, 28), gold, 0, y - .19, .02, [1, 1, 1], [PI / 2, 0, 0]);
-      add(trunk, ball, std('#8fb7a4', .9, 0, { emissive: C('#3f7d62'), emissiveIntensity: .5 }), 0, y + .02, .02, [.165, .18, .165]);
-      add(trunk, ball, new T.MeshStandardMaterial({ color: '#cfeee2', roughness: .04, metalness: .1, transparent: true, opacity: .34, envMapIntensity: 1.6, depthWrite: false }), 0, y + .02, .02, [.222, .236, .222]).renderOrder = 7;
-      const beam = new T.MeshBasicMaterial({ color: C(GREEN).multiplyScalar(1.7), transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false }); for (const q of hands) add(q, ball, beam, 0, -.02, .03, [.12, .12, .12]);
-      f.traverse(o => { const m = o.material; if (o.isMesh && m && !m.isMeshStandardMaterial && m !== beam && m.color && m.color.r > m.color.g && m.color.g > m.color.b) { o.material = m.clone(); o.material.color.set('#3dff96').multiplyScalar(1.4); } else if (o.isMesh && m.emissive && m.emissive.r > m.emissive.g * 1.3 && m.emissiveIntensity > .5) { o.material = m.clone(); o.material.emissive.set('#3dff96'); o.material.color.set('#0c3a22'); } }); });
-    const l = new T.PointLight(GREEN, .8, 5, 1.6); l.position.copy(p).add(V(0, 1.2, 0)); S.add(l); return hands;
-  }
-
-  // Puffs of coloured light or smoke that face the eye: [point, size, alpha]
-  let blot = null; const soft = () => blot || (blot = K.shared(K.tex(K.cv(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.4, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }))));
-  const puffs = (S, list, col, add) => { for (const [p, s, a] of list) { const q = new T.Sprite(new T.SpriteMaterial({ map: soft(), color: col, transparent: true, opacity: a, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending })); q.position.copy(p); q.scale.setScalar(s); q.renderOrder = 8; S.add(q); } };
-  function bolt(S, a, b, seed) {     // a jet of green fire, a hot core in a wider glow, wavering on its way
-    const R = rng(seed), pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8, w = sin(t * PI) * .35; pts.push(a.clone().lerp(b, t).add(V((R() - .5) * w, (R() - .5) * w, (R() - .5) * w))); } const c = new T.CatmullRomCurve3(pts);
-    for (const [r, col, o] of [[.035, '#b8ffd6', .9], [.1, '#35f08c', .4], [.24, '#1fc970', .16]]) { const m = new T.Mesh(new T.TubeGeometry(c, 40, r, 8), new T.MeshBasicMaterial({ color: C(col).multiplyScalar(.8), transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false })); m.renderOrder = 8; m.userData.noContact = true; S.add(m); }
-  }
+  // Mysterio himself, his bolts and the puffs of colour round him are core/mysterio.js; so is a posed figure joined into few meshes.
+  const { pose, figure: mysterio, puffs, bolt } = MYSTERIO;
 
   // A water taxi, 9 m, bow along +z: varnished hull, cream cabin with dark windows. Its roof is at y = 2.05
   function taxi(k, m) {
@@ -64,7 +31,7 @@
   }
 
   async function build(S) {
-    S.year = 2024; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); const at = W(HYDRO_AT[0], 0, HYDRO_AT[1]); K.lights(S, { ...p.li, size: 260, at: [at.x, 0, at.z] }); S.exposure = p.exp; S.near = .3; S.far = 5000;
+    S.year = 2024; S.anchors = S.anchors || {}; const at = W(HYDRO_AT[0], 0, HYDRO_AT[1]); LOOK.start(S, 'veniceRialto', { size: 260, at: [at.x, 0, at.z] }); S.near = .3; S.far = 5000;
     const step = async f => { const r = await f(); if (K.slice) await K.slice(); return r; }, tall = innerWidth < innerHeight * .8, spot = VENICE.spot && CAMS[VENICE.spot], c = spot || (tall ? CAMS.tall : CAMS.main), lite = !!(window.LOOK && LOOK.state && LOOK.state.tier !== 'full');
     const BECK = tall && !spot ? [-4, 9.6, 36] : [-5.4, 7.6, 40], TAXI = tall && !spot ? [2.6, 46] : [5.4, 42];     // closer together on an upright screen
     const k = await VENICE.site(S, { eye: c.p }), AT = [at.x, at.z], R = rng(1908); k.day = true;
@@ -103,19 +70,19 @@
     });
 
     // ---- Peter Parker, in what he had on: on the taxi's roof, a line on the largest piece of the bridge that is coming down
-    const web = std('#eef1f4', .6, 0, { emissive: C('#9aa4ad'), emissiveIntensity: .35 }), rod = (a, b, r) => { const d = b.clone().sub(a), l = d.length(), o = new T.Mesh(new T.CylinderGeometry(r, r, l, 5, 1, true), web); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); o.userData.keep = true; S.add(o); };
+    const view = { cam: c, orbit: { dist: [.3, 1.6] } }, web = std('#eef1f4', .6, 0, { emissive: C('#9aa4ad'), emissiveIntensity: .35 }), rod = (a, b, r) => { const d = b.clone().sub(a), l = d.length(), o = new T.Mesh(new T.CylinderGeometry(r, r, l, 5, 1, true), web); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); o.userData.keep = true; S.add(o); };
     const feet = V(0, 2.02, -.3).applyMatrix4(taxiM), slab = W(9.2, 9.5, 21);
     await step(() => {
-      const h = new T.Group(); h.position.copy(feet); h.rotation.y = atan2(slab.x - feet.x, slab.z - feet.z); S.add(h); const hands = pose(h, 'civilian', { pose: 'web-pull', phase: .6, outfit: 'student', build: 'slim', hair: 'side', scale: .95, lod: 0 }); S.peter = h;
+      const h = new T.Group(); h.position.copy(feet); h.rotation.y = atan2(slab.x - feet.x, slab.z - feet.z); S.add(h); const hands = pose(h, 'civilian', { pose: 'web-pull', phase: .6, outfit: 'student', build: 'slim', hair: 'side', scale: .95, lod: 0, view }); S.peter = h;
       k.stone.m = lay(slab, BR.ry + .5, .5, .7); k.stone.tint('#dcd5c6'); k.stone.box(-1.5, -.5, -1, 1.5, .5, 1, ''); k.stone.m = new T.Matrix4(); for (const [i, q] of hands.entries()) rod(q, slab.clone().add(V(i * .5 - .25, 0, 0)), .016);
     });
 
     // ---- Mysterio, in the air between them, on a trail of green vapour
     const M = W(...BECK), aim = chest.clone().lerp(w.joint('head'), .25).add(V(...dir(0, 0, 3.4)));
     await step(() => {
-      const hands = mysterio(S, M, atan2(aim.x - M.x, aim.z - M.z)); S.beck = M; hands.forEach((q, i) => bolt(S, q, aim.clone().add(V(...dir(i * 1.4 - .7, i * .8, 0))), 31 + i));
+      const hands = mysterio(S, M, atan2(aim.x - M.x, aim.z - M.z), { view }); S.beck = M; hands.forEach((q, i) => bolt(S, q, aim.clone().add(V(...dir(i * 1.4 - .7, i * .8, 0))), 31 + i));
       const L = []; for (let i = 0; i < (lite ? 26 : 60); i++) { const t = i / 60, q = M.clone().add(V(...dir(-t * 9 + (R() - .5) * (.4 + t * 2.4), -.1 - t * 3.4 + sin(t * 7) * .5 + (R() - .5) * (.3 + t), t * 3.5 + (R() - .5) * t * 2))); L.push([q, .8 + t * 2.6, .085 * (1 - t * .6)]); } puffs(S, L, '#5fd69a', false);
-      puffs(S, [[aim, 4.2, .32], [aim, 1.8, .6], ...Array.from({ length: 9 }, () => [aim.clone().add(V((R() - .5) * 4, (R() - .5) * 4, (R() - .5) * 4)), 1 + R() * 2, .16])], '#3df08f', true); const l = new T.PointLight('#46ff9a', 1.3, 9, 1.8); l.position.copy(aim).add(V(...dir(0, 0, 1.5))); S.add(l);
+      puffs(S, [[aim, 4.2, .32], [aim, 1.8, .6], ...Array.from({ length: 9 }, () => [aim.clone().add(V((R() - .5) * 4, (R() - .5) * 4, (R() - .5) * 4)), 1 + R() * 2, .16])], '#3df08f', true); const l = K.lamp('magic', '#46ff9a', 1.3, 9, 1.8); l.position.copy(aim).add(V(...dir(0, 0, 1.5))); S.add(l);
     });
 
     // ---- water thrown up at its foot, where the arm goes through the bridge, and where the bridge lands
@@ -135,4 +102,5 @@
     const hd = w.joint('head'); S.label('Hydro-Man', hd.x, hd.y + 4, hd.z); S.label('Mysterio', M.x, M.y + 2.5, M.z); S.label('Peter Parker', feet.x, feet.y + 2.3, feet.z); S.label('Rialto Bridge', ...A(W(-8, 13, 0)));
   }
   SC.veniceRialto = { at: [45.438, 12.3359], r: 600, sky: 0, build, bare: true, away: true, building: 'Building the Grand Canal', spots: ['mysterio', 'peter', 'bridge', 'quay', 'air'] };
+  SC.veniceRialto.points = () => [['mysterio', 'Behind Mysterio'], ['air', 'From above']].map(([id, name]) => ({ id, name, glide: true, ...CAMS[id] }));      // the views of it on the site (core/viewpoints.js); the other cameras are for dev/venice.html
 })();

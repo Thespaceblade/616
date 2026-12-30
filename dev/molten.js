@@ -32,11 +32,11 @@
     sizes: { name: 'Sizes and proportions', about: 'The same body at 3 m, 8 m and 26 m, and one with long arms, short thick legs and a small head.', list: [{ body: 'titan', height: 3, pose: 'stride', x: -15, z: 12, seed: 1, lights: 1 }, { body: 'titan', height: 8, pose: 'smash', x: -9, z: 2, ry: .4, seed: 2, lights: 1 }, { body: 'titan', height: 26, pose: 'stand', x: 5, z: -10, ry: -.1, seed: 4 }, { body: 'titan', height: 13, pose: 'stand', x: 24, z: 0, ry: -.35, seed: 5, lights: 1, proportions: { arms: 1.22, legs: { long: .8, thick: 1.2 }, head: .75, hands: 1.2 } }], cam: { p: [2, 9, 56], t: [3, 10, 0], fov: 46 }, spots: { small: { p: [-13, 2, 20], t: [-15, 1.6, 12], fov: 42 } } },
     poses: { name: 'Poses', about: 'Four of the titan\'s poses.', list: ['stand', 'roar', 'stride', 'smash'].map((pose, i) => ({ body: 'titan', height: 14, pose, x: (i - 1.5) * 19, ry: .3, seed: i, lights: 1 })), cam: { p: [0, 10, 66], t: [0, 7, 0], fov: 42 }, spots: {} },
   };
-  const LIGHT = { night: 'night', dusk: 'dusk', day: 'midday', grey: 'overcast' }, TOD = { night: ['night', 'clear'], dusk: ['dusk', 'clear'], day: ['day', 'clear'], grey: ['day', 'overcast'] };
+  const LIGHT = { night: [23, 'clear'], dusk: [20.2, 'clear'], day: [13, 'clear'], grey: [13, 'overcast'] };   // hour and weather, New York at midsummer (core/look.js works out the rest)
 
   async function build(S) {
-    const set = MOLTEN_TEST.set, light = OPT.light in LIGHT ? OPT.light : 'night', P = LOOK.P[LIGHT[light]], pre = { ...P, tod: TOD[light][0], weather: TOD[light][1], look: LIGHT[light] };
-    S.lookAs = LIGHT[light]; LOOK.pick(S, 'moltenTest', { moltenTest: pre }); K.sky(S, P.sky); K.lights(S, { ...P.li, size: 160 }); S.exposure = P.exp;
+    const set = MOLTEN_TEST.set, light = OPT.light in LIGHT ? OPT.light : 'night', [hour, weather] = LIGHT[light];
+    S.when = { at: 'nyc', date: '2026-06-21', hour, weather }; LOOK.start(S, 'moltenTest', { size: 160 });
     K.ground(S, { col: '#3b3a3a', rough: .85 }); await K.slice();
     // Things of known size: people, cars, lamps, broken stone.
     const k = STK.kit(S, { seed: 9 }), rows = set.list.length > 1, far = rows ? 24 : set.far || Math.max(6, .62 * (set.list[0]?.height || 9)), R = K.rng(5);

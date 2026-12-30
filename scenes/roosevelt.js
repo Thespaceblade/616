@@ -15,62 +15,36 @@
 (() => {
   'use strict';
   const { T, std, emis, rng, cv, tex, C } = K;
-  const { base, cam, P, pip } = SC._h;
+  const { base, cam, pip } = SC._h;
   const PI = Math.PI, TAU = PI * 2;
   const V = (...p) => new T.Vector3(...p);
   const white = '#ffffff';
   const q = new URLSearchParams(location.search);
 
-  // Late on a clear summer evening: the sun has just gone down behind Manhattan (WNW).
-  P.bndDusk = { tod: 'dusk', weather: 'clear',
-    sky: { top: '#13214a', mid: '#d4876a', bot: '#2c2a3a', sun: [-.86, .03, -.5], sunCol: '#ff9a60', fog: '#5f5d73', near: 1100, far: 8000 },
-    li: { sky: '#8f8fb4', ground: '#2a2630', hemi: .62, sunCol: '#ff9f6e', sun: 1.05, dir: [-.86, .16, -.46] }, lit: 1.6, exp: 1.02,
-  };
+  // Late on a clear summer evening, the sun going down behind Manhattan (WNW): WHEN in core/look.js.
 
   // ------------------------------------------------------------------ workshop
   // One instanced draw per geometry and finish; colour per instance. Sizes in metres.
   function workshop(S, origin, shadow = true) {
-    let M = origin.clone();
-    const groups = new Map();
-    const geo = {
-      cube: new T.BoxGeometry(), drum: new T.CylinderGeometry(1, 1, 1, 14), oct: new T.CylinderGeometry(1, 1, 1, 8),
-      ball: new T.SphereGeometry(1, 12, 9), cone: new T.CylinderGeometry(0, 1, 1, 8), pyr: new T.CylinderGeometry(0, 1, 1, 4),
+    const SH = K.kit.shape, geo = {
+      cube: SH.cube, drum: SH.drum(14), oct: SH.drum(8), ball: SH.ball(12, 9), cone: SH.cone(8), pyr: SH.cone(4),
       // Triangular prism: base 1 wide on y=0, apex at y=1, running z -0.5..0.5.
       prism: (() => { const s = new T.Shape([new T.Vector2(-.5, 0), new T.Vector2(.5, 0), new T.Vector2(0, 1)]); const g = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.translate(0, 0, -.5); return g; })(),
     };
     const mat = {
-      matte: std(white, .86), metal: std(white, .38, .62), glass: std(white, .1, .4, { envMapIntensity: 1.2 }),
-      lit: new T.MeshBasicMaterial({ color: white }), cloth: std(white, .95),
-      clear: new T.MeshStandardMaterial({ color: white, roughness: .05, metalness: .1, transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide }),
+      matte: K.surface('matte'), metal: K.surface('metal'), glass: K.surface('glass'),
+      lit: K.mat.basic({ color: white }), cloth: K.surface('cloth'),
+      clear: K.mat({ color: white, roughness: .05, metalness: .1, transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide }),
     };
-    const mx = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn) { const prev = M; M = M.clone().multiply(mx(x, y, z, 1, 1, 1, 0, ry)); fn(); M = prev; }
-    function put(g, m, col, tr) {
-      const k = g.uuid + m.uuid;
-      if (!groups.has(k)) groups.set(k, { g, m, list: [] });
-      groups.get(k).list.push([M.clone().multiply(tr), C(col)]);
-    }
-    const box = (col, x, y, z, w, h, d, m = mat.matte, ry = 0, rx = 0, rz = 0) => put(geo.cube, m, col, mx(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (col, x, y, z, r, h, m = mat.matte, g = geo.drum, rx = 0, rz = 0) => put(g, m, col, mx(x, y, z, r, h, r, rx, 0, rz));
-    const oval = (col, x, y, z, w, h, d, m = mat.matte) => put(geo.ball, m, col, mx(x, y, z, w, h, d));
-    function rod(col, a, b, r, m = mat.matte, g = geo.drum) {
-      const A = V(...a), B = V(...b), d = B.clone().sub(A), L = d.length(); if (L < 1e-4) return;
-      const q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize());
-      put(g, m, col, new T.Matrix4().compose(A.clone().lerp(B, .5), q, V(r, L, r)));
-    }
+    const k = K.kit({ ...K.kit.baked, to: S, origin, cull: false, cast: (m, s) => s && m !== mat.lit && m !== mat.clear, receive: (m, s) => s && m !== mat.lit }), { at, part: put } = k;
+    const box = (col, x, y, z, w, h, d, m = mat.matte, ry = 0, rx = 0, rz = 0) => k.put(geo.cube, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (col, x, y, z, r, h, m = mat.matte, g = geo.drum, rx = 0, rz = 0) => k.put(g, m, col, x, y, z, r, h, r, rx, 0, rz);
+    const oval = (col, x, y, z, w, h, d, m = mat.matte) => k.put(geo.ball, m, col, x, y, z, w, h, d);
+    const rod = (col, a, b, r, m = mat.matte, g = geo.drum) => k.rod(g, m, col, a, b, r);
     // A pitched roof between two eaves: ridge along local z.
-    const gable = (col, x, y, z, w, h, d, m = mat.matte, ry = 0) => put(geo.prism, m, col, mx(x, y, z, w, h, d, 0, ry));
-    function finish(parent = S.scene) {
-      for (const { g, m, list } of groups.values()) {
-        const mesh = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, c], i) => { mesh.setMatrixAt(i, a); mesh.setColorAt(i, c); });
-        mesh.castShadow = shadow && m !== mat.lit && m !== mat.clear; mesh.receiveShadow = shadow && m !== mat.lit;
-        mesh.frustumCulled = false;
-        if (parent === S.scene) S.add(mesh); else parent.add(mesh);
-      }
-      groups.clear();
-    }
-    return { at, box, cyl, oval, rod, gable, put, geo, mat, finish, matrix: () => M };
+    const gable = (col, x, y, z, w, h, d, m = mat.matte, ry = 0) => k.put(geo.prism, m, col, x, y, z, w, h, d, 0, ry);
+    const finish = (parent = S.scene) => k.finish(parent === S.scene ? S : parent, shadow);
+    return { at, box, cyl, oval, rod, gable, put, geo, mat, finish, matrix: () => k.frame };
   }
 
   // Tiling masonry / slate / paving maps, sized per box so courses keep their real size.
@@ -266,7 +240,7 @@
       rod(ironC, [-.62, y + 1, zA], [-.62, y + 4.6, zA + 4.5], .03, mat.metal);
     }
     // Safety netting over the well at the first gallery, and the evening light from the lantern.
-    const net = new T.Mesh(new T.PlaneGeometry(3.8, L - 6), new T.MeshStandardMaterial({ color: '#7d8a7f', roughness: .9, transparent: true, opacity: .35, side: T.DoubleSide, depthWrite: false, map: tex(cv(64, 64, g => { g.clearRect(0, 0, 64, 64); g.strokeStyle = '#fff'; g.lineWidth = 2; for (let i = 0; i <= 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } })) }));
+    const net = new T.Mesh(new T.PlaneGeometry(3.8, L - 6), K.mat({ color: '#7d8a7f', roughness: .9, transparent: true, opacity: .35, side: T.DoubleSide, depthWrite: false, map: tex(cv(64, 64, g => { g.clearRect(0, 0, 64, 64); g.strokeStyle = '#fff'; g.lineWidth = 2; for (let i = 0; i <= 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } })) }));
     net.material.map.wrapS = net.material.map.wrapT = T.RepeatWrapping; net.material.map.repeat.set(10, 160); net.material.alphaMap = net.material.map;
     net.rotation.x = -PI / 2; net.position.set(0, 3.5, zc); site.add(net);
     for (let z = z0 + 6; z < z1 - 4; z += 7) { rod('#222', [0, ridge - 1, z], [0, 12.6, z], .015); box('#fff1d4', 0, 12.5, z, .9, .12, .9, mat.lit); }
@@ -469,8 +443,8 @@
       refinish(f, h => h === '282b39' ? jacket : h === '161922' ? camoMat() : h === '301c19' ? hair : null);
       const hd = f.rig.head, yellow = cloth('#d8a51f', .003, .9);
       const hood = new T.Mesh(new T.SphereGeometry(1, 18, 12, PI * .62, PI * 1.76, 0, PI * .72), yellow);
-      hood.scale.set(.152, .185, .162); hood.position.set(0, .012, -.01); hood.castShadow = true; hd.add(hood);
-      const rim = new T.Mesh(new T.TorusGeometry(1, .09, 6, 20, PI * 1.25), yellow); rim.scale.set(.15, .17, .15); rim.rotation.set(-.15, 0, -PI * .125 + PI / 2 - PI * .5); rim.position.set(0, .01, .07); hd.add(rim);
+      hood.scale.set(.17, .2, .182); hood.position.set(0, .008, .008); hood.castShadow = true; hd.add(hood);
+      const rim = new T.Mesh(new T.TorusGeometry(1, .09, 6, 20, PI * 1.25), yellow); rim.scale.set(.168, .186, .15); rim.rotation.set(-.15, 0, -PI * .125 + PI / 2 - PI * .5); rim.position.set(0, .01, .07); hd.add(rim);
       const front = new T.Mesh(new T.BoxGeometry(.11, .34, .03), yellow); front.position.set(0, .42, .135); f.rig.trunk.add(front);
       const drape = new T.Mesh(new T.BoxGeometry(.2, .16, .06), yellow); drape.position.set(0, .64, -.14); drape.rotation.x = .3; f.rig.trunk.add(drape);
       for (const hnd of f.rig.hands) { const g = new T.Mesh(new T.SphereGeometry(.045, 8, 6), std('#151517', .8)); g.scale.set(1.05, .8, 1.1); hnd.add(g); }
@@ -553,12 +527,12 @@
     const ja = jean.rig.arms; ja[1].reach(.27, .66, .52, 1, -1, -.48); ja[0].reach(-.2, .6, .5, -1, -1, -.48); jean.rig.head.rotation.x = .12;
     const mz = fig(S0, 'metzger', cx - 4.6, cz + .3, { y: 1.5, ry: PI / 2, pose: 'fall', phase: .3 }); mz.rotation.z = -.3;
     // Shattered perspex from the west panel, hanging in the air.
-    const shard = new T.MeshStandardMaterial({ color: '#e6f6ff', roughness: .05, transparent: true, opacity: .4, side: T.DoubleSide, depthWrite: false });
+    const shard = K.mat({ color: '#e6f6ff', roughness: .05, transparent: true, opacity: .4, side: T.DoubleSide, depthWrite: false });
     for (let i = 0; i < 60; i++) { const t = new T.Mesh(new T.PlaneGeometry(.2 + R() * .45, .2 + R() * .5), shard); t.position.set(cx - 4.2 - R() * 3.5, .3 + R() * 3.8, cz + (R() - .5) * 7); t.rotation.set(R() * 3, R() * 3, R() * 3); site.add(t); }
     // Psychic light round her, a pink-violet pulse lighting the lab.
     const halo = K.glow({ add: o => site.add(o) }, '#ff6fd8', 2.6, cx + .8, 1.6, cz - .2, .4);
-    const pl = new T.PointLight('#ff7ae0', 6, 26, 1.6); pl.position.set(cx, 2.8, cz); site.add(pl);
-    const pl2 = new T.PointLight('#a985ff', 1.2, 30, 1.6); pl2.position.set(0, 9, -118); site.add(pl2);
+    const pl = K.lamp('magic', '#ff7ae0', 6, 26, 1.6); pl.position.set(cx, 2.8, cz); site.add(pl);
+    const pl2 = K.lamp('magic', '#a985ff', 1.2, 30, 1.6); pl2.position.set(0, 9, -118); site.add(pl2);
     S.up(t => { const k = .75 + .25 * Math.sin(t * 5.3) * Math.sin(t * 1.7); halo.material.opacity = .25 * k + .12; pl.intensity = 2 + 1.5 * k; });
     // Frozen staff and guards in the lab, and the guard detail round the cell block.
     const keep = (f) => { frozen.push(f); return f; };
@@ -622,7 +596,7 @@
   // pink-violet chromatic fringe, and rings racing over the water round the island. It grows to about two miles.
   function mindwave(S, origin) {
     const [ox, , oz] = origin, R2 = 3300, period = 14;
-    const shellMat = col => new T.ShaderMaterial({
+    const shellMat = col => K.mat.shader({
       uniforms: { col: { value: C(col) }, op: { value: 0 } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition-w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'uniform vec3 col; uniform float op; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.-abs(dot(normalize(vN),normalize(vV))); float a = op*(.07+pow(f,2.5)*1.4); gl_FragColor = vec4(col*a, a); }',
@@ -630,7 +604,7 @@
     const geo = new T.SphereGeometry(1, 64, 24, 0, TAU, 0, PI / 2);
     const shells = [['#ff4fd0', 0], ['#a66bff', .012], ['#57e9ff', .024]].map(([c, d]) => { const m = new T.Mesh(geo, shellMat(c)); m.position.set(ox, -1, oz); m.frustumCulled = false; m.renderOrder = 5; S.add(m); return [m, d]; });
     // Rings on the water: a disc just above the river, hidden under land by depth.
-    const rings = new T.Mesh(new T.CircleGeometry(2600, 96), new T.ShaderMaterial({
+    const rings = new T.Mesh(new T.CircleGeometry(2600, 96), K.mat.shader({
       uniforms: { t: { value: 0 }, c: { value: V(ox, 0, oz) } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'uniform float t; uniform vec3 c; varying vec3 vW; void main(){ float d = length(vW.xz-c.xz); float ph = d/26.-t*1.6; float r = pow(.5+.5*sin(ph), 18.); float fade = exp(-d/900.)*smoothstep(40.,120.,d); vec3 col = mix(vec3(1.,.35,.85), vec3(.55,.45,1.), .5+.5*sin(ph*.5)); float a = r*fade*.55; gl_FragColor = vec4(col*a, a); }',
@@ -644,11 +618,7 @@
     });
   }
 
-  function blooms(S, pts, color, size, opacity) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
-    const o = new T.Points(g, new T.PointsMaterial({ map: K.glowTex, color, size, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
-    o.frustumCulled = false; S.add(o); return o;
-  }
+  const blooms = (S, pts, color, size, opacity) => K.fx.blooms(S, pts, color, size, opacity, { fog: true });   // soft blooms of light, dimmed by the haze (core/fx.js)
 
   // Planned loop: keys [time s, [pos, target, fov]]. Holds drift gently; moves ease and arc up a little.
   // Any pointer input hands the camera back to the viewer. ?beat=<seconds> pins the clock for review renders.
@@ -687,7 +657,7 @@
     // The campus replaces Coler's grounds: drop the hospital's paths inside it.
     const inSite = (x, z) => { const dx = x - coler[0], dz = z - coler[1], lx = dx * K.EAST[0] + dz * K.EAST[1], lz = -(dx * K.UP[0] + dz * K.UP[1]); return lx > -60 && lx < 80 && lz > -180 && lz < 30; };
     if (!D._bnd) { D._bnd = 1; D.walk = D.walk.filter(p => { const r = K.toPts(p[0]); let x = 0, z = 0; r.forEach(([a, b]) => { x += a; z += b; }); return !inSite(x / r.length, z / r.length); }); }
-    const B = await SC._h.baseA(S, D, 'bndDusk', { cut: [[coler[0], coler[1], 150], [light[0], light[1], 8]], shadow: 330, at: [coler[0], 0, coler[1]], land: { water: '#1b2a3a', rep: 260 } });
+    const B = await SC._h.baseA(S, D, { cut: [[coler[0], coler[1], 150], [light[0], light[1], 8]], lit: 1.6, shadow: 330, at: [coler[0], 0, coler[1]], land: { water: '#1b2a3a', rep: 260 } });
     await SC._h.pause();
     // Campus frame
     const site = new T.Group(); site.position.set(coler[0], 0, coler[1]); site.rotation.y = K.GRID; S.add(site); site.updateMatrixWorld();
@@ -760,7 +730,7 @@
       // the wave where it is at this moment: a low wall of light running out from her over the lawns and the river
       { const g = new T.CylinderGeometry(1, 1, 1, 160, 1, true);
         for (const [r, h, c, o] of [[34, 3.2, '#ff5fd6', .95], [36.5, 7, '#a66bff', .6], [92, 8, '#c66bff', .8], [205, 11, '#8f7bff', .6]]) {
-          const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { col: { value: C(c) }, op: { value: o } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+          const m = new T.Mesh(g, K.mat.shader({ uniforms: { col: { value: C(c) }, op: { value: o } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
             vertexShader: 'varying float vY; void main(){ vY = position.y+.5; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
             fragmentShader: 'uniform vec3 col; uniform float op; varying float vY; void main(){ float a = pow(max(1.-vY, 0.), 2.2)*op; gl_FragColor = vec4(col*a, a); }' }));
           m.scale.set(r, h, r); m.position.set(jx, h / 2 - .8, jz); m.renderOrder = 6; site.add(m);

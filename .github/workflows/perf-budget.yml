@@ -1,27 +1,99 @@
 name: Performance budget
 
-# Opens every scene in headless Chrome (software GL) and fails when one draws more triangles or calls, or
-# takes much longer to show, than tools/perf/budget.json allows. Frame rate is not checked here.
+# Opens scenes in headless Chrome (software GL) and fails when one throws, draws more triangles or calls, or takes much longer
+# to show, than tools/perf/budget.json allows. Frame rate is not checked here.
+#
+# A pull request opens only the scenes its files can affect, and three smoke tests; everything when that cannot be told or when
+# shared code changed; nothing for documentation and screenshots (tools/ci/select.mjs has the rules, and prints its reasons).
+# Every scene is opened every night, and by hand before a release:
+#   gh workflow run perf-budget.yml                      (--ref <branch> for a branch, -f scenes="grc expo" for some scenes)
+#
+# "CI result" is the one check to require: it always reports, whatever ran.
 on:
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - '**.md'
+  schedule:
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: Scenes to open (empty for every scene)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
-  group: perf-${{ github.event.pull_request.number }}
+  group: perf-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  budget:
+  plan:
+    name: What to test
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Every scene on one runner takes over an hour and a half: ten runners share them by how long each takes (wall in budget.json).
+    timeout-minutes: 10
+    outputs:
+      runners: ${{ steps.select.outputs.runners }}
+      shards: ${{ steps.select.outputs.shards }}
+      keys: ${{ steps.select.outputs.keys }}
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      # A pull request is checked out merged into main: its first parent is main, and the difference is the pull request.
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Pages are committed unstamped; the deploy stamps them. This also proves the stamp tool can read them.
+      - name: Pages are committed unstamped
+        run: node tools/stamp.mjs --clean && git diff --exit-code -- index.html map.html
+      - name: Every script can be parsed
+        run: git ls-files -z '*.js' '*.mjs' ':!vendor' | xargs -0 -P 4 -n 1 node --check
+      - name: The selector's own tests
+        run: node --test tools/ci/*.test.mjs
+      - name: Every character can be made, in every pose
+        run: node --test tools/people/*.test.mjs
+      - name: Select scenes
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          SCENES: ${{ inputs.scenes }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then set -- --base HEAD^1
+          elif [ -n "$SCENES" ]; then set -- --only "$SCENES"
+          else set -- --full; fi
+          node tools/ci/select.mjs "$@" --out plan.json --github
+      # The site before the change, for telling a slow runner from a slower scene: main, or for the scheduled run and runs by hand
+      # the last commit whose nightly run passed.
+      - name: What to compare with
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then sha=$(git rev-parse HEAD^1)
+          else sha=$(gh run list -R "$GITHUB_REPOSITORY" --workflow perf-budget.yml --event schedule --status success --limit 1 --json headSha --jq '.[0].headSha // ""' || true); fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plan
+          path: plan.json
+
+  scenes:
+    name: Scenes
+    needs: plan
+    if: needs.plan.outputs.runners != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    # Each runner takes a share of about equal time, by how long each scene took before (wall in budget.json).
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,13 +101,43 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # Pages are committed unstamped; the deploy stamps them. This also proves the stamp tool can read them.
-      - name: Pages are committed unstamped
-        run: node tools/stamp.mjs --clean && git diff --exit-code -- index.html map.html
       - name: Scenes within budget
-        run: node tools/perf/run.mjs --ci --shard ${{ matrix.shard }}/10 --out perf-${{ matrix.shard }}.json
+        env:
+          KEYS: ${{ needs.plan.outputs.keys }}
+          BASE: ${{ needs.plan.outputs.base }}
+        run: |
+          if [ -n "$BASE" ] && git fetch -q --depth=1 origin "$BASE" && git worktree add -q --detach "$RUNNER_TEMP/base" "$BASE"; then set -- "--base=$RUNNER_TEMP/base"; else set --; fi
+          node tools/perf/run.mjs --ci "$@" --shard ${{ matrix.shard }}/${{ needs.plan.outputs.runners }} --out perf-${{ matrix.shard }}.json $KEYS
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: perf-${{ matrix.shard }}
           path: perf-${{ matrix.shard }}.json
+
+  result:
+    name: CI result
+    needs: [plan, scenes]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The plan by its name: a run that opens no scene has no other file, and a lone file is put in results/ itself, not in results/plan/.
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: plan
+          path: results/plan
+      - uses: actions/download-artifact@v8
+        if: needs.scenes.result != 'skipped'
+        continue-on-error: true
+        with:
+          pattern: perf-*
+          path: results/perf
+      - name: Everything asked for ran and passed
+        run: node tools/ci/report.mjs results/plan/plan.json results --plan ${{ needs.plan.result }} --scenes ${{ needs.scenes.result }}

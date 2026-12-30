@@ -1,11 +1,48 @@
-{
+engine: {
   const T = THREE, E = window.EVENTS, cache = {};
   const canvas = document.getElementById('gl');
-  const renderer = new T.WebGLRenderer({ canvas, logarithmicDepthBuffer: /[?&]logz=1/.test(location.search), antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // A browser may give no WebGL at all (none on the machine, switched off, or refused after the graphics card was lost and
+  // the page opened anew, below). The page is still its words, its timeline and its navigation: the pages get an engine that
+  // draws nothing and says so in place of each picture, and nothing below this runs. No reload from here, so no loop.
+  let made = null;
+  try { made = new T.WebGLRenderer({ canvas, logarithmicDepthBuffer: /[?&]logz=1/.test(location.search), antialias: true, alpha: true, powerPreference: 'high-performance' }); if (made.getContext().isContextLost()) made = null; }
+  catch (e) { console.error('No WebGL', e); made = null; }
+  if (!made) {
+    const views = [], none = () => {}, say = v => { if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This picture needs WebGL, which this browser is not giving.'; } };
+    const makeView = (el, key, opts = {}) => { const v = { el, key, opts, labels: el.querySelector('.labels'), load: el.querySelector('.load'), ctl: el.querySelector('.ctl'), state: 'error' }; views.push(v); say(v); return v; };
+    const go = (v, key) => { if (!v) return; v.key = key; say(v); try { v.opts.onScene?.(key); } catch (e) { console.warn(e); } };
+    canvas.style.display = 'none';
+    window.NYC = { plain: true, renderer: null, redraw: none, still: true, makeView, makeReel: (el, keys, o = {}) => makeView(el, o.rest ?? keys[0], { passive: true }), show: go, travel: go, warm: none, next: none, need: async () => {}, soon: none,
+      has: () => false, fly: none, dolly: none, resetView: none, flyToEvent: none, only: none, swoop: async () => {}, takeOver: none, handBack: none, picture: async () => document.createElement('canvas'), missing: () => '', drawn: () => false,
+      held: () => ({ plain: true }), views, EV_LL: {}, events: E };
+    break engine;
+  }
+  const renderer = made;
+  // Every render target made from here on is listed until it is disposed, so that what the page holds can be read (NYC.held).
+  // (three's own, made inside it, are not: shadow maps are found through their lights, reflection maps through sky.js.)
+  const targets = new Set();
+  // For leaves, fences and glass, whose shadow has their holes in it, three keeps a copy of its shadow material for each material that
+  // ever cast one, and has no way to let one go. The copies are listed here, and dropped with the picture they cut their holes by.
+  const cutouts = new Set();
+  for (const M of [T.MeshDepthMaterial, T.MeshDistanceMaterial]) { const copy = M.prototype.copy; M.prototype.copy = function (s) { cutouts.add(this); return copy.call(this, s); }; }
+  function uncut(gone) { for (const c of cutouts) if (gone(c.map) || gone(c.alphaMap)) { c.dispose(); c.map = c.alphaMap = null; } }   // (three fills it in again if its material casts once more)
+  { const Base = T.WebGLRenderTarget;
+    try { T.WebGLRenderTarget = class extends Base { constructor(...a) { super(...a); targets.add(this); this.addEventListener('dispose', () => targets.delete(this)); } }; } catch (e) { console.warn(e); } }
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.setScissorTest(true);
   window.LOOK?.init(renderer);
+  // The browser can take the graphics card away (a driver that restarts, too little memory). three.js starts again with what it
+  // uploads, but not with what was drawn once and kept (reflections, the painted sky, still shadows): the page is opened anew at the
+  // same place. The second time within five minutes it opens in the light look (look.js), and the third time it says so and stops.
+  let gone = false;   // for good: a view still being built must not cover the words with an empty picture
+  canvas.addEventListener('webglcontextlost', e => {
+    console.error('Graphics context lost', e.statusMessage || ''); if (/[?&]bench=/.test(location.search)) return;
+    let was = []; try { was = JSON.parse(sessionStorage.getItem('nycLost') || '[]').filter(t => Date.now() - t < 3e5); was.push(Date.now()); sessionStorage.setItem('nycLost', JSON.stringify(was)); if (was.length > 1) sessionStorage.setItem('nycLite', '1'); } catch { was = [0, 0, 0]; }
+    if (was.length > 2) { gone = true; for (const v of views) if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } return; }
+    const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); setTimeout(() => location.reload(), 1000); };
+    document.addEventListener('visibilitychange', again); again();
+  });
   const pmrem = new T.PMREMGenerator(renderer), environments = new Map();
   let header = document.querySelector('header'), overlay = document.body.dataset.overlay != null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -15,54 +52,85 @@
   // own files, and the figure kit every scene builder uses, are loaded here first, in this order. A scene
   // file must be listed in NEED (with any scene file it borrows from) or it is never loaded; a key only its
   // own file registers (SC.key = {...}) is listed in OWN so the pages know it before the file arrives.
-  const KIT = ['core/characters.js', 'core/chitauri.js', 'core/stillkit.js'];
+  const KIT = ['core/people.js', 'core/people-faces.js', 'core/people-skin.js', 'core/people-hair.js', 'core/characters.js', 'core/chitauri.js', 'core/stillkit.js'];
   const LDN = ['districts/london.js', 'districts/london-spots.js', 'districts/london-light.js', 'scenes/london.js'];
   const DC = ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/dc.js'];
   const SFO = ['districts/london.js', 'districts/london-light.js', 'districts/sf.js', 'districts/sf-houses.js', 'districts/sf-street.js', 'districts/sf-places.js', 'scenes/sf.js'];
-  const VEN = ['core/waterbody.js', 'core/hydro.js', 'districts/london.js', 'districts/london-light.js', 'districts/venice.js', 'scenes/venice-attack.js'];
+  const VEN = ['core/waterbody.js', 'core/hydro.js', 'districts/london.js', 'districts/london-light.js', 'districts/venice.js', 'core/mysterio.js', 'scenes/venice-attack.js'];
   const NEED = {
-    rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['scenes/expo2010.js'],
+    rebirth: ['core/streetwear.js', 'scenes/rebirth-street.js', 'scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['core/armor.js', 'core/armor-expo.js', 'core/destruction.js', 'scenes/expo-drones.js', 'scenes/expo-set.js', 'scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
-    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['scenes/times.js'], harlem: ['scenes/times.js', 'scenes/harlem.js'],
+    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/fury.js', 'core/streetwear.js', 'scenes/times.js'], harlem: ['core/army.js', 'scenes/times.js', 'scenes/harlem-set.js', 'scenes/harlem.js'],
     rockefeller: ['scenes/rockefeller.js'], gargantos: ['scenes/gargantos.js'], ultron: ['scenes/ultron.js'], void: ['scenes/void.js'],
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
-    leipzig: ['core/civilwar.js', 'scenes/leipzig.js'],
-    londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
+    leipzig: ['core/civilwar.js', 'scenes/leipzig.js'], heist: ['core/civilwar.js', 'scenes/heist-team.js'],
+    caveescape: ['core/armor.js', 'scenes/caveescape-armor.js', 'scenes/caveescape.js'],
+    londonGreenwich: LDN, londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: LDN,
     veniceRialto: VEN,
+    monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/limousine.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
+    culver: ['districts/london.js', 'districts/london-light.js', 'core/destruction.js', 'core/impacts.js', 'core/army.js', 'core/cast2008.js', 'districts/culver.js', 'districts/culver-halls.js', 'scenes/culver.js'],
+    randys: ['core/armor.js', 'core/armor-mark4.js', 'core/fury.js', 'districts/inglewood.js', 'scenes/randys.js'],
+    valkyrie: ['core/valkyrie.js', 'scenes/valkyrie.js'],
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
-    dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
-    triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/triskelion.js'],
+    dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: [...DC, 'core/brave.js', 'scenes/hains.js', 'scenes/whitehouse-event.js'], dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
+    triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'core/pile.js', 'core/smoke.js', 'core/carrier.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
+    malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
+    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
+    hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
+    hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
+    caveescape: { at: [34.85, 71.1], r: 1400, sky: 0, bare: true, away: true },
+    hydraTrain: { at: [47.1, 12.7], r: 900, sky: 0, bare: true, away: true },
     londonGreenwich: { at: [51.4829, -.006], r: 600, sky: 0, bare: true, away: true }, londonBridge: { at: [51.5055, -.0754], r: 600, sky: 0, bare: true, away: true }, londonCamden: { at: [51.5413, -.1463], r: 600, sky: 0, bare: true, away: true },
     sfCalifornia: { at: [37.79195, -122.40925], r: 600, sky: 0, bare: true, away: true }, sfLombard: { at: [37.8021, -122.4186], r: 600, sky: 0, bare: true, away: true }, sfBuenaVista: { at: [37.76695, -122.44393], r: 600, sky: 0, bare: true, away: true },
     veniceRialto: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
+    monaco: { at: [43.7356, 7.4227], r: 900, sky: 0, bare: true, away: true },
+    culver: { at: [43.6615, -79.3956], r: 900, sky: 0, bare: true, away: true },
+    randys: { at: [33.9618, -118.37037], r: 900, sky: 0, bare: true, away: true },
+    valkyrie: { at: [79, -8], r: 900, sky: 0, bare: true, away: true },
     triskelion: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
+    malibuFlight: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
+    starkroof: { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true },
+    hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it
     world: { at: [0, 0], r: 1000, bare: true } };
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
   const ver = p => { const h = window.V616 && V616.f && V616.f[p]; return h ? p + '?v=' + h : p; };
-  const scripts = new Map();
+  // A script element says nothing while its file arrives, so one that hangs could not be told from one that is slow. The
+  // file is fetched first (lib.js K.data: given up after 30 s without a byte, however long a download that keeps coming
+  // takes), which leaves it in the browser's cache; the element then has it from there. Elements go in in the order asked,
+  // and run in it. A script that fails is forgotten, so asking again fetches it anew.
+  const scripts = new Map(); let row = Promise.resolve();
   function script(src) {
-    if (!scripts.has(src)) scripts.set(src, [...document.scripts].some(s => s.getAttribute('src')?.split('?')[0] === src) ? Promise.resolve() : new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = ver(src); s.async = false;   // run in the order asked
-      s.onload = ok; s.onerror = () => { scripts.delete(src); s.remove(); no(new Error(src + ' did not load')); };
-      document.head.appendChild(s);
-    }));
+    if (!scripts.has(src)) scripts.set(src, [...document.scripts].some(s => s.getAttribute('src')?.split('?')[0] === src) ? Promise.resolve() : (() => {
+      const url = ver(src), file = K.data(url, { as: 'bytes', stamp: false }); file.catch(() => {});
+      const put = row.then(() => file).then(() => {
+        const s = document.createElement('script'); s.src = url; s.async = false;   // run in the order asked
+        const run = new Promise((ok, no) => {
+          const fail = () => { clearTimeout(late); s.remove(); no(Object.assign(new Error(src + ' did not load'), { stalled: true })); }, late = setTimeout(fail, 30000);
+          s.onload = () => { clearTimeout(late); ok(); }; s.onerror = fail;
+        });
+        document.head.appendChild(s); return { run };
+      });
+      row = put.then(() => {}, () => {});
+      return put.then(p => p.run).catch(e => { scripts.delete(src); throw e; });
+    })());
     return scripts.get(src);
   }
   // Fetched into the cache without running, for a scene that may come next (the next event in line).
   const soon = key => { if (key === 'today' || !SC[key] && !NEED[key]) return; for (const src of KIT.concat(NEED[key] || [])) if (!scripts.has(src) && !document.querySelector(`link[data-src="${src}"]`)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = ver(src); l.dataset.src = src; document.head.appendChild(l); } };
-  const need = key => key === 'today' || !SC[key] && !NEED[key] ? Promise.resolve() : Promise.all((key === 'world' ? [] : KIT).concat(NEED[key] || []).map(script));
+  // The people's bodies are numbers in a file of their own (core/people.js): a scene is built once they are in, or have failed to come.
+  const need = key => key === 'today' ? Promise.resolve() : (!SC[key] && !NEED[key] ? Promise.resolve() : Promise.all((key === 'world' ? [] : KIT).concat(NEED[key] || []).map(script))).then(() => window.PEOPLE && key !== 'world' ? window.PEOPLE.ready : undefined);
 
   // ---------- stills
   // Every event is one frozen moment. A scene is built as before, its updates are run in small fixed steps up to
@@ -83,6 +151,8 @@
     if (S.onStill) { try { S.onStill(S.t); } catch (e) { console.warn('still', S.key, e); } }
     run(0);   // lets followers (contact shadows, labels on moved parts) catch up with the composed frame
     S.scene.updateMatrixWorld(true);
+    // figures of a scene that joins no draws (batchScene does this for the others): laid on their pose, as finely as they are seen
+    if (window.CH?.settleAll) { try { CH.settleAll(S, [S.scene, ...(S.inner || [])], null, true); S.scene.updateMatrixWorld(true); } catch (e) { console.warn('settle', S.key, e); } }
     S.frozen = true; S.live = S.ups; S.ups = [];   // S.up() after this is run once, on the next frame drawn (below)
   }
   // The picture is drawn only when it changes (the loop, below). Anything outside the loop that changes it asks here.
@@ -99,6 +169,7 @@
     const v = { el, key, opts, labels: el.querySelector('.labels'), load: el.querySelector('.load'), ctl: el.querySelector('.ctl'), state: key ? 'idle' : 'empty' };
     views.push(v);
     if (key && opts.mist !== false && !built.get(key)?.drawn) mist(v, key);
+    v.cloak = () => cloak(v); v.part = () => { v.mist.open = true; v.mist.from = v.mist.veil; };
     el.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => dolly(v, +b.dataset.z)));
     const r = el.querySelector('[data-r]'); if (r) r.addEventListener('click', () => resetView(v));
     if (!opts.passive) pointing(v);
@@ -199,8 +270,9 @@
     v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.state = 'idle';
   }
   // Loading is the cloud the flights go through (fog, below), and nothing else. A view that has to wait for its scene is
-  // wrapped in it: it gathers over the empty stage, or over the picture that is leaving (v.past), and only once there is
-  // nothing but cloud does the work begin; when the scene can be drawn it parts, and the camera sinks the last bit in.
+  // wrapped in it: it gathers over the empty stage, or over the picture that is leaving (v.past). Over a leaving picture the work
+  // begins only once there is nothing but cloud; over an empty stage, where there is nothing to keep smooth, at once.
+  // When the scene can be drawn the cloud parts, and the camera sinks the last bit in.
   // veil, flow, day: as in a flight. open: the scene is there, k: how far the cloud has parted, 0 to 1.
   const dayOf = key => { const S = built.get(key), L = window.LOOK; return S?._w?.state ? S._w.state.day ?? 1 : SC[key]?.beyond || /night|snow/i.test(L?.nameAt?.(key)) ? 0 : 1; };
   function mist(v, key, from) {
@@ -208,6 +280,9 @@
     v.labels.style.opacity = 0; need(key).catch(() => {});   // its files are fetched meanwhile
     if (v.load) { v.load.hidden = false; v.load.classList.remove('failed'); v.load.textContent = 'Loading'; }
   }
+  // The same cloud over a scene that stays: it closes (v.mist.veil comes to 1) and holds until v.part(), while the camera is put
+  // somewhere else in there (core/viewpoints.js).
+  function cloak(v) { mist(v, v.key, v.mist || { day: dayOf(v.key) }); if (v.load) v.load.hidden = true; }
   function unmist(v) { v.mist = null; if (v.cam) v.cam.zoom = 1; v.labels.style.opacity = ''; }
   function misty(v, dt, seen) {
     const m = v.mist;
@@ -222,7 +297,7 @@
       return;
     }
     m.veil = Math.min(1, m.veil + dt / .5); if (!reduce) m.flow += dt * .12;
-    if (m.veil >= 1) v.past = null;
+    if (m.veil >= 1 && v.past) { v.past = null; evict(); }   // the scene it left was held for the fade: only now may it go
   }
   function evict(keep) {
     const busy = new Set(views.map(v => v.key).concat(keep));
@@ -236,10 +311,14 @@
   // its buffers on the GPU, and its arrays through three's attribute cache.
   function drop(S) {
     S.dropped = true;
-    if (S.dispose) S.dispose();
+    // Its sky first (sky.js): the cloud panorama and the reflection map it holds are counted, and freed when no other scene has them.
+    try { S._sky?.dispose?.(); } catch (e) { console.warn(e); } S.scene.environment = null;
+    const cut = new Set(); S.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m) for (const t of [m.map, m.alphaMap]) if (t) cut.add(t); });
+    if (S.dispose) S.dispose();   // (lib.js: materials, textures, shadow maps, and what the scene asked to have let go, S.onDrop: water's mirrors)
     window.LOOK?.forget?.(S);
-    const keep = new Set(); for (const L of built.values()) L.scene.traverse(o => { if (o.geometry) keep.add(o.geometry); });
-    S.scene.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); });
+    const keep = new Set(); for (const L of built.values()) L.scene.traverse(o => { if (o.geometry) keep.add(o.geometry); for (const m of [].concat(o.material || [])) if (m) { cut.delete(m.map); cut.delete(m.alphaMap); } });
+    for (const s of [S.scene, ...(S.inner || [])]) s.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); o.skeleton?.dispose?.(); });
+    uncut(t => cut.has(t));
   }
   function dolly(v, k) {
     if (!v.controls) return;
@@ -253,6 +332,7 @@
   }
   function resetView(v) {
     if (!v.home || !v.controls) return;
+    if (v.points) { v.controls.enableDamping = false; v.controls.update(); v.controls.enableDamping = true; }   // what is left of the last drag would carry it off again
     v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t);
     v.swing = v.S.frozen ? 0 : v.S.swing; v.swingStart = v.S.t;
     v.controls.autoRotate = !reduce && !v.swing && !v.S.frozen; v.fly = null;
@@ -266,12 +346,10 @@
     return cache[id];
   }
   async function fetchData(id, onBytes) {
-    const url = id.endsWith('.bin') || id.endsWith('.json') ? id : `data/s/${id}.json`, res = await fetch(window.V616 && V616.d ? url + '?v=' + V616.d : url);
-    if (!res.ok) throw new Error(id + " HTTP " + res.status);
-    const total = +res.headers.get('content-length') || 0, rd = res.body.getReader(), parts = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes && onBytes(got, total); }
-    const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
-    return id.endsWith('.bin') ? buf.buffer : JSON.parse(new TextDecoder().decode(buf));
+    // (lib.js K.data: stamped, and given up after 30 s without a byte, so a request that hangs fails and can be asked again)
+    const url = id.endsWith('.bin') || id.endsWith('.json') ? id : `data/s/${id}.json`;
+    const file = await K.data(url, { onBytes: onBytes && ((n, got, total) => onBytes(got, total)) });
+    return id.endsWith('.bin') ? file.buffer : file;
   }
 
   // What a built scene needs before its first frame; safe to repeat (objects streamed in later are caught).
@@ -340,7 +418,7 @@
     // A cached city may have been left mid close-up with its pins hidden.
     v.labels.classList.remove('close'); if (S.pins) S.pins.visible = true;
     S.choose?.(marked);
-    if (v.load) v.load.hidden = true; v.state = 'ready';
+    if (v.load && !gone) v.load.hidden = true; v.state = 'ready';
     if (v.mist) { v.mist.open = true; v.mist.from = v.mist.veil; }
     if (S.flys) { v.controls.minDistance = 40; v.controls.maxDistance = 40000; }
     if (S.dist) [v.controls.minDistance, v.controls.maxDistance] = S.dist;
@@ -380,20 +458,28 @@
         // Everything the scene will draw, also what its story reveals later, is drawn once behind the
         // cloud: nothing is left to build in the first frame or in the middle of the story.
         try {
-          dress(S); await drained();
+          dress(S); let base = await drained();   // how long the GPU takes to answer when it was given nothing
           prime(S, 1);   // starts the programs on the driver's threads, where it can
-          while (S.warm && S.warm.kick && !(S.warm.kick.step(12) && S.warm.kick.done()) && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 30));
-          while (!S.drawn && v.key === key && v.state === 'loading') { prime(S, LOAD); const t = await drained(); if (S.warm) S.warm.solos = t < 14 ? Math.min(32, S.warm.solos * 2) : t > 40 ? 1 : S.warm.solos; }
+          // (asked every few milliseconds: the driver links a scene's programs in a fifth of a second when it is given them all)
+          while (S.warm && S.warm.kick && !(S.warm.kick.step(12) && S.warm.kick.done()) && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 6));
+          // First draws, as many at a time as the GPU keeps up with: twice as many while it answers as fast as when idle,
+          // half as many (not one: a busy machine answers late whatever it was given) when it falls behind.
+          while (!S.drawn && v.key === key && v.state === 'loading') {
+            prime(S, LOAD); const t = await drained(), w = S.warm; base = Math.min(base, t);
+            if (w) w.solos = t - base < 14 ? Math.min(32, w.solos * 2) : t - base > 40 ? Math.max(2, w.solos >> 1) : w.solos;
+          }
         } catch (e) { console.warn(e); if (S.warm) unprime(S); }
-        while (v.mist && v.mist.veil < 1 && !document.hidden && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 16));   // the cloud closes first
+        // the cloud closes first (half a second of frames; if the page draws none, the scene does not wait for them)
+        for (const t0 = performance.now(); v.mist && v.mist.veil < 1 && !document.hidden && v.key === key && v.state === 'loading' && performance.now() - t0 < 3000;) await new Promise(r => setTimeout(r, 16));
         if (v.key !== key || v.state !== 'loading') return;
         finish(v, S);
       }
     } catch (e) {
       if (v.key !== key) return;
-      console.error(e); if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } v.state = 'error'; redraw(2);
+      console.error(e); lost(v);
     }
   }
+  function lost(v) { if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } v.state = 'error'; redraw(2); }
   // Long work lets a frame through every few milliseconds while a view is drawing.
   const live = () => views.some(v => v.trip || v.state === 'ready');
   // While a view waits in its cloud the page is alive too (the cloud drifts, the timeline scrolls, buttons
@@ -413,9 +499,19 @@
   }
   // While the front page opens into the globe (swoop, below), or the cloud parts from a scene, nothing is built behind it:
   // the picture has every frame to itself.
-  const hush = () => views.some(v => v.swoop || v.mist?.open), hushed = async () => { while (hush()) await new Promise(r => setTimeout(r, 80)); };
-  let breath = 0;
+  // On the way from one viewpoint to another of the same finished scene, in the open or in the cloud: no other scene is made or drawn
+  // meanwhile. A viewpoint that has to be built is not 'ready' until it is, so its own making is never held up.
+  const stroll = v => !!(v.fly?.quiet || v.points && v.mist && v.state === 'ready');
+  const hush = () => views.some(v => v.swoop || v.mist?.open || stroll(v)), hushed = async () => { for (const t0 = performance.now(); hush() && performance.now() - t0 < 10000;) await new Promise(r => setTimeout(r, 80)); };   // (a swoop takes 4 s and a parting 2: ten mean the page has stopped drawing)
+  // beat: when a builder last gave a sign of life (a slice, a breath, bytes arriving). A wait for someone else's work
+  // ends when that work has gone quiet for too long: unless(p, ms, what) is p, or an error after ms without a beat.
+  let breath = 0, beat = 0;
+  const unless = (p, ms, what) => new Promise((ok, no) => {
+    const t0 = performance.now(), id = setInterval(() => { if (performance.now() - Math.max(t0, beat, K.data.beat) > ms) { clearInterval(id); no(Object.assign(new Error(what + ': nothing for ' + ms / 1000 + ' s'), { stalled: true })); } }, 500);
+    Promise.resolve(p).then(ok, no).finally(() => clearInterval(id));
+  });
   K.breathe = async () => {
+    beat = performance.now();
     if (hush()) await hushed();
     if (!live()) { if (waiting() && performance.now() - breath > LOAD) { await gap(); breath = performance.now(); } return; }
     if (performance.now() - breath < 4) return;
@@ -427,6 +523,7 @@
   // K.steps(it) runs a generator (lib.js K.realCityParts, scenes.js base) the same way, slicing between its steps.
   const SLICE = 8; let sliceT = 0;
   K.slice = force => {   // force: a frame now, whatever is left of this one's share
+    beat = performance.now();
     if (hush()) return hushed().then(() => { sliceT = performance.now(); });
     if (!live()) return waiting() && performance.now() - sliceT > LOAD ? gap().then(() => { sliceT = performance.now(); }) : undefined;
     if (!force && performance.now() - sliceT < SLICE) return;
@@ -446,28 +543,35 @@
     if (!def) throw new Error('No scene ' + key);
     // The shared city (city.js): the detail tiles around the scene's origin, cached across scenes.
     // A scene that is not in the city (def.bare) has no tiles to wait for.
-    const D = def.bare ? { b: [], c: def.at, r: def.r } : await K.city.scene(def, key);
+    // (tiles that stop arriving for half a minute are not coming: the view says it could not load, instead of waiting for good)
+    const D = def.bare ? { b: [], c: def.at, r: def.r } : await unless(K.city.scene(def, key, () => { beat = performance.now(); }), 30000, 'the city round ' + key);
     await new Promise(r => setTimeout(r, 20));
     // A builder that does not slice (a plain function) runs in one piece: hold it until any flight on screen is
     // hovering. The sliced ones (async, scenes.js) start at once and let the flight's frames through.
     if (!(def.sliced ?? def.build.constructor.name === 'AsyncFunction')) await calm();
     // One builder at a time: a sliced one leaves the page between its steps, and builders share state of their own.
     const turn = builder; let done; builder = new Promise(r => { done = r; });
-    await turn;
+    // (a builder ahead that has not moved for half a minute is taken for lost: this scene does not wait behind it for good)
+    beat = performance.now(); await unless(turn, 30000, 'the builder ahead of ' + key).catch(e => console.warn(e.message));
     const S = K.ctx({ seed: key.length * 31, cam: null });
     S.at = D.c; const t0 = performance.now();
     // The city around the scene (city.js) reads what the builder leaves (its fog, its options): it waits for this.
     let built; S.built = new Promise(r => { built = r; });
+    K.surface?.open();   // its own set of finishes (surfaces.js)
     try {
       await def.build(S, D);
     } catch (error) {
       // Event details are added after the neighborhood. Keep that usable
       // if a landmark builder fails before the scene supplies its camera.
-      if (!S._ix || !S.skyMesh) throw error;
+      // (a scene that will not be shown is let go like one that was: its sky, mirrors and entries in the modules' lists)
+      if (!S._ix || !S.skyMesh) { try { drop(S); } catch (e) { console.warn(e); } throw error; }
       console.warn('Incomplete scene', key, error);
       const radius = Math.min(D.r, 450);
       S.cam ??= { p: [-.55 * radius, radius, radius], t: [0, 20, 0], fov: 45 };
-    } finally { done(); built(); }
+    } finally {
+      // the street trees round the spot the scene looks from, in the detail of that distance (nature.js)
+      try { if (S.cam?.p && S.scene && K.nature?.refine) K.nature.refine(S.scene, S.cam.p); } catch (error) { console.warn('Trees not refined', key, error); }
+      K.surface?.close(); window.PEOPLE?.drop?.(); done(); built(); }   // (the heads and hands made for it are in its own meshes now)
     S.ms = { build: performance.now() - t0 };
     // The far ground closes the horizon before the scene shows; the rest of the city is built
     // tile by tile once the scene is on screen (two frames from now).
@@ -532,8 +636,8 @@
   // The map's clock runs to the hour of the scene it is flying to (look.js), and back to its own.
   function clock(M, S, dur) {
     const L = window.LOOK || K.look; if (!L || !L.setTime || !M || !M._w) return;
-    M._w0 = M._w0 || { t: M._w.t, wx: { ...M._w.wx } };
-    const w = S ? S._w : M._w0; if (w) L.setTime(w.t, { ...w.wx }, dur, M);
+    M._w0 = M._w0 || { t: M._w.t, wx: { ...M._w.wx }, when: M._w.when };
+    const w = S ? S._w : M._w0; if (w) L.setTime(w.t, { ...w.wx }, dur, M, w.when.b || w.when);   // to its hour, under its own place's sky on its own date
   }
   // Fly a view to another scene (or to the map, key 'today'; o.pin: end over that event's pin).
   // Nothing is cut: the camera lifts out of the scene it is in, the map takes over at the same pose,
@@ -554,7 +658,8 @@
     if (v.load) v.load.hidden = true;
     v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, veil: was ? was.veil : 0, flow: was ? was.flow : 0, day: was ? was.day : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
       far: zone(cur.key) !== zone(key), direct: key !== 'today' && cur.key !== 'today' && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1500, clock: cur.key === 'today' && key !== 'today' && zone(key) === 'nyc' };
-    const fail = e => { if (v.trip && v.trip.to === key) { console.error(e); show(v, key); } };
+    // (a scene that failed in flight is tried once more from the cloud; not one whose files stopped arriving, which would wait as long again)
+    const fail = e => { if (v.trip && v.trip.to === key) { console.error(e); show(v, key); if (e && e.stalled) lost(v); } };
     if (!built.has(key)) produce(key).catch(fail);
     const by = v.trip.far ? 'world' : 'today';
     if (key !== by && cur.key !== by && (v.trip.far || !v.trip.direct) && !built.has(by)) produce(by).catch(fail);
@@ -571,7 +676,9 @@
   function next(keys) { line = ALONE ? [] : keys.filter(k => SC[k]); }
   let touched = 0; for (const e of ['pointerdown', 'pointermove', 'wheel']) addEventListener(e, () => { touched = performance.now(); }, { passive: true });
   function queue() {
-    if (eager || !line.length || document.hidden || staging.some(w => views.some(v => v.S === w.S)) || building.size || performance.now() - touched < 250 || views.some(v => v.trip || v.state === 'loading')) return;
+    // (not while a view is still coming in either: its cloud parting, the rest of its city on the way. The next scene's
+    // files were being run, and its build begun, in the frames the scene on screen was first seen through.)
+    if (eager || !line.length || document.hidden || staging.some(w => views.some(v => v.S === w.S)) || building.size || performance.now() - touched < 250 || views.some(v => v.trip || v.state === 'loading' || v.mist || v.on && missing(v))) return;
     const k = line[0], S = built.get(k);
     if (S && (S.drawn || S.costly)) line.shift(); else warm(k, true, true);
   }
@@ -638,7 +745,8 @@
   // How many of them the driver is still building. Kept low: a frame that needs a program of its own (the flight
   // drawing something new) waits behind every one queued before it.
   const inflight = () => { const gl = renderer.getContext(), ext = parallel(); let n = 0; if (ext) for (const p of pend) if (!p.program || gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)) pend.delete(p); else n++; return n; };
-  const QUEUE = 4, queued = () => views.some(v => v.trip && !v.trip.leg) ? 12 : views.some(v => v.trip) ? 8 : QUEUE;   // more at once while someone waits
+  // With nothing on screen but the cloud no frame can need a program of its own: all of them at once.
+  const QUEUE = 4, queued = () => !live() ? 64 : views.some(v => v.trip && !v.trip.leg) ? 12 : views.some(v => v.trip) ? 8 : QUEUE;   // more at once while someone waits
   function quiet(run, roots) {
     const gl = renderer.getContext(), ext = parallel();
     if (!ext) return null;
@@ -728,7 +836,9 @@
           const part = objs.slice(i, j), t1 = performance.now(); i = j;
           const q = quiet(() => compileOnly(S, cam, part), [S.scene]);
           if (q) { qs.push(q); made += q.n; read.push(...q.progs); }
-          const dt = performance.now() - t1; n = dt < 2 ? Math.min(2048, n * 2) : dt > 5 ? Math.max(16, n >> 1) : n;   // a step costs much the same for one object as for many: smaller ones only take longer
+          // a step costs much the same for one object as for many: smaller ones only take longer. Under the cloud a step
+          // may take as long as any other work there (LOAD).
+          const dt = performance.now() - t1, slack = live() ? 1 : 4; n = dt < 2 * slack ? Math.min(2048, n * 2) : dt > 5 * slack ? Math.max(16, n >> 1) : n;
         }
         if (i < objs.length) return false;
         return readUniforms(read, Math.max(1, ms - (performance.now() - t)), performance.now() - t0 > 20000);
@@ -887,6 +997,13 @@
     for (const o of w.list.concat(w.glass)) { o.visible = o._vis; o.frustumCulled = o._fc; delete o._fc; delete o._vis; }
     for (const o of w.shut) o.visible = false; for (const o of w.dark) o.visible = true;
   }
+  // The pixels of an object's pictures that the GPU has not been sent yet, each picture counted once (w.tex).
+  function unsent(w, o) {
+    const seen = w.tex || (w.tex = new Set()), P = renderer.properties; let n = 0;
+    const add = t => { if (!t || !t.isTexture || seen.has(t)) return; seen.add(t); const i = t.image, q = P.get(t); if (i && i.width && !(q.__webglTexture && q.__version === t.version)) n += i.width * i.height; };
+    for (const m of [].concat(o.material || [])) if (m) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k] && m.uniforms[k].value); }
+    return n;
+  }
   function prime(S, ms) {
     let w = S.warm; const t0 = performance.now();
     if (!w) {
@@ -923,7 +1040,7 @@
     // Programs depend on where the scene is drawn. look.js draws it into a linear target and tone-maps on
     // screen (or, for a scene that finishes its own colour, an sRGB target with tone mapping): match that.
     // Wait (without blocking) for the programs started on the driver's own threads.
-    if (w.kick) { const started = w.kick.step(Math.max(2, ms - (performance.now() - t0))); if ((!started || !w.kick.done()) && ms < 1e6) { w.ms += performance.now() - t0; return; } w.kick.end(); w.kick = null; }
+    if (w.kick) { const started = w.kick.step(Math.max(2, ms - (performance.now() - t0))); if ((!started || !w.kick.done()) && ms < 1e6) { w.ms += performance.now() - t0; return; } w.kick.end(); w.kick = null; w.linked = true; }
     // Only a guess: built, with its programs compiled on the driver's threads, is as far as it goes without holding
     // up the scene being watched. Its first draws (uploads, pipelines) are the GPU's own time: leave them for the flight.
     if (guessed && eager === S.key && ms < 1e6 && !views.some(v => v.trip)) { S.costly = true; return; }
@@ -946,15 +1063,31 @@
     const post = aside(S), tone = post && post.tone, local = renderer.localClippingEnabled;
     if (w.clips) renderer.localClippingEnabled = true;   // as the scene sets it when drawn (scenes/grc.js cuts its pit so)
     let sent = 0;
-    while (w.i < w.list.length && performance.now() - t0 < ms) {
-      const a = w.i, b = ms > 1e6 ? w.list.length : a < w.solo ? a + 1 : Math.min(w.list.length, a + w.n), t = performance.now();   // all at once when nothing is on screen to keep moving
-      for (let i = a; i < b; i++) w.list[i].visible = true;
+    // Nothing moves between these passes: the scene's matrices are worked out once for all of them, not in each.
+    const auto = S.scene.matrixWorldAutoUpdate; S.scene.updateMatrixWorld(); S.scene.matrixWorldAutoUpdate = false;
+    // A pass in which nothing shown casts a shadow has no depth program to take and nothing to put in the shadow maps:
+    // they are left as they are (after the first pass, which makes them). So are they in the passes after the first
+    // draws, whose objects wear materials that have had theirs (an object with a depth material of its own excepted):
+    // the whole frame at the end draws every caster once. Every pass cleared and filled the maps before, sixty to a
+    // hundred and twenty shadow maps an opening, the scene's casters drawn into them twice.
+    const sm = renderer.shadowMap, shadows = sm.autoUpdate;
+    if (w.casts === undefined) w.casts = w.glass.some(o => o.castShadow);
+    try { while (w.i < w.list.length && performance.now() - t0 < ms) {
+      const a = w.i, t = performance.now(); let b = ms > 1e6 ? w.list.length : a < w.solo ? a + 1 : Math.min(w.list.length, a + w.n);   // all at once when nothing is on screen to keep moving
+      // Programs that are linked already (ahead) no longer hold a pass up: the round's first draws go into one pass, not
+      // one pass each (a pass walks the whole scene). Pictures still to be sent are the long part now: one large one to a pass.
+      if (w.linked && a < w.solo && ms < 1e6) { const most = Math.min(w.solo, a + Math.max(1, w.solos - sent)); let px = unsent(w, w.list[a]); while (b < most && (px += unsent(w, w.list[b])) < 1.5e6) b++; }
+      let cast = w.casts || !w.shaded; for (let i = a; i < b; i++) { const o = w.list[i]; o.visible = true; if (o.castShadow && (a < w.solo || o.customDepthMaterial || o.customDistanceMaterial)) cast = true; }
+      sm.autoUpdate = cast && shadows; if (cast) w.shaded = true;
       renderer.render(S.scene, w.cam);
       for (let i = a; i < b; i++) w.list[i].visible = false;
-      const dt = performance.now() - t; w.i = b; w.n = dt < 3 ? Math.min(512, w.n * 2) : dt > 9 ? Math.max(1, w.n >> 1) : w.n;
+      // A pass costs the walk through the scene whatever it draws (w.walk: the quickest pass so far): more or fewer
+      // objects to a pass by what they add to that. Judged by the whole pass, a large scene on a slow machine came down
+      // to one object a pass, thousands of walks.
+      const dt = performance.now() - t, more = dt - (w.walk = Math.min(w.walk ?? dt, dt)); w.i = b; w.n = more < 3 ? Math.min(512, w.n * 2) : more > 9 ? Math.max(1, w.n >> 1) : w.n;
       // A new program's first draw can be long work for the GPU: few at a time, as many as it keeps up with (build()).
-      if (a < w.solo && ms < 1e6 && (paced || !live()) && ++sent >= w.solos) break;
-    }
+      if (a < w.solo && ms < 1e6 && (paced || !live()) && (sent += b - a) >= w.solos) break;
+    } } finally { S.scene.matrixWorldAutoUpdate = auto; sm.autoUpdate = shadows; }   // (put back even if a pass fails: the scene would never move again)
     if (post) { renderer.setRenderTarget(null); renderer.toneMapping = tone; }
     renderer.localClippingEnabled = local;
     w.ms += performance.now() - t0;
@@ -964,6 +1097,9 @@
     unprime(S);
     if (S.ms) { S.ms.prime = w.ms; S.ms.programs = renderer.info.programs.length; S.ms.objects = w.list.length; S.ms.materials = w.solo; }
     S.warm = null;
+    // The passes above left the shadow maps as some pass with a few objects made them: every one is drawn in full, by the
+    // whole frame below and by the first frame on screen (look.js hold() takes a still's sun map for kept otherwise).
+    S._held = null; renderer.shadowMap.needsUpdate = true; S.scene.traverse(o => { if (o.isLight && o.castShadow) o.shadow.needsUpdate = true; });
     // One whole frame through the real path, still out of sight: the screen passes, and anything missed.
     renderer.setViewport(0, 0, 64, 64); renderer.setScissor(0, 0, 1, 1);
     w.cam.aspect = 1.6; clip(S, w.cam, aim); w.cam.updateProjectionMatrix();
@@ -1286,7 +1422,7 @@
   function cityMaterial() {
     const masonry = K.facade('white'), glass = K.facade('glass');
     const membrane = K.overviewRoof();
-    const m = new T.MeshLambertMaterial({ map: masonry.map });
+    const m = K.mat.lambert({ map: masonry.map });
     m.onBeforeCompile = shader => {
       shader.uniforms.curtain = {value:glass.map};
       shader.uniforms.membrane = {value:membrane};
@@ -1436,7 +1572,7 @@
     // event pins
     S.pins = S.add(new T.Group()); const stood = [];
     S.choose = f => stood.forEach(([id, ...parts]) => { const on = f(id); parts.forEach(m => { m.visible = on; }); });
-    const pinM = new T.MeshBasicMaterial({ color: '#ec1d24', transparent: true, opacity: .85, depthWrite: false });
+    const pinM = K.mat.basic({ color: '#ec1d24', transparent: true, opacity: .85, depthWrite: false });
     E.forEach((e, i) => { if (!EV_LL[e.id]) return; const [la, lo] = EV_LL[e.id], p = K.ll(D0, la, lo), hgt = 420 + (i % 6) * 300; const pin = new T.Mesh(new T.CylinderGeometry(5, 5, hgt, 8, 1, true), pinM); pin.position.set(p[0], hgt / 2, p[1]); const lamp = K.glow(S, '#ff3b3f', 110, p[0], hgt, p[1], .9); S.pins.add(pin, lamp); stood.push([e.id, pin, lamp]); S.labels.push({ t: `<b>${e.year.replace('c. ', '')}</b><i> · ${e.title}</i>`, p: new T.Vector3(p[0], hgt, p[1]), href: e.id, pin: 1 }); });
     const ov = { p: [-7600, 6800, 9200], t: [2600, 0, -5200], fov: 40 };
     S.cam = ov;
@@ -1476,7 +1612,7 @@
   // comes from the near plane instead: as far out as the view allows, by the camera's distance and height.
   function clip(S, cam, target) {
     const d = cam.position.distanceTo(target), h = Math.abs(cam.position.y);
-    cam.near = S.flys ? T.MathUtils.clamp(Math.min(.05 * d, .35 * h), 1, 3000) : T.MathUtils.clamp(.012 * d, .5, 12);
+    cam.near = S.flys ? T.MathUtils.clamp(Math.min(.05 * d, .35 * h), 1, 3000) : T.MathUtils.clamp(.012 * d, S.nearest || .5, 12);   // S.nearest: metres, for a view that stands closer than half a metre to something (it costs precision far off; S.near is only the first guess)
     cam.far = S.far || 9000;
   }
   function lens(v, r, cam) {
@@ -1553,7 +1689,7 @@
   const TOL = [1e-4, 1e-4, 1e-4, 2e-6, 2e-6, 2e-6, 2e-6, 1e-4, 1e-4, 1e-4, 1e-4, .01, .01, .01, .01, .01, .01, .01, 0, 0, 0, 1e-4, 0, 0];
   const sigSame = (a, b) => { for (let i = 0; i < NSIG; i++) if (Math.abs(a[i] - b[i]) > TOL[i]) return false; return true; };
   function loop(now) {
-    requestAnimationFrame(loop);
+    requestAnimationFrame(loop); ticked = performance.now();
     const step = (now - last) / 1000, dt = Math.min(.05, step); last = now; frame++;
     const W = innerWidth, H = innerHeight, lone = views.find(v => v.swoop), crisp = overlay && views.length > 0 && (lone ? !!lone.S?.crisp : views.every(v => v.on && v.S?.crisp));
     // A light scene drawn by hand (S.crisp) gets every pixel of the screen; the others stop a little short of it.
@@ -1567,7 +1703,7 @@
     for (const R of reels) R.step(dt, top);
     let busy = reels.some(R => R.fade) || staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.mist || v.state === 'loading');
     queue();
-    const Se = eager && !views.some(v => v.trip) ? built.get(eager) : null;
+    const Se = eager && !views.some(v => v.trip || stroll(v)) ? built.get(eager) : null;
     if (Se && (Se.drawn || Se.costly && guessed)) eager = null;
     const priming = !!Se && !Se.drawn && !!eager;
     // First, move everything to this frame's state and see whether any view's picture changed.
@@ -1579,22 +1715,28 @@
       if (v.mist && v.state !== 'error') { misty(v, Math.min(.12, step), r.width > 0 && r.height > 0 && r.bottom > top && r.top < H && v.el.getClientRects().length > 0); live = true; }
       const near = r.bottom > -H * 1.2 && r.top < H * 2.2;
       const R = v.opts.reel;
-      if (near && v.state === 'idle' && !(v.mist?.veil < 1) && (!R || R.due(v)) && v.el.getClientRects().length > 0) { build(v); live = true; }
+      // (a picture that is leaving has its frames to itself until the cloud has closed over it; an empty stage has nothing to keep smooth)
+      if (near && v.state === 'idle' && !(v.mist?.veil < 1 && v.past) && (!R || R.due(v)) && v.el.getClientRects().length > 0) { build(v); live = true; }
       if (R && !R.showing(v)) { v.shown = false; continue; }
       if (v.trip) { live = true; continue; }
       if (v.mist && v.state !== 'ready') { v.wrapped = r.width > 0 && r.bottom > top && r.top < H; v.shown = false; continue; }
       if (v.state !== 'ready' || !r.width || !r.height || r.bottom <= top || r.top >= H || !v.el.getClientRects().length) { if (v.shown) { v.shown = false; live = true; } continue; }
       const S = v.S; v.on = true; skips(S);
+      // What a still keeps from one frame to the next (the water's mirrored picture, core/water.js) is made again each time more
+      // of the view is there, and once more when all of it is: a picture taken through the parting cloud or before the rest of
+      // the city came in is not the one that stays.
+      { const w = missing(v); if (w !== v._miss) { v._miss = w; S.stamp = (S.stamp | 0) + 1; redraw(3); } }
       if (S.frame !== frame) {
         S.frame = frame;
-        if (S.frozen) { if (late(S)) redraw(); }
+        if (S.frozen) { if (late(S)) redraw(); if (S._sky && S._sky.settle && !S._sky.settle()) { redraw(); live = true; } }   // a still's sky is made after its clock stopped
         else { S.t += reduce ? 0 : dt; for (const f of S.ups) f(S.t, reduce ? 0 : dt); live = true; }
       }
       if (v.fly) {
-        const f = v.fly, k = reduce ? 1 : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);
+        const f = v.fly, k = reduce ? 1 : f.quiet ? f.u = Math.min(1, (f.u || 0) + Math.min(dt, .034) / 1.8) : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);   // quiet: from one viewpoint to another (core/viewpoints.js). Nothing is built meanwhile, and a slow frame slows it down
         const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
         v.cam.position.lerpVectors(f.p0, f.p1, e);
         v.controls.target.lerpVectors(f.q0, f.q1, e);
+        if (f.lift) v.cam.position.y += f.lift * Math.sin(Math.PI * e);   // over what stands between (core/viewpoints.js)
         v.cam.fov = T.MathUtils.lerp(f.f0, f.f1, e);
         if (k === 1) v.fly = null;
       }
@@ -1683,5 +1825,36 @@
     if (asked.length) hand();
   }
   requestAnimationFrame(loop);
-  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
+  // A view's scene is started by the frame loop. A page in sight whose frames do not come (seen once in a hundred openings:
+  // 22 s before the first), or whose view is in sight and still not started after 4 s of frames, starts it from a timer.
+  // (no frames: none between two turns of the timer and none for a second; one long step of a builder is not that)
+  let ticked = performance.now(), tick0 = 0;
+  setInterval(() => {
+    const dry = ticked === tick0; tick0 = ticked;
+    if (document.hidden) return;
+    const now = performance.now(), still = dry && now - ticked > 1000, H = innerHeight || document.documentElement.clientHeight || 1e9;
+    for (const v of views) {
+      if (v.state !== 'idle' || !v.key || v.waits !== v.key) { v.waits = v.state === 'idle' ? v.key : null; v.since = now; continue; }
+      const r = v.el.getBoundingClientRect(), R = v.opts.reel;
+      if (!v.el.getClientRects().length || r.bottom <= 0 || r.top >= H || R && !R.due(v) || views.some(o => o.swoop && o !== v)) continue;
+      if (still) { if (v.mist) v.mist.veil = 1; v.past = null; }
+      else if (now - v.since < 4000 || v.mist?.veil < 1 && v.past) continue;
+      console.warn('View started by the timer', v.key, still ? 'no frame for ' + Math.round(now - ticked) + ' ms' : 'frames run', [r.top, r.bottom, innerHeight].map(Math.round).join(' '));
+      build(v);
+    }
+  }, 500);
+  // What the page holds on the graphics card, for a check from outside: counts, and bytes as calculated from sizes and formats
+  // (not read from the driver). scenes: those kept; skies: sky.js's cloud panoramas and reflection maps; mirrors: water's;
+  // shadows: the shadow maps of kept scenes' lights; targets: every other render target (the screen passes, the cloud, bakes).
+  function held() {
+    const px = t => t.width * t.height * (t.depth || 1), bpp = t => (t.texture.type === T.HalfFloatType ? 8 : t.texture.type === T.FloatType ? 16 : 4) * Math.max(1, t.samples ? 1 + t.samples : 1) + (t.depthBuffer || t.depthTexture ? 4 * Math.max(1, t.samples || 1) : 0);
+    const sky = K.sky?.held ? K.sky.held() : {}, out = { scenes: built.size, keys: [...built.keys()], building: building.size, ...sky, mirrors: 0, mirrorBytes: 0, shadows: 0, shadowBytes: 0, targets: 0, targetBytes: 0, engineReflections: environments.size, engineReflectionBytes: 0 };
+    for (const e of environments.values()) out.engineReflectionBytes += px(e) * 8;
+    const mirror = new Set(); for (const S of built.values()) S.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const u of Object.values(m?.uniforms || {})) if (u && u.value && u.value.isRenderTargetTexture) mirror.add(u.value); if (o.isLight && o.shadow && o.shadow.map) { out.shadows++; out.shadowBytes += px(o.shadow.map) * 8; } });
+    for (const t of targets) { const n = px(t) * bpp(t); if (t.texture.userData.mirror || mirror.has(t.texture) && t.texture.type === T.HalfFloatType && t.depthBuffer) { out.mirrors++; out.mirrorBytes += n; } else { out.targets++; out.targetBytes += n; } }
+    const m = renderer.info.memory; out.geometries = m.geometries; out.textures = m.textures; out.programs = renderer.info.programs.length;
+    out.bytes = (out.panoramaBytes || 0) + (out.reflectionBytes || 0) + out.mirrorBytes + out.shadowBytes + out.targetBytes + out.engineReflectionBytes;
+    return out;
+  }
+  window.NYC = { held, renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }

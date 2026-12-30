@@ -11,7 +11,8 @@
 //   k.small(); k.big();                           what follows casts no shadow / casts one
 //   k.hydrant(x, z), k.car(x, z, ry, { type, col, wreck }), k.rubble(x, z, r, n) ...   see the props below
 //   k.person(x, z, ry, { role: 'cop' | 'fire' | '', pose, outfit })   a CH civilian, dressed
-//   k.smoke([[x, y, z, size, shade, alpha], ...])   soft puffs that face the camera
+//   k.smoke([[x, y, z, size, shade, alpha], ...])   soft puffs that face the camera; STK.kit(S, { smoke: 'billows' }) draws all
+//                                                 of a kit's puffs lit and self-shadowed (K.fx.billows) instead of as plain veils
 //   k.finish()                                    adds the merged meshes to the scene
 // Surfaces: matte, paint, metal, glass, lit (unlit, for lamps and screens; colours may exceed 1), decal (on the ground).
 window.STK = (() => {
@@ -26,6 +27,7 @@ window.STK = (() => {
     else if (name.startsWith('cone')) { g = new T.ConeGeometry(.5, 1, +name.slice(4) || 8); g.translate(0, .5, 0); }
     else if (name === 'ball') { g = new T.IcosahedronGeometry(.5, 1); g.translate(0, .5, 0); }
     else if (name === 'rock') { g = new T.IcosahedronGeometry(.5, 0); g.translate(0, .35, 0); }
+    else if (name === 'chunk') { g = K.kit.shape.chunk.clone(); g.scale(.62, .62, .62); g.translate(0, .3, 0); }   // broken masonry (kit.js)
     else if (name === 'tet') { g = new T.TetrahedronGeometry(.6, 0); g.translate(0, .2, 0); }
     else if (name === 'quad') { g = new T.PlaneGeometry(1, 1); g.rotateX(-PI / 2); }
     else if (name === 'disc') { g = new T.CircleGeometry(.5, 14); g.rotateX(-PI / 2); }
@@ -38,26 +40,27 @@ window.STK = (() => {
     if (g.index) g = g.toNonIndexed();
     return UNIT[name] = { p: g.attributes.position.array, n: g.attributes.normal.array, c: g.attributes.position.count };
   }
-  const MATS = {}, LITE = !!window.LOOK && LOOK.state.tier !== 'full';
-  const mat = sf => MATS[sf] || (MATS[sf] = K.shared ? K.shared(make(sf)) : make(sf));
+  const LITE = !!window.LOOK && LOOK.state.tier !== 'full';
+  const mat = sf => K.surface.once('street ' + sf, () => make(sf));   // one of each to a scene (surfaces.js)
   function make(sf) {
     const o = { vertexColors: true };
-    if (sf === 'lit') return new T.MeshBasicMaterial({ ...o });
+    if (sf === 'lit') return K.mat.basic({ ...o });
     // Stone, wood and rubble have the grain of the walls round them; phones draw them plain.
-    if (sf === 'matte') { const m = new T.MeshStandardMaterial({ ...o, roughness: .92, metalness: 0 }); return LITE || !K.facades ? m : K.facades.weather(m, { grain: .5, dirt: .45 }); }
-    if (sf === 'paint') return new T.MeshStandardMaterial({ ...o, roughness: .38, metalness: .25 });
-    if (sf === 'metal') return new T.MeshStandardMaterial({ ...o, roughness: .32, metalness: .85 });
-    if (sf === 'glass') return new T.MeshStandardMaterial({ ...o, roughness: .06, metalness: .7 });
-    if (sf === 'wet') return new T.MeshStandardMaterial({ ...o, roughness: .04, metalness: .55, transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    return new T.MeshStandardMaterial({ ...o, roughness: .95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // decal
+    if (sf === 'matte') return K.surface('matte', { ...o, roughness: .92, grain: .5, dirt: .45 });
+    if (sf === 'rubble') return K.surface('rubble', o);
+    if (sf === 'paint') return K.surface('paint', o);
+    if (sf === 'metal') return K.surface('metal', o);
+    if (sf === 'glass') return K.surface('glass', o);
+    if (sf === 'wet') return K.mat({ ...o, roughness: .04, metalness: .55, transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    return K.mat({ ...o, roughness: .95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // decal
   }
-  const DRESS = new Map();
+  const DRESS = new WeakMap();
   function dress(root, map) {
     root.traverse(o => {
       if (!o.isMesh || !o.material || !o.material.color) return;
       const to = map['#' + o.material.color.getHexString()]; if (!to) return;
-      const key = o.material.uuid + to; let m = DRESS.get(key);
-      if (!m) { m = o.material.clone(); m.color.set(to); DRESS.set(key, m); }
+      let of = DRESS.get(o.material); if (!of) DRESS.set(o.material, of = new Map()); let m = of.get(to);
+      if (!m) { m = K.lend(o.material.clone()); m.color.set(to); of.set(to, m); }
       o.material = m;
     });
   }
@@ -116,21 +119,21 @@ window.STK = (() => {
       manhole(x, z, steam = 0) { k.disc('#3b3c3d', x, z, .46, .025); k.disc('#2a2b2c', x, z, .38, .03); for (let i = 0; i < 6; i++) k.slab('#3f4041', x + Math.cos(i / 6 * PI * 2) * .2, z + Math.sin(i / 6 * PI * 2) * .2, .07, .07, i, .034); if (steam) for (let i = 0; i < 7; i++) puffs.push([x + rnd(-.3, .3) + i * .12, .3 + i * .55, z + rnd(-.3, .3), 1.1 + i * .5, .92, .1 + .05 * steam * (1 - i / 9)]); },
       grate(x, z, ry = 0) { k.slab('#2b2c2d', x, z, 1, .55, ry, .026); for (let i = -4; i <= 4; i++) k.slab('#55585b', x + Math.cos(ry) * i * .1, z - Math.sin(ry) * i * .1, .035, .5, ry, .032); },
       leaves(x, z, r, n, cols = ['#b8742e', '#c99a3a', '#8a5a2a', '#a8522a', '#d1b04a'], y = .035) { for (let i = 0; i < n; i++) { const a = rnd(6.3), d = Math.sqrt(R()) * r, s = rnd(.07, .15); add('decal', 'tri', pick(cols), x + Math.cos(a) * d, y + R() * .01, z + Math.sin(a) * d, s, 1, s, 0, rnd(6.3), 0); } },
-      papers(x, z, r, n) { for (let i = 0; i < n; i++) { const a = rnd(6.3), d = Math.sqrt(R()) * r; add('decal', 'quad', pick(['#e8e4d8', '#d9d4c6', '#f2efe6', '#cfc8b4']), x + Math.cos(a) * d, .04 + R() * .01, z + Math.sin(a) * d, rnd(.2, .34), 1, rnd(.26, .42), rnd(-.05, .05), rnd(6.3), rnd(-.05, .05)); } },
+      papers(x, z, r, n, s = 1) { for (let i = 0; i < n; i++) { const a = rnd(6.3), d = Math.sqrt(R()) * r; add('decal', 'quad', pick(['#e8e4d8', '#d9d4c6', '#f2efe6', '#cfc8b4']), x + Math.cos(a) * d, .04 + R() * .01, z + Math.sin(a) * d, rnd(.2, .34) * s, 1, rnd(.26, .42) * s, rnd(-.05, .05), rnd(6.3), rnd(-.05, .05)); } },
       puddle(x, z, w, d, ry = 0) { for (let i = 0; i < 5; i++) add('wet', 'disc', '#20262c', x + rnd(-w, w) * .3, .022, z + rnd(-d, d) * .3, w * rnd(.5, .9), 1, d * rnd(.5, .9), 0, ry + rnd(1), 0); },
       crack(x, z, len, ry = 0, c = '#1d1e20') { let px = x, pz = z, a = ry; for (let i = 0; i < len / .7; i++) { const s = rnd(.5, .9); k.slab(c, px + Math.sin(a) * s / 2, pz + Math.cos(a) * s / 2, rnd(.03, .09), s + .06, a, .028); px += Math.sin(a) * s; pz += Math.cos(a) * s; a += rnd(-.5, .5); if (R() < .25) k.slab(c, px + Math.sin(a + 1) * .3, pz + Math.cos(a + 1) * .3, .03, .7, a + 1, .028); } },
       // broken masonry: chunks, bricks and dust, piled toward the middle
       rubble(x, z, r, n, cols = ['#8a8680', '#9b968c', '#6f6b66', '#a39a8a', '#7c4a3a'], o = {}) {
         const big = o.big || 1;
         for (let i = 0; i < n; i++) { const a = rnd(6.3), d = Math.pow(R(), .7) * r, s = (.18 + R() * R() * .9) * big * (1 - d / r * .5), h = Math.max(0, (1 - d / r) * (o.heap ?? .5) * r * .35 - s * .2);
-          cast = s > .45; add('matte', R() < .5 ? 'rock' : R() < .6 ? 'tet' : 'box', pick(cols), x + Math.cos(a) * d, h * R(), z + Math.sin(a) * d, s * rnd(.7, 1.5), s * rnd(.5, 1), s * rnd(.7, 1.3), rnd(-.5, .5), rnd(6.3), rnd(-.5, .5)); }
+          cast = s > .45; add('rubble', R() < .5 ? 'chunk' : R() < .6 ? 'tet' : 'box', pick(cols), x + Math.cos(a) * d, h * R(), z + Math.sin(a) * d, s * rnd(.7, 1.5), s * rnd(.5, 1), s * rnd(.7, 1.3), rnd(-.5, .5), rnd(6.3), rnd(-.5, .5)); }
         cast = true;
         for (let i = 0; i < n * .6; i++) { const a = rnd(6.3), d = Math.sqrt(R()) * r * 1.5; add('decal', 'quad', pick(cols), x + Math.cos(a) * d, .03, z + Math.sin(a) * d, rnd(.05, .2), 1, rnd(.05, .2), 0, rnd(6.3), 0); }
         if (o.dust !== false) k.disc('#9a958b', x, z, r * 1.25, .021);
         if (o.bars) for (let i = 0; i < o.bars; i++) { const a = rnd(6.3), d = rnd(r * .6); k.rod('metal', '#5a3a2a', [x + Math.cos(a) * d, .1, z + Math.sin(a) * d], [x + Math.cos(a) * d + rnd(-.8, .8), rnd(.6, 1.6) * big, z + Math.sin(a) * d + rnd(-.8, .8)], .015, 4); }
       },
       // broken glass on the ground: small bright slivers
-      shards(x, z, r, n, c = '#bfd6e2') { for (let i = 0; i < n; i++) { const a = rnd(6.3), d = Math.sqrt(R()) * r, s = rnd(.04, .16); add('glass', 'tri', c, x + Math.cos(a) * d, .04 + R() * .015, z + Math.sin(a) * d, s, 1, s * rnd(.8, 2), rnd(-.15, .15), rnd(6.3), rnd(-.15, .15)); } },
+      shards(x, z, r, n, c = '#bfd6e2', size = 1) { for (let i = 0; i < n; i++) { const a = rnd(6.3), d = Math.sqrt(R()) * r, s = rnd(.04, .16) * size; add('glass', 'tri', c, x + Math.cos(a) * d, .04 + R() * .015, z + Math.sin(a) * d, s, 1, s * rnd(.8, 2), rnd(-.15, .15), rnd(6.3), rnd(-.15, .15)); } },
       bench(x, z, ry = 0) { k.push(x, 0, z, ry); for (const s of [-1, 1]) { k.box('metal', '#26292c', s * .8, 0, 0, .06, .45, .5); k.box('metal', '#26292c', s * .8, .45, -.22, .06, .45, .06); } for (let i = 0; i < 4; i++) k.box('matte', '#6b4a2e', 0, .43, -.2 + i * .13, 1.8, .04, .11); for (let i = 0; i < 3; i++) k.box('matte', '#6b4a2e', 0, .58 + i * .12, -.25, 1.8, .1, .03); k.pop(); },
       planter(x, z, w = 1.2, c = '#6f6a62', leaf = '#3f6a34') { k.push(x, 0, z); k.box('matte', c, 0, 0, 0, w, .55, w, 0, 0, 0, [1.12, 1.12]); k.box('matte', '#2e2620', 0, .5, 0, w * .95, .06, w * .95); if (leaf) for (let i = 0; i < 7; i++) k.add('matte', 'rock', leaf, rnd(-.3, .3) * w, .5 + rnd(.25), rnd(-.3, .3) * w, rnd(.4, .7) * w, rnd(.4, .7), rnd(.4, .7) * w, 0, rnd(6)); k.pop(); },
       cafe(x, z, ry = 0, tipped = 0) { k.push(x, 0, z, ry); k.small(); k.push(0, 0, 0, 0, 1, tipped ? 1.45 : 0); k.cyl('metal', '#2b2d30', 0, 0, 0, .22, .03, 10); k.cyl('metal', '#2b2d30', 0, 0, 0, .03, .72, 6); k.cyl('paint', '#d8d4c8', 0, .72, 0, .36, .03, 12); k.pop(); for (const s of [-1, 1]) { k.push(s * .62, 0, .1, s * -1.4 + rnd(-.3, .3)); for (const a of [-1, 1]) for (const b of [-1, 1]) k.rod('metal', '#3b3e42', [a * .17, 0, b * .17], [a * .17, .45, b * .17], .012, 4); k.box('paint', '#9c3b2e', 0, .45, 0, .4, .03, .4); k.box('paint', '#9c3b2e', 0, .62, -.19, .4, .28, .025); k.pop(); } k.big(); k.pop(); },
@@ -138,7 +141,12 @@ window.STK = (() => {
       meter(x, z) { k.small(); k.cyl('metal', '#55595d', x, 0, z, .03, 1.1, 6); k.box('paint', '#2f3337', x, 1.1, z, .16, .28, .12); k.box('glass', '#263746', x, 1.2, z + .061, .1, .1, .005); k.big(); },
       sandwich(x, z, ry = 0, c = '#20262b') { k.push(x, 0, z, ry); k.small(); k.box('matte', c, 0, 0, .14, .6, .95, .03, 0, -.17); k.box('matte', c, 0, 0, -.14, .6, .95, .03, 0, .17); k.box('paint', '#e9e4d4', 0, .3, .2, .46, .5, .005, 0, -.17); k.big(); k.pop(); },
       crate(x, z, ry = 0, s = .5, c = '#8a6a44', y = 0) { k.push(x, y, z, ry); k.box('matte', c, 0, 0, 0, s * 1.4, s, s); for (const t of [-1, 1]) k.box('matte', '#6a4f32', 0, 0, t * s * .505, s * 1.42, s * .16, .012); k.pop(); },
-      lamp(x, z, ry = 0, h = 7.5, c = '#2b3a33', on = 0) { k.push(x, 0, z, ry); k.cyl('metal', c, 0, 0, 0, .16, .9, 8, 0, 0, [.6, .6]); k.cyl('metal', c, 0, .9, 0, .075, h - .9, 8); k.rod('metal', c, [0, h, 0], [0, h + .5, 1.2], .05); k.rod('metal', c, [0, h - 1.2, 0], [0, h + .4, .9], .025); k.box('metal', c, 0, h + .38, 1.5, .34, .14, .8); k.glow(on ? '#ffd9a0' : '#8f8a80', 0, h + .34, 1.5, .26, .05, .6, on ? 3.5 : .5); k.pop(); },
+      lamp(x, z, ry = 0, h = 7.5, c = '#2b3a33', on = 0) {   // the shared davit lamp (fx.js); parts here stand on their base
+        k.push(x, 0, z, ry);
+        for (const q of K.lamp.post('davit', { h, col: c, on })) q.s === 'cyl' ? k.cyl('metal', q.c, 0, q.p[1] - q.h / 2, 0, q.r, q.h, q.n, 0, 0, q.top) : q.s === 'rod' ? k.rod('metal', q.c, q.a, q.b, q.r)
+          : q.s === 'box' ? k.box('metal', q.c, q.p[0], q.p[1] - q.d[1] / 2, q.p[2], ...q.d) : k.glow(q.c, q.p[0], q.p[1] - q.d[1] / 2, q.p[2], ...q.d, q.k);
+        k.pop();
+      },
       awning(c, x, y, z, w, d, ry = 0, stripe) { k.push(x, y, z, ry); k.small(); const n = stripe ? Math.round(w / .5) : 1; for (let i = 0; i < n; i++) { const cc = stripe && i % 2 ? stripe : c, ww = w / n, ox = -w / 2 + ww * (i + .5); k.add('matte', 'wedge', cc, ox, -.55, d / 2, ww, .55, d); k.box('matte', cc, ox, -.75, d - .02, ww, .22, .03); } k.rod('metal', '#2a2c2e', [-w / 2, -.55, d], [-w / 2, -.02, 0], .015, 4); k.rod('metal', '#2a2c2e', [w / 2, -.55, d], [w / 2, -.02, 0], .015, 4); k.big(); k.pop(); },
       scaffold(x, z, ry, len, h = 3.4, depth = 2.2) { k.push(x, 0, z, ry); const n = Math.max(1, Math.round(len / 2.4)); for (let i = 0; i <= n; i++) { const ox = -len / 2 + i * len / n; for (const dz of [0, depth]) k.cyl('metal', '#8b9096', ox, 0, dz, .03, h, 6); k.rod('metal', '#8b9096', [ox, h * .5, 0], [ox, h * .5, depth], .02, 4); if (i < n) { k.rod('metal', '#8b9096', [ox, .3, depth], [ox + len / n, h - .2, depth], .015, 4); } } k.box('matte', '#2c5a3c', 0, h, depth / 2, len + .2, .12, depth + .3); k.box('matte', '#2c5a3c', 0, h + .12, depth + .1, len + .2, 1.0, .05); k.box('matte', '#6b5a40', 0, h - .08, depth / 2, len, .05, depth); k.pop(); },
       ac(x, y, z, ry = 0, s = 1, lite = 0) { k.push(x, y, z, ry, s); k.box('metal', '#9a9e9f', 0, .1, 0, 1.6, .9, 1.1); if (lite) k.box('matte', '#2a2c2e', 0, 1.0, 0, .7, .04, .7); else { k.cyl('matte', '#2a2c2e', 0, 1.0, 0, .4, .04, 10); for (const s2 of [-1, 1]) k.box('metal', '#6e7274', s2 * .7, 0, 0, .08, .1, 1); } k.pop(); },
@@ -166,7 +174,7 @@ window.STK = (() => {
           if (h) { put(G.cap, M.navy, 0, .16, -.005); put(G.peak, M.black, 0, .13, .13, .25); put(G.badge, M.brass, 0, .17, .135); }
         } else if (role === 'fire') {
           dress(f, { '#645e48': o.coat || '#2b2a26', '#161922': '#26251f', '#be6e1f': '#d8c23a' });
-          if (h) { put(G.dome, o.helmet ? new T.MeshStandardMaterial({ color: o.helmet, roughness: .4 }) : M.helmet, 0, .1, 0); put(G.brim, M.helmet, 0, .1, -.03, .12); put(G.shield, M.brass, 0, .19, .125, -.2); }
+          if (h) { put(G.dome, o.helmet ? K.std(o.helmet, .4) : M.helmet, 0, .1, 0); put(G.brim, M.helmet, 0, .1, -.03, .12); put(G.shield, M.brass, 0, .19, .125, -.2); }
           const tr = f.rig && f.rig.trunk; if (tr) for (const yy of [.2, .34]) { const b = new T.Mesh(G.band, M.hiviz); b.position.set(0, yy, 0); tr.add(b); }
         } else if (o.map) dress(f, o.map);
         return f;
@@ -198,17 +206,28 @@ window.STK = (() => {
         }
         layers.clear(); if (fleet) { g.add(fleet); fleet = null; }
         if (puffs.length) {
-          // by size, shade and density class: a Points material has one size, colour and opacity (and the look
-          // finishes such veils by their uniform opacity, so nothing is kept in the vertices)
-          const cls = new Map();
-          for (const p of puffs) {
-            const size = p[3] < 2.5 ? 1.6 : p[3] < 7 ? 4.5 : p[3] < 18 ? 11 : p[3] < 45 ? 28 : 70, sh = p[4] < .18 ? .09 : p[4] < .45 ? .3 : p[4] < .75 ? .62 : .88, al = Math.min(1, p[5] * p[3] / size), a = al < .2 ? .13 : al < .42 ? .3 : .58;
-            const key = size + '|' + sh + '|' + a; if (!cls.has(key)) cls.set(key, { size, sh, a, pos: [] }); cls.get(key).pos.push(p[0], p[1], p[2]);
+          // A kit made with smoke: 'billows' has them lit by the sun and the sky, and shaded by the puffs between: one draw (K.fx.billows). Pale dust is laid wider and
+          // thicker than dark smoke, so that it veils the air as much as the plain points did. the kit's option smoke: 'points' keeps the plain veils.
+          // thin: a dark puff thinner than this stays a plain veil (alone against a wall a lit card reads as a smear, not as a volume);
+          // haze: 'veil' keeps the pale ones (dust, haze over a street) as plain veils too, which give depth without hiding anything.
+          const vol = K.fx.billows && opt.smoke === 'billows' && !/[?&]smoke=points\b/.test(location.search), bl = vol ? puffs.filter(p => p[4] < .5 ? p[5] >= (opt.thin || 0) : opt.haze !== 'veil') : [], vl = vol ? puffs.filter(p => !bl.includes(p)) : puffs;   // ?smoke=points: the plain veils, to compare
+          if (bl.length) {
+            const lit = K.fx.billows(S, bl.map(p => ({ p: [p[0], p[1], p[2]], s: p[3] * (1.2 + .3 * p[4]), c: [1, .985, .96].map(q => q * (.07 + p[4] * .55 + p[4] * p[4] * .45)), a: Math.min(1, p[5] * (1 + .35 * p[4])), heat: 0 })), { parent: g, name: name + ' smoke', order: 5, reach: 60 });
+            lit.userData.dry = true;
           }
-          for (const c of cls.values()) {
-            const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(c.pos, 3));
-            const pm = new T.PointsMaterial({ map: K.smokeTex, size: c.size * 2.2, color: new T.Color(c.sh, c.sh * .985, c.sh * .96), opacity: c.a, transparent: true, depthWrite: false, sizeAttenuation: true });
-            const pts = new T.Points(geo, pm); pts.name = name + ' smoke'; pts.renderOrder = 5; g.add(pts);
+          if (vl.length) {
+            // by size, shade and density class: a Points material has one size, colour and opacity (and the look
+            // finishes such veils by their uniform opacity, so nothing is kept in the vertices)
+            const cls = new Map();
+            for (const p of vl) {
+              const size = p[3] < 2.5 ? 1.6 : p[3] < 7 ? 4.5 : p[3] < 18 ? 11 : p[3] < 45 ? 28 : 70, sh = p[4] < .18 ? .09 : p[4] < .45 ? .3 : p[4] < .75 ? .62 : .88, al = Math.min(1, p[5] * p[3] / size), a = al < .2 ? .13 : al < .42 ? .3 : .58;
+              const key = size + '|' + sh + '|' + a; if (!cls.has(key)) cls.set(key, { size, sh, a, pos: [] }); cls.get(key).pos.push(p[0], p[1], p[2]);
+            }
+            for (const c of cls.values()) {
+              const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(c.pos, 3));
+              const pm = K.fx.points('smoke', { map: K.smokeTex, size: c.size * 2.2, color: new T.Color(c.sh, c.sh * .985, c.sh * .96), opacity: c.a, transparent: true, depthWrite: false, sizeAttenuation: true });
+              const pts = new T.Points(geo, pm); pts.name = name + ' smoke'; pts.renderOrder = 5; g.add(pts);
+            }
           }
           puffs = [];
         }
@@ -219,7 +238,7 @@ window.STK = (() => {
   }
   const G = { cap: new T.CylinderGeometry(.135, .12, .07, 12), peak: new T.BoxGeometry(.2, .012, .08), badge: new T.BoxGeometry(.03, .035, .01), dome: new T.SphereGeometry(.14, 12, 8, 0, PI * 2, 0, PI / 2), brim: new T.CylinderGeometry(.2, .2, .012, 14), shield: new T.BoxGeometry(.05, .07, .012), band: new T.CylinderGeometry(.168, .168, .03, 12) };
   G.brim.scale(1, 1, 1.25);
-  const sm = (c, r = .6, m = 0) => { const x = new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); return K.shared ? K.shared(x) : x; };
+  const sm = (c, r = .6, m = 0) => { const x = K.std(c, r, m); return K.shared ? K.shared(x) : x; };
   const M = { navy: sm('#141a2a', .6, .1), black: sm('#0b0d12', .3, .2), brass: sm('#d0b56a', .3, .9), helmet: sm('#16171a', .35, .1), hiviz: sm('#d9d24a', .5) };
   // ---------------------------------------------------------------- figures in a still
   // A figure is a few hundred small meshes over a rig, one material a colour. In a still nothing moves, so once the
@@ -251,7 +270,7 @@ window.STK = (() => {
     // A print (userData.print: a badge) keeps its picture at any distance.
     // A buckle or a pouch is too small for its weave to show.
     const reach = x => { const g = x.geometry, e = x.matrixWorld.elements; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * Math.hypot(e[0], e[1], e[2]); };
-    const FAR = new T.MeshStandardMaterial({ roughness: .8, side: T.DoubleSide });
+    const FAR = K.mat({ roughness: .8, side: T.DoubleSide });
     const take = x => {
       const m0 = x.material, g = x.geometry;
       if (!plain(x) || x.layers.mask === 0 || !shown(x)) return;

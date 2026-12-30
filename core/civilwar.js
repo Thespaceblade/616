@@ -45,7 +45,7 @@ window.CIVILWAR = (() => {
 
   // ---------- six suits the figure kit does not have, each laid over the nearest body it does
   const MAT = new Map();
-  const mat = (c, rough = .7, metal = 0, o) => { const key = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(key)) MAT.set(key, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(key); };
+  const mat = (c, rough = .7, metal = 0, o) => { const key = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(key)) MAT.set(key, K.shared(K.mat({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(key); };
   const lamp = (c, k = 2) => mat('#000000', .6, 0, { emissive: c, emissiveIntensity: k });
   const both = { side: T.DoubleSide }, GEO = {}, geo = (key, f) => GEO[key] || (GEO[key] = K.shared(f()));
   const V3 = p => new T.Vector3(...p), ballG = () => geo('ball', () => new T.SphereGeometry(1, 18, 12)), boxG = () => geo('box', () => new T.BoxGeometry(1, 1, 1));
@@ -70,12 +70,13 @@ window.CIVILWAR = (() => {
   const kit = (kind, own) => (S, x, z, o) => CH.figure(S, kind, x, z, { ...own, ...o });
 
   // Colours on one figure, or on one part of it (an array): a copy of each material, kept, so that two dyed alike still draw together.
-  const made = new Map();
+  const made = new WeakMap();
   function dye(what, to) {
     for (const root of [what].flat()) root.traverse(o => {
       const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return;
-      const key = o.material.uuid + c; if (!made.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); made.set(key, K.shared(m)); }
-      o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;
+      const was = o.material; if (!made.has(was)) made.set(was, new Map()); const of = made.get(was);
+      if (!of.has(c)) { const m = was.clone(); m.defines = { ...was.defines }; m.color.set(c); of.set(c, K.lend(m)); }
+      o.material = of.get(c); if (o.userData.kit) o.userData.kit = o.material;
     });
     return what;
   }
@@ -93,8 +94,8 @@ window.CIVILWAR = (() => {
     ironman: kit('ironman', { armor: 'xlvi' }), hawkeye: kit('hawkeye'), blackwidow: kit('blackwidow'), spiderman: kit('spiderman-homecoming'),
     // Bucky: dark jacket with the left sleeve gone, and the whole arm in banded steel with the red star
     wintersoldier(S, x, z, o = {}) {
-      const f = CH.figure(S, 'civilian', x, z, { scale: .99, ...o, build: 'heroic', outfit: 'tailored', hair: 'long', beard: '' });
-      each(f, (m, c, D) => { if (D.NYC_HAIR) { m.scale.y *= .8; m.position.y += .022; } });
+      const f = CH.figure(S, 'civilian', x, z, { scale: .99, ...o, build: 'heroic', outfit: 'tailored', hair: 'lank', beard: '', head: 'bucky' });
+      if (!window.PEOPLE?.on) each(f, (m, c, D) => { if (D.NYC_HAIR) { m.scale.y *= .8; m.position.y += .022; } });
       STK.dress(f, { ...skinTo('#dba27e'), '#323541': '#1d2026', ...Object.fromEntries(['#e9e7e1', '#5a1d24', '#22252e', '#1f3352', '#3a3d44'].map(c => [c, '#33191d'])), '#161922': '#1b1d23', '#513227': '#2c1d16' });
       const steel = mat('#aeb5bb', .3, .82), seam = mat('#4c5258', .45, .7), strap = mat('#0e0f12', .55), [a, e, w] = armOf(f, 1), arm = f.rig.arms[1], T0 = f.rig.trunk, had = new Set([...arm.upper.children, ...arm.fore.children, ...T0.children]);
       for (let i = 0; i < 6; i++) { limb(arm.upper, steel, a, e, .098 - i * .0045, .094 - i * .0045, .05 + i * .16, .19 + i * .16); limb(arm.upper, seam, a, e, .091 - i * .0042, .091 - i * .0042, .18 + i * .16, .22 + i * .16); }
@@ -110,7 +111,7 @@ window.CIVILWAR = (() => {
     },
     // Wanda: a long dark red coat over a black bodice, red light gathering in both hands
     scarletwitch(S, x, z, o = {}) {
-      const f = CH.figure(S, 'civilian', x, z, { scale: .98, ...o, build: 'female', outfit: 'mj', hair: 'long', hands: 'cast' });
+      const f = CH.figure(S, 'civilian', x, z, { scale: .98, ...o, build: 'female', outfit: 'mj', hair: 'long', hands: 'cast', head: 'wanda' });
       each(f, (m, c) => { if (c === '#fe8227' || c === '#000000') m.visible = false; });
       STK.dress(f, { ...skinTo('#e7b990'), '#282b39': '#6b1220', '#161922': '#131318', '#301c19': '#4e2718' });
       const red = mat('#6b1220', .55, 0, both), black = mat('#121115', .5), T0 = f.rig.trunk;
@@ -120,8 +121,8 @@ window.CIVILWAR = (() => {
       // skirts of the coat, open in front, blown back
       sheet(T0, red, (u, v) => { const a = .55 + u * (2 * PI - 1.1), p = CH.surface(f, a, .06, .02), g = 1 + v * .75, back = (1 - Math.cos(a)) / 2; return [p[0] * g + .018 * Math.sin(u * 30) * v, .06 - .72 * v + .1 * v * v * back, p[2] * g - v * v * .3 * back + .02 * Math.cos(u * 26) * v]; }, 36, 10);
       trace(f, mat('#8d8f94', .3, .8), .004, [[-.5, .55], [0, .5], [.5, .55]], .012);
-      const hot = new T.MeshBasicMaterial({ color: '#e0061c', transparent: true, opacity: .85, depthWrite: false });
-      const mist = new T.SpriteMaterial({ map: tex(cv(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, 'rgba(255,70,80,.85)'); g.addColorStop(.3, 'rgba(225,12,34,.5)'); g.addColorStop(1, 'rgba(190,0,24,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); })), transparent: true, depthWrite: false });
+      const hot = K.mat.basic({ color: '#e0061c', transparent: true, opacity: .85, depthWrite: false });
+      const mist = K.fx.sprite('glow', { map: tex(cv(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, 'rgba(255,70,80,.85)'); g.addColorStop(.3, 'rgba(225,12,34,.5)'); g.addColorStop(1, 'rgba(190,0,24,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); })), transparent: true, depthWrite: false });
       f.rig.hands.forEach((h, i) => {
         for (let k = 0; k < 3; k++) { const pts = []; for (let j = 0; j <= 12; j++) { const t = j / 12 * 4.6 + k * 1.7 + i, r = .1 + .035 * Math.sin(t * 2.1 + k); pts.push([Math.cos(t) * r, -.07 + .07 * Math.sin(t * 1.4 + k * 2), Math.sin(t) * r + .03]); } const p = pipe(h, hot, .0045, pts, 32, 4); p.castShadow = p.receiveShadow = false; p.userData.keep = true; }
         { const m = new T.Sprite(mist); m.scale.setScalar(.7); m.position.set(0, -.06, .04); m.userData.keep = true; h.add(m); }

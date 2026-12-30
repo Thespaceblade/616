@@ -7,28 +7,25 @@
 //   sfBuenaVista   Buena Vista Avenue West at Java Street               Ant-Man (2015)
 (() => {
   const PI = Math.PI;
-  const LIGHT = {
-    afternoon: { tod: 'afternoon', weather: 'clear', look: 'midday', lit: 0, exp: 1, sky: { top: '#3f74b3', mid: '#b9d0e4', bot: '#a3b1bb', sun: [-.6, .5, .45], sunCol: '#fff0d2', fog: '#b9c8d4', near: 900, far: 9500 }, li: { sky: '#cfe0f0', ground: '#6b6458', hemi: .95, sunCol: '#ffeccd', sun: 3, dir: [-.62, .5, .48] } },
-    morning: { tod: 'morning', weather: 'clear', look: 'midday', lit: 0, exp: 1, sky: { top: '#4a7db6', mid: '#c4d6e4', bot: '#a8b3ba', sun: [.6, .5, .4], sunCol: '#fff2d8', fog: '#c0ccd4', near: 800, far: 9000 }, li: { sky: '#d2e1ee', ground: '#6b6458', hemi: .95, sunCol: '#fff0d6', sun: 2.9, dir: [.62, .52, .42] } },
-  };
   function view(key, v) {
     async function build(S) {
-      S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.pick(S, v.light, LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 420, at: [0, 0, 0] }); S.exposure = p.exp; S.near = .4; S.far = 9500;
+      S.year = v.year; S.anchors = S.anchors || {}; LOOK.start(S, key, { size: 420 }); S.near = .4; S.far = 9500;
       const tall = innerWidth < innerHeight * .8, spot = v.spots[SF.spot], c = { ...(spot || v.cam), ...(tall ? spot ? { fov: spot.fov + 8, ...spot.tall } : v.tall : null) }, k = await SF.site(S, v.site, { eyes: [[c.p[0], c.p[2]]], ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); }, up = q => [q[0], (k.floorAt || k.H)(q[0], q[2]) + q[1], q[2]];
       await v.make(k, step, S); SF.plainPlates(k); SF.feet(k); S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; k.eye = S.cam.p; await step(() => k.finish()); S.sf = k.sum; S.kit = k; S.groundAt = k.lie;
       // the camera turns about a point just ahead: a drag looks round, and does not fly off through the houses
       const { p: a, t, fov } = S.cam, d = t.map((q, i) => q - a[i]), l = Math.hypot(...d); S.cam = { p: a, t: a.map((q, i) => q + d[i] / l * 2.4), fov };
       await step(() => LONDON.grounded(k, S, 40)); await step(() => LONDON.closeSun(S, 34)); LONDON.keepShadow(S); LONDON.sunReach(S, v.reach || 100); LONDON.bounce(S, '#8d8778', v.fill || 1);
-      S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = 2; S.camFloor = -90; S.solid = k.solid; S.blocked = k.blocked; S.orbit = { dist: [.4, 1.5], polar: [1.1, 1.95] }; S.onStill = () => { S.scene.fog.near = 700; S.scene.fog.far = 9500; };
+      S.camPlanned = true; S.still = 1; S.swing = 0; S.spin = .2; S.maxPolar = 2; S.camFloor = -90; S.solid = k.solid; S.blocked = k.blocked; S.orbit = { dist: [.4, 1.5], polar: [1.1, 1.95] };
       for (const q of v.labels) S.label(...q);
     }
     SC[key] = { at: SF.SITES[v.site], r: 600, sky: 0, build, bare: true, away: true, building: v.building, spots: Object.keys(v.spots) };
+    SC[key].points = () => Object.entries(v.also).map(([id, name]) => ({ id, name, stand: s => { SF.spot = s; } }));      // the views of it on the site (core/viewpoints.js): also names them; the other spots are for dev/sf.html. Built for each, since the cars and the fine house fronts are laid out round the eye
   }
 
   // California Street climbs Nob Hill past Powell and drops four blocks to Grant Avenue; its cable cars run down the middle.
   const cal = (x, w = 0) => [x + .156 * w, -9.6 - .158 * x + w];      // a point on California Street: x along it, w to the south of its middle
   view('sfCalifornia', {
-    site: 'california', year: 2021, light: 'afternoon', building: 'Building California Street',
+    site: 'california', year: 2021, building: 'Building California Street',
     o: { fine: 115, fair: 290, yard: '#8a877a', lines: [['#c9a43a', .11, -3.05, 0, [cal(-170), cal(425)]], ['#c9a43a', .11, 3.05, 0, [cal(-170), cal(425)]], ['#d5d3ca', .1, 0, 0, [cal(-170, -5.9), cal(425, -5.9)], 2.4]].map(l => l),
       dress(b) { const at = (x, z, r = 9) => Math.hypot(b.x - x, b.z - z) < r;
         if (b.i === 3) return { type: 'grand', skin: 'stucco', col: '#e3dccb', floor: 4.6, w: 1.5, gap: 3.6, baseCol: '#d3cab6', shop: 0 }; if (b.i === 8) return { type: 'grand', skin: 'stucco', col: '#d8cfbc', floor: 4.2, gap: 3.4, w: 1.5, baseCol: '#cbc0aa', canopy: '#5a1f22' }; if (b.i === 22) return { type: 'tower', col: '#dcd5c6', gap: 3.1, w: 1.9, floor: 3.05 };
@@ -39,6 +36,7 @@
         return null; } },
     // on the crest at Powell, looking down the hill to the Financial District and the bay
     cam: { p: [cal(19.5, 4.4)[0], 1.8, cal(19.5, 4.4)[1]], t: [cal(150, .4)[0], 13, cal(150, .4)[1]], fov: 54 }, tall: { fov: 62 },
+    also: { grant: 'Chinatown, at Grant Avenue' },
     spots: { stockton: { p: [cal(118, 5.5)[0], 1.7, cal(118, 5.5)[1]], t: [cal(60, 1)[0], 6, cal(60, 1)[1]], fov: 54 }, grant: { p: [cal(243, -5.2)[0], 1.7, cal(243, -5.2)[1]], t: [cal(300, 1.5)[0], 9, cal(300, 1.5)[1]], fov: 56 } },
     labels: [['California Street at Powell', cal(20)[0], 14, cal(20)[1]]],
     async make(k, step) {
@@ -64,10 +62,11 @@
   };
   // Lombard's crooked block: eight turns of brick between beds of hydrangeas, stairs up either side.
   view('sfLombard', {
-    site: 'lombard', year: 2018, light: 'morning', building: 'Building Lombard Street',
+    site: 'lombard', year: 2018, building: 'Building Lombard Street',
     o: { fine: 115, fair: 280, yard: '#6a7050', lines: [], plant: .6, bank: [-80, -24, 50, 30, 900], noCross: (x, z) => x > -88 && x < 49 && z > -22 && z < 22, dress: b => LOMBARD[b.i] || null },
     // at the foot of it, from Leavenworth Street
     cam: { p: [59.5, 1.7, -13.6], t: [10, 15.5, -4.5], fov: 52 }, tall: { fov: 64, t: [16, 15, -5] },
+    also: { top: 'From the top, over the city' },
     spots: { bend: { p: [-40, 1.65, -3.6], t: [-8, -8, -1.5], fov: 60, tall: { t: [-8, -3, -2.5], fov: 62 } }, top: { p: [-85.6, 1.7, 11.4], t: [-30, -4, .5], fov: 56, tall: { t: [-30, 1, -1.5], fov: 62 } } },
     labels: [['Lombard Street, the crooked block', -10, 22, -3]],
     async make(k, step) {
@@ -84,9 +83,10 @@
     faces: { 5: (...a) => SF.towerFoot(...a), 6: (...a) => SF.towerFront(...a) }, extra: (k, { L, top }) => SF.frieze(k, L, top) };
   const TOPIARY = [[7.7, -8.6], [10.4, -2.4]];      // two street figs clipped to a ball
   view('sfBuenaVista', {
-    site: 'buenavista', year: 2015, light: 'morning', building: 'Building Buena Vista Avenue',
+    site: 'buenavista', year: 2015, building: 'Building Buena Vista Avenue',
     o: { fine: 120, fair: 270, yard: '#737258', lines: [], plant: .5, dress: b => b.i === 20 ? CORNER : null },
     cam: { p: [20.5, 1.7, .4], t: [-3, 7.3, -2.2], fov: 50 }, tall: { fov: 62 },
+    also: { park: 'The corner, from the park' },
     spots: { java: { p: [-23.5, 1.7, 32.2], t: [0, 9, 9.5], fov: 56 }, park: { p: [18, 1.7, -22], t: [-4, 6, 6], fov: 58 } },
     labels: [['Buena Vista Avenue West at Java Street', -5, 20, 2]],
     async make(k, step) {
