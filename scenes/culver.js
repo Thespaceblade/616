@@ -34,7 +34,7 @@
     { id: 'hulk', name: 'The Hulk', x: HX, z: HZ, ry: .3, make: (S, s) => CAST08.hulk(S, s.x, s.z, { ...s.o }), o: { pose: 'fight' } },
     { id: 'blonsky', name: 'Emil Blonsky', x: 38.55, z: 3.9, ry: at(38.55, 3.9, HX, HZ), make: (S, s) => CAST08.blonsky(S, s.x, s.z, { ...s.o }), o: { pose: 'stand', stance: 'low' } },
     { id: 'ross', name: 'General Ross', x: -30.4, z: -3.2, ry: 1.25, make: (S, s) => CAST08.ross(S, s.x, s.z, { ...s.o }), o: {} },
-    { id: 'betty', name: 'Betty Ross', x: -29.1, z: -2.4, ry: 1.55, make: (S, s) => CAST08.betty(S, s.x, s.z, { ...s.o }), o: { pose: 'watch' } },
+    { id: 'betty', name: 'Betty Ross', x: -28.5, z: -3.0, ry: 1.55, make: (S, s) => CAST08.betty(S, s.x, s.z, { ...s.o }), o: { pose: 'watch' } },
     ...[[35.0, 5.4, 'crouch', 'aim'], [32.7, 3.4, 'stand', 'aim'], [40.9, .7, 'stand', 'aim'], [29.6, -1.6, 'crouch', 'aim'], [39.9, -2.6, 'crouch', 'aim', 'launcher'], [30.6, 1.8, 'run', 'ready'], [44.6, -1.6, 'stand', 'ready'], [25.6, -9.4, 'crouch', 'aim'], [45.8, 3.4, 'run', 'ready']].map(([x, z, pose, stance, gun], i) => ({ id: 'soldier' + (i + 1), name: 'Soldier', x, z, ry: at(x, z, HX, HZ), make: (S, s) => CAST08.soldier(S, s.x, s.z, { ...s.o }), o: { look: i, pose, stance, gun } })),
     ...[[-33.6, .6, 1.4, 'ready'], [-35.6, -10.4, 1.7, 'low'], [-94.6, -5.8, .4, 'aim'], [-87.2, -7.4, -.35, 'ready'], [-97.8, -9.2, .6, 'low']].map(([x, z, ry, stance], i) => ({ id: 'guard' + (i + 1), name: 'Soldier', x, z, ry, make: (S, s) => CAST08.soldier(S, s.x, s.z, { ...s.o }), o: { look: i + 11, stance } })),
     { id: 'student1', name: 'Student', x: -29.2, z: 6.5, ry: 1.75, make: (S, s) => CAST08.student(S, s.x, s.z, { ...s.o }), o: { look: 0, pose: 'watch' } }, { id: 'student2', name: 'Student', x: -29.6, z: 5.3, ry: 1.7, make: (S, s) => CAST08.student(S, s.x, s.z, { ...s.o }), o: { look: 1 } },
@@ -64,7 +64,7 @@
   function vehicles(S, k) {
     const ground = k.top, HY = k.H(HX, HZ), a = ARMY.sonic(S, { x: 27.3, z: -5.8, ry: at(27.3, -5.8, HX, HZ) - .35, ground, lift: .03, aim: [HX, HY + 1.7, HZ], seed: 2 }), b = ARMY.sonic(S, { x: 42.5, z: -4.9, ry: at(42.5, -4.9, HX, HZ) + .35, ground, lift: .03, aim: [HX, HY + 1.7, HZ], seed: 4 });
     ARMY.humvee(S, { x: 16.6, z: -26, ry: 2.3, rz: .05, ground, burnt: .9, crumple: .5, glass: false, off: ['fl'], hits: [{ at: [.3, 1.6, .8], r: 1.4, push: [-.1, -.7, -.2] }], seed: 3 });
-    ARMY.humvee(S, { x: 39.8, z: -20.2, y: k.top(39.8, -20.2), ry: .5, rz: 2.99, rx: .05, roll: 1.8, crumple: .25, hits: [{ at: [-1, 1, 0], r: 1.3, push: [.7, 0, 0] }], seed: 5, gun: false }); ARMY.wheel(S, { x: 20.2, y: k.top(20.2, -22.8) + .17, z: -22.8, rx: PI / 2 });
+    ARMY.humvee(S, { x: 39.8, z: -20.2, y: k.top(39.8, -20.2), ry: .5, rz: 2.99, rx: .05, roll: 1.8, crumple: .25, hits: [{ at: [-1, 1, 0], r: 1.3, push: [.7, 0, 0] }], seed: 5, gun: false }); ARMY.wheel(S, { x: 24.2, y: k.top(24.2, -23.4) + .14, z: -23.4, rx: PI / 2 + .02 });
     ARMY.humvee(S, { x: 53.5, z: 8.5, ry: -1.9, ground, lift: .02, seed: 6 }); ARMY.humvee(S, { x: 20.5, z: 11.5, ry: 1.9, ground, lift: .02, seed: 7 }); ARMY.armoured(S, { x: -37.8, z: -3.6, ry: 1.15, ground, turret: .2 });
     S.anchors.apache = ARMY.apache(S, { x: 44, y: 24, z: -66, ry: -.12, rx: .12, rz: .05 }); return [a, b];
   }
@@ -72,9 +72,9 @@
   function cast(S, k, cars) {
     const who = S.anchors; for (const s of SLOTS) { const f = who[s.id] = s.make(S, { ...s, o: { y: k.top(s.x, s.z) - .01, ry: s.ry, ...s.o } }); if (s.name !== 'Soldier' && s.name !== 'Student') S.labelObj(s.name, f, s.id === 'hulk' ? 3 : 2.1); }
     who.betty.rig.head.rotation.y = -.15; const h = who.hulk, r = h.rig;
-    // the Hulk: feet apart and leaning in, a steel sheet up in each fist against a cannon each
+    // the Hulk: feet apart and leaning in, a steel sheet up in each fist against a cannon each, held by a rib on its back
     S.up(() => { r.trunk.rotation.x = .16; r.arms[0].reach(-.52, .5, .3, -1, -.6, -.5); r.arms[1].reach(.55, .42, .26, 1, -.6, -.5); r.head.rotation.x = -.14; r.head.rotation.y = -.1; });
-    const shield = [-1, 1].map((s, i) => { const [x, z] = i ? [42.5, -4.9] : [27.3, -5.8], g = steel(S, { rows: 16, cols: 12, centre: v => [0, lerp(-1.0, .95, v), -.28 * (2 * v - 1) ** 2], across: () => [1, 0, 0], width: v => 1.35 - .3 * v * i, bow: .2, torn: [.16, .2, .05, .12], seed: 3 + i }); return { g, s, y: at(HX, HZ, x, z) }; }), P = V();
+    const shield = [-1, 1].map((s, i) => { const [x, z] = i ? [42.5, -4.9] : [27.3, -5.8], g = steel(S, { rows: 16, cols: 12, centre: v => [0, lerp(-1.0, .95, v), -.28 * (2 * v - 1) ** 2], across: () => [1, 0, 0], width: v => 1.35 - .3 * v * i, bow: .2, torn: [.16, .2, .05, .12], seed: 3 + i }), b = new LONDON.Solid(); b.tint('#6b4635'); [[-.42, -.03, -.36, -.2], [-.38, -.2, .38, -.2], [.36, -.2, .42, -.03]].forEach(([x0, z0, x1, z1]) => b.bar([x0, -.1, z0], [x1, -.1, z1], .06, .06)); g.add(b.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .25 }), { name: 'Rib' })); return { g, s, y: at(HX, HZ, x, z) }; }), P = V();
     S.up(() => { h.updateMatrixWorld(true); shield.forEach((q, i) => { h.slots[i ? 'left' : 'right'].getWorldPosition(P); q.g.position.set(P.x + sin(q.y) * .2, P.y + .1, P.z + cos(q.y) * .2); q.g.rotation.set(.08, q.y, q.s * -.1); }); });
     // what the cannons send: rings of pressed air, just to be seen against the trees
     const pic = document.createElement('canvas'); pic.width = pic.height = 128; const g2 = pic.getContext('2d'), rg = g2.createRadialGradient(64, 64, 34, 64, 64, 63); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(.72, 'rgba(255,255,255,.55)'); rg.addColorStop(.86, 'rgba(255,255,255,1)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = rg; g2.fillRect(0, 0, 128, 128); const tx = K.tex(pic, true); S.own(tx);
