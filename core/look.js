@@ -713,11 +713,13 @@ window.LOOK = (() => {
     if (sh._wide) return; sh._wide = true;
     if (sh.map) { sh.map.dispose(); sh.map = null; }
     sh._frameExtents.set(1.5, 1); sh._viewportCount = 2; sh._viewports = [new T.Vector4(1, 0, .5, .5), new T.Vector4(0, 0, 1, 1)];
-    const base = sh.updateMatrices;
+    // A camera for each picture: three.js sends a camera's lens to a program only when the camera or the program changes, so with
+    // one camera for both, whatever was drawn first into the sharp picture was still drawn at the wide one's scale.
+    const base = sh.updateMatrices, near = sh.camera, wide = near.clone();
     const span = (cs, k, kz) => { const r = fit.r * k, mid = fit.reach + fit.r; cs.left = cs.bottom = -r; cs.right = cs.top = r; cs.near = mid - mid * kz; cs.far = mid + mid * kz; cs.updateProjectionMatrix(); };
     sh.updateMatrices = function (light, vp) {
       // three.js draws the picture after this returns, with the camera as it is left here.
-      if (vp === 0) span(this.camera, WIDE, WIDEZ); else span(this.camera, 1, 1);
+      if (vp === 0) span(this.camera = wide, WIDE, WIDEZ); else span(this.camera = near, 1, 1);
       base.call(this, light);
     };
   }
@@ -760,7 +762,7 @@ window.LOOK = (() => {
   function blobTexture() {
     if (blobTex) return blobTex;
     const n = 64, c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d'), im = g.createImageData(n, n);
+    const g = c.getContext('2d', { willReadFrequently: true }), im = g.createImageData(n, n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = Math.abs((i + .5) / n * 2 - 1), y = Math.abs((j + .5) / n * 2 - 1);
       // A rounded box that is full under the body and gone at the rim.

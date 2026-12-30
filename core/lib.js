@@ -4,7 +4,9 @@ window.K = (() => {
   T.ColorManagement.legacyMode = false;
 
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+  // Small pictures are drawn in the page's own memory (willReadFrequently), not on the graphics card: Chrome can lose what was drawn there
+  // while the page loads, and every glow, flame, puff of smoke and spark of the visit was then an empty picture.
+  const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', w * h <= 65536 ? { willReadFrequently: true } : undefined), w, h); return c; };
   const tex = (c, srgb = true) => { const t = new T.CanvasTexture(c); if (srgb) t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
   const C = h => new T.Color(h);
 
