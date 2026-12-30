@@ -8,6 +8,7 @@ Paths and line numbers are as of that commit. Anything that changes a picture ne
 - `core/engine.js:1405-1414`: the whole-city map sets its own sky, light and exposure, and its painted ground shade is for a sun at 238 degrees; the map's `WHEN` row puts it at 261. Start it with `LOOK.start(S, 'today')` and give `groundShade` that sun.
 - `core/lib.js:406` (`noContact`) and `core/nature.js:140` (`toned`) also stand behind a `//`. A check in `tools/` for statements swallowed by comments would find the next one.
 - A sun under 20 degrees is always finished as an evening (`nameOf` in `core/look.js`): clean early mornings need their own finish (first case: Randy's Donuts).
+- In the cave escape the Mark I's shadow starts a little away from its front boot, on flat ground (reported 30 December 2026, not looked into): probably the shadow's bias.
 
 ## Not yet through the engine
 - Daylight smoke and dust that ignores the scene's sun: `scenes/dodc.js:445`, `monument.js:200`, `village.js:644`, `liberty2024.js:618`, `gargantos.js:628`, `kitchen.js:526`, `rockefeller.js:541`, `venice-attack.js:49`. Use `K.fx.billows`; no thin cards against walls, nothing in front of figures.
