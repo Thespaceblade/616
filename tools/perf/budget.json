@@ -17,6 +17,7 @@
   "sfCalifornia": { "local": { "tris": 1660962, "calls": 77, "secs": 36.8 } },
   "sfLombard": { "local": { "tris": 1779887, "calls": 73, "secs": 15.8 } },
   "sfBuenaVista": { "local": { "tris": 1918096, "calls": 67, "secs": 15 } },
+  "hydraFactory": { "local": { "tris": 1388344, "calls": 132, "secs": 22.6 } },
   "sanctum": { "local": { "tris": 1796395, "calls": 434, "secs": 11 }, "ci": { "tris": 1792209, "calls": 429, "secs": 248.8 } },
   "ferry": { "local": { "tris": 2266870, "calls": 274, "secs": 13.2 }, "ci": { "tris": 1642850, "calls": 215, "secs": 838.6 } },
   "coney": { "local": { "tris": 1091863, "calls": 487, "secs": 17.6 }, "ci": { "tris": 1093678, "calls": 1214, "secs": 473.8 } },
