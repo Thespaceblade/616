@@ -113,8 +113,8 @@
     document.querySelector('.cta .go').addEventListener('click', ev => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault(); orb.click(); });
   }
 
-  // Timeline rail and list, all of it or one place's part.
-  const place = UI.places($('tl-places'), () => filter()), shown = () => E.filter(e => !place.get() || UI.whereOf(e) === place.get());
+  // Timeline rail and list, all of it or one phase's part.
+  const phase = UI.phases($('tl-phases'), () => filter()), shown = () => E.filter(phase.keeps);
   // Two events sit in 1943 and the rest from 2010 on, so the rail skips the empty decades.
   const pos = y => y < 2000 ? 3 + (y - 1942) * 2 : 14 + (y - 2009) / (2028 - 2009) * 84, at = y => pos(y).toFixed(2) + '%';
   const rail = $('rail');
