@@ -2,11 +2,11 @@
 //
 // The moment: Kro has just come up out of the Regent's Canal at Sersi, Sprite and Dane Whitman. Sersi has softened the paving under
 // him, he has sunk into it, and she is setting it hard round him. Next, in the film, she climbs to the bridge to draw him away from Dane, Kro
-// breaks loose and follows, and Ikaris comes: that is later, so he has no slot here. Which bank and which stretch of it the film shows is not
-// certain; this stands on the towpath by the lower gates, in the open paving under the lamp. What is broken, and where, was chosen for this set.
+// breaks loose and follows, and Ikaris comes: that is later, so he has no slot here. In stills of the film he comes out over the lock gate behind
+// Dane, and is caught beside a hoarding covered in posters; which stretch of the bank that is, is not certain. This stands on the towpath by the lower
+// gates, in the open paving under the lamp, and there is no hoarding. What is broken, and where, was chosen for this set.
 //
-// PENDING: all four characters. The repository has no version of any of them, and nothing here stands in for them. While a slot is empty
-// the scene builds without that character and without what they cause: no softened paving without Sersi, no water running off Kro.
+// The four are in core/cast-camden.js (CAMDEN.slot gives what a slot asks for). While a slot is empty the scene builds without that character and without what they cause: no softened paving without Sersi, no water running off Kro.
 //
 // Loaded by dev/camden.html only. Without this file the place is as it was; with it, a level of 0 leaves its part of the place alone.
 //
@@ -27,7 +27,7 @@
   const LAYOUT = {
     slots: {
       // Sersi: her everyday clothes in London, not the green suit. About 1.75 m. Reaching down, a palm on the paving at `touch` (metres to her own left, in front).
-      // That she kneels to it is a guess from her power, which works by touch. Drives the softened and set paving, and the light at her hand.
+      // She crouches with a hand to the ground in the film too. Drives the softened and set paving, and the light at her hand.
       sersi: { x: 50.4, z: 5.3, ry: 1.48, figure: null, pose: 'touching the ground', touch: [.1, .62], label: 'Sersi' },
       // Sprite: her everyday clothes; the size of a girl of about twelve. Standing, behind Sersi. Her illusions come later in the fight, so she drives nothing here.
       sprite: { x: 49.5, z: 4.1, ry: 1.25, figure: null, pose: 'standing back', label: 'Sprite' },
@@ -44,7 +44,7 @@
     lamp: [47.5, 9.4], lean: [-.16, .1],
     tall: { p: [52, 3.4, -3.2], t: [52.9, 1.7, 6.4], fov: 72 },       // the first view on an upright screen
     views: {
-      attack: { p: [52.7, 2.7, -1], t: [52.6, 1.75, 7.4], fov: 51 }, behind: { p: [49.9, 3.3, -.6], t: [53.6, 1.5, 7.4], fov: 62 }, water: { p: [58.5, 3.3, 17.5], t: [53.2, 1.6, 5.6], fov: 55 }, gate: { p: [52, 3.4, 17.5], t: [53.5, 1.5, 6], fov: 52 },
+      attack: { p: [49.9, 3.1, -.7], t: [52.5, 1.6, 7.7], fov: 48 }, side: { p: [52.6, 3.2, -1], t: [53, 1.4, 7.4], fov: 62 }, water: { p: [58.5, 3.3, 17.5], t: [53.2, 1.6, 5.6], fov: 55 }, gate: { p: [52, 3.4, 17.5], t: [53.5, 1.5, 6], fov: 52 },
       paving: { p: [51.7, 3.1, 2.7], t: [54.6, 1.1, 7.2], fov: 60 }, wall: { p: [50.6, 2.5, 4.2], t: [46.9, 2, 6.2], fov: 56 }, railing: { p: [47.8, 2.9, 14.5], t: [44.6, 1.6, 12.4], fov: 60 }, bridge: { p: [83.5, 5.4, -1.2], t: [78.2, 3.8, 2.8], fov: 58 },
     },
   };
