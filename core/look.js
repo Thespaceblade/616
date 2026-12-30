@@ -197,6 +197,8 @@ window.LOOK = (() => {
     triskelion: [15.8, 'broken'],                                       // a bright afternoon with cloud about, the sun beyond the tower (hour judged)
     hydraTrain: [10.6, 'flurry', -14 * Math.PI / 180],                  // February in the Alps; the hour is judged
     caveescape: [17.5, 'clear'],                                        // low sun raking across the cliff, dark enough for the fires to show
+    malibuFlight: [N, 'clear'],                                        // Iron Man (2008): the flight is at night
+    starkroof: [N, 'clear'],                                           // Iron Man (2008): the fight is at night
     leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night
