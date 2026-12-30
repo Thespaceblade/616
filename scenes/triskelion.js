@@ -285,7 +285,7 @@
     // spray where wreckage has gone into the river
     const splash = (x, z, h, r) => { if (!W.wet(x, z)) return; for (let i = 0; i < 60 * few; i++) { const u = R(), t = R() * TAU, k = r * (.15 + .55 * u + .5 * u * u) * Math.sqrt(R()); put([x + Math.cos(t) * k, 1.5 + Math.pow(R(), .8) * h * (1 - k / r * .55), z + Math.sin(t) * k], r * (.8 + R() * .7), [.66, .72, .75], .2); } for (let i = 0; i < 34 * few; i++) { const t = R() * TAU, k = r * (.7 + R() * 1.1); put([x + Math.cos(t) * k, 1, z + Math.sin(t) * k], r * (.8 + R() * .6), [.66, .72, .75], .12); } };
     splash(206, 150, 34, 11); splash(178, 40, 22, 8); splash(236, 86, 26, 9); splash(150, 232, 15, 6);
-    K.fx.billows(S, puffs, { sun: S._sun ? S._sun.position.clone().sub(S._sun.target.position).normalize() : V(-.62, .66, .3).normalize(), few, key: C('#fff0dc').multiplyScalar(2.3), sky: C('#b9c9dc').multiplyScalar(.95), low: C('#6d6a5e').multiplyScalar(.5) }); await pause();
+    K.fx.billows(S, puffs, { few }); await pause();   // lit by the scene's own sun and sky, wherever its date, hour and weather put them
 
     // ---- what is in the air: lumps of the wall, plates of the hull, sparks
     const chunk = once('chunk', () => { const g = new T.IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .7 + noise(x * 3 + 9, y * 3 + 9, z * 3 + 9) * .7; p.setXYZ(i, x * k, y * k * .7, z * k * 1.2); } g.computeVertexNormals(); return K.shared(g); }), plate = once('plateBit', () => K.shared(new T.BoxGeometry(2, .12, 1.3))), Mx = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler();

@@ -429,7 +429,7 @@
     await SC._h.pause();
     // fire and smoke from the burning truck; the fire's halo sprite is cut back so it reads at street level
     const n0 = S.scene.children.length;
-    K.fire(S, fireAt[0], 1.2, fireAt[2], .6, { smokeCol: '#2a2725' });
+    K.fire(S, fireAt[0], 1.2, fireAt[2], .6, { smokeCol: '#2a2725', billows: false });   // the plain column, as it was: the lit one has not been looked at here yet
     S.scene.children.slice(n0).forEach(o => { if (o.isSprite) o.scale.multiplyScalar(.38); if (o.isPointLight) o.distance *= .6; });
     const pl = K.lamp('fire', '#ff8a3a', 1.6, 22, 1.6); pl.position.set(fireAt[0], 4, fireAt[2]); S.add(pl);
     await SC._h.pause();

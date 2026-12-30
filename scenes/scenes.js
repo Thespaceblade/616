@@ -238,7 +238,7 @@ window.SC = (() => {
   // The bridge deck at the frozen moment: what the invasion has left on it, and who is still there.
   // Frame: x across the deck (east +), y above the deck, z south along the bridge from the Avengers.
   function battleStill(S, fr, deckY) {
-    const k = STK.kit(S, { seed: 2012, fleet: CARS.of(S), smoke: 'billows' }), rnd = k.rnd, PI = Math.PI, o = fr(0, 0, 0), ry = Math.atan2(fr(1, 0, 0)[0] - o[0], fr(1, 0, 0)[2] - o[2]) - PI / 2;
+    const k = STK.kit(S, { seed: 2012, fleet: CARS.of(S), smoke: 'billows', thin: .3, haze: 'veil' }), rnd = k.rnd, PI = Math.PI, o = fr(0, 0, 0), ry = Math.atan2(fr(1, 0, 0)[0] - o[0], fr(1, 0, 0)[2] - o[2]) - PI / 2;
     k.push(o[0], o[1], o[2], ry);
     // the deck itself: patched asphalt, expansion joints and tyre-dark lanes
     for (let z = -6; z < 100; z += 11.5) k.slab('#26282c', 0, z, z > 9 ? 9.6 : 16, .16, 0, .024);

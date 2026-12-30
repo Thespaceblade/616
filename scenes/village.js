@@ -818,7 +818,7 @@
     for (let i = 0; i < 120; i++) { const u = TU + rn(-7, 7), v = rn(-9, 40), [x, z] = w(u, v), s2 = rn(.08, .15); if (Math.hypot(x - eye.x, z - eye.z) > 5) k.add('paint', 'tri', k.pick(['#7a7a54', '#8a6a3a', '#5a6a44', '#a08a4a']), x, .2 + R() * 7, z, s2, 1, s2, rn(-1.5, 1.5), rn(6.3), rn(-1.5, 1.5)); }
     k.big();
     // dust rolling down the street at head height and thicker toward the ship
-    for (const v of [10, 22, 36, 52, 70]) k.dust(...w(TU + rn(-2, 2), v), 6, 7, { y: .8, h: 3 + v * .05, size: 4 + v * .05, shade: .74, alpha: .13 });
+    for (const v of [10, 22, 36, 52, 70]) k.dust(...w(TU + rn(-2, 2), v), 6, 7, { y: .8, h: 3 + v * .05, size: 4 + v * .05, shade: .74, alpha: .08 });
     k.finish('village still');
     STK.hold(S);
   }

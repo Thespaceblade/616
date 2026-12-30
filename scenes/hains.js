@@ -97,8 +97,8 @@
     const cx = (RED[0] + SAM[0]) / 2, cz = (RED[1] + SAM[1]) / 2, L = Array.from({ length: n }, (_, i) => { kp.part(geo, m, c[i % 4], M); const arm = i % 3, r = 1.6 + Math.pow(R(), .8) * 11; return { a: arm / 3 * TAU + r * .42 + (R() - .5) * (R() < .55 ? .55 : 3), r, y: .15 + Math.pow(R(), 1.35) * (1.6 + r * .42), q: R() * TAU, w: 1 + R() * 2, z: .026 + R() * .022 }; });
     const [im] = kp.finish(S, false);   // one set, moved every frame
     S.up(t => { L.forEach((p, i) => { const a = p.a - t * .5 / (1 + p.r * .16); v.set(cx + Math.cos(a) * p.r, y0 + p.y + .18 * Math.sin(t * p.w + p.q), cz + Math.sin(a) * p.r); im.setMatrixAt(i, M.compose(v, Q.setFromEuler(E.set(p.q + t * p.w, p.q * 3 + t, t * p.w * .7)), s.set(p.z, p.z, p.z))); }); im.instanceMatrix.needsUpdate = true; });
-    const k = STK.kit(S, { seed: 25, smoke: 'billows' }), P = []; for (let i = 0; i < 34; i++) { const a = R() * TAU, d = PIT[2] * (.5 + R() * .9), h = R(); P.push([PIT[0] + Math.cos(a) * d, y0 + .15 + h * .9, PIT[1] + Math.sin(a) * d, .9 + R() * 1.5, .62 + R() * .16, .1 + .12 * (1 - h)]); }
-    for (let i = 0; i < 12; i++) { const u = R(); P.push([4.8 - 10 * u, y0 + .3 + R() * .5, 13.5 + 3 * u + R(), 1 + R(), .66, .09]); } k.smoke(P); k.finish();
+    const k = STK.kit(S, { seed: 25, smoke: 'billows' }), P = []; for (let i = 0; i < 34; i++) { const a = (R() - .5) * 2.6, d = PIT[2] * (.5 + R() * .9), h = R(); P.push([PIT[0] + Math.cos(a) * d, y0 + .15 + h * .5, PIT[1] + Math.sin(a) * d, .8 + R() * 1.25, .62 + R() * .16, .05 + .06 * (1 - h)]); }   // low, thin, and on the far side of the pit from the eye (+x): behind the two of them, not across them
+    for (let i = 0; i < 12; i++) { const u = R(); P.push([4.8 - 10 * u, y0 + .3 + R() * .5, 13.5 + 3 * u + R(), 1 + R(), .66, .05]); } k.smoke(P); k.finish();
   }
 
   // ------------------------------------------------------------------ the two of them
