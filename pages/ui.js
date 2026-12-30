@@ -92,13 +92,13 @@ window.UI = (() => {
         .t((f.sub || 'The First Avenger').toUpperCase(), { f: 'roboto', cap: 4.2, x: 78, y: 31, w: 116, sp: 1, anchor: 'middle', fill: '#cdd3db' }).out();
     },
     ironman(f, sm) {
-      const b = art(sm ? 84 : 130, sm ? 22 : 40), s = sm ? .62 : 1;
+      const b = art(sm ? 84 : 130, sm ? 22 : 40), s = sm ? .62 : 1, name = f.t.toUpperCase();
       b.plate(b.lin('p', [[0, '#1d130b'], [1, '#070504']])).add(`<rect width="${b.w}" height="${b.h}" fill="${b.rad('r', [[0, '#7a3a0c', .5], [1, '#7a3a0c', 0]], .5, .9, .6)}"/>`);
       const gold = b.lin('g', [[0, '#fff1b8'], [.35, '#f0b941'], [.55, '#8a5410'], [.75, '#e8ac3a'], [1, '#ffe08a']]);
       const o = { f: 'teko', cap: 20 * s, x: b.w / 2, y: sm ? 17.8 : 31, w: sm ? 74 : 116, anchor: 'middle' };
-      return b.t('IRON MAN 2', { ...o, fill: '#000', stroke: '#000', sw: sm ? 1.6 : 3.4 })
-        .t('IRON MAN 2', { ...o, fill: sm ? b.lin('d', [[0, '#a8742a'], [.5, '#5a3a12'], [1, '#2a1a08']]) : b.lin('d', [[0, '#3a2610'], [1, '#120b05']]), stroke: gold, sw: sm ? 1.25 : 1.7 })
-        .t('IRON MAN 2', { ...o, fill: 'none', stroke: '#fff4c8', sw: .35 * s, op: .7 }).out();
+      return b.t(name, { ...o, fill: '#000', stroke: '#000', sw: sm ? 1.6 : 3.4 })
+        .t(name, { ...o, fill: sm ? b.lin('d', [[0, '#a8742a'], [.5, '#5a3a12'], [1, '#2a1a08']]) : b.lin('d', [[0, '#3a2610'], [1, '#120b05']]), stroke: gold, sw: sm ? 1.25 : 1.7 })
+        .t(name, { ...o, fill: 'none', stroke: '#fff4c8', sw: .35 * s, op: .7 }).out();
     },
     hulk(f, sm) {
       const b = art(sm ? 76 : 136, sm ? 22 : 40);
