@@ -16,8 +16,8 @@
   // A place by the donut: p metres along its plane to the north-east, q up from its middle, n out of its lettered face.
   const at = (p, q, n) => D.world([p, q, n]).toArray();
   const FURY_AT = [5.4, 7.3], CAMS = {
-    main: { p: [7.5, 4, 20.5], t: [1.1, 5.1, -.6], fov: 44 }, mainTall: { p: [8.6, 3.6, 23], t: [.9, 5.1, -.6], fov: 52 },
-    donut: { p: at(-1.42, -1.17, -2.15), t: at(-.12, -1.14, 0), fov: 40 }, donutTall: { p: at(-1.35, -1.15, -2.6), t: at(-.3, -1.12, 0), fov: 62 },
+    main: { p: [7.5, 4, 20.5], t: [1.1, 4.8, -.6], fov: 47 }, mainTall: { p: [8.6, 3.6, 23], t: [.9, 5.1, -.6], fov: 52 },
+    donut: { p: at(-1.42, -1.17, -2.15), t: at(-.12, -1.14, 0), fov: 40 }, donutTall: { p: at(-1.35, -1.15, -2.6), t: at(-.2, -1.12, 0), fov: 64 },
     fury: { p: [7.9, 2, 11.2], t: [1.5, 4.7, 1], fov: 54 }, furyTall: { p: [7.9, 2, 11.2], t: [2.1, 4.6, 1], fov: 66 },
     back: { p: [-13, 6.2, -15], t: [0, 5.7, -.8], fov: 46 }, backTall: { p: [-14, 6.4, -16], t: [0, 5.7, -.8], fov: 56 },
     wide: { p: [20, 6, 38], t: [-2, 4.8, -5], fov: 38 }, air: { p: [-46, 34, 44], t: [8, 2, -8], fov: 48 },
