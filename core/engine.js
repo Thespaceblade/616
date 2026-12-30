@@ -57,7 +57,9 @@
   function script(src) {
     if (!scripts.has(src)) scripts.set(src, [...document.scripts].some(s => s.getAttribute('src')?.split('?')[0] === src) ? Promise.resolve() : new Promise((ok, no) => {
       const s = document.createElement('script'); s.src = ver(src); s.async = false;   // run in the order asked
-      s.onload = ok; s.onerror = () => { scripts.delete(src); s.remove(); no(new Error(src + ' did not load')); };
+      // (a request that neither arrives nor fails is given up after a minute: the view then says so, and asking again fetches it anew)
+      const fail = () => { clearTimeout(late); scripts.delete(src); s.remove(); no(new Error(src + ' did not load')); }, late = setTimeout(fail, 60000);
+      s.onload = () => { clearTimeout(late); ok(); }; s.onerror = fail;
       document.head.appendChild(s);
     }));
     return scripts.get(src);
@@ -272,7 +274,7 @@
     const url = id.endsWith('.bin') || id.endsWith('.json') ? id : `data/s/${id}.json`, res = await fetch(window.V616 && V616.d ? url + '?v=' + V616.d : url);
     if (!res.ok) throw new Error(id + " HTTP " + res.status);
     const total = +res.headers.get('content-length') || 0, rd = res.body.getReader(), parts = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes && onBytes(got, total); }
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; beat = performance.now(); onBytes && onBytes(got, total); }
     const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
     return id.endsWith('.bin') ? buf.buffer : JSON.parse(new TextDecoder().decode(buf));
   }
@@ -394,7 +396,8 @@
             if (w) w.solos = t - base < 14 ? Math.min(32, w.solos * 2) : t - base > 40 ? Math.max(2, w.solos >> 1) : w.solos;
           }
         } catch (e) { console.warn(e); if (S.warm) unprime(S); }
-        while (v.mist && v.mist.veil < 1 && !document.hidden && v.key === key && v.state === 'loading') await new Promise(r => setTimeout(r, 16));   // the cloud closes first
+        // the cloud closes first (half a second of frames; if the page draws none, the scene does not wait for them)
+        for (const t0 = performance.now(); v.mist && v.mist.veil < 1 && !document.hidden && v.key === key && v.state === 'loading' && performance.now() - t0 < 3000;) await new Promise(r => setTimeout(r, 16));
         if (v.key !== key || v.state !== 'loading') return;
         finish(v, S);
       }
@@ -422,9 +425,16 @@
   }
   // While the front page opens into the globe (swoop, below), or the cloud parts from a scene, nothing is built behind it:
   // the picture has every frame to itself.
-  const hush = () => views.some(v => v.swoop || v.mist?.open), hushed = async () => { while (hush()) await new Promise(r => setTimeout(r, 80)); };
-  let breath = 0;
+  const hush = () => views.some(v => v.swoop || v.mist?.open), hushed = async () => { for (const t0 = performance.now(); hush() && performance.now() - t0 < 10000;) await new Promise(r => setTimeout(r, 80)); };   // (a swoop takes 4 s and a parting 2: ten mean the page has stopped drawing)
+  // beat: when a builder last gave a sign of life (a slice, a breath, bytes arriving). A wait for someone else's work
+  // ends when that work has gone quiet for too long: unless(p, ms, what) is p, or an error after ms without a beat.
+  let breath = 0, beat = 0;
+  const unless = (p, ms, what) => new Promise((ok, no) => {
+    const t0 = performance.now(), id = setInterval(() => { if (performance.now() - Math.max(t0, beat) > ms) { clearInterval(id); no(new Error(what + ': nothing for ' + ms / 1000 + ' s')); } }, 500);
+    Promise.resolve(p).then(ok, no).finally(() => clearInterval(id));
+  });
   K.breathe = async () => {
+    beat = performance.now();
     if (hush()) await hushed();
     if (!live()) { if (waiting() && performance.now() - breath > LOAD) { await gap(); breath = performance.now(); } return; }
     if (performance.now() - breath < 4) return;
@@ -436,6 +446,7 @@
   // K.steps(it) runs a generator (lib.js K.realCityParts, scenes.js base) the same way, slicing between its steps.
   const SLICE = 8; let sliceT = 0;
   K.slice = force => {   // force: a frame now, whatever is left of this one's share
+    beat = performance.now();
     if (hush()) return hushed().then(() => { sliceT = performance.now(); });
     if (!live()) return waiting() && performance.now() - sliceT > LOAD ? gap().then(() => { sliceT = performance.now(); }) : undefined;
     if (!force && performance.now() - sliceT < SLICE) return;
@@ -455,14 +466,16 @@
     if (!def) throw new Error('No scene ' + key);
     // The shared city (city.js): the detail tiles around the scene's origin, cached across scenes.
     // A scene that is not in the city (def.bare) has no tiles to wait for.
-    const D = def.bare ? { b: [], c: def.at, r: def.r } : await K.city.scene(def, key);
+    // (tiles that stop arriving for half a minute are not coming: the view says it could not load, instead of waiting for good)
+    const D = def.bare ? { b: [], c: def.at, r: def.r } : await unless(K.city.scene(def, key, () => { beat = performance.now(); }), 30000, 'the city round ' + key);
     await new Promise(r => setTimeout(r, 20));
     // A builder that does not slice (a plain function) runs in one piece: hold it until any flight on screen is
     // hovering. The sliced ones (async, scenes.js) start at once and let the flight's frames through.
     if (!(def.sliced ?? def.build.constructor.name === 'AsyncFunction')) await calm();
     // One builder at a time: a sliced one leaves the page between its steps, and builders share state of their own.
     const turn = builder; let done; builder = new Promise(r => { done = r; });
-    await turn;
+    // (a builder ahead that has not moved for half a minute is taken for lost: this scene does not wait behind it for good)
+    beat = performance.now(); await unless(turn, 30000, 'the builder ahead of ' + key).catch(e => console.warn(e.message));
     const S = K.ctx({ seed: key.length * 31, cam: null });
     S.at = D.c; const t0 = performance.now();
     // The city around the scene (city.js) reads what the builder leaves (its fog, its options): it waits for this.
@@ -973,12 +986,20 @@
     let sent = 0;
     // Nothing moves between these passes: the scene's matrices are worked out once for all of them, not in each.
     const auto = S.scene.matrixWorldAutoUpdate; S.scene.updateMatrixWorld(); S.scene.matrixWorldAutoUpdate = false;
+    // A pass in which nothing shown casts a shadow has no depth program to take and nothing to put in the shadow maps:
+    // they are left as they are (after the first pass, which makes them). So are they in the passes after the first
+    // draws, whose objects wear materials that have had theirs (an object with a depth material of its own excepted):
+    // the whole frame at the end draws every caster once. Every pass cleared and filled the maps before, sixty to a
+    // hundred and twenty shadow maps an opening, the scene's casters drawn into them twice.
+    const sm = renderer.shadowMap, shadows = sm.autoUpdate;
+    if (w.casts === undefined) w.casts = w.glass.some(o => o.castShadow);
     try { while (w.i < w.list.length && performance.now() - t0 < ms) {
       const a = w.i, t = performance.now(); let b = ms > 1e6 ? w.list.length : a < w.solo ? a + 1 : Math.min(w.list.length, a + w.n);   // all at once when nothing is on screen to keep moving
       // Programs that are linked already (ahead) no longer hold a pass up: the round's first draws go into one pass, not
       // one pass each (a pass walks the whole scene). Pictures still to be sent are the long part now: one large one to a pass.
       if (w.linked && a < w.solo && ms < 1e6) { const most = Math.min(w.solo, a + Math.max(1, w.solos - sent)); let px = unsent(w, w.list[a]); while (b < most && (px += unsent(w, w.list[b])) < 1.5e6) b++; }
-      for (let i = a; i < b; i++) w.list[i].visible = true;
+      let cast = w.casts || !w.shaded; for (let i = a; i < b; i++) { const o = w.list[i]; o.visible = true; if (o.castShadow && (a < w.solo || o.customDepthMaterial || o.customDistanceMaterial)) cast = true; }
+      sm.autoUpdate = cast && shadows; if (cast) w.shaded = true;
       renderer.render(S.scene, w.cam);
       for (let i = a; i < b; i++) w.list[i].visible = false;
       // A pass costs the walk through the scene whatever it draws (w.walk: the quickest pass so far): more or fewer
@@ -987,7 +1008,7 @@
       const dt = performance.now() - t, more = dt - (w.walk = Math.min(w.walk ?? dt, dt)); w.i = b; w.n = more < 3 ? Math.min(512, w.n * 2) : more > 9 ? Math.max(1, w.n >> 1) : w.n;
       // A new program's first draw can be long work for the GPU: few at a time, as many as it keeps up with (build()).
       if (a < w.solo && ms < 1e6 && (paced || !live()) && (sent += b - a) >= w.solos) break;
-    } } finally { S.scene.matrixWorldAutoUpdate = auto; }   // (put back even if a pass fails: the scene would never move again)
+    } } finally { S.scene.matrixWorldAutoUpdate = auto; sm.autoUpdate = shadows; }   // (put back even if a pass fails: the scene would never move again)
     if (post) { renderer.setRenderTarget(null); renderer.toneMapping = tone; }
     renderer.localClippingEnabled = local;
     w.ms += performance.now() - t0;
@@ -997,6 +1018,9 @@
     unprime(S);
     if (S.ms) { S.ms.prime = w.ms; S.ms.programs = renderer.info.programs.length; S.ms.objects = w.list.length; S.ms.materials = w.solo; }
     S.warm = null;
+    // The passes above left the shadow maps as some pass with a few objects made them: every one is drawn in full, by the
+    // whole frame below and by the first frame on screen (look.js hold() takes a still's sun map for kept otherwise).
+    S._held = null; renderer.shadowMap.needsUpdate = true; S.scene.traverse(o => { if (o.isLight && o.castShadow) o.shadow.needsUpdate = true; });
     // One whole frame through the real path, still out of sight: the screen passes, and anything missed.
     renderer.setViewport(0, 0, 64, 64); renderer.setScissor(0, 0, 1, 1);
     w.cam.aspect = 1.6; clip(S, w.cam, aim); w.cam.updateProjectionMatrix();
@@ -1586,7 +1610,7 @@
   const TOL = [1e-4, 1e-4, 1e-4, 2e-6, 2e-6, 2e-6, 2e-6, 1e-4, 1e-4, 1e-4, 1e-4, .01, .01, .01, .01, .01, .01, .01, 0, 0, 0, 1e-4, 0, 0];
   const sigSame = (a, b) => { for (let i = 0; i < NSIG; i++) if (Math.abs(a[i] - b[i]) > TOL[i]) return false; return true; };
   function loop(now) {
-    requestAnimationFrame(loop);
+    requestAnimationFrame(loop); ticked = performance.now();
     const step = (now - last) / 1000, dt = Math.min(.05, step); last = now; frame++;
     const W = innerWidth, H = innerHeight, lone = views.find(v => v.swoop), crisp = overlay && views.length > 0 && (lone ? !!lone.S?.crisp : views.every(v => v.on && v.S?.crisp));
     // A light scene drawn by hand (S.crisp) gets every pixel of the screen; the others stop a little short of it.
@@ -1721,5 +1745,23 @@
     if (asked.length) hand();
   }
   requestAnimationFrame(loop);
+  // A view's scene is started by the frame loop. A page in sight whose frames do not come (seen once in a hundred openings:
+  // 22 s before the first), or whose view is in sight and still not started after 4 s of frames, starts it from a timer.
+  // (no frames: none between two turns of the timer and none for a second; one long step of a builder is not that)
+  let ticked = performance.now(), tick0 = 0;
+  setInterval(() => {
+    const dry = ticked === tick0; tick0 = ticked;
+    if (document.hidden) return;
+    const now = performance.now(), still = dry && now - ticked > 1000, H = innerHeight || document.documentElement.clientHeight || 1e9;
+    for (const v of views) {
+      if (v.state !== 'idle' || !v.key || v.waits !== v.key) { v.waits = v.state === 'idle' ? v.key : null; v.since = now; continue; }
+      const r = v.el.getBoundingClientRect(), R = v.opts.reel;
+      if (!v.el.getClientRects().length || r.bottom <= 0 || r.top >= H || R && !R.due(v) || views.some(o => o.swoop && o !== v)) continue;
+      if (still) { if (v.mist) v.mist.veil = 1; v.past = null; }
+      else if (now - v.since < 4000 || v.mist?.veil < 1 && v.past) continue;
+      console.warn('View started by the timer', v.key, still ? 'no frame for ' + Math.round(now - ticked) + ' ms' : 'frames run', [r.top, r.bottom, innerHeight].map(Math.round).join(' '));
+      build(v);
+    }
+  }, 500);
   window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }
