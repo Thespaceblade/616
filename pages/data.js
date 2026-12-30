@@ -86,9 +86,9 @@ window.EVENTS = [
     text: "Steve Rogers runs out of a fake 1940s recovery room and stops dead as Nick Fury's cars box him in, in the Times Square of 2011." },
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
-  // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
+  // The Camden scene shows the place only, as it stands: none of the film is in it, and its text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
-    text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
+    text: "Thor faces Malekith, who raises the Aether in both hands under the Dark Elves' ship, at the Old Royal Naval College in Greenwich." },
   // The Washington scenes all show their events.
   { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Steve Rogers's team turns Hydra's helicarriers on each other, and one of them runs into the Triskelion, on the Potomac." },

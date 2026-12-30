@@ -57,6 +57,8 @@
 <script src="core/waterbody.js"></script>
 <script src="core/impacts.js"></script>
 <script src="core/portals.js"></script>
+<script src="core/cast-darkworld.js"></script>
+<script src="core/ships-darkworld.js"></script>
 <script src="scenes/greenwich-event.js"></script>
 <script src="core/engine.js"></script>
 <script>
@@ -64,7 +66,7 @@
   //   ?fill=ship,malekith   plain labelled blocks in those slots (all: every empty one), to see that a slot works
   //   ?event=off            the place without the event          ?bad=1  a slot filled in wrongly, to see it reported
   //   ?open= ?distort= ?drift= ?ground= ?water= ?dust= ?wet= ?damage=   the amounts     ?overcast=0  the place's own sky          ?size=130  a ship that many metres high, all else in proportion
-  const T = THREE, E = LONDON.greenwichEvent, D = E.defaults, Q = new URLSearchParams(location.search), spot = location.hash.slice(1) || 'main', NAMES = { main: 'Main view', tall: 'Main view, phone', thor: 'Thor', ship: 'Where the ship stands', square: 'From behind Malekith', wreck: 'The broken square', colonnade: 'In the colonnade', sky: 'The openings', river: 'From the river', air: 'From above' };
+  const T = THREE, E = LONDON.greenwichEvent, D = E.defaults, Q = new URLSearchParams(location.search), spot = location.hash.slice(1) || 'main', NAMES = { main: 'Main view', tall: 'Main view, phone', thor: 'Thor', ship: 'The foot of the ship', square: 'From behind Malekith', wreck: 'The broken square', colonnade: 'Jane Foster and Erik Selvig', sky: 'The openings', river: 'The ship, from the Thames', wake: 'Where it came ashore', air: 'From above' };
   function label(text, w, y) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#111c'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff'; g.font = '600 88px system-ui'; g.textAlign = 'center'; text.split('\n').forEach((t, i) => g.fillText(t, 512, 108 + i * 100));
     const s = new T.Mesh(new T.PlaneGeometry(w, w / 4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide })); s.userData.keep = true; s.material.side = T.FrontSide; const b = s.clone(), g2 = new T.Group(); b.rotation.y = Math.PI; g2.add(s, b); g2.position.y = y; return g2;
@@ -84,7 +86,7 @@
   const link = (q, h, text, on) => `<a href="dev/greenwich.html${q}#${h}"${on ? ' aria-current="true"' : ''}>${text}</a>`, here = location.search;
   document.querySelector('nav.dev').innerHTML = Object.entries(NAMES).map(([k, v]) => link(here, k, v, k === spot)).join('') + '<i></i>' + [['', 'As it stands'], ['?fill=ship', 'Ship slot, test block'], ['?fill=all', 'All slots, test blocks'], ['?event=off', 'Without the event']].map(([q, t]) => link(q, spot, t, q === here)).join('') + '<i></i>' + ['open', 'distort', 'drift'].map(n => `<label>${{ open: 'Openings', distort: 'Bent air', drift: 'Weightless' }[n]} <input type="range" min="0" max="${n === 'distort' ? 2 : 1}" step=".01" data-set="${n}" value="${set[n] ?? D.set[n]}"></label>`).join('');
   document.querySelectorAll('[data-set]').forEach(i => i.addEventListener('input', () => { E.live?.set({ [i.dataset.set]: +i.value }); NYC.redraw(8); }));
-  document.getElementById('about').textContent = 'The Convergence at Greenwich, Thor: The Dark World (2013). Not finished: the ship, Malekith and the Dark Elves have no model yet, and their places are empty.';
+  document.getElementById('about').textContent = 'The Convergence at Greenwich, Thor: The Dark World (2013). The site shows the main view, the river and the colonnade; the rest are for checking.';
   addEventListener('hashchange', () => location.reload());
   window.VIEW = NYC.makeView(document.getElementById('stage'), 'londonGreenwich', { wheel: true });
 </script>

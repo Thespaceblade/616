@@ -2,14 +2,14 @@
 // The moment: the Dark Elves' ship has come up out of the Thames and stopped in the lower Grand Square, the worlds are lining up
 // overhead, and Thor faces Malekith in the upper square between the colonnades.
 // londonGreenwich calls LONDON.events.greenwich at the end of its own make, and only if this file is loaded. Without it the place is as it was.
-//
-// NOT FINISHED: the ship, Malekith and the Dark Elves have no model in 616 yet, so their slots are empty and only dev/greenwich.html loads this.
+// Everybody but Thor is from core/cast-darkworld.js, the ship from core/ships-darkworld.js; a page without those files has their places empty.
 //
 // Everything that can be set is in LONDON.greenwichEvent, before the place is built:
 //   on       false: leave the place alone
 //   set      amounts, 0 for none: ground (torn-up earth and paving), water (what the Thames does), dust, open (the openings, 0 shut to 1),
 //            distort (bent air round the openings and the ship), drift (rubble leaving the ground), overcast (true: the film's grey sky; false: the place's own; or weights as in LOOK.WHEN),
-//            wet (paving after rain, 0 dry to 1), damage (the hits below)
+//            wet (paving after rain, 0 dry to 1), damage (the hits below),
+//            aether (the red vapour round Malekith, only when he is there)
 //   slots    who and what stands where, see below. { thor: { x: 10 } } changes one value and keeps the rest
 //   sky      the openings overhead, a list for PORTALS.align (core/portals.js); near: the one low in the square, for PORTALS.open
 //   hits     where a blow broke the upper square: [{ x, z, r, depth, power, stone }], r in metres to the rim of the hole. power 0 to 1; set.damage scales them all;
@@ -30,7 +30,7 @@
 
   const CONF = {
     on: true,
-    set: { ground: 1, water: 1, dust: 1, open: 1, distort: 1, drift: 1, wet: 1, damage: 1, overcast: true },
+    set: { ground: 1, water: 1, dust: 1, open: 1, distort: 1, drift: 1, wet: 1, damage: 1, aether: 1, overcast: true },
     slots: {
       // The Dark Elves' ship (the film's crew called it the Ark). Upright: a long dark tapering shaft that widens upward, four wide arms like a cross
       // near the top with thin masts on them, red light in slits. It came across the river from the north and stopped here, so +z is the way it was going.
@@ -63,10 +63,10 @@
     // One low in the square, big enough to fall through, with the clear skin the film's openings have.
     near: { ...at(41, 55.2), y: 4.5, ry: UP - .5, radius: 2.5, view: 'waste', level: true, film: .8, push: [.1, -.1, .3], bend: 1, far: 2.4, edge: { width: .09, rough: .7, wisps: .5 }, seed: 5 },
     cams: {
-      main: { p: pt(73.9, 45.75, 2.35), t: pt(21, 48.2, 25.5), fov: 70 }, tall: { p: pt(73, 45.4, 2.25), t: pt(20, 51.6, 27), fov: 84 },
-      thor: { p: pt(60.2, 46.4, 2.5), t: pt(65.2, 44.9, 2.62), fov: 46 }, ship: { p: pt(-58, 37, 1.5), t: pt(-100, 46.6, 14), fov: 72 }, square: { p: pt(45, 45.6, 3), t: pt(65, 45.5, 3.8), fov: 46 }, colonnade: { p: pt(53, 61.4, 2.8), t: pt(40, 58, 4.7), fov: 70 },
+      main: { p: pt(79, 45.3, 2.6), t: pt(21, 48.3, 18), fov: 74 }, tall: { p: pt(79, 45.2, 2.8), t: pt(20, 50, 20), fov: 88 },
+      thor: { p: pt(60.2, 46.4, 2.5), t: pt(65.2, 44.9, 2.62), fov: 46 }, ship: { p: pt(-58, 37, 1.5), t: pt(-100, 46.6, 14), fov: 72 }, square: { p: pt(45, 45.6, 3), t: pt(65, 45.5, 3.8), fov: 46 }, colonnade: { p: pt(41.2, 66.6, 3.5), t: pt(46, 64.4, 3.1), fov: 64 },
       wreck: { p: pt(59.6, 43.6, 3.1), t: pt(48.6, 43.8, .9), fov: 66 },
-      sky: { p: pt(24, 47, 3), t: pt(-20, 67, 42), fov: 70 }, river: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(-8, 45.7, 52), t: pt(-100, 47, 0), fov: 62, eye: 0 },
+      sky: { p: pt(24, 47, 3), t: pt(-20, 67, 42), fov: 70 }, river: { p: pt(-345, 128, 34), t: pt(-100, 48, 98), fov: 62, eye: 0 }, wake: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(-8, 45.7, 52), t: pt(-100, 47, 0), fov: 62, eye: 0 },
     },
   };
 
@@ -141,7 +141,7 @@
     const S = k.S, Y = k.D.water, back = d => [G.B[0] - G.dir[0] * d, G.B[1] - G.dir[1] * d], side = [G.dir[1], -G.dir[0]], off = (d, s) => { const p = back(d); return [p[0] + side[0] * s, p[1] + side[1] * s]; }, f = G.scale * amount, list = [];
     for (const s of [-1, 1]) { const a = off(26, s * (G.R + 1)), b = off(205, s * 66); list.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r: 5 * sqrt(G.scale), h: 1.1 * f, foam: .3 * amount }); }
     // what the hull churned up lies white behind it, widest and thickest where it struck the wall, and drifts apart farther out (the film's view from over the river)
-    for (const [d0, s0, d1, s1, r, h, fm] of [[14, 0, 52, 1, G.R * .8, .3, .95], [26, -G.R * .7, 44, -G.R * 1.1, 6, .9, .7], [26, G.R * .7, 46, G.R * 1.2, 6, .8, .7], [46, 0, 96, -4, 8, .2, .72], [90, -4, 142, 5, 9.5, .15, .52], [136, 5, 205, -7, 12, .1, .36], [60, -8, 130, -19, 4, .15, .34], [64, 9, 138, 21, 4, .15, .34]]) { const a = off(d0, s0), b = off(d1, s1); list.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r: r * sqrt(G.scale), h: h * f, foam: fm * amount }); }
+    for (const [d0, s0, d1, s1, r, h, fm] of [[14, 0, 52, 1, G.R * .8, .3, .7], [26, -G.R * .7, 44, -G.R * 1.1, 6, .9, .7], [26, G.R * .7, 46, G.R * 1.2, 6, .8, .7], [46, 0, 96, -4, 8, .2, .5], [90, -4, 142, 5, 9.5, .15, .36], [136, 5, 205, -7, 12, .1, .25], [60, -8, 130, -19, 4, .15, .34], [64, 9, 138, 21, 4, .15, .34]]) { const a = off(d0, s0), b = off(d1, s1); list.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r: r * sqrt(G.scale), h: h * f, foam: fm * amount }); }
     const h = back(0); list.push({ x: h[0], z: h[1], ring: G.R - 1.6, w: 2.6, h: .5 * f, foam: .85 * amount }); const mid = back(92), sh = WATERBODY.swell(list), w = WATERBODY.surface(S, { y: Y + .03, at: mid, r: 230, fine: .6, shape: { h: (x, z) => .34 + max(-.3, sh.h(x, z)), foam: sh.foam }, calm: (x, z) => 1 - ss(170, 224, hypot(x - mid[0], z - mid[1])) });
     const river = find(S.scene, 'Thames'); if (river) { const m = river.material, P = w.mesh.geometry.attributes.position, u = []; for (let i = 0; i < P.count; i++) u.push((P.getX(i) + 4500) / 9000, 1 - (P.getZ(i) + 4500) / 9000); w.mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); w.mesh.material.dispose(); w.mesh.material = m; m.userData.lent = true; w.mesh.userData.dry = !!m.userData.mirrored; } w.mesh.name = 'The Thames, pushed aside'; WATERBODY.froth(w.mesh, { white: [.46, .47, .45], late: true, ...(k.S.when ? { dull: 0 } : {}) });
     const B = []; for (const s of [-1, 1]) { const a = off(26, s * (G.R - .5)), b = off(13, s * (G.R - 2)); B.push({ at: [a[0], Y, a[1]], n: 260 * amount, up: 9, out: 3, r: 3, size: .09, floor: Y }, { at: [b[0], Y, b[1]], n: 160 * amount, up: 6, out: 2, r: 2, size: .07, floor: Y }); } WATERBODY.spray(S, B, { col: '#cdd2cc' });
@@ -184,11 +184,14 @@
   // ---------------------------------------------------------------- figures
   // One figure in a still, as few meshes as it has materials. The figure is posed at the origin; dress(f) may change it before it is laid.
   function still(kind, o, dress) {
-    const on = new T.Group(), ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); dress && dress(f); CH.fit && o.view ? CH.fit(o.view, f, { view: o.view, at: o.at }) : CH.settle(f, o.lod); on.updateWorldMatrix(true, true);
+    const on = new T.Group(), ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); dress && dress(f); CH.fit && o.view ? CH.fit(o.view, f, { view: o.view, at: o.at }) : CH.settle(f, o.lod); return joined(on, kind);
+  }
+  function joined(on, name) {
+    on.updateWorldMatrix(true, true);
     const by = new Map(), N = ['position', 'normal', 'uv', 'color'], v = V();
-    f.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, { cast: 0, d: N.map(() => []) }); const b = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, M = m.matrixWorld, NM = new T.Matrix3().getNormalMatrix(M), n = g.attributes.position.count, flip = M.determinant() < 0, u = g.attributes.uv, c = g.attributes.color; b.cast ||= m.castShadow;
+    on.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, { cast: 0, d: N.map(() => []) }); const b = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, M = m.matrixWorld, NM = new T.Matrix3().getNormalMatrix(M), n = g.attributes.position.count, flip = M.determinant() < 0, u = g.attributes.uv, c = g.attributes.color; b.cast ||= m.castShadow;
       for (let i = 0; i < n; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; v.fromBufferAttribute(g.attributes.position, j).applyMatrix4(M); b.d[0].push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, j).applyMatrix3(NM).normalize(); b.d[1].push(v.x, v.y, v.z); b.d[2].push(u ? u.getX(j) : 0, u ? u.getY(j) : 0); b.d[3].push(...(c ? [c.getX(j), c.getY(j), c.getZ(j)] : [1, 1, 1])); } });
-    on.clear(); for (const [m, b] of by) { const g = new T.BufferGeometry(); N.forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(b.d[i], i === 2 ? 2 : 3))); const q = new T.Mesh(g, m); q.name = kind; q.castShadow = !!b.cast; q.receiveShadow = true; q.userData.keep = true; if (m.transparent) q.renderOrder = 7; on.add(q); } return on;
+    on.clear(); for (const [m, b] of by) { const g = new T.BufferGeometry(); N.forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(b.d[i], i === 2 ? 2 : 3))); const q = new T.Mesh(g, m); q.name = name; q.castShadow = !!b.cast; q.receiveShadow = true; q.userData.keep = true; if (m.transparent) q.renderOrder = 7; on.add(q); } return on;
   }
   const dyes = new Map(), dye = (f, to) => f.traverse(o => { const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return; const key = o.material.uuid + c; if (!dyes.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); dyes.set(key, K.shared ? K.shared(m) : m); } o.material = dyes.get(key); if (o.userData.kit) o.userData.kit = o.material; });
 
@@ -207,6 +210,23 @@
       for (const [k, r, m] of [[.1, .092, dark], [.24, .083, dark]]) { const c = a.clone().addScaledVector(up, k).add(V(s * .004, 0, 0)), o = put(arm.upper, new T.SphereGeometry(r, 28, 12, 0, 2 * PI, 0, PI * .5), m, c, qu); o.scale.set(1, .62, 1.02); put(arm.upper, new T.TorusGeometry(r, .0045, 6, 36), edge, c, qu.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), PI / 2))); } });
   });
   CONF.slots.thor.figure = thor;
+
+  // MALEKITH, HIS SOLDIERS, JANE AND SELVIG, all from core/cast-darkworld.js, and the ship from core/ships-darkworld.js. A page without those files has the places empty.
+  // Each figure is as fine as the first view shows it; Jane and Selvig, whom that view hides, as fine as theirs does. Joined, one mesh a material.
+  const person = (name, o, view) => (S, s) => { const g = new T.Group(), f = CASTDW[name]({ add: q => g.add(q), up() {}, label() {}, labelObj() {} }, 0, 0, o); CH.fit(S, f, { view: view ? { cam: CONF.cams[view] } : S, at: [s.x, (s.y ?? 0) + 1.7, s.z] }); return joined(g, name); };
+  if (window.CASTDW) {
+    const L = CONF.slots; L.malekith.figure = person('malekith', { arms: 'wide', face: 'shout' });
+    [['ready', false], ['aim', false], ['low', true], ['ready', true]].forEach(([stance, far], i) => { L['elf' + (i + 1)].figure = person('elf', { stance, far, look: i }); });
+    L.jane.figure = person('jane', { face: 'fear' }, 'colonnade'); L.selvig.figure = person('selvig', { face: 'determined' }, 'colonnade');
+  }
+  // The Aether: a dark red vapour that pours from his hands and curls round him. Judged: how much of it, and its curves; the stills at hand show him without it.
+  function aether(k, g, amount) {
+    const R = K.rng(616), P = [], c = cos(g.rotation.y), n = sin(g.rotation.y), put = (x, y, z, s, a, h) => P.push({ p: [g.position.x + x * c + z * n, g.position.y + y, g.position.z - x * n + z * c], s, c: [.11 + .12 * h, .004, .008], a: a * amount, heat: 0 });
+    for (const s of [-1, 1]) for (let arm = 0; arm < 3; arm++) { const f = R() * 6, w = .5 + R() * .5, up = .9 + arm * .7; for (let i = 0; i < 26; i++) { const t = i / 25, a = f + t * (3 + arm) * s, q = .1 + w * t; put(s * (.62 + t * (.5 + arm * .35)) + cos(a) * q * .6 + (R() - .5) * .1, 2.0 + up * t * (arm === 2 ? -1.1 : 1) + sin(a * 1.3) * .22 * t, .1 + sin(a) * q - t * .5, .28 + .75 * t, .5 * (1 - t) ** .7 + .04, R()); } }
+    for (let i = 0; i < 22; i++) { const a = R() * 2 * PI, d = .7 + R() * 1.3; put(cos(a) * d, .15 + .5 * R(), sin(a) * d, .7 + .6 * R(), .12, R() * .5); }
+    K.fx.billows(k.S, P, { name: 'Aether', reach: 3, few: window.LOOK && LOOK.state.tier !== 'full' ? .5 : 1 });
+  }
+  if (window.SHIPSDW) CONF.slots.ship.figure = S => SHIPSDW.ark(S, { lit: true });
 
   // ---------------------------------------------------------------- the whole of it
   const join = (a, b) => { const o = { ...a }; for (const n in b || {}) o[n] = b[n] && typeof b[n] === 'object' && !Array.isArray(b[n]) && a[n] && typeof a[n] === 'object' && !b[n].isObject3D ? join(a[n], b[n]) : b[n]; return o; };
@@ -232,7 +252,7 @@
     else { G.y = k.H; }
     if (A.water > 0 && A.ground > 0) await step(() => water(k, G, A.water)); if (A.dust > 0) await step(() => dust(k, G, A.dust));
     if (A.damage > 0) await step(() => blows(k, G, C.hits, A.damage)); await step(() => vehicles(k, G, C.vehicles));
-    const there = placed(k, C, G), h = ship.size.height * (ship.scale || 1), live = { slots: there, gouge: G, lenses: [] };
+    const there = placed(k, C, G), h = ship.size.height * (ship.scale || 1), live = { slots: there, gouge: G, lenses: [] }; if (there.malekith && A.aether > 0) await step(() => aether(k, there.malekith, A.aether));
     // the other worlds, and the air bent round them and the ship
     await step(() => { live.sky = PORTALS.align(S, { ...C.sky, open: A.open, bend: (C.sky.bend ?? 1) * A.distort }); live.near = C.near && PORTALS.open(S, { ...C.near, open: A.open, bend: (C.near.bend ?? 1) * A.distort });
       const lens = (o, s) => live.lenses.push([PORTALS.lens(S, { ...o, strength: s * A.distort }), s]); lens({ x: ship.x, z: ship.z, y: 5, size: [G.R * 2.4, 13 * sqrt(G.scale)], swirl: .1, ripple: .8 }, .5); if (there.ship) { lens({ x: ship.x, z: ship.z, y: h * .52, size: [ship.size.span * .42 * (ship.scale || 1), h * .62], swirl: .12, ripple: .5 }, .55); if (ship.glow > 0) { const l = K.lamp('tech', '#ff3016', ship.glow * 1.6, G.R * 7, 1.6); l.position.set(ship.x + G.dir[0] * G.R, 9 * G.scale, ship.z + G.dir[1] * G.R); S.add(l); } } });
@@ -244,6 +264,8 @@
   }
   LONDON.greenwichEvent = LONDON.greenwichEvent || {}; Object.assign(LONDON.greenwichEvent, { defaults: CONF, thor, at, uv, UP, DOWN });
   (LONDON.events = LONDON.events || {}).greenwich = build;
+  // The site's other two views (core/viewpoints.js): the ship from the Thames, which the domes and its own shaft hide from the square; and Jane and Selvig behind the columns.
+  const place = SC.londonGreenwich.points; SC.londonGreenwich.points = S => { const C = LONDON.greenwichEvent.used; if (!C || !C.on) return place ? place(S) : []; const at = (id, name) => { const c = C.cams[id]; return { id, name, p: c.p, t: c.t, fov: c.fov, ...(c.eye === 0 ? { orbit: { dist: [.4, 1.6], polar: [.6, 1.56] }, maxPolar: PI * .5 } : { eye: true }) }; }; return [at('river', 'The ship, from the Thames'), at('colonnade', 'Jane Foster and Erik Selvig')]; };
   // SKY AND LIGHT: all the event does to them is the weather of the place's own row in LOOK.WHEN, and only while set.overcast is on. The quiet morning keeps its clear sky. The light is
   // turned down and flat: there is hardly a shadow in the film's frames.
   // Film: daylight under a closed grey deck, wet paving (frames and a set photograph on fxguide.com, November 2013).

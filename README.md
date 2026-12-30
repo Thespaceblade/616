@@ -101,7 +101,7 @@ All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond i
   </tr>
 </table>
 
-Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
+Four of them show the place as it stands, without the action: Camden in London, and the three in San Francisco.
 
 One more event is on the map but not in the table yet: [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
 
