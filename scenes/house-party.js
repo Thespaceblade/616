@@ -18,16 +18,16 @@
 //
 // The parts are elsewhere: core/port.js (cranes, containers, ships, works, light), core/armada.js (the arrival), K.fx.billows (fire and smoke),
 // core/destruction.js (the broken shed). ?at=<seconds> holds a moment, ?still=0 runs it (the arrival is over at 17 s and begins again at 40 s).
-//   SC.houseParty.spots: the cameras; the first three are the event's viewpoints. HOUSE_PARTY_SET: numbers other scenes or a test may change.
+//   SC.houseParty.spots: the cameras; the first two are the event's viewpoints. HOUSE_PARTY_SET: numbers other scenes or a test may change.
 (() => {
   'use strict';
   const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), PI = Math.PI, H = HOUSE_PARTY, { rng } = K, lerp = (a, b, u) => a + (b - a) * u;
   const SET = window.HOUSE_PARTY_SET = { fire: 1, smoke: 1, damage: .55, wind: [-26, -14], still: 11.7, loop: 40, stream: { spread: -110, rise: 62 }, ...(window.HOUSE_PARTY_SET || {}) }, WATER = -2.5, DECK = 9.6, NORCO = { x: -25, z: 21.5 };
   const POINTS = [
-    { id: '', name: 'The armors arrive', p: [168, 21, 132], t: [-34, 37, -8], fov: 47, tall: { p: [176, 24, 150], t: [-20, 46, -4], fov: 62 } },
-    { id: 'walkway', name: 'From the elevated walkway', p: [79.5, 11.3, -47.4], t: [-34, 27, -8], fov: 62, eye: true },
+    { id: '', name: 'The armors arrive', p: [74, 15.5, 54], t: [37.7, 20, 27.4], fov: 45, tall: { p: [74, 15.5, 54], t: [37.7, 19, 27.4], fov: 60 } },
+    { id: 'walkway', name: 'From the elevated walkway', p: [79.5, 11.3, -47.4], t: [-34, 27, -8], fov: 62, eye: true, orbit: { az: [-.6, .6], dist: [.4, 1.5], polar: [.9, PI * .56] } },
+    // for dev/houseparty.html only: turning and drawing back from the main view shows what they show
     { id: 'port', name: 'The whole port', p: [212, 118, 236], t: [-60, 40, -58], fov: 50 },
-    // for dev/houseparty.html only
     { id: 'deck', name: 'On the tanker', p: [44, 14.5, 32], t: [-70, 19, 16], fov: 58 },
     { id: 'yard', name: 'Under the walkway', p: [3.4, 1.8, -52], t: [-60, 16, 8], fov: 62 },
     { id: 'quay', name: 'Along the quay', p: [118, 5, -14], t: [-60, 24, -6], fov: 52 },
@@ -39,9 +39,9 @@
   function port(S, M, L, lite) {
     const R = rng(2013), glow = [], lit = (list, size, c) => { for (const p of list) glow.push([...p, size, c]); }, WARM = '#ffd9a4', COOL = '#dbe8ff';
     PORT.quay(S, M, { x0: -470, x1: 330, z1: -300, water: WATER });
-    // cranes on the rails: three at work over the tanker, the rest with their booms up
-    const RAIL = -3.2, down = [[-125, 0, RAIL], [5, 0, RAIL], [-250, 0, RAIL], [-345, 0, RAIL]], up = [[74, 0, RAIL], [146, 0, RAIL]], bare = [[-60, 0, RAIL]];
-    for (const [places, o] of [[down, { load: true, trolley: 22 }], [up, { up: true }], [bare, { load: 16.6, trolley: 28.2 }]]) { const r = PORT.repeat(S, M, k => PORT.crane(k, M, o), places, 'Quay crane'); for (const p of r.info.lamps) lit(r.at(p), 5.5, COOL); for (const [x] of places) L.add([x, 40, o.up ? -14 : 12], 78, .85, COOL); }
+    // cranes on the rails: two at work over the tanker and two over the next ship, one with bare ropes over the foredeck (Ellis's place), two with their booms up
+    const RAIL = -3.2, down = [[-122, 0, RAIL], [-32, 0, RAIL], [-250, 0, RAIL], [-345, 0, RAIL]], up = [[116, 0, RAIL], [180, 0, RAIL]], bare = [[42, 0, RAIL]];
+    for (const [places, o] of [[down, { load: true, trolley: 22 }], [up, { up: true }], [bare, { load: 23.6, trolley: 36.2 }]]) { const r = PORT.repeat(S, M, k => PORT.crane(k, M, o), places, 'Quay crane'); for (const p of r.info.lamps) lit(r.at(p), 5.5, COOL); for (const [x] of places) L.add([x, 40, o.up ? -14 : 12], 78, .85, COOL); }
     // the yard: blocks of stacks with roads between, yard cranes over two of them, masts
     const list = [...PORT.stacks({ x: -190, z: -58, bays: 14, rows: 9, high: 5, R, fix: [[13, 5, 4], [10, 6, 5]] }), ...PORT.stacks({ x: 12, z: -58, bays: 11, rows: 9, high: 5, R, fix: [[2, 4, 5], [0, 0, 1], [1, 0, 2]] }), ...PORT.stacks({ x: -190, z: -106, bays: 14, rows: 9, high: 6, R }), ...PORT.stacks({ x: 12, z: -106, bays: 11, rows: 9, high: 5, R }), ...PORT.stacks({ x: -190, z: -156, bays: 26, rows: 9, high: 5, R, lean: .56 }), ...PORT.stacks({ x: -440, z: -58, bays: 16, rows: 9, high: 5, R }), ...PORT.stacks({ x: -440, z: -110, bays: 16, rows: 16, high: 5, R })];
     // thrown about by the blasts: a few on the apron, one leaning on its stack
@@ -80,10 +80,12 @@
     { at: [-66, DECK + .3, 33], w: 2.4, d: 2, h: 3.6, smoke: .35 }, { at: [30, .3, -46.5], w: 3.4, d: 2, h: 4, smoke: .45 }, { at: [22, 2, -226], w: 9, d: 4, h: 8, smoke: .9 }, { at: [-196, .3, -30], w: 3, d: 3, h: 4.5, smoke: .55 }];
   function burn(S, L, A, lite) {
     const E = K.fx.billows.emitters(lite ? .5 : 1), full = K.fx.billows.emitters(1), list = [], [wx, wz] = SET.wind;
-    for (const f of FIRES) { const k = f.smoke * SET.smoke, [x, y, z] = f.at; list.push(full.flame(f.at, f.w, f.d, f.h * SET.fire, 15 * f.h * f.w / 14 | 0, 2.2)); const e = E.plume([x, y + f.h * .5, z], [wx * k * 1.6, 62 * k, wz * k * 1.6], f.w * .9, 19 * k, 26 + 34 * k | 0, { life: 13, hot: .1, tone: .07, pale: .2, a: .6 }); list.push(A.smoke({ n: e.n, at(o, i, t) { e.at(o, i, t); o.lamp = Math.max(0, .75 - Math.max(0, o.p[1] - y) / (26 * k + 6)); } }, 30, .8)); }
+    for (const f of FIRES) { const k = f.smoke * SET.smoke, [x, y, z] = f.at; list.push(full.flame(f.at, f.w, f.d, f.h * SET.fire, 15 * f.h * f.w / 14 | 0, 2.2)); const e = E.plume([x, y + f.h * .5, z], [wx * k * 1.6, 62 * k, wz * k * 1.6], f.w * .9, 19 * k, 26 + 34 * k | 0, { life: 13, hot: .1, tone: .07, pale: .2, a: .6 }); list.push(A.smoke({ n: e.n, at(o, i, t) { e.at(o, i, t); o.lamp = Math.max(0, .75 - Math.max(0, o.p[1] - y) / (26 * k + 6)); } }, 30, .25)); }
     // one blast as the first of them come in: where the walkway broke
     list.push(E.burst([30, 7, -46], 7, 26, { every: SET.loop, t0: SET.still - 1.5, to: [.1, .5, .1] }));
     for (const f of FIRES) if (f.lamp) { const l = K.lamp('fire', '#ff8a3a', f.lamp * SET.fire, 105, 1.25); l.position.set(f.at[0], f.at[1] + f.h * .6, f.at[2] + 3); l.name = 'Fire'; S.add(l); }
+    // one floodlight that is real, high on the crane over the foredeck: it shows the suits that stop there. Four real lights in all
+    { const l = K.lamp('work', '#e6eeff', 2.6, 60, 1.2); l.position.set(72, 31, 30); l.name = 'Crane floodlight'; S.add(l); }
     for (const f of FIRES.slice(3)) L.add([f.at[0], f.at[1] + 3, f.at[2]], f.w > 5 ? 52 : 34, 1.3 * SET.fire, '#ff8c3c');
     K.fx.billows.play(S, list, { fire: '#ff9a4c', name: 'Fire and smoke', flame: 1.1 }); K.fx.blooms(S.scene || S, FIRES.map(f => [f.at[0], f.at[1] + f.h * .4, f.at[2]]), '#ff7a2c', 34, .34);
   }
@@ -110,6 +112,8 @@
       const fig = ARMOR.figure(S, row.suit), r = fig.rig, jets = []; ['right', 'left'].forEach((n, side) => { const on = fig.getObjectByName('thruster_' + n); if (on) jets.push({ on, from: r.knees[side], dir: [0, -1, 0], like: 'boot', side, size: 1 }); }); r.hands.forEach((on, palm) => jets.push({ on, palm, like: 'palm', size: 1 })); return { fig, jets, key: row.suit };
     } catch (e) { console.error(`House Party: Mark ${row.mark} (${file || row.suit}) ${e.message}. The slot stays empty.`); return null; }
   }
+  // the close suits show their front, each turned a little its own way
+  const towards = (at, eye, i) => { const a = Math.atan2(eye[0] - at[0], eye[2] - at[2]) + Math.sin(i * 2.1) * .55; return [Math.sin(a), Math.cos(a)]; };
   async function build(S) {
     const pause = SC._h.pause, q = new URLSearchParams(location.search), lite = window.LOOK ? LOOK.state.tier !== 'full' : innerWidth < 760, tall = innerWidth < innerHeight * .8; S.anchors = S.anchors || {};
     LOOK.start(S, 'houseParty', { size: 240, at: [-20, 0, -20] }); await pause();
@@ -119,16 +123,17 @@
     K.water(S, { kind: 'harbour', y: WATER, x: -400, z: 200, w: 9000, d: 9000, night: true, land: (x, z) => x > -470 && x < 330 && z < 0 && z > -300, size: lite ? 512 : 1024 });
     damage(S, M, L); await pause();
     // who flies: a stream for each lane, each suit in its order of arrival
-    const rows = H.SUITS.filter(s => s.t != null).sort((a, b) => a.t - b.t), seen = {}, slots = []; for (const s of rows) { const file = seen[s.lane] = (seen[s.lane] ?? -1) + 1; slots.push({ row: s, end: s.end, path: ARMADA.route({ ...s, file }, SET.stream), fill: await fill(S, s) }); }
-    const surface = (x, z) => x > -470 && x < 330 && z < 0 && z > -300 ? 0 : Math.abs(x - NORCO.x) < 108 && Math.abs(z - NORCO.z) < 17 ? DECK : z > 0 || x < -470 ? WATER : null;
-    const A = S.armada = ARMADA.build(S, slots, { ground: surface, whole: lite ? 1 : 3, steps: lite ? 22 : 34, glow: 1.1 }); burn(S, L, A, lite);
+    const rows = H.SUITS.filter(s => s.t != null).sort((a, b) => a.t - b.t), seen = {}, slots = []; for (const s of rows) { const file = seen[s.lane] = (seen[s.lane] ?? -1) + 1; slots.push({ row: s, end: s.end, path: ARMADA.route({ ...s, file }, SET.stream), face: s.face || towards(s.to, view.p, slots.length), fill: await fill(S, s) }); }
+    const metal = L.on(K.mat({ vertexColors: true, roughness: .38, metalness: .55 }));   // the copies of the suits take the light of the work lamps too
+    const surface = (x, z) => x > -470 && x < 330 && z < 0 && z > -300 ? 0 : Math.abs(x - NORCO.x) < 100 && Math.abs(z - NORCO.z) < 17 ? [DECK, Math.max(2, 18 - Math.abs(z - NORCO.z))] : z > 0 || x < -470 ? WATER : null;
+    const A = S.armada = ARMADA.build(S, slots, { ground: surface, whole: lite ? 1 : 3, steps: lite ? 22 : 34, glow: 1.1, paint: metal }); burn(S, L, A, lite);
     S.up(t => A.at(K.still && t <= hold ? t : t % SET.loop)); const was = S.cull; S.cull = cam => { was?.(cam); A.eye(cam); };
     // people: nothing is drawn for a slot without a figure
     for (const [id, p] of Object.entries(H.PEOPLE)) if (p.figure && p.at) { const f = p.figure(S, p); if (!f) continue; f.position.set(...p.at); f.rotation.y = p.face; f.name = p.name; S.add(f); S.anchors[id] = f; }
-    S.camPlanned = true; S.swing = 0; S.near = .4; S.far = 7000; S.maxPolar = PI * .56; S.camFloor = WATER + 1.5; S.shadowSpan = 190; S.orbit = { az: [-.5, .5], dist: [.4, 1.5], polar: [.9, PI * .56] };
+    S.camPlanned = true; S.swing = 0; S.near = .4; S.far = 7000; S.maxPolar = 1.76; S.camFloor = WATER + 1.5; S.shadowSpan = 190; S.orbit = { az: [-1.6, .45], dist: [.5, 2.7], polar: [.72, 1.76] };
     S.label('The Norco', NORCO.x + 60, DECK + 16, NORCO.z); S.label('Cargo quay', 110, 12, -20); S.label('Container yard', -110, 26, -80); S.label('Tanks', 245, 22, -90);
     await pause(true); SC._h.batchScene(S);
   }
   SC.houseParty = { at: [25.774, -80.17], r: 900, sky: 0, bare: true, away: true, noClear: true, build };
-  SC.houseParty.points = () => POINTS.slice(0, 3).map(({ tall, ...p }) => p.id ? p : { id: '', name: p.name }); SC.houseParty.spots = POINTS;
+  SC.houseParty.points = () => POINTS.slice(0, 2).map(({ tall, ...p }) => p.id ? p : { id: '', name: p.name }); SC.houseParty.spots = POINTS;
 })();

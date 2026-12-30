@@ -22,7 +22,7 @@
 //   seen     what a source says it does in this fight, else null              news), 'fan' (only lists made by fans agree on it), 'none'
 //   src      keys of SOURCES. A source with `search` was NOT opened: what it says is known only from search results, page not opened. Those
 //            rows are leads to check and not checked facts (Fandom, Marvel.com, IMDb and BigBadToyStore refuse automated reading).
-//   lane, t, to, end    its place in this scene's own staging, not in the film's: which stream it comes in with, the second it arrives, where it
+//   lane, t, to, end    (and face, [x, z], the way it looks; without it, towards the camera of the main view for the close ones) its place in this scene's own staging, not in the film's: which stream it comes in with, the second it arrives, where it
 //                       stops, and how: 'hover', or 'land' on something solid. Metres: x east, y up, z south, the quay's edge at z = 0.
 //
 // HOW MANY. Weta Digital, who made most of the battle, count 36 suits (weta, artofvfx, fxguide, cgw). A news report of 2013 counts 30 (cbm), an
@@ -61,40 +61,40 @@ window.HOUSE_PARTY = (() => {
   const s = (mark, name, type, colours, seen, by, src, lane, t, to, end = 'hover') => ({ mark, name, type, colours, seen, by, src: mark ? ['wiki', ...src] : src, suit: null, file: null, lane, t, to, end });
   const SUITS = [
     // no source names the first seven
-    s(8, null, null, null, null, 'press', [], 1, 12.4, [-34, 58, 22]),
-    s(9, null, null, null, null, 'press', [], 1, 13.0, [-52, 66, 6]),
-    s(10, null, null, null, null, 'press', [], 1, 13.6, [-74, 60, 30]),
+    s(8, null, null, null, null, 'press', [], 1, 11.0, [5.4, 40, 35.9], 'hover'),
+    s(9, null, null, null, null, 'press', [], 1, 9.6, [32.3, 37, 6], 'hover'),
+    s(10, null, null, null, null, 'press', [], 1, 11.6, [-13.8, 52, 31.7], 'hover'),
     s(11, null, null, null, null, 'press', [], 2, 14.2, [-96, 72, 4]),
     s(12, null, null, null, null, 'press', [], 2, 14.8, [-120, 64, 28]),
     s(13, null, null, null, null, 'press', [], 2, 15.4, [-146, 78, 12]),
     s(14, null, null, null, null, 'press', [], 2, 16.0, [-170, 68, 34]),
-    s(15, 'Sneaky', 'stealth suit', 'chrome, darker or lighter at will (a fan’s list)', 'named among the suits of the protocol', 'press', ['sideshow', 'list', 'blocks'], 3, 12.0, [22, 47, -62]),
-    s(16, 'Nightclub', 'stealth suit', 'red in the film, black in some promotional art (a collector’s note)', 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list', 'blocks'], 3, 9.0, [38.6, 13.1, -69.6], 'land'),
-    s(17, 'Heartbreaker', 'artillery level RT suit (a large repulsor in the chest)', null, 'one of the suits the makers name in the finale', 'press', ['fxguide', 'ht17', 'guide', 'list'], 0, 7.2, [14, 12.6, 25], 'hover'),
-    s(18, 'Casanova', 'stealth artillery level RT suit', null, null, 'fan', ['list', 'blocks'], 3, 12.8, [44, 55, -78]),
+    s(15, 'Sneaky', 'stealth suit', 'chrome, darker or lighter at will (a fan’s list)', 'named among the suits of the protocol', 'press', ['sideshow', 'list', 'blocks'], 3, 10.4, [36.8, 33, 16.8], 'hover'),
+    s(16, 'Nightclub', 'stealth suit', 'red in the film, black in some promotional art (a collector’s note)', 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list', 'blocks'], 3, 9.0, [34.7, 20, 40], 'hover'),
+    s(17, 'Heartbreaker', 'artillery level RT suit (a large repulsor in the chest)', null, 'one of the suits the makers name in the finale', 'press', ['fxguide', 'ht17', 'guide', 'list'], 0, 6.4, [61.8, 16.5, 41.9], 'hover'),
+    s(18, 'Casanova', 'stealth artillery level RT suit', null, null, 'fan', ['list', 'blocks'], 3, 11.2, [22.5, 36, 26.1], 'hover'),
     s(19, 'Tiger', 'high velocity prototype', null, null, 'fan', ['list', 'blocks', 'vocal'], 3, 13.6, [64, 50, -92]),
     s(20, 'Python', 'long distance suit', 'gold and black (a fan’s account)', null, 'fan', ['list', 'blocks', 'vocal'], 3, 14.4, [8, 62, -96]),
-    s(21, 'Midas', 'high altitude suit', 'metallic gold, with silver', 'named among the suits of the protocol', 'press', ['sideshow', 'ht21', 'list'], 3, 15.2, [-18, 70, -88]),
-    s(22, 'Hot Rod', 'War Machine 2.0 prototype', 'flames painted on the legs; the colour of Tony Stark’s car', 'one of the suits the makers name in the finale', 'press', ['fxguide', 'sideshow', 'ht22'], 0, 8.0, [62, 31.5, 14], 'hover'),
+    s(21, 'Midas', 'high altitude suit', 'metallic gold, with silver', 'named among the suits of the protocol', 'press', ['sideshow', 'ht21', 'list'], 3, 11.0, [27.3, 50, -17.5], 'hover'),
+    s(22, 'Hot Rod', 'War Machine 2.0 prototype', 'flames painted on the legs; the colour of Tony Stark’s car', 'one of the suits the makers name in the finale', 'press', ['fxguide', 'sideshow', 'ht22'], 0, 7.4, [53.5, 19, 46.4], 'hover'),
     s(23, 'Shades', 'extreme heat suit', null, null, 'fan', ['list', 'blocks'], 3, 16.0, [-46, 58, -104]),
-    s(24, 'Tank', 'heavy combat suit', 'metallic brown and gold', null, 'press', ['ht24', 'list'], 4, 10.0, [-17.2, 10.5, -72.4], 'land'),
-    s(25, 'Striker', 'heavy construction suit, with pneumatic hammers for arms', null, null, 'press', ['ht25', 'list'], 4, 10.6, [-57.1, 13.1, -75.3], 'land'),
-    s(26, 'Gamma', 'heavy construction upgrade', null, null, 'press', ['ht26', 'list'], 4, 11.2, [-78, 40, -70]),
-    s(27, 'Disco', 'chameleon suit', 'metallic blue and orange', null, 'press', ['ht27', 'list'], 4, 11.8, [-100, 50, -84]),
-    s(28, 'Jack', 'radiation zone suit', null, null, 'fan', ['list', 'blocks'], 4, 12.6, [-128, 44, -96]),
+    s(24, 'Tank', 'heavy combat suit', 'metallic brown and gold', null, 'press', ['ht24', 'list'], 4, 10.0, [49, 9.62, 29.4], 'land'),
+    s(25, 'Striker', 'heavy construction suit, with pneumatic hammers for arms', null, null, 'press', ['ht25', 'list'], 4, 10.6, [36, 9.62, 36], 'land'),
+    s(26, 'Gamma', 'heavy construction upgrade', null, null, 'press', ['ht26', 'list'], 4, 9.8, [48.6, 29, 14.3], 'hover'),
+    s(27, 'Disco', 'chameleon suit', 'metallic blue and orange', null, 'press', ['ht27', 'list'], 4, 10.9, [21.9, 26, 40.5], 'hover'),
+    s(28, 'Jack', 'radiation zone suit', null, null, 'fan', ['list', 'blocks'], 4, 10.8, [18.3, 48, 8.2], 'hover'),
     s(29, 'Fiddler', 'nimble construction suit', null, null, 'fan', ['list', 'blocks', 'vocal'], 4, 13.4, [-154, 56, -78]),
-    s(30, 'Blue Steel', 'Silver Centurion prototype', null, null, 'fan', ['list', 'blocks'], 5, 13.2, [-60, 34, 78]),
-    s(31, 'Piston', 'high velocity Centurion suit', null, null, 'fan', ['list', 'blocks'], 5, 14.0, [-88, 42, 94]),
+    s(30, 'Blue Steel', 'Silver Centurion prototype', null, null, 'fan', ['list', 'blocks'], 5, 11.4, [9.3, 30, 23.9], 'hover'),
+    s(31, 'Piston', 'high velocity Centurion suit', null, null, 'fan', ['list', 'blocks'], 5, 11.5, [8.5, 40, -8.9], 'hover'),
     s(32, 'Romeo', 'enhanced RT suit', null, null, 'fan', ['list', 'blocks'], 5, 14.8, [-122, 36, 84]),
-    s(33, 'Silver Centurion', 'enhanced energy suit', 'red and silver', 'named among the suits of the protocol; from search results only: Killian puts a hand through its chest', 'press', ['ht33', 'sideshow', 'guide'], 0, 6.4, [-14, 14, 25], 'hover'),
+    s(33, 'Silver Centurion', 'enhanced energy suit', 'red and silver', 'named among the suits of the protocol; from search results only: Killian puts a hand through its chest', 'press', ['ht33', 'sideshow', 'guide'], 0, 8.0, [56, 9.62, 34.6], 'land'),
     s(34, 'Southpaw', 'disaster rescue prototype', null, null, 'fan', ['list', 'blocks'], 5, 15.6, [-150, 46, 102]),
-    s(35, 'Red Snapper', 'disaster rescue suit, with long arms and claws', 'metallic red, gold, grey and silver', null, 'press', ['ht35', 'guide'], 5, 9.4, [-36, 21, 60]),
+    s(35, 'Red Snapper', 'disaster rescue suit, with long arms and claws', 'metallic red, gold, grey and silver', null, 'press', ['ht35', 'guide'], 5, 11.2, [51.5, 23, 42.4], 'hover'),
     s(36, 'Peacemaker', 'riot control suit', null, null, 'fan', ['list', 'blocks'], 5, 16.4, [-184, 52, 88]),
-    s(37, 'Hammerhead', 'deep sea suit', null, 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list'], 5, 10.2, [-2, 16, 70]),
-    s(38, 'Igor', 'heavy lifting suit', 'blue, silver and white, worn', 'from search results only: J.A.R.V.I.S. sends it to steady a structure that is falling', 'press', ['ht38', 'guide'], 0, 8.8, [-40, 9.6, 18], 'land'),
-    s(39, 'Gemini', 'sub-orbital suit (also called Starboost, in the film’s game)', null, null, 'press', ['guide', 'list'], 1, 11.0, [4, 74, 12]),
-    s(40, 'Shotgun', 'hyper velocity suit', 'metallic blue and silver', 'Tony Stark uses it at close quarters against Killian', 'press', ['fxguide', 'ht40', 'guide'], 1, 8.4, [-62, 27, 52]),
-    s(41, 'Bones', 'skeleton suit: light, its frame showing', 'black with gold plating', null, 'press', ['bones', 'list'], 1, 11.6, [28, 84, 0]),
+    s(37, 'Hammerhead', 'deep sea suit', null, 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list'], 5, 10.2, [49.3, 12, 47.1], 'hover'),
+    s(38, 'Igor', 'heavy lifting suit', 'blue, silver and white, worn', 'from search results only: J.A.R.V.I.S. sends it to steady a structure that is falling', 'press', ['ht38', 'guide'], 0, 8.8, [52.4, 9.62, 36.8], 'land'),
+    s(39, 'Gemini', 'sub-orbital suit (also called Starboost, in the film’s game)', null, null, 'press', ['guide', 'list'], 1, 9.4, [60.2, 22, 33.9], 'hover'),
+    s(40, 'Shotgun', 'hyper velocity suit', 'metallic blue and silver', 'Tony Stark uses it at close quarters against Killian', 'press', ['fxguide', 'ht40', 'guide'], 1, 8.4, [54.7, 16.5, 26.2], 'hover'),
+    s(41, 'Bones', 'skeleton suit: light, its frame showing', 'black with gold plating', null, 'press', ['bones', 'list'], 1, 10.8, [60.4, 12.7, 47.1], 'hover'),
     // the one of the 36 that no source identifies
     s(null, null, null, null, null, 'none', ['weta'], 2, 16.6, [-196, 80, 16]),
     // Not with the others: it comes late, in pieces. Kept here so that the list is whole; the scene does not fly it (t: null).
@@ -105,9 +105,9 @@ window.HOUSE_PARTY = (() => {
   // People. at: metres, feet; face: the way they look, as a turn about y (0 is south); tall: metres. figure: (S, slot) => Object3D standing at the
   // origin, facing +z, or null while there is no fit model: then nothing is drawn. have: what this site has of them, and why it is or is not used.
   const PEOPLE = {
-    ellis: { name: 'President Ellis, held in the Iron Patriot', at: [-60, 24.6, 25], face: 1.2, tall: 1.95, figure: null, hung: true,
-      have: 'No Iron Patriot (it is not the War Machine of Iron Man 2 in core/armor-expo.js) and no Ellis. The slot hangs over the deck of the tanker, on the bare ropes of the crane at x = -60: this scene’s own staging.' },
-    killian: { name: 'Aldrich Killian', at: [-46, 13.7, 26.2], face: 1.4, tall: 1.83, figure: null, have: 'No model of him, or of an Extremis soldier.' },
+    ellis: { name: 'President Ellis, held in the Iron Patriot', at: [42, 17.6, 33], face: 1.1, tall: 1.95, figure: null, hung: true,
+      have: 'No Iron Patriot (it is not the War Machine of Iron Man 2 in core/armor-expo.js) and no Ellis. The slot hangs over the deck of the tanker, on the bare ropes of the crane at x = 42: this scene’s own staging.' },
+    killian: { name: 'Aldrich Killian', at: [33, 13.7, 26.2], face: 1.1, tall: 1.83, figure: null, have: 'No model of him, or of an Extremis soldier.' },
     tony: { name: 'Tony Stark, without a suit', at: [71.2, 9.62, -47.6], face: -1.2, tall: 1.74, figure: null, have: 'Two, neither fit: the Mark IV at the donut shop (scenes/randys.js), and the plain civilian figure in party clothes, without a likeness (scenes/ultron.js). What he wears at the port is in no source that was opened. His face is in core/people-faces.js now (head: tony); the clothes are what is missing.' },
     rhodes: { name: 'James Rhodes, without a suit', at: [73, 9.62, -48.4], face: -1.2, tall: 1.73, figure: null, have: 'Only the plain civilian figure in party clothes, without a likeness (scenes/ultron.js), and the War Machine of other films. What he wears at the port is in no source that was opened.' },
     pepper: { name: 'Pepper Potts', at: null, face: 0, tall: 1.68, figure: null, have: 'scenes/monaco.js has her, dressed for the Grand Prix. Where she is while the armors arrive is not in a source, so she is not placed.' },
