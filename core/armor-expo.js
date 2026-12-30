@@ -59,6 +59,8 @@
       limb(j, to) { const d = j.worldToLocal(to.getWorldPosition(V())), L = d.length(), g = new T.Group(); g.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); j.add(g); g.L = L; return g; },
       // round a limb: radii [x, z] at the foot and the head of the plate
       wrap(g, tag, mid, half, [y0, y1], [x0, z0], [x1, z1], off = .015, o = {}) { const at = (u, v, d) => { const a = mid + (u * 2 - 1) * half * lerp(1, o.narrow ?? 1, v), x = lerp(x0, x1, v) + (o.belly || 0) * Math.sin(v * PI) + d, z = lerp(z0, z1, v) + (o.belly || 0) * Math.sin(v * PI) + d; return [Math.sin(a) * x, lerp(y0, y1, v), Math.cos(a) * z]; }; return D.put(g, slab(at, { off, w: half * 2 * x0, h: Math.abs(y1 - y0), nu: Math.max(4, Math.ceil(half * 6)), nv: 4, ...o }), tag); },
+      // over the crown of the helmet, in the head's frame: half its width, and from a0 to a1 (a right angle is the top, less is the forehead)
+      crown(tag, half, [a0, a1], off = .008, o = {}) { const R = [.157, .165, .16, .16, .162, .163, .173, .175, .164, .152, .145], at = (u, v, d) => { const a = lerp(a0, a1, v), x = (u * 2 - 1) * half, i = Math.min(9.999, Math.max(0, (a * 180 / PI - 30) / 15)), k = Math.floor(i), q = lerp(R[k], R[k + 1], i - k) - x * x * 3.4 + d; return [x, .005 + Math.sin(a) * q, -.005 + Math.cos(a) * q]; }; return D.put(r.head, slab(at, { off, w: half * 2, h: (a1 - a0) * .16, nu: 6, nv: Math.ceil((a1 - a0) * 7), edge: .006, ...o }), tag); },
       node(n, to, p, dir) { const o = new T.Group(); o.name = n; o.position.set(...p); o.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dir).normalize()); to.add(o); return o; },
     };
     fig.updateMatrixWorld(true); return D;
