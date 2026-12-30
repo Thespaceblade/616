@@ -98,7 +98,7 @@ window.LOOK = (() => {
     valkyrie: { at: [79, -8], tz: 'Etc/GMT+1', glow: 0, air: 1, facing: 255, date: '1945-03-30', hour: 12.3, weather: 'cloud:.3', see: [2600, 27000] },   // flying to New York; the low midday sun of the Arctic spring off the left bow
     expo43: { at: 'nyc', date: '1943-06-14', hour: 22, weather: 'clear' },   // moved: full night needs 22 h in June
     expo: { at: 'nyc', date: '2010-06-05', hour: 22.5, weather: 'clear' },   // moved likewise; no moon until after midnight: the fair's own light
-    harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear' },   // the moon not yet up: the street's own lamps and the city's glow
+    harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear', light: { key: 1.25, fill: 1.6 } },   // the moon not yet up: the street's own lamps and the city's glow
     times: { at: 'nyc', date: '2011-04-21', hour: 14, weather: 'overcast' },
     battle: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
     caveescape: { at: 'kunar', date: '2008-04-01', hour: 16.6, weather: 'clear', see: [900, 6800] },   // the site has only the year; day and hour judged: a low sun raking across the cliff, about 17 degrees up in the west
