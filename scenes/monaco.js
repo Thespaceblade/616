@@ -20,9 +20,10 @@
   // The other places to stand, in the order of their buttons (core/viewpoints.js)
   const POINTS = [
     { id: '', name: 'The confrontation' }, { id: 'vanko', name: 'Vanko', ...cam([-76.5, 3.35, -44.1], [-75.7, 3.1, -40.5], 44) }, { id: 'mark5', name: 'The Mark V', ...cam([-75.9, 3.3, -45], [-77.9, 3.15, -42], 44) },
-    { id: 'car', name: 'The cut car', ...cam([-76.3, 3.7, -40.3], [-79.7, 2.9, -38.7], 58), orbit: { az: [-.3, .3], dist: [.7, 1.15], polar: [1.2, 1.55] } }, { id: 'stand', name: 'Over the fence', ...cam([-86.6, 7.2, -49.5], [-76.6, 2.7, -39.6], 40) },
+    { id: 'car', name: 'The cut car', ...cam([-76.3, 3.7, -40.3], [-79.7, 2.9, -38.7], 58), tall: cam([-75.7, 4, -40], [-79.8, 2.95, -39], 60), orbit: { az: [-.3, .3], dist: [.7, 1.15], polar: [1.2, 1.55] } }, { id: 'stand', name: 'Over the fence', ...cam([-86.6, 7.2, -49.5], [-76.6, 2.7, -39.6], 40) },
     { id: 'harbour', name: 'From the harbour wall', ...cam([-68.4, 4.0, -40.6], [-77.4, 3.1, -41], 48) }, { id: 'air', name: 'From above', ...cam([-52, 26, -76], [-78, 2, -34], 46) },
   ];
+  const points = () => innerWidth < innerHeight * .8 ? POINTS.map(({ tall, ...p }) => ({ ...p, ...tall })) : POINTS;   // tall: where to stand on a phone
   const VAN = { x: -75.5, z: -40.5, ry: -2.62 }, TONY = { x: -78.35, z: -42, ry: 1.5 };
   // Vanko's right whip trails on the asphalt; his left arm holds the other one taut against the suit
   const DUEL = { bend: .06, twist: .2, nod: .02, look: -.1, hip: [[.26, .1], [-.36, .1]], knee: [.34, .2], hand: [[.52, .02, .06], [.34, .4, .44]], pole: [[1, .1, -.8], [1, -.7, -.3]], grip: [[.5, -.75, .35], [.35, .12, 1]] };
@@ -30,7 +31,7 @@
 
   async function build(S) {
     S.year = 2010; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 110, at: [-76, 0, -32] }); S.exposure = p.exp; S.near = .15; S.far = 9000;
-    const step = async f => { const r = await f(); if (K.slice) await K.slice(); return r; }, tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(MONACO.spot || ''), q = m && m[1].split(',').map(Number), spot = MONACO.spot && POINTS.find(p => p.id === MONACO.spot && p.p);
+    const step = async f => { const r = await f(); if (K.slice) await K.slice(); return r; }, tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(MONACO.spot || ''), q = m && m[1].split(',').map(Number), spot = MONACO.spot && points().find(p => p.id === MONACO.spot && p.p);
     const c = q ? cam(q.slice(0, 3), q.slice(3, 6), q[6] || 45) : spot || (tall ? CAMS.tall : CAMS.main);
     const k = await MONACO.site(S, { eye: CAMS.main.p, at: [-74, -38], race: true });
     for (const f of ['ground', 'sea', 'hills']) await step(() => MONACO[f](k)); await step(() => MONACO.buildings(k, { at: [-74, -38], tone: { [k.D.n.heracles]: '#dcbf98', [k.D.n.shangrila]: '#e3cba6' } })); await step(() => MONACO.trees(k));
@@ -85,5 +86,5 @@
     S.label('Stark’s car, cut in two', -77, r.Y + 1.7, -33); S.label('Swimming pool corner', -78, r.Y + 6, 14);
   }
   SC.monaco = { at: [43.7356, 7.4227], r: 900, sky: 0, build, bare: true, away: true, building: 'Building the Monaco harbour front', still: 3 };
-  SC.monaco.points = () => POINTS;
+  SC.monaco.points = points;
 })();
