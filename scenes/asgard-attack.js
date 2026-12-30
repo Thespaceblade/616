@@ -57,11 +57,15 @@
     air: { name: 'Over the bay', p: [-404, 236, 214], t: [30, 62, -330], fov: 46, orbit: [-.9, .9] },
     ark: { name: 'From the bridge', p: [2.6, D + 2.2, 1308], t: [-17, D + 27, 1450], fov: 56, near: .2, orbit: [-.6, .6] },
   };
+  // The people, from core/cast-asgard.js: Heimdall looks up at the Ark from the end of the bridge, and a guard stands at the gate and by each gun that still works.
+  // Each is as fine as the view shows him. A page without that file has their places empty.
+  const person = (name, p, o) => S => { const g = new THREE.Group(), f = ASGARDIANS[name]({ add: q => g.add(q), up() {}, label() {}, labelObj() {} }, 0, 0, o); CH.fit(S, f, { view: S, at: p }); return g; };
   const API = window.ASGARD_ATTACK = { set: { damage: 1, smoke: 1, fire: 1, guns: 1, shield: 0 }, shot: 'main', SHOTS, GUNS, DAMAGE, change: null,
     options() {
       const s = API.set, guns = GUNS.slice(0, Math.round(GUNS.length * s.guns)), has = new Set(guns.map(g => 'gun:' + g.id)), slots = {}; for (const n of Object.keys(ASGARD.LAYOUT().slots)) slots[n] = null;
       slots.heimdall = { along: 1310, across: -1.4, ry: 0, figure: null }; slots['guard-gate-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-gate-right'] = { x: 9, z: -12, ry: 0, figure: null };
       for (const g of guns) { const k = (g.scale || 1) * 4.6, d = DAMAGE.find(q => q.target === 'gun:' + g.id); if (d) continue; slots['guard-' + g.id.slice(4)] = { x: g.x - Math.sin(g.ry) * k + 1.5, z: g.z - Math.cos(g.ry) * k, ry: g.ry, figure: null }; }
+      if (window.ASGARDIANS) { slots.heimdall.figure = person('heimdall', [-1.4, D + 1.9, 1310], { up: .25 }); let i = 0; for (const n in slots) if (n.startsWith('guard-')) slots[n].figure = person('guard', [slots[n].x, D + 1.8, slots[n].z], { look: i++ }); }
       const o = { light: { day: 1 }, guns, damage: DAMAGE.filter(q => !q.target?.startsWith('gun:') || has.has(q.target)).map(q => ({ ...q, severity: q.severity * s.damage })), smoke: { amount: s.smoke, drift: [.62, .14] }, fire: s.fire, shield: { strength: s.shield }, air: AIR(), slots, props: [{ id: 'pylon-2', remove: true }] };
       return API.change ? API.change(o) || o : o;
     } };
