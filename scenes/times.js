@@ -312,8 +312,8 @@
     // three tiers, by how near the camera can come to each of them: whole figures, a finer LOD across the square, and a coarse
     // one only far off, where it is a few pixels
     for (const p of people) p.d = Math.min(...swept.map(q => Math.hypot(q[0] - p.x, q[1] - p.z))); people.sort((a, b) => a.d - b.d);
-    people.slice(0, 150).forEach((p, i, all) => { const by = all.slice(0, i).filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 7).map(o => o.v); for (let j = 0; j < street.length && by.includes(p.v); j++) p.v = (p.v + 5) % street.length; });   // nobody next to their double
-    const close = people.slice(0, 34), mid = people.slice(34, 150), far = people.slice(150);
+    people.slice(0, 112).forEach((p, i, all) => { const by = all.slice(0, i).filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 7).map(o => o.v); for (let j = 0; j < street.length && by.includes(p.v); j++) p.v = (p.v + 5) % street.length; });   // nobody next to their double
+    const close = people.slice(0, 26), mid = people.slice(26, 112), far = people.slice(112);
     let crowdTris = crowd(S, mid, street, .055);
     await SC._h.pause();
     crowdTris += crowd(S, far, street, .16);
