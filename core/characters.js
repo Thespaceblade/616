@@ -1568,7 +1568,7 @@ window.CH = (() => {
   // How an edge dips to one side: a point there, a slight rise opposite.
   const dipTo=o=>o>0?Math.pow(o,1.6):.4*o;
   // Rings along the limb: [from, to] in limb units. Closed at either end on request.
-  function limbPatch(body,limb,F,s0,s1,rings,around,{ext=.03,sink,cap0=false,cap1=false,region=0,tint,skin=false,band=0,dome=0,lip=0,rag=0,slant=0,arc,webbed,pad,vee}={}){
+  function limbPatch(body,limb,F,s0,s1,rings,around,{ext=.03,sink,cap0=false,cap1=false,region=0,tint,skin=false,band=0,dome=0,lip=0,rag=0,slant=0,arc,webbed,pad,vee,taper=0}={}){
     const {P,Y,X,Z,L}=limb.path,pos=[],uv=[],idx=[],cols=around+1;
     const centre=s=>{
       const b=.16,A=s<=1?vadd(P[0],Y[0],s*L[0]):vadd(P[1],Y[1],(s-1)*L[1]);if(Math.abs(s-1)>=b)return [A,s<1?0:1];
@@ -1583,7 +1583,7 @@ window.CH = (() => {
         // A torn hem: tongues of cloth of uneven length.
         if(torn){const q=i%around;s=S+torn*(.5*Math.sin(q*2.4+S*9)+.35*Math.sin(q*5.3+1)+.3*(q%2?1:-1)*Math.sin(q*1.7+2));[c,t]=centre(s);}
         const o=pad?clamp01((S-s0)/(s1-s0)):0,a=a0(i)+(pad?(arc[0]+arc[1])/2-a0(i):0)*(pad===2?1-Math.min(1,.02+2*(1-Math.abs(2*o-1))):.42*Math.pow(o,1.8)+.25*Math.pow(1-o,3)),sn=Math.sin(a),cs=Math.cos(a),cb=Math.cos(tip),sb=Math.sin(tip),n=[0,1,2].map(q=>(x[q]*sn+z[q]*cs)*cb-Y[0][q]*sb),r=limb.r(Math.max(0,Math.min(2.3,s)),cs);
-        const d=onField(F,c,n,r,ext,(sink?sink(vadd(c,n,r+.004)):0)+lift*(pad===1?Math.pow(Math.max(0,1-(2*i/around-1)**2),.6)*Math.pow(Math.max(0,1-(2*(S-s0)/(s1-s0)-1)**2),.45):1))*squash;
+        const d=onField(F,c,n,r,ext,(sink?sink(vadd(c,n,r+.004)):0)+lift*(pad===1?Math.pow(Math.max(0,1-(2*i/around-1)**2),.6)*Math.pow(Math.max(0,1-(2*(S-s0)/(s1-s0)-1)**2),.45):1))*squash*(taper?1-taper*smooth(.06,.4,s):1);
         pos.push(c[0]+n[0]*d,c[1]+n[1]*d,c[2]+n[2]*d);
         const v=clamp01(s/2.12);uv.push(...(skin?plainUV(.08+.8*i/around,.08+.84*v):[region+.004+.242*i/around,(webbed?1.045+.05*tip:.99)-.98*v]));
       }
@@ -1925,7 +1925,7 @@ window.CH = (() => {
     if(p.k==='seat')return trunkPatch(body,B,body.seat,-.125,B.nano?.06:.093,rows,B.nano?PLATES.torso[LOD][1]:around,{ext:B.giant?.15:.075,close:true,tuck:G||B.nano||B.armor?null:body.top,sink:c=>(G?smooth(-.03,-.08,c[1]):.007)*over(Math.max(body.own(body.legs[0],c),body.own(body.legs[1],c))),tint:tc});
     if(p.k==='band')return trunkPatch(body,B,body.wrap,p.y0,p.y1,Math.max(1,Math.round((p.rows||rows)*(p.y0<.02&&!LOD?1.5:1)/(p.rows?1<<LOD:1))),around,{off:p.off,flare:p.flare||0,open:p.open||0,ext:p.y0<.02?.26:.09,hem:p.y0<.02,dip:p.dip,tuck:G||B.nano||B.armor||p.open||p.flare?null:body.top,tint:tc});
     if(p.k==='upper')return limbPatch(body,body.arms[i],body.side[i],0,1.0,rows,around,{ext:.03,region:0,skin,dome:[4,2,1][LOD],webbed:p.webbed,sink:c=>G?.02*smooth(.12,.55,1-body.own(body.arms[i],c)):.0035*(p.seam||1)*(1-body.own(body.arms[i],c)),tint:tc});
-    if(p.k==='cap')return limbPatch(body,body.arms[i],body.side[i],0,p.s1||.2,[3,2,1][LOD]*(p.s1?2:1),(p.s1?[18,10,6]:[15,8,6])[LOD],{ext:.034+(p.off||0),dome:[4,2,1][LOD],webbed:p.webbed,lip:p.off||.0045,vee:p.vee,sink:c=>-(p.off||.0045)+.006*(p.off?2.5:1)*(1-body.own(body.arms[i],c)),tint:tc});
+    if(p.k==='cap')return limbPatch(body,body.arms[i],body.side[i],0,p.s1||.2,[3,2,1][LOD]*(p.s1?2:1),(p.s1?[18,10,6]:[15,8,6])[LOD],{ext:.034+(p.off||0),dome:[4,2,1][LOD],webbed:p.webbed,lip:p.off||.0045,vee:p.vee,taper:p.taper,sink:c=>-(p.off||.0045)+.006*(p.off?2.5:1)*(1-body.own(body.arms[i],c)),tint:tc});
     if(p.k==='fore')return limbPatch(body,body.arms[i],body.side[i],1,p.end||1.985,rows,around,{region:0,skin,cap1:!skin,tint:tc});
     if(p.k==='cuff'){const leg=p.limb==='leg',L=leg?body.legs[i]:body.arms[i],near=p.s0<.6;return limbPatch(body,L,near&&!p.arc?(leg?body.seat:body.side[i]):L,p.s0,p.s1,p.pad===2?[4,4,2][LOD]:p.pad?[10,5,3][LOD]:Math.max(1,Math.ceil((p.s1-p.s0)*[9,5,3][LOD])),(p.pad===2?[4,3,2]:p.pad?[14,7,4]:p.arc?[7,4,3]:p.rag?[36,18,8]:B.armor?[20,10,7]:leg?[18,9,6]:[15,8,6])[LOD],{ext:.04,rag:p.rag,slant:p.slant,arc:p.arc,pad:p.pad,region:leg?.25:0,band:p.off,tint:tc});}
     if(p.k==='thigh')return limbPatch(body,body.legs[i],body.seat,G?.04:.1,1,rows,around,{ext:.035,region:.25,skin,sink:c=>(G?1:.006)*over(1-body.own(body.legs[i],c)),tint:tc});
@@ -2518,7 +2518,7 @@ window.CH = (() => {
       const lined=m=>{const key='lined'+m.uuid;if(!materials.has(key)){const c=m.clone();c.side=T.DoubleSide;if(m.defines)c.defines={...m.defines};c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;materials.set(key,c);}return materials.get(key);};
       const ai=+(s>0),dressed=m=>m===skin?skinMat(skin):cloth(m,weave),bare=m=>m===skin?{skin:true,tint:flesh}:{},skinArm=sleeve===skin&&foreM===skin&&!monster&&folk();
       if(!skinArm)lay(upper,monster?pelt:iron?plated:dressed(sleeve===suit&&!spidey?fabric:sleeve),{k:'upper',i:ai,webbed:sleeve===web,seam:seamed?4:1,...bare(sleeve),...raw});if(!skinArm)lay(fore,monster?pelt:iron?plated:dressed(foreM),{k:'fore',i:ai,...bare(foreM),...raw});
-      if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,tees?lined(cloth(fabric,weave)):cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey,...(tees?{s1:.5,off:.0075}:{})});
+      if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,tees?lined(cloth(fabric,weave)):cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey,...(tees?{s1:.5,off:.0075,taper:woman?.2:btype==='heroic'?.2:.27}:{})});
       // The dark cloth of the sides runs on down the inside of the sleeve.
       const inside=(m,s0,s1,mid,half)=>lay(upper,cloth(m,weave),{k:'cuff',limb:'arm',i:ai,s0,s1,off:.002,arc:[mid-half,mid+half]});
       if(spidey&&!homemade&&!ffh&&!integrated)inside(spiderBase,.3,1,s*1.45,.8);
@@ -2591,7 +2591,7 @@ window.CH = (() => {
         // A bare arm is one skin from under the sleeve to the fingertips, on the pose the figure ends in.
         const f=folk(),face=f.face(kind),get=()=>{
           root.updateWorldMatrix(true,true);const inv=new T.Matrix4().copy(trunk.matrixWorld).invert(),at3=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray(),L=[at3(arm.shoulder),at3(arm.elbow),at3(arm.hand)],P=new T.Matrix4().multiplyMatrices(inv,palm.matrixWorld).elements.slice(),q=.108*bulky,h=.1*palm.scale.x;
-          return f.arm({recipe:face.r,side:s,gloved:!nude,lod:mine?near():2,j:{arms:[L,L]},palms:[P,P],hands:[handPoses[style],handPoses[style]].map(p=>p||handPoses.relaxed),wide:[g.scale.x,g.scale.z],girth:{arm:q,fore:q,thigh:.1,shin:.1,hand:h,foot:.1},chest:[[.1,.1],[.1,.1]],scale:[1,1,1],gain:1.25});
+          return f.arm({recipe:face.r,side:s,gloved:!nude,lod:mine?near():2,j:{arms:[L,L]},palms:[P,P],hands:[handPoses[style],handPoses[style]].map(p=>p||handPoses.relaxed),wide:[g.scale.x,g.scale.z],girth:{arm:q*(tees&&btype==='heroic'?1.2:1),fore:q*(tees&&btype==='heroic'?1.08:1),thigh:.1,shin:.1,hand:h,foot:.1},chest:[[.1,.1],[.1,.1]],scale:[1,1,1],gain:1.25});
         };
         at(trunk,get,realSkin(skin));levels[levels.length-1].turns=true;
         if(!nude)at(palm,()=>f.hand({recipe:face.r,side:s,name:style,pose:handPoses[style]||handPoses.relaxed,lod:near(),gloved:true,puff:.0024}),gloves),levels[levels.length-1].hand=true;   // the glove over it
