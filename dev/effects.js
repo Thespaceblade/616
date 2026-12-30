@@ -81,7 +81,7 @@
       name: 'Together', about: 'All six in one scene.', cam: cam([26, 14, 78], [0, 15, -6], 48), blocks: [[12, 18, 12, -27, -6], [7, 7, 7, 26, 6], [3, 3, 3, -12, 20], [2, 3, 2, 8.5, 17], [10, 24, 10, 46, -34]], extra: 'all',
       fx: B => [['magic', { position: [-27, 0, -6], form: 'column', pattern: 'geometric', scale: 11.5, height: 30, seed: 2 }], ['wind', { position: [14, 0, -58], scale: 74, seed: 3 }], ['shock', { position: [3, 0, 2], scale: 17, seed: 2, lights: 0 }], ['lightning', { position: [40, 52, -24], to: [46, 24, -34], seed: 4 }], ['plasma', { position: [9.5, 2.6, 17], to: [23.4, 4, 9.2], normal: [-.2, 0, 1], colour: '#58c8ff', lights: 1 }]] },
   };
-  const LIGHT = { night: 'night', dusk: 'dusk', day: 'midday', grey: 'overcast' }, TOD = { night: ['night', 'clear'], dusk: ['dusk', 'clear'], day: ['day', 'clear'], grey: ['day', 'overcast'] };
+  const LIGHT = { night: { hour: 23, weather: 'clear' }, dusk: { hour: 20, weather: 'clear' }, day: { hour: 12, weather: 'clear' }, grey: { hour: 13, weather: 'overcast' } };
 
   // The cases that need a mesh of their own.
   const EXTRA = {
@@ -108,8 +108,8 @@
   };
 
   async function build(S) {
-    const set = EFFECTS_TEST.set, one = set.cases[EFFECTS_TEST.spot], base = one ? { blocks: [], ...(one.as ? { blocks: set.blocks, fx: set.fx } : {}), ...one } : set, light = q.get('light') in LIGHT ? q.get('light') : 'night', P = LOOK.P[LIGHT[light]], pre = { ...P, tod: TOD[light][0], weather: TOD[light][1], look: LIGHT[light] };
-    S.lookAs = LIGHT[light]; LOOK.pick(S, 'effectsTest', { effectsTest: pre }); K.sky(S, P.sky); K.lights(S, { ...P.li, size: 200 }); S.exposure = P.exp; const g = K.ground(S, { col: '#5c5a57', rough: .9 }); await K.slice();
+    const set = EFFECTS_TEST.set, one = set.cases[EFFECTS_TEST.spot], base = one ? { blocks: [], ...(one.as ? { blocks: set.blocks, fx: set.fx } : {}), ...one } : set, light = q.get('light') in LIGHT ? q.get('light') : 'night';
+    S.when = { at: 'nyc', date: '2026-06-21', ...LIGHT[light] }; LOOK.start(S, 'effectsTest', { size: 200 }); const g = K.ground(S, { col: '#5c5a57', rough: .9 }); await K.slice();
     if (base.hills) { g.visible = false; const n = 120, m = new T.Mesh(new T.PlaneGeometry(160, 160, n, n).rotateX(-PI / 2), g.material.clone()), A = m.geometry.attributes.position; for (let i = 0; i < A.count; i++) A.setY(i, hills(A.getX(i), A.getZ(i))); m.geometry.computeVertexNormals(); m.material.map = m.material.map.clone(); m.material.map.repeat.set(4, 4); m.receiveShadow = m.castShadow = true; S.add(m); }
     // Plain blocks, with their edges drawn: 1, 3, 6 m and so on, as listed in the case.
     const mat = K.std('#8a8884', .82), edge = new T.LineBasicMaterial({ color: '#3b3a38' }), B = (base.blocks || []).map(([w, h, d, x, z, y = 0]) => { const m = S.add(K.box(w, h, d, mat, x, y + h / 2, z)); m.userData.keep = true; m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry), edge)); return m; });

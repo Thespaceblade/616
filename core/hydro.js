@@ -280,7 +280,7 @@ window.HYDRO = (() => {
   // Drawn over the picture with their cover worked in, in the light of the scene: the look (look.js materials) then leaves the blend as it is.
   const END = '#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\ngl_FragColor.rgb *= gl_FragColor.a;';
   function thin(U, vertexShader, fragmentShader, defines = {}) {
-    return new T.ShaderMaterial({ uniforms: { ...LIGHTS(), ...SKYFOG(), ...U }, vertexShader: HEAD + vertexShader, fragmentShader: FRAG + fragmentShader, defines, lights: true, fog: true, transparent: true, depthWrite: false, premultipliedAlpha: true, side: T.DoubleSide });
+    return K.mat.shader({ uniforms: { ...LIGHTS(), ...SKYFOG(), ...U }, vertexShader: HEAD + vertexShader, fragmentShader: FRAG + fragmentShader, defines, lights: true, fog: true, transparent: true, depthWrite: false, premultipliedAlpha: true, side: T.DoubleSide });
   }
 
   // ------------------------------------------------------------------ the skin's materials
@@ -301,7 +301,7 @@ window.HYDRO = (() => {
       return smoothstep( .0, .62, m - .3 + ( hyK.y - 1. ) * ( hyK.y > 1. ? .22 : .42 ) ) * ( 1. - .9 * w.w );
     }`;
   function waterMaterial(U, see) {
-    const m = new T.MeshPhysicalMaterial({ color: '#ffffff', roughness: .06, metalness: 0, transmission: see ? 1 : 0, ior: 1.33, thickness: .12, attenuationDistance: 1e9, envMapIntensity: 1.15 });
+    const m = K.mat.physical({ color: '#ffffff', roughness: .06, metalness: 0, transmission: see ? 1 : 0, ior: 1.33, thickness: .12, attenuationDistance: 1e9, envMapIntensity: 1.15 });
     m.userData.keep = m.userData.keepEnv = true;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U); SKINV(sh);
@@ -328,7 +328,7 @@ window.HYDRO = (() => {
           #ifdef USE_TRANSMISSION
             // bent by the shape of the body and its larger folds only, and softer the deeper it is: the fine ripples would tear what is behind it to threads
               vec3 hyg2 = hys.xyz * .55, n = inverseTransformDirection( normalize( hyM * ( hyn - ( hyg2 - hyn * dot( hyg2, hyn ) ) ) ), viewMatrix );
-            vec4 through = getIBLVolumeRefraction( n, normalize( cameraPosition - vWorldPosition ), .12 + 1.6 * deep + .06 * hyRough, vec3( 1. ), material.specularColor, material.specularF90, vWorldPosition, modelMatrix, viewMatrix, projectionMatrix, 1.33, deep, vec3( 1. ), 0. );
+            vec4 through = getIBLVolumeRefraction( n, normalize( cameraPosition - vWorldPosition ), .12 + 1.6 * deep + .06 * hyRough, vec3( 1. ), material.specularColor, material.specularF90, vWorldPosition, modelMatrix, viewMatrix, projectionMatrix, 1.33, deep, vec3( 1. ), 1e9 );   // no colour lost on the way through: a distance of 0 here is 0 / 0 in three's applyVolumeAttenuation, not a number on most GPUs (a black body)
             body += through.rgb * clear;
           #endif
           body *= 1. - .5 * hyV.w;   // the eyes and the mouth are dark
@@ -343,7 +343,7 @@ window.HYDRO = (() => {
   }
   // The bubbles inside: the same mesh drawn in, full of holes, seen only through the skin.
   function coreMaterial(U) {
-    const m = new T.MeshStandardMaterial({ color: '#cfeeee', roughness: .9 }); m.userData.keep = true;
+    const m = K.mat({ color: '#cfeeee', roughness: .9 }); m.userData.keep = true;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U); SKINV(sh, '.36');
       sh.fragmentShader = 'varying vec4 hyV; varying vec3 hyP, hyB; varying mat3 hyM; uniform vec3 hyDeep, hyGlow, hyWhite;\n' + sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE)
@@ -353,7 +353,7 @@ window.HYDRO = (() => {
     m.customProgramCacheKey = () => '616-hydro-core'; return m;
   }
   function shadeMaterial(U) {
-    const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+    const m = K.mat.depth({ depthPacking: T.RGBADepthPacking });
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = '#define HY_VERTEX\nattribute vec4 hyW;\n' + sh.vertexShader.replace('#include <common>', '#include <common>\n' + NOISE + SURF).replace('#include <begin_vertex>', 'vec3 transformed = position + normal * hySurf( position, hyW ).w;'); };
     m.customProgramCacheKey = () => '616-hydro-shade'; return m;
   }
@@ -521,7 +521,7 @@ window.HYDRO = (() => {
       return max( h + .012, 0. ) * e + .0012;
     }`;
   function seaMaterial(U, sea) {
-    const m = new T.MeshPhysicalMaterial({ color: sea, roughness: .18, metalness: 0, transparent: true, premultipliedAlpha: true, envMapIntensity: .9 }); m.userData.keep = m.userData.keepEnv = true;
+    const m = K.mat.physical({ color: sea, roughness: .18, metalness: 0, transparent: true, premultipliedAlpha: true, envMapIntensity: .9 }); m.userData.keep = m.userData.keepEnv = true;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = '#define HY_VERTEX\nvarying vec2 hyQ;\n' + sh.vertexShader.replace('#include <common>', '#include <common>\n' + NOISE + SEA).replace('#include <begin_vertex>', 'vec3 transformed = position; hyQ = position.xz; transformed.y = hySea + hyH( hyQ );');

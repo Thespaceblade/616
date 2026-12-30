@@ -29,7 +29,7 @@ window.MONACO_RACE = (() => {
     for (let i = 0; i + 1 < lane.length; i++) for (let j = 0; j + 1 < N.length; j++) { const v = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]].map(([m, n]) => { const p = lane[m], u = lerp(LEFT(p), RIGHT(p), N[n]), q = col(p, u, N[n]); return [p.x + p.rx * u, Y + .035 * (1 - (2 * N[n] - 1) ** 2), p.z + p.rz * u, q.r, q.g, q.b]; });
       for (const n of [0, 1, 2, 1, 3, 2]) { const q = v[n]; P.push(q[0], q[1], q[2]); U.push(q[0] / 8, q[2] / 8); C.push(q[3], q[4], q[5]); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-    const map = MONACO.asphalt(), m = new T.Mesh(g, aged(new T.MeshStandardMaterial({ map, vertexColors: true, roughness: .92, ...(small() ? {} : { bumpMap: map, bumpScale: .012 }) }), .22)); m.receiveShadow = true; m.name = 'Track'; m.userData.keep = true; k.S.add(m);
+    const map = MONACO.asphalt(), m = new T.Mesh(g, aged(K.mat({ map, vertexColors: true, roughness: .92, ...(small() ? {} : { bumpMap: map, bumpScale: .012 }) }), .22)); m.receiveShadow = true; m.name = 'Track'; m.userData.keep = true; k.S.add(m);
     // white lines: an edge line each side, and the broken lane marks of the street under the race
     const pt = k.marks, mark = (s0, s1, u, w, tint = '#c4c3bb') => { const L = []; for (let s = s0; s <= s1 + .01; s += min(1, (s1 - s0) / 2)) L.push(r.at(s)); pt.tint(tint); ribbon(pt, L, [u - w / 2, Y + .045], [u + w / 2, Y + .045]); }, end = lane.length * 2 - 4;
     const last = r.sOf(8); for (let s = 20; s < last; s += 6.4) { mark(s, s + 2.9, -2.9, .19); mark(s + 1.7, s + 4.7, 2.6, .19); }
@@ -57,7 +57,7 @@ window.MONACO_RACE = (() => {
     const at = (p, d, y) => { const u = off(p) + side * (d + .04); return [p.x + p.rx * u, Y + y, p.z + p.rz * u]; };
     for (let j = 0; j < L.length; j += 2) for (let i = 0; i + 1 < prof.length; i++) k.metal.bar(at(L[j], prof[i][0], i ? prof[i][1] : 0), at(L[j], prof[i + 1][0], prof[i + 1][1]), .075);
     for (const [d, y] of [[0, 1.5], [0, 2.3], [0, h - .5], [-.8, h + .36]]) for (let j = 0; j + 2 < L.length; j += 2) k.metal.bar(at(L[j], d, y), at(L[j + 2], d, y), .024);
-    const m = g.mesh(new T.MeshStandardMaterial({ map: mesh(), transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide, roughness: .5, metalness: .4 }), { cast: false, name: 'Catch fence' }); m.renderOrder = 3; m.userData.keep = true; m.userData.noContact = true; k.S.add(m);
+    const m = g.mesh(K.mat({ map: mesh(), transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide, roughness: .5, metalness: .4 }), { cast: false, name: 'Catch fence' }); m.renderOrder = 3; m.userData.keep = true; m.userData.noContact = true; k.S.add(m);
   }
   function rails(r) {
     const { k, lane } = r, sEnd = r.sOf(13), R = p => RIGHT(p) + .55, right = lane.filter(p => p.s > 8 && p.s < sEnd + 46); armco(k, right, R, 1); fence(k, lane.filter(p => p.s > 30 && p.s < sEnd + 8), p => RIGHT(p) + .85, 1);
@@ -165,7 +165,7 @@ window.MONACO_RACE = (() => {
     const seen = new Set(); for (let i = 0; i < n; i += 3) { const a = idx[i], b = idx[i + 1], d = idx[i + 2]; if (a === b || b === d || a === d) continue; const q = [a, b, d].sort((x, y) => x - y).join(); if (seen.has(q)) continue; seen.add(q); for (const j of [i, i + 1, i + 2]) { const t = rep[idx[j]]; out.p.push(t[0] / t[3], t[1] / t[3], t[2] / t[3]); out.n.push(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]); if (cell > .1 && !S[j] && P[i * 3 + 1] > 1.52 && (P[j * 3 + 1] > 1.7 || P[j * 3 + 2] < .0)) { c.set(hair || '#4c3322'); out.c.push(c.r, c.g, c.b); } else out.c.push(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]); out.s.push(S[j]); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(out.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(out.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(out.c, 3)); g.setAttribute('aShirt', new T.Float32BufferAttribute(out.s, 1)); return g;
   }
-  let cloth = null; const wear = () => { if (cloth) return cloth; const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); m.onBeforeCompile = s => { s.vertexShader = 'attribute float aShirt;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.xyz = mix(color.xyz, instanceColor.xyz, aShirt);\n#endif'); }; m.customProgramCacheKey = () => 'monaco-crowd'; return cloth = K.shared ? K.shared(m) : m; };
+  let cloth = null; const wear = () => { if (cloth) return cloth; const m = K.mat({ vertexColors: true, roughness: .82 }); m.onBeforeCompile = s => { s.vertexShader = 'attribute float aShirt;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.xyz = mix(color.xyz, instanceColor.xyz, aShirt);\n#endif'); }; m.customProgramCacheKey = () => 'monaco-crowd'; return cloth = K.shared ? K.shared(m) : m; };
   const SHIRTS = ['#e9e6de', '#f3f1ea', '#cfd8dd', '#b8322f', '#2f5487', '#e4c24a', '#8fb0c4', '#d98c6a', '#3a6b52', '#ece3cf', '#c9ccc9', '#7d2f3c', '#efe9dc', '#5c6f86', '#dfe3e2', '#24303f'];
   const REACH = [null, r => { r.arms[0].reach(-.2, .98, .12); r.arms[1].reach(.24, .95, .1); }, r => { r.arms[1].reach(.12, .72, .2); }, r => { r.arms[0].reach(-.09, .66, .2); r.arms[1].reach(.09, .66, .2); }, null];
   function crowd(k, list) {
@@ -178,7 +178,7 @@ window.MONACO_RACE = (() => {
   }
   // Marshals behind the rail in white overalls and helmets, one in red.
   function marshals(r) {
-    const { k } = r, a = r.sOf(-49), g = man({ seed: [24, 8], cell: .05, legs: '#e6e4dc', reach: REACH[2] }), spots = [[a + 7, 0], [a + 9.2, 0], [a + 11, 1], [a + 26, 0], [a + 27.6, 0]], m = new T.InstancedMesh(g, wear(), spots.length), M = new T.Matrix4(), c = new T.Color(), hat = new T.InstancedMesh(new T.SphereGeometry(.142, 16, 12), new T.MeshStandardMaterial({ color: '#f2f1ec', roughness: .25 }), spots.length);
+    const { k } = r, a = r.sOf(-49), g = man({ seed: [24, 8], cell: .05, legs: '#e6e4dc', reach: REACH[2] }), spots = [[a + 7, 0], [a + 9.2, 0], [a + 11, 1], [a + 26, 0], [a + 27.6, 0]], m = new T.InstancedMesh(g, wear(), spots.length), M = new T.Matrix4(), c = new T.Color(), hat = new T.InstancedMesh(new T.SphereGeometry(.142, 16, 12), K.mat({ color: '#f2f1ec', roughness: .25 }), spots.length);
     spots.forEach(([s, red], i) => { const p = r.at(s), u = RIGHT(p) + 1.9; M.makeRotationY(atan2(-p.rx, -p.rz) - .5).setPosition(p.x + p.rx * u, Y - .03, p.z + p.rz * u); m.setMatrixAt(i, M); m.setColorAt(i, c.set(red ? '#b0302a' : '#e6e4dc')); hat.setMatrixAt(i, M.clone().multiply(new T.Matrix4().makeTranslation(0, 1.715, -.03))); });
     for (const q of [m, hat]) { q.castShadow = true; q.name = 'Marshals'; q.userData.keep = true; q.frustumCulled = false; k.S.add(q); }
   }
