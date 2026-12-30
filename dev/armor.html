@@ -30,13 +30,10 @@
 <script src="core/lib.js"></script>
 <script src="core/characters.js"></script>
 <script src="core/armor.js"></script>
-<<<<<<< HEAD
 <script src="core/armor-expo.js"></script>
 <script src="scenes/expo-drones.js"></script>
-=======
 <script src="core/armor-mark5.js"></script>
 <script src="core/flight.js"></script>
->>>>>>> origin/main
 <script>
 (async () => {
   const T = THREE, q = new URLSearchParams(location.search), suit = q.get('suit') || 'mark3', pose = q.get('pose') || 'stand', view = q.get('view'), A = window.ARMOR;
@@ -50,12 +47,9 @@
   const sun = new T.DirectionalLight('#fff3e2', 1.5); sun.position.set(-4, 8, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 5, bottom: -1 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; scene.add(sun, new T.HemisphereLight('#dfe8f5', '#6b645c', .35));
   const floor = new T.Mesh(new T.CircleGeometry(30, 48), new T.MeshStandardMaterial({ color: '#4c5157', roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const S = { scene, add: o => scene.add(o), up: () => {}, cam: { p: [0, 1.2, 3], t: [0, 1, 0], fov: 30 } };
-<<<<<<< HEAD
-  const own = A?.EXPO?.POSES[pose], drone = q.get('drone'), fig = drone ? (() => { const d = EXPO_DRONES.geo(drone, pose === 'fly' ? 'fly' : 'hover', q.get('part') || undefined, !q.get('far')), g = new T.Group(); for (const [geo, m] of [[d.body, EXPO_DRONES.material()], [d.lit, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })]]) { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.position.y = 1.25; scene.add(g); return g; })() : A?.SUITS[suit] ? A.build(S, suit, { pose: q.get('set') === 'expo' && own ? own : pose }) : CH.figure(S, suit, 0, 0, { pose }); if (CH.settle && fig.rig?.levels) CH.settle(fig, 0); if (!drone && q.get('set') === 'expo' && own) { if (!own.lying && pose !== 'hover') A.EXPO.plant(fig); A.EXPO.still(fig); }
-=======
   const fly = q.get('fly');   // a pose of core/flight.js, with the lean it has in the air
-  const fig = A?.SUITS[suit] ? A.build(S, suit, { pose }) : CH.figure(S, suit, 0, 0, { pose }); if (CH.settle && fig.rig?.levels) CH.settle(fig, 0); if (fly) { FLIGHT.wear(fig, FLIGHT.POSES[fly]); fig.rotation.order = 'YXZ'; fig.rotation.x = FLIGHT.POSES[fly].lean[0]; fig.position.y = 1; }
->>>>>>> origin/main
+  const own = A?.EXPO?.POSES[pose], drone = q.get('drone'), fig = drone ? (() => { const d = EXPO_DRONES.geo(drone, pose === 'fly' ? 'fly' : 'hover', q.get('part') || undefined, !q.get('far')), g = new T.Group(); for (const [geo, m] of [[d.body, EXPO_DRONES.material()], [d.lit, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })]]) { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.position.y = 1.25; scene.add(g); return g; })() : A?.SUITS[suit] ? A.build(S, suit, { pose: q.get('set') === 'expo' && own ? own : pose }) : CH.figure(S, suit, 0, 0, { pose }); if (CH.settle && fig.rig?.levels) CH.settle(fig, 0); if (!drone && q.get('set') === 'expo' && own) { if (!own.lying && pose !== 'hover') A.EXPO.plant(fig); A.EXPO.still(fig); }
+  if (fly) { FLIGHT.wear(fig, FLIGHT.POSES[fly]); fig.rotation.order = 'YXZ'; fig.rotation.x = FLIGHT.POSES[fly].lean[0]; fig.position.y = 1; }
   scene.updateMatrixWorld(true); const box = new T.Box3().setFromObject(fig), H = box.max.y - box.min.y; let tris = 0, draws = 0; fig.traverse(o => { if (o.isMesh && o.visible) { draws++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
   if (q.get('bones') && fig.rig) { const dot = (o, c) => { const m = new T.Mesh(new T.SphereGeometry(.025, 10, 8), new T.MeshBasicMaterial({ color: c, depthTest: false })); m.renderOrder = 9; o.getWorldPosition(m.position); scene.add(m); }; const R = fig.rig; [R.trunk, R.head, ...R.hands, ...R.legs, ...R.knees, ...R.feet, ...R.arms.flatMap(a => [a.shoulder, a.elbow])].forEach(o => o && dot(o, '#f0f')); fig.traverse(o => { if (/^(thruster|repulsor|reactor|gun|flamethrower)/.test(o.name)) { dot(o, '#0ff'); scene.add(new T.ArrowHelper(o.getWorldDirection(new T.Vector3()), o.getWorldPosition(new T.Vector3()), .35, '#0ff')); } }); }
   const cam = new T.PerspectiveCamera(20, 1, .05, 100), W = innerWidth, Hh = innerHeight; r.setScissorTest(true);
@@ -67,11 +61,7 @@
   else for (let i = 0; i < 8; i++) shot((i % 4) * W / 4, i < 4 ? 0 : Hh / 2, W / 4, Hh / 2, [0, .7, Math.PI / 2, 2.4, Math.PI, -2.4, -Math.PI / 2, -.7][i], i === 7 ? .5 : .06, mid, Math.max(H, (box.max.x - box.min.x) * Hh / W * 2, (box.max.z - box.min.z) * Hh / W * 2) * 1.1);
   const go = (k, v) => { const p = new URLSearchParams(q); v ? p.set(k, v) : p.delete(k); return 'dev/armor.html?' + p; };
   document.querySelector('nav').innerHTML = [...Object.keys(A?.SUITS || {}), 'ironman'].map(k => `<a href="${go('suit', k)}"${k === suit ? ' aria-current="page"' : ''}>${A?.SUITS[k]?.label || k}</a>`).join('') + Object.keys(A?.POSES || {}).map(k => `<a href="${go('pose', k)}"${k === pose ? ' aria-current="page"' : ''}>${k}</a>`).join('');
-<<<<<<< HEAD
-  document.getElementById('note').textContent = `${drone ? 'Hammer drone, ' + drone : A?.SUITS[suit]?.label || suit}: ${H.toFixed(2)} m, ${Math.round(tris).toLocaleString()} triangles, ${draws} draws`; window.FIG = fig; window.READY = { suit, pose, H, tris: Math.round(tris), draws };
-=======
-  document.getElementById('note').textContent = `${A?.SUITS[suit]?.label || suit}: ${H.toFixed(2)} m, ${Math.round(tris).toLocaleString()} triangles, ${draws} draws`; window.FIG = fig; window.READY = { suit, pose, H, low: +box.min.y.toFixed(3), tris: Math.round(tris), draws };
->>>>>>> origin/main
+  document.getElementById('note').textContent = `${drone ? 'Hammer drone, ' + drone : A?.SUITS[suit]?.label || suit}: ${H.toFixed(2)} m, ${Math.round(tris).toLocaleString()} triangles, ${draws} draws`; window.FIG = fig; window.READY = { suit, pose, H, low: +box.min.y.toFixed(3), tris: Math.round(tris), draws };
 })().catch(e => { console.error(e.stack || e); window.READY = { error: String(e.stack || e) }; });
 </script>
 </body>
