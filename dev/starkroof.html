@@ -79,7 +79,7 @@
   const link = (h, text, on, search = location.search) => `<a href="dev/starkroof.html${search}#${h}"${on ? ' aria-current="page"' : ''}>${text}</a>`, turn = (k, v) => { const p = new URLSearchParams(q); v ? p.set(k, v) : p.delete(k); return '?' + decodeURIComponent(p); }, br = '<span style="flex-basis:100%"></span>', loop = q.get('still') === '0';
   document.querySelector('nav.dev').innerHTML = ['', ...D.spots].map(n => link(n + t, NAMES[n], n === D.spot)).join('') + br + [1.5, 2.2, 5.75, 9.5, 11.5, 14].map(m => link(`${D.spot}.${m}`, m + ' s', m === when)).join('') + link(D.spot + t, loop ? 'Hold still' : 'Run', false, turn('still', loop ? '' : '0'))
     + (here ? br + [['', 'As built'], ['markIII', 'Test the Mark III slot'], ['ironMonger', 'Test the Iron Monger slot'], ['markIII,ironMonger', 'Test both']].map(([f, n]) => link(D.spot + t, n, f === fill.join(','), turn('fill', f))).join('') : '');
-  document.getElementById('about').textContent = fill.length ? 'Slot test: what stands on the roof is not the Mark III or the Iron Monger, and is not part of the event.' : 'Not on the site yet.';
+  document.getElementById('about').textContent = fill.length ? 'Slot test: what stands on the roof is not the Mark III or the Iron Monger, and is not part of the event.' : '';
   addEventListener('hashchange', () => location.reload());
   (async () => {
     window.STARK_ARMOR_TEST = {}; if (here) for (const k of (q.get('empty') || '').split(',')) if (STARK_ARMOR.SLOTS[k]) STARK_ARMOR_TEST[k] = { file: null, figure: null };
