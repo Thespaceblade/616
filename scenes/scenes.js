@@ -114,7 +114,7 @@ window.SC = (() => {
   function rideAlong(S, obj, kind, o = {}) { if (staged(S)) { (S.rides = S.rides || []).push({ obj, kind, o }); return null; } if (!window.CH || !obj) return null; const S0 = { add: g => obj.add(g), up: f => S.up(f), label: () => {} }; let f; try { f = CH.figure(S0, CH.kinds.includes(kind) ? kind : kind.split('-')[0], 0, 0, o); } catch (e) { return null; } obj.children.forEach(c => { if (c !== f && c.isMesh) c.visible = false; }); return f; }
   async function midtownCore(S, D, o) {
     const gct = ll(D, 40.75272, -73.97723), met = ll(D, 40.75352, -73.97653), chr = ll(D, 40.75162, -73.97546);
-    const B = await baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]], roofTop: o.fine ? .3 : 0 });
+    const B = await baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]], roofTop: o.fine ? .16 : 0 });
     await pause();
     const tw = L.tower(S, met[0], met[1], { ry: GRID + Math.PI, sign: o.sign, logo: o.logo, variant: o.variant || (o.logo ? 'avengers' : 'stark2012'), lit: B.lit + .6 });
     // Grand Central, the viaduct round it, the Chrysler Building and the streets between are the city's own
@@ -247,7 +247,7 @@ window.SC = (() => {
     // the deck itself: patched asphalt, expansion joints and tyre-dark lanes
     for (let z = -6; z < 100; z += 11.5) k.slab('#26282c', 0, z, z > 9 ? 9.6 : 16, .16, 0, .024);
     for (let i = 0; i < 26; i++) { const z = rnd(-8, 98); k.pick([0]); const x = rnd(-3.6, 3.6), w = rnd(1.2, 3.4), d = rnd(1.5, 6), a = rnd(-.06, .06), c = Math.cos(a), n = Math.sin(a);
-      if (i % 2) for (const [u, v, l, t] of [[-w / 2, 0, .06, d], [w / 2, 0, .06, d], [0, -d / 2, w, .06], [0, d / 2, w, .06]]) k.slab('#1f2022', x + u * c + v * n, z - u * n + v * c, l, t, a, .022); }   // cuts in the road, sealed with tar round the edge
+      if (i % 3 === 0) for (const [u, v, l, t] of [[-w / 2, 0, .035, d], [w / 2, 0, .035, d], [0, -d / 2, w, .035], [0, d / 2, w, .035]]) k.slab('#2b2c2e', x + u * c + v * n, z - u * n + v * c, l, t, a, .022); }   // cuts in the road, sealed with tar round the edge
     // blast scars, cracks and what fell from the towers either side
     for (const [x, z, r] of [[3.2, 7.5, 2.2], [-2.7, 15, 3], [0.9, 24, 1.8], [3.2, 33, 2.6], [-1.4, 44, 2.2], [1.4, 60, 3], [-2.9, 73, 2.4], [6, -3.5, 1.6]]) {
       for (let i = 0; i < 5; i++) k.disc(i ? '#19191b' : '#0e0e0f', x + (i ? rnd(-.6, .6) * r : 0), z + (i ? rnd(-.6, .6) * r : 0), r * (i ? rnd(.25, .5) : .5), .03 + i * .001);

@@ -377,7 +377,7 @@
         plate(xm, 6.95, 61.24, 12.6, 1.05, 0, 1, 2);
         { const m = words.mesh(K.mat({ map: wordTex(), roughness: .55, emissive: '#ffffff', emissiveMap: wordTex(), emissiveIntensity: night ? .8 : .25 }), false); m.name = 'Pershing Square signs'; Q.add(m); }
         // the road over the ramp: the double yellow line and the lanes carry on down it
-        const strip = (x, za, zb, wd, col) => P.quad([x - wd, yAt(zb) + .03, zb], [x + wd, yAt(zb) + .03, zb], [x + wd, yAt(za) + .03, za], [x - wd, yAt(za) + .03, za], col);
+        const up = ctx.fine ? .05 : .03, strip = (x, za, zb, wd, col) => P.quad([x - wd, yAt(zb) + up, zb], [x + wd, yAt(zb) + up, zb], [x + wd, yAt(za) + up, za], [x - wd, yAt(za) + up, za], col);
         for (const o of [-.18, .18]) strip(xm + o, flat, z1 - 2, .07, '#d9b23a'); for (let z = flat + 2; z < z1 - 6; z += 9) for (const x of [-5.2, 3.2]) strip(x, z, z + 3, .07, '#d8d8d2');
       }
       // ---- the Park Avenue Tunnel comes up between 39th and 40th Streets, one lane in a cut between low walls. The ground
@@ -527,12 +527,12 @@
     }
     { const m = P.mesh(std('#fff', .85, 0, { vertexColors: true, ...dbl })); m.castShadow = m.receiveShadow = true; m.name = 'Grand Central masses'; Q.add(m); }
     if (near && ctx.fine) {   // the roadway round the terminal and down the bridge in the streets' own asphalt (lib.js), a skin on the plain deck under the paint
-      const p = [], uv = [], y = DECK + .004, put = (x, h, z) => { p.push(x, h, z); uv.push(x / 9, z / 9); };
+      const p = [], uv = [], y = DECK + .012, put = (x, h, z) => { p.push(x, h, z); uv.push(x / 9, z / 9); };
       for (const f of T.ShapeUtils.triangulateShape(GCT.map(q => new T.Vector2(q[0], q[1])), [])) { const [u, v, w] = f.map(n => GCT[n]), up = (v[1] - u[1]) * (w[0] - u[0]) - (v[0] - u[0]) * (w[1] - u[1]) > 0; for (const q of up ? [u, v, w] : [u, w, v]) put(q[0], y, q[1]); }
       const { x0, x1, z0, flat, z1 } = BR, strip = (za, ya, zb, yb) => { for (const [x, h, z] of [[x0 + .3, ya, za], [x0 + .3, yb, zb], [x1 - .3, yb, zb], [x0 + .3, ya, za], [x1 - .3, yb, zb], [x1 - .3, ya, za]]) put(x, h, z); };
-      strip(z0, y, flat, y); strip(flat, y, z1, .004);
+      strip(z0, y, flat, y); strip(flat, y, z1, .012);
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-      const mt = K.mat({ map: K.surfaces.road(), roughness: .93, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); if (window.LOOK) LOOK.worn(mt);
+      const mt = K.mat({ map: K.surfaces.road(), roughness: .93, metalness: 0 }); if (window.LOOK) LOOK.worn(mt);
       const m = new T.Mesh(g, mt); m.receiveShadow = true; m.name = 'Grand Central roadway'; Q.add(m);
     }
 
