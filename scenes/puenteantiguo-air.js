@@ -60,7 +60,7 @@ window.PUENTE = window.PUENTE || {};
         for (const e of pre(clamp(5 + w * d * 1.7 * strength, 5, 42), R, R => ({ x: r2(R), z: r2(R), s: .6 + R() * .75, r: R() * 40, v: .8 + R() * .5 }))) { const edge = 1 - .55 * Math.max(Math.abs(e.x), Math.abs(e.z)); tongues.push({ p: [p[0] + e.x * w / 2, p[1] - .12 * k, p[2] + e.z * d / 2], h: 2.5 * k * e.s * edge, r: e.r, v: e.v, l: [wind[0], wind[1]] }); }
         // embers rising with the heat
         blasts.push({ kind: 'ember', n: 34 * strength, R, p, w, d, k, wind });
-        if (lamps.length < 4 && strength * scale > .5) { const l = new T.PointLight('#ff9a55', .85 * k, 7 * k, 1.8); l.position.set(p[0] + wind[0], p[1] + 1.1 * k, p[2] + wind[1]); lamps.push(l); S.add(l); const i0 = l.intensity; S.up(t => { l.intensity = i0 * (1 + .1 * Math.sin(t * 13 + p[0]) + .08 * Math.sin(t * 7.7 + p[2])); }); }
+        if (lamps.length < 4 && strength * scale > .5) { const l = K.lamp('fire', '#ff9a55', .85 * k, 7 * k, 1.8); l.position.set(p[0] + wind[0], p[1] + 1.1 * k, p[2] + wind[1]); lamps.push(l); S.add(l); const i0 = l.intensity; S.up(t => { l.intensity = i0 * (1 + .1 * Math.sin(t * 13 + p[0]) + .08 * Math.sin(t * 7.7 + p[2])); }); }
       },
       debris(id, p, o) {
         const R = rng(seedOf(id)), { strength = 1, scale = 1, dir = [0, 1, 0], speed = 11, spread = .5, wind = [0, 0], kind = 'mixed', moment = .75, every = 6, col = '#a58362', dust = 1 } = o, D = new T.Vector3(...dir).normalize();
@@ -78,7 +78,7 @@ window.PUENTE = window.PUENTE || {};
       const n = puffs.length; if (!n) return;
       const q = new T.PlaneGeometry(1, 1), g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.instanceCount = n;
       const A = [0, 1, 2].map(() => new T.InstancedBufferAttribute(new Float32Array(n * 4), 4)); A.forEach((a, i) => { a.setUsage(T.DynamicDrawUsage); g.setAttribute('i' + 'PCD'[i], a); });
-      const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+      const m = K.mat.shader({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
         uniforms: { map: { value: billows() }, sun: { value: sun }, key: { value: C('#ffe9cf').multiplyScalar(2.3) }, sky: { value: C('#b7c6da').multiplyScalar(.95) }, low: { value: C('#9a7a58').multiplyScalar(.55) } },
         vertexShader: `attribute vec4 iP, iC, iD; varying vec2 vUv, vQ; varying vec4 vC; varying vec3 vL, vU, vK; uniform vec3 sun;
           void main() { vec4 mv = modelViewMatrix * vec4(iP.xyz, 1.); float r = iD.x * 6.2832; mat2 m = mat2(cos(r), sin(r), -sin(r), cos(r)); vec3 l = (viewMatrix * vec4(sun, 0.)).xyz, u = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; vL = vec3(l.xy * m, l.z); vU = vec3(u.xy * m, u.z);
@@ -110,7 +110,7 @@ window.PUENTE = window.PUENTE || {};
       const n = tongues.length; if (!n) return;
       const q = new T.PlaneGeometry(1, 1, 1, 6); q.translate(0, .5, 0); const g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.instanceCount = n;
       const A = new Float32Array(n * 4), B = new Float32Array(n * 4); tongues.forEach((f, i) => { A.set([...f.p, f.h], i * 4); B.set([f.r, f.v, f.l[0], f.l[1]], i * 4); }); g.setAttribute('iA', new T.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new T.InstancedBufferAttribute(B, 4));
-      const time = { value: 0 }, m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { time },
+      const time = { value: 0 }, m = K.mat.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { time },
         vertexShader: `attribute vec4 iA, iB; varying vec2 vP; varying vec2 vS; uniform float time;
           void main() { vec3 c = (modelMatrix * vec4(iA.xyz, 1.)).xyz, d = cameraPosition - c; vec2 s = normalize(vec2(d.z, -d.x) + 1e-5); float y = position.y, h = iA.w; vec3 p = c + vec3(s.x, 0., s.y) * position.x * h * .82; p.y += y * h; p.xz += iB.zw * y * y * h * .32; p.xz += s * sin(time * 2.3 * iB.y + iB.x + y * 3.) * .07 * h * y;
             vP = vec2(position.x * 2., y); vS = iB.xy; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,

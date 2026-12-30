@@ -217,12 +217,11 @@
   async function build(S) {
     S.key = 'puenteantiguo'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, still = 4;
     const bad = (e, why) => console.error(`puenteantiguo: ${e && e.id ? '"' + e.id + '"' : 'an entry'} ${why}. It was left out.`);
-    const pre = { tod: 'afternoon', weather: 'clear', sky: { top: '#3f74b4', mid: '#c4d6e4', bot: '#a99b84', fog: '#b4c8dc', near: 500, far: 11500 }, li: { sky: '#cfdcea', ground: '#8a6c4c', hemi: 1.1, sunCol: '#fff0d6', sun: 2.7, dir: [-.6, .62, .5] }, lit: .1, exp: 1 };
-    S.shadowSpan = 58; LOOK.pick(S, 'puenteantiguo', { puenteantiguo: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 220 });
+    S.shadowSpan = 58; LOOK.start(S, 'puenteantiguo', { size: 220 });   // its hour and weather: the row in core/look.js
     const { props, slots } = layout(window.PUENTE_LAYOUT || {}, bad), box = [], winds = []; S.layout = { props, slots };
     land(S, lite); await pause(); streets(S, lite); await pause();
 
-    const B = PUENTE.builder(S, 11, ground), P = B.P, k = STK.kit(S, { seed: 616 }), fleet = CARS.of(S), air = PUENTE.air(S, still), SET = PUENTE.set(B, P, ground), trees = [], ids = new Map(props.map(e => [e.id, e])), sun = LOOK.sunDir(15.5).clone();
+    const B = PUENTE.builder(S, 11, ground), P = B.P, k = STK.kit(S, { seed: 616 }), fleet = CARS.of(S), air = PUENTE.air(S, still), SET = PUENTE.set(B, P, ground), trees = [], ids = new Map(props.map(e => [e.id, e])), sun = new T.Vector3().subVectors(S.sunLight.position, S.sunLight.target.position).normalize();
     const level = e => e.y ?? ground(e.x, e.z);
     const TYPES = {
       building(e) { const o = e.options || {}; B.building(e, (e.y ?? H(e.x, e.z)) + .08); box.push([e.x, e.z, Math.hypot(o.w || 10, o.d || 14) * .62, Math.sin(e.ry || 0), Math.cos(e.ry || 0), (o.w || 10) / 2, o.d || 14]); },
