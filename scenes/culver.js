@@ -19,7 +19,7 @@
   'use strict';
   const T = THREE, { PI, sin, cos, atan2, hypot, min, max, floor, sqrt } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
   const cam = (p, t, fov) => ({ p, t, fov });
-  const CAMS = { main: cam([38, 1.25, 8], [35.2, 1.75, -3.5], 46), tall: cam([38.9, 1.5, 12.4], [35.9, 1.95, -3], 56) };
+  const CAMS = { main: cam([38, 1.25, 8], [35.2, 1.75, -3.5], 46), tall: cam([38.7, 1.5, 12.6], [35.3, 1.95, -3], 56) };
   // The other places to stand, in the order of their buttons (core/viewpoints.js)
   const POINTS = [
     { id: '', name: 'The stand-off' }, { id: 'hulk', name: 'The Hulk', ...cam([36.4, 1.1, 3.2], [34.6, 1.55, -1.4], 42) }, { id: 'cannon', name: 'Sonic cannon', ...cam([45.2, 2.6, -10.4], [38, 1.2, -2.4], 50) },
