@@ -1,46 +1,46 @@
-// 616 | The Hydra weapons factory and prison compound, the night the captured soldiers of the 107th break out.
-//   Captain America: The First Avenger (2011)
+// 616 | Out of the Hydra factory, 1943. Captain America: The First Avenger (2011)
 //
-// A flat yard between wooded hills under snowy mountains. The main hall (46 m wide, 136 m deep, 21 m high) burns; beside it are the
-// cell block, the power house, the fuel tanks, a guardhouse, lorries, two watchtowers, the outer wall and its gate. No plan of the
-// film's set is published: the layout and the sizes are judged from descriptions, and nothing here is copied from a photograph.
+// THE MOMENT: Bucky crosses a beam over the burning hall while Steve waits on the gallery, and the soldiers Steve has freed run for
+// the gate. Johann Schmidt and Arnim Zola have already left by the lift, so they are not here. The view is from inside the hall,
+// north of the gallery and a little above it, looking south past the two men and out through the broken front.
+// The loop (30 seconds): Bucky comes along the gallery past Steve (0 to 6) and crosses (to 17.6), and the beam parts behind him
+// (18.7). Smoke covers the place while it all goes back to the start. The freed men have loops of their own, 40 to 120 seconds.
+// In the film Steve then has to jump the gap. That is not staged here: the loop stops with him still waiting.
+//
+// The place: a flat yard between wooded hills under snowy mountains. The main hall (46 m wide, 136 m deep, 21 m high); beside it the
+// cell block, the power house, the fuel tanks, a guardhouse, lorries, watchtowers, the outer wall and its gate.
 // Units are metres, +x east, +z south (towards the gate). The hall's front is at z = -22, the gate at z = 66.
+//
+// JUDGED, OR NOT AS IN THE FILM. No plan of the set is published: the layout, the sizes, the machines and the hour are judged, and
+// nothing is copied from a photograph. The beam lies between two galleries at one height, 10 m apart, a guess.
+// The sign over the door is modelled on the comics' Hydra emblem, not on the one in the film. The freed men are
+// anonymous and their clothes are clean; none of them stands for a named character, and the tank some of them take in the film is not here. What
+// differs in the figures themselves is noted in core/cast1943.js. The lorries are generic.
 //
 // What breaks and burns comes from core/destruction.js, who runs where from core/escape.js, who they are from core/cast1943.js.
 //   SC.hydraFactory.options = { spot, eye, moment, damage, power, seed, doors, blasts }   read by build, set by dev/hydra-factory.html
-//     spot     one of SPOTS below ('' the yard)          moment   the second of the 30-second loop the still shows
+//     spot     one of SPOTS below ('' the beam)          moment   the second of the loop the still shows
 //     damage   0 (standing) to 1 (down) for every building at once, instead of the timetable in LEVEL
 //     power    0 to 1.5, for every fire, blast and column of smoke        seed   another scatter of the same
 //     doors    false: the cells stay shut and nobody runs                  blasts  [{ at, size, time, ... }] in place of BLASTS
 //   S.hydra = { fx, buildings: { hall, power, cells, tanks }, troupe, damage(k), power(k) }   the same by hand, once it is built;
-//             damage(null) goes back to the timetable
-//
-// SLOTS: people of this part of the film for whom the site has no model. The places are kept free; nothing stands in for them. Give
-// a slot a figure (an object, or a function of (into, x, z, { y, ry }) that returns one) and it is put there, facing `ry`.
+//             damage(null) goes back to the timetable. troupe.steve and troupe.bucky are the two figures
 (() => {
   'use strict';
   const T = THREE, { rng, C, tex, cv } = K, PI = Math.PI, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
   const cached = {}, once = (k, f) => cached[k] ??= K.shared(f()), LOOP = 30, mod = (a, n) => ((a % n) + n) % n;
 
-  const SLOTS = {
-    redSkull: { name: 'Johann Schmidt, the Red Skull', at: [8.4, 8.2, -40], ry: -PI / 2, figure: null },
-    zola: { name: 'Arnim Zola', at: [12.6, 8.2, -41.2], ry: -PI / 2, figure: null },
-    dugan: { name: 'Timothy "Dum Dum" Dugan', at: [4.5, 0, 24], ry: .2, figure: null },
-    jones: { name: 'Gabe Jones', at: [6.4, 0, 25.4], ry: .1, figure: null },
-    morita: { name: 'Jim Morita', at: [-3.4, 0, 27], ry: -.1, figure: null },
-    falsworth: { name: 'James Montgomery Falsworth', at: [-5.2, 0, 24.6], ry: -.2, figure: null },
-    dernier: { name: 'Jacques Dernier', at: [1.2, 0, 28.6], ry: 0, figure: null },
-    tank: { name: 'The Hydra tank the prisoners take', at: [-26, 0, 20], ry: .6, figure: null },
-  };
   // The night's timetable: `time` in seconds of the loop.
   const BLASTS = [
-    { at: [58, 3, -34], size: 9, time: 3, to: [-.1, .7, .2] }, { at: [-18, 13, -27], size: 9, time: 7.6, to: [-.45, .75, .5] }, { at: [52, 9, -92], size: 8, time: 12, to: [-.3, .7, .3] },
-    { at: [24, 8, -84], size: 7, time: 17, to: [.8, .35, 0] }, { at: [6, 3, -72], size: 6, time: 22.5, to: [0, .4, .5] }, { at: [71, 3, -21], size: 10, time: 27, to: [0, .8, .1] },
+    { at: [58, 3, -34], size: 9, time: 7.6, to: [-.1, .7, .2] }, { at: [-18, 13, -27], size: 9, time: 2.4, to: [-.45, .75, .5] }, { at: [52, 9, -92], size: 8, time: 12, to: [-.3, .7, .3] },
+    { at: [24, 8, -84], size: 7, time: 17, to: [.8, .35, 0] }, { at: [71, 3, -21], size: 10, time: 27, to: [0, .8, .1] },
+    // the beam: dust where it lands, a burst below, and smoke over the place while it all goes back
+    { at: [0, .8, -40], size: 3.4, time: 20.4, to: [0, 1, 0], heat: 0 }, { at: [-2, 2.4, -31], size: 6, time: 23, to: [0, .7, .4] }, { at: [0, 7.5, -40], size: 6, time: 29.2, to: [0, .6, .2], heat: 0 },
   ];
   // How far each building has gone at second t. It only gets worse; the loop starts again behind the last blast's smoke.
   const steps = (t, L) => { let v = L[0][1]; for (let i = 1; i < L.length; i++) v = lerp(v, L[i][1], sm(L[i][0], L[i][0] + 1.6, t)); return v; };
-  const LEVEL = { hall: t => steps(t, [[0, .42], [7.5, .5], [17, .56], [22.6, .62]]), power: t => steps(t, [[0, .2], [12, .5], [17.5, .58]]), cells: () => .3, tanks: t => steps(t, [[0, .3], [3, .62], [27, .86]]) };
+  const LEVEL = { hall: t => steps(t, [[0, .47], [2.4, .53], [17, .55], [22.8, .56]]), power: t => steps(t, [[0, .2], [12, .5], [17.5, .58]]), cells: () => .3, tanks: t => steps(t, [[0, .3], [7.6, .62], [27, .86]]) };
 
   // ------------------------------------------------------------------ surfaces painted here
   const blot = (c, R, W, H, n, r, f) => { for (let i = 0; i < n; i++) { const x = R() * W, y = R() * H, q = r * (.3 + R()), a = f(R); for (const dx of [-W, 0, W]) for (const dy of [-H, 0, H]) { if (x + dx < -q || x + dx > W + q || y + dy < -q || y + dy > H + q) continue; const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); g.addColorStop(0, a); g.addColorStop(1, a.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); } } };
@@ -144,7 +144,10 @@
     for (let j = 0; j < 6; j++) { const x0 = lerp(-D, D, j / 6), x1 = lerp(-D, D, (j + 1) / 6); front(x0, x1, 11, arc(x0) + 1, arc(x1) + 1, { hold: .72, thick: .8 }); } B.part(steel, frame([[[-D, 11, Z + .35], [D, 11, Z + .35], .5, .7]]), { hold: .9 });
     for (let j = 0; j < 12; j++) { const x0 = lerp(W, -W, j / 12), x1 = lerp(W, -W, (j + 1) / 12); B.panel(conc, [[x0, 0, end], [x1, 0, end], [x1, arc(x1) + .3, end], [x0, arc(x0) + .3, end]], { thick: .5, cell: 2.6, hold: .6 }); }
     // the sign comes down with the first piece of the wall it hangs on
-    const sign = new T.PlaneGeometry(6.4, 6.4), on = B.parts.filter(e => Math.abs(e.c.x) < 3 && Math.abs(e.c.y - 16.7) < 3 && Math.abs(e.c.z - Z) < 1 && e.m === conc); sign.translate(0, 16.7, Z + .25); B.part(new T.MeshStandardMaterial({ name: 'emblem', map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide }), sign, { thr: Math.min(...on.map(e => e.thr)), out: [0, 1] }); B.finish();
+    const sign = new T.PlaneGeometry(6.4, 6.4), on = B.parts.filter(e => Math.abs(e.c.x) < 3 && Math.abs(e.c.y - 16.7) < 3 && Math.abs(e.c.z - Z) < 1 && e.m === conc); sign.translate(0, 16.7, Z + .25);
+    // the west pylon is down before Bucky sets out; the steel post inside it still carries the arch
+    for (const e of B.parts) if (e.m === conc && e.c.x < -9 && e.c.x > -14.5 && e.c.z > -26.8) e.thr = Math.min(e.thr, .5); B.part(steel, frame([[[-10, 0, Z + .35], [-10, 11.2, Z + .35], .42, .5], [[-10, 7.6, Z + .35], [-6.4, 11, Z + .35], .16]]), { hold: .9 });
+     B.part(new T.MeshStandardMaterial({ name: 'emblem', map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide }), sign, { thr: Math.min(...on.map(e => e.thr)), out: [0, 1] }); B.finish();
     // floor
     const g = new T.PlaneGeometry(W * 2, bay * n); g.rotateX(-PI / 2); g.translate(0, .04, (Z + end) / 2); { const q = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / 4, q.getZ(i) / 4); }
     const f = new T.Mesh(g, new T.MeshStandardMaterial({ map: concrete(), color: '#6b6863', roughness: .5 })); f.receiveShadow = true; f.name = 'Hall floor'; f.userData.keep = true; S.add(f);
@@ -186,18 +189,26 @@
   // travelling cranes, each with a load on its hook
   function cranes(k) { for (const [z, tx, c] of [[-70, 5, '#6d5a22'], [-112, -7, '#6d5a22']]) { for (const d of [-1, 1]) { k.box('paint', c, 0, 12.0, z + d * 1.1, 41.4, .9, .4); k.box('metal', '#2b2f31', 0, 12.95, z + d * 1.1, 41.4, .08, .12); } for (const s of [-1, 1]) k.box('paint', c, s * 20.6, 11.95, z, .7, .55, 3.2); k.box('metal', '#33383a', tx, 13.0, z, 2.2, .9, 2.6); k.cyl('metal', '#7c8487', tx - .8, 13.5, z, .32, 1.6, 12, 0, -PI / 2); for (const d of [-.25, .25]) k.rod('metal', '#8a9194', [tx + d, 13, z], [tx + d * .4, 7.6, z], .025, 5); k.box('paint', '#8f7a2c', tx, 7.0, z, .5, .65, .4); for (const d of [-1.3, 1.3]) k.rod('metal', '#6e767a', [tx, 7.05, z], [tx, 5.6, z + d], .02, 4); k.cyl('metal', '#454c4f', tx, 5.1, z - 2.1, .62, 4.2, 18, PI / 2); k.cone('metal', '#454c4f', tx, 5.1, z + 2.1, .62, 1.3, 18, PI / 2); for (const d of [-1.3, 0, 1.3]) k.cyl('metal', '#7c8487', tx, 5.1, z + d, .66, .12, 18, PI / 2); } }
 
-  // Two galleries that face each other across the hall, and the beam between them.
+  // Two galleries that face each other across the hall.
   const DECK = 8.2, GZ = -40;
   function gallery(k) {
     const iron = '#33383a', rail = '#5d6467'; for (const s of [-1, 1]) { const x0 = s * 5, x1 = s * 21, cx = (x0 + x1) / 2; k.box('metal', '#3e4447', cx, DECK - .1, GZ, 16, .1, 3); for (const d of [-1, 1]) k.box('metal', iron, cx, DECK - .5, GZ + d * 1.42, 16, .42, .16); for (let q = 0; q <= 8; q++) k.box('metal', iron, x0 + s * q * 2, DECK - .42, GZ, .12, .3, 2.8);
-      k.small(); for (let q = 0; q < 53; q++) k.box('metal', '#22272a', x0 + s * (.15 + q * .3), DECK, GZ, .03, .02, 2.9); for (const d of [-1, 1]) { for (const y of [.55, 1.08]) k.box('metal', rail, cx, DECK + y, GZ + d * 1.44, 16, .05, .05); k.box('metal', iron, cx, DECK, GZ + d * 1.46, 16, .14, .02); for (let q = 0; q <= 10; q++) k.box('metal', rail, x0 + s * q * 1.6, DECK, GZ + d * 1.44, .05, 1.1, .05); } k.big();
+      k.small(); for (let q = 0; q < 53; q++) k.box('metal', '#22272a', x0 + s * (.15 + q * .3), DECK, GZ, .03, .02, 2.9); for (const d of [-1, 1]) { const gone = s < 0 && d < 0 ? 4.8 : 0;   // Steve has torn this end of the rail away
+        for (const y of [.55, 1.08]) { k.box('metal', rail, cx + s * gone / 2, DECK + y, GZ + d * 1.44, 16 - gone, .05, .05); if (gone) k.rod('metal', rail, [x0 + s * gone, DECK + y, GZ - 1.44], [x0 + s * (gone - .55), DECK + y - .16, GZ - 1.44 - .5 * y], .025, 6); } k.box('metal', iron, cx, DECK, GZ + d * 1.46, 16, .14, .02); for (let q = gone ? 3 : 0; q <= 10; q++) k.box('metal', rail, x0 + s * q * 1.6, DECK, GZ + d * 1.44, .05, 1.1, .05); } k.big();
       for (const X of [s * 7.2, s * 14.2]) for (const d of [-1, 1]) { k.box('metal', iron, X, 0, GZ + d * 1.2, .28, DECK - .4, .28); k.rod('metal', iron, [X, DECK - 2.4, GZ + d * 1.2], [X + 2, DECK - .4, GZ + d * 1.2], .06, 5); } for (const X of [s * 7.2, s * 14.2]) k.rod('metal', iron, [X, .4, GZ - 1.2], [X, DECK - .6, GZ + 1.2], .05, 5);
       // stairs down along the wall side
       const S0 = [s * 18.6, GZ - 1.5]; for (let q = 0; q < 24; q++) k.box('metal', '#3e4447', S0[0], DECK - .34 - q * .335, S0[1] - .16 - q * .3, 1.3, .05, .3); for (const d of [-.68, .68]) { k.rod('metal', iron, [S0[0] + d, DECK - .1, S0[1]], [S0[0] + d, .1, S0[1] - 7.3], .09, 5); k.rod('metal', rail, [S0[0] + d, DECK + 1, S0[1]], [S0[0] + d, 1.2, S0[1] - 7.3], .03, 5); }
       k.box('metal', '#8f7a2c', x0 + s * .1, DECK + .02, GZ, .16, .02, 2.9); }
-    k.box('metal', '#42484a', 0, DECK - .34, GZ, 10.6, .3, .36); k.box('metal', '#4d5457', 0, DECK - .06, GZ, 10.6, .06, .42);
-    // the lift the two men leave by, at the end of the east gallery: its cage stands open
+    // the lift Schmidt and Zola have left by, at the end of the east gallery
     k.push(19.4, 0, GZ - .2); for (const a of [-1.3, 1.3]) for (const b of [-1.2, 1.2]) k.box('metal', iron, a, 0, b, .18, 13.6, .18); for (let y = 1.6; y < 13; y += 2.2) { for (const b of [-1.2, 1.2]) k.box('metal', iron, 0, y, b, 2.6, .1, .08); k.box('metal', iron, 1.3, y, 0, .08, .1, 2.4); } k.box('metal', '#4a5053', 0, DECK - .1, 0, 2.5, .1, 2.3); k.box('metal', '#3a4043', 0, DECK + 2.6, 0, 2.5, .12, 2.3); k.small(); for (let q = 0; q < 12; q++) k.box('metal', rail, 1.22, DECK, q * .2 - 1.1, .03, 2.6, .03); k.glow('#ffd9a0', 0, DECK + 2.52, 0, .5, .06, .5, 2.4); k.big(); k.pop();
+  }
+
+  // The beam between them. It holds until Bucky is over, then parts in the middle: each half swings down on its gallery and drops.
+  const PART = 18.7, HALF = 5.35;
+  function beam(S) {
+    const m = new T.MeshStandardMaterial({ color: '#5b5853', roughness: .6, metalness: .5 }), y = -.2, halves = [-1, 1].map(s => { const L = s < 0 ? 5.6 : 5.12, at = (x, h, z = 0) => [-s * x, h, z];
+      const g = frame([[at(0, -.03), at(L, -.03), .42, .06], [at(0, -.37), at(L, -.37), .42, .06], [at(0, y), at(L, y), .05, .3], ...[.2, L - .45].map(x => [at(x, -.2, -.05), at(x + .3, -.2, -.05), .06, .26])]), o = new T.Mesh(g, m); o.name = 'Beam'; o.castShadow = o.receiveShadow = true; o.userData.keep = o.userData.dynamic = true; o.position.set(s * HALF, DECK, GZ); S.add(o); return [o, s, L]; });
+    S.up(t => { const a = mod(t, LOOP) - PART; for (const [o, s, L] of halves) { const u = Math.max(0, a - (s > 0 ? .12 : 0)), swing = Math.min(u, 1), drop = Math.max(0, u - 1), h = Math.max(.42, DECK - 4.9 * drop * drop); o.position.y = h; o.rotation.z = s * Math.min(1.1 * swing * swing + 1.6 * drop, Math.asin(Math.min(1, (h - .4) / L))); } });
   }
 
   // Blue: tall cells that are being filled, and the machine at the end of the hall that fills them.
@@ -311,25 +322,45 @@
   function people(S, { doors, seed }) {
     const E = ESCAPE.troupe(S), R = rng(107 + seed), man = (o = {}) => E.person(CAST43.prisoner, 0, 0, { look: R() * 60 | 0, pose: 'run', phase: R() * 6, ...o }), squad = n => [...Array(n)].map((_, i) => man({ look: i * 7 + (R() * 5 | 0) })), gun = (f, stance) => { CAST43.arm(f, stance); return f; }, hold = f => f.gun && f.hold(), few = innerWidth < 760 ? .6 : 1;
     if (doors) {
-      const y = z => 0, A = ESCAPE.path([[-43, -26], [-43, -16], [-35, -4], [-20, 8], [-8, 22], [-2, 40], [0, 58], [0, 74], [roadX(100), 100], [roadX(130), 130]]), B = ESCAPE.path([[2, -60], [1, -34], [0, -18], [2, 2], [4, 24], [3, 44], [1.5, 60], [1, 76], [roadX(105) + 1, 105], [roadX(130) + 1, 130]]);
-      const a = squad(Math.round(15 * few)), b = squad(Math.round(14 * few)); for (const [f, st] of [[a[1], 'ready'], [b[1], 'ready'], [b[4], 'ready'], [a[5], 'high']]) if (f) gun(f, st);
-      E.group({ people: a, path: A, speed: 3.6, gap: 1.9, start: -25.1, every: 48, lane: 2.4, seed: 3, along: hold }); E.group({ people: b, path: B, speed: 3.9, gap: 1.9, start: -15.5, every: 48, lane: 2.5, seed: 8, along: hold });
+      // out of the cell block, across in front of the burning hall, to the gate and down the road
+      const yard = [[-43, -14], [-33, -5], [-20, -3], [-8, -1], [0, 8], [2.5, 24], [2, 42], [0, 60], [0, 76], [roadX(104), 104], [roadX(130), 130]], way = (from, dx = 0) => ESCAPE.path([...from, ...yard.map(([x, z], i) => [x + dx * (i > 1 && i < 6), z])]);
+      const wave = (n, start, seed, arms) => { const a = squad(seed === 3 ? n : Math.round(n * few)); for (const [i, st] of arms) if (a[i]) gun(a[i], st); E.group({ people: a, path: way([[-43, -26]], seed - 5), speed: 3.7, gap: 1.7, start, every: 40, lane: 2.6, seed, along: hold }); };
+      wave(14, few < 1 ? -6 : -7.2, 3, [[1, 'ready'], [6, 'high']]); wave(13, 12.8, 8, [[2, 'ready'], [5, 'ready']]);
       // two who cannot run alone
-      const h1 = man({ look: 2 }), h2 = man({ look: 10, pose: 'stand' }); E.group({ people: [h1], path: ESCAPE.path([[-1, -30], [4, -8], [7.5, 14], [6.5, 34], [3, 60], [2, 80]]), speed: 1.5, start: -26, every: 75, lane: 0, tempo: 1, seed: 4 }); E.lean(h1, h2);
-      // out of the cells
-      const C1 = squad(4), C2 = squad(4), C3 = squad(3); E.group({ people: C3, path: ESCAPE.path([[-48.2, -29], [-45.6, -29], [-43.6, -27.4], [-43.2, -22], [-43, -12], [-35, -2], [-20, 9], [-6, 24], [-1, 42], [0, 60], [0, 76], [roadX(104), 104]]), speed: 2.4, gap: 2, start: 5.6, every: 48, lane: .2, seed: 7 }); E.group({ people: C1, path: ESCAPE.path([[-37.8, -35.4], [-40.6, -35.2], [-42.8, -31], [-43, -22], [-43, -12], [-35, -2], [-20, 9], [-6, 24], [-1, 42], [0, 60], [0, 76], [roadX(104), 104]]), speed: 2.7, gap: 2.2, start: 4.2, every: 48, lane: .25, seed: 5 }); E.group({ people: C2, path: ESCAPE.path([[-37.8, -48.2], [-40.6, -48], [-42.8, -43], [-43, -30], [-43, -12], [-35, -2], [-20, 9], [-6, 24], [-1, 42], [0, 60], [0, 76], [roadX(104), 104]]), speed: 2.7, gap: 2.2, start: 1.6, every: 48, lane: .25, seed: 6 });
+      const h1 = man({ look: 2 }), h2 = man({ look: 10, pose: 'stand' }); E.group({ people: [h1], path: way([[-43, -26]], 2), speed: 1.5, start: -28, every: 120, lane: 0, tempo: 1, seed: 4 }); E.lean(h1, h2);
+      // the last of them, still among the cells
+      const C1 = squad(4), C2 = squad(4), C3 = squad(3), late = (people, from, o) => E.group({ people, path: way(from), gap: 2.2, every: 48, ...o }); late(C3, [[-48.2, -29], [-45.6, -29], [-43.6, -27.4], [-43.2, -22]], { speed: 2.4, gap: 2, start: 5.6, lane: .2, seed: 7 }); late(C1, [[-37.8, -35.4], [-40.6, -35.2], [-42.8, -31], [-43, -22]], { speed: 2.7, start: 4.2, lane: .25, seed: 5 }); late(C2, [[-37.8, -48.2], [-40.6, -48], [-42.8, -43], [-43, -30]], { speed: 2.7, start: 1.6, lane: .25, seed: 6 });
     }
     // two at the gate wave the others on
     for (const [x, z, ry, s] of [[-4.6, 61, 3.0, 0], [5, 60, -2.8, 1]]) { const f = E.person(CAST43.prisoner, x, z, { look: s ? 6 : 13, ry, pose: 'stand' }); E.stay(f, t => f.rig.arms[s].reach(s ? .3 : -.3, .82 + .12 * Math.sin(t * 4 + s), .1 + .14 * Math.sin(t * 4 + s), s ? 1 : -1, -.3, -.4)); if (!doors) f.visible = false; }
     // guards fall back to the lorries
     const G = [...Array(3)].map(() => E.person(CAST43.guard, 0, 0, { pose: 'run', phase: R() * 6 })); E.group({ people: G, path: ESCAPE.path([[42, -66], [36, -44], [33, -20], [38, 0], [50, 12], [60, 14]]), speed: 3.6, gap: 3, start: -9, every: 34, lane: .9, seed: 2, along: hold });
     const up = E.person(CAST43.guard, -34, 24, { y: 10.16, ry: 1.2, pose: 'stand' }); E.stay(up, () => up.hold());
-    // Steve and Bucky on the gallery. Bucky crosses the beam; Steve waits until he is over
-    const steve = E.person(CAST43.steve, -6.4, GZ + .75, { y: DECK, ry: PI / 2 - .12, pose: 'stand' }), bucky = E.person(CAST43.bucky, 0, GZ, { pose: 'run' });
-    const X = t => { const u = mod(t, LOOP), K0 = [[0, -21], [4, -8.4], [6.2, -5.6], [20.5, 5.6], [22, 7.4], [26.8, 20.2], [30, 20.2]]; let i = 0; while (K0[i + 1][0] < u) i++; return lerp(K0[i][1], K0[i + 1][1], (u - K0[i][0]) / (K0[i + 1][0] - K0[i][0])); };
-    E.stay(steve, t => { steve.rig.arms[0].reach(-.26, .16, .34, -1, -.6, -.4); steve.rig.trunk.rotation.x = .1; }); E.stay(bucky, t => { const x = X(t), beam = 1 - sm(4.6, 6, Math.abs(x)); bucky.position.set(x, DECK + .02 + bucky.position.y, GZ - .1 * (1 - beam) * Math.sign(x) * -1); bucky.rotation.y = PI / 2; { const { legs, knees, feet, trunk } = bucky.rig; trunk.rotation.x = .1; for (const i of [0, 1]) { const a = legs[i].rotation.x *= .42, b = knees[i].rotation.x *= .55; feet[i].rotation.x = -a - b; } } bucky.visible = x > -20.8 && x < 20; const w = Math.sin(t * 1.9) * .05 * beam; bucky.rig.body.rotation.z = w; if (beam > .01) { bucky.rig.arms[0].reach(lerp(-.25, -.66, beam), .4 + w * 2, .1, -.3, -1, -.3); bucky.rig.arms[1].reach(lerp(.25, .66, beam), .4 - w * 2, .1, .3, -1, -.3); } });
-    E.tempo(bucky, .42); E.steve = steve; E.bucky = bucky;
-    for (const key in SLOTS) { const q = SLOTS[key]; if (!q.figure) continue; const [x, y0, z] = q.at, o = typeof q.figure === 'function' ? q.figure(S, x, z, { y: y0, ry: q.ry }) : q.figure; if (typeof q.figure !== 'function') { o.position.set(x, y0, z); o.rotation.y = q.ry; S.add(o); } }
+    duo(E); return E;
+  }
+  // Steve and Bucky. Bucky, still weak, goes over first, and the beam parts behind him.
+  function duo(E) {
+    const steve = E.person(CAST43.steve, 0, GZ, { pose: 'stand' }), bucky = E.person(CAST43.bucky, 0, GZ, { pose: 'stand' });
+    const along = (K, u) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] < u) i++; return K[i + 1].slice(1).map((b, j) => lerp(K[i][j + 1], b, clamp((u - K[i][0]) / (K[i + 1][0] - K[i][0]), 0, 1))); };
+    // legs by the ground they cover: `amp` is how far a hip swings, so a foot stays where it is put. Returns how high the hips ride.
+    const legs = (f, a, b) => { const { legs: H, knees, feet } = f.rig, h = H[0].position.y, n = knees[0].position.y, q = feet[0].position.y; let y = -9; for (const i of [0, 1]) { H[i].rotation.set(a[i], 0, 0); knees[i].rotation.x = b[i]; feet[i].rotation.x = -a[i] - b[i]; y = Math.max(y, (h - n) * Math.cos(a[i]) + (n - q) * Math.cos(a[i] + b[i]) + q - h); } return y * f.scale.y; };
+    const step = (f, x, amp) => { const p = x * PI / (1.72 * Math.sin(amp)), s = Math.sin(p), c = Math.cos(p), A = [], B = []; for (const q of [-1, 1]) { const lift = Math.max(0, q * c); A.push(-amp * q * s - amp * .55 * lift); B.push(.08 + amp * 1.5 * lift); } return [A, B, s]; };
+    const mix = (p, q, k) => [0, 1].map(j => [0, 1].map(i => lerp(p[j][i], q[j][i], k))), put = (f, x, y, z, ry) => { f.position.set(x, DECK + y, z); f.rotation.y = ry; };
+    const EAST = PI / 2, STAND = [[-.09, .07], [.14, .1]];
+    E.stay(bucky, t => {
+      const u = mod(t, LOOP), [x, amp, turn] = along([[0, -20.6, .5, 0], [5, -6.4, .5, 0], [5.6, -5.6, .24, 0], [17.6, 5.4, .24, 0], [18.8, 7.4, .3, 0], [19.6, 8.4, .1, 1], [30, 8.4, .1, 1]], u), over = sm(-5.9, -4.6, x) * (1 - sm(5, 6, x)), r = bucky.rig, [a, b, s] = step(bucky, x, amp), w = Math.sin(t * 1.7) * .6 + Math.sin(t * 2.9 + 1) * .4;
+      put(bucky, x, legs(bucky, ...mix([a, b], STAND, sm(.6, 1, turn))) + .012, GZ, EAST - PI * .86 * turn); bucky.visible = u > .05 && u < 29.7;
+      // over the drop his feet come in to one line, his arms go out and he sways between them
+      for (const i of [0, 1]) r.legs[i].rotation.z = (i ? -1 : 1) * .06 * over; r.body.rotation.z = .055 * w * over; r.trunk.rotation.set(lerp(.16, .1, over), .22 * over, -.09 * w * over); r.head.rotation.set(.2 * over, .3 * over, -.04 * w * over);
+      const run = (q, k) => [q * .27, .22 - .06 * k, .16 - .2 * k]; for (const q of [-1, 1]) { const A = run(q, q * s), B = q > 0 ? [.58, .3 + .1 * w, -.12] : [-.5, .5 - .1 * w, .36]; r.arms[+(q > 0)].reach(...A.map((v, j) => lerp(v, B[j], over)), q * lerp(.4, .2, over), -1, lerp(-1, -.5, over)); }
+    });
+    // Steve waits at the end of the gallery, beckoning until Bucky is over; when the beam goes he lowers his arm
+    E.stay(steve, t => {
+      const u = mod(t, LOOP), urge = .5 + .5 * Math.sin(t * 1.35), on = sm(4.6, 5.8, u) * (1 - sm(PART, PART + .7, u)), r = steve.rig;
+      put(steve, -5.75, legs(steve, ...STAND) + .012, GZ - .7, EAST + .28); r.trunk.rotation.set(.08 + .05 * on, .12, 0); r.head.rotation.set(.1 * (1 - on), .12, 0);
+      r.arms[0].reach(...[[-.28, -.34], [.08, .46 + .08 * urge], [.12, .6 - .06 * urge]].map(([a, b]) => lerp(a, b, on)), -.4, -1, -.5); r.arms[1].reach(.36, .02, -.08, .4, -.6, -1);
+    });
+    E.steve = steve; E.bucky = bucky;
     return E;
   }
 
@@ -340,10 +371,10 @@
     const X = RUIN.effects(S, { seed: 43 + seed, wind: [.42, -.12], cycle: LOOP, keep: [[-61, -63, -25, -19], [39, -111, 67, -69], [-23, -158, 23, -22]], light: { moon: [.36, .72, -.6], key: '#a4b4d6', keyK: 1.5, sky: '#5a6884', skyK: 1.5, low: '#2c2320', fire: '#ffa566', fireK: .7 } });
     const F = (at, size, height, spread, o) => X.fire({ at, size, height, spread, ...o }), Q = (at, size, top, rise, n, o) => X.smoke({ at, size, top, rise, n, life: 16, dark: .07, pale: .24, ...o });
     // the hall: the broken corner, the roof, the floor inside
-    F([-17.5, .2, -24], 2.6, 6.5, 8, { light: 34 }); F([-15, 13.8, -30], 2, 4.5, 7, { when: over('hall', .53) }); F([-13, .8, -28], 2.2, 4.6, 8, { when: after('hall', .55) }); F([-7, 19.6, -54], 3.4, 8, 17, { n: 16, light: 46, when: over('hall', .8) }); F([-7, 1, -54], 3.2, 7.5, 15, { n: 14, when: after('hall', .8) }); F([12, 19, -66], 2.4, 5, 8, { when: over('hall', .72) }); F([15.5, .1, -33], 2.2, 5.6, 5, { light: 30 }); F([-13.5, .1, -47], 2.3, 6, 7); F([13, .1, -62], 2.2, 5.5, 7, { light: 34 }); F([-15, .1, -78], 2.4, 6, 8); F([22, 4, -82], 2.6, 6.5, 8, { when: over('hall', .86) });
+    F([-17.5, .2, -24], 2.6, 6.5, 8, { light: 34 }); F([-15, 13.8, -30], 2, 4.5, 7, { when: over('hall', .47) }); F([0, .1, -37], 2.2, 4.6, 11, { n: 14, light: 30 }); F([-13, .8, -28], 2.2, 4.6, 8, { when: after('hall', .48) }); F([-7, 19.4, -78], 3.4, 8, 15, { n: 16, light: 46, when: over('hall', .8) }); F([-7, 1, -54], 3.2, 7.5, 15, { n: 14, when: after('hall', .8) }); F([12, 19, -66], 2.4, 5, 8, { when: over('hall', .72) }); F([15.5, .1, -33], 2.2, 5.6, 5, { light: 30 }); F([-13.5, .1, -47], 2.3, 6, 7); F([13, .1, -62], 2.2, 5.5, 7, { light: 34 }); F([-15, .1, -78], 2.4, 6, 8); F([22, 4, -82], 2.6, 6.5, 8, { when: over('hall', .86) });
     // tanks, power house, a lorry, scraps in the yard
-    F([58, .4, -34], 3.6, 11, 10, { n: 14, light: 50 }); F([71, 6.6, -21], 2.2, 5, 5, { when: over('tanks', .7) }); F([71, .4, -21], 3, 9, 8, { when: after('tanks', .72) }); F([-28, .1, -37], 1.4, 2.8, 3.4, { light: 20 }); F([50, 10.6, -90], 2.8, 7, 9, { light: 40, when: over('power', .7) }); F([50, .6, -90], 2.8, 6.5, 9, { when: after('power', .72) }); F([22.8, .7, 1.3], 1.2, 2.9, 3.2, { light: 18 }); F([-22.5, .1, -11], 1, 1.8, 2.4); F([9, .05, -10], .7, 1.2, 1.6); F([-9.5, .05, 4], .6, .9, 1.1);
-    Q([-7, 22, -54], 11, 52, 100, 74, { thick: .95, hot: .6, life: 22 }); Q([-18, 8, -26], 5, 27, 60, 40, { hot: .4, thick: .8 }); Q([59, 9, -34], 8, 48, 95, 60, { thick: .95, hot: .7, life: 20 }); Q([50, 15, -92], 6, 38, 76, 40, { thick: .7, hot: .5, life: 18 }); Q([22.8, 2.6, 1.3], 1.6, 12, 26, 24, { thick: .55, hot: .3 }); Q([23, 9, -84], 4, 26, 52, 30, { hot: .4, thick: .65 });
+    F([58, .4, -34], 3.6, 11, 10, { n: 14, light: 50 }); F([71, 6.6, -21], 2.2, 5, 5, { when: over('tanks', .7) }); F([71, .4, -21], 3, 9, 8, { when: after('tanks', .72) }); F([-28, .1, -37], 1.4, 2.8, 3.4, { light: 20 }); F([50, 10.6, -90], 2.8, 7, 9, { light: 40, when: over('power', .7) }); F([50, .6, -90], 2.8, 6.5, 9, { when: after('power', .72) }); F([22.8, .7, 1.3], 1.2, 2.9, 3.2, { light: 18 }); F([-22.5, .1, -11], 1, 1.8, 2.4); F([9, .05, -10], .7, 1.2, 1.6); F([-15, .05, 14], .6, .9, 1.1);
+    Q([-7, 21, -72], 11, 52, 100, 74, { thick: .95, hot: .6, life: 22 }); Q([-18, 8, -26], 5, 27, 60, 40, { hot: .4, thick: .8 }); Q([59, 9, -34], 8, 48, 95, 60, { thick: .95, hot: .7, life: 20 }); Q([50, 15, -92], 6, 38, 76, 40, { thick: .7, hot: .5, life: 18 }); Q([22.8, 2.6, 1.3], 1.6, 12, 26, 24, { thick: .55, hot: .3 }); Q([23, 9, -84], 4, 26, 52, 30, { hot: .4, thick: .65 });
     Q([0, 12.4, -46], 7, 13, 5, 20, { thick: .26, dark: .07, pale: .1, lean: .8, life: 13 }); Q([4, 10.5, -90], 8, 15, 6, 22, { thick: .3, dark: .07, pale: .09, life: 14 });
     X.embers({ at: [-12, 9, -26], spread: 12, rise: 16, n: 170 }); X.embers({ at: [58, 6, -34], spread: 8, rise: 20, n: 90 }); X.embers({ at: [2, 1, -2], spread: 30, rise: 10, n: 260 }); X.embers({ at: [0, 5, -44], spread: 14, rise: 8, n: 130 });
     Q([-13, 1.5, -12], 3.4, 11, 7, 14, { thick: .16, dark: .14, pale: .2, life: 15 });
@@ -351,15 +382,18 @@
   }
 
   // ------------------------------------------------------------------ places to stand: [eye], [looked at], field of view
-  const SPOTS = { '': [[7.6, 1.55, 38], [-2.6, 7.0, -20], 50], gate: [[-7, 4.2, 92], [2, 8, 10], 42], cells: [[-41.6, 1.65, -22.6], [-44.2, 1.75, -40], 60], line: [[-5.6, 2.7, -80], [-7.8, 2.3, -122], 56], gallery: [[-3.2, 9.9, -31.8], [-2.9, 9.15, -41], 50], machine: [[-1.6, 2.3, -124], [.4, 6.2, -146], 56], power: [[31, 2.6, -46], [53, 9, -88], 56], air: [[78, 52, 92], [2, 4, -40], 44] };
-  const PHONE = { '': [[6, 2.6, 46], [-3.5, 10.5, -20], 60], gallery: [[-3.9, 10.3, -29.5], [-4.5, 9.5, -41], 56] };
+  const SPOTS = { '': [[3, 12.3, -58], [-2.65, 9.1, -40], 21], yard: [[7.6, 1.55, 38], [-2.6, 7.0, -20], 50], gate: [[-7, 4.2, 92], [2, 8, 10], 42], cells: [[-41.6, 1.65, -22.6], [-44.2, 1.75, -40], 60], line: [[-5.6, 2.7, -80], [-7.8, 2.3, -122], 56], gallery: [[-3.2, 9.9, -31.8], [-2.9, 9.15, -41], 50], machine: [[-1.6, 2.3, -124], [.4, 6.2, -146], 56], power: [[31, 2.6, -46], [53, 9, -88], 56], air: [[78, 52, 92], [2, 4, -40], 44] };
+  const PHONE = { '': [[3, 12.3, -58], [-4.1, 8.9, -40], 31], yard: [[6, 2.6, 46], [-3.5, 10.5, -20], 60], gallery: [[-3.9, 10.3, -29.5], [-4.5, 9.5, -41], 56] };
+
+  // the second each view holds. '' is the opening one, with Bucky on his way over; a phone wants him nearer to Steve
+  const STILL = { '': 10.2, yard: 16.4 }, STILL_TALL = { '': 8.7 };
 
   async function build(S) {
     S.key = 'hydraFactory'; S.year = 1943; S.anchors = S.anchors || {}; const D = SC.hydraFactory, o = { spot: '', moment: NaN, damage: null, power: 1, seed: 0, doors: true, blasts: null, ...D.options }, pause = SC._h.pause, few = innerWidth < 760, tall = innerWidth < innerHeight * .8, R = rng(1943 + o.seed);
     const pre = { look: 'night', tod: 'night', weather: 'clear', sky: { top: '#050a16', mid: '#1b2740', bot: '#131b2a', fog: '#1d2637', stars: 1, near: 220, far: 5200 }, li: { sky: '#6f86b4', ground: '#3b2c22', hemi: .7, sunCol: '#a9bde8', sun: 1.5, dir: [-.42, .62, .52] }, lit: 1, exp: 1.2 };
     const p = LOOK.pick(S, 'hydraFactory', { hydraFactory: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 78, at: [4, 0, -8] }); S.exposure = p.exp || 1.2; await pause();
     terrain(S); await pause(); forest(S, few); await pause(); const k = STK.kit(S, { seed: 1943 + o.seed });
-    const B = { hall: hall(S, k) }; await pause(); works(k, R); cranes(k); gallery(k); bombs(S); await pause(); machine(S, k); await pause(); const jail = cells(S, k, o.doors); B.cells = jail.B; await pause(); B.power = power(S, k); B.tanks = tanks(S, k); await pause(); compound(S, k, R); beams(S, [{ p: tower(k, -34, 24, 1.1), a0: 2.05, da: .34, dip: .17, w: 0 }, { p: tower(k, 48, 46, -2.4), a0: 3.4, da: .32, dip: .15, w: 2 }, { p: tower(k, -74, -80, .8), a0: 1.3, da: .6, dip: .16, w: 4 }]); await pause(); k.finish('Compound'); await pause();
+    const B = { hall: hall(S, k) }; await pause(); works(k, R); cranes(k); gallery(k); beam(S); bombs(S); await pause(); machine(S, k); await pause(); const jail = cells(S, k, o.doors); B.cells = jail.B; await pause(); B.power = power(S, k); B.tanks = tanks(S, k); await pause(); compound(S, k, R); beams(S, [{ p: tower(k, -34, 24, 1.1), a0: 2.05, da: .34, dip: .17, w: 0 }, { p: tower(k, 48, 46, -2.4), a0: 3.4, da: .32, dip: .15, w: 2 }, { p: tower(k, -74, -80, .8), a0: 1.3, da: .6, dip: .16, w: 4 }]); await pause(); k.finish('Compound'); await pause();
     RUIN.rubble(S, [{ at: [-19, -17], r: 7, n: few ? 160 : 420, h: 1.8, big: .75 }, { at: [-9, -14], r: 6, n: 130, h: .3, big: .3 }, { at: [27, -80], r: 6, n: 200, h: 1.5, big: .7 }, { at: [8, -8], r: 14, n: 150, h: .02, big: .16 }, { at: [-14, -44], r: 7, n: 160, h: .8, big: .5 }], { seed: 5 + o.seed });
     const X = burn(S, { seed: o.seed, blasts: o.blasts, B }); X.power(o.power); await pause();
     // the glare of the hall on the yard, with the shadows of whoever crosses it
@@ -371,12 +405,12 @@
     S.up(t => { glare.intensity = 4 * X.strength * (1 + .05 * Math.sin(t * 6.3) + .035 * Math.sin(t * 9.7 + 1)); });
     const E = people(S, { doors: o.doors, seed: o.seed }); if (o.doors) E.doors(jail.doors); await pause();
     for (const n in B) { if (o.damage != null) B[n].set(o.damage); else B[n].play(LEVEL[n], LOOP); }
-    S.hydra = { fx: X, buildings: B, troupe: E, slots: SLOTS, damage(q) { for (const n in B) B[n].pin(q); X.refresh(); return this; }, power(q) { X.power(q); return this; } };
+    S.hydra = { fx: X, buildings: B, troupe: E, damage(q) { for (const n in B) B[n].pin(q); X.refresh(); return this; }, power(q) { X.power(q); return this; } };
     const [e, l, f] = tall && PHONE[o.spot] || SPOTS[o.spot] || SPOTS[''], far = Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]), u = Math.min(1, 15 / far);
     // the camera turns about a point 15 m ahead of it, so that a swing stays clear of the towers and lorries
     S.cam = { p: e, t: o.spot === 'air' ? l : l.map((v, i) => lerp(e[i], v, u)), fov: tall && !PHONE[o.spot] ? Math.min(74, f * 1.35) : f }; if (o.eye) S.cam = { p: o.eye.slice(0, 3), t: o.eye.slice(3, 6), fov: o.eye[6] }; S.near = .15; S.far = 9000; S.camPlanned = true; S.swing = .22; S.camFloor = .7; S.maxPolar = 1.75; S.solid = () => 0; S.orbit = { az: [-.8, .8], dist: [.5, 1.6], polar: [.7, 1.72] };
-    S.still = Number.isFinite(o.moment) ? o.moment : 8.7; S.stillFrom = S.still;
+    S.still = Number.isFinite(o.moment) ? o.moment : (tall && STILL_TALL[o.spot]) || STILL[o.spot] || 8.7; S.stillFrom = S.still;
     S.label('Hydra weapons factory', 0, 22, -22); S.label('Cell block', -43, 8, -20); S.label('Power house', 52, 13, -70); STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
-  SC.hydraFactory = { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true, noClear: true, building: 'Building the factory', spots: Object.keys(SPOTS).slice(1), slots: SLOTS, blasts: BLASTS, build };
+  SC.hydraFactory = { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true, noClear: true, building: 'Building the factory', spots: Object.keys(SPOTS).slice(1), blasts: BLASTS, build };
 })();
