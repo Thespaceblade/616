@@ -95,6 +95,7 @@
       // light from where it comes from: the street lamps' own heads, the strings of bulbs over the terrace and the stalls, and nothing else
       await step(() => LONDON.lampLight(k, k.lampLit.map(([x, y, z, shade]) => [x, y, z, '#ffb26a', 3.4, 30, shade]).concat([[31, 6.9, 18.6, '#ffc07a', .7, 9], [41, 6.9, 12.4, '#ffc07a', .7, 9], [54, 4.6, 32, '#ffc07a', .7, 9]])));
       await step(() => LONDON.backdrop(k, CAMDEN));
+      await LONDON.events?.camden?.(k, S);
     },
   });
 })();
