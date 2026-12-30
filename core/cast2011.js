@@ -58,10 +58,10 @@ window.CAST11 = (() => {
     } return f;
   }
   function agent(into, x, z, { look = 0, gun = true, ...o } = {}) { const f = soak(make(into, x, z, 'civilian', [11 + look * 7, 5 + look * 3], { outfit: 'tactical', ...o }), o.wet); if (gun) arm(f); return f; }
-  const jane = (into, x, z, o = {}) => untucked(civil(into, x, z, [6, 3], { head: 'jane', build: 'female', outfit: 'casual', hair: 'long', scale: .87, ...o }, { [TEE]: '#6d5a50', [CH.colors.denim]: '#39465c', [HAIR]: '#4a3022' }, '#e2b08e'));
+  const jane = (into, x, z, o = {}) => untucked(civil(into, x, z, [6, 3], { head: 'jane', build: 'female', outfit: 'casual', hair: 'long', scale: .935, ...o }, { [TEE]: '#6d5a50', [CH.colors.denim]: '#39465c', [HAIR]: '#4a3022' }, '#e2b08e'));
   const selvig = (into, x, z, o = {}) => untucked(civil(into, x, z, [8, 5], { head: 'selvig', build: 'stocky', outfit: 'casual', hair: 'short', scale: 1.03, ...o }, { [TEE]: '#5b6552', [CH.colors.denim]: '#5a5347', [HAIR]: '#8d8272' }, '#dca684'));
   function darcy(into, x, z, o = {}) {
-    const f = untucked(civil(into, x, z, [9, 2], { head: 'darcy', build: 'female', outfit: 'casual', hair: 'wavy', scale: .875, ...o }, { [TEE]: '#54333c', [CH.colors.denim]: '#2f3546', [HAIR]: '#2b1b16' }, '#ecc3a6')), H = f.rig.skull, m = K.mat({ color: '#17181b', roughness: .35 });
+    const f = untucked(civil(into, x, z, [9, 2], { head: 'darcy', build: 'female', outfit: 'casual', hair: 'wavy', scale: .935, ...o }, { [TEE]: '#54333c', [CH.colors.denim]: '#2f3546', [HAIR]: '#2b1b16' }, '#ecc3a6')), H = f.rig.skull, m = K.mat({ color: '#17181b', roughness: .35 });
     for (const s of [-1, 1]) { const g = new T.Mesh(new T.TorusGeometry(.0215, .0022, 6, 22), m); g.scale.y = .8; g.position.set(s * .034, -.004, H.front(0, -.004) + .006); g.userData.keepSmall = true; f.rig.head.add(g); const b = new T.Mesh(new T.BoxGeometry(.003, .004, .1), m); b.position.set(s * .064, 0, H.front(0, 0) - .044); b.userData.keepSmall = true; f.rig.head.add(b); }
     const n = new T.Mesh(new T.BoxGeometry(.026, .003, .004), m); n.position.set(0, 0, H.front(0, 0) + .008); n.userData.keepSmall = true; f.rig.head.add(n); return f;
   }
