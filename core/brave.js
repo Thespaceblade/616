@@ -13,11 +13,11 @@
 // height, the exact colours, how far the grey runs in the hair.
 window.BNW = (() => {
   'use strict';
-  const T = THREE, made = new Map();
+  const T = THREE, made = new WeakMap(), charges = new Map();   // recoloured copies by what they were copied from; charged wings by strength and finish (a handful)
   // Other colours on a figure: one copy of each material, kept, so that its parts still draw together.
   const dye = (fig, to) => fig.traverse(o => {
     const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return;
-    const key = o.material.uuid + c; if (!made.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); made.set(key, K.shared ? K.shared(m) : m); } o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;
+    const was = o.material; if (!made.has(was)) made.set(was, new Map()); const of = made.get(was); if (!of.has(c)) { const m = was.clone(); m.defines = { ...was.defines }; m.color.set(c); of.set(c, K.lend(m)); } o.material = of.get(c); if (o.userData.kit) o.userData.kit = o.material;
   });
 
   // ------------------------------------------------------------------ the roar
@@ -41,8 +41,12 @@ window.BNW = (() => {
     const gum = K.std('#3d0f0d', .45), tooth = K.std('#b9ae92', .4), at = (geo, m, x, y, z, sx, sy, sz, rx = 0, ry = 0) => { const e = new T.Mesh(geo, m); e.position.set(x, y, z); e.scale.set(sx, sy, sz); e.rotation.set(rx, ry, 0); e.userData.keepSmall = true; head.add(e); return e; };
     const ball = new T.SphereGeometry(1, 18, 12), box = new T.BoxGeometry(), low = (y, z) => swing(y, z, a);
     // the dark of the throat: a shell close behind the teeth, in front of the neck
-    { const [y, z] = low(LIP, .085), throat = new T.MeshStandardMaterial({ color: '#190504', roughness: .9, side: T.DoubleSide }); at(new T.SphereGeometry(1, 18, 8, 0, Math.PI), throat, 0, (LIP + y) / 2, .064, .05, (LIP - y) * .5 + .022, .022, a * .6); at(ball, gum, 0, y - .001, z + .004, .024, .008, .02, a); }
-    for (let i = -4; i <= 4; i++) { const t = i * .155, x = Math.sin(t) * .062, z = .046 + Math.cos(t) * .062, eye = Math.abs(i) === 2 ? 1.35 : 1; at(box, tooth, x, LIP + .001 - .0045 * eye, z, .0088, .0125 * eye, .006, 0, t); const [y, q] = low(LIP - .001, z - .003); at(box, tooth, x * .95, y + .003 * eye, q, .0082, .011 * eye, .006, a, t); }
+    { const [y, z] = low(LIP, .085), throat = K.mat({ color: '#190504', roughness: .9, side: T.DoubleSide }); at(new T.SphereGeometry(1, 18, 8, 0, Math.PI), throat, 0, (LIP + y) / 2, .064, .05, (LIP - y) * .5 + .022, .022, a * .6); at(ball, gum, 0, y - .001, z + .004, .024, .008, .02, a); }
+    // the teeth: eighteen of one finish, drawn as one (K.kit)
+    const k = K.kit({ to: head, tint: false, weld: 99, cast: () => false, receive: () => false, each: e => { e.userData.keepSmall = true; e.name = 'Teeth'; } }), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler();
+    const bite = (x, y, z, sx, sy, sz, rx, ry) => k.part(box, tooth, null, M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, 0)), new T.Vector3(sx, sy, sz)));
+    for (let i = -4; i <= 4; i++) { const t = i * .155, x = Math.sin(t) * .062, z = .046 + Math.cos(t) * .062, eye = Math.abs(i) === 2 ? 1.35 : 1; bite(x, LIP + .001 - .0045 * eye, z, .0088, .0125 * eye, .006, 0, t); const [y, q] = low(LIP - .001, z - .003); bite(x * .95, y + .003 * eye, q, .0082, .011 * eye, .006, a, t); }
+    k.finish(head, false);
   }
 
   function redHulk(S, x, z, { scale = 1, roar = 0, ...o } = {}) {
@@ -82,7 +86,7 @@ window.BNW = (() => {
     }
   }
   function lit(from, finish, power) {
-    const key = 'charge' + power.toFixed(2) + finish; if (made.has(key)) return made.get(key);
+    const key = 'charge' + power.toFixed(2) + finish; if (charges.has(key)) return charges.get(key);
     const m = from.clone(), was = from.onBeforeCompile, k = from.customProgramCacheKey(); m.defines = { ...from.defines }; m.color.set('#ffffff'); m.vertexColors = true;
     m.onBeforeCompile = function (sh, r) { was.call(this, sh, r); sh.uniforms.bnwCharge = { value: power };
       sh.vertexShader = 'attribute vec2 bnwAt; varying vec2 vBnw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBnw = bnwAt;');
@@ -90,7 +94,7 @@ window.BNW = (() => {
           { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .02, .16), .92 * bnwCharge); vec2 q = vBnw * 15., s = vec2(1., 1.7320508), a = mod(q, s) - s * .5, b = mod(q - s * .5, s) - s * .5, h = abs(dot(a, a) < dot(b, b) ? a : b);
             float e = .5 - max(h.x, dot(h, s * .5)), line = 1. - smoothstep(.02, .09, e), root = exp(-abs(vBnw.x) * .55);
             totalEmissiveRadiance += bnwCharge * (vec3(.04, .016, .27) * (.25 + .75 * root) + vec3(.2, .15, .7) * line * (.15 + .85 * root)); }`); };
-    m.customProgramCacheKey = () => k + '|bnw-charge'; made.set(key, K.shared ? K.shared(m) : m); return made.get(key);
+    m.customProgramCacheKey = () => k + '|bnw-charge'; charges.set(key, K.shared(m)); return m;
   }
   const isShield = g => g.isGroup && g.children.length > 4 && g.children[0].geometry?.type === 'LatheGeometry';
   function sam(S, x, z, { wings = [true, true], shield = true, charge = 0, ...o } = {}) {

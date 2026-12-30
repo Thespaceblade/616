@@ -12,7 +12,6 @@
 (() => {
   'use strict';
   const T = THREE, { PI, sin, cos, atan2, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), A = p => p.toArray();
-  const LIGHT = { day: { tod: 'morning', weather: 'clear', look: 'day', lit: 0, exp: 1, sky: { top: '#3f78b8', mid: '#b9d0e2', bot: '#9fb0b8', sun: [.82, .72, .3], sunCol: '#fff3dc', fog: '#b9cbd6', near: 500, far: 6500 }, li: { sky: '#cfe0f2', ground: '#8a8271', hemi: .95, sunCol: '#fff0d6', sun: 3.4, dir: [.82, .74, .1] } } };
   const cam = (p, t, fov) => ({ p, t, fov });
   const CAMS = { main: cam([-76.75, 3.36, -46.4], [-77.2, 3.06, -41], 45), tall: cam([-76.9, 3.7, -50.8], [-77.1, 3.45, -41], 48) };
   // The other places to stand. The site has those with glide (core/viewpoints.js), tall on an upright screen; all of them are on dev/monaco.html
@@ -27,7 +26,7 @@
   const HOLD = { bend: -.02, twist: .3, nod: .05, look: -.18, hip: [[.3, .13], [-.3, .13]], knee: [.2, .34], foot: [0, 0], hand: [[.3, .5, .6], [.5, .12, .12]], pole: [[1, -.8, -.2], [1, .1, -.8]], palm: [[-1, .1, 0], [-.3, -1, .3]] };
 
   async function build(S) {
-    S.year = 2010; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 110, at: [-76, 0, -32] }); S.exposure = p.exp; S.near = .15; S.far = 9000;
+    S.year = 2010; S.anchors = S.anchors || {}; LOOK.start(S, 'monaco', { size: 110, at: [-76, 0, -32] }); S.near = .15; S.far = 9000;
     const step = async f => { const r = await f(); if (K.slice) await K.slice(); return r; }, tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(MONACO.spot || ''), q = m && m[1].split(',').map(Number), spot = MONACO.spot && POINTS.find(p => p.id === MONACO.spot && p.p);
     const c = q ? cam(q.slice(0, 3), q.slice(3, 6), q[6] || 45) : spot || (tall ? CAMS.tall : CAMS.main);
     const k = await MONACO.site(S, { eye: CAMS.main.p, at: [-74, -38], race: true });

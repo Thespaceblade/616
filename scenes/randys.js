@@ -11,9 +11,6 @@
 (() => {
   'use strict';
   const T = THREE, { PI, sin, cos } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = INGLEWOOD.donut;
-  // Real sun at 33.96 N, 118.37 W, about 9 in the morning (PDT) on 6 April: 103 degrees east of north, 29 degrees up. The film dates
-  // the morning nowhere. The picture has a lower sun; 9 was chosen because it gives clear daylight.
-  const SUN = [.851, .489, .191], PRE = { tod: 'morning', weather: 'clear', look: 'midday', lit: 0, exp: 1, sky: { top: '#5d8cc0', mid: '#dfe3e2', bot: '#a7a79f', sun: SUN, sunCol: '#fff0d0', fog: '#cfd3d2', near: 400, far: 9000 }, li: { sky: '#d3e0ee', ground: '#7d7463', hemi: 1.1, sunCol: '#ffe2b8', sun: 2.8, dir: SUN } };
   // A place by the donut as he sees it: p metres along its plane to the south-west, q up from its middle, n behind it, away from the street.
   const at = (p, q, n) => D.world([-p, q, -n]).toArray();
   const FURY_AT = [5.4, 7.3], CAMS = {
@@ -66,13 +63,13 @@
 
   async function build(S) {
     S.key = 'randys'; S.year = 2010; S.anchors = S.anchors || {}; const c = pick('main');
-    LOOK.pick(S, 'randys', { randys: PRE }); S._pre = PRE; K.sky(S, PRE.sky); K.lights(S, { ...PRE.li, size: 190 }); S.exposure = PRE.exp; await K.slice();   // core/look.js then sets the light from the hour
+    LOOK.start(S, 'randys', { size: 190 }); await K.slice();   // its hour and weather: the row in core/look.js
     const W = await INGLEWOOD.build(S); await K.slice();
 
     const { f: tony, off } = lie(S), stand = new T.Group(); await K.slice();
     off.name = 'Mark IV helmet'; stand.add(off); rest(stand, 0, -.6, D.turn + .25, .3); S.add(stand);
     const b = box(); b.name = 'Box of donuts'; b.scale.setScalar(.85); rest(b, ...BOX, 1); S.add(b); { const d = donut('#c08345'); rest(d, .2, -.56, 0, 1); d.position.y += .016; S.add(d); }
-    { const palm = tony.getObjectByName('repulsor_right'), m = new T.Sprite(new T.SpriteMaterial({ map: K.glowTex, color: '#dff3ff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); m.scale.setScalar(.13); m.position.z = .012; if (palm && K.glowTex) palm.add(m); }
+    { const palm = tony.getObjectByName('repulsor_right'), m = new T.Sprite(K.fx.sprite('glow', { map: K.glowTex, color: '#dff3ff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); m.scale.setScalar(.13); m.position.z = .012; if (palm && K.glowTex) palm.add(m); }
 
     const [fx, fz] = FURY_AT, fury = FURY.build(S, { x: fx, z: fz, y: W.H(fx, fz), ry: Math.atan2(D.mid.x - fx, D.mid.z - fz), lod: 0 }); FURY.look(fury, .5, 0); fury.rig.trunk.rotation.x = -.06; await K.slice();
     { const o = new T.Object3D(); o.name = 'Under Fury'; o.userData.feet = [new T.Box3(V(fx - .22, W.H(fx, fz), fz - .2), V(fx + .22, W.H(fx, fz) + 1, fz + .2))]; S.add(o); }

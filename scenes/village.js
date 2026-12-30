@@ -9,13 +9,9 @@
 (() => {
   'use strict';
   const { T, std, rng, C } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const PI = Math.PI, half = PI / 2, sides = [-1, 1];
   const V = (x, y, z) => new T.Vector3(x, y, z);
-
-  // Clear, bright late morning, sun in the south-east; dust and paper in the air thin the far city.
-  P.village18 = { ...P.day, sky: { ...P.day.sky, top: '#4a7db6', mid: '#d6dbd6', bot: '#a59f92', sun: [.5, .62, .6], sunCol: '#fff0d4', fog: '#cfc8b6', near: 220, far: 2300 },
-    li: { ...P.day.li, dir: [.5, .66, .56], sun: 2.75, hemi: 1.1, sunCol: '#fff0d6', sky: '#dfe6ee' }, lit: .1, exp: 1 };
 
   // ---------------------------------------------------------------- the Black Order
   // Both are re-cut from the shared articulated figures, so they move and light like every other figure:
@@ -401,7 +397,7 @@
     for (const s of sides) for (let k = 0; k < 48; k++) { const a = (k + .5) / 48 * 360; if (underProw(a) || hash(k, s) > .3) continue; const f = fr(a); LT.box(f.at(Rc - 2, (hash(k, 3) - .5) * 5, s * 22.46), sc(f.er, .5), sc(f.et, 1.1), sc(EZ, .02), lin('#dfeaff', .9), null, s > 0 ? 'z-' : 'z+'); }
 
     const hull = F.mesh(hullMat(turn)); hull.castShadow = hull.receiveShadow = true; hull.name = 'Q-ship hull';
-    const lamps = LT.mesh(new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, fog: false }));
+    const lamps = LT.mesh(K.mat.basic({ color: '#ffffff', vertexColors: true, fog: false }));
     g.add(hull, lamps);
     S.up(t => { turn.value.x = t; });
     g.userData = { bottom: -(Ro + 2.9), outer: Ro, R: Rc, inner: Ri, keel: [138, -151, 0], tris: F.tris + LT.tris };
@@ -425,15 +421,15 @@
         if (fork && R() < .24) bolt(P, pts[i], pts[i].clone().addScaledVector(down, 5 + R() * 13).addScaledVector(px, (R() - .5) * 24).addScaledVector(pz, (R() - .5) * 24), 2, .5, w * .5, k * .55, false); }
     };
     from.forEach((f, i) => { const a = V(f[0], f[1], f[2]), b = a.clone().addScaledVector(down, f[3]).addScaledVector(px, (R() - .5) * f[3] * .8).addScaledVector(pz, (R() - .5) * f[3] * .6); ends.push(b.x, b.y, b.z); bolt(sets[i % NS], a, b, 4, .4, .36, 1, true); });
-    const mat = new T.MeshBasicMaterial({ color: '#c4ecf8', vertexColors: true, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+    const mat = K.mat.basic({ color: '#c4ecf8', vertexColors: true, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
     const meshes = sets.map(P => { const g = new T.BufferGeometry(), n = P.length / 4, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { pos.set(P.slice(i * 4, i * 4 + 3), i * 3); col.fill(P[i * 4 + 3], i * 3, i * 3 + 3); }
       g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
       const m = new T.Mesh(g, mat); m.userData.dynamic = true; m.visible = false; m.renderOrder = 3; q.add(m); return m; });
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(ends, 3)); gg.computeBoundingSphere();
-    const gm = new T.PointsMaterial({ map: K.dotTex, color: '#8ff2e6', size: 95, transparent: true, opacity: .045, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+    const gm = K.fx.points('tech', { map: K.dotTex, color: '#8ff2e6', size: 95, transparent: true, opacity: .045, blending: T.AdditiveBlending, depthWrite: false, fog: false });
     const glow = new T.Points(gg, gm); glow.userData.dynamic = true; q.add(glow);
-    const lamp = new T.PointLight('#a9fff0', 1, 70, 1.6); lamp.position.set(from[0][0], from[0][1], from[0][2]).addScaledVector(down, from[0][3] * .8); q.add(lamp);
+    const lamp = K.lamp('tech', '#a9fff0', 1, 70, 1.6); lamp.position.set(from[0][0], from[0][1], from[0][2]).addScaledVector(down, from[0][3] * .8); q.add(lamp);
     let last = -1;
     S.up(t => {
       const k = Math.floor(t * 12); if (k === last) return; last = k;
@@ -472,7 +468,7 @@
   // motes that sink down it, and a small pool where it lands. level(): 0..1, idle to full (the descent).
   function beam(S, x, y0, z, top) {
     const h = top - y0, grp = new T.Group(); grp.position.set(x, y0, z); grp.name = 'beam'; grp.userData.dynamic = true;
-    const add = (col, op) => new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+    const add = (col, op) => K.mat.basic({ color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
     // the shaft: a core and a sheath in one mesh, each one's strength carried in its vertex colour
     const shaft = new Faces(), seg = 20;
     for (const [r0, r1, col, op] of [[.75, .55, '#dcffee', .095], [2.1, 1.5, '#8fe6c0', .04], [3.6, 2.3, '#6fcfae', .016]])
@@ -484,10 +480,10 @@
     const n = 520, pos = [], R = rng(18);
     for (let i = 0; i < n; i++) { const a = R() * 6.283, r = .15 + R() * R() * 2.3; pos.push(Math.cos(a) * r, R() * h, Math.sin(a) * r); }
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); pg.boundingSphere = new T.Sphere(V(0, h / 2, 0), h);
-    const pm = new T.PointsMaterial({ map: K.dotTex, color: '#c9f7e2', size: .42, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false });
+    const pm = K.fx.points('tech', { map: K.dotTex, color: '#c9f7e2', size: .42, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false });
     const motes = [new T.Points(pg, pm), new T.Points(pg, pm)]; grp.add(...motes);
-    const Lg = new T.PointLight('#9ff0cc', 1, 26, 1.6); Lg.position.y = 2.5; grp.add(Lg);
-    const Le = new T.PointLight('#a8f2d2', 2, 40, 1.4); Le.position.y = h - 2.5; grp.add(Le);
+    const Lg = K.lamp('tech', '#9ff0cc', 1, 26, 1.6); Lg.position.y = 2.5; grp.add(Lg);
+    const Le = K.lamp('tech', '#a8f2d2', 2, 40, 1.4); Le.position.y = h - 2.5; grp.add(Le);
     S.add(grp);
     let level = .35;
     S.up(t => {
@@ -506,7 +502,7 @@
   // sit back in the air. Every cloud is still points in a turning or sliding group.
   function shipDust(S, q, at, F, H) {
     const R = rng(1804), dust = new T.Color('#cdbfa6'), smoke = K.smokeTex || K.dotTex;
-    const cloud = (parent, list, o) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(list, 3)); g.computeBoundingSphere(); const m = new T.Points(g, new T.PointsMaterial({ transparent: true, depthWrite: false, ...o })); parent.add(m); return m; };
+    const cloud = (parent, list, o) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(list, 3)); g.computeBoundingSphere(); const m = new T.Points(g, K.fx.points('debris', { transparent: true, depthWrite: false, ...o })); parent.add(m); return m; };
     const foot = at(F[0], 0, F[1]), col = new T.Group(); col.position.set(foot[0], 0, foot[2]); col.userData.dynamic = true; S.add(col);
     // the updraft: a helix of dust, inside the roadway, drawn twice end to end and slid up; litter rides in it
     const up = [], bits = new Faces(), tones = ['#3e3d3c', '#5b5852', '#8a5644', '#a39d90', '#e8e2d2'].map(c => lin(c));
@@ -556,7 +552,7 @@
     { const cuts = S.streetCut.slice(), tr = D.tr || [];
       for (let i = 0; i < tr.length; i += 4) { const x = tr[i] / 10, z = tr[i + 1] / 10, d = Math.hypot(x - eye0[0], z - eye0[2]);
         if (d < 210 && !cuts.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) { S.streetCut.push([x, z, 2.2]); ownTrees.push([x, z, clamp(tr[i + 2] || 5, 1, 72), (D.trg?.[tr[i + 3]] || '').toLowerCase(), d]); } } }
-    const B = await SC._h.baseA(S, D, 'village18', { filter: (x, z) => Sx.keepStreet(x, z), shadow: 330, at: st(150, 0, 0) });
+    const B = await SC._h.baseA(S, D, { filter: (x, z) => Sx.keepStreet(x, z), lit: .1, shadow: 330, at: st(150, 0, 0) });
     await SC._h.pause();
     // Bleecker Street and Washington Square are the city's own (districts/greenwich.js); the stretch under the ship is left
     // clear for this scene's wrecks. The Sanctum comes from the MCU registry.
@@ -617,16 +613,16 @@
     // street furniture at the corner, after the film frame: light poles with blue banners, a ONE WAY sign, and the
     // corner's traffic signal on its mast arm (the head swings in the ship's wind, below)
     const pole = (u, v, h) => { const [x, , z] = st(u, 0, v); A.cyl('#3b3f3d', x, h / 2, z, .11, h, 'metal', 0, 0, 10); A.cyl('#3b3f3d', x, .25, z, .2, .5, 'metal', 0, 0, 10); return [x, z]; };
-    const banner = (u, v, y) => { const bt = bannerTex(), m = new T.Mesh(new T.PlaneGeometry(.75, 1.9), new T.MeshStandardMaterial({ map: bt, roughness: .8, side: T.DoubleSide }));
+    const banner = (u, v, y) => { const bt = bannerTex(), m = new T.Mesh(new T.PlaneGeometry(.75, 1.9), K.mat({ map: bt, roughness: .8, side: T.DoubleSide }));
       const [x, , z] = st(u + (u < TU ? .45 : -.45), 0, v); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; S.add(m); return m; };
     pole(147.2, 12, 8.5); pole(156.6, 34, 8.5); pole(147.2, 62, 8.5); pole(156.6, 86, 8.5);
     const banners = [banner(147.2, 12, 5.4), banner(156.6, 34, 5.4), banner(147.2, 62, 5.4), banner(156.6, 86, 5.4)];
-    { const sg = new T.Mesh(new T.PlaneGeometry(.92, .32), new T.MeshStandardMaterial({ map: oneWayTex(), roughness: .6, side: T.DoubleSide })); const [x, , z] = st(156.6, 0, 33.85); sg.position.set(x, 2.7, z); sg.rotation.y = ry; S.add(sg); }
+    { const sg = new T.Mesh(new T.PlaneGeometry(.92, .32), K.mat({ map: oneWayTex(), roughness: .6, side: T.DoubleSide })); const [x, , z] = st(156.6, 0, 33.85); sg.position.set(x, 2.7, z); sg.rotation.y = ry; S.add(sg); }
     // (the arm reaches from its pole on the north-east corner to mid-roadway, as the city's mast arms do, not across to the far kerb)
     const mast = pole(157.2, 11, 6.8); { const c = st(153.8, 6.6, 11); A.box('#3b3f3d', c[0], 6.6, c[2], 6.8, .16, .16, 'metal', 0, ry, 0); }
     // the corner's street-name blades on that pole: white on green, each parallel to the street it names
     for (const [name, y, rot] of [['Bleecker St', 4.25, ry], ['Thompson St', 4.55, ry + half]]) {
-      const bm = new T.MeshStandardMaterial({ map: bladeTex(name), roughness: .6 }), bg = new T.PlaneGeometry(1.15, .25);
+      const bm = K.mat({ map: bladeTex(name), roughness: .6 }), bg = new T.PlaneGeometry(1.15, .25);
       for (const a of [0, PI]) { const b = new T.Mesh(bg, bm); b.position.set(...st(157.2, y, 11)); b.rotation.y = rot + a; b.name = 'Street name'; S.add(b); }
     }
     const sig = new T.Group(); { const Ak = SANCTUM.kit({ add: m => sig.add(m) });
@@ -635,17 +631,17 @@
     { const c = st(153.5, 0, 11); sig.position.set(c[0], 6.52, c[2]); sig.rotation.y = ry; S.add(sig); }
     await SC._h.pause();
     // grey dust and paper blowing down Thompson toward the corner, and banks of dust rolling along it
-    const pn = 240, paper = new T.InstancedMesh(new T.PlaneGeometry(.28, .21), new T.MeshStandardMaterial({ color: '#eae6da', roughness: .9, side: T.DoubleSide }), pn), pd = [];
+    const pn = 240, paper = new T.InstancedMesh(new T.PlaneGeometry(.28, .21), K.mat({ color: '#eae6da', roughness: .9, side: T.DoubleSide }), pn), pd = [];
     for (let i = 0; i < pn; i++) pd.push([TU + (R() - .5) * 14, R() * 150, R() * R() * 14, R(), .6 + R() * .8]);
     S.add(paper);
     const gn = 4200, gp = new Float32Array(gn * 3), gd = [];
     for (let i = 0; i < gn; i++) gd.push([TU + (R() - .5) * 18, R() * 160, R() * R() * 22, R()]);
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(gp, 3));
-    S.add(new T.Points(gg, new T.PointsMaterial({ color: '#6a6256', map: K.dotTex, size: .19, transparent: true, opacity: .8, depthWrite: false })));
+    S.add(new T.Points(gg, K.fx.points('debris', { color: '#6a6256', map: K.dotTex, size: .19, transparent: true, opacity: .8, depthWrite: false })));
     const bn = 72, bk = new Float32Array(bn * 3), bd = [];
     for (let i = 0; i < bn; i++) bd.push([TU + (R() - .5) * 13, R() * 170, 1.5 + R() * R() * 15, R()]);
     const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(bk, 3));
-    S.add(new T.Points(bg, new T.PointsMaterial({ color: '#8d8373', map: K.smokeTex || K.dotTex, size: 22, transparent: true, opacity: .17, depthWrite: false })));
+    S.add(new T.Points(bg, K.fx.points('dust', { color: '#8d8373', map: K.smokeTex || K.dotTex, size: 22, transparent: true, opacity: .17, depthWrite: false })));
     // nothing blows across the lens of the opening camera: paper shrinks away and grit drops out within a few metres of it
     const near = (x, z) => T.MathUtils.smoothstep(Math.hypot(x - eye0[0], z - eye0[2]), 4, 10);
     { const pm = new T.Matrix4(), pq = new T.Quaternion(), pe = new T.Euler(), one = V(1, 1, 1);
@@ -736,7 +732,7 @@
     const n = 900, dpos = new Float32Array(n * 3), dd = [];
     for (let i = 0; i < n; i++) dd.push([R() * 140, (R() - .5) * 17, R() * R() * 9, R()]);
     const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dpos, 3));
-    S.add(new T.Points(dg, new T.PointsMaterial({ color: '#e9e3d4', map: K.dotTex, size: .07, transparent: true, opacity: .8, depthWrite: false })));
+    S.add(new T.Points(dg, K.fx.points('debris', { color: '#e9e3d4', map: K.dotTex, size: .07, transparent: true, opacity: .8, depthWrite: false })));
     S.up(t => { for (let i = 0; i < n; i++) { const [u0, v, y, p] = dd[i], u = 230 - ((u0 + t * (6 + p * 6)) % 140), [x, , z] = st(u, 0, v + Math.sin(t + p * 9) * .5); dpos[i * 3] = x; dpos[i * 3 + 1] = (y + Math.sin(t * 2 + p * 7)) * (u > 150 ? 1 : .6) + .2; dpos[i * 3 + 2] = z; } dg.attributes.position.needsUpdate = true; });
     K.haze(S, [st(TU, 6, 46), st(TU, 5, 30), st(TU, 8, 75), st(TU + 2, 7, 110), st(TU - 2, 10, 150), st(TU, 9, 200), st(140, 3, 1)], '#b8b3a9', 52, .2);
 
@@ -781,7 +777,7 @@
   // The corner at the frozen moment. Street frame st(u, y, v): u along Bleecker (east is up), v up Thompson from the
   // corner. Only ordinary people and what a Village corner has on it; everything else is the scene's own.
   function stillStreet(S, st, B, { TU, FRONT, eye }) {
-    const k = STK.kit(S, { seed: 2018 }), R = k.R, rn = k.rnd, w = (u, v) => { const p = st(u, 0, v); return [p[0], p[2]]; };
+    const k = STK.kit(S, { seed: 2018, smoke: 'billows' }), R = k.R, rn = k.rnd, w = (u, v) => { const p = st(u, 0, v); return [p[0], p[2]]; };
     const dir = (du, dv) => { const a = st(0, 0, 0), b = st(du, 0, dv); return Math.atan2(b[0] - a[0], b[2] - a[2]); };
     const up = dir(0, 1), dn = dir(0, -1), west = dir(-1, 0), east = dir(1, 0);
     const heroes = [[FRONT, -1.6], [FRONT - 1.4, 2.6], [151.75, -.9], [FRONT - 4, -5]].map(([u, v]) => V(...st(u, 0, v)));
@@ -822,7 +818,7 @@
     for (let i = 0; i < 120; i++) { const u = TU + rn(-7, 7), v = rn(-9, 40), [x, z] = w(u, v), s2 = rn(.08, .15); if (Math.hypot(x - eye.x, z - eye.z) > 5) k.add('paint', 'tri', k.pick(['#7a7a54', '#8a6a3a', '#5a6a44', '#a08a4a']), x, .2 + R() * 7, z, s2, 1, s2, rn(-1.5, 1.5), rn(6.3), rn(-1.5, 1.5)); }
     k.big();
     // dust rolling down the street at head height and thicker toward the ship
-    for (const v of [10, 22, 36, 52, 70]) k.dust(...w(TU + rn(-2, 2), v), 6, 7, { y: .8, h: 3 + v * .05, size: 4 + v * .05, shade: .74, alpha: .13 });
+    for (const v of [10, 22, 36, 52, 70]) k.dust(...w(TU + rn(-2, 2), v), 6, 7, { y: .8, h: 3 + v * .05, size: 4 + v * .05, shade: .74, alpha: .08 });
     k.finish('village still');
     STK.hold(S);
   }

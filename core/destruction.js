@@ -40,7 +40,7 @@ window.RUIN = (() => {
   const { rng } = K, C = h => new T.Color(h), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
   const mod = (a, n) => ((a % n) + n) % n, cached = {}, once = (k, f) => cached[k] ??= f();
-  const small = () => window.LOOK ? LOOK.tier === 'lite' : innerWidth < 760;
+  const small = () => window.LOOK ? LOOK.state.tier !== 'full' : innerWidth < 760;
 
   // ------------------------------------------------------------------ noise, for the pictures painted here
   const hash = (x, y, z) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -76,7 +76,7 @@ window.RUIN = (() => {
     return { g, a: names.map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }) };
   }
   // iP: place, size. iC: colour, thickness. iD: turn, which billow, heat, firelight on it.
-  const puffMat = U => new T.ShaderMaterial({ ...PREMUL, uniforms: { map: { value: billows() }, ...U },
+  const puffMat = U => K.mat.shader({ ...PREMUL, uniforms: { map: { value: billows() }, ...U },
     vertexShader: `attribute vec4 iP, iC, iD; varying vec2 vUv; varying vec4 vC; varying vec3 vL, vU, vW; varying vec2 vK; uniform vec3 moon;
       void main() { vec4 mv = modelViewMatrix * vec4(iP.xyz, 1.); float r = iD.x; mat2 m = mat2(cos(r), sin(r), -sin(r), cos(r)); vec3 l = (viewMatrix * vec4(moon, 0.)).xyz, u = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; vL = vec3(l.xy * m, l.z); vU = vec3(u.xy * m, u.z);
         // drawn at the front of the ball it stands for, so that it does not end in a line where it meets a wall
@@ -90,7 +90,7 @@ window.RUIN = (() => {
 
   // ------------------------------------------------------------------ flames: upright cards that turn to the eye, the fire drawn on them by noise
   // iP: foot, height. iD: width, seed, power, lean.
-  const flameMat = U => new T.ShaderMaterial({ ...PREMUL, side: T.DoubleSide, uniforms: U,
+  const flameMat = U => K.mat.shader({ ...PREMUL, side: T.DoubleSide, uniforms: U,
     vertexShader: `attribute vec4 iP, iD; uniform float t; uniform vec2 wind; varying vec2 vUv; varying vec4 vD; varying float vH;
       void main() { vec3 c = (modelMatrix * vec4(iP.xyz, 1.)).xyz, e = cameraPosition - c; vec2 s = normalize(vec2(e.z, -e.x) + 1e-4); float y = uv.y, sway = sin(t * 1.7 + iD.y * 9.) * .06 * y * iP.w; vec3 p = c + vec3(s.x, 0., s.y) * (position.x * iD.x + sway) + vec3(wind.x, 0., wind.y) * y * y * iP.w * iD.w; p.y += y * iP.w - iP.w * .04;
         vUv = uv; vD = iD; vH = iP.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
@@ -106,7 +106,7 @@ window.RUIN = (() => {
 
   // ------------------------------------------------------------------ sparks: streaks along their own path, worked out on the card
   // iP: start, birth. iV: velocity, life. iD: weight (1 thrown, 0 drifting), width, how often again (0: once), spread
-  const sparkMat = U => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: U,
+  const sparkMat = U => K.mat.shader({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: U,
     vertexShader: `attribute vec4 iP, iV, iD; uniform float t, k; uniform vec2 wind; varying float vA; varying vec2 vUv;
       vec3 at(float a) { float drag = (1. - exp(-a * .9)) / .9; vec3 p = iP.xyz + iV.xyz * (iD.x > .5 ? drag : a); p.y -= 4.9 * a * a * iD.x * .8; p.xz += wind * a * a * .4 * (1. - iD.x); p.xz += (1. - iD.x) * vec2(sin(a * 2.1 + iP.x * 7.), cos(a * 1.7 + iP.z * 5.)) * .35 * a; return p; }
       void main() { float a = t - iP.w; if (iD.z > 0.) a = mod(a, iD.z); vUv = uv; float u = a / iV.w; vA = u < 0. || u > 1. ? 0. : smoothstep(0., .06, u) * (1. - u * u) * k; if (vA <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
@@ -170,16 +170,18 @@ window.RUIN = (() => {
       if (sparks.length) { const n = sparks.length, { g, a: [P, W, D] } = quads(n, ['iP', 'iV', 'iD']); sparks.forEach((s, i) => { P.setXYZW(i, s[0], s[1], s[2], s[3]); W.setXYZW(i, s[4], s[5], s[6], s[7]); D.setXYZW(i, s[8], s[9], s[10], 0); }); add(g, sparkMat({ t: u.t, k: u.k, wind: u.wind }), 'Sparks', 7); }
       if (puffs.length) {
         const n = puffs.length, { g, a } = quads(n, ['iP', 'iC', 'iD']), L = o.light || {};
-        const mesh = add(g, puffMat({ moon: { value: V(...(L.moon || [.3, .7, -.4])).normalize() }, key: { value: C(L.key || '#8fa3cc').multiplyScalar(L.keyK ?? .5) }, sky: { value: C(L.sky || '#33405c').multiplyScalar(L.skyK ?? .8) }, low: { value: C(L.low || '#1c1a1c').multiplyScalar(.6) }, fire: { value: C(L.fire || '#ff8a3a').multiplyScalar(L.fireK ?? 2.2) }, floorY: { value: L.floor ?? 0 } }), 'Smoke', 6);
+        const mesh = add(g, puffMat({ moon: { value: V(0, 1, 0) }, key: { value: C('#000') }, sky: { value: C('#000') }, low: { value: C('#000') }, fire: { value: C(L.fire || '#ff8a3a').multiplyScalar(L.fireK ?? 2.2) }, floorY: { value: L.floor ?? 0 } }), 'Smoke', 6);
+        // lit by the scene's own sun or moon and sky, whatever its hour; light: { keyK, skyK } say how much of them
+        mesh.material.onBeforeRender = function () { const d = S.sunLight, h = S.hemiLight, u = this.uniforms; if (!d || !h) return; u.moon.value.subVectors(d.position, d.target.position).normalize(); u.key.value.copy(d.color).multiplyScalar(d.intensity * (L.keyK ?? .9)); u.sky.value.copy(h.color).multiplyScalar(h.intensity * (L.skyK ?? 1)); u.low.value.copy(h.groundColor).multiplyScalar(h.intensity * .9); this.uniformsNeedUpdate = true; };
         made.puffs = { n, a, g, state: puffs.map(p => ({ tile: p.tile, a: 0, x: 0, y: 0, z: 0, s: 1, c: 0, heat: 0, turn: 0, glow: 0 })), order: new Uint32Array(n), dist: new Float32Array(n) };
         // far to near for wherever the eye is, again whenever it or the clock has moved
         const was = V(1e9), eye = V(); let shown = -1; const hook = S.scene.onBeforeRender;
         S.scene.onBeforeRender = function (r, sc, cam, rt) { hook?.call(this, r, sc, cam, rt); if (!cam.isPerspectiveCamera || !(cam.layers.mask & 1) || !mesh.visible) return; eye.setFromMatrixPosition(cam.matrixWorld); if (shown === sweep && eye.distanceTo(was) < .5) return; shown = sweep; was.copy(eye); sort(eye); };
       }
-      for (const flat of [false, true]) { const L = bits.filter(b => b.flat === flat); if (!L.length) continue; const m = new T.InstancedMesh(flat ? sheet() : lump(), new T.MeshStandardMaterial({ roughness: flat ? .5 : .95, metalness: flat ? .55 : 0 }), L.length); m.name = flat ? 'Thrown plates' : 'Thrown stone'; L.forEach((b, i) => m.setColorAt(i, C(b.c))); stay(m); m.castShadow = m.receiveShadow = true; group.add(m); (made.bits = made.bits || []).push({ m, L }); }
+      for (const flat of [false, true]) { const L = bits.filter(b => b.flat === flat); if (!L.length) continue; const m = new T.InstancedMesh(flat ? sheet() : lump(), K.mat({ roughness: flat ? .5 : .95, metalness: flat ? .55 : 0 }), L.length); m.name = flat ? 'Thrown plates' : 'Thrown stone'; L.forEach((b, i) => m.setColorAt(i, C(b.c))); stay(m); m.castShadow = m.receiveShadow = true; group.add(m); (made.bits = made.bits || []).push({ m, L }); }
       // lamps: the steadiest few fires that ask for one, and two that go where the blasts are
-      made.lamps = glows.filter(g => g.light).map(g => { const l = new T.PointLight('#ff8a3c', 1, g.light, 1.3); l.position.copy(g.p); l.position.y += .8; group.add(l); return { l, g }; });
-      made.flash = blasts.some(b => b.light && b.heat) ? [0, 1].map(() => { const l = new T.PointLight('#ffa050', 0, 60, 1.2); group.add(l); return l; }) : [];
+      made.lamps = glows.filter(g => g.light).map(g => { const l = K.lamp('fire', '#ff8a3c', 1, g.light, 1.3); l.position.copy(g.p); l.position.y += .8; group.add(l); return { l, g }; });
+      made.flash = blasts.some(b => b.light && b.heat) ? [0, 1].map(() => { const l = K.lamp('fire', '#ffa050', 0, 60, 1.2); group.add(l); return l; }) : [];
       S.up(t => api.at(t)); api.at(S.t || 0); api.group = group; return api;
     }
     function sort(eye) {
@@ -285,7 +287,7 @@ window.RUIN = (() => {
   function rubble(S, heaps, o = {}) {
     const R = rng(o.seed || 3), ground = o.ground || (() => 0), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), L = [];
     for (const { at, r, n, h = r * .25, big = .5 } of heaps) for (let i = 0; i < n; i++) { const a = R() * TAU, d = Math.pow(R(), .7) * r, x = at[0] + Math.cos(a) * d, z = at[1] + Math.sin(a) * d, k = .05 + Math.pow(R(), 4) * big; L.push([M.compose(V(x, ground(x, z) + h * Math.pow(1 - d / r, 1.3) * R() + k * .25, z), Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)), V(k * (.7 + R()), k * (.5 + R() * .6), k * (.7 + R()))).clone(), C((o.colours || ['#6d6a64', '#57544f', '#7f7b73', '#4a4743'])[R() * 4 | 0])]); }
-    const m = new T.InstancedMesh(lump(), new T.MeshStandardMaterial({ roughness: .95 }), L.length); L.forEach(([a, c], i) => { m.setMatrixAt(i, a); m.setColorAt(i, c); }); m.name = o.name || 'Rubble'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.keep = m.userData.noContact = true; S.add(m); return m;
+    const m = new T.InstancedMesh(lump(), K.mat({ roughness: .95 }), L.length); L.forEach(([a, c], i) => { m.setMatrixAt(i, a); m.setColorAt(i, c); }); m.name = o.name || 'Rubble'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.keep = m.userData.noContact = true; S.add(m); return m;
   }
   return { effects, structure, rubble, LEVELS, GAP };
 })();

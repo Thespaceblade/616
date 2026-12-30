@@ -64,7 +64,7 @@ window.STARK_ARMOR = (() => {
     const tex = (r, color) => { if (!r) return null; const t = J.textures[r.index], s = J.samplers?.[t.sampler] || {}, m = new T.CanvasTexture(pics[t.source]), wrap = w => w === 33071 ? T.ClampToEdgeWrapping : w === 33648 ? T.MirroredRepeatWrapping : T.RepeatWrapping; m.flipY = false; m.wrapS = wrap(s.wrapS); m.wrapT = wrap(s.wrapT); m.anisotropy = 8; if (color) m.encoding = T.sRGBEncoding; return m; };
     const mats = [...(J.materials || []), {}].map(d => {
       const p = d.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1], mr = tex(p.metallicRoughnessTexture), n = d.normalTexture?.scale ?? 1;
-      const m = new T.MeshStandardMaterial({ name: d.name || '', color: new T.Color(c[0], c[1], c[2]), opacity: c[3], map: tex(p.baseColorTexture, true), metalness: p.metallicFactor ?? 1, roughness: p.roughnessFactor ?? 1, metalnessMap: mr, roughnessMap: mr,
+      const m = K.mat({ name: d.name || '', color: new T.Color(c[0], c[1], c[2]), opacity: c[3], map: tex(p.baseColorTexture, true), metalness: p.metallicFactor ?? 1, roughness: p.roughnessFactor ?? 1, metalnessMap: mr, roughnessMap: mr,
         normalMap: tex(d.normalTexture), normalScale: new T.Vector2(n, -n), aoMap: tex(d.occlusionTexture), emissive: new T.Color(...(d.emissiveFactor || [0, 0, 0])), emissiveMap: tex(d.emissiveTexture, true), side: d.doubleSided ? T.DoubleSide : T.FrontSide });
       m.emissiveIntensity = d.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1; if (d.alphaMode === 'BLEND') { m.transparent = true; m.depthWrite = false; } else if (d.alphaMode === 'MASK') m.alphaTest = d.alphaCutoff ?? .5; return m;
     });
@@ -83,7 +83,7 @@ window.STARK_ARMOR = (() => {
     // STARK_ARMOR_TEST: dev/starkroof.html on this machine only, to try the slots
     const slot = { ...SLOTS[key], ...window.STARK_ARMOR_TEST?.[key] }, who = `Armor slot ${key}:`, { file, figure } = slot; if (!file && !figure) return null;
     try {
-      let g; if (figure) g = await figure(S); else { const r = await fetch(file); if (!r.ok) throw new Error(`did not load (${r.status})`); g = await read(await r.arrayBuffer()); }
+      let g; if (figure) g = await figure(S); else { const b = await K.data(file); g = await read(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
       if (!g?.isObject3D) throw new Error('gave no Object3D');
       const root = new T.Group(); root.name = slot.label; root.add(g); if (!figure) g.scale.setScalar(slot.scale); else if (slot.scale !== 1) g.scale.multiplyScalar(slot.scale); root.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(root), h = box.max.y - box.min.y; if (!(h > slot.tall[0] && h < slot.tall[1])) console.warn(who, `${h.toFixed(2)} m tall; is it in metres?`); if (Math.abs(box.min.y) > .15) console.warn(who, `its lowest point is ${box.min.y.toFixed(2)} m from the ground.`);

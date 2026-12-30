@@ -3,13 +3,13 @@
 //                              clouds: 0..1 | { cover, kind: 'cumulus' | 'overcast' | 'storm', cirrus, base, thick, scale, wind, speed },
 //                              weather: 'none' | 'rain' | 'snow' | 'ash', fog: { color, near, far, haze, height, bank, tint } | false });
 //   h.update(dt, camera, target)   h.dispose()   h.env(renderer)   K.sky.envMap(renderer, preset)
-//   K.sky.fromWorld(LOOK.world(t, weather)) -> the preset for look.js's hour and weather; h.set(preset, final) follows it live
-//   K.sky.fromLook(name, lookPreset) -> the preset for a look.js time/weather preset, or null where a scene draws its own sky
+//   K.sky.fromWorld(LOOK.world(hour, weather, scene)) -> the preset for look.js's sun, moon and weather; h.set(preset, final) follows it live
 // Load after three.js, look.js (if present) and lib.js.
 (() => {
   const T = THREE, q = new URLSearchParams(location.search), C = v => new T.Color(v);
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  const pin = q.get('skytier') || q.get('look');
+  let weak = null; try { weak = sessionStorage.getItem('nycLite') && 'lite'; } catch {}   // as in look.js
+  const pin = q.get('skytier') || q.get('look') || weak;
   const tier = pin === 'lite' || pin === 'full' ? pin
     : (innerWidth < 760 || (coarse && Math.min(screen.width, screen.height) < 820)) ? 'lite' : 'full';
   const FULL = tier === 'full';
@@ -45,8 +45,9 @@
     // soft: edge feather   erode: depth of the billows   shape: how fast a heap narrows with height (noise units)
     // cover above 1 leaves no gaps; ragged: how far the underside of a deck hangs and lifts, as a share of its depth
     cumulus: { base: 1400, thick: 1100, scale: 1700, soft: .04, erode: .15, shape: .3, dark: 0, opacity: 1 },
-    overcast: { base: 700, thick: 600, scale: 2600, soft: .3, erode: .05, shape: 0, dark: .16, opacity: 1.2, cover: 1.1, ragged: .5 },
+    overcast: { base: 700, thick: 600, scale: 1600, soft: .3, erode: .13, shape: 0, dark: .46, opacity: 1.2, cover: 1.1, ragged: .9 },   // a deck with a visible underside: darker bellies, lighter lifts, in patches small enough to show between buildings
     storm: { base: 520, thick: 900, scale: 2300, soft: .2, erode: .09, shape: .03, dark: .6, opacity: 1.5, cover: 1.14, ragged: .62 },
+    veil: { base: 3000, thick: 520, scale: 3200, soft: .34, erode: .11, shape: 0, dark: .14, opacity: .8, cover: 1.03, ragged: .8 },   // a high, bright deck with thin places in it: the sun comes through
   };
 
   function resolve(p = {}) {
@@ -61,36 +62,8 @@
     delete o.sun;
     return o;
   }
-  // ---------- driven by the shared look. look.js names a time and weather for each scene and holds its sun,
-  // colours, haze and exposure; the sky takes all of them from there so sky, haze and light always agree.
-  // null = the scene draws its own sky (the Incursion's two Earths, the Void's darkness).
-  const LOOKS = {
-    dawn: { time: 'dusk' }, morning: { time: 'day' }, midday: { time: 'day' }, map: { time: 'day' },
-    overcast: { time: 'overcast' }, golden: { time: 'golden' }, dusk: { time: 'dusk' },
-    night: { time: 'night' }, violet: { time: 'night' },
-    wetNight: { time: 'night', clouds: { kind: 'overcast' }, weather: 'rain', stars: 0, moon: 0 },
-    snow: { time: 'night', clouds: { kind: 'overcast' }, weather: 'snow', stars: 0, moon: 0 },
-    smoke: { time: 'day', clouds: { cover: .34, cirrus: .5 }, weather: 'ash', turb: 9, mie: .004, art: .6 },
-    quantum: { time: 'day', art: .8 },
-    void: null, incursion: null, incursionOwn: null,
-  };
-  const ART = { day: .35, golden: .55, dusk: .6, overcast: .7, night: 0 };
-  // name: a look.js preset name (or null to judge by the colours); p: that preset, { sky: { top, mid, sun, sunCol, fog, near, far, stars }, li: { dir, sunCol } }
-  function fromLook(name, p = {}, extra = {}) {
-    if (name in LOOKS && !LOOKS[name]) return null;
-    const o = p.sky || {}, li = p.li || {}, base = LOOKS[name] || {};
-    const top = C(o.top || '#000'), mid = C(o.mid || '#000'), lum = c => .2126 * c.r + .7152 * c.g + .0722 * c.b;
-    const hsl = {}; mid.getHSL(hsl);
-    const dir = li.dir || o.sun, sunY = dir ? new T.Vector3(...dir).normalize().y : 1;
-    const time = base.time || (o.stars || lum(mid) < .05 ? 'night' : !o.sun || hsl.s < .12 ? 'overcast'
-      : sunY < .11 ? 'dusk' : sunY < .34 || (hsl.h < .14 && hsl.s > .45) ? 'golden' : 'day');
-    const out = { ...base, time, fog: { color: o.fog || o.mid, near: o.near || 400, far: o.far || 2600 }, ...extra };
-    if (o.top && o.mid) { if (time === 'night') { out.nTop = o.top; out.nMid = o.mid; } else { out.top = o.top; out.mid = o.mid; out.art = base.art ?? ART[time]; } }
-    if (dir) out.sunDir = dir;
-    if (time !== 'night' && (li.sunCol || o.sunCol)) out.sc = li.sunCol || o.sunCol;
-    if (time === 'night' && !o.stars && out.stars == null) out.stars = 0;
-    return out;
-  }
+  // ---------- driven by the shared look: the sky takes its sun, moon, colours, haze and weather from look.js, so sky, haze and
+  // light always agree. A scene that is not under this sky (the Incursion's two Earths, the Void) sets S.skyOwn.
   // look.js's world(t, weather): one sun, moon and sky for the whole city at some hour. The four clear-sky times
   // here are keyed to the sun's height as look.js keys its colours, weather lies over them, and the sun, the light on
   // the clouds, the sky's colours and the haze colour are the world's own.
@@ -104,16 +77,20 @@
   }
   const ELEV = [-8, 3, 12, 35], NAMES = ['night', 'dusk', 'golden', 'day'];
   function fromWorld(w, extra = {}) {
-    const e = w.elevation, x = w.weather || {}, ss = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const e = w.tone ?? w.elevation, x = w.weather || {}, ss = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
     let i = 0; while (i < 2 && e > ELEV[i + 1]) i++;
     const k = ss(ELEV[i], ELEV[i + 1], e), day = w.day ?? ss(-6, 6, e);
     let p = blend(TIME[NAMES[i]], TIME[NAMES[i + 1]], k);
     const deck = Math.max(x.overcast || 0, x.rain || 0, x.snow || 0);
     if (deck > 0) p = blend(p, { ...TIME.overcast, night: p.night, stars: 0, glow: p.glow, nTop: p.nTop, nMid: p.nMid, ambTop: C(p.ambTop).lerp(C(TIME.overcast.ambTop), day), ambBot: C(p.ambBot).lerp(C(TIME.overcast.ambBot), day), li: p.li * (1 - .7 * day), gain: p.gain * .8, fog: { ...TIME.overcast.fog, bank: p.fog.bank || 0, height: p.fog.height, haze: p.fog.haze } }, deck);
     if (x.smoke) p = blend(p, { ...p, turb: 9, mie: .004, clouds: { ...p.clouds, cover: .34, cirrus: .5 }, art: Math.max(p.art || 0, .6) }, x.smoke);
+    if (x.haze) p = blend(p, { ...p, turb: 10, mie: .009, gain: p.gain * .9, clouds: { ...p.clouds, cover: p.clouds.cover * .7, cirrus: .6 }, art: Math.max(p.art || 0, .6) }, x.haze);   // thick air: a white sky round a soft sun
+    if (x.cloud != null) p.clouds = { ...p.clouds, cover: x.cloud * (1 - deck) + p.clouds.cover * deck };
     delete p.sun; delete p.nTop; delete p.nMid;
     const kind = deck > .5 ? (x.rain > .5 && day > .5 ? 'storm' : 'overcast') : 'cumulus';
     const cl = p.clouds;
+    // look.js's 'veiled' weather: that high bright deck, lit from above, the sky a pale grey behind its thin places
+    const veil = (x.veil || 0) > .5 && day > .5 ? { clouds: { kind: 'veil', cirrus: 0 }, ambTop: '#eef1f2', ambBot: '#aab3ba', li: .5, silver: .5, gain: p.gain } : null;
     // look.js's 'brooding' weather: a heavy, dark-based storm deck with breaks in it, its edges lit hard from the low sun
     const brood = (x.brood || 0) > .5 && day > .5 ? { clouds: { kind: 'storm', cover: .9, cirrus: 0, base: 1000, thick: 1100 }, ambTop: '#566578', ambBot: '#252c37', li: .16, silver: 3.4, gain: p.gain * .8 } : null;
     // Reflections see the street as well as the sky: ground and walls carry this hour's own light, half of it lost to
@@ -123,14 +100,14 @@
     const street = { ground: under(.24, '#c9c4ba', sunUp * open), wall: under(.34, '#cdbba6', sunOn * .7), wallSun: w.moon ? 0 : sunOn / (sunOn + w.hemi), skyline: line, windows: .55 * (1 - day) };
     // by night the scattering is dark and the world's own gradient carries the sky
     return { ...p, time: e < -3 ? 'night' : NAMES[k > .5 ? i + 1 : i], art: (p.art ?? .4) + (1 - (p.art ?? .4)) * (1 - day),
-      top: w.top, mid: w.mid, sunDir: w.sunDir.toArray(), sunTrue: w.sunDir.toArray(), lightDir: w.keyDir.toArray(), moonDir: w.moon ? w.keyDir.toArray() : undefined,
-      sc: w.moon ? TIME.night.sc : w.sun, stars: w.stars ?? p.stars, moon: (w.stars ?? 1) > .5 && day < .5 ? 1 : 0,
+      top: w.top, mid: w.mid, sunDir: w.sunDir.toArray(), sunTrue: w.sunDir.toArray(), lightDir: w.keyDir.toArray(),
+      // the moon where it stands, lit from where the sun is (moonPhase -1), and gone when it is down or behind the cloud
+      moonDir: w.moonDir ? w.moonDir.toArray() : w.moon ? w.keyDir.toArray() : undefined, moonPhase: w.moonDir ? -1 : undefined,
+      sc: w.moon ? TIME.night.sc : w.sun, stars: w.stars ?? p.stars, moon: day < .5 ? w.moonUp ?? ((w.stars ?? 1) > .5 ? 1 : 0) : 0,
       clouds: kind === 'cumulus' ? { kind, cover: +cl.cover.toFixed(2), cirrus: +(cl.cirrus || 0).toFixed(2) } : { kind, cirrus: 0 },
       weather: x.rain > .5 ? 'rain' : x.snow > .5 || x.flurry > .5 ? 'snow' : x.smoke > .5 ? 'ash' : 'none',
-      fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: p.fog.bank || 0, tint: p.fog.tint }, ...street, ...brood, ...extra };
+      fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: (p.fog.bank || 0) * (w.mist ?? 1), tint: p.fog.tint, ground: w.base || 0 }, ...street, ...brood, ...veil, ...extra };
   }
-  // The options lib.js K.sky(S, o) takes, as a preset here.
-  const fromLegacy = (o, extra) => fromLook(null, { sky: o }, extra);
 
   // ---------- shared noise: one small random texture, read with smooth interpolation as value noise
   let noiseTex = null;
@@ -258,7 +235,7 @@
           vec3 ux = normalize( cross( md, vec3( 0., 1., 0. ) ) ), uy = cross( ux, md );
           vec2 mq = vec2( dot( d, ux ), dot( d, uy ) ) / sqrt( 1. - M.x * M.x );
           vec3 n = vec3( mq, sqrt( max( 1. - dot( mq, mq ), 0. ) ) );
-          float lit = smoothstep( - .04, .3, dot( n, normalize( vec3( sin( M.y ), .22, - cos( M.y ) ) ) ) );
+          float lit = smoothstep( - .04, .3, M.y < 0. ? dot( ux * n.x + uy * n.y - md * n.z, sd ) : dot( n, normalize( vec3( sin( M.y ), .22, - cos( M.y ) ) ) ) );   // M.y < 0: lit by the sun itself, so phase and tilt are the day's own
           float seas = mix( .5, 1., smoothstep( .38, .62, fbm( mq * 2.1 + 7. ) ) );
           float edge = smoothstep( 1., .93, length( mq ) );
           col = mix( col, vec3( .93, .95, 1. ) * M.z * ( lit * seas * ( .55 + .45 * n.z ) + .012 ), edge );
@@ -364,7 +341,7 @@
     const defines = {};
     if (FULL && !env) defines.SHAFTS = 1;
     if (env) defines.ENV_SKY = 1;
-    return new T.ShaderMaterial({ uniforms: skyUniforms(o), vertexShader: VS, fragmentShader: FS, defines,
+    return K.mat.shader({ uniforms: skyUniforms(o), vertexShader: VS, fragmentShader: FS, defines,
       side: T.BackSide, depthWrite: false, depthTest: false, fog: false });
   }
   // ---------- clouds, baked.
@@ -433,7 +410,7 @@
       gl_FragColor = acc;
     }`;
   const bakes = new Map(), STRIPS = 8;
-  const cloudMaterial = (u, camY, ragged, small) => new T.ShaderMaterial({ uniforms: { nz: u.nz, ld: u.ld, cA: u.cA, cB: u.cB, cC: u.cC, camY: U(camY), ragged: U(ragged || 0) }, defines: { STEPS: small ? 20 : FULL ? 64 : 40 },
+  const cloudMaterial = (u, camY, ragged, small) => K.mat.shader({ uniforms: { nz: u.nz, ld: u.ld, cA: u.cA, cB: u.cB, cC: u.cC, camY: U(camY), ragged: U(ragged || 0) }, defines: { STEPS: small ? 20 : FULL ? 64 : 40 },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: CLOUD, depthTest: false, depthWrite: false, toneMapped: false });
   // ---------- programs kept (engine.js): the cloud march and the reflection sky are slow to compile. One material
   // per variant is kept so its program outlives the bake, and warm(compile) lets the engine start all three on the
@@ -506,7 +483,7 @@
     g.instanceCount = n;
     return g;
   }
-  const particleMat = (o) => new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, ...o });
+  const particleMat = (o) => K.mat.shader({ transparent: true, depthWrite: false, fog: false, ...o });
 
   function rain(o, W) {
     const n = Math.round((FULL ? 26000 : 7000) * (W.amount ?? 1));
@@ -694,11 +671,11 @@
       fogH.set([1 / (F.bank > .1 ? F.height * .25 : F.height), F.ground || 0, F.clear ?? .3, F.clearHeight || 260]);
     };
     haze();
-    const first = add(new T.Mesh(tiny(), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, fog: false })));
+    const first = add(new T.Mesh(tiny(), K.mat.basic({ colorWrite: false, depthWrite: false, depthTest: false, fog: false })));
     first.renderOrder = -1e9;
     let rdr = null, camY = 0, baked = null;
     first.onBeforeRender = (r, sc, cam) => { G.sun.set(fogSun); G.tint.set(fogTint); G.h.set(fogH); active = h; rdr = r; camY = cam.position.y; };
-    const last = add(new T.Mesh(tiny(), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, fog: false, transparent: true })));
+    const last = add(new T.Mesh(tiny(), K.mat.basic({ colorWrite: false, depthWrite: false, depthTest: false, fog: false, transparent: true })));
     last.renderOrder = 1e9;
     last.onAfterRender = () => { G.tint[3] = 0; G.sun[3] = 0; };
 
@@ -727,12 +704,19 @@
       h.weather = wx;
     };
 
-    let time = 0, dead = false;
+    let time = 0, dead = false, mine = null;
     const span = new T.Vector3();
     const cloudKey = () => JSON.stringify([o.clouds, u.ld.value.toArray().map(x => +x.toFixed(1))]);
     let bakedKey = cloudKey();
     const h = {
       preset: o, sky: dome, weather: wx,
+      // For a still, whose clock has stopped: the clouds are drawn a strip a call and come in, nothing else moves. True once they stand.
+      settle() {
+        if (dead || !rdr || !(o.clouds.cover > 0 || o.clouds.cirrus > 0)) return true;
+        if (!baked) { baked = bakeClouds(rdr, o, camY); u.ct.value = baked.rt.texture; }
+        if (u.bake.value.x < 1 && baked.step(false)) u.bake.value.x = Math.min(1, u.bake.value.x + .05);
+        return u.bake.value.x >= 1;
+      },
       update(dt, camera, target) {
         if (dead) return;
         time += dt || 0; u.Q.value.z = time;
@@ -765,11 +749,12 @@
         const key = cloudKey();
         if (key !== bakedKey) { bakedKey = key; releaseBake(baked); baked = null; u.bake.value.x = 0; }
       },
-      env(renderer) { return envMap(renderer, preset, o); },
+      // (the reflection map is counted: this sky holds one at a time, and lets it go when it takes another or is let go itself)
+      env(renderer) { const e = envEntry(renderer, preset, o); if (e !== mine) { take(e); if (mine) release(mine); mine = e; } return e.tex; },
       dispose() {
         if (dead) return; dead = true;
         for (const x of objs) { if (x.parent) x.parent.remove(x); if (x.geometry !== box) x.geometry.dispose(); x.material.dispose(); }
-        releaseBake(baked);
+        releaseBake(baked); baked = null; if (mine) { release(mine); mine = null; }
         if (S.skyMesh === dome) { S.skyMesh = prev.skyMesh; S.skyKey = prev.skyKey; if (prev.skyMesh) scene.add(prev.skyMesh); }
         scene.fog = prev.fog;
         if (active === h) { G.tint[3] = 0; G.sun[3] = 0; active = null; }
@@ -783,7 +768,19 @@
   // ---------- reflections: the sky, prefiltered, for scene.environment
   const envs = new Map();
   let pmrem = null, pmremFor = null;
-  function envMap(renderer, preset, resolved) {
+  // Each is a 768 x 1024 half-float picture (6 MB). A scene's sky holds the one it reflects (h.env); when no sky holds one
+  // any more it waits in `idle`, the last two of which are kept for a scene that comes back, and the others are freed.
+  const idle = [];
+  const take = e => { e.refs++; const i = idle.indexOf(e); if (i >= 0) idle.splice(i, 1); };
+  function release(e) {
+    if (--e.refs > 0) return; e.refs = 0; idle.push(e);
+    while (idle.length > 2) { const x = idle.shift(); envs.delete(x.key); x.rt.dispose(); }
+  }
+  // (asked for by preset alone, with no sky to hold it: kept for good, as before)
+  const envMap = (renderer, preset, resolved) => { const e = envEntry(renderer, preset, resolved); if (e.refs !== Infinity) { take(e); e.refs = Infinity; } return e.tex; };
+  // What is held now, for engine.js NYC.held(): cloud panoramas and reflection maps, with their bytes as calculated.
+  const held_ = () => ({ panoramas: bakes.size, panoramaBytes: [...bakes.values()].reduce((n, b) => n + b.rt.width * b.rt.height * 4, 0), reflections: envs.size, reflectionsIdle: idle.length, reflectionBytes: [...envs.values()].reduce((n, e) => n + e.rt.width * e.rt.height * 8, 0) });
+  function envEntry(renderer, preset, resolved) {
     const key = JSON.stringify(preset || {}, (k, v) => v && v.isColor ? v.getHexString() : typeof v === 'number' ? +v.toFixed(2) : v);
     if (envs.has(key)) return envs.get(key);
     if (pmremFor !== renderer) { pmrem = new T.PMREMGenerator(renderer); pmremFor = renderer; }
@@ -795,12 +792,13 @@
     // blur programs the first call builds) so later reflections do not compile it again.
     const list = renderer.info.programs, push = list.push;
     list.push = function (p) { p.usedTimes++; return push.apply(this, arguments); };
-    let tex; try { tex = pmrem.fromScene(sc, 0, .1, 100).texture; } finally { if (push === Array.prototype.push) delete list.push; else list.push = push; }
-    hold('env', m); releaseBake(b); envs.set(key, tex);
-    return tex;
+    let rt; try { rt = pmrem.fromScene(sc, 0, .1, 100); } finally { if (push === Array.prototype.push) delete list.push; else list.push = push; }
+    const e = { key, rt, tex: rt.texture, refs: 0 };
+    hold('env', m); releaseBake(b); envs.set(key, e);
+    return e;
   }
 
-  const api = { warm, apply, field: { glsl: FIELD, noise }, envMap, resolve, fromWorld, fromLook, fromLegacy, looks: LOOKS, times: TIME, kinds: KIND, tier };
+  const api = { warm, apply, field: { glsl: FIELD, noise }, envMap, held: held_, resolve, fromWorld, times: TIME, kinds: KIND, tier };
   if (!window.K) window.K = {};
   if (typeof K.sky === 'function') Object.assign(K.sky, api); else K.sky = api;
 })();

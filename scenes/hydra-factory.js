@@ -88,7 +88,7 @@
     const rings = 120, n = 200, p = [], ix = [], cx = 0, cz = -40; for (let j = 0; j <= rings; j++) { const r = 60 * Math.pow(62, j / rings); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = land(x, z); p.push(x, y < .3 ? y - .06 : y, z); } }
     for (let j = 0; j < rings; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; ix.push(a, a + n, b, b, a + n, b + n); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
-    const m = new T.MeshStandardMaterial({ roughness: .97 }); m.customProgramCacheKey = () => 'hydra-land';
+    const m = K.mat({ roughness: .97 }); m.customProgramCacheKey = () => 'hydra-land';
     // woods up to the tree line, then rock with snow wherever it is not too steep to lie
     m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWn = normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW, vWn; float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); } float fb(vec2 p) { return n2(p) * .5 + n2(p * 2.1 + 5.) * .28 + n2(p * 4.3 + 9.) * .15 + n2(p * 9.1) * .07; }`)
@@ -96,12 +96,12 @@
           float far = smoothstep(120., 230., length(vW.xz - vec2(0., -40.))), line = 210. + (q - .5) * 190.; vec3 c = mix(floorC, wood, far); c = mix(c, rock, smoothstep(line - 40., line + 60., vW.y)); float snow = smoothstep(line - 30., line + 150., vW.y + f * 60.) * smoothstep(.46, .74, sl + (f - .5) * .55); c = mix(c, vec3(.62, .68, .78), snow * (.8 + .2 * f)); diffuseColor.rgb = c;`); };
     const o = new T.Mesh(g, m); o.name = 'Mountains'; o.receiveShadow = false; o.userData.keep = o.userData.noContact = true; o.frustumCulled = false; S.add(o);
     const [a, r] = yard(), G = new T.PlaneGeometry(210, 350, 1, 1); G.rotateX(-PI / 2); G.translate(0, 0, -15); { const q = G.attributes.position, u = G.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / TILE, q.getZ(i) / TILE); }
-    const f = new T.Mesh(G, new T.MeshStandardMaterial({ map: a, roughnessMap: r, bumpMap: a, bumpScale: .09, roughness: 1 })); f.name = 'Yard'; f.receiveShadow = true; f.userData.keep = true; S.add(f);
+    const f = new T.Mesh(G, K.mat({ map: a, roughnessMap: r, bumpMap: a, bumpScale: .09, roughness: 1 })); f.name = 'Yard'; f.receiveShadow = true; f.userData.keep = true; S.add(f);
   }
   function forest(S, few) {
     const R = rng(1943), M = new T.Matrix4(), Q = new T.Quaternion(), Y = V(0, 1, 0), near = [], mid = [];
     for (let i = 0; i < 90000 && near.length + mid.length < (few ? 1500 : 3400); i++) { const a = R() * TAU, r = 90 + Math.pow(R(), 1.6) * 640, x = Math.sin(a) * r, z = -40 + Math.cos(a) * r; if (Math.abs(x) < 97 && z < 76 && z > -186 || z > 60 && Math.abs(x - roadX(z)) < (z < 130 ? 17 : 8) || fbm(x / 34, z / 34, 2) < .32) continue; const y = land(x, z); if (y > 260) continue; const h = (10 + R() * 13) * (y > 170 ? .7 : 1), e = [x, y - .2, z, h, R() * 6, .7 + R() * .6]; (Math.hypot(x - 5, z - 52) < (few ? 60 : 105) && near.length < 210 ? near : mid).push(e); }
-    const make = (g, map, L, name, cast) => { const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ map, alphaTest: .42, side: T.DoubleSide, roughness: .95 }), L.length); L.forEach(([x, y, z, h, ry, k], i) => { m.setMatrixAt(i, M.compose(V(x, y, z), Q.setFromAxisAngle(Y, ry), V(h, h, h))); m.setColorAt(i, C('#ffffff').multiplyScalar(k)); }); m.name = name; m.castShadow = cast; m.receiveShadow = cast; m.userData.keep = m.userData.noContact = true; m.frustumCulled = false; S.add(m); };
+    const make = (g, map, L, name, cast) => { const m = new T.InstancedMesh(g, K.mat({ map, alphaTest: .42, side: T.DoubleSide, roughness: .95 }), L.length); L.forEach(([x, y, z, h, ry, k], i) => { m.setMatrixAt(i, M.compose(V(x, y, z), Q.setFromAxisAngle(Y, ry), V(h, h, h))); m.setColorAt(i, C('#ffffff').multiplyScalar(k)); }); m.name = name; m.castShadow = cast; m.receiveShadow = cast; m.userData.keep = m.userData.noContact = true; m.frustumCulled = false; S.add(m); };
     const cards = L => { const p = [], n = [], u = []; for (const { q, N } of L) for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...q[i]); n.push(...N); u.push([0, 1, 1, 0][i], [0, 0, 1, 1][i]); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); return g; };
     const cross = (k, w = .27) => [...Array(k)].map((_, i) => { const a = i / k * PI, x = Math.cos(a) * w, z = Math.sin(a) * w; return { q: [[-x, 0, -z], [x, 0, z], [x, 1, z], [-x, 1, -z]], N: [-Math.sin(a) * .4, .7, Math.cos(a) * .4] }; });
     make(cards(cross(3)), spruce(), mid, 'Spruces', false);
@@ -113,8 +113,8 @@
   }
 
   // ------------------------------------------------------------------ buildings
-  const stone = (map, o = {}) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .04, roughness: .92, ...o });
-  function glass(blue, k) { const [a, e] = panes(blue), m = new T.MeshStandardMaterial({ map: a, emissiveMap: e, emissive: C('#ffffff'), emissiveIntensity: k, roughness: .25, metalness: .3, side: T.DoubleSide }); m.name = blue ? 'blue windows' : 'windows'; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance *= .04; totalEmissiveRadiance *= vColor.r;'); }; m.customProgramCacheKey = () => 'hydra-glass'; return m; }
+  const stone = (map, o = {}) => K.mat({ map, bumpMap: map, bumpScale: .04, roughness: .92, ...o });
+  function glass(blue, k) { const [a, e] = panes(blue), m = K.mat({ map: a, emissiveMap: e, emissive: C('#ffffff'), emissiveIntensity: k, roughness: .25, metalness: .3, side: T.DoubleSide }); m.name = blue ? 'blue windows' : 'windows'; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance *= .04; totalEmissiveRadiance *= vColor.r;'); }; m.customProgramCacheKey = () => 'hydra-glass'; return m; }
   // straight members welded into one piece: [from, to, width, depth]
   function frame(L) {
     const P = [], N = [], U = [], g = new T.BoxGeometry(1, 1, 1).toNonIndexed(), a = g.attributes, m = new T.Matrix4(), q = new T.Quaternion(), v = V(), Y = V(0, 1, 0);
@@ -131,7 +131,7 @@
 
   const HALL = { w: 23, z0: -22, bay: 8, n: 17, eave: 14, rise: 7.2 }, arc = x => HALL.eave + HALL.rise * (1 - (x / HALL.w) ** 2);
   function hall(S, k) {
-    const { w: W, z0: Z, bay, n, eave } = HALL, end = Z - bay * n, conc = stone(concrete()), steel = new T.MeshStandardMaterial({ color: '#3b4043', roughness: .55, metalness: .6 }), roof = stone(plate(), { color: '#6d7072', roughness: .6, metalness: .35 }), hot = glass(false, 1.25), blue = glass(true, 1.1);
+    const { w: W, z0: Z, bay, n, eave } = HALL, end = Z - bay * n, conc = stone(concrete()), steel = K.mat({ color: '#3b4043', roughness: .55, metalness: .6 }), roof = stone(plate(), { color: '#6d7072', roughness: .6, metalness: .35 }), hot = glass(false, 1.25), blue = glass(true, 1.1);
     const B = RUIN.structure(S, { name: 'Hall', seed: 11, hits: [{ at: [-18, 8, -24], r: 15 }, { at: [-6, 20, -52], r: 24 }, { at: [22, 9, -80], r: 17 }] });
     // sides: a buttress, a sill, a tall window and a lintel to each bay
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const z1 = Z - i * bay, z2 = z1 - bay, a = z => [s * W, z], ab = (p, q) => s > 0 ? { a: a(p), b: a(q) } : { a: a(q), b: a(p) }, deep = i > 9, pan = (y0, y1, p, q, o) => B.wall(conc, { ...ab(p, q), y0, y1, thick: .5, cell: 2, hold: .5, ...o });
@@ -154,10 +154,10 @@
     const sign = new T.PlaneGeometry(6.4, 6.4), on = B.parts.filter(e => Math.abs(e.c.x) < 3 && Math.abs(e.c.y - 16.7) < 3 && Math.abs(e.c.z - Z) < 1 && e.m === conc); sign.translate(0, 16.7, Z + .25);
     // the west pylon is down before Bucky sets out; the steel post inside it still carries the arch
     for (const e of B.parts) if (e.m === conc && e.c.x < -9 && e.c.x > -14.5 && e.c.z > -26.8) e.thr = Math.min(e.thr, .5); B.part(steel, frame([[[-10, 0, Z + .35], [-10, 11.2, Z + .35], .42, .5], [[-10, 7.6, Z + .35], [-6.4, 11, Z + .35], .16]]), { hold: .9 });
-     B.part(new T.MeshStandardMaterial({ name: 'emblem', map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide }), sign, { thr: Math.min(...on.map(e => e.thr)), out: [0, 1] }); B.finish();
+     B.part(K.mat({ name: 'emblem', map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide }), sign, { thr: Math.min(...on.map(e => e.thr)), out: [0, 1] }); B.finish();
     // floor
     const g = new T.PlaneGeometry(W * 2, bay * n); g.rotateX(-PI / 2); g.translate(0, .04, (Z + end) / 2); { const q = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / 4, q.getZ(i) / 4); }
-    const f = new T.Mesh(g, new T.MeshStandardMaterial({ map: concrete(), color: '#6b6863', roughness: .5 })); f.receiveShadow = true; f.name = 'Hall floor'; f.userData.keep = true; S.add(f);
+    const f = new T.Mesh(g, K.mat({ map: concrete(), color: '#6b6863', roughness: .5 })); f.receiveShadow = true; f.name = 'Hall floor'; f.userData.keep = true; S.add(f);
     k.small(); for (const s of [-1, 1]) for (let z = -28; z > end + 4; z -= 5) k.slab('#8f7a2c', s * 3.6, z, .16, 3.4, 0, .06); for (const s of [-1, 1]) k.slab('#7d7a72', s * 3.6, (Z + end) / 2, .05, bay * n - 8, 0, .058); k.big();
     return B;
   }
@@ -169,7 +169,7 @@
     const all = frame([...[0, 1, 2, 3].map(i => { const a = i * PI / 2; return [[Math.cos(a) * .22, -1.22, Math.sin(a) * .22], [Math.cos(a) * .22, -.62, Math.sin(a) * .22], i % 2 ? .03 : .4, i % 2 ? .4 : .03]; })]); P.push(...all.attributes.position.array); N.push(...all.attributes.normal.array); fin.dispose();
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.rotateX(PI / 2); const band = new T.CylinderGeometry(.352, .352, .1, 16, 1, true); band.rotateX(PI / 2); band.translate(0, 0, .24);
     const L = []; for (const x of [-9, 9]) for (let i = 0; i < 34; i++) L.push([x, i]); const mk = (geo, m, name) => { const o = new T.InstancedMesh(geo, m, L.length); o.name = name; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.userData.keep = o.userData.dynamic = o.userData.noContact = true; S.add(o); return o; };
-    const a = mk(g, new T.MeshStandardMaterial({ color: '#4c5355', roughness: .32, metalness: .8 }), 'Bomb cases'), b = mk(band, new T.MeshBasicMaterial({ color: C('#7fd4ff').multiplyScalar(2.2) }), 'Lit bands'), M = new T.Matrix4(), span = 108; b.castShadow = false;
+    const a = mk(g, K.mat({ color: '#4c5355', roughness: .32, metalness: .8 }), 'Bomb cases'), b = mk(band, K.mat.basic({ color: C('#7fd4ff').multiplyScalar(2.2) }), 'Lit bands'), M = new T.Matrix4(), span = 108; b.castShadow = false;
     // the belts creep on through it all, the west one towards the door
     S.up(t => { L.forEach(([x, i], j) => { const u = mod(i / 34 * span + t * .55, span), z = x < 0 ? -146 + u : -38 - u; M.makeTranslation(x, 1.62, z); a.setMatrixAt(j, M); b.setMatrixAt(j, M); }); a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; });
   }
@@ -213,13 +213,13 @@
   // The beam between them. It holds until Bucky is over, then parts in the middle: each half swings down on its gallery and drops.
   const PART = 18.7, HALF = 5.35;
   function beam(S) {
-    const m = new T.MeshStandardMaterial({ color: '#5b5853', roughness: .6, metalness: .5 }), y = -.2, halves = [-1, 1].map(s => { const L = s < 0 ? 5.6 : 5.12, at = (x, h, z = 0) => [-s * x, h, z];
+    const m = K.mat({ color: '#5b5853', roughness: .6, metalness: .5 }), y = -.2, halves = [-1, 1].map(s => { const L = s < 0 ? 5.6 : 5.12, at = (x, h, z = 0) => [-s * x, h, z];
       const g = frame([[at(0, -.03), at(L, -.03), .42, .06], [at(0, -.37), at(L, -.37), .42, .06], [at(0, y), at(L, y), .05, .3], ...[.2, L - .45].map(x => [at(x, -.2, -.05), at(x + .3, -.2, -.05), .06, .26])]), o = new T.Mesh(g, m); o.name = 'Beam'; o.castShadow = o.receiveShadow = true; o.userData.keep = o.userData.dynamic = true; o.position.set(s * HALF, DECK, GZ); S.add(o); return [o, s, L]; });
     S.up(t => { const a = mod(t, LOOP) - PART; for (const [o, s, L] of halves) { const u = Math.max(0, a - (s > 0 ? .12 : 0)), swing = Math.min(u, 1), drop = Math.max(0, u - 1), h = Math.max(.42, DECK - 4.9 * drop * drop); o.position.y = h; o.rotation.z = s * Math.min(1.1 * swing * swing + 1.6 * drop, Math.asin(Math.min(1, (h - .4) / L))); } });
   }
 
   // Blue: tall cells that are being filled, and the machine at the end of the hall that fills them.
-  const glowMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { t: { value: 0 }, k: { value: 1 } }, vertexShader: 'varying vec2 w; varying vec3 n, e; void main() { w = uv; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; e = -p.xyz; gl_Position = projectionMatrix * p; }',
+  const glowMat = () => K.mat.shader({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { t: { value: 0 }, k: { value: 1 } }, vertexShader: 'varying vec2 w; varying vec3 n, e; void main() { w = uv; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; e = -p.xyz; gl_Position = projectionMatrix * p; }',
     fragmentShader: `varying vec2 w; varying vec3 n, e; uniform float t, k; float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); } float s(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
       void main() { float f = abs(dot(normalize(n), normalize(e))), q = s(vec2(w.x * 14., w.y * 9. - t * .7)) * .6 + s(vec2(w.x * 30., w.y * 21. - t * 1.5)) * .4; gl_FragColor = vec4((vec3(.05, .32, .95) * (.3 + q) + vec3(.55, .9, 1.1) * smoothstep(.55, .95, q * f + .25)) * k * smoothstep(0., .5, f), 1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n }` });
   function machine(S, k) {
@@ -234,7 +234,7 @@
     // the desk in front, with its dials
     k.push(0, .5, Z + 5.4); for (const q of [-2.6, 0, 2.6]) { k.box('paint', '#3a4345', q, 0, 0, 2.3, 1, .8); k.box('metal', '#23282a', q, 1, .02, 2.3, .1, .9, 0, .5); k.small(); for (let e = 0; e < 6; e++) k.cyl('metal', '#d8d2c0', q - .85 + e * .34, 1.13, .16, .11, .03, 10, .5); for (let e = 0; e < 8; e++) k.glow(e % 3 ? '#7fd4ff' : '#ff9a4a', q - .9 + e * .25, 1.0, .5, .05, .05, .04, 2); k.big(); } k.pop();
     const core = add((() => { const g = new T.SphereGeometry(2.05, 32, 20); g.translate(0, Y, Z + .4); return g; })(), m, 'Core'); core.renderOrder = 4; const disc = add((() => { const g = new T.CircleGeometry(4.2, 48); g.translate(0, Y, Z - .3); return g; })(), m, 'Disc'); disc.renderOrder = 3;
-    const lamps = [[0, Y, Z + 5, 3.6, 46], [0, 4.4, -103, 4, 34]].map(([x, y, z, i, d]) => { const l = new T.PointLight('#6cc4ff', i, d, 1.3); l.position.set(x, y, z); S.add(l); return [l, i]; });
+    const lamps = [[0, Y, Z + 5, 3.6, 46], [0, 4.4, -103, 4, 34]].map(([x, y, z, i, d]) => { const l = K.lamp('tech', '#6cc4ff', i, d, 1.3); l.position.set(x, y, z); S.add(l); return [l, i]; });
     S.up(t => { m.uniforms.t.value = t; const q = 1 + .08 * Math.sin(t * 2.1) + .04 * Math.sin(t * 5.3); m.uniforms.k.value = .62 * q; for (const [l, i] of lamps) l.intensity = i * q; });
   }
 
@@ -243,9 +243,9 @@
   function cells(S, k, open) {
     const conc = stone(concrete(), { color: '#d8d6cf' }), dim = glass(false, .5), B = RUIN.structure(S, { name: 'Cell block', seed: 23, hits: [{ at: [-24, 7, -34], r: 13 }, { at: [-58, 7, -60], r: 9 }] }), hole = [['s', 14.6, 0, 4.8, 4.2, 'open']]; for (let i = 0; i < 6; i++) hole.push(['w', 3 + i * 6.6, 4.8, 2.4, 1.3], ['e', 3 + i * 6.6, 4.8, 2.4, 1.3]); for (const x of [3, 8.6, 23.6, 28.6]) hole.push(['s', x, 4.4, 2.4, 1.5]);
     block(B, { wall: conc, glass: dim }, { ...CELL, holes: hole, hold: .55 }); B.finish();
-    const g = new T.PlaneGeometry(33.4, 41.4); g.rotateX(-PI / 2); g.translate(-43, .05, -41); { const q = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / 4, q.getZ(i) / 4); } const f = new T.Mesh(g, new T.MeshStandardMaterial({ map: concrete(), color: '#77736b', roughness: .62 })); f.receiveShadow = true; f.name = 'Cell floor'; f.userData.keep = true; S.add(f);
+    const g = new T.PlaneGeometry(33.4, 41.4); g.rotateX(-PI / 2); g.translate(-43, .05, -41); { const q = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / 4, q.getZ(i) / 4); } const f = new T.Mesh(g, K.mat({ map: concrete(), color: '#77736b', roughness: .62 })); f.receiveShadow = true; f.name = 'Cell floor'; f.userData.keep = true; S.add(f);
     // bars: everything but the doors in one draw
-    const iron = '#3b4144', H = 3.3, N = 30, D = 6, gap = TAU / N, bar = new T.CylinderGeometry(.03, .03, 1, 6), M = new T.Matrix4(), Q = new T.Quaternion(), L = []; const metal = new T.MeshStandardMaterial({ color: iron, roughness: .45, metalness: .75 });
+    const iron = '#3b4144', H = 3.3, N = 30, D = 6, gap = TAU / N, bar = new T.CylinderGeometry(.03, .03, 1, 6), M = new T.Matrix4(), Q = new T.Quaternion(), L = []; const metal = K.mat({ color: iron, roughness: .45, metalness: .75 });
     k.small(); for (const [x, z, s] of CELL.at) { const face = s > 0 ? -PI / 2 : PI / 2; for (let i = 0; i < N; i++) { const a = face + (i - D / 2 + .5) * gap; if (i >= D) L.push([V(x + Math.sin(a) * CELL.r, H / 2, z + Math.cos(a) * CELL.r), null, H]); }
       for (const y of [.06, 1.65, H]) for (let i = y > 3 ? 0 : D; i < N + (y > 3 ? 0 : 0); i++) { const a = face + (i - D / 2) * gap, b = a + gap; k.rod('metal', iron, [x + Math.sin(a) * CELL.r, y, z + Math.cos(a) * CELL.r], [x + Math.sin(b) * CELL.r, y, z + Math.cos(b) * CELL.r], .04, 5); }
       for (let q = -6; q <= 6; q++) { const d = q * .32, l = Math.sqrt(Math.max(0, CELL.r ** 2 - d * d)); L.push([V(x + d, H, z), V(0, 0, 1), l * 2]); } k.cyl('matte', '#5b5852', x, .03, z, CELL.r + .16, .07, 28); k.box('matte', '#4b4234', x + s * 1.15, .1, z, .8, .38, 1.9); k.box('matte', '#6b6350', x + s * 1.15, .48, z, .74, .08, 1.8); }
@@ -258,7 +258,7 @@
     const doors = new T.InstancedMesh(door, metal, CELL.at.length); doors.name = 'Cell doors'; doors.castShadow = doors.receiveShadow = true; doors.frustumCulled = false; doors.userData.keep = doors.userData.dynamic = doors.userData.noContact = true; S.add(doors); const Y = V(0, 1, 0);
     CELL.at.forEach(([x, z, s], i) => { const a = (s > 0 ? -PI / 2 : PI / 2) - D / 2 * gap, hinge = V(x + Math.sin(a) * CELL.r, 0, z + Math.cos(a) * CELL.r); const set = v => { doors.setMatrixAt(i, M.compose(hinge, Q.setFromAxisAngle(Y, a - v), V(1, 1, 1))); doors.instanceMatrix.needsUpdate = true; }; set(0); G.push({ set, open: 1.75 + hash(i, 5) * .5, time: -6 + hash(i, 9) * 3, take: 1.1 }); });
     if (open) for (const [i, t] of [[1, 4.4], [3, 3], [7, .4]]) Object.assign(G[i], { time: t, every: 48 });   // these three open while one watches
-    const l = new T.PointLight('#ffc98a', 4.5, 24, 1.3); l.position.set(-43, 4.9, -34); S.add(l); return { B, doors: G };
+    const l = K.lamp('lamp', '#ffc98a', 4.5, 24, 1.3); l.position.set(-43, 4.9, -34); S.add(l); return { B, doors: G };
   }
 
   // ------------------------------------------------------------------ the rest of the compound
@@ -297,8 +297,8 @@
     return V(0, h + 1.75, 1.9).applyAxisAngle(V(0, 1, 0), ry).add(V(x, 0, z));
   }
   function beams(S, L) { // the searchlights: housing, lens and a shaft of light, swinging slowly
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'varying float u; varying vec3 n, e; void main() { u = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; e = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float u; varying vec3 n, e; void main() { float f = pow(abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(vec3(.62, .7, .8) * f * pow(1. - u, 2.) * .16, 1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n }' });
-    const g = new T.CylinderGeometry(2.3, .32, 58, 28, 1, true); g.rotateX(PI / 2); g.translate(0, 0, 29); const A = L.map(({ p, a0, da, dip, w }) => { const o = new T.Group(); o.position.copy(p); o.rotation.order = 'YXZ'; const c = new T.Mesh(g, m); c.renderOrder = 4; c.userData.keep = c.userData.noContact = true; const h = new T.Mesh(new T.CylinderGeometry(.36, .3, .5, 16), new T.MeshStandardMaterial({ color: '#33393b', roughness: .4, metalness: .7 })); h.rotation.x = PI / 2; h.position.z = -.26; const l = new T.Mesh(new T.CircleGeometry(.32, 20), new T.MeshBasicMaterial({ color: C('#e8f2ff').multiplyScalar(3) })); l.position.z = .01; for (const q of [h, l]) q.userData.keep = true; o.add(c, h, l); S.add(o); return { o, a0, da, dip, w }; });
+    const m = K.mat.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'varying float u; varying vec3 n, e; void main() { u = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; e = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float u; varying vec3 n, e; void main() { float f = pow(abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(vec3(.62, .7, .8) * f * pow(1. - u, 2.) * .16, 1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n }' });
+    const g = new T.CylinderGeometry(2.3, .32, 58, 28, 1, true); g.rotateX(PI / 2); g.translate(0, 0, 29); const A = L.map(({ p, a0, da, dip, w }) => { const o = new T.Group(); o.position.copy(p); o.rotation.order = 'YXZ'; const c = new T.Mesh(g, m); c.renderOrder = 4; c.userData.keep = c.userData.noContact = true; const h = new T.Mesh(new T.CylinderGeometry(.36, .3, .5, 16), K.mat({ color: '#33393b', roughness: .4, metalness: .7 })); h.rotation.x = PI / 2; h.position.z = -.26; const l = new T.Mesh(new T.CircleGeometry(.32, 20), K.mat.basic({ color: C('#e8f2ff').multiplyScalar(3) })); l.position.z = .01; for (const q of [h, l]) q.userData.keep = true; o.add(c, h, l); S.add(o); return { o, a0, da, dip, w }; });
     S.up(t => { for (const { o, a0, da, dip, w } of A) o.rotation.set(dip, a0 + da * Math.sin(t * TAU / LOOP + w), 0); });
   }
   function compound(S, k, R) {
@@ -327,7 +327,7 @@
 
   // ------------------------------------------------------------------ the people
   function people(S, { doors, seed }) {
-    const E = ESCAPE.troupe(S), R = rng(107 + seed), man = (o = {}) => E.person(CAST43.prisoner, 0, 0, { look: R() * 60 | 0, pose: 'run', phase: R() * 6, ...o }), squad = n => [...Array(n)].map((_, i) => man({ look: i * 7 + (R() * 5 | 0) })), gun = (f, stance) => { CAST43.arm(f, stance); return f; }, hold = f => f.gun && f.hold(), few = innerWidth < 760 ? .6 : 1;
+    const E = ESCAPE.troupe(S), R = rng(107 + seed), man = (o = {}) => E.person(CAST43.prisoner, 0, 0, { look: R() * 60 | 0, pose: 'run', phase: R() * 6, ...o }), squad = n => [...Array(n)].map((_, i) => man({ look: i * 7 + (R() * 5 | 0) })), gun = (f, stance) => { CAST43.arm(f, stance); return f; }, hold = f => f.gun && f.hold(), few = LOOK.state.tier !== 'full' ? .6 : 1;
     if (doors) {
       // out of the cell block, across in front of the burning hall, to the gate and down the road
       const yard = [[-43, -14], [-33, -5], [-20, -3], [-8, -1], [0, 8], [2.5, 24], [2, 42], [0, 60], [0, 76], [roadX(104), 104], [roadX(130), 130]], way = (from, dx = 0) => ESCAPE.path([...from, ...yard.map(([x, z], i) => [x + dx * (i > 1 && i < 6), z])]);
@@ -375,7 +375,7 @@
   function burn(S, { seed, blasts, B }) {
     // a fire up on a roof goes out when that roof has gone
     const over = (n, a) => () => 1 - sm(a, a + .04, B[n].level), after = (n, a) => () => sm(a, a + .04, B[n].level);
-    const X = RUIN.effects(S, { seed: 43 + seed, wind: [.42, -.12], cycle: LOOP, keep: [[-61, -63, -25, -19], [39, -111, 67, -69], [-23, -158, 23, -22]], light: { moon: [.36, .72, -.6], key: '#a4b4d6', keyK: 1.5, sky: '#5a6884', skyK: 1.5, low: '#2c2320', fire: '#ffa566', fireK: .7 } });
+    const X = RUIN.effects(S, { seed: 43 + seed, wind: [.42, -.12], cycle: LOOP, keep: [[-61, -63, -25, -19], [39, -111, 67, -69], [-23, -158, 23, -22]], light: { keyK: .92, skyK: 3, fire: '#ffa566', fireK: .7 } });
     const F = (at, size, height, spread, o) => X.fire({ at, size, height, spread, ...o }), Q = (at, size, top, rise, n, o) => X.smoke({ at, size, top, rise, n, life: 16, dark: .07, pale: .24, ...o });
     // the hall: the broken corner, the roof, the floor inside
     F([-17.5, .2, -24], 2.6, 6.5, 8, { light: 34 }); F([-15, 13.8, -30], 2, 4.5, 7, { when: over('hall', .47) }); F([0, .1, -37], 2.2, 4.6, 11, { n: 14, light: 30 }); F([-13, .8, -28], 2.2, 4.6, 8, { when: after('hall', .48) }); F([-7, 19.4, -78], 3.4, 8, 15, { n: 16, light: 46, when: over('hall', .8) }); F([-7, 1, -54], 3.2, 7.5, 15, { n: 14, when: after('hall', .8) }); F([12, 19, -66], 2.4, 5, 8, { when: over('hall', .72) }); F([15.5, .1, -33], 2.2, 5.6, 5, { light: 30 }); F([-13.5, .1, -47], 2.3, 6, 7); F([13, .1, -62], 2.2, 5.5, 7, { light: 34 }); F([-15, .1, -78], 2.4, 6, 8); F([22, 4, -82], 2.6, 6.5, 8, { when: over('hall', .86) });
@@ -396,19 +396,18 @@
   const STILL = { '': 10.2, yard: 16.4 }, STILL_TALL = { '': 8.7 };
 
   async function build(S) {
-    S.key = 'hydraFactory'; S.year = 1943; S.anchors = S.anchors || {}; const D = SC.hydraFactory, o = { spot: '', moment: NaN, damage: null, power: 1, seed: 0, doors: true, blasts: null, ...D.options }, pause = SC._h.pause, few = innerWidth < 760, tall = innerWidth < innerHeight * .8, R = rng(1943 + o.seed);
-    const pre = { look: 'night', tod: 'night', weather: 'clear', sky: { top: '#050a16', mid: '#1b2740', bot: '#131b2a', fog: '#1d2637', stars: 1, near: 220, far: 5200 }, li: { sky: '#6f86b4', ground: '#3b2c22', hemi: .7, sunCol: '#a9bde8', sun: 1.5, dir: [-.42, .62, .52] }, lit: 1, exp: 1.2 };
-    const p = LOOK.pick(S, 'hydraFactory', { hydraFactory: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 78, at: [4, 0, -8] }); S.exposure = p.exp || 1.2; await pause();
+    S.key = 'hydraFactory'; S.year = 1943; S.anchors = S.anchors || {}; const D = SC.hydraFactory, o = { spot: '', moment: NaN, damage: null, power: 1, seed: 0, doors: true, blasts: null, ...D.options }, pause = SC._h.pause, few = LOOK.state.tier !== 'full', tall = innerWidth < innerHeight * .8, R = rng(1943 + o.seed);
+    LOOK.start(S, 'hydraFactory', { size: 78, at: [4, 0, -8] }); await pause();
     terrain(S); await pause(); forest(S, few); await pause(); const k = STK.kit(S, { seed: 1943 + o.seed });
     const B = { hall: hall(S, k) }; await pause(); works(k, R); cranes(k); gallery(k); beam(S); bombs(S); await pause(); machine(S, k); await pause(); const jail = cells(S, k, o.doors); B.cells = jail.B; await pause(); B.power = power(S, k); B.tanks = tanks(S, k); await pause(); compound(S, k, R); beams(S, [{ p: tower(k, -34, 24, 1.1), a0: 2.05, da: .34, dip: .17, w: 0 }, { p: tower(k, 48, 46, -2.4), a0: 3.4, da: .32, dip: .15, w: 2 }, { p: tower(k, -74, -80, .8), a0: 1.3, da: .6, dip: .16, w: 4 }]); await pause(); k.finish('Compound'); await pause();
     RUIN.rubble(S, [{ at: [-19, -17], r: 7, n: few ? 160 : 420, h: 1.8, big: .75 }, { at: [-9, -14], r: 6, n: 130, h: .3, big: .3 }, { at: [27, -80], r: 6, n: 200, h: 1.5, big: .7 }, { at: [8, -8], r: 14, n: 150, h: .02, big: .16 }, { at: [-14, -44], r: 7, n: 160, h: .8, big: .5 }], { seed: 5 + o.seed });
     const X = burn(S, { seed: o.seed, blasts: o.blasts, B }); X.power(o.power); await pause();
     // the glare of the hall on the yard, with the shadows of whoever crosses it
-    const glare = new T.SpotLight('#ffa060', 9, 95, 1.05, .7, .75); glare.position.set(1, 8.5, -30); glare.target.position.set(1, 0, 24); glare.castShadow = true; glare.shadow.mapSize.setScalar(few ? 1024 : 2048); glare.shadow.camera.near = 6; glare.shadow.camera.far = 95; glare.shadow.bias = -.0006; glare.shadow.normalBias = .05; S.add(glare, glare.target);
-    for (const x of [-17, 19]) { const l = new T.PointLight('#ffdcae', 3.2, 36, 1.3); l.position.set(x, 8.2, 15.4); S.add(l); }
-    const gate = new T.PointLight('#ffdcb0', 2.2, 46, 1); gate.position.set(0, 6.6, 70); S.add(gate);
+    const glare = K.lamp.spot('fire', '#ffa060', 9, 95, 1.05, .7, .75); glare.position.set(1, 8.5, -30); glare.target.position.set(1, 0, 24); glare.castShadow = true; glare.shadow.mapSize.setScalar(few ? 1024 : 2048); glare.shadow.camera.near = 6; glare.shadow.camera.far = 95; glare.shadow.bias = -.0006; glare.shadow.normalBias = .05; S.add(glare, glare.target);
+    for (const x of [-17, 19]) { const l = K.lamp('lamp', '#ffdcae', 3.2, 36, 1.3); l.position.set(x, 8.2, 15.4); S.add(l); }
+    const gate = K.lamp('lamp', '#ffdcb0', 2.2, 46, 1); gate.position.set(0, 6.6, 70); S.add(gate);
     // the masts' lamps are turned on the buildings too
-    for (const [x, z, tx, ty, i] of [[15, 16, -4, 9, 3.2], [-19, 18, -44, 3, 1.8]]) { const l = new T.SpotLight('#ffd9ae', i, 80, .72, .8, .9); l.position.set(x, 9, z); l.target.position.set(tx, ty, -22); S.add(l, l.target); }
+    for (const [x, z, tx, ty, i] of [[15, 16, -4, 9, 3.2], [-19, 18, -44, 3, 1.8]]) { const l = K.lamp.spot('work', '#ffd9ae', i, 80, .72, .8, .9); l.position.set(x, 9, z); l.target.position.set(tx, ty, -22); S.add(l, l.target); }
     S.up(t => { glare.intensity = 4 * X.strength * (1 + .05 * Math.sin(t * 6.3) + .035 * Math.sin(t * 9.7 + 1)); });
     const E = people(S, { doors: o.doors, seed: o.seed }); if (o.doors) E.doors(jail.doors); await pause();
     for (const n in B) { if (o.damage != null) B[n].set(o.damage); else B[n].play(LEVEL[n], LOOP); }

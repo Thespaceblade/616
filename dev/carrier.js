@@ -5,7 +5,7 @@
   'use strict';
   const { T } = K, PI = Math.PI, q = new URLSearchParams(location.search), OPT = {}, num = k => q.get(k) == null ? undefined : +q.get(k);
   for (const k of ['damage', 'smoke', 'fire', 'debris', 'spin', 'sway', 'seed', 'cloud', 'height', 'banks', 'haze', 'pitch', 'roll', 'yaw']) if (num(k) != null) OPT[k] = num(k);
-  const FOUR = ['foreStarboard', 'forePort', 'aftStarboard', 'aftPort'], TOD = { day: ['midday', 'day', 'clear'], golden: ['golden', 'golden', 'clear'], dusk: ['dusk', 'dusk', 'clear'], night: ['night', 'night', 'clear'] };
+  const FOUR = ['foreStarboard', 'forePort', 'aftStarboard', 'aftPort'], HOUR = { day: 13, golden: 18.2, dusk: 19.8, night: 23 };
   const SETS = {
     whole: { name: 'Whole ship', about: 'The carrier, whole, over a sea of cloud with banks round it. The damage slider is for the aft port engine.', cam: { p: [215, 62, -318], t: [4, -6, 0], fov: 42 }, tall: { p: [430, 270, -400], t: [6, -34, 0], fov: 54 },
       spots: { below: { p: [230, -95, -210], t: [10, -6, 0], fov: 46 }, astern: { p: [-330, 70, 130], t: [0, -10, 0], fov: 42 }, above: { p: [40, 420, -70], t: [0, 0, 0], fov: 46 }, far: { p: [700, 170, -760], t: [0, -40, 0], fov: 42 } } },
@@ -30,11 +30,11 @@
     const L = new Map(); for (const o of g.children) { o.updateMatrix(); const b = L.get(o.material) || L.set(o.material, { p: [], n: [] }).get(o.material), q = o.geometry.toNonIndexed().applyMatrix4(o.matrix); b.p.push(...q.attributes.position.array); b.n.push(...q.attributes.normal.array); }
     g.clear(); for (const [m, b] of L) { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); const o = new T.Mesh(q, m); o.castShadow = o.receiveShadow = true; g.add(o); } return g;
   }
-  const arrow = K.shared(new T.MeshBasicMaterial({ color: '#ffb02e' })), marker = () => { const g = new T.Group(), a = new T.Mesh(unit('cone', () => new T.ConeGeometry(.16, .6, 4)), arrow), p = new T.Mesh(unit('pole', () => new T.CylinderGeometry(.03, .03, 1.6, 6)), arrow); a.rotation.x = PI / 2; a.position.set(0, 2.25, .5); p.position.y = 2.9; g.add(a, p); return g; };
+  const arrow = K.shared(K.mat.basic({ color: '#ffb02e' })), marker = () => { const g = new T.Group(), a = new T.Mesh(unit('cone', () => new T.ConeGeometry(.16, .6, 4)), arrow), p = new T.Mesh(unit('pole', () => new T.CylinderGeometry(.03, .03, 1.6, 6)), arrow); a.rotation.x = PI / 2; a.position.set(0, 2.25, .5); p.position.y = 2.9; g.add(a, p); return g; };
 
   async function build(S) {
-    const set = CARRIER_TEST.set, light = TOD[q.get('light')] ? q.get('light') : 'day', [name, tod, weather] = TOD[light], P = LOOK.P[name], tall = innerWidth < innerHeight * .8;
-    S.lookAs = name; LOOK.pick(S, 'carrierTest', { carrierTest: { ...P, tod, weather, look: name } }); K.sky(S, { ...P.sky, near: 1800, far: 15000 }); K.lights(S, { ...P.li, dir: [.42, .62, -.5], size: 190 }); S.exposure = P.exp; await K.slice();
+    const set = CARRIER_TEST.set, hour = HOUR[q.get('light')] ?? HOUR.day, tall = innerWidth < innerHeight * .8;
+    S.when = { at: 'nyc', date: '2026-06-21', hour, weather: 'clear', see: [1800, 15000] }; LOOK.start(S, 'carrierTest', { size: 190 }); await K.slice();
     const c = S.carrier = await CARRIER.makeA(S, { engines: set.engines, spots: set.spotsOn || [], scars: set.scars || [], smoke: OPT.smoke ?? set.smoke ?? 1, fire: OPT.fire ?? set.fire ?? 1, debris: OPT.debris ?? 1, spin: OPT.spin ?? 1, sway: OPT.sway ?? .5, seed: OPT.seed ?? 1, lost: (q.get('lost') || '').split(',').filter(Boolean),
       clouds: OPT.cloud === 0 ? false : { density: OPT.cloud ?? .72, height: OPT.height ?? 420, banks: OPT.banks ?? .5, haze: OPT.haze ?? (set.people ? .12 : .35) } });
     if (OPT.damage != null) c.set({ engines: { aftPort: OPT.damage } }); c.group.rotation.set((OPT.roll || 0) * PI / 180, (OPT.yaw || 0) * PI / 180, (OPT.pitch || 0) * PI / 180); c.group.updateMatrixWorld(true);

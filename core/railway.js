@@ -86,11 +86,11 @@ window.RAILWAY = (() => {
   // One set of materials for a scene; every part's colour is on its vertices.
   function mats(S) {
     if (S._rail) return S._rail;
-    const std = o => new T.MeshStandardMaterial({ vertexColors: true, ...o }), M = {
+    const std = o => K.mat({ vertexColors: true, ...o }), M = {
       paint: snowy(std({ roughness: .58, metalness: .3, ...paintTex(), bumpScale: .006 }), .92), steel: snowy(std({ roughness: .5, metalness: .62 }), .7, .74),
       wood: snowy(std({ roughness: .92, ...plankTex(), bumpScale: .008 }), .9), cloth: snowy(std({ roughness: 1 }), 1, .5), stone: snowy(std({ roughness: .94, ...stoneTex(), bumpScale: .03 }), 1, .62),
       inPaint: std({ roughness: .7, metalness: .15, ...paintTex(), bumpScale: .004, side: T.DoubleSide }), inWood: std({ roughness: .92, ...plankTex(), bumpScale: .008 }),
-      bare: std({ roughness: .38, metalness: .85 }), glass: std({ roughness: .1, metalness: .4, envMapIntensity: 1.4 }), lamp: new T.MeshBasicMaterial({ vertexColors: true, color: C('#ffffff').multiplyScalar(2.2) }),
+      bare: std({ roughness: .38, metalness: .85 }), glass: std({ roughness: .1, metalness: .4, envMapIntensity: 1.4 }), lamp: K.mat.basic({ vertexColors: true, color: C('#ffffff').multiplyScalar(2.2) }),
       moving: std({ roughness: .5, metalness: .6 }),
     };
     for (const m of Object.values(M)) m.userData.keep = true;
@@ -169,7 +169,7 @@ window.RAILWAY = (() => {
   const lay = (S, g, m, name, cast) => { const q = new T.Mesh(g, m); q.name = name; q.castShadow = !!cast; q.receiveShadow = true; q.userData.keep = q.userData.noContact = true; S.add(q); return q; };
 
   function track(S, line, { gaps = [], pieces = 14, sleeper = .66 } = {}) {
-    const M = mats(S), L = line.length, bed = snowy(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, ...gravel(), bumpScale: .03 }), 1, .8), R = rng(1943);
+    const M = mats(S), L = line.length, bed = snowy(K.mat({ vertexColors: true, roughness: 1, ...gravel(), bumpScale: .03 }), 1, .8), R = rng(1943);
     const sl = new Parts(); sl.box('wood', '#5a4a3c', 0, -.235, 0, 1.9, .15, .22); for (const s of [-1, 1]) { sl.box('wood', '#3b3835', s * RAIL, -.15, 0, .2, .025, .17); for (const e of [-1, 1]) sl.box('wood', '#2e2b29', s * RAIL + e * .068, -.125, 0, .03, .05, .05); }
     const base = sl.geometry('wood'), wood = M.wood.clone(); snowy(wood, .85, .82); wood.customProgramCacheKey = () => 'rail-sleeper';
     { const f = wood.onBeforeCompile; wood.onBeforeCompile = sh => { f(sh); sh.vertexShader = sh.vertexShader.replace('vRp = position;', '#ifdef USE_INSTANCING\n vRp = ( instanceMatrix * vec4( position, 1. ) ).xyz;\n#else\n vRp = position;\n#endif\n'); }; }
@@ -243,13 +243,13 @@ window.RAILWAY = (() => {
     const q = new T.InstancedMesh(g, S._rail.wood, list.length), seg = []; const top = (s, x, y) => { const a = line.at(s), p = line.point(s, side * off, 0); return p.add(V(cos(a.yaw) * x, y, -sin(a.yaw) * x)); };
     list.forEach((s, i) => { const a = line.at(s), p = line.point(s, side * off, 0); q.setMatrixAt(i, m.makeRotationY(a.yaw).setPosition(p)); const e = list[(i + 1) % list.length]; if (span(line, s, e) > every * 2.6) return; for (const y of [5.62, 6.22]) for (const x of [-.65, -.3, .3, .65]) { const A = top(s, x, y), B = top(e, x, y); let o = A; for (let k = 1; k <= 6; k++) { const t = k / 6, r = A.clone().lerp(B, t); r.y -= .55 * 4 * t * (1 - t); seg.push(o, r); o = r; } } });
     q.frustumCulled = false; q.castShadow = q.receiveShadow = true; q.userData.keep = q.userData.noContact = true; q.name = 'Telegraph poles'; S.add(q);
-    const w = new T.LineSegments(new T.BufferGeometry().setFromPoints(seg), new T.LineBasicMaterial({ color: '#2f3133', transparent: true, opacity: .55 })); w.name = 'Wires'; S.add(w);
+    const w = new T.LineSegments(new T.BufferGeometry().setFromPoints(seg), K.fx.line('wire', { color: '#2f3133', transparent: true, opacity: .55 })); w.name = 'Wires'; S.add(w);
   }
 
   // ---------- vehicles. Each builder fills P (what never moves) and says what does.
   const HULL = '#4d544c', HULL2 = '#5b5f55', DARK = '#26282a', FRAME = '#1f2123', MARK = '#d9d6cc', OCHRE = '#a8772c', RED = '#7e2f26', WOOD = '#8a7354';
   const stencil = (text, sub) => once('st' + text + sub, () => K.shared(tex(cv(512, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(224,221,210,.9)'; c.textBaseline = 'middle'; c.font = '700 74px "Arial Narrow", Arial, sans-serif'; c.fillText(text, 8, 44); c.font = '600 30px "Arial Narrow", Arial, sans-serif'; c.fillText(sub, 10, 104); const R = rng(text.length * 7 + sub.length); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(0,0,0,${R() * .6})`; c.fillRect(R() * w, R() * h, 1 + R() * 4, 1 + R() * 3); } }))));
-  function letter(on, text, sub, x, y, z, w, ry) { const m = new T.Mesh(new T.PlaneGeometry(w, w / 4), new T.MeshStandardMaterial({ map: stencil(text, sub), transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; m.userData.noContact = true; on.add(m); return m; }
+  function letter(on, text, sub, x, y, z, w, ry) { const m = new T.Mesh(new T.PlaneGeometry(w, w / 4), K.mat({ map: stencil(text, sub), transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; m.userData.noContact = true; on.add(m); return m; }
   const pt = (x, y, z, ry = 0) => ({ x, y, z, ry });
 
   function under(P, len, a) {        // solebars, buffer beams, couplers, brake gear, steps
@@ -395,7 +395,7 @@ window.RAILWAY = (() => {
   function puffs(S, { n, colour, colour2, light = 1, name }) {
     const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); const A = (k, w) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }, a0 = A('a0', 4), a1 = A('a1', 4), a2 = A('a2', 4); for (let i = 0; i < n; i++) a0.setW(i, -1e6);
     g.boundingSphere = new T.Sphere(V(), 1e9);
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { time: { value: 0 }, map: { value: K.smokeTex }, c1: { value: C(colour) }, c2: { value: C(colour2 || colour) }, wind: { value: V(1.1, 0, .5) } },
+    const m = K.mat.shader({ transparent: true, depthWrite: false, fog: false, uniforms: { time: { value: 0 }, map: { value: K.smokeTex }, c1: { value: C(colour) }, c2: { value: C(colour2 || colour) }, wind: { value: V(1.1, 0, .5) } },
       // a0: where, when   a1: speed, how long it lasts   a2: size, growth, strength, turn
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
@@ -498,7 +498,7 @@ window.RAILWAY = (() => {
 
   // A canvas dummy of the kind used to test harnesses: sewn limbs, a quartered disc on the chest and back.
   function dummy({ colour = '#c9b68e', mark = '#d8702a' } = {}) {
-    const root = new T.Group(); root.name = 'Test dummy'; root.userData.keep = true; const std = c => new T.MeshStandardMaterial({ color: c, roughness: .95 }), skin = std(colour), seam = std('#6f6146'), hot = std(mark), blk = std('#1d1d1f');
+    const root = new T.Group(); root.name = 'Test dummy'; root.userData.keep = true; const std = c => K.mat({ color: c, roughness: .95 }), skin = std(colour), seam = std('#6f6146'), hot = std(mark), blk = std('#1d1d1f');
     const add = (on, g, m, x, y, z, s) => { const q = new T.Mesh(g, m); q.position.set(x, y, z); if (s) q.scale.set(...s); q.castShadow = q.receiveShadow = true; on.add(q); return q; }, ball = new T.SphereGeometry(1, 18, 14), joint = (on, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); on.add(g); return g; }, bag = (on, r0, r1, l) => { add(on, new T.CylinderGeometry(r0, r1, l, 14), skin, 0, -l / 2, 0); add(on, ball, skin, 0, 0, 0, [r0, r0, r0]); add(on, ball, skin, 0, -l, 0, [r1, r1, r1]); add(on, new T.TorusGeometry(r1 * 1.02, .009, 6, 16), seam, 0, -l + .03, 0).rotation.x = PI / 2; };
     const trunk = joint(root, 0, .92, 0); add(trunk, new T.CylinderGeometry(.2, .15, .52, 18), skin, 0, .28, 0, [1, 1, .72]); add(trunk, ball, skin, 0, .54, 0, [.2, .11, .144]); add(trunk, ball, skin, 0, .02, 0, [.16, .13, .13]); add(trunk, ball, skin, 0, .75, 0, [.105, .135, .115]); add(trunk, new T.CylinderGeometry(.05, .06, .12, 10), skin, 0, .63, 0); add(trunk, new T.TorusGeometry(.185, .012, 6, 24), hot, 0, .12, 0, [.94, .7, 1]).rotation.x = PI / 2;
     for (const f of [-1, 1]) for (let i = 0; i < 4; i++) { const d = add(trunk, new T.CircleGeometry(.085, 8, i * PI / 2, PI / 2), i % 2 ? hot : blk, 0, .36, f * .148); if (f < 0) d.rotation.y = PI; }
