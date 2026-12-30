@@ -90,7 +90,7 @@ The numbers of the body are read once and kept. Heads and hair made for a scene 
 
 `core/streetwear.js` (`WEAR`) dresses the site's civilian for 1943 and 2011. What sits on a head is fitted to the head it goes on, never to fixed numbers: `CH.skull(fig)` gives the skin of any head, `WEAR.hat` lets its hats out to it, `FURY.patch(fig)` lays the eyepatch on it. Pass `hatted: true` to `CH.figure` when a hat will follow, so that no hair grows where it sits.
 
-`core/cast-asgard.js` (`ASGARDIANS`) holds the people of Asgard, each with `film: 2011` or `2013`: `heimdall`, `guard` (an Einherjar; `look` picks the man, `lod: 1` is the light one) and `crowd(S, places)` for many guards at once. Helmet, sword, spear and shield are parts of their own (`fig.helm`, `.sword`, `.lance`, `.disc`).
+`core/cast-asgard.js` (`ASGARDIANS`) holds the people of Asgard, each with `film: 2011` or `2013`: `heimdall`, `guard` (an Einherjar; `look` picks the man, `lod: 1` is the light one) and `crowd(S, places)` for many guards at once. Helmet, sword, spear and shield are parts of their own (`fig.helm`, `.sword`, `.lance`, `.disc`). `odin`, `sif`, `volstagg`, `fandral` and `hogun` follow the same rules; `armed: 'rest'`, `'ready'` or `false` says how the last four carry their weapons, and `gungnir()` gives Odin's spear alone, for Loki too.
 
 ## One system: what became of #285
 
