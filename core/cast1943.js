@@ -54,7 +54,7 @@ window.CAST43 = (() => {
   }
 
   function bucky(into, x, z, o = {}) {
-    const f = CH.figure(into, 'civilian', x, z, { scale: .98, ...o, build: 'heroic', outfit: 'uniform', hair: 'side', beard: '' });
+    const f = CH.figure(into, 'civilian', x, z, { scale: .98, ...o, build: 'heroic', outfit: 'uniform', hair: 'side', beard: '', head: 'bucky' });
     paint(f, { ...skin('#dba27e'), '#645e48': '#4c4f3c', '#161922': '#5a5138', '#af8049': '#2c1d16', '#8a5a34': '#2c1d16' });
     each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, '#2b1c14'); });
     // identity discs on a cord
