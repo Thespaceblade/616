@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-37-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 37">
+  <img src="https://img.shields.io/badge/events-38-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 38">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -81,6 +81,8 @@ The 23 New York events, in order. Click one to fly there.
 The map also leaves New York. In London, the Old Royal Naval College, Tower Bridge and Camden Lock are shown as they stand, without the events that happen there. So is the White House in Washington, D.C. Theodore Roosevelt Island has the fall of the Triskelion from *Captain America: The Winter Soldier*. The Washington Monument has the elevator rescue from *Spider-Man: Homecoming*, seen through a cut in its side. Hains Point has the end of the fight from *Captain America: Brave New World*. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
 
 Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
+
+Afghanistan has one event from *Iron Man*: [Out of the cave](https://616.jasonindata.com/map.html#caveescape), Tony Stark's escape in the Mark I.
 
 Malibu has one event from *Iron Man*: [First flight of the Mark II](https://616.jasonindata.com/map.html#malibuFlight), over the sea by Tony Stark's house.
 
