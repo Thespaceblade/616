@@ -27,7 +27,6 @@
   'use strict';
   const T = THREE, { rng, cv, tex, C } = K, { PI, sin, cos, min, max, abs, hypot, atan2, sqrt, exp, floor, round } = Math, TAU = PI * 2;
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, ss = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-  const LIGHT = { day: { tod: 'morning', weather: 'flurry', sky: { top: '#5f87b4', mid: '#c4d2de', bot: '#a3adb6', sun: [.3, .5, .7], sunCol: '#fff1d8', fog: '#bccbd8', near: 260, far: 5600 }, li: { sky: '#cfdef0', ground: '#7f8896', hemi: 1.1, sunCol: '#ffedd0', sun: 2.7, dir: [.3, .5, .7] }, lit: .1, exp: 1 } };
 
   // ---------- the shape of the ground
   const H = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
@@ -63,7 +62,7 @@
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const i = y * w + x, dx = h[y * w + (x + 1) % w] - h[y * w + (x + w - 1) % w], dy = h[(y + 1) % w * w + x] - h[(y + w - 1) % w * w + x]; d.set([h[i] * 255, s2[i] * 255, clamp(.5 + dx * 3.2, 0, 1) * 255, clamp(.5 + dy * 3.2, 0, 1) * 255], i * 4); }
     const t = new T.DataTexture(d, w, w, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; })());
   function alpMat() {
-    const m = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+    const m = K.mat({ roughness: 1, metalness: 0 });
     m.onBeforeCompile = sh => {
       sh.uniforms.rk = { value: rockTex() };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = objectNormal;');
@@ -103,7 +102,7 @@
 
   // ---------- the river: a dark ribbon along the lowest ground of each ravine, ice along its banks
   function rivers(S) {
-    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .22, metalness: .1, envMapIntensity: 1.2 }); m.userData.keep = true; const p = [], c = [], ix = [], K8 = 10, deep = C('#16262e'), pale = C('#a9bcc8'), q = new T.Color();
+    const m = K.mat({ vertexColors: true, roughness: .22, metalness: .1, envMapIntensity: 1.2 }); m.userData.keep = true; const p = [], c = [], ix = [], K8 = 10, deep = C('#16262e'), pale = C('#a9bcc8'), q = new T.Color();
     for (const [a, w] of RAVINES) { const mid = []; for (let r = rOf(a) + 4; r < 620; r += 5) { let b = 0, e = 1e9; for (let k = -1; k <= 1; k += .05) { const t = a + k * w * .8 / r, y = ground(r * cos(t), r * sin(t)); if (y < e) { e = y; b = t; } } mid.push([r, b, e]); }
       for (let n = 0; n < 3; n++) for (let i = 1; i + 1 < mid.length; i++) mid[i][1] = (mid[i - 1][1] + mid[i][1] * 2 + mid[i + 1][1]) / 4; let low = 1e9; for (const v of mid) { v[2] = low = min(low, ground(v[0] * cos(v[1]), v[0] * sin(v[1])) + .9); }
       const o = p.length / 3; mid.forEach(([r, t, y], j) => { for (let k = 0; k <= K8; k++) { const u = k / K8 * 2 - 1, x = r * cos(t) - sin(t) * u * 7, z = r * sin(t) + cos(t) * u * 7, ice = ss(.35, .75, abs(u) + fbm(x / 5, z / 5, 3) * .8); p.push(x, y + ice * .12, z); q.copy(deep).lerp(pale, ice); c.push(q.r, q.g, q.b); if (j && k) { const v = o + j * (K8 + 1) + k; ix.push(v, v - 1, v - K8 - 1, v - 1, v - K8 - 2, v - K8 - 1); } } }); }
@@ -125,7 +124,7 @@
     else for (let t = 0; t < tiers; t++) { const f = t / tiers, y = .1 + f * .86, l = .3 * (1 - f) ** .8 + .035, m = max(4, round(8 - f * 3)), off = R() * 6; for (let i = 0; i < m; i++) { const a = off + (i + R() * .5) / m * TAU, L = l * (.8 + R() * .4), w = L * .36, dr = L * (.42 + R() * .2) * (1 - f * .5), cx = cos(a), cz = sin(a), S = s => [[0, y, 0], [cx * L, y - dr, cz * L], [cx * L * .9 - cz * w * s, y - dr - w * .42, cz * L * .9 + cx * w * s], [-cz * w * s * .9, y - w * .42, cx * w * s * .9]], N = q => { const h = hypot(q[0], q[2]) || 1; return [q[0] / h * .5, .86, q[2] / h * .5]; }, k = .58 + .42 * f + R() * .12; for (const s of [-1, 1]) { const A = S(s); quad(A, A.map(N), [[.5, 1], [.5, 0], [.5 + s * .42, .06], [.5 + s * .42, .94]], k); } } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeBoundingSphere(); return g;
   }
-  const leafy = map => { const m = new T.MeshStandardMaterial({ map: map(), alphaTest: .42, vertexColors: true, roughness: 1, side: T.DoubleSide }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( ! gl_FrontFacing ) normal = - normal;'); }; m.customProgramCacheKey = () => 'spruce'; m.userData.keep = true; return m; };
+  const leafy = map => { const m = K.mat({ map: map(), alphaTest: .42, vertexColors: true, roughness: 1, side: T.DoubleSide }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( ! gl_FrontFacing ) normal = - normal;'); }; m.customProgramCacheKey = () => 'spruce'; m.userData.keep = true; return m; };
   async function forest(S, line, lite, eye, sight) {
     const loop = !K.still, R = rng(4711), near = [], far = [], up = V();
     const want = lite ? 1500 : 3800; for (let i = 0; i < want * 6 && near.length + far.length < want; i++) {
@@ -133,7 +132,7 @@
       const y = ground(x, z), sx = ground(x + 1.5, z) - ground(x - 1.5, z), sz = ground(x, z + 1.5) - ground(x, z - 1.5); up.set(-sx, 3, -sz).normalize(); if (up.y < .6 || y > 95 || abs(d) < 5.4 || sight(x, y, z)) continue; let h = (6 + R() * R() * 13) * (d < 0 ? .82 : 1);
       // below the line, tops stay under the wagons' sills as far out as the cameras travel
       if (d > 0 && d < 52) { h = min(h, yOf(t) + 1.2 - y); if (h < 3.4) continue; } ((loop ? d > -34 && d < 78 : abs(d) < 75 && hypot(x - eye[0], z - eye[2]) < 230) ? near : far).push([x, y - .3, z, h, h * (.8 + R() * .4), R() * TAU]); if (i % 300 === 0) await K.slice?.(); }
-    const nearM = leafy(bough), farM = leafy(whole), trunk = new T.CylinderGeometry(.004, .024, .95, 6, 1, true).translate(0, .43, 0), bark = new T.MeshStandardMaterial({ color: '#3b3029', roughness: 1 }); const m = new T.Matrix4(), q = new T.Quaternion(), Y = V(0, 1, 0);
+    const nearM = leafy(bough), farM = leafy(whole), trunk = new T.CylinderGeometry(.004, .024, .95, 6, 1, true).translate(0, .43, 0), bark = K.mat({ color: '#3b3029', roughness: 1 }); const m = new T.Matrix4(), q = new T.Quaternion(), Y = V(0, 1, 0);
     const plant = (list, geos, name, cast, mat) => { const cells = new Map(); list.forEach((t, i) => { const k = floor((atan2(t[2], t[0]) + PI) / TAU * 11.999) + '|' + i % geos.length; (cells.get(k) || cells.set(k, []).get(k)).push(t); }); for (const [k, L] of cells) { const g = geos[+k.split('|')[1]].clone(), box = new T.Box3(), o = new T.InstancedMesh(g, mat, L.length), col = new T.Color(); L.forEach(([x, y, z, h, w, a], i) => { o.setMatrixAt(i, m.compose(V(x, y, z), q.setFromAxisAngle(Y, a), V(w, h, w))); o.setColorAt(i, col.setScalar(.82 + (i * 37 % 10) / 26)); box.expandByPoint(V(x, y, z)); box.expandByPoint(V(x, y + h, z)); }); box.getBoundingSphere(g.boundingSphere = new T.Sphere()); g.boundingSphere.radius += 6; o.castShadow = cast; o.receiveShadow = true; o.name = name; o.userData.keep = o.userData.noContact = true; S.add(o); } };
     plant(near, [spruce(5, 13), spruce(9, 11)], 'Spruces', true, nearM); plant(near, [trunk], 'Spruce trunks', false, bark); plant(far, [spruce(3)], 'Spruces, far', false, farM);
     // boulders beside the line, capped with snow
@@ -145,7 +144,7 @@
 
   // cloud lying in the valley, and scarves of it across the far faces: sheets that turn to the eye
   function mist(S, lite) {
-    const R = rng(88), m = new T.SpriteMaterial({ map: K.smokeTex, color: '#dbe5ee', transparent: true, opacity: .3, depthWrite: false, fog: false }), n = lite ? 34 : 80; for (let i = 0; i < n; i++) { const t = i / n * TAU + R() * .1, r = i % 3 ? 470 + R() * 420 : 1100 + R() * 1500, s = i % 3 ? 130 + R() * 150 : 420 + R() * 520, q = new T.Sprite(m); q.position.set(r * cos(t), i % 3 ? -138 + R() * 46 : -40 + R() * 260, r * sin(t)); q.scale.set(s * 2.1, s * .5, 1); q.renderOrder = 40; q.userData.keep = true; S.add(q); }
+    const R = rng(88), m = K.fx.sprite('steam', { map: K.smokeTex, color: '#dbe5ee', transparent: true, opacity: .3, depthWrite: false, fog: false }), n = lite ? 34 : 80; for (let i = 0; i < n; i++) { const t = i / n * TAU + R() * .1, r = i % 3 ? 470 + R() * 420 : 1100 + R() * 1500, s = i % 3 ? 130 + R() * 150 : 420 + R() * 520, q = new T.Sprite(m); q.position.set(r * cos(t), i % 3 ? -138 + R() * 46 : -40 + R() * 260, r * sin(t)); q.scale.set(s * 2.1, s * .5, 1); q.renderOrder = 40; q.userData.keep = true; S.add(q); }
   }
 
   async function set(S, { cars, speed = 13, at = 0, eye = [0, 0, 300], sight = () => null, lite = !!(window.LOOK && LOOK.state && LOOK.state.tier !== 'full') } = {}) {
@@ -199,7 +198,7 @@
   function demo(S, set, cam) {
     const van = set.train.list[cam.car], out = set.outer > 0 ? 'L' : 'R', door = set.outer > 0 ? 'left' : 'right', still = K.still || REDUCE;
     if (cam.doors) { van.door(door, still ? .8 : 0); if (!still) { let t = 0, open = false; S.up((_, dt) => { t += dt; if (t > (open ? 6 : 1.5)) { t = 0; open = !open; van.swing(door, open ? 1 : 0, 1.4).swing('front', open ? 1 : 0, .9); } }); } else van.door('front', .7); }
-    if (cam.marks) { const mats = [new T.MeshBasicMaterial({ color: '#ffb02e' }), new T.MeshBasicMaterial({ color: '#36c6ff' })], ball = new T.SphereGeometry(.09, 12, 8), cone = new T.ConeGeometry(.055, .3, 8).rotateX(PI / 2).translate(0, 0, .24); for (const c of set.train.list) for (const n of c.points) { const p = c.point(n); for (const [g, m] of [[ball, mats[0]], [cone, mats[1]]]) { const q = new T.Mesh(g, m); q.userData.keep = q.userData.noContact = true; p.add(q); } if (c === van) S.labelObj(n, p, .2); }
+    if (cam.marks) { const mats = [K.mat.basic({ color: '#ffb02e' }), K.mat.basic({ color: '#36c6ff' })], ball = new T.SphereGeometry(.09, 12, 8), cone = new T.ConeGeometry(.055, .3, 8).rotateX(PI / 2).translate(0, 0, .24); for (const c of set.train.list) for (const n of c.points) { const p = c.point(n); for (const [g, m] of [[ball, mats[0]], [cone, mats[1]]]) { const q = new T.Mesh(g, m); q.userData.keep = q.userData.noContact = true; p.add(q); } if (c === van) S.labelObj(n, p, .2); }
       for (const [n, pose, o] of [['roof', 'crouch', { ry: 1.2 }], ['sill' + out, 'stand', {}], ['rail' + out, 'hang', { hang: 2.02 }], ['interiorFront', 'sit', { y: -.35 }]]) { const d = RAILWAY.dummy(); d.userData.pose(pose); van.attach(n, d, o); } }
   }
 
@@ -238,13 +237,13 @@
   }
 
   async function build(S) {
-    S.year = 1945; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 260 }); S.exposure = p.exp; S.near = .3; S.far = 9000;
+    S.year = 1945; S.anchors = S.anchors || {}; LOOK.start(S, 'hydraTrain', { size: 260 }); S.near = .3; S.far = 9000;
     const spot = window.ALPINE.spot && CAMS[window.ALPINE.spot], tall = innerWidth < innerHeight * .8, cam = spot || (tall ? CAMS.tall : CAMS.main), t = cam.deg * PI / 180, speed = REDUCE && !K.still ? 0 : cam.freight ? 13 : 22;
     const S1 = await set(S, { speed, cars: cam.freight ? FREIGHT : EXPRESS, eye: [rOf(t) * cos(t), 0, rOf(t) * sin(t)], sight: s => { s.train.place(s.at(cam.deg) - (K.still ? speed * STILL : speed * 4.5)); return view(s, cam); } }); if (cam.freight) demo(S, S1, cam); else { await K.slice?.(); const e = S.event = stage(S, S1, S1.train.list[TORN], { drop: cam.drop }); S.labelObj('Steve Rogers', e.steve, 2.1); S.labelObj('Bucky Barnes', e.bucky, 2.2); }
     aim(S, S1, cam); S.camPlanned = true; S.still = STILL; S.swing = 0; S.spin = 1e-4; S.maxPolar = 2.2; S.camFloor = -400; S.orbit = { dist: [.35, 2.2], polar: [.4, 2.1] };
     if (cam.indoors) { const f = () => { for (const q of S._sky?.weather || []) q.visible = false; }; S.up(f); S.indoors = f; }    // flakes are drawn round the camera, roof or no roof
     // The still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up (as dev/hydro.js does).
-    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; S.indoors?.(); if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
+    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (S.dropped || ++n > 400 || u && u.value.x >= 1) return; S.indoors?.(); if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
   }
   window.ALPINE = { set, stage, aim, demo, CAMS, EXPRESS, FREIGHT, ground, spot: '' };
   SC.hydraTrain = { at: [47.1, 12.7], r: 900, sky: 0, build, bare: true, away: true, building: 'Laying the track' };

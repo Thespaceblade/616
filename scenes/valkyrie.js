@@ -15,9 +15,7 @@
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, ALT = 430, L = 24000, SPEED = 108, V = (x, y, z) => new T.Vector3(x, y, z), C = c => new T.Color(c), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-  const SUN = V(-.84, .24, -.4).normalize(), FULL = !window.LOOK || LOOK.state.tier === 'full';
-  const SKY = { time: 'day', sunDir: SUN.toArray(), top: '#3f70ac', mid: '#d7dfe4', art: .55, sc: '#ffe0b8', clouds: { cover: .3, kind: 'cumulus', cirrus: .55 },
-    fog: { color: '#cbd6e1', near: 2600, far: 27000, haze: .00005, height: 420, ground: -ALT, clear: .2, clearHeight: 1400, tint: [1.2, 1.06, .9] }, ground: '#aebccb' };
+  const d2 = C('#000'), FULL = !window.LOOK || LOOK.state.tier === 'full';
   const VIEWS = {
     hero: { p: [-8.5, 3.6, -39.5], t: [4.6, -1.9, -17], fov: 52, about: 'Off the nose, with the pilot behind the glass' }, whole: { p: [-74, 30, -104], t: [9, -8, 4], fov: 50, about: 'The whole wing off the left bow' }, front: { p: [12, 7, -165], t: [0, -1, 0], fov: 46, about: 'Head on' }, above: { p: [-34, 128, 34], t: [0, 0, 6], fov: 60, about: 'From above, with the ice below' },
     aft: { p: [66, 24, 92], t: [-8, -2, 4], fov: 52, about: 'Astern: the jets, the docked Parasits and the control surfaces' }, below: { p: [-52, -34, -58], t: [6, 0, 6], fov: 56, about: 'From below' }, parasits: { p: [60, 8, 38], t: [36, .5, 18], fov: 48, about: 'The Parasits in the right wing' }, nose: { p: [-3.6, 1.5, -31], t: [.35, -.5, -23.9], fov: 38, about: 'The glazed nose and the pilot' }, far: { p: [-330, 70, -300], t: [60, -60, 40], fov: 44, about: 'The aircraft in its landscape' },
@@ -36,7 +34,7 @@
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const e = (i / nx) ** 1.25, x = lerp(x0, x1, e), z = j / nz * L - L / 2; p.push(sd * x, H(x, z), z); }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; sd > 0 ? ix.push(a, c, b, b, c, d) : ix.push(a, b, c, b, d, c); }
     g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
-    const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9, envMapIntensity: .5 });
+    const m = K.mat({ color: '#ffffff', roughness: .9, envMapIntensity: .5 });
     m.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vG=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vG;' + GN + 'float rg(vec2 p){float a=0.,k=.5;for(int i=0;i<4;i++){a+=k*(1.-abs(2.*nz(p)-1.));p=p*2.07+3.1;k*=.5;}return a;}')
@@ -51,7 +49,7 @@
 
   // ---------- the sea ice: floes, leads of dark water, new grey ice, pressure ridges where floes have met, wind-cut snow
   function ice(S, U) {
-    const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9, envMapIntensity: .75 });
+    const m = K.mat({ color: '#ffffff', roughness: .9, envMapIntensity: .75 });
     m.onBeforeCompile = s => {
       s.uniforms.off = U.off;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
@@ -98,7 +96,7 @@
     };
     for (let i = 0; i < 46; i++) { const s = R() < .5 ? -1 : 1, big = R(); put(s * (420 + R() * 3300), (R() - .5) * L, 40 + big * big * 210, 16 + big * 46, i * 3.7); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); const f = g.toNonIndexed(); f.computeVertexNormals(); g.dispose();
-    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75, envMapIntensity: .7 }); for (const k of [-1, 0, 1]) { const o = new T.Mesh(f, m); o.position.z = k * L; o.userData.keep = o.userData.noContact = true; flow.add(o); }
+    const m = K.mat({ vertexColors: true, roughness: .75, envMapIntensity: .7 }); for (const k of [-1, 0, 1]) { const o = new T.Mesh(f, m); o.position.z = k * L; o.userData.keep = o.userData.noContact = true; flow.add(o); }
   }
 
   // ---------- cloud: soft sheets below the aircraft and banks along the mountains, lit from the sun's side
@@ -117,18 +115,19 @@
     for (let i = 0; i < (FULL ? 70 : 40); i++) { const s = R() < .62 ? 1 : -1, w = 900 + R() * 1500; add(s * (4300 + R() * 2600), -ALT + 170 + R() * 420, (R() - .5) * L, w, w * (.2 + R() * .13), .8 + R() * .2); }
     list.sort((a, b) => Math.hypot(b[0] + 40, b[2] + 50) - Math.hypot(a[0] + 40, a[2] + 50));
     const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.setAttribute('a', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(l => l.slice(0, 4))), 4)); g.setAttribute('b', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(l => l.slice(4))), 4)); g.instanceCount = list.length;
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { map: { value: puffMap() }, off: U.off, amount: U.cloud, sun: { value: SUN }, lit: { value: C('#fff3e2') }, shade: { value: C('#a9bcd3') }, haze: { value: C(SKY.fog.color) } },
+    const m = K.mat.shader({ transparent: true, depthWrite: false, fog: false, uniforms: { map: { value: puffMap() }, off: U.off, amount: U.cloud, sun: { value: V(0, 1, 0) }, lit: { value: C('#fff') }, shade: { value: C('#fff') }, haze: { value: C('#fff') } },
       vertexShader: `attribute vec4 a,b;uniform float off;uniform vec3 sun;varying vec2 vU,vL;varying float vA,vD,vH;void main(){vec3 c=a.xyz;c.z=mod(c.z+off+${L / 2}.,${L}.)-${L / 2}.;float d=distance(c,cameraPosition);
         vec3 r=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0])),f=normalize(c-cameraPosition),u=normalize(mix(vec3(0.,1.,0.),normalize(cross(r,f)),.75));vec3 p=c+r*position.x*a.w+u*position.y*b.x*mix(1.,2.2,abs(f.y));
         vU=uv*.5+vec2(mod(b.z,2.),floor(b.z*.5))*.5;vL=vec2(dot(sun,r),dot(sun,u));vA=b.y*smoothstep(1500.,3200.,d)*(1.-smoothstep(${L * .4}.,${L * .5}.,abs(c.z)));vD=d;vH=p.y+${ALT}.;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: `uniform sampler2D map;uniform vec3 lit,shade,haze;uniform float amount;varying vec2 vU,vL;varying float vA,vD,vH;void main(){vec4 t=texture2D(map,vU);vec2 n=(t.xy-.5)*2.;float k=clamp(.5+dot(n,normalize(vL+1e-4))*.75-.25*t.z,0.,1.);vec3 c=mix(shade,lit,k)*1.02;c=mix(c,haze,1.-exp(-vD*.00007));gl_FragColor=vec4(c,t.z*vA*amount*smoothstep(5.,90.,vH));\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}` });
-    const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 3; o.userData.keep = o.userData.noContact = true; S.add(o); return o;
+    const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 3; o.userData.keep = o.userData.noContact = true; S.add(o);
+    // the scene's own sun, sky and haze, whatever its hour
+    const u = m.uniforms, d = V(0, 0, 0); m.onBeforeRender = () => { const s = S.sunLight, h = S.hemiLight; if (!s || !h) return; u.sun.value.copy(d.subVectors(s.position, s.target.position).normalize()); u.shade.value.copy(h.color).multiplyScalar(h.intensity * .95); u.lit.value.copy(s.color).multiplyScalar(s.intensity * .22).add(d2.copy(h.color).multiplyScalar(h.intensity * .55)); if (S.scene.fog) u.haze.value.copy(S.scene.fog.color); m.uniformsNeedUpdate = true; };
+    return o;
   }
 
   async function build(S) {
-    S.scene.fog = new T.Fog(C(SKY.fog.color), SKY.fog.near, SKY.fog.far); S.lookOwn = S.skyOwn = true; S.far = 34000; S.exposure = .74;
-    K.lights(S, { sky: '#b4cdec', ground: '#b9c8d8', hemi: .5, sunCol: '#ffd6a2', sun: 3, dir: SUN.toArray(), size: 200 }); S.shadowSpan = 90;
-    S._sky = K.sky.apply(S, SKY); S.scene.environment = S._sky.env(NYC.renderer);
+    S.groundY = -ALT; LOOK.start(S, 'valkyrie', { size: 200 }); S.far = 34000; S.shadowSpan = 90;
     const U = { off: { value: 0 }, cloud: { value: 1 } }, flow = new T.Group(); flow.position.y = -ALT; flow.userData.keep = true; S.add(flow);
     ice(S, U); await K.slice(); mountains(S, flow, 1, 4300, 12500, 2250, 3); await K.slice(); mountains(S, flow, -1, 8200, 16500, 1900, 11); await K.slice(); bergs(S, flow); clouds(S, U); await K.slice();
     const craft = S.craft = VALKYRIE.build(S, { pitch: -6, power: .75, energy: .4, tesseract: 0 }); await K.slice();
@@ -155,7 +154,7 @@
       v.cam.up.set(...(c.up || [0, 1, 0])); v.cam.position.set(...c.p); q.target.set(...c.t); const d = v.cam.position.distanceTo(q.target); q.minDistance = inside ? Math.min(.4, d * .5) : d * .4; q.maxDistance = inside ? d * 1.15 : d * 2.2; q.minAzimuthAngle = -Infinity; q.maxAzimuthAngle = Infinity; q.minPolarAngle = .1; q.maxPolarAngle = PI * .92; v.cam.fov = c.fov; v.home = { fov: c.fov, p: v.cam.position.clone(), t: q.target.clone() }; q.update(); NYC.redraw(4);
     };
     // the still's clock has stopped before the dome's own clouds are painted: keep them coming until they are there
-    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; S._sky.update(.06); NYC.redraw(); requestAnimationFrame(go); }; requestAnimationFrame(go); };
+    S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (S.dropped || ++n > 400 || u && u.value.x >= 1) return; if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
     S.views = VIEWS; S.still = 5; S.stillFrom = 4; S.swing = 0; S.spin = .12; S.maxPolar = PI * .82; S.camFloor = -ALT + 30; S.orbit = { az: [-1.3, 1.3], dist: [.3, 3.4], polar: [.35, 2.3] };
     const tall = innerWidth < innerHeight; S.cam = tall ? { p: [-22, 12, -60], t: [3, -3, -14], fov: 56 } : { p: VIEWS.hero.p, t: VIEWS.hero.t, fov: VIEWS.hero.fov }; S.camPlanned = true;
     S.label('Steve Rogers', 0, 1.2, -24.5); S.label('The Valkyrie', 0, 6, -6); S.label('Parasit flying bombs', 40, 3, 20);

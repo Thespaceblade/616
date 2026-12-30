@@ -30,7 +30,7 @@ for (const file of fs.readdirSync('data/s').filter(name=>name.endsWith('.json'))
   });
 }
 for (const [key, def] of Object.entries(SC)) {
-  if (!def.build) continue;
+  if (!def.build || SC._raw[key]?.own) continue;   // built by its own file (engine.js NEED): not here
   try {
     const S = K.ctx({seed:key.length*31}), data = JSON.parse(fs.readFileSync('data/s/'+def.data+'.json'));
     def.build(S,data);

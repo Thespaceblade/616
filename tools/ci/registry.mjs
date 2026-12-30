@@ -83,7 +83,7 @@ export function engine(src) {
     rest: rest(src, [...tables, places]).split('\n').filter(l => !lists.some(n => l.replace(/\/\/.*/, '').trim() === `const ${n} = <${n}>;`)).join('\n') };
 }
 // core/look.js: the hour and weather of each scene.
-export function look(src) { const t = table(src, 'TIMES'); return { TIMES: entries(t.text), rest: rest(src, [t]) }; }
+export function look(src) { const t = table(src, /^\s*const WHEN = /m.test(src) ? 'WHEN' : 'TIMES'); return { TIMES: entries(t.text), rest: rest(src, [t]) }; }
 // pages/data.js: places, films and events.
 export function data(src) {
   const T = ['PLACES', 'FILMS', 'EVENTS'].map(n => table(src, n));

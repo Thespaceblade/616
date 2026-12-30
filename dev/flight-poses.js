@@ -3,9 +3,8 @@
 (() => {
   const T = THREE, q = new URLSearchParams(location.search), kind = q.get('fig');
   SC.flightPoses = { at: [34, -118.8], r: 100, sky: 0, bare: true, away: true, noClear: true, async build(S) {
-    const pre = { tod: 'night', weather: 'clear', sky: { top: '#03050b', mid: '#1a2333', bot: '#0b0f16', stars: 1, fog: '#141c2b', near: 60, far: 400 }, li: { sky: '#8fa3cc', ground: '#39343a', hemi: 1, sunCol: '#dfe6ff', sun: .6, dir: [.3, .6, .5] } };
-    S._pre = pre; S.lookAs = 'night'; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 40 }); S.exposure = 1.1;
-    const floor = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshStandardMaterial({ color: '#4a4f58', roughness: .7 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+    S.when = { at: 'malibu', date: '2008-04-18', hour: 2, weather: 'clear', see: [60, 400], light: { fill: 2 } }; LOOK.start(S, 'flightPoses', { size: 40 });
+    const floor = new T.Mesh(new T.PlaneGeometry(400, 400), K.mat({ color: '#4a4f58', roughness: .7 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
     const make = { one: () => CH.figure(S, 'civilian', 3, 1, { pose: 'stand', outfit: 'casual', lod: 2 }), other: async () => { if (kind) return { fig: CH.figure(S, kind, 0, 0, { pose: 'stand', lod: 2 }) }; window.MALIBU_ARMOR_TEST = { file: 'dev/malibu-test-rig.glb' }; return MALIBU_ARMOR.place(S); } }, two = async who => { const r = await make[who](), f = r.fig || r; f.traverse(o => { o.castShadow = false; if (o.isPointLight) o.visible = false; }); return [f, r.jets ? { jets: r.jets } : {}]; }, cool = { core: '#eaf6ff', edge: '#4aa8ff' }, fliers = [];
     for (const [i, name] of Object.keys(FLIGHT.POSES).entries()) for (const [row, who] of ['one', 'other'].entries()) {
       const [fig, own] = await two(who);
