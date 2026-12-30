@@ -26,6 +26,9 @@ dev/*
 !dev/starkroof.html
 !dev/venice.html
 !dev/monaco.html
+!dev/culver.html
+!dev/army.html
+!dev/army.js
 !dev/wreck.html
 !dev/towerbridge.html
 !dev/whitehouse.html

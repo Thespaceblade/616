@@ -387,9 +387,15 @@ window.K = (() => {
     S.batchStats = B.stats;
     if (!S._watch) {
       S._watch = true;
-      const scene = S.scene; let user = scene.onBeforeRender;
-      const run = function (r, sc, cam, rt) { if (!S.warm) watch(S); user.call(this, r, sc, cam, rt); };
-      Object.defineProperty(scene, 'onBeforeRender', { configurable: true, get: () => run, set: f => { user = f || PROTO_BR; } });
+      // A hook set after this one may call the hook it found, which is `run` (smoke and fire do, when a district was
+      // batched before them): the same camera coming back in goes to the hook before it, not round again.
+      const scene = S.scene, users = [scene.onBeforeRender]; let at = -1, eye = null;
+      const run = function (r, sc, cam, rt) {
+        const a = at, e = eye, back = a >= 0 && cam === e; if (back && !a) return;
+        at = back ? a - 1 : users.length - 1; eye = cam;
+        try { if (!back && !S.warm) watch(S); users[at].call(this, r, sc, cam, rt); } finally { at = a; eye = e; }
+      };
+      Object.defineProperty(scene, 'onBeforeRender', { configurable: true, get: () => run, set: f => { users.push(f || PROTO_BR); } });
     }
     return B.stats;
   }
@@ -1479,7 +1485,9 @@ window.K = (() => {
       if (fac) for(let i=start;i<batch.p.length;i+=3) rgb.push(fac.rgb[0],fac.rgb[1],fac.rgb[2]);
       else if (look) for(let i=start;i<batch.p.length;i+=3) rgb.push(look.tone[0],look.tone[1],look.tone[2]);
       else for(let i=start;i<batch.p.length;i+=3) rgb.push(red*k*(1+warmth),green*k,blue*k*(1-warmth));
-      const tint=o.roofCol!=null ? C(o.roofCol) : look ? look.tint : roofTint(st,yr??2025,y,rng(b[2][0]*1013+b[2][1]));
+      let tint=o.roofCol!=null ? C(o.roofCol) : look ? look.tint : roofTint(st,yr??2025,y,rng(b[2][0]*1013+b[2][1]));
+      // roofTop: the lightest a roof may be (0 to 1), where a white one seen edge on would burn out against the wall under it
+      if (o.roofTop) { const top=Math.max(tint.r,tint.g,tint.b); if (top>o.roofTop) tint=tint.clone().multiplyScalar(o.roofTop/top); }
       const colors=roofColors[near];
       for(let i=roofStart;i<roof.p.length;i+=3)colors.push(tint.r,tint.g,tint.b);
       const lot={ x: cx, z: cz, h, y, ring: out, st, lod: !!m };
