@@ -19,7 +19,7 @@ window.CAST08 = (() => {
   'use strict';
   const T = THREE, PI = Math.PI, GEO = {}, MAT = new Map(), geo = (k, f) => GEO[k] || (GEO[k] = K.shared(f()));
   const mat = (c, rough = .85, metal = 0, o) => { const k = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(k)) MAT.set(k, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(k); };
-  const dyed = new Map(), dye = (m, c) => { if (c === 'camo') return ARMY.camo.wear(m); const k = m.uuid + c; if (!dyed.has(k)) { const n = m.clone(); if (m.defines) n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(c); dyed.set(k, K.shared(n)); } return dyed.get(k); };
+  const dyed = new Map(), dye = (m, c) => { if (c === 'camo') return ARMY.camo.wear(m, 1.6); const k = m.uuid + c; if (!dyed.has(k)) { const n = m.clone(); if (m.defines) n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(c); dyed.set(k, K.shared(n)); } return dyed.get(k); };
   const each = (o, f) => o.traverse(m => { if (m.isMesh && m.material?.color) f(m, '#' + m.material.color.getHexString()); }), paint = (o, map) => each(o, (m, c) => { if (map[c]) m.material = dye(m.material, map[c]); });
   const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
   const box = () => geo('box', () => new T.BoxGeometry(1, 1, 1)), ball = () => geo('ball', () => new T.SphereGeometry(1, 14, 10)), rod = () => geo('rod', () => new T.CylinderGeometry(1, 1, 1, 10)), tube = (P, r, n = 12) => new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p => new T.Vector3(...p))), n, r, 6);
@@ -28,7 +28,7 @@ window.CAST08 = (() => {
   const SKINS = ['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e'], skin = c => Object.fromEntries(SKINS.map(s => [s, c])), SHIRT = '#645e48', LEGS = '#161922', SHOE = '#2a211c', HAIR = '#af8049', BROW = '#8a5a34', OLIVE = '#4b4f38', WEB = '#3e4230';
   const mark = f => { f.slots = {}; const r = f.rig; for (const [n, p, at] of [['left', r.hands?.[1], [0, 0, 0]], ['right', r.hands?.[0], [0, 0, 0]], ['back', r.trunk, [0, .4, -.2]]]) if (p) { const q = new T.Object3D(); q.name = n; q.position.set(...at); p.add(q); f.slots[n] = q; } return f; };
 
-  function hulk(into, x, z, o = {}) { const f = CH.figure(into, 'hulk', x, z, { scale: 1.046, ...o }); paint(f, { '#304a22': '#52692b', '#392745': '#3c2a55', '#5e5d38': '#8a8556' }); f.name = 'Hulk'; return mark(f); }
+  function hulk(into, x, z, o = {}) { const f = CH.figure(into, 'hulk', x, z, { scale: 1.046, ...o }); paint(f, { '#304a22': '#52692b', '#392745': '#40304c', '#5e5d38': '#8a8556' }); f.name = 'Hulk'; return mark(f); }
 
   // the uniform: woodland shirt and trousers over black boots
   const camo = f => { paint(f, { [SHIRT]: 'camo', [LEGS]: 'camo', [SHOE]: '#121110' }); return f; };
@@ -56,21 +56,23 @@ window.CAST08 = (() => {
   const held = (S, f) => { if (S.up && f.hold) S.up(() => f.hold()); return f; };      // the figure's own movement would take the hands off again
 
   function blonsky(into, x, z, o = {}) {
-    const { gun = 'launcher', stance = 'low', ...rest } = o, f = camo(CH.figure(into, 'civilian', x, z, { scale: .96, ...rest, build: 'heroic', outfit: 'uniform', hair: 'crew', beard: 'stubble' })); paint(f, { ...skin('#dba27e'), [HAIR]: '#8a7253', [BROW]: '#6b563d' }); each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, '#7d684c'); });
+    const { gun = 'launcher', stance = 'low', ...rest } = o, f = camo(CH.figure(into, 'civilian', x, z, { scale: .96, ...rest, build: 'heroic', outfit: 'uniform', hair: 'crew', beard: '' })); paint(f, { ...skin('#dba27e'), [HAIR]: '#8a7253', [BROW]: '#6b563d' }); each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, '#7d684c'); });
     vest(f, OLIVE); on(f.rig.head, tube([[-.134, .0, -.01], [-.13, -.05, .02], [-.08, -.095, .09]], .004, 8), mat('#17181a', .6)); f.name = 'Emil Blonsky'; return mark(held(into, arm(f, gun, stance)));
   }
   function ross(into, x, z, o = {}) {
     const { radio = true, ...rest } = o, f = camo(CH.figure(into, 'civilian', x, z, { scale: .985, ...rest, build: 'average', outfit: 'uniform', hair: 'side', beard: '' })); paint(f, { ...skin('#d6a080'), [HAIR]: '#b9b6ae', [BROW]: '#a5a199' }); each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, '#b4b1aa'); }); CH.layer(f, mat(WEB, .95), .045, .1, .022);
     // the moustache: two halves that droop from under the nose
-    const white = mat('#bdb9b0', .95); for (const s of [-1, 1]) on(f.rig.head, ball(), white, [s * .017, -.05, .128], [.02, .0075, .009], [0, s * .28, -s * .28]);
+    const grey = mat('#8d877c', .98); for (const s of [-1, 1]) on(f.rig.head, ball(), grey, [s * .0165, -.0785, .1235], [.0195, .0062, .0085], [0, s * .34, -s * .3]);
     if (radio) { const h = f.rig.hands[0], g = new T.Group(); on(g, box(), mat('#1f2122', .6), [0, .03, 0], [.055, .17, .04]); on(g, rod(), mat('#1f2122', .6), [.015, .2, 0], [.006, .2, .006]); f.radio = g; f.rig.trunk.add(g); g.position.set(-.13, .68, .1); g.rotation.set(-.3, .5, -.3); f.rig.arms[0].reach(-.13, .67, .09, -1, -1, -.2); }
     f.name = 'General Ross'; return mark(f);
   }
   function betty(into, x, z, o = {}) {
     const { coat = true, ...rest } = o, f = CH.figure(into, 'civilian', x, z, { scale: .97, ...rest, build: 'female', outfit: 'mj', hair: 'long' }); paint(f, { ...skin('#e7b990'), '#282b39': '#2a2830', [LEGS]: '#23252b', [HAIR]: '#2b1e18', [BROW]: '#2b1e18' }); each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, '#251a15'); });
     if (coat) { // a pale trench: body, collar, and a skirt that hangs open in front; the sleeves are the arms in its colour
-      const c = mat('#b8a888', .92, 0, { side: T.DoubleSide }); CH.layer(f, c, .06, .585, .022, { open: .4, rows: 9 }); CH.layer(f, mat('#a39373', .92), .1, .14, .028, { open: .36 }); for (const l of f.rig.laid || []) if (['upper', 'fore', 'cap'].includes(l.k)) l.m.material = dye(l.m.material, '#b8a888');
-      const g = new T.CylinderGeometry(.158, .27, .56, 26, 6, true, .36, 2 * PI - .72), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getX(i), p.getZ(i)), k = 1 + (.28 - y) * .1 * Math.sin(a * 7); p.setXYZ(i, p.getX(i) * k * .96, y, p.getZ(i) * k * .84); } g.computeVertexNormals(); on(f.rig.trunk, g, c, [0, -.16, 0]);
+      const CO = '#a08f70', c = mat(CO, .92, 0, { side: T.DoubleSide }); CH.layer(f, c, .06, .585, .022, { open: .4, rows: 9 }); CH.layer(f, mat('#8f7f62', .92), .1, .14, .028, { open: .36 }); for (const l of f.rig.laid || []) if (['upper', 'fore', 'cap', 'torso'].includes(l.k)) l.m.material = dye(l.m.material, CO);
+      // what she wears under it, seen between the open fronts
+      const G = new T.PlaneGeometry(1, 1, 8, 14), q = G.attributes.position; for (let i = 0; i < q.count; i++) { const v = CH.surface(f, q.getX(i) * 1.1, .07 + (q.getY(i) + .5) * .545, .013); q.setXYZ(i, ...(v.isVector3 ? v.toArray() : v)); } G.computeVertexNormals(); on(f.rig.trunk, G, mat('#33313b', .9, 0, { side: T.DoubleSide }));
+      const g = new T.CylinderGeometry(.212, .285, .56, 26, 6, true, .36, 2 * PI - .72), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getX(i), p.getZ(i)), k = 1 + (.28 - y) * .1 * Math.sin(a * 7); p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k * .94); } g.computeVertexNormals(); on(f.rig.trunk, g, c, [0, -.16, 0]);
       const P = []; for (let i = 0; i <= 14; i++) { const a = .55 + (2 * PI - 1.1) * i / 14; P.push(CH.surface(f, a, .6 - .05 * Math.cos(a), .022)); } on(f.rig.trunk, tube(P, .02, 30), c); }
     f.name = 'Betty Ross'; return mark(f);
   }

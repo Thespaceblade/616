@@ -68,14 +68,14 @@ window.CULVER = (() => {
   }
 
   // ---------------------------------------------------------------- the ground
-  const TARMAC = '#4b4c4f', WALK = '#a09a8e', GREEN = '#54682f';
+  const TARMAC = '#4b4c4f', WALK = '#8a8479', GREEN = '#46552a';
   function paint(k, g, m) {                            // on a canvas in metres: colour, and what it is (blue hard ground, red bare earth, green soot)
     const D = k.D, line = (c, P, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); P.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](x, z)); c.stroke(); }, fill = (c, rs, col) => { c.fillStyle = col; c.beginPath(); for (const r of rs) { r.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](x, z)); c.closePath(); } c.fill('evenodd'); }, both = (f, col, mk) => { f(g, col); f(m, mk); }, HARD = '#0000ff', NONE = '#000000';
-    for (const c of [g, m]) { c.lineCap = 'butt'; c.lineJoin = 'round'; } const [x0, z0, x1, z1] = D.win; both((c, q) => { c.fillStyle = q; c.fillRect(x0 - 2, z0 - 2, x1 - x0 + 4, z1 - z0 + 4); }, '#8f897d', HARD);
+    for (const c of [g, m]) { c.lineCap = 'butt'; c.lineJoin = 'round'; } const [x0, z0, x1, z1] = D.win; both((c, q) => { c.fillStyle = q; c.fillRect(x0 - 2, z0 - 2, x1 - x0 + 4, z1 - z0 + 4); }, '#7f796e', HARD);
     for (const l of D.lot) both((c, q) => fill(c, [pts(l)], q), '#55565a', HARD);
     for (const q of k.grass) both((c, w) => fill(c, [q.r, ...q.holes], w), GREEN, NONE);
-    for (const r of k.road) { const w = /parking|service|alley/.test(r.n) ? 0 : 5.2; if (w) both((c, q) => line(c, r.l, r.w + w, q), '#948e82', HARD); } for (const r of k.road) both((c, q) => { c.lineCap = 'round'; line(c, r.l, r.w, q); c.lineCap = 'butt'; }, r.n === "King's College Road" ? '#6e675e' : TARMAC, HARD);
-    for (const p of k.path) both((c, q) => { c.lineCap = 'round'; line(c, p.l, p.w, q); c.lineCap = 'butt'; }, { stone: '#a59a88', earth: '#8a7857', paved: WALK }[p.s], HARD); for (const [w, , l] of D.step) both((c, q) => line(c, pts(l), w / 10, q), '#b0a999', HARD);
+    for (const r of k.road) { const w = /parking|service|alley/.test(r.n) ? 0 : 5.2; if (w) both((c, q) => line(c, r.l, r.w + w, q), '#827c71', HARD); } for (const r of k.road) both((c, q) => { c.lineCap = 'round'; line(c, r.l, r.w, q); c.lineCap = 'butt'; }, r.n === "King's College Road" ? '#6e675e' : TARMAC, HARD);
+    for (const p of k.path) both((c, q) => { c.lineCap = 'round'; line(c, p.l, p.w, q); c.lineCap = 'butt'; }, { stone: '#8c8272', earth: '#8a7857', paved: WALK }[p.s], HARD); for (const [w, , l] of D.step) both((c, q) => line(c, pts(l), w / 10, q), '#958e80', HARD);
     both((c, q) => fill(c, [k.park], q), GREEN, NONE); line(g, [...k.park, k.park[0]], .5, '#6f6a4e');      // the worn edge of the lawn
     for (const [r] of [...k.B.map(b => [b.ring]), ...k.P.map(p => [p.ring])]) { g.globalAlpha = .25; line(g, [...r, r[0]], 1.4, '#2b2820'); g.globalAlpha = 1; }
   }
@@ -88,12 +88,12 @@ window.CULVER = (() => {
     const m = new T.MeshStandardMaterial({ map, roughness: 1 }), turf = LONDON.turf(); k.S.own(mask); k.S.own(map);
     m.onBeforeCompile = s => { Object.assign(s.uniforms, { uN: { value: skin('noise') }, uM: { value: mask }, uTf: { value: turf.t } }); s.vertexShader = 'varying vec3 vGW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.)).xyz;');
       s.fragmentShader = 'varying vec3 vGW; uniform sampler2D uN, uM, uTf;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      { vec2 p = vGW.xz, q = vec2(p.x * .82 - p.y * .57, p.x * .57 + p.y * .82); vec3 mk = texture2D(uM, vUv).rgb; float grass = clamp(1. - mk.r * 1.2 - mk.b - mk.g * .7, 0., 1.);
+      { vec2 p = vGW.xz, q = vec2(p.x * .82 - p.y * .57, p.x * .57 + p.y * .82); vec3 mk = texture2D(uM, vUv).rgb; mk.b = smoothstep(.34, .66, mk.b + (texture2D(uN, p * 1.3).r - .5) * .3 * step(.02, mk.b)); float grass = clamp(1. - mk.r * 1.2 - mk.b - mk.g * .7, 0., 1.);
         float a = texture2D(uN, p * .31).r, b = texture2D(uN, p * .023).r, c = texture2D(uN, q * .11).r, e = texture2D(uN, p * 1.9).r / .64, h = texture2D(uN, p.yx * vec2(4.3, 3.1)).r / .64;
         // the lawn: drawn blades laid twice at odds, broad patches of paler and drier grass, the mower's stripes along the ring road's axis
         vec3 t = mix(texture2D(uTf, p / 1.7).rgb, texture2D(uTf, q / 2.3).rgb, smoothstep(.5, .74, texture2D(uN, p * .13).r)) / vec3(${turf.mean.map(v => v.toFixed(4)).join()}); float far = smoothstep(18., 90., length(vViewPosition));
         vec3 g = diffuseColor.rgb * mix(t, vec3(1.), far * .5) * (.5 + .55 * a) * (.62 + .62 * b); g = mix(g, g * vec3(1.42, 1.2, .82), smoothstep(.58, .82, c * .6 + b * .5) * .75); g *= 1. + .07 * smoothstep(-.3, .3, sin(dot(p, vec2(.96, .28)) * 1.75)) - .035;
-        vec3 hard = diffuseColor.rgb * (.45 + .5 * a + .35 * b) * mix(1., e * .6 + h * .4, .55), dirt = diffuseColor.rgb * (.35 + .5 * a) * mix(1., e * h, .8) * 1.35;
+        vec3 hard = diffuseColor.rgb * (.45 + .5 * a + .35 * b) * mix(1., e * .6 + h * .4, .55), dirt = diffuseColor.rgb * (.45 + .55 * a) * mix(1., e * h, .75) * 1.5;
         diffuseColor.rgb = g * grass + hard * mk.b + dirt * (1. - grass - mk.b) * step(0., 1. - grass - mk.b); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(1., .9, texture2D(uM, vUv).b);'); };
     m.customProgramCacheKey = () => 'culver-ground'; return m;
   }
@@ -135,9 +135,9 @@ window.CULVER = (() => {
 
   // ---------------------------------------------------------------- what grows
   function many(S, geo, mat, list, name, o = {}) { if (!list.length) return null; const im = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), c = new T.Color(); list.forEach(([x, y, z, sx, sy, sz, ry, col, rx = 0, rz = 0], i) => { im.setMatrixAt(i, M.compose(V(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), V(sx, sy, sz))); if (col) im.setColorAt(i, c.set(col)); }); im.castShadow = o.cast !== false; im.receiveShadow = true; im.frustumCulled = false; im.name = name; im.userData.keep = true; S.add(im); return im; }
-  const SUMMER = ['#4d6330', '#58703a', '#46592c', '#63773f', '#4a5f33'], TURN = ['#8d8a3c', '#a8913c', '#9c6a33', '#a4552f', '#7f8038'];
+  const SUMMER = ['#4d6330', '#58703a', '#46592c', '#63773f', '#4a5f33'], TURN = ['#7f8038', '#92853a', '#8a6a34', '#8f5432', '#757a36'];
   function plants(k, o = {}) {
-    const { S, D } = k, t = D.tree, list = [], skip = o.clear || []; for (let i = 0; i < t.length; i += 5) { const x = t[i] / 10, z = t[i + 1] / 10; if (skip.some(q => hypot(x - q[0], z - q[1]) < q[2])) continue; const h = t[i + 2] / 10, u = hash(x, z), con = t[i + 4]; list.push({ x, z, y: k.H(x, z), h, r: t[i + 3] / 20, kind: con ? 'holly' : h < 7 ? 'cherry' : u < .55 ? 'oak' : 'elm', col: con ? '#39492f' : u > .86 ? TURN[floor(u * 97) % 5] : SUMMER[floor(u * 97) % 5] }); }
+    const { S, D } = k, t = D.tree, list = [], skip = o.clear || []; for (let i = 0; i < t.length; i += 5) { const x = t[i] / 10, z = t[i + 1] / 10; if (skip.some(q => hypot(x - q[0], z - q[1]) < q[2])) continue; const h = t[i + 2] / 10, u = hash(x, z), con = t[i + 4]; list.push({ x, z, y: k.H(x, z), h, r: t[i + 3] / 20, kind: con ? 'holly' : h < 7 ? 'cherry' : u < .55 ? 'oak' : 'elm', col: con ? '#39492f' : u > .9 ? TURN[floor(u * 97) % 5] : SUMMER[floor(u * 97) % 5] }); }
     k.trees = list; K.nature.plant(S, list, { eye: o.eye || k.eyes[0], name: 'Trees', many: true });
     // hedges on their lines, and shrubs along the foot of the college walls, in the bed between wall and lawn
     const C = K.leaves, near1 = [], far1 = [], put = (x, z, w, h, col, y = 0) => { const d = k.away(x, z), l = [x, k.H(x, z) + y + h * .42, z, w, h * .62, w, hash(x, z) * 6.28, col]; (d < 34 ? near1 : far1).push(l); };
@@ -152,7 +152,7 @@ window.CULVER = (() => {
   function blades(k, o) {
     const n = (o.blades ?? 26000) / (small() ? 4 : 1), G = new T.BufferGeometry(), P = [], N = [], C = []; for (let i = 0; i < 6; i++) { const a = i * 2.4, r = .035 * sqrt(hash(i)), x = cos(a) * r, z = sin(a) * r, t = hash(i, 4) * 6.28, l = .012 + .02 * hash(i, 7), h = .7 + .5 * hash(i, 9), w = .0042; P.push(x - cos(t) * w, 0, z - sin(t) * w, x + cos(t) * w, 0, z + sin(t) * w, x + sin(a) * l, h, z + cos(a) * l); for (let j = 0; j < 3; j++) N.push(0, 1, 0); C.push(.5, .5, .5, .5, .5, .5, 1.1, 1.1, 1.05); }
     G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); G.setAttribute('color', new T.Float32BufferAttribute(C, 3)); const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); }; m.customProgramCacheKey = () => 'culver-blades';
-    const list = [], R = K.rng(77), E = o.feet || k.eyes, COL = ['#5f7436', '#6b7f3c', '#52652f', '#7d8644', '#8a8750']; for (let i = 0; i < n * 2 && list.length < n; i++) { const e = E[i % E.length], a = R() * 2 * PI, d = .5 + (e[2] || 16) * R(), x = e[0] + cos(a) * d, z = e[1] + sin(a) * d; if (!k.lawn(x, z) || k.marks && k.marks.bare(x, z) > .3) continue; const h = (.03 + .035 * R()) * (1.15 - .5 * d / (e[2] || 16)), w = 1.1 + 1.3 * R(); list.push([x, k.top(x, z) - .004, z, w, h, w, R() * 6.28, COL[floor(R() * 5)]]); }
+    const list = [], R = K.rng(77), E = o.feet || k.eyes, COL = ['#4f6230', '#5a6d35', '#46582a', '#666f3a', '#747245']; for (let i = 0; i < n * 2 && list.length < n; i++) { const e = E[i % E.length], a = R() * 2 * PI, d = .5 + (e[2] || 16) * R(), x = e[0] + cos(a) * d, z = e[1] + sin(a) * d; if (!k.lawn(x, z) || k.marks && k.marks.bare(x, z) > .3) continue; const h = (.03 + .035 * R()) * (1.15 - .5 * d / (e[2] || 16)), w = 1.1 + 1.3 * R(); list.push([x, k.top(x, z) - .004, z, w, h, w, R() * 6.28, COL[floor(R() * 5)]]); }
     const q = many(k.S, G, m, list, 'Grass', { cast: false }); if (q) q.userData.dry = true;
   }
   function leaves(k, o) {

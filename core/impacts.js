@@ -6,7 +6,7 @@
 //     I.gouge({ points: [[x, z], ...], w, depth, heap })     a furrow ploughed by something that slid, with a heap at its last point
 //     I.ruts({ points, track, w, depth })                    the two lines a heavy vehicle leaves; track: from wheel to wheel
 //     I.tear({ x, z, r, ry, stretch })                       turf scraped off, no depth
-//     I.scorch({ x, z, r, seed })                            burnt grass and soot
+//     I.scorch({ x, z, r, power })                           burnt grass and soot. power: 0 to 1
 //     I.clods({ x, z, r, n, size, dir })                     loose earth and sods lying about
 //     I.burst({ at: [x, y, z], dir: [x, y, z], size, n, dust })   earth in the air, as it hangs in one frame
 //   What the ground needs, for a scene that draws its own:
@@ -39,10 +39,11 @@ window.IMPACTS = (() => {
   const beside = (P, d) => P.map((p, i) => { const a = P[max(0, i - 1)], b = P[min(P.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; });
 
   function lump(seed, flat) {                          // a clod: a ball of earth knocked out of round
-    const g = new T.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .72 + .5 * hash(x * 3.1 + y * 5.7 + seed, z * 4.3 - y * 2.1); p.setXYZ(i, x * k, y * k * flat, z * k); } g.computeVertexNormals(); return g;
+    const g = new T.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .72 + .5 * hash(x * 3.1 + y * 5.7 + seed, z * 4.3 - y * 2.1); p.setXYZ(i, x * k, y * k * flat, z * k); } g.computeVertexNormals();
+    const N = g.attributes.normal, C = []; for (let i = 0; i < p.count; i++) { const v = V(p.getX(i), p.getY(i), p.getZ(i)), q = V(N.getX(i), N.getY(i), N.getZ(i)).addScaledVector(v.clone().normalize(), 1.5).normalize(), d = .55 + .65 * hash(v.x * 7 + seed, v.y * 5 + v.z * 9); N.setXYZ(i, q.x, q.y, q.z); C.push(d, d, d); } g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); return g;
   }
   function sod() {                                     // a torn piece of lawn: grass on top, roots and earth below
-    const n = 9, P = [], C = [], top = [], mid = [], low = [], green = [new T.Color('#5d7436'), new T.Color('#46582a')], earth = [new T.Color('#4b3624'), new T.Color('#2f2218')];
+    const n = 9, P = [], C = [], top = [], mid = [], low = [], green = [new T.Color('#4a5c2c'), new T.Color('#36451f')], earth = [new T.Color('#4b3624'), new T.Color('#2f2218')];
     for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, r = .8 + .4 * hash(i, 3); top.push([cos(a) * r, .2 + .07 * hash(i, 5), sin(a) * r]); mid.push([cos(a) * r * 1.03, .06, sin(a) * r * 1.03]); low.push([cos(a) * r * .72, -.24 - .16 * hash(i, 8), sin(a) * r * .72]); }
     const tri = (a, b, c, k) => { P.push(...a, ...b, ...c); for (const q of [a, b, c]) { const e = k[0].clone().lerp(k[1], hash(q[0] * 9, q[2] * 7)); C.push(e.r, e.g, e.b); } };
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri([0, .26, 0], top[j], top[i], green); tri(top[i], top[j], mid[j], [green[1], earth[0]]); tri(top[i], mid[j], mid[i], [green[1], earth[0]]); tri(mid[i], mid[j], low[j], earth); tri(mid[i], low[j], low[i], earth); tri([0, -.34, 0], low[i], low[j], earth); }
@@ -64,24 +65,24 @@ window.IMPACTS = (() => {
   }
 
   function field(o = {}) {
-    const seed = o.seed || 1, soil = o.soil || '#4d3826', clay = o.clay || '#7a5d3f', turf = o.turf || '#5a7035', marks = [], loose = [], flaps = [], air = [], dust = [];
+    const seed = o.seed || 1, soil = o.soil || '#4d3826', clay = o.clay || '#604932', turf = o.turf || '#465829', marks = [], loose = [], flaps = [], air = [], dust = [];
     const box = (x, z, r) => [x - r, z - r, x + r, z + r], rim = (m, a) => m.r * (.84 + .34 * rough(cos(a) * 1.7 + m.k, sin(a) * 1.7 - m.k));
     const around = P => { const X = P.map(p => p[0]), Z = P.map(p => p[1]); return [min(...X), min(...Z), max(...X), max(...Z)]; }, wide = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
     const I = {
       seed, marks,
       crater(c) {
-        const m = { kind: 'crater', depth: c.r * .34, lip: c.r * .12, k: seed + marks.length * 7.3, ...c }; m.b = box(c.x, c.z, c.r * 1.9); marks.push(m); const R = K.rng(seed * 31 + marks.length * 17), n = c.flaps ?? Math.round(6 + c.r * 7), d = c.dir ? atan2(c.dir[1], c.dir[0]) : null;
-        for (let i = 0; i < n; i++) flaps.push({ m, a: (i + R() * 1.6) / n * 2 * PI, w: .1 + .26 * R(), l: .14 + .34 * R() * R() + .1 * R(), up: R(), s: R() * 99 });
-        I.clods({ x: c.x, z: c.z, r: c.r * 2.3, n: c.clods ?? Math.round(50 * c.r), from: c.r * .95, size: .05 + c.r * .035, dir: d == null ? null : [cos(d), sin(d)] }); return I;
+        const m = { kind: 'crater', depth: c.r * .34, lip: c.r * .12, k: seed + marks.length * 7.3, ...c }; m.b = box(c.x, c.z, c.r * 1.9); marks.push(m); const R = K.rng(seed * 31 + marks.length * 17), n = c.flaps ?? Math.round(8 + c.r * 9), d = c.dir ? atan2(c.dir[1], c.dir[0]) : null;
+        for (let i = 0; i < n; i++) flaps.push({ m, a: (i + R() * 1.6) / n * 2 * PI, w: .08 + .18 * R(), l: .1 + .26 * R() * R() + .1 * R(), up: R(), s: R() * 99 });
+        I.clods({ x: c.x, z: c.z, r: c.r * 2.3, n: c.clods ?? Math.round(50 * c.r), from: c.r * .95, size: .045 + c.r * .02, dir: d == null ? null : [cos(d), sin(d)] }); return I;
       },
       gouge(g) {
         const P = smooth(g.points), m = { kind: 'gouge', w: 1, depth: .3, heap: .45, k: seed + marks.length * 5.1, ...g, P }; m.b = wide(around(P), m.w * 1.6 + 1); marks.push(m); const n = P.length, e = P[n - 1], q = P[max(0, n - 4)], l = hypot(e[0] - q[0], e[1] - q[1]) || 1;
-        I.clods({ x: e[0], z: e[1], r: m.w * 2.4, n: Math.round(46 * m.w), from: m.w * .3, size: .1 * m.w, dir: [(e[0] - q[0]) / l, (e[1] - q[1]) / l] });
+        I.clods({ x: e[0], z: e[1], r: m.w * 2.4, n: Math.round(80 * m.w), from: m.w * .2, size: .062 * m.w, dir: [(e[0] - q[0]) / l, (e[1] - q[1]) / l] });
         const R = K.rng(seed * 13 + marks.length); for (let i = 0; i < P.len * 9 || i < n * 3; i++) { const j = floor(R() * (n - 1)), s = R() < .5 ? 1 : -1, p = beside(P, s * m.w * (.62 + .7 * R()))[j]; loose.push([p[0], p[1], (.035 + .09 * R() * R()) * min(1.4, m.w), R(), R() < .22]); if (i > 400) break; } return I;
       },
       ruts(g) { const P = smooth(g.points, .8), t = (g.track || 1.82) / 2; for (const s of [-1, 1]) { const Q = beside(P, s * t), m = { kind: 'gouge', w: .36, depth: .09, heap: 0, tread: 1, k: seed + marks.length * 3.7, ...g, P: Q }; m.b = wide(around(Q), 1); marks.push(m); } return I; },
       tear(t) { const m = { kind: 'tear', r: 1, stretch: 1, ry: 0, k: seed + marks.length * 2.9, ...t }; m.b = box(t.x, t.z, m.r * max(1, m.stretch) * 1.4); marks.push(m); return I; },
-      scorch(t) { const m = { kind: 'scorch', r: 1.5, k: seed + marks.length * 4.1, ...t }; m.b = box(t.x, t.z, m.r * 1.6); marks.push(m); return I; },
+      scorch(t) { const m = { kind: 'scorch', r: 1.5, power: .85, k: seed + marks.length * 4.1, ...t }; m.b = box(t.x, t.z, m.r * 1.6); marks.push(m); return I; },
       clods({ x, z, r, n = 40, from = 0, size = .1, dir }) { const R = K.rng(seed * 7 + loose.length + 3), a0 = dir ? atan2(dir[1], dir[0]) : 0; for (let i = 0; i < n; i++) { const a = dir ? a0 + (R() + R() - 1) * 1.7 : R() * 2 * PI, d = from + (r - from) * R() * R(); loose.push([x + cos(a) * d, z + sin(a) * d, size * (.35 + 1.5 * R() * R()) * (1 - .4 * d / r), R(), R() < .3]); } return I; },
       burst({ at, dir = [0, 1, 0], size = 2, n = 90, dust: q = 1, spread = .5 }) {
         const R = K.rng(seed * 11 + air.length + 5), D = V(...dir).normalize(), A = V(-D.z, 0, D.x); if (A.lengthSq() < .01) A.set(1, 0, 0); A.normalize(); const B = D.clone().cross(A);
@@ -110,18 +111,18 @@ window.IMPACTS = (() => {
       },
       // Drawn cell by cell, so that what is painted, what is dug and where the blades stop always agree.
       paint(g, m, res = .05) {
-        const S0 = new T.Color(soil), S1 = new T.Color(clay), hex = c => `${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0}`, c = new T.Color();
+        const raw = h => { const n = parseInt(h.slice(1), 16), q = new T.Color(); q.r = (n >> 16) / 255; q.g = (n >> 8 & 255) / 255; q.b = (n & 255) / 255; return q; }, S0 = raw(soil), S1 = raw(clay), c = new T.Color();   // as a canvas wants them, not turned to linear light
         for (const k of marks) { const b = k.b, q = max(res, min(.12, (b[2] - b[0]) / 260)), w = max(1, ceil((b[2] - b[0]) / q)), h = max(1, ceil((b[3] - b[1]) / q)), A = document.createElement('canvas'), B = document.createElement('canvas'); A.width = B.width = w; A.height = B.height = h; const ga = A.getContext('2d'), gb = B.getContext('2d'), ia = ga.createImageData(w, h), ib = gb.createImageData(w, h);
           for (let j = 0, i = 0; j < h; j++) for (let e = 0; e < w; e++, i += 4) { const x = b[0] + (e + .5) * q, z = b[1] + (j + .5) * q; let v, soot = 0;
-            if (k.kind === 'scorch') { const d = hypot(x - k.x, z - k.z) / k.r + (rough(x * 2 + k.k, z * 2) - .5) * .7; soot = v = (1 - ss(.2, 1.25, d)) * .92; c.setRGB(.07, .064, .056); }
+            if (k.kind === 'scorch') { const d = hypot(x - k.x, z - k.z) / k.r + (rough(x * 2 + k.k, z * 2) - .5) * .7; soot = v = (1 - ss(.2, 1.25, d)) * k.power; c.r = .15; c.g = .138; c.b = .12; }
             else { const all = marks.splice(0, marks.length, k); v = I.bare(x, z); const y = I.lift(x, z); marks.splice(0, marks.length, ...all); if (v < .01) continue; const n = rough(x * 5 + 3, z * 5), dn = noise(x * 19, z * 19); c.copy(S0).lerp(S1, clamp(.25 + n * .7 + y * 1.2 - .3, 0, 1)).multiplyScalar(.72 + .5 * dn + clamp(y * .5, -.35, .2)); }
             ia.data[i] = 255 * min(1, c.r); ia.data[i + 1] = 255 * min(1, c.g); ia.data[i + 2] = 255 * min(1, c.b); ia.data[i + 3] = 255 * min(1, v * 1.2); ib.data[i] = soot ? 0 : 255; ib.data[i + 1] = soot ? 255 : 0; ib.data[i + 3] = 255 * min(1, v * 1.1); }
           ga.putImageData(ia, 0, 0); gb.putImageData(ib, 0, 0); g.drawImage(A, b[0], b[1], w * q, h * q); if (m) m.drawImage(B, b[0], b[1], w * q, h * q); }
       },
       finish(S, f = {}) {
         const flat = !!f.sheet, base = f.ground || (() => 0), up = flat ? max(0, ...marks.map(m => m.kind === 'crater' ? m.depth * .35 : 0)) : 0, G = flat ? (x, z) => base(x, z) + max(.012, I.lift(x, z) * .5 + .02) : base, { clod, sod } = kept(), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), out = {};
-        const mat = c => new T.MeshStandardMaterial({ color: c, roughness: 1 }), all = [...loose.map(([x, z, s, r, g]) => [x, G(x, z) + s * (g ? .16 : .34), z, s, r, g, null]), ...air];
-        for (const [name, geo, L, m] of [['Clods', clod, all.filter(a => !a[5]), mat('#ffffff')], ['Sods', sod, all.filter(a => a[5]), new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })]]) { if (!L.length) continue; const im = new T.InstancedMesh(geo, m, L.length), c = new T.Color(), A = new T.Color(soil), B = new T.Color(clay);
+        const all = [...loose.map(([x, z, s, r, g]) => [x, G(x, z) + s * (g ? .16 : .34), z, s, r, g, null]), ...air];
+        for (const [name, geo, L, m] of [['Clods', clod, all.filter(a => !a[5]), new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })], ['Sods', sod, all.filter(a => a[5]), new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })]]) { if (!L.length) continue; const im = new T.InstancedMesh(geo, m, L.length), c = new T.Color(), A = new T.Color(soil), B = new T.Color(clay);
           L.forEach(([x, y, z, s, r, g, d], i) => { E.set(d || !g ? r * 40 : (r - .5) * .9, r * 77, d || !g ? r * 23 : (r * 7 % 1 - .5) * .9); const k = g ? 1.7 : 1, l = d ? 1.25 : 1; im.setMatrixAt(i, M.compose(V(x, y, z), Q.setFromEuler(E), V(s * k, s * k * l, s * k * (.8 + .4 * (r * 13 % 1))))); im.setColorAt(i, g ? c.setScalar(.8 + .35 * r) : c.copy(A).lerp(B, r).multiplyScalar(.75 + .4 * (r * 9 % 1))); });
           im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = name; S.add(im); out[name] = im; }
         // turf peeled back from the rims: a strip hinged on the lawn outside, torn edge up, the earth under it towards the hole

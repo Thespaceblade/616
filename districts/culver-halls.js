@@ -12,8 +12,8 @@
   const T = THREE, { PI, sin, cos, abs, min, max, hypot, atan2, floor, ceil, round, sqrt } = Math, { hash } = CULVER, { rect, clip, area, inset } = LONDON, { inside, lerp, clamp, small } = LONDON.parts;
   // rubble, dressing, roof, roof surface, bay width, storey height
   const STYLE = [
-    { rub: '#a2978a', trim: '#b9a98a', roof: '#6b6d70', on: 'slate', bay: 3.5, fh: 4.5, arch: 'round', plinth: 1 },
-    { rub: '#a3a29c', trim: '#cdc2a9', roof: '#7f9c88', on: 'copper', bay: 4.1, fh: 4.1, arch: 'point', plinth: .8, buttress: 1 },
+    { rub: '#b5a996', trim: '#b3a486', roof: '#6b6d70', on: 'slate', bay: 3.5, fh: 4.5, arch: 'round', plinth: 1 },
+    { rub: '#bfbdb4', trim: '#bcb196', roof: '#7f9c88', on: 'copper', bay: 4.1, fh: 4.1, arch: 'point', plinth: .8, buttress: 1 },
     { rub: '#c2ab85', trim: '#d6cbb2', roof: '#8e9a92', on: 'copper', bay: 3.4, fh: 5, arch: 'rect', plinth: 1.1, smooth: 1 },
     { rub: '#a8a69e', trim: '#cbc1aa', roof: '#7b7d7c', on: 'slate', bay: 3.6, fh: 5, arch: 'point', plinth: 1 },
     { rub: '#a29a8c', trim: '#c3b495', roof: '#777a7a', on: 'slate', bay: 3.6, fh: 4.4, arch: 'point', plinth: .9, buttress: 1 },
