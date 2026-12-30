@@ -141,7 +141,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const add = (key, geo, e, o) => { let q = sets.get(key); if (!q) sets.set(key, q = { geo, L: [], o }); q.L.push(e); };
     // A shape is drawn at the detail its size on the screen asks for
     const put = (kind, x, z, s, R, { squash = 1, sink = .22, tilt = .5, c = 1, cell = '', big = false, shape, ry } = {}) => {
-      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 20 : px > .035 ? 11 : px > .014 ? 5 : px > .0045 ? 2 : 1, v = shape ?? R() * (big || s < .4 ? 2 : 3) | 0, tall = [.85, .6, 1.15, .55, .75][v % 5], y = H(x, z);
+      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 16 : px > .035 ? 9 : px > .014 ? 4 : px > .0045 ? 2 : px > .002 ? 1 : 0, v = shape ?? R() * (big || s < .4 ? 2 : 3) | 0, tall = [.85, .6, 1.15, .55, .75][v % 5], y = H(x, z);
       add(kind + v + '/' + fine + cell, LAND.crag(v + 40, { tall, wedges: 5 + v % 3, fine, lean: .45 }), { x, y: y - s * sink * squash, z, s: [s * (.8 + R() * .5), s * squash * (.75 + R() * .5), s * (.8 + R() * .5)], r: [(R() - .5) * tilt, ry ?? R() * TAU, (R() - .5) * tilt], c: c * (.75 + R() * .5), w: .94 + R() * .08, sun: land.sunAt(x, z) }, { name: kind, cast: s > .2 && d < 60 });
     };
     for (const p of L.props) { const o = p.options || {}, k = p.scale ?? 1, R = K.rng((o.seed || 1) * 613 + L.set.seed);
@@ -155,7 +155,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     // round a ship's foot: plates of the crust stood on edge and thrown outward, and what broke off them
     for (const s of Object.values(L.ships)) if (s.ground === 'torn') { const big = s.size.foot * (s.scale ?? 1) / 17, R0 = s.size.foot * (s.scale ?? 1) / 2 + 3 * big, R = K.rng(77);
       for (let i = 0; i < 250 * few; i++) { const a = R() * TAU, u = R() ** 1.7, r = R0 + big * (1 + 44 * u), x = s.x + sin(a) * r, z = s.z + cos(a) * r, q = big * lerp(4.4, .7, sqrt(u)) * (.35 + .9 * R()), v = R() * 5 | 0, y = H(x, z), out = i % 14 === 0;
-        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 4, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .95, q * .75, q * .75] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
+        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 3, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .95, q * .75, q * .75] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
     for (const [, q] of sets) LAND.rocks(S, q.geo, rock, q.L, q.o);
   }
 
@@ -165,7 +165,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     for (let l = 0; l < LAY; l++) { for (const r of rs) for (let i = 0; i <= A; i++) { const a = i / A * TAU, x = ox + cos(a) * r, z = oz + sin(a) * r; P.push(x, land.quick(x, z) + [.07, .24, .6][l] + r * .0016, z, l); } for (let j = 0; j + 1 < rs.length; j++) for (let i = 0; i < A; i++) { const a = l * n + j * w + i; I.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } }
     const g = new T.BufferGeometry(), q = new T.InterleavedBuffer(new Float32Array(P), 4); g.setAttribute('position', new T.InterleavedBufferAttribute(q, 3, 0)); g.setAttribute('lay', new T.InterleavedBufferAttribute(q, 1, 3)); g.setIndex(I);
     const u = { map: { value: LAND.pictures().heights }, wind: { value: new T.Vector2(...land.W) }, t: { value: 0 }, amount: { value: set.sand }, light: { value: new T.Color() }, sun: { value: V() }, warm: { value: new T.Color() } };
-    const m = K.fx.shader('dust', { uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    const m = K.fx.shader('dust', { uniforms: u, transparent: true, depthWrite: false, side: T.FrontSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
       vertexShader: 'attribute float lay; varying vec3 p; varying float l; void main() { p = position; l = lay; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1. ); }',
       fragmentShader: `varying vec3 p; varying float l; uniform sampler2D map; uniform vec2 wind; uniform float t, amount; uniform vec3 light, sun, warm;
         void main() { vec3 e = cameraPosition - p; float d = length( e ); e /= d; vec2 q = vec2( dot( p.xz, wind ), dot( p.xz, vec2( -wind.y, wind.x ) ) ); float v = 6.5 + l * 2.5;
@@ -236,7 +236,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   // Bodies that share their geometry are drawn together, one draw a material for all of them.
   function alike(S, slots) {
     const by = new Map(); for (const q of slots) q.frame.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const k = m.geometry.uuid + m.material.uuid; by.has(k) ? by.get(k).push(m) : by.set(k, [m]); });
-    for (const L of by.values()) { if (L.length < 2) continue; const a = L[0], I = new T.InstancedMesh(a.geometry, a.material, L.length); L.forEach((m, i) => { m.updateWorldMatrix(true, false); I.setMatrixAt(i, m.matrixWorld); m.parent.remove(m); }); I.instanceMatrix.needsUpdate = true; I.castShadow = a.castShadow; I.receiveShadow = true; I.frustumCulled = false; I.name = a.name + ', ' + L.length; S.add(I); }
+    for (const L of by.values()) { if (L.length < 2 || L[0].name.includes('Ark')) continue; /* the wrecks lie far apart: drawn one by one, those out of the picture cost nothing */ const a = L[0], I = new T.InstancedMesh(a.geometry, a.material, L.length); L.forEach((m, i) => { m.updateWorldMatrix(true, false); I.setMatrixAt(i, m.matrixWorld); m.parent.remove(m); }); I.instanceMatrix.needsUpdate = true; I.castShadow = a.castShadow; I.receiveShadow = true; I.frustumCulled = false; I.name = a.name + ', ' + L.length; S.add(I); }
   }
 
   // ------------------------------------------------------------------ cameras: height above the ground there, unless `up` is given
