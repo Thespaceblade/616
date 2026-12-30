@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Hammer crater environment (development)</title>
 <!-- The crater site in New Mexico (scenes/hammercrater.js): dev/hammercrater.html?view=main, crane, cube, hammer, walkway, ridge,
-     wide, lip, mud, tube, entrance, command, gate, yard, north, above, phone. It is an environment with empty character slots, not an event on the site.
+     wide, lip, mud, tube, entrance, command, gate, yard, north, above, phone. The event on the site is #hammercrater.
+       ?cast=          who is there: attempt (as on the site), loki, or none
        ?still=0        runs the loop (the rain falls)
        ?slots=test     a labelled test block in every slot, to check the slots themselves
        ?rain=.3&wet=.5 the weather settings; any number setting of the layout can be given this way
@@ -63,14 +64,15 @@
   // Laid over the default layout of the scene; the format is described at the top of scenes/hammercrater.js.
   window.CRATER_LAYOUT = L => {
     for (const k of ['rain', 'wet', 'scrub', 'light', 'seed']) if (q.has(k)) L.settings[k] = +q.get(k);
+    if (q.has('cast') || test) L.settings.cast = test || q.get('cast') === 'none' ? '' : q.get('cast');
     if (q.get('hammer') === '0') L.props = L.props.filter(p => p.id !== 'hammer');
     if (test) for (const [name, s] of Object.entries(L.slots)) s.figure = block(name);
     return L;
   };
 
   const link = o => { const p = new URLSearchParams(q); for (const [k, v] of Object.entries(o)) if (v == null) p.delete(k); else p.set(k, v); return `${location.pathname}?${p}`; }, loop = q.get('still') === '0';
-  document.getElementById('dcbar').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="${link({ view: k })}"${k === (now || 'main') ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<a href="${link({ still: loop ? null : 0 })}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ slots: test ? null : 'test' })}">${test ? 'Empty the slots' : 'Test blocks in the slots'}</a>`;
-  document.getElementById('dcnote').textContent = test ? 'Test blocks stand in the character slots. They are not part of the environment.' : 'Environment only. The character slots are empty.';
+  document.getElementById('dcbar').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="${link({ view: k })}"${k === (now || 'main') ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<a href="${link({ still: loop ? null : 0 })}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ slots: test ? null : 'test' })}">${test ? 'No test blocks' : 'Test blocks in the slots'}</a>` + Object.entries({ attempt: 'Thor', loki: 'Loki', none: 'Nobody' }).map(([k, n]) => `<a href="${link({ cast: k === 'attempt' ? null : k, slots: null })}"${!test && k === (q.get('cast') || 'attempt') ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  document.getElementById('dcnote').textContent = test ? 'Test blocks stand in the character slots. They are not part of the environment.' : q.get('cast') === 'none' ? 'The place without anybody in it.' : 'The event as it is on the site, with more cameras.';
   window.craterView = NYC.makeView(document.getElementById('dc-stage'), 'hammercrater', { wheel: true });
   NYC.redraw();
 })();

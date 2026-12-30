@@ -1,7 +1,8 @@
 // 616 | the hammer crater in the New Mexico desert (Thor, 2011): S.H.I.E.L.D.'s base round Mjolnir, floodlit at night in the rain.
 //
-// An environment, not an event: it has no entry in pages/data.js and is opened by dev/hammercrater.html only. Nobody stands in it.
-// Its character slots are named for where they are and stay empty until something is put in them.
+// The event 'hammercrater' of pages/data.js, and a place to stage other moments in: dev/hammercrater.html has more cameras, and ?cast=none for the
+// place alone. Who stands in it is in scenes/hammercrater-cast.js, one moment at a time (settings.cast). Its character slots are named for where
+// they are; one that the moment does not use is empty.
 //
 // WHERE THE LAYOUT COMES FROM. The film's shooting script (scenes 71A to 90, revisions of March 2010) gives: a crater with vehicles, trailers and
 // barricades round it; a razor-wire fence fifty yards from its edge, with a guarded gate; clear plastic access tubes with junction boxes that lead to
@@ -12,21 +13,15 @@
 // the round section of the tubes, the frame tents at their far ends, the stairs, generators, masts and stores. The script's crater is fifty feet
 // across; this one is about twice that, so that its slopes show round the cube (settings.crater).
 //
-// WHAT IS MISSING. Who and what the film has here, and what the repository could give (nothing of this is built or placed):
-//   who or what                     slot                                           in the repository                                    still wanting
-//   Thor, in borrowed clothes       at_the_hammer, crater_mud, ridge               core/characters.js figure 'thor-street'               his jeans and shirt of this film; wet, muddy; kneeling, and gripping the hammer
-//   Coulson                         cube_walkway, crater_rim, command_trailer_door core/characters.js 'civilian', outfit 'tailored'      his face and hair; a radio
-//   Barton                          crane_bucket                                   core/characters.js figure 'hawkeye'                   the plain dark clothes of this scene, and a rain-soaked bow at the draw
-//   Sitwell, and the technicians    command trailer (behind its glass; no slot)    core/characters.js 'civilian', outfit 'tailored'      his face; seated poses
-//   the big agent in the mud        crater_mud_2                                   core/characters.js 'civilian', 'tactical', 'heroic'   his size; a fighting pose
-//   guards and agents               entrance_guard(_2), gate, tube_*, junction_*   core/characters.js 'civilian', outfit 'tactical'      rifles; running and fallen poses
-//   scientists                      cube_equipment, cube_floor, lab_*              core/characters.js 'civilian', outfit 'crew'          lab clothes and rain gear
-//   Jane Foster                     ridge_2                                        nothing close                                         the character; binoculars
-//   Loki, unseen by the others      cube_floor                                     core/characters.js figure 'loki-suit'                 the coat he wears here, to be checked against the film
-//   the guard's quad bike           none (vehicle)                                 nothing                                               the model
-//   the Pinzgauer Jane arrives in   none (vehicle)                                 nothing                                               the model
-//   Mjolnir's glow and lightning    none (effect)                                  core/effects-bolt.js, core/effects-energy.js          placing them, for the moment that needs them
-//   damage: torn sheeting, a crushed tube   none                                   nothing                                               the environment is as it was before the fight
+// WHAT IS MISSING. Who and what the film has here that is not placed (what is not right about those who are: core/cast2011.js):
+//   who or what                     slot                                    in the repository                                 still wanting
+//   Jasper Sitwell, technicians     command trailer (no slot)               core/cast2011.js 'coulson' to start from          a face recipe; seated poses; a slot behind the glass
+//   the big agent in the mud        crater_mud_2                            core/cast2011.js 'agent'                          his size; a pose lying down
+//   scientists                      cube_equipment, cube_floor, lab_*       core/characters.js 'civilian', outfit 'crew'      lab clothes and rain gear
+//   Jane Foster                     ridge_2                                 core/cast2011.js 'jane' (the town's branch uses her too)   binoculars; a reason to look that far: no view shows the ridge close
+//   the guard's quad bike, and the Pinzgauer Jane arrives in   none (vehicles)   nothing                                      the models
+//   mud on Thor                     at_the_hammer                           nothing                                           a painted layer for clothes and skin
+//   damage: torn sheeting, a crushed tube   none                            nothing                                           the place is as it was before the fight
 //
 // THE LAYOUT. CRATER.layout() returns a fresh copy of the default: { settings, props, slots, views }. To change it, set
 // window.CRATER_LAYOUT before the scene is built, to an object that is laid over the default, or to a function (default) => layout.
@@ -92,9 +87,9 @@ window.CRATER = window.CRATER || {};
       // light
       { id: 'flood_nw', type: 'floodlight', x: -21, z: -21, options: { aim: [1, 2], shadow: true } },
       { id: 'flood_ne', type: 'floodlight', x: 22, z: -20.5, options: { aim: [-2, 1] } },
-      { id: 'cube_light_1', type: 'floodlight', x: 4.7, z: 4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .3, power: 2.3, shadow: true } },
-      { id: 'cube_light_2', type: 'floodlight', x: -4.7, z: -4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .34, power: 1.8 } },
-      { id: 'pit_light_1', type: 'floodlight', x: -3, z: 2.4, options: { kind: 'stand', aim: [0, 0] } },
+      { id: 'cube_light_1', type: 'floodlight', x: 4.7, z: 4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .3, power: 1.45, shadow: true } },
+      { id: 'cube_light_2', type: 'floodlight', x: -4.7, z: -4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .34, power: 1.15 } },
+      { id: 'pit_light_1', type: 'floodlight', x: -3, z: 2.4, options: { kind: 'stand', aim: [0, 0], power: .6 } },
       { id: 'flood_se', type: 'floodlight', x: 30, z: 21.5, options: { aim: [8, 6] } },
       { id: 'flood_gate', type: 'floodlight', x: 53, z: 37, options: { aim: [60, 25], color: '#fff0d6' } },
       { id: 'flood_yard', type: 'floodlight', x: -30, z: 40, options: { aim: [-18, 24], angle: .95, color: '#fff0d6', power: 2.3 } },
@@ -325,10 +320,10 @@ window.CRATER = window.CRATER || {};
 
   // ------------------------------------------------------------------ the scene
   const VIEWS = {
-    main: { p: [1.5, -2.8, 3.05], t: [-.7, -2.15, -2.4], fov: 62 }, crane: { p: [1.6, 12.6, 8.2], t: [-.1, -3.6, -2.2], fov: 48 }, cube: { p: [3.3, .1, 4.9], t: [-.5, -2.9, -1], fov: 62 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
+    main: { p: [3.1, -1.9, 4.3], t: [.59, -2.5, .03], fov: 64 }, crane: { p: [4.43, 16.44, 7.27], t: [.53, -.68, 1.03], fov: 46 }, cube: { p: [3.3, .1, 4.9], t: [-.5, -2.9, -1], fov: 62 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
     wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-54, 17.8, 136], t: [4, .5, 0], fov: 25 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [1.4, .1, 11.2], t: [-1.6, -2.2, 2], fov: 58 },
     tube: { p: [-17.4, 4.3, -.15], t: [-5, 1, 0], fov: 64 }, entrance: { p: [-21.5, 1.7, 33.5], t: [-22.6, 2.8, 12], fov: 52 }, command: { p: [20.5, 1.9, 25.4], t: [24.2, 2.1, 12], fov: 58 }, gate: { p: [73, 1.7, 26], t: [50, 2.3, 25.5], fov: 48 }, yard: { p: [31.5, 1.6, 34.5], t: [40, 2, 14], fov: 54 },
-    north: { p: [-13, 4.2, -27], t: [2, 1.6, -6], fov: 56 }, above: { p: [4, 66, 34], t: [0, -2, -2], fov: 50 }, phone: { p: [1.7, -2.6, 4.3], t: [-.25, -2.2, -2.4], fov: 74 },
+    north: { p: [-13, 4.2, -27], t: [2, 1.6, -6], fov: 56 }, above: { p: [4, 66, 34], t: [0, -2, -2], fov: 50 }, phone: { p: [1.7, -2.6, 4.3], t: [.335, -2.32, -.39], fov: 74 },
   };
   async function build(S) {
     S.key = 'hammercrater'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, L = resolve(window.CRATER_LAYOUT), set = L.settings; S.layout = L;
@@ -361,13 +356,14 @@ window.CRATER = window.CRATER || {};
 
     S.near = .12; S.far = 6000; S.camPlanned = true; S.swing = 0; S.still = 3.2; S.maxPolar = PI * .56; S.camFloor = -99; S.blocked = (x, y, z) => y < H(x, z) + .3; Object.assign(VIEWS, L.views);
     const v = Object.hasOwn(VIEWS, q.get('view') || '') ? q.get('view') : tall ? 'phone' : 'main'; S.cam = { ...VIEWS[v] }; if (tall && v !== 'phone') S.cam.fov = Math.min(80, S.cam.fov * 1.35); S.views = Object.keys(VIEWS);
-    S.orbit = /crane|wide|above|ridge/.test(v) ? { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } : { az: [-1, 1], dist: [.4, 1.3], polar: [.7, 1.75] };
+    S.orbit = /crane|wide|above|ridge/.test(v) ? { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } : { az: [-1, .75], dist: [.4, 1.15], polar: [.7, 1.75] };   // in the cube: as far as its walls
     S.label('The hammer', 0, H(0, 0) + 1.2, 0); S.label('Containment cube', 0, 4.2, -5.5); S.label('Command trailer', 25, 4.6, 13.4); S.label('Research tents', -44, 5.6, -4); S.label('Gate', 60, 3.6, 26.5); S.label('Site trailers', 46, 4, 5);
+    const archer = S.slots.crane_bucket?.figure; if (archer?.rig) CH.fit(S, archer, { view: { cam: VIEWS.crane } });   // seen close only from the crane, never from the first view
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
   Object.assign(CRATER, { layout, views: VIEWS, resolve });
   // At the crater of the film, somewhere in the open country round Galisteo, where it was shot: no pin is shown.
-  // The other views on the site (core/viewpoints.js): from Barton's bucket, and the whole base from outside the fence.
+  // The other views on the site (core/viewpoints.js): past Barton's shoulder in the crane's bucket, and the whole base from outside the fence.
   const POINTS = { crane: 'From the crane', wide: 'The whole base' };
   SC.hammercrater = { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the crater', build, points: () => Object.entries(POINTS).map(([id, name]) => ({ id, name, ...VIEWS[id], ...(id === 'crane' ? { glide: true } : {}), orbit: { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } })) };
 })();

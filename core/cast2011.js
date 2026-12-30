@@ -29,7 +29,7 @@ window.CAST11 = (() => {
     const done = new Map(), once = (m, change) => { if (!done.has(m)) { const w = K.lend(K.twin(m)); change(w); done.set(m, w); } return done.get(m); };
     f.traverse(o => {
       const m = o.isMesh && o.material; if (!m || !m.isMeshStandardMaterial || (m.defines || {}).NYC_SKIN || m.metalness > .5) return; const hair = (m.defines || {}).NYC_HAIR;
-      o.material = once(m, w => { w.color.multiplyScalar(1 - .4 * k); w.roughness *= 1 - .5 * k; if (!hair) w.side = T.DoubleSide; }); if (o.userData.kit && !hair) o.userData.kit = once(o.userData.kit, w => { w.side = T.DoubleSide; });
+      o.material = once(m, w => { w.color.multiplyScalar(1 - .4 * k); w.roughness *= 1 - .25 * k; if (!hair) w.side = T.DoubleSide; }); if (o.userData.kit && !hair) o.userData.kit = once(o.userData.kit, w => { w.side = T.DoubleSide; });
     }); return f;
   }
   function grab(f, i, p, axis, pole = [i ? 1 : -1, -.6, -.5]) {
@@ -42,12 +42,12 @@ window.CAST11 = (() => {
   const civil = (into, x, z, born, o, map, skin) => { const f = make(into, x, z, 'civilian', born, { beard: '', ...o }); paint(f, map, skin); return soak(f, o.wet); };
   const untucked = f => { f.rig.laid.forEach(l => { if (l.k === 'band') l.m.visible = false; }); f.rig.trunk.children.forEach(o => { if (o.isMesh && o.material.metalness > .5 && o.position.y < .12) o.visible = false; }); return f; };   // the top hangs over the belt
 
-  const thor = (into, x, z, o = {}) => untucked(civil(into, x, z, [3, 4], { head: 'thor', build: 'heroic', outfit: 'casual', hair: 'long', beard: 'short', scale: 1.043, ...o }, { [TEE]: '#474d57', [CH.colors.denim]: '#4a5a72', [HAIR]: '#c79a58' }, '#dba27e'));
+  const thor = (into, x, z, o = {}) => untucked(civil(into, x, z, [3, 4], { head: 'thor', build: 'heroic', outfit: 'casual', hair: 'lank', beard: 'short', scale: 1.043, ...o }, { [TEE]: '#30343b', [CH.colors.denim]: '#33425a', [HAIR]: '#b98d50' }, '#c99270'));
   const thorArmour = (into, x, z, o = {}) => soak(make(into, x, z, 'thor', [4, 7], o), o.wet);
   const loki = (into, x, z, o = {}) => soak(make(into, x, z, 'loki-suit', [4, 4], o), o.wet);
   function barton(into, x, z, o = {}) {
     const f = make(into, x, z, 'hawkeye', [5, 2], { phase: 1.56, ...o }); paint(f, { '#3a141c': '#1c1d21' });
-    f.traverse(q => { if (q.isMesh && q.material.emissive && q.material.emissive.getHex()) q.material = K.mat({ color: '#3b3f44', roughness: .35, metalness: .8 }); });   // a plain steel arrowhead, not a lit one
+    f.traverse(q => { if (q.isMesh && q.material.emissive && q.material.emissive.getHex()) { q.material = K.mat({ color: '#3b3f44', roughness: .35, metalness: .8 }); q.scale.multiply(V(.3, .3, .5)); } });   // a plain steel arrowhead, small and not lit
     return soak(f, o.wet);
   }
   function coulson(into, x, z, { radio = false, ...o } = {}) {
