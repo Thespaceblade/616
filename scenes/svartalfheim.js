@@ -75,7 +75,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
         // The ship's size is judged from still 1: its foot is about seventeen metres across if it stands as far off as it seems, and this height is what the
         // Greenwich scene gives the same ship
         ship: { x: -55, z: -262, ry: .2, size: { height: 260, span: 195, foot: 17 }, ground: 'torn', figure: null },
-        skiff: { x: 13.5, z: 27, ry: 2.5, size: { height: 2.2, span: 9, foot: 3.4 }, ground: 'flat', figure: null },
+        skiff: { x: 13.5, z: 27, ry: 2.5, size: { height: 2.2, span: 10, foot: 3.4 }, ground: 'flat', figure: null },
         derelict1: { x: 176, z: -262, ry: .9, pitch: -1.35, roll: .3, size: { height: 30, span: 120, foot: 34 }, ground: 'buried', figure: null },
         derelict2: { x: -330, z: -300, ry: -.5, pitch: -1.2, roll: -.4, size: { height: 38, span: 150, foot: 40 }, ground: 'buried', figure: null },
         derelict3: { x: 60, z: -640, ry: 1.7, pitch: -.5, roll: .2, size: { height: 54, span: 120, foot: 36 }, ground: 'buried', figure: null },
@@ -113,7 +113,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   // ------------------------------------------------------------------ rocks
   const TYPES = { crag: 1, field: 1, stones: 1 };
   function strew(S, land, L, eye, lite) {
-    const rock = LAND.material('rock'), H = land.H, few = lite ? .4 : 1, sets = new Map(), clear = (x, z, s) => s > .22 && (abs(x) < 15.5 && z > -62 && z < 15 || Object.values(L.slots).some(q => hypot(x - q.x, z - q.z) < 1.2 + s) || Object.values(L.ships).some(q => hypot(x - q.x, z - q.z) < q.size.foot * (q.scale ?? 1) * .6)), near = (x, z) => min(...eye.map(e => hypot(x - e[0], z - e[1])));
+    const rock = LAND.material('rock'), H = land.H, few = lite ? .4 : 1, sets = new Map(), clear = (x, z, s) => s > .22 && (abs(x) < 15.5 && z > -62 && z < 24 || Object.values(L.slots).some(q => hypot(x - q.x, z - q.z) < 1.2 + s) || Object.values(L.ships).some(q => hypot(x - q.x, z - q.z) < q.size.foot * (q.scale ?? 1) * .6)), near = (x, z) => min(...eye.map(e => hypot(x - e[0], z - e[1])));
     const add = (key, geo, e, o) => { let q = sets.get(key); if (!q) sets.set(key, q = { geo, L: [], o }); q.L.push(e); };
     // A shape is drawn at the detail its size on the screen asks for
     const put = (kind, x, z, s, R, { squash = 1, sink = .22, tilt = .5, c = 1, cell = '', big = false, shape, ry } = {}) => {
@@ -179,7 +179,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
         void main() { vec3 d = normalize( v ); float y = max( d.y, 0. ), R = 900., h = 1.5, k = R * y, far = sqrt( k * k + 2. * R * h ) - k; vec2 p = d.xz * far + wind * t * .012;
           vec2 s = normalize( sun.xz ); float low = exp( -y * 6.5 ), side = dot( normalize( d.xz + 1e-5 ), s ) * .5 + .5, w = smoothstep( .10, .34, y ), az = atan( d.x, -d.z ), az2 = atan( -d.x, d.z ) + 3.14159265, el = asin( clamp( d.y, 0., 1. ) ), up = sin( az - atan( s.x, -s.y ) ) * -.03;
           // thick cloud hangs lower: look the place up again where the eye meets its underside
-          if ( fwidth( az2 ) < fwidth( az ) ) az = az2;   // the angle jumps by a whole turn due south: there it is counted from the other side, or a line shows
+          if ( fwidth( az ) > 3. ) az = az2;   // the angle jumps by a whole turn due south: there it is counted from the other side, or a line shows
           float c0 = deck( p ); p -= d.xz / max( y, .12 ) * clamp( c0 + .4, 0., 1. ) * .22; float c = mix( bank( vec2( az, el ) ), deck( p ), w ), c1 = mix( bank( vec2( az + up, el - .012 ) ), deck( p + s * .45 ), w ), c2 = mix( bank( vec2( az + up * 3., el - .04 ) ), deck( p + s * 1.5 ), w );
           float cover = mix( .10 - .16 * side, .62, smoothstep( .10, .36, y ) ) + .22 * smoothstep( .05, .0, y ) * ( 1. - side ), a = smoothstep( -.05, .17, c + cover ), thick = smoothstep( -.02, .60, c + cover );
           // the pale air behind and over it
@@ -211,15 +211,18 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   }
 
   // ------------------------------------------------------------------ cameras: height above the ground there, unless `up` is given
+  // The opening one stands back behind Thor and Loki, with everybody's place, the line and the ship's before them; it can be turned right round, to their
+  // faces, the ridge and the skiff's place. `site`: the two others a visitor would get, for what turning cannot show. The rest are for the page in dev/.
   const VIEWS = {
-    main: { name: 'The plain', p: [0, 1.75, 0], az: -.02, up: .073, fov: 32, tall: { az: -.07, fov: 52, up: .07 } },
-    phone: { name: 'The plain, phone', p: [0, 1.75, 0], az: -.07, up: .07, fov: 52 },
+    main: { name: 'The plain', p: [1.1, 2.7, 19], az: -.05, up: .0, fov: 40, turn: 3.05, tall: { p: [.5, 2.7, 19], az: -.05, fov: 56 } },
+    phone: { name: 'The plain, phone', p: [.5, 2.7, 19], az: -.05, up: .0, fov: 56, turn: 3.05 },
+    film: { name: 'As in the still', p: [0, 1.75, 0], az: -.02, up: .073, fov: 32, tall: { az: -.07, fov: 52, up: .07 } },
     heroes: { name: 'Thor and Loki', p: [-.5, 1.62, 13.4], az: -.03, up: .03, fov: 40, tall: { fov: 56 } },
     ridge: { name: 'From the ridge', p: [16, 2.4, 80], az: -.2, up: -.055, fov: 44, tall: { fov: 62 } },
     rocks: { name: 'The rocks', p: [-6.6, 1.2, -11.6], az: -.86, up: .12, fov: 50 },
-    ship: { name: 'Where the ship stands', p: [-22, 2.2, -196], az: -.47, up: .07, fov: 48, tall: { fov: 66 } },
+    ship: { name: 'Where the ship stands', site: true, p: [-22, 2.2, -196], az: -.47, up: .07, fov: 48, tall: { fov: 66 } },
     derelict: { name: 'A derelict’s place', p: [96, 4, -238], az: 1.2, up: .0, fov: 44, tall: { fov: 68 } },
-    air: { name: 'From the air', p: [150, 118, 170], az: -.42, up: -.21, fov: 50, tall: { fov: 66 } },
+    air: { name: 'From the air', site: true, p: [150, 118, 170], az: -.42, up: -.21, fov: 50, tall: { fov: 66 } },
   };
 
   async function build(S) {
@@ -229,7 +232,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     await land.mesh(S, sun); await pause();
     strew(S, land, L, [[0, 0], [v.p[0], v.p[2]]], lite); await pause(); haze(S, land, L.set, lite); clouds(S, land, L.set); blown(S, land, L.set, lite, eye); await pause();
     // the camera comes first: the engine settles each figure as finely as it is seen from there
-    const [x, h, z] = v.p, y = land.H(x, z) + h, far = spot === 'air' ? 320 : spot === 'main' || spot === 'phone' ? 14 : 22; S.cam = { p: [x, y, z], t: [x + sin(v.az) * far, y + v.up * far, z - cos(v.az) * far], fov: v.fov }; S.orbit = { az: [-.9, .9], dist: [.5, 1.6], polar: [.9, 1.68] };
+    const [x, h, z] = v.p, y = land.H(x, z) + h, far = spot === 'air' ? 320 : v.turn || spot === 'film' ? 14 : 22; S.cam = { p: [x, y, z], t: [x + sin(v.az) * far, y + v.up * far, z - cos(v.az) * far], fov: v.fov }; S.orbit = { az: [-(v.turn || .9), v.turn || .9], dist: [.5, 1.6], polar: [.9, 1.68] };
     const slots = await fill(S, land, L); STK.hold?.(S); await pause(true); SC._h.batchScene(S); await pause();
     // the red light in the slit at the foot of the ship comes with the ship
     if (slots.ship?.filled && L.set.glow > 0) { const s = L.ships.ship, k = s.scale ?? 1, r = s.size.foot * k; const l = K.lamp('tech', '#ff2a12', 1.5 * L.set.glow, r * 4, 1.6); l.position.set(s.x + sin(s.ry || 0) * r * .75, slots.ship.y + r * .5, s.z + cos(s.ry || 0) * r * .75); S.add(l); }
@@ -239,4 +242,6 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   }
   Object.assign(window.SVARTALFHEIM, { LAYOUT, views: Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [k, v.name])) });
   SC.svartalfheim = { at: [63.98, -19.06], r: 1400, sky: 0, bare: true, away: true, beyond: true, building: 'Building Svartalfheim', still: 3, build };
+  // each is built for where it is seen from: the ground is finest there
+  SC.svartalfheim.points = () => [{ id: '', name: VIEWS.main.name }, ...Object.entries(VIEWS).filter(([, v]) => v.site).map(([id, v]) => ({ id, name: v.name, stand: k => { window.SVARTALFHEIM.view = k || 'main'; } }))];
 })();

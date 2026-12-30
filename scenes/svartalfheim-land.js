@@ -76,8 +76,8 @@
 
     // ---------------- the mesh: rings round the eye, finer the nearer, so a triangle is about as large on the screen wherever it is
     const A = lite ? 372 : 720, SEC = 12, rs = [0]; for (let r = .6; r < 7900; r += max(lite ? .6 : .34, r * (lite ? .021 : .0125))) rs.push(r); const M = rs.length, w = A;
-    // the columns stand three times as close where the eye looks as behind it: that is what the far ridges are drawn with. th: each one's angle, turn: angle to column
-    const th = new Float32Array(w + 1), FIN = 4096, turn = new Float32Array(FIN + 1), a0 = atan2(-cos(look), sin(look)); { const sum = new Float64Array(FIN + 1), wide = a => 1 + 2.4 * exp(-((atan2(sin(a - a0), cos(a - a0)) / .8) ** 2)); for (let i = 0; i < FIN; i++) sum[i + 1] = sum[i] + wide((i + .5) / FIN * TAU); for (let i = 0; i <= FIN; i++) turn[i] = sum[i] / sum[FIN] * w; for (let i = 0, k = 0; i <= w; i++) { while (k < FIN - 1 && turn[k + 1] < i) k++; th[i] = (k + (i - turn[k]) / (turn[k + 1] - turn[k])) / FIN * TAU; } }
+    // the columns stand nearly three times as close where the eye looks as behind it: that is what the far ridges are drawn with. th: each one's angle, turn: angle to column
+    const th = new Float32Array(w + 1), FIN = 4096, turn = new Float32Array(FIN + 1), a0 = atan2(-cos(look), sin(look)); { const sum = new Float64Array(FIN + 1), wide = a => 1 + 1.9 * exp(-((atan2(sin(a - a0), cos(a - a0)) / .8) ** 2)); for (let i = 0; i < FIN; i++) sum[i + 1] = sum[i] + wide((i + .5) / FIN * TAU); for (let i = 0; i <= FIN; i++) turn[i] = sum[i] / sum[FIN] * w; for (let i = 0, k = 0; i <= w; i++) { while (k < FIN - 1 && turn[k + 1] < i) k++; th[i] = (k + (i - turn[k]) / (turn[k + 1] - turn[k])) / FIN * TAU; } }
     const hs = new Float32Array(M * w), cs = Float32Array.from({ length: w }, (_, i) => cos(th[i])), sn = Float32Array.from({ length: w }, (_, i) => sin(th[i]));
     const ringOf = r => { let a = 0, b = M - 1; while (b - a > 1) { const m = a + b >> 1; if (rs[m] <= r) a = m; else b = m; } return a; };
     // the height off the finished rings: quick enough to march through

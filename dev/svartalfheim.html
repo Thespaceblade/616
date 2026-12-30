@@ -55,7 +55,7 @@
 <script src="core/engine.js"></script>
 <script>
 (() => {
-  const T = THREE, Q = new URLSearchParams(location.search), spot = location.hash.slice(1) || 'main', NAMES = { main: 'The plain', phone: 'The plain, phone', heroes: 'Thor and Loki', ridge: 'From the ridge', rocks: 'The rocks', ship: 'Where the ship stands', derelict: 'A derelict’s place', air: 'From the air' };
+  const T = THREE, Q = new URLSearchParams(location.search), spot = location.hash.slice(1) || 'main', NAMES = { main: 'The plain', phone: 'The plain, phone', film: 'As in the still', heroes: 'Thor and Loki', ridge: 'From the ridge', rocks: 'The rocks', ship: 'Where the ship stands', derelict: 'A derelict’s place', air: 'From the air' };
   if (Q.get('ui') === '0') document.body.classList.add('bare');
   // Test blocks: plain grey shapes with the slot's name on them, as large as the slot says. They are only on this page and stand for no design.
   const grey = () => new T.MeshStandardMaterial({ color: '#7b8087', roughness: .8 });
