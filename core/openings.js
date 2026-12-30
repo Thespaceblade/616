@@ -24,16 +24,16 @@ window.OPENINGS = (() => {
     caveescape: { k: 1.9 }, malibuFlight: { k: 1.5 }, starkroof: { k: 1.7 }, randys: { k: 1.6 }, expo: { k: 1.7 }, harlem: { k: 2.6 },
     monaco: { p: [-52, 26, -76], t: [-78, 2, -34], fov: 46, tall: { p: [-60, 25, -78], t: [-77.5, 2, -38], fov: 50 } },   // the whole harbour front, from above
     // The broken walkway stands in a court of Knox College, 125 m from the Hulk and hidden from the lawn: turned to face the college, the view goes on to it
-    culver: { k: 2, up: .5, az: [-1.2, 2.75], turn: { from: 1, to: 2.6, by: [-125.7, 9.5, 7.5], lift: 6 } },
+    culver: { k: 2, up: .5, az: [-1.2, 2.75], turn: { from: 1, to: 2.6, by: [-125.7, 9.5, 7.5], lift: 11 } },
     // the Avengers to Civil War
-    times: { by: [13, 6, 0, 12, 2.8], fov: 57 }, battle: { by: [5, 4, 0, 30, 1] }, triskelion: { k: 1.35 }, ultron: { by: [6, 1.8, 0, 12, -1] }, leipzig: { k: 1.6 },
+    times: { by: [13, 6, 0, 12, 2.8], fov: 57 }, battle: { by: [5, 4, 0, 30, -2] }, triskelion: { k: 1.35 }, ultron: { by: [6, 1.8, 0, 12, -1] }, leipzig: { k: 1.6 },
     sfBuenaVista: { k: 1.7 }, sanctum: { by: [3, 3, -3, 20, 4] }, londonGreenwich: { k: 1.9 },
     // Homecoming to Endgame
-    dcmonument: { k: 1.7 }, ferry: { k: 2.4 }, coney: { k: 1.45 }, sfLombard: { k: 2 }, village: { by: [6, 8, 2, 16, 2] }, heist: { by: [9, 2, 0, 30, 11.5] },
+    dcmonument: { k: 1.7 }, ferry: { k: 2.4, tall: { k: 1.8 } }, coney: { k: 1.45 }, sfLombard: { k: 2 }, village: { by: [6, 8, 2, 16, 2] }, heist: { by: [9, 2, 0, 30, 11.5] },
     // after it
     grc: { k: 1.5 }, sfCalifornia: { k: 2.2 }, veniceRialto: { k: 1.6 }, londonBridge: { k: 1.35, up: .2 }, reveal: { k: 1.6 }, londonCamden: { k: 1.7 },
     bridge: { k: 1.9 }, liberty: { k: 2 }, rockefeller: { k: 1.6 }, gargantos: { k: 1.7 }, josie: { k: 2 }, kitchen: { k: 1.8 },
-    dcwhitehouse: { k: 1.6 }, dchains: { k: 1.9 }, void: { k: 1.55 }, dodc: { k: 1.7 }, roosevelt: { by: [6, 1.4, 0, 6, .4] }, incursion: { by: [6, .5, -3, 12, 2.4] },
+    dcwhitehouse: { k: 1.6, tall: { p: [-58.7, 19.9, 29.2], t: [-48, 18.9, 22], fov: 72 } }, dchains: { k: 1.9 }, void: { k: 1.55 }, dodc: { k: 1.7 }, roosevelt: { by: [6, 1.4, 0, 6, .4] }, incursion: { by: [6, .5, -3, 12, 2.4] },
   };
   const V = a => new T.Vector3(a[0], a[1], a[2]);
 
