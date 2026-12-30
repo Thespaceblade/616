@@ -66,7 +66,7 @@
       main: { p: pt(79, 45.3, 2.6), t: pt(21, 48.3, 18), fov: 74 }, tall: { p: pt(79, 45.2, 2.8), t: pt(20, 50, 20), fov: 88 },
       thor: { p: pt(60.2, 46.4, 2.5), t: pt(65.2, 44.9, 2.62), fov: 46 }, ship: { p: pt(-58, 37, 1.5), t: pt(-100, 46.6, 14), fov: 72 }, square: { p: pt(45, 45.6, 3), t: pt(65, 45.5, 3.8), fov: 46 }, colonnade: { p: pt(41.2, 66.6, 3.5), t: pt(46, 64.4, 3.1), fov: 64 },
       wreck: { p: pt(59.6, 43.6, 3.1), t: pt(48.6, 43.8, .9), fov: 66 },
-      sky: { p: pt(24, 47, 3), t: pt(-20, 67, 42), fov: 70 }, river: { p: pt(-345, 128, 34), t: pt(-100, 48, 98), fov: 62, eye: 0 }, wake: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(-8, 45.7, 52), t: pt(-100, 47, 0), fov: 62, eye: 0 },
+      sky: { p: pt(24, 47, 3), t: pt(-20, 67, 42), fov: 70 }, river: { p: pt(-345, 128, 34), t: pt(-100, 48, 90), fov: 62, eye: 0 }, wake: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(-8, 45.7, 52), t: pt(-100, 47, 0), fov: 62, eye: 0 },
     },
   };
 
@@ -265,7 +265,7 @@
   LONDON.greenwichEvent = LONDON.greenwichEvent || {}; Object.assign(LONDON.greenwichEvent, { defaults: CONF, thor, at, uv, UP, DOWN });
   (LONDON.events = LONDON.events || {}).greenwich = build;
   // The site's other two views (core/viewpoints.js): the ship from the Thames, which the domes and its own shaft hide from the square; and Jane and Selvig behind the columns.
-  const place = SC.londonGreenwich.points; SC.londonGreenwich.points = S => { const C = LONDON.greenwichEvent.used; if (!C || !C.on) return place ? place(S) : []; const at = (id, name) => { const c = C.cams[id]; return { id, name, p: c.p, t: c.t, fov: c.fov, ...(c.eye === 0 ? { orbit: { dist: [.4, 1.6], polar: [.6, 1.56] }, maxPolar: PI * .5 } : { eye: true }) }; }; return [at('river', 'The ship, from the Thames'), at('colonnade', 'Jane Foster and Erik Selvig')]; };
+  const place = SC.londonGreenwich.points; SC.londonGreenwich.points = S => { const C = LONDON.greenwichEvent.used; if (!C || !C.on) return place ? place(S) : []; const at = (id, name) => { const c = C.cams[id]; return { id, name, p: c.p, t: c.t, fov: c.fov, ...(c.eye === 0 ? { orbit: { dist: [.45, 1.5], polar: [.8, 1.9] }, maxPolar: 1.9, camFloor: 4 } : { eye: true }) }; }; return [at('river', 'The ship, from the Thames'), at('colonnade', 'Jane Foster and Erik Selvig')]; };
   // SKY AND LIGHT: all the event does to them is the weather of the place's own row in LOOK.WHEN, and only while set.overcast is on. The quiet morning keeps its clear sky. The light is
   // turned down and flat: there is hardly a shadow in the film's frames.
   // Film: daylight under a closed grey deck, wet paving (frames and a set photograph on fxguide.com, November 2013).
