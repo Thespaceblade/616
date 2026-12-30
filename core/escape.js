@@ -10,6 +10,7 @@
 //        along(figure, i, s, t): a change to the pose on the way, after the kit's own
 //   E.lean(a, b)                                              b leans on a: one arm over the shoulders, one round the back
 //   E.stay(figure, f(t))                                      someone who stands their ground; f poses them after the kit
+//   E.tempo(figure, k)                                        its own clock at k times the usual pace
 //   E.doors([{ set(angle), open, time, take, every }])        hinges: set() is given an angle from 0 to `open`, starting at `time`
 //   E.at(t)                                                   places everyone for second t; S.up does this by itself
 // The same second always gives the same picture, so a still can be taken anywhere in it.
@@ -42,6 +43,7 @@ window.ESCAPE = (() => {
       // b walks at a's side with an arm over his shoulders
       lean(a, b) { jobs.push(() => { b.visible = a.visible; if (!a.visible) return; const c = Math.cos(a.rotation.y), s = Math.sin(a.rotation.y); b.position.set(a.position.x + c * .52, a.position.y, a.position.z - s * .52); b.rotation.y = a.rotation.y + .06;
         b.rig.body.rotation.z = .1; b.rig.trunk.rotation.x = .34; b.rig.head.rotation.x = .3; b.rig.arms[0].reach(-.5, .56, .06, -.4, .3, -1); b.rig.arms[1].reach(.2, .12, .2, 1, -.6, -.6); a.rig.arms[1].reach(.42, .3, -.1, .4, -.6, -1); a.rig.arms[0].reach(-.12, .56, .22, -1, -.6, -.2); }); return E; },
+      tempo(f, k) { tempo.set(f, k); return E; },
       stay(f, pose) { jobs.push(t => pose?.(t)); return E; },
       doors(list) { jobs.push(t => { for (const d of list) { const a = (d.every ? mod(t - d.time, d.every) : t - d.time) / (d.take || 1.4); d.set(d.open * ease(a) * (1 + .06 * Math.exp(-3 * Math.max(0, a - 1)) * Math.sin(9 * Math.max(0, a - 1)))); } }); return E; },
       at(t) { for (const [f, w] of clocks) f(t * (tempo.get(w?.f) || 1)); for (const j of jobs) j(t); return E; },

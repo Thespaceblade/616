@@ -119,7 +119,7 @@ window.RUIN = (() => {
     const seedOf = (p, s) => rng((s ?? 0) * 7919 + base * 131 + Math.round(p[0] * 13 + p[1] * 3 + p[2] * 7));
 
     const api = {
-      blasts, glows,
+      blasts, glows, get strength() { return Math.min(1.2, power); },
       fire({ at, size = 1, height = size * 1.9, spread = size, n = Math.ceil(3 + spread * 1.6), power: k = 1, lean = .22, light = 0, seed }) {
         const R = seedOf(at, seed);
         for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * spread * .5, h = height * (.55 + R() * .6) * (1 - r / spread * .5); flames.push([at[0] + Math.cos(a) * r, at[1], at[2] + Math.sin(a) * r, h, size * (.75 + R() * .6), R(), k, lean]); }

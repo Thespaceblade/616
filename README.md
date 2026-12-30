@@ -148,6 +148,8 @@ Then open http://localhost:8616.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
   draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
   software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
+  A scene whose event is not finished has no entry in `pages/data.js`, so the site does not show it; it opens on its own page in
+  `dev/`, and `PAGE` in `tools/perf/run.mjs` sends the check there.
   After an intended change, `--update [keys…]` rewrites the `local` budget of the scenes it ran. CI splits the
   scenes over ten runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
   pass them to `node tools/perf/run.mjs --update --from <files…>`: the highest number of each scene counts.

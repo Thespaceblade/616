@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+<title>Hydra factory (development)</title>
+<!-- The factory scene (scenes/hydra-factory.js), its cameras, and the settings of core/destruction.js and core/escape.js.
+     dev/hydra-factory.html#cells.12: a camera (none: the yard) and a second of the loop. ?still=0 plays the loop.
+     ?damage=0..1 (every building), ?power=0..1.5 (fire and smoke), ?seed=n, ?doors=0 (cells shut), ?blast=x,y,z,size,time (one blast in place of the timetable). -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0a0d12;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  details.dev{position:fixed;left:12px;top:12px;z-index:5;max-width:min(560px,calc(100vw - 24px))}
+  details.dev summary{display:inline-block;background:#000a;padding:7px 12px;border-radius:6px;cursor:pointer}
+  details.dev nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  details.dev a,details.dev button{color:#fff;background:#000a;padding:6px 11px;border-radius:6px;text-decoration:none;border:0;font:inherit;cursor:pointer}
+  details.dev a[aria-current]{background:#fff;color:#111}
+  details.dev label{display:flex;gap:8px;align-items:center;background:#000a;padding:6px 11px;border-radius:6px}
+  footer.dev{position:fixed;left:12px;right:12px;bottom:10px;z-index:5;font-size:12px;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Building the factory</p><div class="labels"></div></div>
+<details class="dev"><summary>Views and settings</summary><nav id="spots" aria-label="Views"></nav><nav id="moments" aria-label="Moments"></nav><nav id="levels" aria-label="Damage"></nav><nav id="live" aria-label="Fire and damage by hand"></nav></details>
+<footer class="dev" id="about"></footer>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="districts/life.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/destruction.js"></script>
+<script src="core/escape.js"></script>
+<script src="core/cast1943.js"></script>
+<script src="scenes/hydra-factory.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const D = SC.hydraFactory, q = new URLSearchParams(location.search), [name, ...at] = location.hash.slice(1).split('.'), when = at.length ? +at.join('.') : NaN, spot = D.spots.includes(name) ? name : '', num = k => q.has(k) && Number.isFinite(+q.get(k)) ? +q.get(k) : null, blast = (q.get('blast') || '').split(',').map(Number);
+  D.options = { spot, moment: when, damage: num('damage'), power: num('power') ?? 1, seed: num('seed') ?? 0, doors: q.get('doors') !== '0', blasts: blast.length === 5 && blast.every(Number.isFinite) ? [{ at: blast.slice(0, 3), size: blast[3], time: blast[4] }] : null };
+  const NAMES = { '': 'The yard', gate: 'From the gate', cells: 'Cells', line: 'Assembly line', gallery: 'Gallery', machine: 'The machine', power: 'Power house', air: 'From above' }, t = at.length ? '.' + at.join('.') : '', loop = q.get('still') === '0', $ = id => document.getElementById(id);
+  const link = (h, text, on, search = location.search) => `<a href="dev/hydra-factory.html${search}#${h}"${on ? ' aria-current="page"' : ''}>${text}</a>`, turn = (k, v) => { const p = new URLSearchParams(q); v === '' ? p.delete(k) : p.set(k, v); const s = p.toString(); return s ? '?' + decodeURIComponent(s) : ''; };
+  $('spots').innerHTML = ['', ...D.spots].map(n => link(n + t, NAMES[n], n === spot)).join('');
+  $('moments').innerHTML = [2, 3.6, 8.7, 13, 18, 23.4, 28].map(m => link(`${spot}.${m}`, m + ' s', m === when)).join('') + link(spot, loop ? 'Hold still' : 'Run the loop', false, turn('still', loop ? '' : '0')) + link(spot + t, D.options.doors ? 'Cells shut' : 'Cells open', false, turn('doors', D.options.doors ? '0' : ''));
+  $('levels').innerHTML = link(spot + t, 'Timetable', num('damage') == null, turn('damage', '')) + Object.entries(RUIN.LEVELS).map(([n, v]) => link(spot + t, n, num('damage') === v, turn('damage', v))).join('');
+  $('live').innerHTML = '<label>Fire <input id="power" type="range" min="0" max="1.5" step=".05"></label><label>Damage <input id="damage" type="range" min="0" max="1" step=".01"></label>'; $('power').value = D.options.power; $('damage').value = D.options.damage ?? .5;
+  $('power').oninput = e => { VIEW.S?.hydra.power(+e.target.value); NYC.redraw(3); }; $('damage').oninput = e => { VIEW.S?.hydra.damage(+e.target.value); NYC.redraw(3); };
+  $('about').textContent = 'Not on the site yet: several people of this part of the film have no model.';
+  addEventListener('hashchange', () => location.reload());
+  window.VIEW = NYC.makeView($('stage'), 'hydraFactory', { wheel: true });
+})();
+</script>
+</body>
+</html>
