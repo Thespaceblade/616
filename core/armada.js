@@ -52,8 +52,8 @@ window.ARMADA = (() => {
   const pixels = map => { try { const w = 128, c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(map.image, 0, 0, w, w); const d = g.getImageData(0, 0, w, w).data, srgb = map.encoding === T.sRGBEncoding; return (u, v, out) => { u = (u * map.repeat.x + map.offset.x) % 1; v = (v * map.repeat.y + map.offset.y) % 1; if (u < 0) u++; if (v < 0) v++; const i = ((map.flipY ? 1 - v : v) * (w - 1) | 0) * w + (u * (w - 1) | 0); out.setRGB(d[i * 4] / 255, d[i * 4 + 1] / 255, d[i * 4 + 2] / 255); return srgb ? out.convertSRGBToLinear() : out; }; } catch (e) { return null; } };
   function far(fig, pose, cell = .05) {
     if (pose) FLIGHT.wear(fig, FLIGHT.mix({ [pose]: 1 })); fig.updateMatrixWorld(true); const inv = fig.matrixWorld.clone().invert(), pos = [], nor = [], col = [], c = new T.Color(), px = new T.Color(), p = V(), M = new T.Matrix4(), NM = new T.Matrix3(), I = new T.Matrix4(), seen = new Map(); let was = 0;
-    fig.traverse(o => {
-      if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, ix = g.index, vc = g.attributes.color, m = Array.isArray(o.material) ? o.material[0] : o.material, n = ix ? ix.count : P.count;
+    fig.traverseVisible(o => {   // (a part hidden with its parent, like the hands of a suit with claws, is left out)
+      if (!o.isMesh || !o.geometry.attributes.position) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, ix = g.index, vc = g.attributes.color, m = Array.isArray(o.material) ? o.material[0] : o.material, n = ix ? ix.count : P.count;
       if (m.transparent) return; const base = (m.color || new T.Color('#888')).clone(); if (m.emissive && m.emissiveIntensity) base.add(m.emissive.clone().multiplyScalar(Math.min(1, m.emissiveIntensity)));
       let pic = null; if (m.map && m.map.image && U) { if (!seen.has(m.map)) seen.set(m.map, pixels(m.map)); pic = seen.get(m.map); }
       const each = o.isInstancedMesh ? o.count : 1; for (let q = 0; q < each; q++) {
@@ -95,8 +95,8 @@ window.ARMADA = (() => {
       const next = new Set(filled.filter(s => s.far < fine.reach && !pick.has(s)).sort((a, b) => a.far - b.far).slice(0, fine.n));
       for (const s of filled) { s.near = pick.has(s); s.step = next.has(s) ? 'fine' : 'far'; if (s.near && !s.flier) { const { fig, jets } = s.fill; s.box = new T.Group(); s.box.name = 'Suit, whole'; s.box.userData.dynamic = s.box.userData.keep = true; S.add(s.box); s.flier = FLIGHT.flier(s.box, fig, { path: s.path, ...(jets ? { jets } : {}), core: CORE, edge: EDGE, trail: false, light: false, ground: null, face: s.face, pose: s.end === 'land' ? u => { const k = ss(s.path.end - .2, s.path.end + 1.1, u); return k > 0 ? { hover: 1 - k, stand: k } : null; } : null }); fig.traverse(m => { if (m.isMesh) { m.castShadow = false; m.userData.dry = true; } }); s.tris = count(fig); } if (s.box) s.box.visible = s.near; }
     }
-    const fire = FLIGHT.flames(S, { max: n, core: CORE, edge: EDGE, power: glow }), line = FLIGHT.trail(S, { lines: n, steps, hot: EDGE, tint: '#a9b3c2', width: .34, spread: 1.7, glow: 1.15 * glow }), pool = pools(S, n);
-    const spots = L.map(() => ({ p: V(), k: 0 })), d = V(), q = V(), MID = 1.1; let now = 0;
+    const fire = FLIGHT.flames(S, { max: n + 2 * fine.n, core: CORE, edge: EDGE, power: glow }), line = FLIGHT.trail(S, { lines: n, steps, hot: EDGE, tint: '#a9b3c2', width: .34, spread: 1.7, glow: 1.15 * glow }), pool = pools(S, n);
+    const spots = L.map(() => ({ p: V(), k: 0 })), d = V(), q = V(), e1 = V(), e0 = V(), MID = 1.1; let now = 0;
     const speed = (s, t) => s.path.vel(t, q).length(), gone = s => s.fill ? 1 : ss(near[1], near[0], s.p.distanceTo(eye));
     const A = {
       slots: L, spots,
@@ -107,7 +107,8 @@ window.ARMADA = (() => {
           s.path.at(t, s.p); s.path.vel(t, s.v); s.path.acc(t, s.a); const v = s.v.length(), on = t >= s.path.t0, landed = s.end === 'land' && t > s.path.end + 1, R = FLIGHT.read(s.v, s.a), fast = R.fast, show = on ? gone(s) : 0, throb = 1 + .05 * Math.sin(t * 31 + s.i * 7) + .04 * Math.sin(t * 47 + s.i * 3);
           // the light burns against the way it goes: behind it in flight, below it as it stands in the air
           s.k = landed ? 0 : (.62 + .55 * ss(5, 60, v)) * throb; s.show = show; d.copy(s.v).normalize().multiplyScalar(-fast).addScaledVector(UP, -(1 - fast) - .15).normalize(); q.copy(s.p).addScaledVector(d, MID * .8);
-          if (s.near) s.flier.at(t); else if (s.k * show > .01) { const far = clamp(q.distanceTo(eye) / 260, 1, 2.6); fire.add(q, d, (2.3 + 2.4 * ss(10, 70, v)) * far, .5 * far, s.k * show); }
+          if (s.near) s.flier.at(t); else if (s.mesh && s.step === 'fine' && s.k > .01) { e1.set(Math.cos(Math.atan2(...s.face)), 0, -Math.sin(Math.atan2(...s.face))); for (const b of [-.13, .13]) fire.add(e0.copy(s.p).addScaledVector(d, MID - .06).addScaledVector(e1, b), d, .7 + 1.6 * ss(10, 70, v), .11, s.k); }   // near enough to see two boots
+          else if (s.k * show > .01) { const far = clamp(q.distanceTo(eye) / 260, 1, 2.6); fire.add(q, d, (2.3 + 2.4 * ss(10, 70, v)) * far, .5 * far, s.k * show); }
           if (s.mesh) { const flat = Math.hypot(s.v.x, s.v.z), f = fast > .5; s.mesh.visible = on && !s.near; s.now = s.copy.of(s.step || 'far', f ? 'fly' : landed ? 'stand' : 'hang'); s.mesh.geometry = s.now.geometry; s.mesh.rotation.set(f ? 1.46 - Math.atan2(s.v.y, Math.max(.001, flat)) : .06, flat > 1.5 ? Math.atan2(s.v.x, s.v.z) : Math.atan2(...s.face), f ? -R.turn * 1.1 : 0); d.set(0, -MID, 0).applyEuler(s.mesh.rotation); s.mesh.position.copy(s.p).add(d); }
           const e = spots[s.i]; e.p.copy(q); e.k = s.k * show; const G = ground && e.k > .01 ? ground(q.x, q.z) : null, y = Array.isArray(G) ? G[0] : G; if (y != null) { const h = Math.max(.5, q.y - y); if (h < 45) pool.add(q.x, y + .07, q.z, Math.min(3 + h * .8, G[1] ?? 1e9), e.k * .7 / (1 + h * h / 40)); }
         }

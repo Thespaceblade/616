@@ -1,5 +1,6 @@
 // 616 | The House Party Protocol, Iron Man 3 (2013): J.A.R.V.I.S. brings Tony Stark's armors in over the Norco, an oil tanker at a container port, by night.
-// The suits and people are the slots of scenes/house-party-suits.js, all of them empty today: what is seen is their thruster lights, far off, and no suit.
+// The suits and people are the slots of scenes/house-party-suits.js. The marks near the camera are the library's own (core/armor-party.js); for a mark
+// nobody has built, only its thruster light is seen, far off. President Ellis hangs in the Iron Patriot; Tony Stark and James Rhodes watch from the walkway.
 //
 // WHAT IS KNOWN
 //   the fight     Killian takes President Ellis to a damaged, impounded oil tanker; Stark and Rhodes go in, and the suits come to help them (Wikipedia, Iron
@@ -24,8 +25,8 @@
   const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), PI = Math.PI, H = HOUSE_PARTY, { rng } = K, lerp = (a, b, u) => a + (b - a) * u;
   const SET = window.HOUSE_PARTY_SET = { fire: 1, smoke: 1, damage: .55, wind: [-26, -14], still: 11.7, loop: 40, stream: { spread: -110, rise: 62 }, ...(window.HOUSE_PARTY_SET || {}) }, WATER = -2.5, DECK = 9.6, NORCO = { x: -25, z: 21.5 };
   const POINTS = [
-    { id: '', name: 'The armors arrive', p: [74, 15.5, 54], t: [37.7, 20, 27.4], fov: 45, tall: { p: [74, 15.5, 54], t: [37.7, 19, 27.4], fov: 60 } },
-    { id: 'walkway', name: 'From the elevated walkway', p: [79.5, 11.3, -47.4], t: [-34, 27, -8], fov: 62, eye: true, orbit: { az: [-.6, .6], dist: [.4, 1.5], polar: [.9, PI * .56] } },
+    { id: '', name: 'The armors arrive', p: [76, 16.2, 55.5], t: [38.5, 15.6, 28], fov: 47, tall: { p: [76, 16.2, 55.5], t: [38.5, 17.4, 28], fov: 62 } },
+    { id: 'walkway', name: 'From the elevated walkway', p: [71.6, 12.3, -55.4], t: [60.5, 14.6, 0], fov: 50, eye: true, orbit: { az: [-.6, .6], dist: [.4, 1.5], polar: [.9, PI * .56] } },
     // for dev/houseparty.html only: turning and drawing back from the main view shows what they show
     { id: 'port', name: 'The whole port', p: [212, 118, 236], t: [-60, 40, -58], fov: 50 },
     { id: 'deck', name: 'On the tanker', p: [44, 14.5, 32], t: [-70, 19, 16], fov: 58 },
@@ -41,7 +42,7 @@
     PORT.quay(S, M, { x0: -470, x1: 330, z1: -300, water: WATER });
     // cranes on the rails: two at work over the tanker and two over the next ship, one with bare ropes over the foredeck (Ellis's place), two with their booms up
     const RAIL = -3.2, down = [[-122, 0, RAIL], [-32, 0, RAIL], [-250, 0, RAIL], [-345, 0, RAIL]], up = [[116, 0, RAIL], [180, 0, RAIL]], bare = [[42, 0, RAIL]];
-    for (const [places, o] of [[down, { load: true, trolley: 22 }], [up, { up: true }], [bare, { load: 23.6, trolley: 36.2 }]]) { const r = PORT.repeat(S, M, k => PORT.crane(k, M, o), places, 'Quay crane'); for (const p of r.info.lamps) lit(r.at(p), 5.5, COOL); for (const [x] of places) L.add([x, 40, o.up ? -14 : 12], 78, .85, COOL); }
+    for (const [places, o] of [[down, { load: true, trolley: 22 }], [up, { up: true }], [bare, { load: 20.4, trolley: 36.2 }]]) { const r = PORT.repeat(S, M, k => PORT.crane(k, M, o), places, 'Quay crane'); for (const p of r.info.lamps) lit(r.at(p), 5.5, COOL); for (const [x] of places) L.add([x, 40, o.up ? -14 : 12], 78, .85, COOL); }
     // the yard: blocks of stacks with roads between, yard cranes over two of them, masts
     const list = [...PORT.stacks({ x: -190, z: -58, bays: 14, rows: 9, high: 5, R, fix: [[13, 5, 4], [10, 6, 5]] }), ...PORT.stacks({ x: 12, z: -58, bays: 11, rows: 9, high: 5, R, fix: [[2, 4, 5], [0, 0, 1], [1, 0, 2]] }), ...PORT.stacks({ x: -190, z: -106, bays: 14, rows: 9, high: 6, R }), ...PORT.stacks({ x: 12, z: -106, bays: 11, rows: 9, high: 5, R }), ...PORT.stacks({ x: -190, z: -156, bays: 26, rows: 9, high: 5, R, lean: .56 }), ...PORT.stacks({ x: -440, z: -58, bays: 16, rows: 9, high: 5, R }), ...PORT.stacks({ x: -440, z: -110, bays: 16, rows: 16, high: 5, R })];
     // thrown about by the blasts: a few on the apron, one leaning on its stack
@@ -76,7 +77,7 @@
 
   // ---------------------------------------------------------------- fire and damage
   const FIRES = [   // where, how wide and deep, how high, how large its smoke
-    { at: [24, DECK + .4, 22], w: 5, d: 4, h: 9, smoke: 1.25, lamp: 9 }, { at: [50, .3, -23], w: 4, d: 3, h: 6, smoke: .7, lamp: 7 }, { at: [-104, 12.6, -64], w: 5, d: 2.4, h: 5.5, smoke: .8, lamp: 7 },
+    { at: [4, DECK + .4, 27], w: 6, d: 4, h: 11, smoke: 1.25, lamp: 10 }, { at: [50, .3, -23], w: 4, d: 3, h: 6, smoke: .7, lamp: 4.5 }, { at: [-104, 12.6, -64], w: 5, d: 2.4, h: 5.5, smoke: .8, lamp: 7 },
     { at: [-66, DECK + .3, 33], w: 2.4, d: 2, h: 3.6, smoke: .35 }, { at: [30, .3, -46.5], w: 3.4, d: 2, h: 4, smoke: .45 }, { at: [22, 2, -226], w: 9, d: 4, h: 8, smoke: .9 }, { at: [-196, .3, -30], w: 3, d: 3, h: 4.5, smoke: .55 }];
   function burn(S, L, A, lite) {
     const E = K.fx.billows.emitters(lite ? .5 : 1), full = K.fx.billows.emitters(1), list = [], [wx, wz] = SET.wind;
@@ -114,6 +115,11 @@
   }
   // the close suits show their front, each turned a little its own way
   const towards = (at, eye, i) => { const a = Math.atan2(eye[0] - at[0], eye[2] - at[2]) + Math.sin(i * 2.1) * .55; return [Math.sin(a), Math.cos(a)]; };
+  // the plain civilian draws its own skin colour; a named one is given theirs
+  const TONES = ['#e7b990', '#d6956e', '#bf805d', '#dba27e', '#704634'];
+  function tan(f, c) { const made = new Map(); f.traverse(m => { const o = m.isMesh && m.material; if (!o?.color || !TONES.includes('#' + o.color.getHexString())) return; if (!made.has(o)) { const n = o.clone(); if (o.defines) n.defines = { ...o.defines }; n.onBeforeCompile = o.onBeforeCompile; n.customProgramCacheKey = o.customProgramCacheKey; n.color.set(c); made.set(o, K.shared(n)); } m.material = made.get(o); }); }
+  // whoever hangs from the crane at x = 42: from the ends of its four ropes, two cables to each wrist
+  function sling(S, M, f) { f.updateMatrixWorld(true); const k = K.kit({ to: S, merge: true }), at = V(); f.rig.hands.forEach(h => { h.getWorldPosition(at); for (const q of [-1, 1]) k.rod(K.kit.shape.cube, M.rope, '#fff', [42 + Math.sign(at.x - 42 || 1) * 1.9, 22.6, 33 + q * .8], at.toArray(), .05); }); for (const m of k.finish(S)) { m.userData.noContact = true; m.name = 'Cables'; } }
   async function build(S) {
     const pause = SC._h.pause, q = new URLSearchParams(location.search), lite = window.LOOK ? LOOK.state.tier !== 'full' : innerWidth < 760, tall = innerWidth < innerHeight * .8; S.anchors = S.anchors || {};
     LOOK.start(S, 'houseParty', { size: 240, at: [-20, 0, -20] }); await pause();
@@ -129,7 +135,7 @@
     const A = S.armada = ARMADA.build(S, slots, { ground: surface, whole: lite ? 1 : 3, steps: lite ? 22 : 34, glow: 1.1, paint: metal }); burn(S, L, A, lite);
     S.up(t => A.at(K.still && t <= hold ? t : t % SET.loop)); const was = S.cull; S.cull = cam => { was?.(cam); A.eye(cam); };
     // people: nothing is drawn for a slot without a figure
-    for (const [id, p] of Object.entries(H.PEOPLE)) if (p.figure && p.at) { const f = p.figure(S, p); if (!f) continue; f.position.set(...p.at); f.rotation.y = p.face; f.name = p.name; S.add(f); S.anchors[id] = f; }
+    for (const [id, p] of Object.entries(H.PEOPLE)) if (p.figure && p.at) { const f = p.figure(S, p); if (!f) continue; f.position.set(...p.at); f.rotation.y = p.face; f.name = p.name; S.add(f); S.anchors[id] = f; if (p.skin) tan(f, p.skin); if (p.up && f.rig?.head) f.rig.head.rotation.x -= p.up; if (p.hung) sling(S, M, f); }
     S.camPlanned = true; S.swing = 0; S.near = .4; S.far = 7000; S.maxPolar = 1.76; S.camFloor = WATER + 1.5; S.shadowSpan = 190; S.orbit = { az: [-1.6, .45], dist: [.5, 2.7], polar: [.72, 1.76] };
     S.label('The Norco', NORCO.x + 60, DECK + 16, NORCO.z); S.label('Cargo quay', 110, 12, -20); S.label('Container yard', -110, 26, -80); S.label('Tanks', 245, 22, -90);
     await pause(true); SC._h.batchScene(S);

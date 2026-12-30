@@ -89,7 +89,7 @@ window.EVENTS = [
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'houseParty', where: 'miami', y: 2012.98, year: '2012', title: 'House Party Protocol', place: 'The Norco, an oil tanker at a cargo port', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
-    text: "J.A.R.V.I.S. flies Tony Stark's armors in over an impounded oil tanker, their thrusters lighting the cranes and containers of a port at night." },
+    text: "J.A.R.V.I.S. flies Tony Stark's armors in over an oil tanker at a port by night. President Ellis hangs from a crane, locked in the Iron Patriot armor." },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },

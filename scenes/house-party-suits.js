@@ -1,7 +1,7 @@
 // 616 | House Party Protocol (Iron Man 3, 2013): who takes part, and the slot each of them flies or stands in. scenes/house-party.js reads this.
 //
-// SUITS has one row for each suit of Tony Stark's that a source puts in the fight at the port. NONE OF THESE SUITS IS IN THE ARMOR LIBRARY (it has the
-// Marks I to VI, the Iron Monger and the Stark Expo suits: core/armor*.js), so every slot is empty. The Marks I to VII were lost with the house in
+// SUITS has one row for each suit of Tony Stark's that a source puts in the fight at the port. THE MARKS OF `BUILT` BELOW ARE IN THE ARMOR
+// LIBRARY (core/armor-party.js, which says how sure each design is); every other slot is empty. The Marks I to VII were lost with the house in
 // Malibu and must not stand in for them; nor may a suit of one's own design, a recolour or a silhouette.
 //
 // WHAT AN EMPTY SLOT SHOWS. Its flight, and only what does not depend on the suit's design: one far-off thruster light, the trail behind it and the
@@ -58,9 +58,10 @@ window.HOUSE_PARTY = (() => {
     ht40: ['Hot Toys, Shotgun', 'https://www.sideshow.com/collectibles/marvel-iron-man-mark-xl-shotgun-hot-toys-902494/'],
     bones: ['ComicBook.com, Bones', 'https://comicbook.com/marvel/news/hot-toys-iron-man-3-bones-mark-xli/', 'search'],
   };
-  const s = (mark, name, type, colours, seen, by, src, lane, t, to, end = 'hover') => ({ mark, name, type, colours, seen, by, src: mark ? ['wiki', ...src] : src, suit: null, file: null, lane, t, to, end });
+  const BUILT = [16, 17, 22, 24, 33, 35, 37, 38, 39, 40, 41];   // the marks core/armor-party.js has
+  const s = (mark, name, type, colours, seen, by, src, lane, t, to, end = 'hover') => ({ mark, name, type, colours, seen, by, src: mark ? ['wiki', ...src] : src, suit: BUILT.includes(mark) ? 'mark' + mark : null, file: null, lane, t, to, end });
   const SUITS = [
-    // no source names the first seven
+    // no source names the first seven. A fan wiki has a full-length picture of each, without saying where the pictures come from, so none is built from them
     s(8, null, null, null, null, 'press', [], 1, 11.0, [5.4, 40, 35.9], 'hover'),
     s(9, null, null, null, null, 'press', [], 1, 9.6, [32.3, 37, 6], 'hover'),
     s(10, null, null, null, null, 'press', [], 1, 11.6, [-13.8, 52, 31.7], 'hover'),
@@ -69,7 +70,7 @@ window.HOUSE_PARTY = (() => {
     s(13, null, null, null, null, 'press', [], 2, 15.4, [-146, 78, 12]),
     s(14, null, null, null, null, 'press', [], 2, 16.0, [-170, 68, 34]),
     s(15, 'Sneaky', 'stealth suit', 'chrome, darker or lighter at will (a fan’s list)', 'named among the suits of the protocol', 'press', ['sideshow', 'list', 'blocks'], 3, 10.4, [36.8, 33, 16.8], 'hover'),
-    s(16, 'Nightclub', 'stealth suit', 'red in the film, black in some promotional art (a collector’s note)', 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list', 'blocks'], 3, 9.0, [34.7, 20, 40], 'hover'),
+    s(16, 'Nightclub', 'stealth suit', 'red in the film, black in some promotional art (a collector’s note)', 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list', 'blocks'], 3, 9.0, [60.5, 19.5, -20], 'hover'),
     s(17, 'Heartbreaker', 'artillery level RT suit (a large repulsor in the chest)', null, 'one of the suits the makers name in the finale', 'press', ['fxguide', 'ht17', 'guide', 'list'], 0, 6.4, [61.8, 16.5, 41.9], 'hover'),
     s(18, 'Casanova', 'stealth artillery level RT suit', null, null, 'fan', ['list', 'blocks'], 3, 11.2, [22.5, 36, 26.1], 'hover'),
     s(19, 'Tiger', 'high velocity prototype', null, null, 'fan', ['list', 'blocks', 'vocal'], 3, 13.6, [64, 50, -92]),
@@ -77,7 +78,7 @@ window.HOUSE_PARTY = (() => {
     s(21, 'Midas', 'high altitude suit', 'metallic gold, with silver', 'named among the suits of the protocol', 'press', ['sideshow', 'ht21', 'list'], 3, 11.0, [27.3, 50, -17.5], 'hover'),
     s(22, 'Hot Rod', 'War Machine 2.0 prototype', 'flames painted on the legs; the colour of Tony Stark’s car', 'one of the suits the makers name in the finale', 'press', ['fxguide', 'sideshow', 'ht22'], 0, 7.4, [53.5, 19, 46.4], 'hover'),
     s(23, 'Shades', 'extreme heat suit', null, null, 'fan', ['list', 'blocks'], 3, 16.0, [-46, 58, -104]),
-    s(24, 'Tank', 'heavy combat suit', 'metallic brown and gold', null, 'press', ['ht24', 'list'], 4, 10.0, [49, 9.62, 29.4], 'land'),
+    s(24, 'Tank', 'heavy combat suit', 'metallic brown and gold', null, 'press', ['ht24', 'list'], 4, 10.0, [69, 11.5, -26], 'hover'),
     s(25, 'Striker', 'heavy construction suit, with pneumatic hammers for arms', null, null, 'press', ['ht25', 'list'], 4, 10.6, [36, 9.62, 36], 'land'),
     s(26, 'Gamma', 'heavy construction upgrade', null, null, 'press', ['ht26', 'list'], 4, 9.8, [48.6, 29, 14.3], 'hover'),
     s(27, 'Disco', 'chameleon suit', 'metallic blue and orange', null, 'press', ['ht27', 'list'], 4, 10.9, [21.9, 26, 40.5], 'hover'),
@@ -90,11 +91,11 @@ window.HOUSE_PARTY = (() => {
     s(34, 'Southpaw', 'disaster rescue prototype', null, null, 'fan', ['list', 'blocks'], 5, 15.6, [-150, 46, 102]),
     s(35, 'Red Snapper', 'disaster rescue suit, with long arms and claws', 'metallic red, gold, grey and silver', null, 'press', ['ht35', 'guide'], 5, 11.2, [51.5, 23, 42.4], 'hover'),
     s(36, 'Peacemaker', 'riot control suit', null, null, 'fan', ['list', 'blocks'], 5, 16.4, [-184, 52, 88]),
-    s(37, 'Hammerhead', 'deep sea suit', null, 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list'], 5, 10.2, [49.3, 12, 47.1], 'hover'),
+    s(37, 'Hammerhead', 'deep sea suit', null, 'one of the suits the makers name in the finale', 'press', ['fxguide', 'list'], 5, 10.2, [60.2, 12.5, 47], 'hover'),
     s(38, 'Igor', 'heavy lifting suit', 'blue, silver and white, worn', 'from search results only: J.A.R.V.I.S. sends it to steady a structure that is falling', 'press', ['ht38', 'guide'], 0, 8.8, [52.4, 9.62, 36.8], 'land'),
-    s(39, 'Gemini', 'sub-orbital suit (also called Starboost, in the film’s game)', null, null, 'press', ['guide', 'list'], 1, 9.4, [60.2, 22, 33.9], 'hover'),
-    s(40, 'Shotgun', 'hyper velocity suit', 'metallic blue and silver', 'Tony Stark uses it at close quarters against Killian', 'press', ['fxguide', 'ht40', 'guide'], 1, 8.4, [54.7, 16.5, 26.2], 'hover'),
-    s(41, 'Bones', 'skeleton suit: light, its frame showing', 'black with gold plating', null, 'press', ['bones', 'list'], 1, 10.8, [60.4, 12.7, 47.1], 'hover'),
+    s(39, 'Starboost', 'sub-orbital suit (also called Gemini)', null, null, 'press', ['guide', 'list'], 1, 9.4, [60.2, 22, 33.9], 'hover'),
+    s(40, 'Shotgun', 'hyper velocity suit', 'metallic blue and silver', 'Tony Stark uses it at close quarters against Killian', 'press', ['fxguide', 'ht40', 'guide'], 1, 8.4, [66.5, 15.5, -13], 'hover'),
+    s(41, 'Bones', 'skeleton suit: light, its frame showing', 'black with gold plating', null, 'press', ['bones', 'list'], 1, 10.8, [49.3, 12, 47.1], 'hover'),
     // the one of the 36 that no source identifies
     s(null, null, null, null, null, 'none', ['weta'], 2, 16.6, [-196, 80, 16]),
     // Not with the others: it comes late, in pieces. Kept here so that the list is whole; the scene does not fly it (t: null).
@@ -105,11 +106,11 @@ window.HOUSE_PARTY = (() => {
   // People. at: metres, feet; face: the way they look, as a turn about y (0 is south); tall: metres. figure: (S, slot) => Object3D standing at the
   // origin, facing +z, or null while there is no fit model: then nothing is drawn. have: what this site has of them, and why it is or is not used.
   const PEOPLE = {
-    ellis: { name: 'President Ellis, held in the Iron Patriot', at: [42, 17.6, 33], face: 1.1, tall: 1.95, figure: null, hung: true,
-      have: 'No Iron Patriot (it is not the War Machine of Iron Man 2 in core/armor-expo.js) and no Ellis. The slot hangs over the deck of the tanker, on the bare ropes of the crane at x = 42: this scene’s own staging.' },
+    ellis: { name: 'President Ellis, held in the Iron Patriot', at: [42, 17.6, 33], face: 1.1, tall: 1.95, hung: true, figure: S => { const f = ARMOR.figure(S, 'patriot'); ARMOR.pose(f, ARMOR.SUITS.patriot.own.hung); return f; },
+      have: 'The Iron Patriot of core/armor-patriot.js. Its helmet does not open, so Ellis himself is not seen. It hangs over the deck of the tanker, on the bare ropes of the crane at x = 42: this scene’s own staging.' },
     killian: { name: 'Aldrich Killian', at: [33, 13.7, 26.2], face: 1.1, tall: 1.83, figure: null, have: 'No model of him, or of an Extremis soldier.' },
-    tony: { name: 'Tony Stark, without a suit', at: [71.2, 9.62, -47.6], face: -1.2, tall: 1.74, figure: null, have: 'Two, neither fit: the Mark IV at the donut shop (scenes/randys.js), and the plain civilian figure in party clothes, without a likeness (scenes/ultron.js). What he wears at the port is in no source that was opened. His face is in core/people-faces.js now (head: tony); the clothes are what is missing.' },
-    rhodes: { name: 'James Rhodes, without a suit', at: [73, 9.62, -48.4], face: -1.2, tall: 1.73, figure: null, have: 'Only the plain civilian figure in party clothes, without a likeness (scenes/ultron.js), and the War Machine of other films. What he wears at the port is in no source that was opened.' },
+    tony: { name: 'Tony Stark, without a suit', at: [67.6, 9.62, -46.9], face: -.1, up: .22, tall: 1.74, figure: S => CH.figure(S, 'civilian', 0, 0, { head: 'tony', outfit: 'mj', build: 'average', hair: 'short', beard: 'goatee', pose: 'stand' }), have: 'The civilian figure with the face named tony, in plain dark clothes. What he wears at the port is in no source that was opened: the clothes are judged.' },
+    rhodes: { name: 'James Rhodes, without a suit', at: [65.8, 9.62, -47.5], face: -.2, up: .16, tall: 1.73, figure: S => CH.figure(S, 'civilian', 0, 0, { head: 'rhodes', outfit: 'plain', build: 'average', hair: 'crew', beard: '', pose: 'stand' }), skin: '#6f4430', have: 'The civilian figure with the face named rhodes, made by hand and no actor’s likeness, in plain dark clothes (judged).' },
     pepper: { name: 'Pepper Potts', at: null, face: 0, tall: 1.68, figure: null, have: 'scenes/monaco.js has her, dressed for the Grand Prix. Where she is while the armors arrive is not in a source, so she is not placed.' },
   };
   return { SOURCES, SUITS, PEOPLE, COUNT: { used: 36, by: ['weta', 'artofvfx', 'fxguide', 'cgw'], other: [[30, 'cbm'], [32, 'cgw']], rows: SUITS.length, unidentified: SUITS.filter(s => !s.mark).length } };
