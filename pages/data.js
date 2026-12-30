@@ -22,6 +22,7 @@ window.PLACES = {
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
+  miami: { name: 'Miami', at: [25.774, -80.17] },
   beyond: { name: 'Beyond Earth' },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
@@ -33,6 +34,7 @@ window.FILMS = {
   'Iron Man 2': { phase: 1, look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { phase: 1, look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { phase: 1, look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
+  'Iron Man 3': { phase: 2, look: 'ironman', t: 'Iron Man 3', c: '#140c07', k: '#e8b44c' },
   'Thor: The Dark World': { phase: 2, look: 'darkworld', t: 'Thor', sub: 'The Dark World', c: '#10161c', k: '#cfd8de' },
   'Captain America: The Winter Soldier': { phase: 2, look: 'lines', t: 'Captain America', sub: 'The Winter Soldier', c: '#22303a', k: '#d5dee3' },
   'Avengers: Age of Ultron': { phase: 2, look: 'avengers', t: 'Avengers', sub: 'Age of Ultron', finish: 'ultron', c: '#131519', k: '#d5d9df' },
@@ -86,6 +88,8 @@ window.EVENTS = [
     text: "Steve Rogers runs out of a fake 1940s recovery room and stops dead as Nick Fury's cars box him in, in the Times Square of 2011." },
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
+  { id: 'houseParty', where: 'miami', y: 2012.98, year: '2012', title: 'House Party Protocol', place: 'The Norco, an oil tanker at a cargo port', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
+    text: "J.A.R.V.I.S. flies Tony Stark's armors in over an impounded oil tanker, their thrusters lighting the cranes and containers of a port at night." },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },

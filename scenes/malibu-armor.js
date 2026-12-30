@@ -70,6 +70,8 @@ window.MALIBU_ARMOR = (() => {
     return { fig, jets, reactor };
   }
 
+  slot.rigged = rigged;   // the same reader for the slots of other scenes (scenes/house-party.js)
+
   // Fills the slot, or gives null. MALIBU_ARMOR_TEST ({ file } or { figure }) is for dev/malibu.html only.
   slot.place = async S => {
     const from = window.MALIBU_ARMOR_TEST || slot, name = from.file || 'the figure'; if (!from.file && !from.figure) return null;
