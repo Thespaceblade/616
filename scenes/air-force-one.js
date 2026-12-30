@@ -142,7 +142,7 @@
   }
 
   // ---------------------------------------------------------------- where to stand
-  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-5.2, 2.2, 15.2], [.9, 3.1, 0], 50), tall: cam([-.6, 2.6, 31], [.2, 4.4, 0], 62) };
+  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-5.2, 2.2, 15.2], [.9, 2.5, 0], 53), tall: cam([-.6, 2.6, 31], [.2, 4.4, 0], 62) };
   const POINTS = [
     { id: '', name: 'The thirteen, hand in hand' },
     { id: 'hole', name: 'The hole in the side of Air Force One', site: true, craft: true, ...cam([26, -5.5, 33], [5, -.6, 14], 44) },
@@ -221,6 +221,7 @@
     const veil = { n: 14, at(o, i, t) { const [a, b, c, d, k] = W[i % W.length], s = max(ss(LOOP - 4, LOOP - .8, t), 1 - ss(.4, 3.2, t)); o.p[0] = (a - .5) * 26; o.p[1] = 2 + (b - .5) * 26 + (t > 60 ? (t - LOOP) * 5 : t * 9); o.p[2] = 10 - c * 14; o.s = 24 + 8 * d; o.c = 1; o.w = [1, 1, 1]; o.a = s; o.heat = 0; o.lit = .8; o.r = d; o.tile = k; } };
     K.fx.billows.play(S, [shifted(wisp), ...(run ? [shifted(veil)] : [])], { name: 'Vapour', order: 7, near: true });
     S.up(s => at(clock(s))); at(hold); await pause(); if (!run) { S.scene.updateMatrixWorld(true); SC._h.batchScene(S); }   // nobody moves in a still: the people are drawn together
+    S.scene.children.forEach(o => { o.userData.noContact = true; });   // nothing here stands on ground: no contact shadows in the air
 
     const tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(AFO.spot || ''), n = m && m[1].split(',').map(Number), spot = POINTS.find(p => p.id === AFO.spot && p.p); S.cam = n ? cam(n.slice(0, 3), n.slice(3, 6), n[6] || 45) : spot ? ride(spot, craft) : tall ? CAMS.tall : CAMS.main;
     S.camPlanned = true; S.still = .1; S.stillFrom = 0; S.swing = 0; S.spin = .12; S.maxPolar = PI * .86; S.camFloor = -400; S.orbit = { az: [-1.1, 1.1], dist: [.35, 2.6], polar: [.5, 2.4] };
