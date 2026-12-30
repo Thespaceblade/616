@@ -115,7 +115,7 @@ window.EXPO_DRONES = (() => {
       const n = 512, R = K.rng(40), c = K.cv(n, n, g => { g.fillStyle = '#f2f2f0'; g.fillRect(0, 0, n, n); for (let i = 0; i < 120; i++) { const x = R() * n, y = R() * n, r = 14 + R() * 70, d = R() < .6 ? 0 : 255, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${d},${d},${d},${.03 + R() * .09})`); q.addColorStop(1, `rgba(${d},${d},${d},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
         for (let i = 0; i < 420; i++) { const x = R() * n, y = R() * n, a = R() * PI, l = 4 + R() * R() * 60; g.strokeStyle = R() < .6 ? `rgba(255,255,255,${.1 + R() * .3})` : `rgba(20,18,14,${.08 + R() * .25})`; g.lineWidth = .5 + R() * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
       const map = new T.CanvasTexture(c); map.wrapS = map.wrapT = T.RepeatWrapping; map.encoding = T.sRGBEncoding; map.anisotropy = 8; map.repeat.set(1.6, 1.6);
-      const m = new T.MeshStandardMaterial({ vertexColors: true, map, metalness: .32, roughness: .46 }); m.envMapIntensity = 1.5; m.name = 'drone paint'; return K.shared ? K.shared(m) : m;
+      const m = K.mat({ vertexColors: true, map, metalness: .32, roughness: .46 }); m.envMapIntensity = 1.5; m.name = 'drone paint'; return K.shared ? K.shared(m) : m;
     });
   }
   return { geo, material, CUT };

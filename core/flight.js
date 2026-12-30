@@ -79,7 +79,7 @@ window.FLIGHT = (() => {
 
   // ---------- jets: every flame of a scene's flier in one draw, each a streak that turns about its own axis to face the eye, with a flare at its mouth
   const OUT = '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n';
-  const glow = (vertexShader, fragmentShader, uniforms, o = {}) => new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, ...o });
+  const glow = (vertexShader, fragmentShader, uniforms, o = {}) => K.mat.shader({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, ...o });
   const NOISE = 'float h21(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }\nfloat ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }\n';
   function flames(S, { max = 12, core = '#fff2d8', edge = '#ff8a2e', power = 1 } = {}) {
     const n = max * 2, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -143,7 +143,7 @@ window.FLIGHT = (() => {
     if (!J) { (r.feet || []).forEach((f, i) => { const at = new T.Object3D(); at.position.set(0, o.sole ?? -.075, .035); f.add(at); if (sz.boots) noz.push({ on: at, dir: V(0, -1, 0), size: sz.boots, like: 'boot', side: i, from: r.knees?.[i] }); }); (r.hands || []).forEach((h, i) => { if (sz.palms) noz.push({ on: h, palm: i, size: sz.palms, like: 'palm' }); }); if (sz.back) (r.back || []).forEach(b => noz.push({ on: b, dir: V(0, -1, 0), size: sz.back, like: 'boot' })); }
     const edge = o.edge || '#ff8a2e', core = o.core || '#fff2d8', fire = flames(S, { max: Math.max(4, noz.length), core, edge, power: o.power ?? 1 });
     const TR = o.trail === false || !P ? null : { life: 3.2, width: .13, wind: [0, .12, 0], ...o.trail }, legs = noz.filter(n => n.like === 'boot').slice(0, 2), line = TR && trail(S, { lines: Math.max(1, legs.length), hot: edge, tint: TR.tint || '#8b9cbd', width: TR.width, spread: TR.spread ?? 1.4, glow: TR.glow ?? 1 });
-    const LT = o.light === false ? null : { strength: 3, range: 46, wash: 1, ...o.light }, lamp = LT && new T.PointLight(edge, LT.strength, LT.range, 1.5); if (lamp) { lamp.name = 'Jet light'; S.add(lamp); }
+    const LT = o.light === false ? null : { strength: 3, range: 46, wash: 1, ...o.light }, lamp = LT && K.lamp('fire', edge, LT.strength, LT.range, 1.5); if (lamp) { lamp.name = 'Jet light'; S.add(lamp); }
     const pool = o.ground ? wash(S, { color: edge }) : null;
     const v = V(), a = V(), pos = V(), d = V(), w = V(), q = V(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), Y = V(0, 1, 0), face = o.face || [0, 1], yawF = Math.atan2(face[0], face[1]), F = { root, fig, lamp, nozzles: noz, state: null };
     // where the body is and how it lies at a moment; no figure needed, so the trail can ask it about the past

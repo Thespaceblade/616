@@ -119,13 +119,13 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there. Both sort the events by MCU phase (`phase` on each film in `pages/data.js`) |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), Hydra's flying wing, inside and out (`valkyrie.js`, scene `scenes/valkyrie.js`, page `dev/valkyrie.html`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`), a mountain railway with its trains, Hydra's among them (`railway.js`, `schnellzug.js`, scene `scenes/hydra-train.js`, test page `dev/hydra-train.html`), people of 1943 to 1945 (`cast1943.js`), fires, explosions and buildings that break (`destruction.js`), groups who run and doors that open (`escape.js`, test page of both `dev/hydra-factory.html`), effects any scene can place: lightning, impacts, whirlwinds, plasma beams, glowing plated metal, large energy (`effects.js` and `effects-*.js`, test page `dev/effects.html`), and a mountain forest at night with damage, fog, effects and placed figures (`forest.js`, `forest-trees.js`, test page `dev/forest.html`), a flying carrier with engine damage and places to stand (`carrier.js`, test page `dev/carrier.html`), smoke, fire and falling pieces (`smoke.js`), a sea of cloud (`cloudsea.js`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), Hydra's flying wing, inside and out (`valkyrie.js`, scene `scenes/valkyrie.js`, page `dev/valkyrie.html`), a mountain railway with its trains, Hydra's among them (`railway.js`, `schnellzug.js`, scene `scenes/hydra-train.js`, test page `dev/hydra-train.html`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), lawns and open ground (`ground.js`), the Earth from space and the flights between places (`world.js`), the way to Battleworld (`incursion.js`), open water pushed out of level (`waterbody.js`), people of 1943 to 1945 (`cast1943.js`), explosions and buildings that break (`destruction.js`), groups who run and doors that open (`escape.js`, test page of both `dev/hydra-factory.html`), effects any scene can place: lightning, impacts, whirlwinds, plasma beams, glowing plated metal, large energy (`effects.js` and `effects-*.js`, test page `dev/effects.html`), a mountain forest at night with damage, fog, effects and placed figures (`forest.js`, `forest-trees.js`, test page `dev/forest.html`), creatures of molten rock (`molten.js`, test page `dev/molten.html`), the Iron Man suits of 2008 (`armor.js`), and the figures of single films (`brave.js`, `civilwar.js`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`), a flying carrier with engine damage and places to stand (`carrier.js`, test page `dev/carrier.html`), smoke, fire and falling pieces (`smoke.js`), a sea of cloud (`cloudsea.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers. `towerbridge-event.js` is laid over the Tower Bridge of `london.js` |
 | `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings |
-| `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `stamp.mjs` stamps the pages on deploy |
+| `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `look/` photographs scenes for a visual check; `stamp.mjs` stamps the pages on deploy |
 | `assets/` | Logo, icons and share card |
 
 </details>
@@ -162,6 +162,63 @@ Then open http://localhost:8616.
   Pages are committed unstamped (`node tools/stamp.mjs --clean` restores that form).
 - **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
   three at once; removing the label or closing the pull request frees its place.
+- **Time and weather.** No scene has a sky or a light scheme of its own. It has one row in `WHEN` in `core/look.js` that says
+  where it is, the date, the hour on the clocks there and the weather:
+  `battle: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' }`. `at` is a place of `PLACES` (or `[latitude, longitude]`;
+  the time zone is that of the nearest place within 600 km, or the row's own `tz`), `weather` a state of `WEATHER` (`clear`, `cloudless`, `fair`, `broken`, `overcast`, `brooding`, `veiled`, `rain`,
+  `snow`, `smoke`, `haze`, `mist`) or its weights. From the row come the sun and the moon where they really stood (daylight saving
+  included), the moon's phase and the strength of its light, the stars, the sky's colours, clouds, haze, key and fill light,
+  exposure and reflections. The builder calls `SC._h.baseA(S, D, { ... })`, or `LOOK.start(S, key)` if it lays its own ground,
+  and then hangs only its lamps. `see: [near, far]` in the row says how far one sees where the weather's own range does not
+  fit (open water, an airfield), and `light: { key, fill, exposure, mist }` gives factors on the hour's light for a place the usual
+  light does not suit (a bare coast at night). `air: 1` is for air cleaner than a city's (the poles, high mountains), where a low sun reddens less. A row for something with a heading of its own (an aircraft) says `facing`: the bearing the scene's -z looks along. In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
+  `LOOK.skyOf('battle')` in the console says where its sun and moon stand. Not under this sky, by design: the Void, the
+  Incursion, Battleworld and the globe.
+- **Surfaces.** What things are made of (concrete, steelwork, paint, glass, cloth...) comes from `K.surface(name)` in `core/surfaces.js`:
+  how rough, how worn, and the most light it may give back, so nothing in the sun turns paper white. Scenes use it for
+  everything ordinary and keep materials of their own only for what is theirs alone (a suit, a hero prop, a painted texture).
+  A finish is shared within one scene, never between scenes: do not change one after asking for it.
+  A material that is one scene's own is still made by that file: `K.mat({...})` (and `K.mat.basic`, `.physical`, `.shader`), or `K.std(colour, rough, metal)`,
+  which keeps its numbers and notes the finish they come nearest. No scene calls a three.js material itself, so `K.mat.each(S.scene, ...)` reaches every one.
+- **Building kit.** What a scene models out of boxes, drums and balls goes through `K.kit()` in `core/kit.js`: a frame to work in
+  (`k.at`), parts by shape, finish and colour (`k.put`, `k.rod`), and `k.finish()`, which draws each shape and finish once. The unit shapes
+  (`K.kit.shape.cube`, `.drum(14)`, `.ball(14, 10)`...) are made once for the whole site. A scene file keeps the order of its own arguments in a few
+  lines (`box`, `cyl`, `oval`), its own shapes and its numbers. The scenes were built by different hands, so what differs between them (who throws a
+  shadow, colours per part or per finish, welding of one-off pieces) is an option of the kit, listed at the top of the file.
+  `K.kit.baked` is what a still model asks for: every small lot of one finish (up to 8,000 triangles) becomes one mesh
+  instead of a draw and a shadow draw per shape. The joined mesh looks as the instances did: it keeps the finish's wear
+  and its limit on brightness, follows the finish if the scene changes it later, draws mirrored parts the way instances
+  are drawn, and leaves see-through finishes and shapes with colours of their own alone. Check the pictures after
+  turning it on: Coney Island (scene and district) and Greenwich Village are left without it, since the jet and the
+  white trim came out different, and many small moving kits gain nothing from it.
+- **Lamps and effects.** A light hung by hand is `K.lamp('fire', colour, intensity, distance, decay)` (or `K.lamp.spot`, `.far`, `.round`); points, sprites
+  and lines that glow, burn or smoke are `K.fx.points('smoke', {...})`, `K.fx.cloud`, `K.fx.blooms`, `K.fx.sprite`, `K.fx.line` in `core/fx.js`. The kind names
+  what it is; the numbers stay with the scene. `K.lamp.each` and `K.fx.each` find every one of a kind.
+  A glow fades to nothing at its rim (the glow picture in `core/lib.js`), so no lamp or fire sits in a visible disc. Smoke, steam and dust
+  from `K.fx.points` are uneven: each point is turned, sized and thinned on its own and its edge is ragged, so a row of points reads
+  as one column (`even: true` keeps the plain round points, for a flat darkness); `K.fx.cloud(..., { fade: true })` gives each point its own
+  thickness, so a plume thins with height. `K.fire` draws tongues of flame and such a column of smoke over them.
+  A wide patch of `K.haze` is a loose cluster of smaller ones, so it ends softly where it meets a wall.
+  A street lamp is `K.lamp.post(kind, o)`: `cobra`, `davit`, `park`, `mast`, `fluted`, `lantern` (1943), `torn`. It returns the parts
+  (shape, finish, colour, place) and the scene's own kit draws them, so a post merges with what stands round it. A lit window is
+  `K.lamp.room(i)`: the room behind the sash, four pictures on one material.
+- **Ground.** Lawns and open ground are in `core/ground.js`: `K.ground.lawn(colour, o)` is the grass of every park in New York and Washington (London, San Francisco and Venice still draw their lawn with `LONDON.turf()` in `districts/london-light.js`) (blades and worn
+  patches near the eye, mowing stripes on request; plainer on phones), `K.ground.grain(material, amount, size, relief, { far, steep })` adds
+  grain in world metres to any ground (sand, a plaza, a river bank), and `turf`, `sod`, `broad`, `scaled` are the pictures and patches
+  Washington's lawns were first made with. `K.landSea` uses the lawn for the city's parks.
+- **Trees near the camera.** After a scene is built, `K.nature.refine(S.scene, S.cam.p)` (called by `core/engine.js`) grows the trees
+  nearest the opening view at full detail and the next ring at the second level, whichever file planted them, as long as they came
+  from `K.nature.unit`; the city's own street trees are toned from lime to leaf green. Broken masonry is `K.kit.shape.chunk`
+  with `K.surface('rubble')` (stillkit's `k.rubble`).
+- **Water.** Open water is `K.water(S, { kind, y })` in `core/water.js` (not yet: the ponds of `districts/flushing.js` and the fountain basins of `districts/greenwich.js`, which are plain glossy surfaces): `harbour` (the city's own, from `K.landSea`), `river`, `sea`,
+  `surf`, `pool`, and `map` for the whole city from above. One set of ripples for all of them, laid out by place in the world, and what
+  stands over the water shows in it: a second camera draws the scene mirrored, only while open water is in view (`mirror.land(x, z)`
+  says where the surface is under ground). `night` gives a faint sheen so ripples read in the dark, `rain` a rougher surface; a scene
+  passes its own through `land: { kind, water, mirror }`. The numbers of each kind are in `K.water.kinds`: change them there.
+  By the bank the water is paler and laps at it (`shore`, a small picture of the land that `K.landSea` draws from its outlines);
+  a pool beside a river shows the river's mirrored picture (`like`); the low sun in the water glows without burning out.
+- **Visual check.** `node tools/look/run.mjs [keys…] --before main` photographs scenes from fixed angles next to another branch
+  and measures how much of each picture is burnt out or lost in black. It writes `.cache/look/index.html`.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
   draw calls and seconds-to-scene against `tools/perf/budget.json`, and that nothing on the page throws (frame rate is never
   checked). It finds the scenes itself: every event in `pages/data.js`, and scenes in `NEED` that have a page in `dev/`

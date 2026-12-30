@@ -126,7 +126,7 @@ window.L = (() => {
     const fg = new T.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false, curveSegments: 24 });
     const front = new T.Mesh(fg, stone); front.position.z = 35; front.castShadow = front.receiveShadow = true; g.add(front);
     for (const cx of [-26, 0, 26]) {
-      const w = new T.Mesh(new T.PlaneGeometry(16, 30), new T.MeshStandardMaterial({ color: '#1a1d22', emissive: '#d9b77a', emissiveIntensity: .35, roughness: .2, metalness: .6 }));
+      const w = new T.Mesh(new T.PlaneGeometry(16, 30), K.mat({ color: '#1a1d22', emissive: '#d9b77a', emissiveIntensity: .35, roughness: .2, metalness: .6 }));
       w.position.set(cx, 19, 36.2); g.add(w);
       for (let k = 1; k < 4; k++) g.add(box(16, .3, .3, bronze, cx, 4 + k * 6.5, 36.6));
       for (let k = -1; k <= 1; k++) g.add(box(.3, 30, .3, bronze, cx + k * 4, 19, 36.6));
@@ -221,7 +221,7 @@ window.L = (() => {
       float fb(vec2 p,float k){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p,k);p=p*2.+vec2(0.,7.3);k*=2.;a*=.5;}return s;}
       float turn(vec2 p){return atan(p.y,p.x)/6.2831853+.5;}
       float edge(float a){return 1.+.2*(fb(vec2(a*7.+t*.05,t*.16),7.)-.5)+.17*(fb(vec2(a*26.-t*.3,t*.4),26.)-.5);}`;
-    const mesh = (geo, frag, opt) => { const m = new T.Mesh(geo, new T.ShaderMaterial({ side: T.DoubleSide, fog: false, uniforms: { t: time, R: { value: r }, rim, ...(opt.u || {}) }, vertexShader: VS, fragmentShader: FS + frag, ...opt.m })); m.userData.noBatch = true; g.add(m); return m; };
+    const mesh = (geo, frag, opt) => { const m = new T.Mesh(geo, K.mat.shader({ side: T.DoubleSide, fog: false, uniforms: { t: time, R: { value: r }, rim, ...(opt.u || {}) }, vertexShader: VS, fragmentShader: FS + frag, ...opt.m })); m.userData.noBatch = true; g.add(m); return m; };
     const flat = (a, b, lift) => { const q = new T.RingGeometry(a, b, 128, 14).rotateX(-Math.PI / 2), v = q.attributes.position; if (lift) for (let i = 0; i < v.count; i++) v.setY(i, lift(Math.hypot(v.getX(i), v.getZ(i)) / r)); return q; };
     // Space. Solid, and it writes its depth, so the air between is counted to the opening and not to the sky.
     mesh(new T.CircleGeometry(r * 1.12, 128).rotateX(-Math.PI / 2), `
@@ -690,7 +690,7 @@ window.L = (() => {
     for (const lat of [-60, -40, -20, 0, 20, 40, 60]) { const a = lat * Math.PI / 180, t = new T.Mesh(new T.TorusGeometry(R * Math.cos(a), .12, 5, 96), steel); t.rotation.x = Math.PI / 2; t.position.y = R * Math.sin(a); glb.add(t); }
     const land = { NA: [[-165, 65], [-140, 70], [-95, 75], [-75, 62], [-55, 50], [-80, 30], [-97, 18], [-85, 10], [-105, 22], [-118, 33], [-125, 48], [-150, 58]], SA: [[-80, 10], [-60, 8], [-35, -6], [-40, -22], [-58, -38], [-70, -55], [-75, -40], [-72, -18], [-80, -5]], EA: [[-10, 36], [-9, 43], [-5, 48], [5, 52], [10, 58], [25, 70], [60, 72], [100, 78], [140, 72], [170, 65], [160, 58], [140, 52], [130, 40], [120, 30], [108, 18], [100, 8], [90, 22], [78, 8], [70, 20], [58, 25], [48, 30], [35, 36], [27, 40], [20, 38], [12, 44], [5, 43]], AF: [[-17, 15], [-15, 28], [-5, 35], [10, 37], [32, 31], [43, 12], [51, 11], [40, -15], [33, -27], [20, -35], [12, -17], [9, 4], [-8, 5]], AU: [[114, -22], [130, -12], [143, -11], [153, -27], [147, -38], [135, -35], [115, -34]], GL: [[-50, 60], [-20, 70], [-25, 82], [-60, 80]] };
     const am = tex(cv(1024, 512, gg => { gg.fillStyle = '#000'; gg.fillRect(0, 0, 1024, 512); gg.fillStyle = '#fff'; for (const k in land) { gg.beginPath(); land[k].forEach(([lo, la], i) => { const px = (lo + 180) / 360 * 1024, py = (90 - la) / 180 * 512; i ? gg.lineTo(px, py) : gg.moveTo(px, py); }); gg.fill(); } }), false);
-    const sm = new T.Mesh(new T.SphereGeometry(R * .99, 96, 48), new T.MeshStandardMaterial({ color: '#a9b0b6', metalness: .58, roughness: .32, alphaMap: am, alphaTest: .5, side: T.DoubleSide }));
+    const sm = new T.Mesh(new T.SphereGeometry(R * .99, 96, 48), K.mat({ color: '#a9b0b6', metalness: .58, roughness: .32, alphaMap: am, alphaTest: .5, side: T.DoubleSide }));
     sm.castShadow = true; glb.add(sm);
     for (const [rx, rz, rr] of [[.5, .2, 1.28], [-.4, .6, 1.34], [1.2, -.3, 1.22]]) { const t = new T.Mesh(new T.TorusGeometry(R * rr, .2, 6, 128), steel); t.rotation.set(rx, 0, rz); glb.add(t); const s = new T.Mesh(new T.SphereGeometry(.9, 12, 10), steel); s.position.set(R * rr, 0, 0); t.add(s); }
     for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; g.add(rod(V3(Math.cos(a) * 7, 0, Math.sin(a) * 7), V3(0, cy - R + 1.5, 0), .9, steel)); }
@@ -712,7 +712,7 @@ window.L = (() => {
     ferryT = ferryT || (() => { const t = tex(cv(128, 128, gg => { gg.fillStyle = '#e2661f'; gg.fillRect(0, 0, 128, 128); gg.fillStyle = '#16191c'; gg.fillRect(14, 34, 100, 56); gg.fillStyle = 'rgba(255,214,150,.9)'; gg.fillRect(18, 38, 92, 48); gg.fillStyle = '#f3efe6'; gg.fillRect(0, 0, 128, 8); })); t.repeat.set(1 / 4, 1 / 3.2); return t; })();
     const em = ferryT.clone(); em.needsUpdate = true; em.repeat.copy(ferryT.repeat);
     const shp = (L, Wd, r) => { const s = new T.Shape(); s.moveTo(0, -Wd / 2); s.lineTo(L - r, -Wd / 2); s.absarc(L - r, 0, Wd / 2, -Math.PI / 2, Math.PI / 2, false); s.lineTo(0, Wd / 2); s.lineTo(0, -Wd / 2); return s; };
-    const hull = std('#e46a1e', .55, .1), sup = new T.MeshStandardMaterial({ map: ferryT, emissiveMap: em, emissive: '#ffffff', emissiveIntensity: .9, roughness: .5 });
+    const hull = std('#e46a1e', .55, .1), sup = K.mat({ map: ferryT, emissiveMap: em, emissive: '#ffffff', emissiveIntensity: .9, roughness: .5 });
     const layer = (L, Wd, h, y, mat) => { const m = new T.Mesh(new T.ExtrudeGeometry(shp(L, Wd, Wd / 2), { depth: h, bevelEnabled: false, curveSegments: 20 }), mat); m.rotation.x = -Math.PI / 2; m.position.y = y; m.castShadow = m.receiveShadow = true; g.add(m); };
     layer(45, 21, 5.5, -2.5, hull); layer(43, 19, 3.2, 3, sup); layer(41, 18, 3.2, 6.2, sup); layer(28, 14, 3, 9.4, sup);
     g.add(box(6, 3, 9, std('#e46a1e', .5), 34, 13.9, 0));

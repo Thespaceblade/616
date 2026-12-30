@@ -47,7 +47,7 @@
 
   function dresser(fig, suit) {
     const r = fig.rig; let sheet = null; fig.traverse(o => { if (o.isMesh && /shell sheet/.test(o.material.name || '')) sheet = o.material; });
-    const base = sheet || new T.MeshStandardMaterial(), mat = tag => (tag.isMaterial ? tag : recolour(base, suit, tag));
+    const base = sheet || K.mat(), mat = tag => (tag.isMaterial ? tag : recolour(base, suit, tag));
     const D = {
       r, mat,
       put(to, geo, tag, p = [0, 0, 0], rot = [0, 0, 0], s = [1, 1, 1]) { const o = new T.Mesh(geo, mat(tag)); o.position.set(...p); o.rotation.set(...rot); o.scale.set(...s); o.castShadow = o.receiveShadow = true; o.userData.dynamic = true; to.add(o); return o; },

@@ -15,7 +15,7 @@ window.INGLEWOOD = (() => {
   const small = () => innerWidth < 760, OWN = {}, once = (k, f) => OWN[k] || (OWN[k] = f()), keep = m => (K.shared ? K.shared(m) : m);
 
   // ================================================================ the survey
-  let data; const load = () => data || (data = fetch('data/inglewood/site.json' + (window.V616 && V616.d ? '?v=' + V616.d : '')).then(r => { if (!r.ok) throw new Error('data/inglewood ' + r.status); return r.json(); }).then(d => {
+  let data; const load = () => data || (data = K.data('data/inglewood/site.json').then(d => {
     const bytes = s => { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
     for (const n of ['near', 'mid', 'far']) { const g = d[n], b = new Int8Array(bytes(g.h).buffer), h = g.y = new Float32Array(g.nx * g.nz); let row = 0; for (let j = 0; j < g.nz; j++) { let v = row; for (let i = 0; i < g.nx; i++) { v += b[j * g.nx + i]; if (!i) row = v; h[j * g.nx + i] = v * g.q; } } }
     d.plain = bytes(d.round); return d;
@@ -247,7 +247,7 @@ window.INGLEWOOD = (() => {
     const g = new Buf(), fr = '#4a3b30', tp = 2.62, bt = 1.1, lean = .15; g.tint('#ffffff'); const pane = (a, c, n) => { const A = [a[0], bt, a[1]], B = [c[0], bt, c[1]], P = [c[0] + n[0] * lean, tp, c[1] + n[1] * lean], Q = [a[0] + n[0] * lean, tp, a[1] + n[1] * lean]; g.quad(A, B, P, Q); }; const post = (x, z, n, w = .035) => k.rod('paint', fr, [x, bt, z], [x + n[0] * lean, tp, z + n[1] * lean], w, 4);
     pane([x0, z1], [x1, z1], [0, 1]); pane([x1, z1], [x1, bay], [1, 0]); pane([x0, bay], [x0, z1], [-1, 0]);
     for (const x of [x0 + .02, -2.5, -1.35, .15, 1.35]) post(x, z1, [0, 1]); post(x1, z1, [1, 1], .05); post(x0, z1, [-1, 1], .05); for (const z of [-.3, -1.5, -2.7, bay + .04]) { post(x1, z, [1, 0]); post(x0, z, [-1, 0]); }
-    const glass = once('glass', () => keep(new T.MeshStandardMaterial({ color: '#c9d6d3', roughness: .04, metalness: 0, transparent: true, opacity: .2, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.5 }))), gm = g.mesh(glass, 'Stand glass', false); gm.renderOrder = 3; gm.receiveShadow = false; S.add(gm);
+    const glass = once('glass', () => keep(K.mat({ color: '#c9d6d3', roughness: .04, metalness: 0, transparent: true, opacity: .2, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.5 }))), gm = g.mesh(glass, 'Stand glass', false); gm.renderOrder = 3; gm.receiveShadow = false; S.add(gm);
     k.box('paint', '#b9b2a4', (x0 + x1) / 2, 1.05, z1 + .1, x1 - x0 + .3, .05, .5); k.box('paint', '#b9b2a4', x1 + .1, 1.05, (z1 + bay) / 2, .5, .05, z1 - bay); k.box('paint', '#b9b2a4', x0 - .1, 1.05, (z1 + bay) / 2, .5, .05, z1 - bay);
     k.box('paint', brown, -.6, .12, z1 + .22, 1.35, .95, .4); k.box('paint', brown, x1 + .22, .12, -1.05, .4, .95, 1.35);      // the boxed-out counters below the two serving windows
     // inside: a back wall, shelves of trays, machines, tube lamps
@@ -383,7 +383,7 @@ window.INGLEWOOD = (() => {
     // the lettering is painted once its faces are here
     if (window.FONTS) await Promise.race([FONTS.page, new Promise(r => setTimeout(r, 5000))]); await Promise.all(["900 40px Archivo", "40px Bangers", "40px Anton", "40px Caveat", "40px 'Roboto Condensed'"].map(f => document.fonts.load(f).catch(() => 0)));
     const k = STK.kit(S, { seed: 805 }), pause = () => K.slice(); terrain(S); await pause(); bridge(S, k); await pause(); ring(S); await pause(); const s = stand(S, k); await pause(); buildings(S, k); neighbours(S, k, s); await pause(); houses(S); await pause(); planting(S); await pause(); wires(S, k); street(k, s); await pause(); traffic(S); feet(S);
-    const m = s.mesh(once('signs mat', () => keep(new T.MeshStandardMaterial({ map: sheet(), roughness: .7, alphaTest: .4, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))), 'Signs', false); S.add(m);
+    const m = s.mesh(once('signs mat', () => keep(K.mat({ map: sheet(), roughness: .7, alphaTest: .4, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))), 'Signs', false); S.add(m);
     k.finish('Inglewood'); await pause(); return { H, donut };
   }
   return { build, load, donut, H, bare, KIOSK, ROOF };

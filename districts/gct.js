@@ -31,64 +31,25 @@
   const HB = { x0: -59, x1: 46, z0: -238, z1: -178, pw: [-12.5, 12.5] };   // the Helmsley Building and its two portals
   const CH = { cx: 200, cz: 30.5 };                                 // the Chrysler Building's axis
 
-  // ------------------------------------------------------------------ instanced parts
+  // ------------------------------------------------------------------ instanced parts (core/kit.js)
   const GEO = {
-    box: new T.BoxGeometry(), cyl: new T.CylinderGeometry(1, 1, 1, 10), cyl6: new T.CylinderGeometry(1, 1, 1, 6), col: new T.CylinderGeometry(.86, 1, 1, 12),
-    oct: new T.CylinderGeometry(1, 1, 1, 8), ball: new T.IcosahedronGeometry(1, 1), globe: new T.IcosahedronGeometry(1, 0), cone: new T.CylinderGeometry(0, 1, 1, 12), get crown() { return K.leaves.clump(true); },
+    box: K.kit.shape.cube, cyl: K.kit.shape.drum(10), cyl6: K.kit.shape.drum(6), col: K.kit.shape.taper(.86, 12),
+    oct: K.kit.shape.drum(8), ball: K.kit.shape.ico, globe: K.kit.shape.blob, cone: K.kit.shape.cone(12), get crown() { return K.leaves.clump(true); },
     half: new T.CircleGeometry(1, 20, 0, pi), disc: new T.CircleGeometry(1, 28),
     tri: (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, 0, 1, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); return g; })(),
   };
-  // Lots of parts in one material as one mesh, the colours in the vertices. Each part's footprint is kept for the
-  // contact shadows (look.js), which would otherwise see one large thing.
-  const BAKE = 2500, inked = new WeakMap();
-  function bake(m, lots) {
-    const p = [], n = [], c = [], feet = [], v = new T.Vector3(), nm = new T.Matrix3();
-    for (const { g, list } of lots) {
-      const P = g.attributes.position, N = g.attributes.normal, I = g.index, len = I ? I.count : P.count;
-      if (!g.boundingBox) g.computeBoundingBox();
-      for (const [M, col] of list) {
-        const flip = M.determinant() < 0; nm.getNormalMatrix(M); feet.push(g.boundingBox.clone().applyMatrix4(M));
-        for (let i = 0; i < len; i++) {
-          const j = flip ? i - i % 3 + 2 - i % 3 : i, k = I ? I.getX(j) : j;
-          v.fromBufferAttribute(P, k).applyMatrix4(M); p.push(v.x, v.y, v.z);
-          v.fromBufferAttribute(N, k).applyMatrix3(nm).normalize(); n.push(v.x, v.y, v.z); c.push(col.r, col.g, col.b);
-        }
-      }
-    }
-    const geo = new T.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', n], ['color', c]]) geo.setAttribute(k, new T.Float32BufferAttribute(a, 3));
-    if (!inked.has(m)) { const q = m.clone(); q.vertexColors = true; inked.set(m, q); }
-    const me = new T.Mesh(geo, inked.get(m)); me.userData.feet = feet; return me;
-  }
   function kit() {
-    const groups = new Map(); let parent = new T.Matrix4();
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, 0, ry, 0)); fn(); parent = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
-    const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => part(GEO[g], m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry, 0));   // K.nature.tree's put
+    const k = K.kit({ bake: 2500, weldable: G => !G.m.map && !G.m.userData.flat, cull: false, cast: (m, s) => s && !m.userData.flat, receive: m => !m.userData.flat });
+    const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(GEO[g], m, col, x, y, z, w, h, d, rx, ry, rz);
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => k.put(g, m, col, x, y, z, w, h, d, 0, ry, 0);   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);
     // a box given by its corners
     const blk = (m, col, x0, x1, y0, y1, z0, z1) => put('box', m, col, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
     const cyl = (m, col, x, y, z, r, h, g = 'cyl', rx = 0, rz = 0) => put(g, m, col, x, y, z, r, h, r, rx, 0, rz);
     const ball = (m, col, x, y, z, w, h = w, d = w, g = 'ball') => put(g, m, col, x, y, z, w, h, d);
-    function rod(m, col, a, b, r, g = 'cyl6') { const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A); part(GEO[g], m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize()), new T.Vector3(r, u.length(), r))); }
-    function finish(group, name, shadow) {
-      // a draw call for every shape is a lot for a few hundred triangles: the small lots of one material go into one mesh
-      const small = new Map(), count = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
-      for (const q of groups.values()) if (!q.m.map && !q.m.userData.flat && count(q.g) * q.list.length <= BAKE) { if (!small.has(q.m)) small.set(q.m, []); small.get(q.m).push(q); }
-      for (const [m, lots] of small) {
-        if (lots.length < 2) continue;
-        const me = bake(m, lots); me.castShadow = !!shadow; me.receiveShadow = true; me.name = name; me.frustumCulled = false; group.add(me);
-        for (const q of lots) groups.delete(q.g.uuid + m.uuid);
-      }
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
-        im.castShadow = !!shadow && !m.userData.flat; im.receiveShadow = !m.userData.flat; im.name = name; im.frustumCulled = false; group.add(im);
-      }
-      groups.clear();
-    }
-    return { any, at, put, box, blk, cyl, ball, rod, finish };
+    const rod = (m, col, a, b, r, g = 'cyl6') => k.rod(GEO[g], m, col, a, b, r);
+    const finish = (group, name, shadow) => { for (const im of k.finish(group, !!shadow)) im.name = name; };
+    return { any, at: (x, y, z, ry, fn) => k.at(x, y, z, ry, fn), put, box, blk, cyl, ball, rod, finish };
   }
   // flat-shaded coloured surfaces: walls, caps, roofs
   function poly() {
@@ -213,7 +174,7 @@
     const anchors = { labels: [], deckY: DECK };
     const M = {
       stone: std('#fff', .86), metal: std('#fff', .4, .7), steel: std('#fff', .22, .85), paint: std('#fff', .45, .2), copper: std('#fff', .7, .15),
-      glass: std('#fff', .1, .5), lit: new T.MeshBasicMaterial({ color: '#fff' }),
+      glass: std('#fff', .1, .5), lit: K.mat.basic({ color: '#fff' }),
     };
     M.lit.userData.flat = true;
     const A = kit(), Af = kit(), P = poly();
@@ -280,7 +241,7 @@
       // ---- the clock, and Mercury over it with Hercules and Minerva (the Glory of Commerce, in stone)
       A.blk(M.stone, STONE, -10, 10, 36.9, 38.3, z1 + .2, zf + .2);
       A.cyl(M.stone, STONE2, 0, 41, zf - .1, 2.75, 1.0, near ? 'cyl' : 'oct', pi / 2);
-      { const cm = new T.MeshBasicMaterial({ map: clockTex(), color: night ? '#fff2d2' : '#e9e2d0' }), cl = new T.Mesh(GEO.disc, cm); cl.scale.set(2.05, 2.05, 1); cl.position.set(0, 41, zf + .42); cl.name = 'Grand Central clock'; Q.add(cl); }
+      { const cm = K.mat.basic({ map: clockTex(), color: night ? '#fff2d2' : '#e9e2d0' }), cl = new T.Mesh(GEO.disc, cm); cl.scale.set(2.05, 2.05, 1); cl.position.set(0, 41, zf + .42); cl.name = 'Grand Central clock'; Q.add(cl); }
       A.at(0, 0, zf - .3, 0, () => {
         const S1 = '#b5aa92', S2 = '#a59a82';
         if (!near) { A.box(M.stone, S1, 0, 47, 0, 3.2, 6.5, 1.6); A.box(M.stone, S1, -6, 40.4, 0, 5.5, 3.6, 1.6); A.box(M.stone, S1, 6, 40.4, 0, 5.5, 3.6, 1.6); return; }
@@ -405,7 +366,7 @@
         for (let k = 0; k < 6; k++) { const x = xm - 6 + k * 2.4; Af.box(M.lit, night ? '#ffdf9e' : '#c9a566', x, 4.6, 60.43, 2.0, 2.2, .04); for (const t of [-.5, .5]) { Af.box(M.glass, '#6b6a58', x + t, 1.5, 60.43, .9, 2.6, .05); Af.box(M.steel, '#d8b45a', x + t * .2, 1.4, 60.5, .05, .8, .05); } }
         Af.box(M.metal, '#4a4030', xm, 3.45, 61.6, 15, .28, 2.5);
         plate(xm, 6.95, 61.24, 12.6, 1.05, 0, 1, 2);
-        { const m = words.mesh(new T.MeshStandardMaterial({ map: wordTex(), roughness: .55, emissive: '#ffffff', emissiveMap: wordTex(), emissiveIntensity: night ? .8 : .25 }), false); m.name = 'Pershing Square signs'; Q.add(m); }
+        { const m = words.mesh(K.mat({ map: wordTex(), roughness: .55, emissive: '#ffffff', emissiveMap: wordTex(), emissiveIntensity: night ? .8 : .25 }), false); m.name = 'Pershing Square signs'; Q.add(m); }
         // the road over the ramp: the double yellow line and the lanes carry on down it
         const strip = (x, za, zb, wd, col) => P.quad([x - wd, yAt(zb) + .03, zb], [x + wd, yAt(zb) + .03, zb], [x + wd, yAt(za) + .03, za], [x - wd, yAt(za) + .03, za], col);
         for (const o of [-.18, .18]) strip(xm + o, flat, z1 - 2, .07, '#d9b23a'); for (let z = flat + 2; z < z1 - 6; z += 9) for (const x of [-5.2, 3.2]) strip(x, z, z + 3, .07, '#d8d8d2');
@@ -415,7 +376,7 @@
       { const c = CUT, cm = (c.x0 + c.x1) / 2, y = ctx.map ? .7 : .16, lane = new Batch();
         const t = once('cut' + (night ? 'n' : ''), () => { const q = tex(cv(64, 256, g => { const gr = g.createLinearGradient(0, 256, 0, 0); for (const [o, v] of [[0, 92], [.3, 62], [.6, 30], [.8, 9], [1, 2]]) { const k = Math.round(v * (night ? .3 : 1)); gr.addColorStop(o, `rgb(${k},${k},${k + 2})`); } g.fillStyle = gr; g.fillRect(0, 0, 64, 256); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, 5, 256); g.fillRect(59, 0, 5, 256); })); K.shared(q); return q; });
         lane.quad([c.x0, y, c.z0], [c.x0, y, c.z1], [c.x1, y, c.z1], [c.x1, y, c.z0], [0, 1, 0], [[0, 0], [0, 1], [1, 1], [1, 0]]);
-        { const m = lane.mesh(new T.MeshBasicMaterial({ map: t }), false); m.name = 'Park Avenue Tunnel'; Q.add(m); }
+        { const m = lane.mesh(K.mat.basic({ map: t }), false); m.name = 'Park Avenue Tunnel'; Q.add(m); }
         for (const x of [c.x0 - .2, c.x1 + .2]) { A.blk(M.stone, STONE, x - .25, x + .25, 0, 1.0, c.z0, c.z1); A.blk(M.stone, STONE2, x - .33, x + .33, 1.0, 1.14, c.z0, c.z1); if (near) { Af.blk(M.metal, SHEET, x - .03, x + .03, 1.55, 1.62, c.z0, c.z1); for (let z = c.z0 + .4; z < c.z1; z += 2.2) Af.box(M.metal, SHEET, x, 1.36, z, .06, .48, .06); } }
         A.blk(M.stone, STONE2, c.x0 - .5, c.x1 + .5, 0, 1.9, c.z1 - .3, c.z1 + .5);
         if (near) { Af.box(M.paint, '#e2b01c', cm, 1.45, c.z1 - .36, 4.6, .5, .05); for (let k = -4; k <= 4; k++) Af.box(M.paint, '#17181a', cm + k * .5, 1.45, c.z1 - .4, .16, .5, .03, 0, 0, .5); }
@@ -586,7 +547,7 @@
       for (const [x, z] of pts(DATA.bus)) if (open(x, z) && some()) Sk.at(x, 0, z, GRID, () => { Sk.box(M.metal, '#3a4046', 0, 2.5, 0, 1.5, .08, 4.2); for (const s of [-2, 2]) Sk.cyl(M.metal, '#3a4046', -.6, 1.25, s, .05, 2.5, 'cyl6'); Sk.box(M.glass, '#33434c', -.68, 1.3, 0, .04, 2.0, 4.0); });
       // lamp posts and signals: a scene's own streets already carry them (city-detail.js); the map's do not
       if (ctx.map) {
-        for (const [x, z] of pts(DATA.lamps)) if (open(x, z)) { Sk.cyl(M.metal, '#5b6066', x, 4.5, z, .09, 9, 'cyl6'); Sk.box(M.metal, '#5b6066', x, 8.9, z, 1.9, .08, .1, 0, GRID); Sk.ball(night ? M.lit : M.stone, '#f1eee4', x, 8.75, z, .28, .16, .28, 'globe'); }
+        for (const [x, z] of pts(DATA.lamps)) if (open(x, z)) for (const q of K.lamp.post('mast', { night, ry: GRID })) q.s === 'cyl' ? Sk.cyl(M.metal, q.c, x, q.p[1], z, q.r, q.h, 'cyl6') : q.s === 'box' ? Sk.box(M.metal, q.c, x, q.p[1], z, ...q.d, 0, q.ry) : Sk.ball(q.f === 'lit' ? M.lit : M.stone, q.c, x, q.p[1], z, ...q.d, q.n);
         for (const [x, z] of pts(DATA.signals)) if (open(x, z)) { Sk.cyl(M.metal, '#3a4046', x, 2.6, z, .08, 5.2, 'cyl6'); Sk.box(M.paint, '#d8b21c', x, 4.6, z, .34, .95, .3, 0, GRID); for (let k = 0; k < 3; k++) Sk.box(M.lit, ['#ff4a3a', '#5a4a12', '#123a1c'][k], x + Math.sin(GRID) * .16, 4.9 - k * .3, z + Math.cos(GRID) * .16, .16, .16, .04, 0, GRID); }
       }
       Sk.finish(ST, 'Grand Central street furniture', false);
@@ -610,7 +571,7 @@
         life.people(G, ctx, { paths, walkers: 300, y: ctx.map ? .64 : .17 });
       }
       // ---- night: warm light on the terminal's front and under the bridge (local, no shadows)
-      if (night && !ctx.phone) for (const [X, Y, Z, col, pow] of [[0, 16, 62, '#ffd9a8', 2.4], [0, 5, 105, '#ffe2b8', 1.6], [200, 12, 70, '#ffe6c4', 1.6]]) { const l = new T.PointLight(col, pow, 120, 1.5); l.position.set(X, Y, Z); Q.add(l); }
+      if (night && !ctx.phone) for (const [X, Y, Z, col, pow] of [[0, 16, 62, '#ffd9a8', 2.4], [0, 5, 105, '#ffe2b8', 1.6], [200, 12, 70, '#ffe6c4', 1.6]]) { const l = K.lamp('lamp', col, pow, 120, 1.5); l.position.set(X, Y, Z); Q.add(l); }
     }
     A.finish(Q, 'Grand Central', true); Af.finish(Q, 'Grand Central details', false);
     // the terminal's front for whoever swarms it, in metres uptown of its middle: the facade's plane, the face of its columns, the deck's parapet
