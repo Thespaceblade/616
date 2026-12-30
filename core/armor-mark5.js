@@ -12,7 +12,7 @@
   const T = THREE, PI = Math.PI, lerp = (a, b, k) => a + (b - a) * k, made = new Map();
   const COL = { red: ['#8f0b14', .2, .74], deep: ['#5f070d', .3, .74], silver: ['#c6ccd2', .17, .9], steel: ['#8d949b', .28, .88], seam: ['#101114', .6, .5] };
   const paint = (m, tag) => { const k = m.uuid + tag; if (!made.has(k)) { const [c, r, s] = COL[tag], q = m.clone(); q.defines = { ...m.defines }; q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.color.set(c); q.roughness = r; q.metalness = s; q.envMapIntensity = 1.3; q.name = 'mark5 ' + tag; made.set(k, K.shared ? K.shared(q) : q); } return made.get(k); };
-  const plain = tag => { if (!made.has(tag)) { const [c, r, s] = COL[tag], m = new T.MeshStandardMaterial({ color: c, roughness: r, metalness: s }); m.envMapIntensity = 1.3; m.name = 'mark5 ' + tag; made.set(tag, K.shared ? K.shared(m) : m); } return made.get(tag); };
+  const plain = tag => { if (!made.has(tag)) { const [c, r, s] = COL[tag], m = K.mat({ color: c, roughness: r, metalness: s }); m.envMapIntensity = 1.3; m.name = 'mark5 ' + tag; made.set(tag, K.shared ? K.shared(m) : m); } return made.get(tag); };
 
   // A plate that lies on the trunk between two angles (0 the front, + the left) and two heights, with edges turned in.
   function lie(fig, list, mat) {

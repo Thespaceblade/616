@@ -15,11 +15,6 @@
   const X0 = 12.8, X1 = 28.8, Z0 = -30.2, Z1 = -10.2, GH = 4.4, ST = 3.1, NF = 4, H = GH + ST * (NF - 1), TOP = H + .9;
   const BLOCK = [12.8, 42.6, -49.5, -10.2];
 
-  SC._h.P.hkJosie = {
-    sky: { top: '#020307', mid: '#1c2230', bot: '#0d0f15', stars: .25, sun: [.4, .35, .55], sunCol: '#121a28', fog: '#1d2230', near: 90, far: 1300 },
-    li: { sky: '#33405e', ground: '#140f0b', hemi: .22, sunCol: '#8aa0d6', sun: .32, dir: [.4, .7, .5] }, lit: 1.5, exp: 1.2, wet: true,
-  };
-
   function neonScript(str, col, W = 1024, H = 320, font) {
     return HK.label(str, { W, H, draw: (g) => {
       g.font = font || `italic bold ${Math.floor(H * .62)}px "Brush Script MT", "Snell Roundhand", cursive`;
@@ -230,7 +225,7 @@
     const inv = new T.Matrix4().copy(F.O).invert(), tmp = new T.Vector3();
     const onBlock = (x, z) => { tmp.set(x, 0, z).applyMatrix4(inv); return tmp.x > BLOCK[0] - .5 && tmp.x < BLOCK[1] + .5 && tmp.z > BLOCK[2] - .5 && tmp.z < BLOCK[3] + .5; };
     const hero = w(20, 0, -10);
-    await SC._h.baseA(S, D, 'hkJosie', { shadow: 120, at: hero.toArray(), wet: true, lit: 1.5, filter: (x, z) => !onBlock(x, z), land: { rough: .25, metal: .5, land: '#25272b' } });
+    await SC._h.baseA(S, D, { shadow: 120, at: hero.toArray(), wet: true, lit: 1.5, filter: (x, z) => !onBlock(x, z), land: { rough: .25, metal: .5, land: '#25272b' } });
     S.near = .2;
     const R = rng(48);
     const A = HK.workshop(S, F.O), M = A.M;

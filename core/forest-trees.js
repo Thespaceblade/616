@@ -186,7 +186,7 @@
     m.customProgramCacheKey = () => '616-forest-' + key + own; return m;
   }
   function mats(U) {
-    const bark = N.barkTex(), green = (map, thru, key, cut = .36, rough = .82) => dress(N.leafy(new T.MeshStandardMaterial({ color: '#fff', roughness: rough, map, alphaTest: cut, side: T.DoubleSide, vertexColors: true }), thru, 'fr'), U, key, { leaf: 1 });
+    const bark = N.barkTex(), green = (map, thru, key, cut = .36, rough = .82) => dress(N.leafy(K.mat({ color: '#fff', roughness: rough, map, alphaTest: cut, side: T.DoubleSide, vertexColors: true }), thru, 'fr'), U, key, { leaf: 1 });
     // The leaf patch of nature.js lets light through whatever stands before the leaf: in a wood at night almost none.
     return {
       wood: dress(std('#ffffff', .94, 0, { map: bark.map, bumpMap: bark.bumpMap, bumpScale: .035, vertexColors: true, side: T.DoubleSide }), U, 'wood', { moss: .75 }),
@@ -200,7 +200,7 @@
   const FAR = ['spruce1', 'spruce2', 'spruce3', 'fir1', 'fir2', 'thin1', 'thin2', 'pine1'], TILE = [192, 512], SPAN = TILE[0] / TILE[1];
   const atlas = r => once('atlas', () => {
     const cols = FAR.length, rt = new T.WebGLRenderTarget(TILE[0] * cols, TILE[1], { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter }), sc = new T.Scene(), cam = new T.OrthographicCamera(0, 1, 1, 0, -20, 20);
-    const flat = map => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { map: { value: map }, tint: { value: new T.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 c, n; varying vec2 v; void main() { c = color; v = uv; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: 'uniform sampler2D map; uniform vec3 tint; varying vec3 c, n; varying vec2 v; void main() { vec4 t = texture2D( map, v ); if ( t.a < .36 ) discard; gl_FragColor = vec4( t.rgb * c * tint, 1. ); }' });
+    const flat = map => K.mat.shader({ side: T.DoubleSide, uniforms: { map: { value: map }, tint: { value: new T.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 c, n; varying vec2 v; void main() { c = color; v = uv; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: 'uniform sampler2D map; uniform vec3 tint; varying vec3 c, n; varying vec2 v; void main() { vec4 t = texture2D( map, v ); if ( t.a < .36 ) discard; gl_FragColor = vec4( t.rgb * c * tint, 1. ); }' });
     const M = { needles: flat(needles(0)), tuft: flat(tufts()), wood: flat(N.barkTex().map) }, list = [], was = [r.getRenderTarget(), r.toneMapping, r.outputEncoding, r.autoClear, r.getClearAlpha()], col = r.getClearColor(new T.Color()).clone();
     r.toneMapping = T.NoToneMapping; r.outputEncoding = T.LinearEncoding; r.autoClear = false;
     try {

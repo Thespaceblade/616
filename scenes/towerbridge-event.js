@@ -42,9 +42,6 @@ window.TOWERBRIDGE = (() => {
 
   const DEFAULTS = {
     on: true,
-    // Everything this event changes in the sky, the light, the fog and the exposure: the grey daylight of the film. null leaves the place's own,
-    // and nothing else here depends on it, so it can be taken out whole once the sky of every scene is set in one place.
-    sky: { weather: 'overcast', tod: 'afternoon', fog: [220, 2600], exposure: .68 },
     camera: null,                                                             // { p: [x, y, z], t, fov } in place of the main view
     // The giant. The film's own model stands about as high as the bridge's towers in the finished shots, whatever the published figures say
     // (30 m); height is from the river bed to the top of the head.
@@ -133,7 +130,7 @@ window.TOWERBRIDGE = (() => {
       for (const [u, y, v, s, r] of some([[0, 26, 5, 1, 3.4], [0, 36, -3, -1, 3.8], [0, 17, 7, -1, 2.6], [0, 30, -5, 1, 3.6]], .4 + .6 * m)) mark(strike(k, W(u, y, v), way(s, 0)), r, .75 * m, 1.3);
       for (const [u, v, r] of some([[-13, 5, 4.2], [15, -5.5, 3.8], [3, 1.5, 3.2], [-27, -2, 3], [23, 3, 3.4], [-5, -7.5, 2.4], [62, 5, 4.4], [-66, 4, 4], [86, -3, 4], [8, 7, 2.2], [-19, 1, 2.6]], .3 + .7 * m)) mark(strike(k, W(u, 12, v), V(0, -1, 0), ['tar', 'flag']), r, .85 * m);
       const g = new T.BufferGeometry(); for (const [n, a, s] of [['position', G.p, 3], ['normal', G.n, 3], ['uv', G.u, 2], ['color', G.c, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, s));
-      const mat = new T.MeshStandardMaterial({ color: '#0c0a09', roughness: 1, metalness: 0, transparent: true, vertexColors: true, map: sootMap(), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), q = new T.Mesh(g, mat); q.name = 'Soot'; q.renderOrder = 1; q.receiveShadow = true; q.userData.keep = q.userData.noContact = true; S.add(q); S.own?.(g); S.own?.(mat);
+      const mat = K.mat({ color: '#0c0a09', roughness: 1, metalness: 0, transparent: true, vertexColors: true, map: sootMap(), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), q = new T.Mesh(g, mat); q.name = 'Soot'; q.renderOrder = 1; q.receiveShadow = true; q.userData.keep = q.userData.noContact = true; S.add(q); S.own?.(g); S.own?.(mat);
     }
 
     // ---- wrecked cars, rubble and glass (core/stillkit.js), all of it one drawing for each surface
@@ -159,7 +156,7 @@ window.TOWERBRIDGE = (() => {
     if (D.smoke > 0) for (let i = 0; i < 22 * D.smoke; i++) clouds.push({ p: A3(rnd(-34, 34), deck(0) + rnd(.4, 2.4), rnd(-8, 8)), r: rnd(1.6, 4), shade: .5, alpha: .16, v: [.5, .1, .4] });
     if (clouds.length) { out.clouds = DRONES.clouds(S, clouds, { seed: D.seed, name: 'Fire and smoke', near: 1.6 }); k.noMirror?.push(out.clouds.mesh); }
     // two of the fires light the road round them
-    const lamps = out.fires.slice(0, 2).map(p => { const l = new T.PointLight('#ff8a3a', 1.6 * D.fire, 17, 1.7); l.position.set(p[0], p[1] + 1.3, p[2]); S.add(l); return l; }); if (lamps.length) S.up(t => lamps.forEach((l, i) => { l.intensity = D.fire * (1.5 + .25 * sin(t * 9 + i * 2) + .15 * sin(t * 23 + i)); }));
+    const lamps = out.fires.slice(0, 2).map(p => { const l = K.lamp('fire', '#ff8a3a', 1.6 * D.fire, 17, 1.7); l.position.set(p[0], p[1] + 1.3, p[2]); S.add(l); return l; }); if (lamps.length) S.up(t => lamps.forEach((l, i) => { l.intensity = D.fire * (1.5 + .25 * sin(t * 9 + i * 2) + .15 * sin(t * 23 + i)); }));
     return out;
   }
 
@@ -175,10 +172,6 @@ window.TOWERBRIDGE = (() => {
   async function stage(k, step) {
     const S = k.S, o = merge(DEFAULTS, API.options); API.event = null; if (!o.on) return; const small = lite(), tall = innerWidth < innerHeight * .8, spot = LONDON.spot, E = API.event = { options: o, k, S, swarms: {}, spouts: [] };
     S.still = 1; if (VIEWS[spot]) S.cam = VIEWS[spot]; else if (!(SC.londonBridge.spots || []).includes(spot)) S.cam = o.camera || (tall ? VIEWS.tall : VIEWS.main); const eye = S.cam.p;
-    // the sky, all of it (see DEFAULTS.sky)
-    if (o.sky) { S._pre = { ...S._pre, tod: o.sky.tod, weather: o.sky.weather }; S.lookAs = 'overcast'; const [a, b] = o.sky.fog; S.up(() => { if (o.sky.exposure) S.exposure = o.sky.exposure; if (S.scene.fog) { S.scene.fog.near = a; S.scene.fog.far = b; } });
-      // The still stops before the sky has had a frame to draw its clouds in: it finishes them once the picture is up (as scenes/dc.js does).
-      let once = 0; S.up(() => { if (once++) return; const f = S.onStill; S.onStill = t => { f?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (o.sky.exposure) S.exposure = o.sky.exposure; if (++n > 400 || u && u.value.x >= 1) { NYC.redraw(3); return; } if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; }); }
     if (S.cam.eye === 0) S.up(() => { S.maxPolar = 2.3; S.camFloor = -2.4; S.orbit = { dist: [.3, 1.6], polar: [.5, 2.3] }; });      // this view may look up from the river
     k.noMirror = k.noMirror || []; const wy = k.D.water, lay = [];
     // the middle of a waterspout at a share y of its height, as core/hydro.js bends it: [u, v]
