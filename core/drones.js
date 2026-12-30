@@ -12,6 +12,7 @@
 //                   { type: 'points', at: [[x, y, z], ...] }   places of your own; DRONES.within(mesh, n) makes a list from a model
 //     at, turn    where the middle is, and how the formation is turned (radians x, y, z)
 //     path        { points: [[x, y, z], ...], speed, loop, start }   what the middle flies along instead, m/s; start: metres already flown
+//     keep        (x, y, z) => false where none of a loose swarm may stand (walls, a bridge); the others go where they are told
 //     spacing     metres between one and the next in a stream; the least distance between two in a loose swarm
 //     follow      true: the formation turns with the path
 //     face        'path' (default with a path), 'out', 'in', a point [x, y, z], or an angle
@@ -211,7 +212,7 @@ window.DRONES = (() => {
     wall: (f, n) => { const w = f.w || 30, h = f.h || 12, d = f.d || 0, deep = d ? max(1, f.layers || 2) : 1, m = Math.ceil(n / deep), nx = max(1, Math.round(sqrt(m * w / h))), ny = Math.ceil(m / nx); return Array.from({ length: n }, (_, i) => { const l = floor(i / m), j = i % m, c = j % nx, r = floor(j / nx); return [(nx > 1 ? (c + (r % 2) * .5) / (nx - .5) - .5 : 0) * w, (ny > 1 ? r / (ny - 1) - .5 : 0) * h, (deep > 1 ? l / (deep - 1) - .5 : 0) * d]; }); },
     ring: (f, n) => { const r = f.r || 14, rows = f.rows || 1, m = Math.ceil(n / rows); return Array.from({ length: n }, (_, i) => { const j = floor(i / m), a = (i % m + (j % 2) * .5) / m * 2 * PI, k = r + (f.step || 0) * j; return [cos(a) * k, (j - (rows - 1) / 2) * (f.gap || 3), sin(a) * k]; }); },
     stream: (f, n, R) => Array.from({ length: n }, () => { const a = R() * 2 * PI, k = sqrt(R()) * (f.width ?? 4); return [cos(a) * k, sin(a) * k * (f.flat ?? .6), 0]; }),
-    loose: (f, n, R, gap) => { const [x, y, z] = f.size || [40, 20, 40], out = []; for (let i = 0; i < n; i++) { let best = null, far = -1; for (let j = 0; j < 7; j++) { let a, b, c; do { a = R() * 2 - 1; b = R() * 2 - 1; c = R() * 2 - 1; } while (a * a + b * b + c * c > 1); const p = [a * x / 2, b * y / 2, c * z / 2]; let d = 1e9; for (const q of out) d = min(d, (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2); if (d > far) { far = d; best = p; } if (d > gap * gap * 4) break; } out.push(best); } return out; },
+    loose: (f, n, R, gap, keep) => { const [x, y, z] = f.size || [40, 20, 40], out = []; for (let i = 0; i < n; i++) { let best = null, far = -1; for (let j = 0, no = 0; j < 7; j++) { let a, b, c; do { a = R() * 2 - 1; b = R() * 2 - 1; c = R() * 2 - 1; } while (a * a + b * b + c * c > 1); const p = [a * x / 2, b * y / 2, c * z / 2]; if (keep && !keep(p) && ++no < 60) { j--; continue; } let d = 1e9; for (const q of out) d = min(d, (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2); if (d > far) { far = d; best = p; } if (d > gap * gap * 4) break; } out.push(best); } return out; },
     points: (f, n) => Array.from({ length: n }, (_, i) => f.at[i % f.at.length].slice(0, 3)),
   };
 
@@ -227,7 +228,7 @@ window.DRONES = (() => {
   function swarm(S, o = {}) {
     const f = { type: 'loose', ...(o.formation || {}) }; if (!FORMATIONS[f.type]) { console.error('DRONES: no formation ' + f.type); return null; }
     if (f.type === 'points' && !(f.at && f.at.length)) { console.error('DRONES: a formation of points needs its list in at'); return null; }
-    const seed = o.seed || 1, R = rng(seed * 131 + 7), n = max(0, floor((o.count ?? f.at?.length ?? 100) * (lite() ? o.lite ?? .5 : 1))), gap = o.spacing ?? 4, spots = FORMATIONS[f.type](f, n, R, gap), my = Array.from({ length: n }, () => [R(), R(), R(), R(), R(), R()]), scale = o.scale ?? 1, turn = new T.Quaternion().setFromEuler(new T.Euler(...(o.turn || [0, 0, 0]))), c0 = V(...(o.at || [0, 0, 0]));
+    const seed = o.seed || 1, R = rng(seed * 131 + 7), n = max(0, floor((o.count ?? f.at?.length ?? 100) * (lite() ? o.lite ?? .5 : 1))), gap = o.spacing ?? 4, scale = o.scale ?? 1, turn = new T.Quaternion().setFromEuler(new T.Euler(...(o.turn || [0, 0, 0]))), c0 = V(...(o.at || [0, 0, 0])), fit = V(), spots = FORMATIONS[f.type](f, n, R, gap, o.keep && !o.path && (p => { fit.set(...p).applyQuaternion(turn).add(c0); return o.keep(fit.x, fit.y, fit.z); })), my = Array.from({ length: n }, () => [R(), R(), R(), R(), R(), R()]);
     const cfg = { drift: o.drift ?? .4, bank: o.bank ?? 1, lights: o.lights ?? 1, fire: { share: 0, at: [], spread: 2, kind: 'tracer', rate: .7, burst: .55, ...(o.fire || {}) }, damage: { hurt: 0, down: 0, over: 3.2, floor: null, ...(o.damage || {}) } }, dead = new Set(o.dead || []);
     let path = null, L = 0; if (o.path) { const p = o.path.points || []; if (p.length < 2) { console.error('DRONES: a path needs two points or more'); return null; } path = new T.CatmullRomCurve3(p.map(q => V(...q)), !!o.path.loop, 'centripetal'); path.arcLengthDivisions = 400; L = path.getLength(); }
     const speed = o.path?.speed ?? 14, start = o.path?.start || 0, along = (s, out) => { let u = s / L; if (o.path.loop || f.type === 'stream') u = frac(u); return path.getPointAt(clamp(u), out); }, a = V(), b = V(), c = V(), d = V(), X = V(), Y = V(0, 1, 0), F = V();

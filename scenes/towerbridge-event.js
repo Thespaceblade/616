@@ -32,20 +32,20 @@ window.TOWERBRIDGE = (() => {
 
   const DEFAULTS = {
     on: true,
-    sky: { weather: 'overcast', tod: 'afternoon', fog: [260, 3400] },         // the grey storm light of the film
+    sky: { weather: 'overcast', tod: 'afternoon', fog: [220, 2600], exposure: .68 },         // the grey storm light of the film
     camera: null,                                                             // { p: [x, y, z], t, fov } in place of the main view
     // The giant. The film's own model stands about as high as the bridge's towers in the finished shots, whatever the published figures say
     // (30 m); height is from the river bed to the top of the head.
-    giant: { at: [3, -24], height: 86, turn: .1, seed: 3, tris: 150000,
-      pose: { base: 'stand', hips: [.1, 0, 0], waist: [.12, .08, 0], chest: [.26, .16, 0], neck: [-.1, -.1, 0], head: [-.12, -.1, 0], jaw: [.6, 0, 0], armL: [-.75, .1, .62], foreL: [-.75, 0, .1], handL: [-.25, 0, 0], armR: [-1.05, 0, -.72], foreR: [-.62, 0, -.2], handR: [-.3, 0, 0], legL: [-.12, 0, .16], legR: [.08, 0, -.16] } },
+    giant: { at: [3, -24], height: 86, turn: .1, seed: 3, tris: 100000,
+      pose: { base: 'stand', hips: [.1, 0, 0], waist: [.12, .08, 0], chest: [.26, .16, 0], neck: [-.1, -.1, 0], head: [-.12, -.1, 0], jaw: [.6, 0, 0], armL: [-.35, .1, 1.5], foreL: [-.75, 0, .5], handL: [-.25, 0, .2], armR: [-.5, 0, -1.12], foreR: [-.95, 0, .35], handR: [-.2, 0, .3], legL: [-.12, 0, .16], legR: [.08, 0, -.16] } },
     spouts: [{ at: [-66, -44], height: 92, lean: [.34, .1], phase: .4, seed: 11 }, { at: [70, -34], height: 104, lean: [-.16, .12], phase: 2.1, seed: 12 }, { at: [-17, -96], height: 74, lean: [.3, 0], phase: 3.3, seed: 13 }],
     // How far the picture has come apart, and where from (HOLOGRAM.lay in core/drones-hologram.js).
-    projection: { strength: 1, scan: .16, flicker: .22, tear: .35, fail: .5, from: [20, 48, -14, 52], cell: 7.5, net: 1.25 },
-    drones: { inside: 210, over: 130, stream: 46, near: 16, fire: .42, scale: 1.15 },
+    projection: { strength: 1, scan: .1, flicker: .16, tear: .3, fail: .4, from: [22, 28, -16, 54], cell: 9, net: 2.6 },
+    drones: { inside: 210, over: 96, stream: 46, near: 16, fire: .42, scale: 1.15 },
     damage: { parapet: .7, glazing: .6, scorch: .8, fire: .7, smoke: .7, debris: .8, cars: .8 },
     slots: {
       mysterio: { at: [-26, 63, 34], ry: PI + .55, figure: FIGURES.mysterio, projected: true },
-      peter: { at: [-42.6, 15.2, 92.4], ry: .5, pose: 'swing', figure: FIGURES.peter },
+      peter: { at: [-38.7, 13.9, 92.6], ry: -.5, pose: 'swing', figure: FIGURES.peter },
     },
   };
 
@@ -162,7 +162,10 @@ window.TOWERBRIDGE = (() => {
   async function stage(k, step) {
     const S = k.S, o = merge(DEFAULTS, API.options); API.event = null; if (!o.on) return; const small = lite(), tall = innerWidth < innerHeight * .8, spot = LONDON.spot, E = API.event = { options: o, k, S, swarms: {}, spouts: [] };
     S.still = 1; if (VIEWS[spot]) S.cam = VIEWS[spot]; else if (!(SC.londonBridge.spots || []).includes(spot)) S.cam = o.camera || (tall ? VIEWS.tall : VIEWS.main); const eye = S.cam.p;
-    if (o.sky) { S._pre = { ...S._pre, tod: o.sky.tod, weather: o.sky.weather }; S.lookAs = 'overcast'; const [a, b] = o.sky.fog; S.up(() => { if (S.scene.fog) { S.scene.fog.near = a; S.scene.fog.far = b; } }); }
+    if (o.sky) { S._pre = { ...S._pre, tod: o.sky.tod, weather: o.sky.weather }; S.lookAs = 'overcast'; S.exposure = o.sky.exposure ?? 1; const [a, b] = o.sky.fog; S.up(() => { if (S.scene.fog) { S.scene.fog.near = a; S.scene.fog.far = b; } });
+      // The still stops before the sky has had a frame to draw its clouds in: it finishes them once the picture is up (as scenes/dc.js does).
+      let once = 0; S.up(() => { if (once++) return; const f = S.onStill; S.onStill = t => { f?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; }); }
+    if (S.cam.eye === 0) S.up(() => { S.maxPolar = 2.3; S.camFloor = -2.4; S.orbit = { dist: [.3, 1.6], polar: [.5, 2.3] }; });      // this view may look up from the river
     k.noMirror = k.noMirror || []; const wy = k.D.water, lay = [];
 
     // ---- damage first: it cuts the set's own pieces before they are joined
@@ -175,12 +178,16 @@ window.TOWERBRIDGE = (() => {
         const J = n => G.bones[G.joints[n]].getWorldPosition(V()), h = g.height, list = [], col = (p, y, r, x = {}) => list.push({ at: [p.x, p.y + y, p.z], h: h * .62, r, n: small ? 12 : 26, heat: .75, shade: .13, fade: .1, cool: 1.5, wind: [.42, .16], rise: .05, spread: 1.7, alpha: .85, ...x });
         col(J('head'), h * .03, h * .055); col(J('armL'), h * .02, h * .062); col(J('armR'), h * .02, h * .062); col(J('chest'), h * .12, h * .07, { heat: .9 });
         // spray where it stands in the river
-        const R = K.rng(41), mist = []; for (const [u, v, r, n] of [[g.at[0], g.at[1], 24, 26], ...o.spouts.map(s => [...s.at, 20, 13])]) for (let i = 0; i < (small ? n * .5 : n); i++) { const a = R() * 6.28, d = sqrt(R()) * r; mist.push({ p: A3(u + cos(a) * d, wy + 1.5 + R() * 6, v + sin(a) * d), r: 5 + 8 * R(), shade: .86, alpha: .26 + .16 * R(), v: [1.2, .4, .9] }); }
-        E.smoke = DRONES.clouds(S, list, { seed: 4, name: 'Giant smoke', near: 6, order: 5 }); E.mist = DRONES.clouds(S, mist, { seed: 9, name: 'Spray', near: 8, order: 4 }); lay.push(E.smoke.mesh, E.mist.mesh); k.noMirror.push(E.smoke.mesh, E.mist.mesh);
+        const R = K.rng(41), mist = []; for (const [u, v, r, n] of [[g.at[0], g.at[1], 24, 26], ...o.spouts.map(s => [...s.at, 20, 13])]) for (let i = 0; i < (small ? n * .5 : n); i++) { const a = R() * 6.28, d = sqrt(R()) * r; mist.push({ p: A3(u + cos(a) * d, wy + 1.5 + R() * 6, v + sin(a) * d), r: 5 + 8 * R(), shade: .74, alpha: .26 + .16 * R(), v: [1.2, .4, .9] }); }
+        // and all the way up the waterspouts, which are more spray than water
+        for (const c of small ? o.spouts.slice(0, 2) : o.spouts) for (let i = 0, n = small ? 30 : 120; i < n; i++) { const y = (i + R()) / n * 1.16, a = R() * 6.28, w = c.height * (.045 + .05 * abs(y - .35) + .02 * R()); mist.push({ p: A3(c.at[0] + c.lean[0] * c.height * y * y + cos(a) * w, wy + c.height * y, c.at[1] + c.lean[1] * c.height * y * y + sin(a) * w), r: c.height * (.035 + .045 * R() + .03 * y), shade: .4 + .3 * R(), alpha: .72 - .3 * y, v: [.8, .5, .8] }); }
+        // thickest where they rise out of the river and where they break up at the top
+        for (const c of small ? o.spouts.slice(0, 2) : o.spouts) for (let i = 0; i < 34; i++) { const top = i % 2, y = top ? .8 + .32 * R() : .05 + .06 * R(), a = R() * 6.28, w = c.height * (top ? .07 : .15) * sqrt(R()); mist.push({ p: A3(c.at[0] + c.lean[0] * c.height * y * y + cos(a) * w, wy + c.height * y, c.at[1] + c.lean[1] * c.height * y * y + sin(a) * w), r: c.height * (.07 + .05 * R()), shade: .5 + .22 * R(), alpha: .7, v: [1, .6, 1] }); }
+        E.smoke = DRONES.clouds(S, list, { seed: 4, name: 'Giant smoke', near: 6, order: 5 }); E.mist = DRONES.clouds(S, mist, { seed: 9, name: 'Spray', near: 8, order: 8 }); lay.push(E.smoke.mesh, E.mist.mesh); k.noMirror.push(E.smoke.mesh, E.mist.mesh);
       });
     }
     for (const c of small ? o.spouts.slice(0, 2) : o.spouts) {
-      const p = W(c.at[0], 0, c.at[1]), w = await HYDRO.body(S, { rig: 'column', x: p.x, z: p.z, water: wy, ry: B.ry, height: c.height, sink: .04, pose: { lean: c.lean, wind: c.wind ?? .06, phase: c.phase }, moment: 7, seed: c.seed, churn: false, refract: false, detail: c.detail ?? .5, density: .5, colours: { deep: '#59646b', glow: '#aeb9bf', foam: '#dfe5e8' }, intensity: { all: 1.1, foam: 1.5, cascade: .5, spray: .5, mist: .2 }, proportions: { bulk: c.bulk ?? .62 } });
+      const p = W(c.at[0], 0, c.at[1]), w = await HYDRO.body(S, { rig: 'column', x: p.x, z: p.z, water: wy, ry: B.ry, height: c.height, sink: .04, pose: { lean: c.lean, wind: c.wind ?? .06, phase: c.phase }, moment: 7, seed: c.seed, churn: false, refract: false, detail: c.detail ?? .5, density: .5, colours: { deep: '#59646b', glow: '#aeb9bf', foam: '#dfe5e8' }, intensity: { all: 1.1, foam: 1.5, cascade: 0, spray: .4, mist: 0 }, proportions: { bulk: c.bulk ?? .6, head: .55 } });
       E.spouts.push(w); for (const m of w.meshes) { lay.push(m); if (m.name !== 'Water skin') k.noMirror.push(m); }
     }
     // fire inside the spouts, as in the film
@@ -195,19 +202,20 @@ window.TOWERBRIDGE = (() => {
 
     // ---- the drones: those that make the picture, inside it; those that shoot; a stream of them going round; and some close by
     const d = o.drones; if (d) await step(() => {
+      const clear = (x, y, z) => { const [u, v] = k.onBridge(x, z), a = abs(u); return !(abs(a - 41.2) < 9 && abs(v) < 14 && y < 68 || a < 42 && abs(v) < 12.5 && y > 37 && y < 48.5 || a < 140 && abs(v) < 12 && y < 13.5); };      // not in the towers, the walkways or the road
       const eyes = [eye], targets = [[-12, 8.8, 3], [4, 8.7, -2], [15, 8.7, 4], [-4, 8.7, 7], [22, 8.7, -5], [-26, 8.7, 1]].map(q => A3(...q)), floor = (x, z) => { const [u, v] = k.onBridge(x, z); return abs(v) < 9.6 && abs(u) < 134 ? deck(u) : wy - 6; };
-      if (E.giant && d.inside) E.swarms.inside = DRONES.swarm(S, { seed: 31, scale: d.scale, formation: { type: 'points', at: DRONES.within(E.giant.mesh, d.inside, { inset: 2.2, gap: 6, seed: 3, keep: (x, y, z) => y > wy + 2 }) }, face: eye, drift: .5, eyes });
-      if (d.over) E.swarms.over = DRONES.swarm(S, { count: d.over, seed: 32, scale: d.scale, at: A3(4, 31, 17), turn: [0, B.ry, 0], spacing: 4, formation: { type: 'loose', size: [92, 34, 34] }, face: A3(0, 8, 0), drift: 1.1, eyes, fire: { share: d.fire, at: targets, spread: 3.2, rate: .8, burst: .6 }, damage: { hurt: .05, down: .05, over: 2, floor } });
+      if (E.giant && d.inside) E.swarms.inside = DRONES.swarm(S, { seed: 31, scale: d.scale, formation: { type: 'points', at: DRONES.within(E.giant.mesh, d.inside, { inset: 2.2, gap: 6, seed: 3, keep: (x, y, z) => y > wy + 2 && clear(x, y, z) }) }, face: eye, drift: .5, eyes });
+      if (d.over) E.swarms.over = DRONES.swarm(S, { count: d.over, seed: 32, scale: d.scale, at: A3(12, 29, 20), turn: [0, B.ry, 0], spacing: 4, keep: clear, formation: { type: 'loose', size: [92, 40, 40] }, face: A3(0, 8, 0), drift: 1.1, eyes, fire: { share: d.fire, at: targets, spread: 3.2, rate: .8, burst: .6 }, damage: { hurt: .05, down: .05, over: 2, floor } });
       if (d.stream) E.swarms.stream = DRONES.swarm(S, { count: d.stream, seed: 33, scale: d.scale, spacing: 3.4, formation: { type: 'stream', width: 7 }, path: { points: [[-120, 58, -20], [-78, 66, 34], [-30, 50, 58], [16, 26, 62], [58, 30, 34], [84, 56, -10], [40, 78, -66], [-50, 74, -74]].map(q => A3(...q)), loop: true, speed: 21, start: 260 }, eyes });
-      if (d.near) E.swarms.near = DRONES.swarm(S, { count: d.near, seed: 35, scale: d.scale, spacing: 5, at: A3(-33, 20, 78), turn: [0, B.ry, 0], formation: { type: 'loose', size: [34, 15, 20] }, face: P ? P.position.toArray() : targets[0], drift: .7, eyes, fire: { share: P ? .3 : 0, at: P ? [P.position.clone().add(V(0, 1, 0)).addScaledVector(W(0, 0, 1).sub(W(0, 0, 0)), -3).toArray()] : targets, spread: 3, rate: .9 }, damage: { hurt: .12, down: .12, over: 1.6, floor } });
+      if (d.near) E.swarms.near = DRONES.swarm(S, { count: d.near, seed: 35, scale: d.scale, spacing: 5, keep: clear, at: A3(-33, 20, 78), turn: [0, B.ry, 0], formation: { type: 'loose', size: [34, 15, 20] }, face: P ? P.position.toArray() : targets[0], drift: .7, eyes, fire: { share: P ? .3 : 0, at: P ? [P.position.clone().add(V(0, 1, 0)).addScaledVector(W(0, 0, 1).sub(W(0, 0, 0)), -3).toArray()] : targets, spread: 3, rate: .9 }, damage: { hurt: .12, down: .12, over: 1.6, floor } });
       for (const n in E.swarms) if (E.swarms[n]) k.noMirror.push(E.swarms[n].group);
     });
 
     // ---- Mysterio's beam and trail, and Spider-Man's web: each only if its slot is filled
     if (M && E.giant) await step(() => {
-      const hand = M.localToWorld(M.userData.hands ? M.userData.hands[0].clone() : V(0, 1.4, .6)), head = E.giant.bones[E.giant.joints.head].getWorldPosition(V()).add(V(0, 1, 0)), R = K.rng(8), kinks = Array.from({ length: 30 }, () => [R() - .5, R() - .5, R()]), beam = DRONES.streaks(S, 150, { name: 'Beam' }), G = [.5, 3.6, 1.3];
-      S.up(t => { const l = [], b = floor(t * 12); for (let s = 0; s < 3; s++) { let p = hand.clone(); for (let i = 1; i <= 30; i++) { const c = kinks[(i * 7 + b * 5 + s * 11) % 30], q = hand.clone().lerp(head, i / 30), w = (s ? .9 : .35) * sin(PI * i / 30); q.x += c[0] * w * 2; q.y += c[1] * w * 2; q.z += c[0] * w; l.push([p.toArray(), q.toArray(), s ? [.25, 1.8, .6] : G, s ? .09 : .2]); p = q; } } l.push([head.clone().add(V(-1, 0, 0)).toArray(), head.clone().add(V(1, 0, 0)).toArray(), [1.6, 5, 2.4], 2.2]); beam.put(l); });
-      const puffs = [], path = new T.CatmullRomCurve3([M.position.clone().add(V(0, .6, 0)), W(-33, 60, 41), W(-46, 55, 38), W(-62, 58, 20), W(-84, 66, 4), W(-112, 64, 0)]); for (let i = 0; i < (small ? 40 : 90); i++) { const u = (i + .5) / 90, p = path.getPointAt(min(1, u * (small ? 2.2 : 1))), w = .25 + 3.4 * u; puffs.push({ p: [p.x + (R() - .5) * w, p.y + (R() - .5) * w, p.z + (R() - .5) * w], r: .5 + 3.8 * u, shade: .62, alpha: .75 * (1 - u * .6), v: [.3, .2, .3] }); }
+      const hand = M.localToWorld(M.userData.hands ? M.userData.hands[0].clone() : V(0, 1.4, .6)), head = E.giant.bones[E.giant.joints.head].getWorldPosition(V()).add(V(0, 1, 0)), R = K.rng(8), kinks = Array.from({ length: 30 }, () => [R() - .5, R() - .5, R()]), beam = DRONES.streaks(S, 150, { name: 'Beam' }), G = [.16, 1.9, .6];
+      S.up(t => { const l = [], b = floor(t * 12); for (let s = 0; s < 3; s++) { let p = hand.clone(); for (let i = 1; i <= 30; i++) { const c = kinks[(i * 7 + b * 5 + s * 11) % 30], q = hand.clone().lerp(head, i / 30), w = (s ? .9 : .35) * sin(PI * i / 30); q.x += c[0] * w * 2; q.y += c[1] * w * 2; q.z += c[0] * w; l.push([p.toArray(), q.toArray(), s ? [.06, .8, .25] : G, s ? .09 : .2]); p = q; } } l.push([head.clone().add(V(-1, 0, 0)).toArray(), head.clone().add(V(1, 0, 0)).toArray(), [.5, 2.4, .9], 2.2]); beam.put(l); });
+      const puffs = [], path = new T.CatmullRomCurve3([M.position.clone().add(V(0, .6, 0)), W(-33, 60, 41), W(-46, 55, 38), W(-62, 58, 20), W(-84, 66, 4), W(-112, 64, 0)]); for (let i = 0; i < (small ? 60 : 190); i++) { const u = (i + .5) / (small ? 60 : 190), p = path.getPointAt(u), w = .25 + 3.4 * u; puffs.push({ p: [p.x + (R() - .5) * w, p.y + (R() - .5) * w, p.z + (R() - .5) * w], r: .5 + 3.8 * u, shade: .62, alpha: .75 * (1 - u * .6), v: [.3, .2, .3] }); }
       E.trail = DRONES.clouds(S, puffs, { seed: 12, name: 'Green smoke', tint: '#3fae62', near: .8, order: 7 }); k.noMirror.push(E.trail.mesh);
     });
     if (P && E.swarms.near) await step(() => {

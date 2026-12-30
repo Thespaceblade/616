@@ -37,23 +37,24 @@ window.HOLOGRAM = (() => {
 
   const back = new T.Matrix4(), px = new T.Vector2();     // from the screen to the world, for the camera that is drawing
   function patch(m, U) {
-    if (m.userData.hologram) return; m.userData.hologram = U; const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+    if (m.userData.hologram) return; const soft = m.transparent; m.userData.hologram = U; const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
     const main = (src, first, last) => { const i = src.search(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/), a = src.indexOf('{', i) + 1, z = src.lastIndexOf('}'); return i < 0 ? src : src.slice(0, a) + '\n' + first + '\n' + src.slice(a, z) + '\n' + last + '\n' + src.slice(z); };
     m.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r); Object.assign(sh.uniforms, U);
       sh.vertexShader = VERT + '\n' + main(sh.vertexShader, '', `{ vec4 hw = hoBack * gl_Position; vHo = hw.xyz;
         float tick = floor( hoPx.y * 7. ), high = .8 + 2.6 * hoRnd( tick + 3. ), band = floor( vHo.y / high + hoRnd( tick ) ), go = step( 1. - hoA.w * .55, hoRnd( band * 1.7 + tick * .31 ) );
         gl_Position.x += go * ( hoRnd( band + tick * .7 ) - .5 ) * ( 2. + 5. * hoA.w ) * hoA.w * hoPx.x * step( .5, gl_Position.w ); }`);
-      const late = `{ float e = - hoLeft; vec3 w = vHo; vec3 lit = hoCol;
+      const late = `if ( hoOff ) discard;      // last of all: what is thrown away sooner spoils the slopes its neighbours are shaded by
+        { float e = - hoLeft; vec3 w = vHo; vec3 lit = hoCol;
         float line = sin( w.y * 9.5 + hoT * 3. ), pass = fract( w.y * .021 - hoT * .11 ); gl_FragColor.rgb *= 1. - hoA.y * ( .28 + .28 * line ); gl_FragColor.rgb += lit * gl_FragColor.a * hoA.y * .8 * smoothstep( .985, 1., pass );
         vec3 b = floor( w / vec3( 4.5, 1.7, 4.5 ) ); float dim = step( 1. - hoA.z * .4, hoHash( b + floor( hoT * 9. ) * 3. + 200. ) ); gl_FragColor.rgb = mix( gl_FragColor.rgb, ( dot( gl_FragColor.rgb, vec3( .3, .5, .2 ) ) * 1.5 + .04 * gl_FragColor.a ) * lit, dim * .75 );
-        if ( hoB.x > 0. ) { if ( hoLeft > 0. ) gl_FragColor = vec4( lit * ( .5 + 1.1 * exp( - hoLeft * 16. ) ), 1. ) * hoWire; else { float g = exp( - e * 34. ); gl_FragColor.rgb += lit * gl_FragColor.a * ( g * 1.7 + .5 * exp( - e * 9. ) * step( .5, fract( w.y * 2.4 ) ) ); } } }`;
-      let f = main(sh.fragmentShader, `float hoLeft = hoB.x > 0. ? hoGone( vHo ) : - 1., hoWire = 1.;
-        if ( hoLeft > 0. ) { vec3 g = abs( fract( vHo / hoB.z ) - .5 ), a = max( fwidth( vHo / hoB.z ), .001 ); vec3 l = smoothstep( a * 1.6 + .012, a * .4, .5 - g ) * smoothstep( .5, .16, a ); hoWire = max( l.x, max( l.y, l.z ) ) * smoothstep( .3, .02, hoLeft ); if ( hoWire < .12 ) discard; }
-        if ( hoA.x < 1. && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) >= hoA.x ) discard;`, /#include <tonemapping_fragment>/.test(sh.fragmentShader) ? '' : late);
+        if ( hoB.x > 0. ) { if ( hoLeft > 0. ) gl_FragColor = vec4( lit * ( .3 + .9 * exp( - hoLeft * 26. ) ), 1. ); else { float g = exp( - e * 34. ); gl_FragColor.rgb += lit * gl_FragColor.a * ( g * 1.7 + .5 * exp( - e * 9. ) * step( .5, fract( w.y * 2.4 ) ) ); } } }`;
+      let f = main(sh.fragmentShader, `float hoLeft = hoB.x > 0. ? hoGone( vHo ) : - 1., hoWire = 1.; bool hoOff = false; float hoDots = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) );
+        if ( hoLeft > 0. ) { vec3 g = abs( fract( vHo / hoB.z ) - .5 ), a = max( fwidth( vHo / hoB.z ), .001 ); vec3 l = ( 1. - smoothstep( a * .5 + .01, a * 1.3 + .02, .5 - g ) ) * ( 1. - smoothstep( .16, .4, a ) ); hoWire = max( l.x, max( l.y, l.z ) ) * ( 1. - smoothstep( .02, .34, hoLeft ) ); hoOff = ${soft ? 'true' : 'hoWire < .42'}; }
+        if ( hoA.x < 1. && hoDots >= hoA.x ) hoOff = true;`, /#include <tonemapping_fragment>/.test(sh.fragmentShader) ? '' : late);
       sh.fragmentShader = FRAG + '\n' + f.replace('#include <tonemapping_fragment>', late + '\n#include <tonemapping_fragment>');
     };
-    m.customProgramCacheKey = () => key + '|hologram'; m.needsUpdate = true;
+    m.customProgramCacheKey = () => key + '|hologram' + (soft ? 1 : 0); m.needsUpdate = true;
   }
 
   let count = 0;
