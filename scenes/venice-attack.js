@@ -103,4 +103,5 @@
     const hd = w.joint('head'); S.label('Hydro-Man', hd.x, hd.y + 4, hd.z); S.label('Mysterio', M.x, M.y + 2.5, M.z); S.label('Peter Parker', feet.x, feet.y + 2.3, feet.z); S.label('Rialto Bridge', ...A(W(-8, 13, 0)));
   }
   SC.veniceRialto = { at: [45.438, 12.3359], r: 600, sky: 0, build, bare: true, away: true, building: 'Building the Grand Canal', spots: ['mysterio', 'peter', 'bridge', 'quay', 'air'] };
+  SC.veniceRialto.points = () => Object.entries({ mysterio: 'Mysterio', peter: 'Peter Parker', bridge: 'Rialto Bridge', quay: 'Quayside', air: 'From above' }).filter(([id]) => innerWidth >= innerHeight * .8 || !/peter|bridge/.test(id)).map(([id, name]) => ({ id, name, ...CAMS[id] }));      // where else to stand (core/viewpoints.js); an upright screen has Peter out of the picture from one, and the bridge hidden from the other
 })();
