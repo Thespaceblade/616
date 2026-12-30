@@ -2011,7 +2011,8 @@ window.CH = (() => {
     if(at)_v3.set(at[0],at[1],at[2]);else rig.head.getWorldPosition(_v3);
     const d=_v3.distanceTo(p),reach=p.distanceTo(t),near=S.orbit&&S.orbit.dist?S.orbit.dist[0]:.8,close=Math.max(d*near*.8,d-(1-near)*reach,.4);
     _c3.subVectors(t,p).normalize();
-    return Math.max(_v3.sub(p).dot(_c3)/d>.45?h*k/d:0,.5*h*k/close)/(LITE?1.9:1);
+    const ahead=_v3.sub(p).dot(_c3)/d>.45;rig.ahead=ahead;
+    return Math.max(ahead?h*k/d:0,.5*h*k/close)/(LITE?1.9:1);
   }
   // Settles every figure under root (or in a list) that take() accepts: fine detail for the few largest in view,
   // less for those behind them, least for the far crowd.
@@ -2043,7 +2044,7 @@ window.CH = (() => {
     });
   }
   // What a head px high is worth: the first few in view are kept whole for longer. mid: a head this small shows no single
-  // hair: half as many, each half as wide again, on a head and hands of a third of the triangles.
+  // hair: four in ten of them, each nearly twice as wide, on a head and hands of a third of the triangles.
   const MIDDLE=80,detail=(px,first,room)=>px>=(first?22:42)&&room?0:px>=10?1:2;
   // For a scene that welds a figure into its own meshes, where settleAll no longer finds it: settles the figure as finely
   // as the view shows it, never finer than lod. view: { cam: { p, t, fov }, orbit }, when S has no camera yet; at: where its
@@ -2056,8 +2057,10 @@ window.CH = (() => {
   function settleAll(S,root,take,live){
     const all=[];
     for(const r of Array.isArray(root)?root:[root])if(r)r.traverse(o=>{if(o.rig&&o.rig.levels&&!o.rig.settled&&(!take||take(o))){o.updateWorldMatrix(true,true);all.push([o,size(S,o)]);}});
+    // The five that are kept whole for longer are five the still shows: nobody behind the camera takes a place.
+    let shown=0;
     all.sort((a,b)=>(b[1]??99)-(a[1]??99)).forEach(([o,px],i)=>{
-      const lod=px===null?o.rig.lod:detail(px,i<5,i<FINE);
+      const lod=px===null?o.rig.lod:detail(px,o.rig.ahead&&shown++<5,i<FINE);
       o.rig.mid=lod===0&&px!==null&&px<MIDDLE;
       try{settle(o,lod,live,lod===0&&i<CLOSEST&&px!==null&&px>=130);if(live)pool(S,o,lod===2);}catch(e){console.warn('settle',o.name,e);}
     });
