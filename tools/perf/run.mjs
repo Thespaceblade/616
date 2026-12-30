@@ -9,7 +9,7 @@
 //   node tools/perf/run.mjs --update --from a.json b.json   the same from saved --out files, without a run: the
 //                                              highest number of each scene counts (how CI's budget is set)
 //   options: --ci (software GL, the GitHub runner), --chrome <path>, --out <file.json>, --keep (no budget check),
-//            --shard 2/5 (every fifth scene, starting at the second)
+//            --shard 2/10 (the second of ten shares that should take about equally long)
 //
 // The budget is kept per environment (local: a Mac's GPU, ci: software GL), since the look picks its passes by
 // what the GPU offers; seconds get a wide margin and the worst frame is only reported. Frame rate is never checked.
@@ -31,8 +31,15 @@ const PAGE = { starkroof: 'dev/starkroof.html' };
 const from = flag('--from') ? args.slice(args.indexOf('--from') + 1).filter(a => !a.startsWith('--')) : [];
 const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out', '--shard'].includes(args[i - 1]) && !from.includes(a));
 const [shard, shards] = (opt('--shard') || '1/1').split('/').map(Number);
-if (!(shard >= 1 && shard <= shards)) { console.error('--shard wants 1/5 to 5/5'); process.exit(2); }
-const scenes = (keys.length ? keys : ALL).filter((k, i) => i % shards === shard - 1);
+if (!(shard >= 1 && shard <= shards)) { console.error('--shard wants 1/10 to 10/10'); process.exit(2); }
+// Shares of about equal time: the longest scene first, each to the share with the least so far. budget.wall has the seconds
+// a whole scene takes on the GitHub runner (loading, filling in and counting); a scene not in it yet counts as 180.
+const wall = k => (budget.wall || {})[k] || 180;
+const shares = Array.from({ length: shards }, () => ({ secs: 0, keys: [] }));
+for (const k of [...(keys.length ? keys : ALL)].sort((a, b) => wall(b) - wall(a))) {
+  const s = shares.reduce((a, b) => b.secs < a.secs ? b : a); s.keys.push(k); s.secs += wall(k);
+}
+const scenes = shards === 1 ? (keys.length ? keys : ALL) : shares[shard - 1].keys;
 
 // ---------- writing the budget
 // Kept per environment (local: a Mac's GPU; ci: software GL on the GitHub runner), since the look picks its
@@ -47,6 +54,10 @@ function update(env, results) {
     const ok = results.filter(r => r.key === key && !r.fail), top = f => Math.max(...ok.map(r => r[f]));
     if (!ok.length) { console.log(`${key}: not measured, budget kept`); continue; }
     (budget.scenes[key] = budget.scenes[key] || {})[env] = { tris: Math.ceil(top('tris') * count), calls: Math.ceil(top('calls') * count), secs: +(top('secs') * k + c).toFixed(1) };
+  }
+  if (env === 'ci') for (const key of new Set(results.map(r => r.key))) {
+    const w = results.filter(r => r.key === key && !r.fail && r.wall).map(r => r.wall);
+    if (w.length) (budget.wall = budget.wall || {})[key] = Math.round(w.reduce((a, b) => a + b) / w.length);
   }
   budget.scenes = Object.fromEntries(ALL.filter(k => budget.scenes[k]).map(k => [k, budget.scenes[k]]));
   writeFileSync(budgetPath, JSON.stringify(budget, null, 1).replace(/\n {3,}/g, ' ').replace(/\n {2}\}/g, ' }') + '\n');
@@ -169,9 +180,10 @@ const results = [];
 // One untimed page first: the first load of a run pays for Chrome's and the disk's cold start.
 await send('Page.navigate', { url: `${site}/map.html?bench=1` }); await sleep(CI ? 20000 : 6000);
 for (const key of scenes) {
-  const r = await measure(key);
+  const t0 = Date.now(), r = await measure(key);
+  r.wall = Math.round((Date.now() - t0) / 1000);
   results.push(r);
-  console.log(key.padEnd(12), r.fail ? 'FAIL ' + r.fail : `tris ${String(r.tris).padStart(8)}  calls ${String(r.calls).padStart(5)}  toScene ${String(r.secs).padStart(5)} s  worst frame ${r.worst} ms  programs ${r.programs}`, r.errors.length ? '\n    uncaught: ' + r.errors.slice(0, 3).join(' | ') : '', r.logs.length ? '\n    console errors: ' + r.logs.slice(0, 2).join(' | ') : '');
+  console.log(key.padEnd(12), r.fail ? 'FAIL ' + r.fail : `tris ${String(r.tris).padStart(8)}  calls ${String(r.calls).padStart(5)}  toScene ${String(r.secs).padStart(5)} s  worst frame ${r.worst} ms  programs ${r.programs}  took ${r.wall} s`, r.errors.length ? '\n    uncaught: ' + r.errors.slice(0, 3).join(' | ') : '', r.logs.length ? '\n    console errors: ' + r.logs.slice(0, 2).join(' | ') : '');
 }
 ws.close(); chrome.kill(); server.close();
 if (opt('--out')) writeFileSync(opt('--out'), JSON.stringify({ env: ENV, results }, null, 1));
