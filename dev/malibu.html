@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Malibu coast (development)</title>
-<!-- The unfinished Malibu first flight (scenes/malibu.js) and its cameras: dev/malibu.html#shore, #launch, #out, #skim, #chase, #land, #coast.
-     The armor model is pending, so the scene is not on the site. Options: ?still=0 runs the loop; ?at=<seconds> holds a moment of the flight.
-     ?armor=rig fills the armor slot with a labelled test rig of plain blocks from a file (dev/malibu-test-rig.glb, made by
+<!-- The Malibu first flight (scenes/malibu.js) and its cameras: dev/malibu.html#shore, #launch, #out, #skim, #chase, #land, #coast.
+     Options: ?still=0 runs the loop; ?at=<seconds> holds a moment of the flight.
+     ?armor=none empties the armor slot, ?armor=rig fills it with a labelled test rig of plain blocks from a file (dev/malibu-test-rig.glb, made by
      dev/malibu-test-rig.mjs), ?armor=code with a plain figure built in code: both only check the slot, and neither is part of the event.
      dev/malibu.html#poses: core/flight.js alone, on an empty floor (dev/flight-poses.js). -->
 <base href="../">
@@ -41,6 +41,7 @@
 <script src="scenes/scenes.js"></script>
 <script src="core/flight.js"></script>
 <script src="core/glb.js"></script>
+<script src="core/armor.js"></script>
 <script src="scenes/malibu-armor.js"></script>
 <script src="scenes/malibu.js"></script>
 <script src="dev/flight-poses.js"></script>
@@ -51,11 +52,12 @@
   const q = new URLSearchParams(location.search), test = q.get('armor'), loop = q.get('still') === '0';
   MALIBU.shot = here;
   if (test === 'rig') window.MALIBU_ARMOR_TEST = { file: q.get('file') || 'dev/malibu-test-rig.glb' };
+  if (test === 'none') window.MALIBU_ARMOR_TEST = {};
   if (test === 'code') window.MALIBU_ARMOR_TEST = { figure: S => CH.figure(S, 'civilian', 0, 0, { pose: 'stand', outfit: 'tactical', lod: 0 }) };
   const link = (o, hash) => { const p = new URLSearchParams(q); for (const n in o) o[n] == null ? p.delete(n) : p.set(n, o[n]); const s = p.toString(); return `dev/malibu.html${s ? '?' + s : ''}#${hash}`; };
   document.getElementById('mbar').innerHTML = Object.entries(V).map(([k, v]) => `<a href="${link({}, k)}"${k === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('')
-    + `<a href="${link({ still: loop ? null : 0 }, here)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ armor: test ? null : 'rig' }, here)}">${test ? 'Empty the slot' : 'Test rig in the slot'}</a>`;
-  document.getElementById('mnote').textContent = here === 'poses' ? V.poses.note : test ? 'A technical test of the armor slot. It is not part of the event.' : 'Not finished: the place only. The armor model is pending. ' + V[here].note;
+    + `<a href="${link({ still: loop ? null : 0 }, here)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ armor: test ? null : 'rig' }, here)}">${test ? 'The Mark II' : 'Test rig in the slot'}</a>`;
+  document.getElementById('mnote').textContent = here === 'poses' ? V.poses.note : test ? 'A technical test of the armor slot. It is not part of the event.' : 'Not on the site yet. ' + V[here].note;
   addEventListener('hashchange', () => location.reload());
   window.view = NYC.makeView(document.getElementById('m-stage'), here === 'poses' ? 'flightPoses' : 'malibuFlight', { wheel: true });
   NYC.redraw();
