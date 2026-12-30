@@ -3,7 +3,7 @@
 //
 //   const P = new PILE.Pile(); P.box('plate', x, y, z, w, h, d); P.arc(...); P.at(x, y, z, ry, () => { ... });   a frame for what is inside
 //   P.into(parent, { plate: material, ... }, 'Name')   adds one mesh for each surface, and returns them
-//   P.shade = q => 0 to 1                              darkens what follows, by where it lies (soot)
+//   P.shade = q => 0 to 1                              darkens what follows, by where it lies (soot); P.fine = metres cuts it small enough to take it
 //   PILE.noise(x, y, z), PILE.fbm(x, y, z, octaves)    value noise, 0 to 1
 //   PILE.paint(w, h, metres, draw, srgb)               a tiling texture that covers so many metres        PILE.blots   stains for it
 //   PILE.once(name, make)                              made the first time it is asked for, then kept
@@ -20,10 +20,14 @@ window.PILE = (() => {
   // ------------------------------------------------------------------ triangles gathered by surface, one mesh for each
   // Texture coordinates are metres. A tint (0 to 1.2) goes into the vertex colours.
   class Pile {
-    constructor() { this.L = new Map(); this.M = new T.Matrix4(); this.shade = null; }
+    constructor() { this.L = new Map(); this.M = new T.Matrix4(); this.shade = null; this.fine = 0; }
     b(m) { if (!this.L.has(m)) this.L.set(m, { p: [], n: [], u: [], c: [] }); return this.L.get(m); }
     at(x, y, z, ry, f, rx = 0, rz = 0) { const was = this.M; this.M = was.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z)); f(); this.M = was; }
     tri(m, P, U, tint = 1, N) {
+      if (this.fine) {   // no side longer than this, so that the shade has somewhere to lie
+        const l = [0, 1, 2].map(i => Math.hypot(...P[i].map((v, k) => v - P[(i + 1) % 3][k]))), i = l.indexOf(Math.max(...l));
+        if (l[i] > this.fine) { const j = (i + 1) % 3, k = (i + 2) % 3, mid = L => L[i].map((v, q) => (v + L[j][q]) / 2), t = (L, a, b, c) => [L[a], b < 0 ? mid(L) : L[b], c < 0 ? mid(L) : L[c]]; this.tri(m, t(P, i, -1, k), t(U, i, -1, k), tint, N && t(N, i, -1, k)); this.tri(m, [mid(P), P[j], P[k]], [mid(U), U[j], U[k]], tint, N && [mid(N), N[j], N[k]]); return; }
+      }
       const b = this.b(m), Q = P.map(p => V(...p).applyMatrix4(this.M)), n = N ? null : V().subVectors(Q[1], Q[0]).cross(V().subVectors(Q[2], Q[0])).normalize();
       Q.forEach((q, i) => { const e = n || V(...N[i]).transformDirection(this.M), t = tint * (this.shade ? this.shade(q) : 1); b.p.push(q.x, q.y, q.z); b.n.push(e.x, e.y, e.z); b.u.push(U[i][0], U[i][1]); b.c.push(t, t, t); });
     }
