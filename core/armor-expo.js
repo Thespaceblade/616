@@ -10,7 +10,7 @@
 //   ARMOR.EXPO.slab(at, o)     the raised plate they are made of, over any surface at(u, v, off) -> [x, y, z]
 //   ARMOR.EXPO.still(fig)      a figure that will not move again: one mesh for each surface. Its nodes stay where they were
 //   fig.userData.barrels       War Machine's barrels, to turn about their own z
-//   ARMOR.EXPO.kit             the tools the suits are dressed with, for core/armor-mark42.js
+//   ARMOR.EXPO.kit             the tools the suits are dressed with, for core/armor-mark42.js, armor-patriot.js and armor-party.js
 //
 // All three are the library's Mark III (its joints, limbs, helmet and boots), repainted, with plates of their own laid on it. Not as in the film: the
 // helmet's shape is the Mark III's on all three, the plates are simplified and judged from stills and descriptions, and no markings are drawn.
@@ -73,6 +73,8 @@
     for (const o of [...fig.rig.trunk.children]) if (o.isMesh && (/^b8faf/.test(hex(o.material)) || /^b8faf/.test(o.material.emissive?.getHexString()) || /suit (bare|light)/.test(o.material.name || ''))) fig.rig.trunk.remove(o);
     return fig;
   }
+  // by() for start(), from a table: for each joint, what its red, gold and dark red (deep) become; sheet, badge and trim are the same three on the Mark III's added plates
+  function turn(TABLE) { let J; const at = o => { if (!J) { let f = o; while (!f.rig) f = f.parent; const r = f.rig; J = new Map([[r.body, 'body'], [r.trunk, 'trunk'], [r.head, 'head']]); r.arms.forEach(a => { J.set(a.shoulder, 'shoulder'); J.set(a.elbow, 'elbow'); J.set(a.hand, 'hand'); }); r.legs.forEach(l => J.set(l, 'thigh')); r.knees.forEach(k => J.set(k, 'knee')); r.feet.forEach(k => J.set(k, 'foot')); } let j = o.parent; while (j && !J.has(j)) j = j.parent; return J.get(j); }; return (o, tag) => TABLE[at(o)]?.[/sheet/.test(o.material.name || '') ? { red: 'sheet', gold: 'badge', deep: 'trim' }[tag] : tag] || tag; }
   const RY = .45, front = (fig, off = 0) => { const p = CH.surface(fig, 0, RY, off); return p.z ?? p[2]; };
   function roundLight(D, fig, suit, R, c, k) { const z = front(fig, .024); D.put(D.r.trunk, tube(R * 1.5, R * 1.34, .03, 28), 'seam', [0, RY, z - .008]); D.put(D.r.trunk, once('ring' + R, () => new T.TorusGeometry(R * 1.18, R * .2, 10, 32)), 'steel', [0, RY, z + .008]); D.put(D.r.trunk, tube(R, R * .92, .02, 28), lamp(suit, c, k), [0, RY, z + .004]).castShadow = false; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; D.put(D.r.trunk, box(.007, R * .42, .008, .002), 'seam', [Math.sin(a) * R * .78, RY + Math.cos(a) * R * .78, z + .015], [0, 0, -a]); } }
 
@@ -193,5 +195,5 @@
     for (const o of all) o.parent.remove(o); for (const b of bins.values()) fig.add(b.mesh); return fig;
   }
   // what the suits of core/armor-mark42.js are made with too
-  ARMOR.EXPO = { POSES, plant, still, slab, kit: { PAINT, start, dresser, lamp, roundLight, front, gun, pod, box, tube, once, pack } };
+  ARMOR.EXPO = { POSES, plant, still, slab, kit: { PAINT, start, turn, dresser, lamp, roundLight, front, gun, pod, box, tube, once, pack } };
 })();

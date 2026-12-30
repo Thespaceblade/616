@@ -12,9 +12,8 @@
 // are drawn. The guns on the forearms are closed in their cases. The hands stay half open.
 (() => {
   'use strict';
-  const PI = Math.PI, SIDES = [-1, 1], name = s => (s < 0 ? 'right' : 'left'), T = THREE, { PAINT, start, dresser, lamp, front, box, tube, once, pack } = ARMOR.EXPO.kit, P = (c) => [c, .37, .74];
+  const PI = Math.PI, SIDES = [-1, 1], name = s => (s < 0 ? 'right' : 'left'), T = THREE, { PAINT, start, turn, dresser, lamp, front, box, tube, once, pack } = ARMOR.EXPO.kit, P = (c) => [c, .37, .74];
   PAINT.patriot = { red: P('#8f1420'), gold: P('#b9bec4'), deep: P('#122a49'), blue: P('#1b3f66'), silver: P('#a4aab1'), steel: P('#6d747b'), seam: P('#0e1014'), gun: P('#2a2d31') };
-  // what each joint's red, gold and dark red become. sheet, badge, trim: the same three on the Mark III's added plates
   const TURN = { body: { red: 'blue' }, trunk: { red: 'blue', gold: 'red', sheet: 'blue', trim: 'red' }, head: { red: 'blue', gold: 'silver' }, shoulder: { red: 'red', gold: 'red', sheet: 'blue', trim: 'silver', badge: 'red' }, elbow: { red: 'blue', gold: 'silver', sheet: 'blue', trim: 'silver', badge: 'red' }, thigh: { red: 'blue', gold: 'blue' }, knee: { red: 'blue', gold: 'silver', sheet: 'blue', trim: 'blue', badge: 'silver' }, foot: { red: 'blue', gold: 'blue', sheet: 'blue', badge: 'red', trim: 'deep' } };
 
   // a five-pointed star, one point up. The light covers its middle
@@ -30,8 +29,7 @@
   }
 
   function patriot(S, pose) {
-    let J; const joint = o => { if (!J) { let f = o; while (!f.rig) f = f.parent; const r = f.rig; J = new Map([[r.body, 'body'], [r.trunk, 'trunk'], [r.head, 'head']]); r.arms.forEach(a => { J.set(a.shoulder, 'shoulder'); J.set(a.elbow, 'elbow'); J.set(a.hand, 'hand'); }); r.legs.forEach(l => J.set(l, 'thigh')); r.knees.forEach(k => J.set(k, 'knee')); r.feet.forEach(k => J.set(k, 'foot')); } let j = o.parent; while (j && !J.has(j)) j = j.parent; return J.get(j); };
-    const fig = start(S, pose, 'patriot', (o, tag) => TURN[joint(o)]?.[/sheet/.test(o.material.name || '') ? { red: 'sheet', gold: 'badge', deep: 'trim' }[tag] : tag] || tag), D = dresser(fig, 'patriot'), r = D.r;
+    const fig = start(S, pose, 'patriot', turn(TURN)), D = dresser(fig, 'patriot'), r = D.r;
     // helmet: silver over the crown, a blue stripe down it edged in red
     D.crown('silver', .084, [.98, 2.3], .006); D.crown('red', .046, [.94, 2.36], .011); D.crown('deep', .036, [.98, 2.42], .016);
     // breast: one blue plate, red down its sides, red blocks with silver on them at the collar
