@@ -180,7 +180,8 @@
       const { r, body } = w, h0 = local(H.p, r.out), far = body.p.clone().multiplyScalar(2.1).add(V((RP() - .5) * 9, (RP() - .3) * 9 - 2, (RP() - .5) * 13)); w.spin = V(RP() - .5, RP() - .5, RP() - .5).normalize(); w.rate = 1.1 + RP() * 1.4; w.free = [V((RP() - .5) * .5, .1 + RP() * .3, .1), V((RP() - .5) * .5, .1 + RP() * .3, .1)];
       const mid = far.clone().lerp(body.p, .35).add(V(RP() * 3 - 1.5, RP() * 3 - 1.5, 2)); w.path = FLIGHT.path([{ t: r.out, p: h0.toArray() }, { t: r.out + 2.2, p: h0.clone().lerp(far, .42).add(V(-3, -1, 5)).toArray() }, { t: r.out + 6, p: far.toArray() }, { t: r.on - 5, p: mid.toArray() }, { t: r.on, p: body.p.toArray(), still: true }]);
     }
-    const tails = []; for (const w of who) { const l = w.r.look; if (l.suit) for (const [a, y, wd, ln] of [[-.5, .09, .17, .2], [.5, .09, .17, .2], [2.5, .07, .2, .24], [-2.5, .07, .2, .24]]) tails.push({ w, a, y, wd, ln, c: l.suit, out: .34 }); if (l.suit || l.tie || l.uniform) tails.push({ w, a: 0, y: .5, wd: .075, ln: .36, c: l.tie || ['#4a1f28', '#23304e', '#3b3f45', '#5a4a2c'][w.r.n % 4], out: .3, tie: true }); }
+    const TIES = ['5a1d24', '1f3352', '3a3d44', '22252e'], worn = f => { let c = null, k = 9; f.traverse(m => { const i = m.isMesh && m.material?.color ? TIES.indexOf(m.material.color.getHexString()) : -1; if (i >= 0 && i < k) { k = i; c = '#' + TIES[i]; } }); return c; };   // the colour of the tie drawn on the shirt
+    const tails = []; for (const w of who) { const l = w.r.look; if (l.suit) for (const [a, y, wd, ln] of [[-.5, .09, .17, .2], [.5, .09, .17, .2], [2.5, .07, .2, .24], [-2.5, .07, .2, .24]]) tails.push({ w, a, y, wd, ln, c: l.suit, out: .34 }); if (l.suit || l.tie || l.uniform) tails.push({ w, a: 0, y: .5, wd: .075, ln: .36, c: l.tie || worn(w.f) || '#3b3f45', out: .3, tie: true }); }
     const loose = cloth(S, tails.length); tails.forEach((e, i) => { loose.o.setColorAt(i, C(e.c)); const p = CH.surface(e.w.f, e.a, e.y, .012); e.p = p.isVector3 ? p.clone() : V(...p); });
 
     // ---------- the armors, when there are any
@@ -220,11 +221,12 @@
     // the loop ends and begins inside a cloud
     const veil = { n: 14, at(o, i, t) { const [a, b, c, d, k] = W[i % W.length], s = max(ss(LOOP - 4, LOOP - .8, t), 1 - ss(.4, 3.2, t)); o.p[0] = (a - .5) * 26; o.p[1] = 2 + (b - .5) * 26 + (t > 60 ? (t - LOOP) * 5 : t * 9); o.p[2] = 10 - c * 14; o.s = 24 + 8 * d; o.c = 1; o.w = [1, 1, 1]; o.a = s; o.heat = 0; o.lit = .8; o.r = d; o.tile = k; } };
     K.fx.billows.play(S, [shifted(wisp), ...(run ? [shifted(veil)] : [])], { name: 'Vapour', order: 7, near: true });
-    S.up(s => at(clock(s))); at(hold); await pause(); if (!run) { S.scene.updateMatrixWorld(true); SC._h.batchScene(S); }   // nobody moves in a still: the people are drawn together
+    S.up(s => at(clock(s))); at(hold); await pause();
     S.scene.children.forEach(o => { o.userData.noContact = true; });   // nothing here stands on ground: no contact shadows in the air
 
     const tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(AFO.spot || ''), n = m && m[1].split(',').map(Number), spot = POINTS.find(p => p.id === AFO.spot && p.p); S.cam = n ? cam(n.slice(0, 3), n.slice(3, 6), n[6] || 45) : spot ? ride(spot, craft) : tall ? CAMS.tall : CAMS.main;
     S.camPlanned = true; S.still = .1; S.stillFrom = 0; S.swing = 0; S.spin = .12; S.maxPolar = PI * .86; S.camFloor = -400; S.orbit = { az: [-1.1, 1.1], dist: [.35, 2.6], polar: [.5, 2.4] };
+    if (!run) { S.scene.updateMatrixWorld(true); SC._h.batchScene(S); }   // nobody moves in a still: the people are drawn together, each as finely as the camera set above shows them
     S.label('Air Force One', M.position.x, M.position.y + 9, M.position.z); S.craft = craft; S.rescue = { people: who.map(w => w.f), rows: PEOPLE, paths, at, line, LOOP, craft, slots: { mark42: suit, ironPatriot: patriot } };
   }
   // a camera given in the aircraft's own metres, where the aircraft is now
