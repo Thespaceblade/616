@@ -99,7 +99,7 @@ window.LOOK = (() => {
     village: { at: 'nyc', date: '2018-04-27', hour: 11.5, weather: 'overcast', see: [220, 2300] },
     grc: { at: 'nyc', date: '2024-04-18', hour: 21.5, weather: 'clear' },
     reveal: { at: 'nyc', date: '2024-07-10', hour: 19.1, weather: 'clear' },
-    bridge: { at: 'nyc', date: '2024-10-25', hour: 14, weather: 'clear' },   // autumn: the scene's own note
+    bridge: { at: 'nyc', date: '2024-10-25', hour: 14, weather: 'broken' },   // autumn, grey with the sun coming through: the scene's own note (day and hour judged)
     liberty: { at: 'nyc', date: '2024-11-15', hour: 21, weather: 'clear', see: [500, 6400] },
     rockefeller: { at: 'nyc', date: '2024-12-24', hour: 22, weather: 'snow', see: [160, 1500] },   // Christmas Eve: pages/data.js (the series' Christmas party)
     gargantos: { at: 'nyc', date: '2025-05-10', hour: 12, weather: 'clear', see: [260, 2600] },
@@ -110,7 +110,7 @@ window.LOOK = (() => {
     dodc: { at: 'nyc', date: '2027-08-20', hour: 9.4, weather: 'clear', see: [900, 7000] },
     roosevelt: { at: 'nyc', date: '2027-08-20', hour: 18.6, weather: 'clear', see: [1100, 8000] },
     leipzig: { at: 'leipzig', date: '2016-05-07', hour: 17, weather: 'veiled', see: [900, 7600] },   // moved: 33 degrees up in the west-south-west, through high cloud
-    londonGreenwich: { at: 'london', date: '2013-07-13', hour: 9.2, weather: 'clear', see: [900, 6500] },   // date moved to summer: the lawns are green and the picture was composed in a morning sun 36 degrees up; in the film's November it stands 20 degrees up, behind the domes
+    londonGreenwich: { at: 'london', date: '2013-11-08', hour: 11, weather: 'clear', see: [900, 6500] },   // November, when the film came out (day and hour judged): the sun low in the south, beside the domes
     londonBridge: { at: 'london', date: '2024-07-06', hour: 10.4, weather: 'clear', see: [1300, 9000] },
     londonCamden: { at: 'london', date: '2024-05-17', hour: 22.5, weather: 'clear', see: [260, 2200] },
     sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
