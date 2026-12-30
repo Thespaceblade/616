@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-39-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 39">
+  <img src="https://img.shields.io/badge/events-41-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 41">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -78,7 +78,11 @@ The 23 New York events, in order. Click one to fly there.
   </tr>
 </table>
 
-The map also leaves New York. In London, the Old Royal Naval College and Camden Lock are shown as they stand, without the events that happen there. So is the White House in Washington, D.C. Tower Bridge has Mysterio's drones, and the giant they project, from *Spider-Man: Far From Home*. Theodore Roosevelt Island has the fall of the Triskelion from *Captain America: The Winter Soldier*. The Washington Monument has the elevator rescue from *Spider-Man: Homecoming*, seen through a cut in its side. Hains Point has the end of the fight from *Captain America: Brave New World*. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
+The map also leaves New York. In London, the Old Royal Naval College and Camden Lock are shown as they stand, without the events that happen there. Tower Bridge has Mysterio's drones, and the giant they project, from *Spider-Man: Far From Home*. In Washington, D.C., Theodore Roosevelt Island has the fall of the Triskelion from *Captain America: The Winter Soldier*. The Washington Monument has the elevator rescue from *Spider-Man: Homecoming*, seen through a cut in its side. The Rose Garden of the White House has the start of the last fight from *Captain America: Brave New World*, and Hains Point its end. San Francisco has three more: California Street, the crooked block of Lombard Street, and Buena Vista Avenue West at Java Street. Leipzig/Halle Airport has the fight from *Captain America: Civil War*.
+
+The Alps have one event from *Captain America: The First Avenger*: [Bucky falls from Hydra's train](https://616.jasonindata.com/map.html#hydraTrain), with Steve Rogers reaching for him.
+
+The Arctic has one event from *Captain America: The First Avenger*: [The Valkyrie goes down](https://616.jasonindata.com/map.html#valkyrie), with Steve Rogers at the controls.
 
 Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
 
@@ -111,7 +115,7 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there. Both sort the events by MCU phase (`phase` on each film in `pages/data.js`) |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), lawns and open ground (`ground.js`), the Earth from space and the flights between places (`world.js`), the way to Battleworld (`incursion.js`), open water pushed out of level (`waterbody.js`), creatures of molten rock (`molten.js`, test page `dev/molten.html`), the Iron Man suits of 2008 (`armor.js`), and the figures of single films (`brave.js`, `civilwar.js`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), Hydra's flying wing, inside and out (`valkyrie.js`, scene `scenes/valkyrie.js`, page `dev/valkyrie.html`), a mountain railway with its trains, Hydra's among them (`railway.js`, `schnellzug.js`, scene `scenes/hydra-train.js`, test page `dev/hydra-train.html`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), lawns and open ground (`ground.js`), the Earth from space and the flights between places (`world.js`), the way to Battleworld (`incursion.js`), open water pushed out of level (`waterbody.js`), people of 1943 to 1945 (`cast1943.js`), effects any scene can place: lightning, impacts, whirlwinds, plasma beams, glowing plated metal, large energy (`effects.js` and `effects-*.js`, test page `dev/effects.html`), a mountain forest at night with damage, fog, effects and placed figures (`forest.js`, `forest-trees.js`, test page `dev/forest.html`), creatures of molten rock (`molten.js`, test page `dev/molten.html`), the Iron Man suits of 2008 (`armor.js`), and the figures of single films (`brave.js`, `civilwar.js`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers. `towerbridge-event.js` is laid over the Tower Bridge of `london.js` |
@@ -145,6 +149,9 @@ Then open http://localhost:8616.
   than once in one page: what they listen for on `window` or `document` must take `signal`, which ends with the page.
 - **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
   which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
+- **Viewpoints.** A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
+  timeline show a button for each (`core/viewpoints.js`; the format is at the top of the file). The camera moves inside the
+  same cloud. A viewpoint is a camera in the scene already built, or `stand`, which builds the scene again for that place.
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.
@@ -160,7 +167,7 @@ Then open http://localhost:8616.
   exposure and reflections. The builder calls `SC._h.baseA(S, D, { ... })`, or `LOOK.start(S, key)` if it lays its own ground,
   and then hangs only its lamps. `see: [near, far]` in the row says how far one sees where the weather's own range does not
   fit (open water, an airfield), and `light: { key, fill, exposure, mist }` gives factors on the hour's light for a place the usual
-  light does not suit (a bare coast at night). In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
+  light does not suit (a bare coast at night). A row for something with a heading of its own (an aircraft) says `facing`: the bearing the scene's -z looks along. In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
   `LOOK.skyOf('battle')` in the console says where its sun and moon stand. Not under this sky, by design: the Void, the
   Incursion, Battleworld and the globe.
 - **Surfaces.** What things are made of (concrete, steelwork, paint, glass, cloth...) comes from `K.surface(name)` in `core/surfaces.js`:

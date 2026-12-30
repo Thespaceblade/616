@@ -271,6 +271,12 @@
     });
     const [e, l, f] = SPOTS[D.spot || ''] || SPOTS['']; S.near = .2; S.far = 6000; S.camPlanned = true; S.swing = .35;   // running, the camera sways instead of circling the building
     S.cam = { p: [e[0], RY + e[1], e[2]], t: [l[0], RY + l[1], l[2]], fov: f }; if (tall && !D.spot) S.cam = { p: [1.6, RY + 8.6, 25.5], t: [-.7, RY + 1.6, 3], fov: 73 };
+    // Both armors have to fit in what the event panel leaves open: its right edge is at 546 px, and up to 900 px wide it is a sheet at
+    // the bottom. A squarer window takes a wider lens, up to 58 degrees, and from there the camera backs away.
+    if (!tall && !D.spot) {
+      const tan = d => Math.tan(d * PI / 360), open = innerWidth - (innerWidth > 900 ? 546 : 0), need = Math.max(tan(f), innerHeight / 2 * .77 / open), c = S.cam, back = Math.max(1, need / tan(58));
+      c.fov = Math.atan(need / back) * 360 / PI; c.p = c.p.map((v, i) => c.t[i] + (v - c.t[i]) * back);
+    }
     S.still = Number.isFinite(D.moment) ? D.moment : 5.75; S.stillFrom = S.still; S.maxPolar = 1.6; S.camFloor = RY + .4; S.solid = () => 0; S.orbit = { az: [-.8, .8], dist: [.5, 1.9], polar: [.6, 1.52] };
     S.label('Arc reactor', CORE.x, CORE.y + 2.4, CORE.z); S.label('Stark Industries', 88, 22, -52); S.label('Long Beach', 210, 300, -950);
     S.starkroof = { now, armors }; await pause(true); SC._h.batchScene(S);

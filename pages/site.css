@@ -201,7 +201,6 @@ h1 .box{font-family:Anton,Impact,sans-serif;font-size:.86em;letter-spacing:.005e
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font:700 14px/1.4 var(--roman);letter-spacing:.04em;color:#3d382c;margin:0 0 16px}
 .meta span+span::before{content:'';display:inline-block;width:6px;height:6px;background:var(--gold);transform:rotate(45deg);margin-right:14px;vertical-align:middle}
 .copy p{max-width:60ch}
-.after{color:#3d382c;border-left:4px solid;border-image:var(--gilt) 1;padding-left:16px}
 .src{margin:0 0 18px}
 
 /* ---------- map page */
@@ -237,6 +236,13 @@ header.over .home{display:inline-flex;align-items:center;text-decoration:none}
 /* On a short screen the text scrolls and Previous and Next stay on the plate's foot. */
 .sheet-body>.nav2{position:sticky;bottom:-1px;padding-block:8px;background:linear-gradient(#f7f5f000,#f5f3ee 10px)}
 .mapctl{position:fixed;right:max(2vw,12px);bottom:calc(var(--strip-h,120px) + 6px);z-index:9}
+/* The scene's viewpoints (core/viewpoints.js) stand beside the zoom, or over it where there is no room, and on the map never reach the panel. */
+.points{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.ctl:has(.points:not([hidden])){flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;max-width:calc(100% - 92px);pointer-events:none}
+.mapctl:has(.points:not([hidden])){max-width:calc(100vw - max(2vw,26px) - 520px - 16px - max(2vw,12px))}
+.ctl button{pointer-events:auto}
+.zoom{display:contents}
+.points:not([hidden])+.zoom{display:flex;flex:none;gap:6px}
 .strip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:linear-gradient(var(--wash-0),var(--wash) 32%);padding:10px 0 15px}
 .strip .phases{padding:0 max(2vw,12px) 5px}
 .strip .phases button,.strip .phases .in{min-height:34px}
@@ -291,6 +297,13 @@ footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
   header.over .home:not([hidden])~.fly{display:none}   /* on the Earth its own button leads nowhere */
   .mapctl{top:calc(var(--jid-bar-h,0px) + 10px);left:calc(max(2vw,12px) + 58px);right:auto;bottom:auto;z-index:11}
   .mapctl button{padding:0 10px}
+  /* One row to swipe: on the map over the sheet, however high it stands. */
+  .points{flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+  .points::-webkit-scrollbar{display:none}
+  .points button{flex:none}
+  .tl-stage .ctl:has(.points:not([hidden])){max-width:calc(100% - 52px)}
+  .mapctl:has(.points:not([hidden])){flex-wrap:nowrap;max-width:none}
+  .mapctl .points{position:fixed;left:0;right:0;bottom:calc(var(--strip-h,120px) + var(--sheet-h,58px) + 6px);padding:2px max(2vw,12px)}
   /* On a phone the panel is a sheet: a slab with a gold nosing, like one of the throne's steps. */
   .panel{--fw:0px;--crest:0px;display:block;left:0;right:0;top:auto;bottom:var(--strip-h,120px);width:auto;max-height:none;padding:0;border:0;background:var(--gilt) 0 0/100% 6px no-repeat,linear-gradient(#6b4a14,#6b4a14) 0 6px/100% 1px no-repeat,var(--marble) 0 0/900px,#f7f5f0;box-shadow:0 -10px 26px rgba(55,43,20,.3)}
   .sheet-bar,.sheet-bar:hover{display:flex;align-items:center;gap:12px;min-height:58px;margin:0;padding:24px max(4vw,14px) 8px;position:relative;cursor:pointer;pointer-events:auto;touch-action:none}
@@ -308,6 +321,11 @@ footer p{margin:0;color:var(--mute);font-size:14px;max-width:80ch}
   body:has(.panel:not([hidden])) .map-stage .load.failed{top:26svh}
 }
 @media (min-width:901px){body:has(.panel:not([hidden])) .map-stage .load.failed{left:calc(50% + min(230px,22vw))}}
+/* A phone on its side has no room over the sheet: the row is in the top line, between Reset and the way back. */
+@media (max-width:900px) and (max-height:500px){
+  .mapctl:has(.points:not([hidden])){right:calc(max(2vw,12px) + 194px)}
+  .mapctl .points{position:static;order:1;min-width:0;padding:0}
+}
 @media (max-width:600px){
   /* All six numbers fit a phone's width; the places take a row of their own under them. */
   .phases{flex-direction:column;align-items:stretch}

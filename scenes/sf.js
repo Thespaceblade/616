@@ -19,6 +19,7 @@
       for (const q of v.labels) S.label(...q);
     }
     SC[key] = { at: SF.SITES[v.site], r: 600, sky: 0, build, bare: true, away: true, building: v.building, spots: Object.keys(v.spots) };
+    SC[key].points = () => Object.keys(v.spots).map(id => ({ id, name: { stockton: 'Stockton Street', grant: 'Grant Avenue', bend: 'On the bends', top: 'Hyde Street', java: 'Java Street', park: 'By the park' }[id] || id, stand: s => { SF.spot = s; } }));      // where else to stand (core/viewpoints.js): built for each, since the cars and the fine house fronts are laid out round the eye
   }
 
   // California Street climbs Nob Hill past Powell and drops four blocks to Grant Avenue; its cable cars run down the middle.

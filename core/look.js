@@ -70,6 +70,7 @@ window.LOOK = (() => {
   //   see: [near, far] metres one sees through the haze, where the weather's own range does not fit (open water, an airfield)
   //   light: { key, fill, exposure, mist }: factors on what the hour gives (1 unsaid), for a scene without the lamps a night or a
   //        dark street here is set for (a bare coast). The sun and the moon stay where they stand.
+  //   facing: the bearing a scene's -z looks along, for one laid out along something that has a heading, an aircraft (0, north, unsaid)
   //   sun: [bearing, height] in degrees: the last resort, for a picture that cannot do without the light it was composed
   //        in. The sun stands there whatever the date and hour say. Not in use: list any scene that takes it in the README.
   // Sources. The year is the one this site gives the event (pages/data.js). Day, month and hour are JUDGED from the
@@ -89,6 +90,9 @@ window.LOOK = (() => {
     sanctumToday: { at: 'nyc', date: '2026-08-22', hour: 18.1, weather: 'clear' },
     newavengers: { at: 'nyc', date: '2026-08-22', hour: .5, weather: 'clear' },                 // the front page's tower, lit up: half past midnight, the moon just down
     rebirth: { at: 'nyc', date: '1943-06-22', hour: 18.2, weather: 'clear', see: [70, 5900] },   // moved: a low evening sun down the street (war time, an hour ahead)
+    // The First Avenger: the site has February 1945 for the train and the year alone for the flight (days and hours judged).
+    hydraTrain: { at: [47.1, 12.7], tz: 'Europe/Vienna', glow: 0, date: '1945-02-24', hour: 11, weather: 'flurry', see: [260, 5600] },   // the sun where the scene was composed: 30 degrees up in the south-south-east
+    valkyrie: { at: [79, -8], tz: 'Etc/GMT+1', glow: 0, facing: 255, date: '1945-03-30', hour: 12.3, weather: 'cloud:.3', see: [2600, 27000] },   // flying to New York; the low midday sun of the Arctic spring off the left bow
     expo43: { at: 'nyc', date: '1943-06-14', hour: 22, weather: 'clear' },   // moved: full night needs 22 h in June
     expo: { at: 'nyc', date: '2010-06-05', hour: 22.5, weather: 'clear' },   // moved likewise; no moon until after midnight: the fair's own light
     harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear' },   // the moon not yet up: the street's own lamps and the city's glow
@@ -195,11 +199,11 @@ window.LOOK = (() => {
     return W;
   }
   const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-  const v0 = new T.Vector3(), v1 = new T.Vector3();
+  const v0 = new T.Vector3(), v1 = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
   // Two places and dates and a share k of the way from the first to the second: the sky a flight is under.
   const between = (a, b) => ({ a, b, k: 0, row: b.row, glow: a.glow, s: new T.Vector3(), m: new T.Vector3() });
   function sight(W, t, sun, moon = v1) {
-    if (!W.b) { const lit = astro(W, t, sun, moon), o = W.row.sun; if (o) sun.set(Math.sin(o[0] * RAD) * Math.cos(o[1] * RAD), Math.sin(o[1] * RAD), -Math.cos(o[0] * RAD) * Math.cos(o[1] * RAD)); return lit; }
+    if (!W.b) { const lit = astro(W, t, sun, moon), o = W.row.sun; if (W.row.facing) { sun.applyAxisAngle(UP, W.row.facing * RAD); moon.applyAxisAngle(UP, W.row.facing * RAD); } if (o) sun.set(Math.sin(o[0] * RAD) * Math.cos(o[1] * RAD), Math.sin(o[1] * RAD), -Math.cos(o[0] * RAD) * Math.cos(o[1] * RAD)); return lit; }
     const p = sight(W.a, t, W.s, W.m), q = sight(W.b, t, sun, moon);
     if (W.s.dot(sun) > -.99) sun.lerpVectors(W.s, sun, W.k).normalize(); if (W.m.dot(moon) > -.99) moon.lerpVectors(W.m, moon, W.k).normalize();
     return p + (q - p) * W.k;
@@ -244,9 +248,10 @@ window.LOOK = (() => {
   //   brood: a broken storm sky    rain, snow: falling, under a deck of their own    smoke: fire in the air    haze: thick air
   const WEATHER = { clear: {}, cloudless: { cloud: 0 }, fair: { cloud: .55 }, broken: { overcast: .3, cloud: .6 }, overcast: { overcast: 1 },
     brooding: { overcast: .3, brood: 1 },   // slate to near black away from the sun, gold low toward it
+    flurry: { overcast: .78, flurry: 1 },   // thin, cold sun through cloud, with snow coming down by day (the Alpine railway)
     veiled: { overcast: .5, veil: 1 },      // a high bright deck the sun comes through: soft shadows that still have a shape
     rain: { rain: 1 }, snow: { snow: 1 }, smoke: { smoke: 1 }, haze: { haze: 1 }, mist: { haze: .6, overcast: .6 } };
-  const WEIGHTS = ['overcast', 'rain', 'snow', 'smoke', 'haze', 'brood', 'veil', 'cloud'];
+  const WEIGHTS = ['overcast', 'rain', 'snow', 'smoke', 'haze', 'brood', 'veil', 'flurry', 'cloud'];
   // a state's name, weights, or weights as text ('overcast:.4,cloud:.8', as the address gives them)
   const weights = wx => typeof wx !== 'string' ? { ...(wx || {}) } : wx.includes(':') ? Object.fromEntries(wx.split(',').map(p => p.split(':')).map(([n, v]) => [n, +v])) : { ...(WEATHER[wx] || {}) };
   function world(t, wx, out, W = whenOf('today')) {
@@ -257,7 +262,7 @@ window.LOOK = (() => {
     w.moonLit = sight(W, t, w.sunDir, w.moonDir);
     const e = Math.asin(w.sunDir.y) / RAD, [si, sk] = keyAt(e), [i, k] = keyAt(e, AIR), day = ss(-6, 6, e), deck = Math.max(oc, rain, snow);
     for (const n in tc) { if (SUNLIT[n]) w[n].copy(tc[n][si]).lerp(tc[n][si + 1], sk); else w[n].copy(tc[n][i]).lerp(tc[n][i + 1], k); }
-    w.t = t; w.weather = { overcast: oc, rain, snow, smoke, haze }; if (brood) w.weather.brood = brood; if (x.veil) w.weather.veil = x.veil; if (x.cloud != null) w.weather.cloud = x.cloud;
+    w.t = t; w.weather = { overcast: oc, rain, snow, smoke, haze }; if (brood) w.weather.brood = brood; if (x.veil) w.weather.veil = x.veil; if (x.flurry) w.weather.flurry = x.flurry; if (x.cloud != null) w.weather.cloud = x.cloud;
     w.elevation = e; w.day = day; w.haze = 1 + 3 * haze;
     w.hemi = NUM.hemi[i] + (NUM.hemi[i + 1] - NUM.hemi[i]) * k; w.exposure = NUM.exp[i] + (NUM.exp[i + 1] - NUM.exp[i]) * k;
     // moonlight on the ground: the lit share of the disc (a half moon gives far less than half a full one), its height, the cloud
@@ -304,7 +309,7 @@ window.LOOK = (() => {
     return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post
@@ -334,7 +339,7 @@ window.LOOK = (() => {
     applyWorld(S, true);
   }
   function applyWorld(S, env) {
-    const r = S._w, w = world(r.t, r.wx, r.state, r.when); w.skyline = SKYLINE[S.key];
+    const r = S._w, w = world(r.t, r.wx, r.state, r.when); w.skyline = SKYLINE[S.key]; w.base = S.groundY;
     // The open city is seen across tens of kilometres: a street's haze over that length would hide it. A clear, bright evening instead.
     if (S.key === 'today') { w.haze *= .15; w.exposure *= 1.32; }
     const sky = S.skyMesh && S.skyMesh.material.uniforms;

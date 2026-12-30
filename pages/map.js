@@ -16,6 +16,7 @@
   // The event sheet sits on top of the strip, whatever height the strip wraps to.
   const measure = () => document.body.style.setProperty('--strip-h', stripNav.offsetHeight + 'px');
   measure(); window.ResizeObserver && new ResizeObserver(measure).observe(stripNav);
+  window.ResizeObserver && new ResizeObserver(() => document.body.style.setProperty('--sheet-h', panel.offsetHeight + 'px')).observe(panel);
 
   const cover = [panel, back, flyRow, document.querySelector('header .mark'), home, ctl, stripNav];
   const space = on => document.body.classList.toggle('space', on);
@@ -33,7 +34,7 @@
       if (!out && view.key === 'world') { const p = view.cam.position, la = Math.asin(p.y / p.length()) * 57.3, lo = Math.atan2(p.x, p.z) * 57.3; if (Math.hypot(la - 40.7, (lo + 74) * .76) < 16) { toCity(); return true; } }
     },
     // Opened straight on an event: fetch the map behind it, so the flight out has somewhere to go.
-    onReady: v => { if (v.key !== 'today') setTimeout(function behind() { if (v.swoop) setTimeout(behind, 1200); else N.warm(v.key === 'world' || !outside(v.key) ? 'today' : 'world'); }, 2500); },
+    onReady: v => { points.arrive(); if (points.ahead().length) prepare(); if (v.key !== 'today') setTimeout(function behind() { if (v.swoop) setTimeout(behind, 1200); else N.warm(v.key === 'world' || !outside(v.S?.key || v.key) ? 'today' : 'world'); }, 2500); },
     // The page is dark out at Battleworld and ivory everywhere else: it changes as the picture does.
     onScene: k => space(k === 'battleworld'),
     onSky: space,   // and with the sky itself, in an incursion
@@ -45,6 +46,7 @@
     },
     avoid: () => cover.map(el => !el.hidden && el.getBoundingClientRect()),
   });
+  const points = window.VIEWPOINTS.row(view, ctl); cover.push(points.el);   // the scene's other places to stand (core/viewpoints.js)
   ctl.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => N.dolly(view, +b.dataset.z)));
   ctl.querySelector('[data-r]').addEventListener('click', () => { if (view.key === 'today') { N.fly(view, 'city'); setFly('city'); } else N.resetView(view); });
 
@@ -73,7 +75,6 @@
     ${UI.script(e.title, 16)}
     ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
-    <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
     <div class="nav2"><a class="btn" href="#${beside(e)[0].id}">Previous</a><a class="btn" href="#${beside(e)[1].id}">Next</a></div>
     ${window.PLACES[UI.whereOf(e)]?.credit ? `<p class="data">${window.PLACES[UI.whereOf(e)].credit}</p>` : ''}
@@ -112,18 +113,20 @@
   // Two more scenes in memory is fine on a computer, not on a phone or a metered connection.
   const roomy = !narrow.matches && (navigator.deviceMemory || 8) > 4 && !navigator.connection?.saveData;
   let after = 0;
+  // Previous and Next are the likely next stops: have their scene code in the cache. First of all, though, the event's own other viewpoints.
+  const prepare = () => {
+    const near = beside(E.find(x => x.id === location.hash.slice(1)) || E[0]).reverse().map(n => n.id); clearTimeout(after); N.next([]);
+    after = setTimeout(() => { near.forEach(id => N.soon?.(id)); if (roomy) N.next(points.ahead().concat(near.filter(UI.hasScene))); }, 2500);
+  };
   const path = location.pathname;
   function route() {
     const id = location.hash.slice(1), e = E.find(x => x.id === id);
-    strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id));
+    strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id)); points.leave();
     if (e) {
       panel.innerHTML = copy(e); panel.hidden = false; UI.throne(panel, { text: e.title, reach: .085, steps: 1 }); back.hidden = false; flyRow.hidden = home.hidden = true; setOpen(open);
       document.getElementById('back-to').textContent = outside(id) ? ' to the Earth' : ' to New York';
       travel(id);
-      // Previous and Next are the likely next stops: have their scene code in the cache.
-      const near = beside(e).reverse().map(n => n.id);
-      clearTimeout(after); N.next([]);
-      after = setTimeout(() => { near.forEach(id => N.soon?.(id)); if (roomy) N.next(near.filter(UI.hasScene)); }, 2500);
+      prepare();
       strip.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
     } else {
       clearTimeout(after); N.next([]);
