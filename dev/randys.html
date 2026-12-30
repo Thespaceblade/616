@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Randy's Donuts · development</title>
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  nav.dev{position:fixed;left:12px;top:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  footer.dev{position:fixed;left:12px;right:12px;bottom:10px;z-index:5;font-size:12px;text-shadow:0 1px 3px #000}
+  footer.dev a{color:inherit}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading Inglewood</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Views"></nav>
+<footer class="dev"><div id="about"></div><div>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Building outlines: County of Los Angeles · Ground: U.S. Geological Survey, 3D Elevation Program</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/fonts.js"></script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="districts/life.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/chitauri.js"></script>
+<script src="core/stillkit.js"></script>
+<script src="core/armor.js"></script>
+<script src="core/armor-mark4.js"></script>
+<script src="core/fury.js"></script>
+<script src="districts/inglewood.js"></script>
+<script src="scenes/randys.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  // The viewpoints of the scene (SC.randys.points) in a row: dev/randys.html#donut opens at one. The map draws its own buttons for them
+  // (core/viewpoints.js); here the camera is simply put there. ?cam=x,y,z,x,y,z,fov for any other.
+  const nav = document.querySelector('nav.dev'), list = SC.randys.points(), free = new URLSearchParams(location.search).get('cam')?.split(',').map(Number); let main = null;
+  function stand(c) {
+    const v = VIEW, S = v.S, o = v.controls; main ||= { p: v.home.p.toArray(), t: v.home.t.toArray(), fov: v.home.fov, camFloor: S.camFloor }; if (!c.p) c = { ...c, ...main };
+    const p = new THREE.Vector3(...c.p), t = new THREE.Vector3(...c.t), d = p.distanceTo(t), az = Math.atan2(p.x - t.x, p.z - t.z), lim = c.orbit || S.orbit;
+    o.enableDamping = false; o.update(); o.enableDamping = true; [o.minAzimuthAngle, o.maxAzimuthAngle] = lim.az.map(a => az + a); [o.minDistance, o.maxDistance] = lim.dist.map(k => d * k); [o.minPolarAngle, o.maxPolarAngle] = lim.polar;
+    v.home = { p, t, fov: c.fov }; S.camFloor = c.camFloor ?? main.camFloor; v.azimuth = az; NYC.resetView(v); NYC.redraw(3);
+  }
+  window.STAND = (id, c) => stand(c || list.find(q => q.id === id));
+  const follow = () => { const id = location.hash.slice(1); nav.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id)); if (VIEW.state === 'ready') STAND(id); };
+  nav.innerHTML = list.map(c => `<a href="dev/randys.html#${c.id}" data-id="${c.id}">${c.name}</a>`).join('');
+  document.getElementById('about').textContent = "Tony Stark in the donut at Randy's Donuts (Iron Man 2).";
+  addEventListener('hashchange', follow);
+  window.VIEW = NYC.makeView(document.getElementById('stage'), 'randys', { wheel: true, mist: false });
+  (function wait() { if (VIEW.state !== 'ready') return setTimeout(wait, 100); free ? stand({ p: free.slice(0, 3), t: free.slice(3, 6), fov: free[6] || 45, camFloor: .2, orbit: { az: [-3, 3], dist: [.2, 4], polar: [.1, 3] } }) : follow(); window.STOOD = true; })();
+</script>
+</body>
+</html>
