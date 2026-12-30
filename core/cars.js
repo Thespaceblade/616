@@ -1094,5 +1094,5 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
   const MIX = ['sedan', 'suv', 'compact', 'sedan', 'minivan', 'suv', 'sedan', 'van', 'compact', 'pickup', 'sedan', 'suv'];
   const any = (col, x, z) => { const c = new T.Color(col); if (c.r > .8 && c.g > .5 && c.b < .3) return Math.abs(Math.sin(x * 3.7 + z)) < .3 ? 'nv200' : 'taxi'; return MIX[Math.floor(Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453)) % MIX.length]; };
   const of = parent => { let f = fleets.get(parent); if (!f) { f = new Fleet(); fleets.set(parent, f); parent.add(f); } return f; };
-  return { of, any, cut, Fleet, kind, len: lenOf, SHAPE, PART, geo, mesh, material };
+  return { of, any, cut, entry, Fleet, kind, len: lenOf, SHAPE, PART, geo, mesh, material };
 })();

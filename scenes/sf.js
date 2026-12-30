@@ -70,11 +70,11 @@
     cam: { p: [59.5, 1.7, -13.6], t: [10, 15.5, -4.5], fov: 52 }, tall: { fov: 64, t: [16, 15, -5] },
     spots: { bend: { p: [-40, 1.65, -3.6], t: [-8, -8, -1.5], fov: 60, tall: { t: [-8, -3, -2.5], fov: 62 } }, top: { p: [-85.6, 1.7, 11.4], t: [-30, -4, .5], fov: 56, tall: { t: [-30, 1, -1.5], fov: 62 } } },
     labels: [['Lombard Street, the crooked block', -10, 22, -3]],
-    async make(k, step) {
+    async make(k, step, S) {
       await step(() => SF.houses(k)); await step(() => { SF.streets(k); SF.drape(k, k.yard.tint('#5d6b3f'), k.D.bed, (x, z) => k.tuck(x, z, 0), { grid: k.D.curl.bed }); }); await step(() => SF.curl(k));
       await step(() => SF.lamps(k, { step: 36, where: (x, z) => !(x > -84 && x < 48 && z > -22 && z < 20) })); await step(() => SF.parked(k, { fill: .85, where: (x, z, nx, nz) => x > 62 && Math.abs(z + 16) < 14 ? nz > .5 ? false : 'perp' : !(x > -84 && x < 48 && z > -24 && z < 22), clear: [[55, -12, 12], [-93, 10, 12]] }));
       await step(() => { const P = [[56.5, 5.5], [70, 3.4], [104, -2], [140, -7.8]]; SF.wires(k, P.map(([x, z]) => [x, z - .2])); SF.names(k, 48.4, 3.4, [['LOMBARD', .987, -.16], ['LEAVENWORTH', .16, .987]]); SF.names(k, -84.2, 22.4, [['LOMBARD', .987, -.16], ['HYDE', .16, .987]]); SF.hydrant(k, 62.2, -22.6); SF.bin(k, 49.2, 5.6); });
-      await step(() => SF.trees(k, { tall: (x, z) => k.surf(x, z) === 3 ? 3.4 : 99 })); await step(() => { SF.bushes(k); SF.clips(k); }); await step(() => SF.backdrop(k)); await step(() => { SF.coitTower(k); SF.bayBridge(k); SF.pyramid(k); });
+      await step(() => SF.trees(k, { tall: (x, z) => k.surf(x, z) === 3 ? 3.4 : 99 })); await step(() => { SF.bushes(k); SF.clips(k); }); await step(() => SF.backdrop(k)); await step(() => { SF.coitTower(k); SF.bayBridge(k); SF.pyramid(k); }); if (SF.events?.lombard) await step(() => SF.events.lombard(k, S));
     },
   });
 
