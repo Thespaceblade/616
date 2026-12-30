@@ -25,6 +25,8 @@ Paths and line numbers are as of that commit. Anything that changes a picture ne
 - `hold()` (`look.js:715`) and the water walk the whole scene on every drawn frame while the camera moves.
 - The map's full Greenwich Village has 1,244,696 triangles against a limit of 240,000: its trees need detail by distance.
 
+- Opening a scene takes 4.5 to 10 s on an RTX 3060 (OpenGL, 29 December 2026), 2 to 7 s of it compiling and linking shaders: fewer programs per scene is where time is to be won. Leaving shadow maps out of the warm-up frames saved nothing measurable there.
+
 ## Not explained or not tested
 - Incursion gave a WebGL error (1281) three times early in this work and never since.
 - Never opened on a real phone; the light look was checked in a desktop browser.
