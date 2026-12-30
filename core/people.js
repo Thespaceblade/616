@@ -176,11 +176,12 @@ window.PEOPLE = (() => {
     return (v, c) => {
       const x = Math.abs(B[v * 3]), y = B[v * 3 + 1], z = B[v * 3 + 2], face = z > .35 && y > 6 ? 1 : 0; let r = 1, g = 1, b = 1;
       const put = (a, R, G, Q) => { r *= 1 + (R - 1) * a; g *= 1 + (G - 1) * a; b *= 1 + (Q - 1) * a; };
-      const h = clamp(hol[v] * (y > 6 ? 5 : 8), -.5, 1); if (h > 0) put(h * (y > 6 ? 1 : .5), y > 6 ? .66 : .55, y > 6 ? .54 : .44, y > 6 ? .5 : .4); else put(-h, 1.12, 1.1, 1.08);
+      const h = clamp(hol[v] * (y > 6 ? 5 : 8), -.5, 1) * (y > 6 ? (1 - .3 * f) * (recipe.muscle >= 1 ? .55 : 1) * (1 - .8 * smooth(.24, .38, x) * smooth(7.14, 7.02, y) * smooth(6.15, 6.4, y) * face) : 1);   // the open cheek is modelled by the light alone: painted as well, it looks like dirt
+      if (h > 0) put(h * (y > 6 ? 1 : .5), y > 6 ? .66 : .55, y > 6 ? .54 : .44, y > 6 ? .5 : .4); else put(-h, 1.12, 1.1, 1.08);
       if (y > 6) {
         put(flush * .5 * gauss(x - .42, .2) * gauss(y - 6.98, .19) * face, 1.03, .82, .8); put(flush * .5 * gauss(x, .17) * gauss(y - 6.95, .17) * smooth(1, 1.25, z), 1.03, .82, .79);     // cheeks, nose
         put(.3 * smooth(.68, .76, x) * smooth(6.85, 6.95, y) * smooth(7.45, 7.36, y) * smooth(.26, .34, z) * smooth(.68, .6, z), 1.02, .78, .74);           // ears
-        put((.3 + .25 * old) * gauss(x - .31, .19) * gauss(y - 7.27, .15) * face, .86, .74, .76);     // round the eyes
+        put((.3 - .12 * f + .25 * old) * gauss(x - .31, .19) * gauss(y - 7.27, .15) * face, .86, .74, .76);     // round the eyes
         if (L[v]) put(L[v] * lip, .84 + .05 * f, mix(.62, .5, f), mix(.62, .52, f));
         if (beard) put(beard * smooth(6.98 - .2 * smooth(.3, .7, x), 6.78 - .1 * smooth(.3, .7, x) + .5 * smooth(.6, .72, x), y) * (1 - L[v]) * smooth(5.95, 6.25, y) * smooth(-.15, .2, z), .6, .62, .66);
         if (brow) put(brow * gauss(y - (7.425 + .28 * Math.min(.36, x) - .4 * Math.max(0, x - .43)), .05) * smooth(.1, .17, x) * smooth(.66, .5, x) * face, .3, .27, .26);
@@ -199,8 +200,8 @@ window.PEOPLE = (() => {
   const balls = s => keep('ball' + s, () => [...new Set([...D.faces[s]].map(c => D.corner[c]))]);
   // Which of the file's coarser bodies a level is cut from: .5 is between the whole mesh and the middle distance.
   const step = lod => lod > 1 ? 700 : lod >= 1 ? 2200 : 7200;
-  function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, lip, flush, neck = true, scalp, beard, collar = 0 }) {
-    const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, lip, flush, neck, scalp && [scalp.line, scalp.tint], beard && [beard.style, beard.tint], collar].join('|');
+  function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, browTint = 1, lip, flush, neck = true, scalp, beard, collar = 0 }) {
+    const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, browTint, lip, flush, neck, scalp && [scalp.line, scalp.tint], beard && [beard.style, beard.tint], collar].join('|');
     return keep(key, () => {
       const P0 = bust(R, F), P = new Float32Array(P0), k = UNIT * big, M = middle(shape(R)), E = M[1], BACK = M[2], nk = jointAt(shape(R), 'neck01/head'), sx = k / scale[0] / wide[0], sy = k / scale[1], sz = k / scale[2] / wide[1];
       // trunk: the 12 numbers that take a point of the trunk's frame into the head's; the neck runs from one to the other
@@ -210,7 +211,7 @@ window.PEOPLE = (() => {
       own(i => { if (i >= D.n) return D.P[i * 3 + 1] > 6 ? 1 : 0; let t = 0; for (let j = 0; j < 4; j++) { const b = D.bone[i * 4 + j], w = D.weight[i * 4 + j] / 255; t += w * (b === H || b === J ? 1 : b === N[2] ? .78 : b === N[1] ? .5 : b === N[0] ? .2 : 0); } return t; });
       const paint = tone(R, { stubble, brow, lip, flush, scalp, beard }), part = neck ? 'head' : 'face', piece = lod > 0 ? coarse(part, step(lod)) : region(part);
       const out = { skin: build(piece, P, paint, { fine: lod < 0 }) }; out.P = P; out.eyes = eyes(P, lod); if (lod < 1) out.lash = lashes(P);
-      const open = F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15; if (lod < 1) out.brow = brows(P, lod < 0 ? 170 : 60, brow || .4, R); if (open && lod < 2) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true);
+      const open = F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15; if (lod < 1) out.brow = brows(P, lod < 0 ? 300 : 90, brow || .4, R, browTint); if (open && lod < 2) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true);
       return out;
     });
   }
@@ -247,12 +248,14 @@ window.PEOPLE = (() => {
     return best;
   });
   const on = (P, x, y, lift = 0, N) => { const s = spot(x, y); if (!s) return null; const o = [0, 0, 0]; for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) o[k] += (P[s[j] * 3 + k] + (N ? N[s[j] * 3 + k] * lift : 0)) * s[j + 3]; return o; };
-  // Brows: short hairs that rise at the nose, lie back over the arch and thin out towards the temple.
-  function brows(P, n, thick, recipe) {
+  // Brows: single short hairs, each to a point, that rise at the nose, lie back over the arch and thin out towards the temple.
+  // tint: how much lighter or darker than the hair of the head they are.
+  function brows(P, n, thick, recipe, tint = 1) {
+    const warm = tint > 1 ? 1 + .22 * (tint - 1) : 1;
     const N = whole(P), pos = [], nor = [], uv = [], col = [], idx = []; let q = 9; const R = () => (q = q * 16807 % 2147483647) / 2147483647, f = recipe.sex || 0, high = mix(.066, .036, f) * (.55 + .7 * thick), y0 = x => 7.40 + .26 * Math.min(.36, x) + mix(0, .035, f) - .45 * Math.max(0, x - .43);
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const t = Math.pow(R(), .85), x = .13 + .43 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = R() * 2 - 1, y = y0(x) + e * w * .5, l = (.075 + .05 * R()) * (1 - .25 * t), a = mix(.85, -.12, smooth(0, .28, t)) - e * .4 * smooth(.05, .4, t) + (R() - .5) * .3, o = pos.length / 3, b = (n > 100 ? .011 : .02) * (.8 + .5 * R()), shade = .8 + .45 * R(), u = (1 + (R() * 7 | 0)) / 8 + .035;
-      for (let k = 0; k <= 2; k++) { const v = k / 2, p = on(P, s * (x + Math.cos(a) * l * v), y + Math.sin(a) * l * v, .0006 + .0022 * v, N), r = on(P, s * (x + Math.cos(a) * l * v - Math.sin(a) * b), y + Math.sin(a) * l * v + Math.cos(a) * b, .0006 + .0022 * v, N); if (!p || !r) { pos.length = o * 3; nor.length = o * 3; uv.length = o * 2; col.length = o * 3; break; } pos.push(...p, ...r); nor.push(0, .3, .95, 0, .3, .95); uv.push(u, .1 + .88 * v, u + .05, .1 + .88 * v); col.push(shade, shade, shade, shade, shade, shade); }
+      const t = Math.pow(R(), .85), x = .13 + .43 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = (R() + R() - 1) * 1.15, y = y0(x) + e * w * .5, l = (.055 + .035 * R()) * (1 - .2 * t), a = mix(.8, -.14, smooth(0, .28, t)) - e * .45 * smooth(.05, .4, t) + (R() - .5) * .2, o = pos.length / 3, b = (n > 100 ? .005 : .012) * (.75 + .5 * R()), shade = tint * (.8 + .45 * R()), u = .04 + .04 * R();
+      for (let k = 0; k <= 2; k++) { const v = k / 2, w = b * (k === 2 ? .12 : 1), p = on(P, s * (x + Math.cos(a) * l * v), y + Math.sin(a) * l * v, .0006 + .0014 * v, N), r = on(P, s * (x + Math.cos(a) * l * v - Math.sin(a) * w), y + Math.sin(a) * l * v + Math.cos(a) * w, .0006 + .0014 * v, N); if (!p || !r) { pos.length = o * 3; nor.length = o * 3; uv.length = o * 2; col.length = o * 3; break; } pos.push(...p, ...r); nor.push(0, .3, .95, 0, .3, .95); uv.push(u, .1 + .88 * v, u + .05, .1 + .88 * v); { const c = [shade * warm, shade, shade / warm]; col.push(...c, ...c); } }
       if (pos.length / 3 === o + 6) for (let k = 0; k < 2; k++) { const c = o + k * 2; s > 0 ? idx.push(c, c + 2, c + 1, c + 1, c + 2, c + 3) : idx.push(c, c + 1, c + 2, c + 1, c + 3, c + 2); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col.map(v => v / .52), 3)); g.setIndex(idx); return g;
@@ -263,7 +266,8 @@ window.PEOPLE = (() => {
     for (const n of ['lashL1', 'lashL2', 'lashR1', 'lashR2']) {
       const F = D.faces[n], lid = balls(n[4] === 'L' ? 'eyeL' : 'eyeR'), c = [0, 0, 0]; for (const v of lid) for (let k = 0; k < 3; k++) c[k] += P[v * 3 + k] / lid.length;
       const V = [...new Set([...F].map(q => D.corner[q]))], d = v => Math.hypot(P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2]), E = new Map(); for (let i = 0; i < F.length; i += 4) for (let k = 0; k < 4; k++) { const a = D.corner[F[i + k]], b = D.corner[F[i + (k + 1) % 4]]; for (const [p, q] of [[a, b], [b, a]]) if (d(q) < d(p) - 1e-6) { const w = E.get(p), l = Math.hypot(P[p * 3] - P[q * 3], P[p * 3 + 1] - P[q * 3 + 1], P[p * 3 + 2] - P[q * 3 + 2]), z = (d(p) - d(q)) / l; if (!w || z > w[1]) E.set(p, [q, z]); } }
-      const up = V.reduce((s, v) => s + P[v * 3 + 1], 0) / V.length > c[1], far = up ? .5 : .05, id = new Map();
+      const up = V.reduce((s, v) => s + P[v * 3 + 1], 0) / V.length > c[1], far = .5, id = new Map(); if (!up) continue;   // the lower lashes are too fine to show: their sheet reads as a dark chip under the eye
+     
       for (const v of V) { let q = v, g = 0; while (E.get(q) && E.get(q)[1] > .55 && g++ < 6) q = E.get(q)[0]; id.set(v, pos.length / 3); for (let k = 0; k < 3; k++) pos.push(mix(P[q * 3 + k], P[v * 3 + k], far)); }
       for (let i = 0; i < F.length; i += 4) { const q = [0, 1, 2, 3].map(k => id.get(D.corner[F[i + k]])); idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
     }

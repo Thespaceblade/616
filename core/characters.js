@@ -2702,8 +2702,8 @@ window.CH = (() => {
     // No two of a crowd have quite the same hair or complexion. The materials keep their plain colours, which
     // scenes look figures up by; a still mixes these in when it bakes the figure (stillkit.js).
     const tinted=(o,t)=>{if(t){o.userData.tint=t;o.userData.tintOf=o.material;}return o;};
-    // Whose face it is: civilians draw one from the crowd's, each hero has their own.
-    const cast=PEOPLE[htype],crowdFace=civ?R3()*cast|0:(({thor:1,'thor-street':1,loki:3,'loki-muzzled':3,'loki-suit':3,hawkeye:2,'hawkeye-2021':2,strange:5,wong:4,docock:2,falcon:0,kingpin:4,sentry:3,cap:0,'cap-ww2':0,daredevil:3,blackwidow:1,katebishop:0})[kind]||0)%cast;
+    // Whose face it is: civilians draw one from the crowd's, each hero has their own. The young outfits (mj, student) never draw one of the old faces.
+    const cast=PEOPLE[htype],crowdFace=civ?(n=>htype==='f'&&outfit==='mj'?[0,1,3,3,4,0][n]:htype==='m'&&outfit==='student'?[0,1,4,3,4,0][n]:n)(R3()*cast|0):(({thor:1,'thor-street':1,loki:3,'loki-muzzled':3,'loki-suit':3,hawkeye:2,'hawkeye-2021':2,strange:5,wong:4,docock:2,falcon:0,kingpin:4,sentry:3,cap:0,'cap-ww2':0,daredevil:3,blackwidow:1,katebishop:0})[kind]||0)%cast;
     const big=flesh?brute?1.04:1.15:woman?.96:1,who=real||flesh?(given.head||(civ?htype+crowdFace+(['#704634','#bf805d'].includes(skin)?'/af':''):kind))+'@'+[...head.scale.toArray(),g.scale.x,g.scale.z,big].map(v=>+v.toFixed(4)).join():crowdFace;
     const iris=monster?1:civ?(['#704634','#bf805d'].includes(skin)?(R3()<.7?3:0):R3()*3.4|0):is('thor','thor-street','sentry','cap','cap-ww2','strange','loki','loki-muzzled','loki-suit')?2:is('blackwidow','hawkeye','hawkeye-2021')?1:is('falcon','wong')?3:0;
     const shade=!civ?null:(()=>{const v=R3(),k=.75+.6*R3();return v<.13&&crowdFace<3?[3.4+k,4.4+k,5.6+k]:v<.3?[k*1.5,k*1.35,k*1.1]:v<.62?[k*.32,k*.36,k*.42]:[k,k,k];})();
@@ -2728,7 +2728,7 @@ window.CH = (() => {
     const darkLash=()=>shared('lashmat',()=>std('#1b1412',.7,0,{side:T.DoubleSide})),ivory=()=>shared('teethmat',()=>std('#e8dfcf',.25,0,{vertexColors:true,side:T.DoubleSide}));
     const realHead=()=>{
       const f=folk(),face=f.face(who.split('@')[0]),scale=head.scale.toArray(),wide=[g.scale.x,g.scale.z],M4=new T.Matrix4();
-      let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),lip:face.lip,collar:necked&&civ?0:.2,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
+      let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),browTint:browTint(),lip:face.lip,collar:necked&&civ?0:.2,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
       const part=(name,m,fit)=>{const o=at(head,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
       const o=first=part('skin',faceSkin);
       const eye=part('eyes',realEyes(),eyesOf);eye.castShadow=false;const lash=part('lash',darkLash());lash.castShadow=false;part('teeth',ivory());
@@ -2737,6 +2737,8 @@ window.CH = (() => {
     };
     // Under hair the skin is as dark as the hair is, whatever the complexion.
     const hairTint=()=>{const a=new T.Color(hairColor),b=new T.Color(skin);return ['r','g','b'].map((k,i)=>+Math.min(1.1,Math.max(.05,a[k]*(shade?shade[i]:1)*.8/Math.max(.02,b[k]))).toFixed(3));};
+    // Brows under black hair are browner than it is, under fair hair darker.
+    const browTint=()=>{const c=new T.Color(hairColor),l=.21*c.r+.72*c.g+.07*c.b;return +Math.min(2,Math.max(.55,Math.sqrt(.05/Math.max(.002,l)))).toFixed(2);};
     const hairColor=voided?skin:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('docock')?'#4a3324':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
     if(mk50)helmet50(head,shell,gilt,material('#17131a',.45),nanoPlain('#5a606a'));else if(iron)helmet(head,plated,gilt,gun);
     else if(voided)ball(head,skin,0,0,0,.127,.159,.136);
