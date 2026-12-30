@@ -210,7 +210,8 @@
       // loose cloth: the root on the body, the length along the wind, which blows up past everybody
       tails.forEach((e, i) => {
         const { w } = e; if (!w.g.visible) { loose.o.setMatrixAt(i, M4.makeScale(0, 0, 0)); return; } const T0 = w.rig.trunk; P.copy(e.p).applyMatrix4(T0.matrixWorld); T0.getWorldQuaternion(Q); Z.set(sin(e.a), 0, cos(e.a)).applyQuaternion(Q); X.set(cos(e.a), 0, -sin(e.a)).applyQuaternion(Q);
-        Y.copy(UP).addScaledVector(Z, e.out + max(0, -Z.y) * .9); if (e.tie) { X.set(1, 0, 0).applyQuaternion(Q); Y.multiplyScalar(.55).addScaledVector(Z, .55).addScaledVector(X, (w.r.n % 2 ? 1 : -1) * (1.05 + .2 * sin(t * 1.7 + i))); }   // off over a shoulder, clear of the face Y.normalize(); X.addScaledVector(Y, -X.dot(Y)); if (X.lengthSq() < .01) X.set(1, 0, 0).addScaledVector(Y, -Y.x); X.normalize(); Z.crossVectors(X, Y); loose.o.setMatrixAt(i, M4.makeBasis(X.multiplyScalar(e.wd * w.k), Y.multiplyScalar(e.ln * w.k), Z.multiplyScalar(e.ln * w.k)).setPosition(P));
+        Y.copy(UP).addScaledVector(Z, e.out + max(0, -Z.y) * .9); if (e.tie) { X.set(1, 0, 0).applyQuaternion(Q); Y.multiplyScalar(.55).addScaledVector(Z, .55).addScaledVector(X, (w.r.n % 2 ? 1 : -1) * (1.05 + .2 * sin(t * 1.7 + i))); }   // a tie goes off over a shoulder, clear of the face
+        Y.normalize(); X.addScaledVector(Y, -X.dot(Y)); if (X.lengthSq() < .01) X.set(1, 0, 0).addScaledVector(Y, -Y.x); X.normalize(); Z.crossVectors(X, Y); loose.o.setMatrixAt(i, M4.makeBasis(X.multiplyScalar(e.wd * w.k), Y.multiplyScalar(e.ln * w.k), Z.multiplyScalar(e.ln * w.k)).setPosition(P));
       }); loose.o.instanceMatrix.needsUpdate = true;
     }
     // paper out of the hole that falls slower than they do: it goes up past them. And thin vapour, torn upward
