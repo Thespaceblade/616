@@ -367,7 +367,7 @@
       const lots=MAIN[c+(south?'s':'n')]; let x=BX[c][0];
       lots.forEach(([w,style,floors,trade,o={}],i)=>{
         const start=x, west=i===0, east=i===lots.length-1, hero=trade==='antiques'; x+=w; if(!style)return;
-        const spec={style,floors,trade,...o,[south?'left':'right']:west,[south?'right':'left']:east,blind:hero};
+        const spec={style,floors,trade,...o,[south?'left':'right']:west,[south?'right':'left']:east,blind:hero,lite:c!==1};   // the blocks the camera stands well away from are plainer
         if(o.blank)spec[o.blank>0?'right':'left']=false;
         if(c===0&&!south&&o.blank){spec.left=false;spec.right=false;}
         let h=0; F.at(start+w/2,0,z,ry,()=>{h=F.building(w,20,spec);});

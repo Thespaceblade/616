@@ -115,21 +115,23 @@ window.FRONTS43 = (() => {
   return (S, origin) => {
     const R = rng(1887), pick = a => a[Math.floor(R() * a.length)];
     // ---------- geometry is poured into one bin for each finish
+    let hush = '';   // '~' while pouring small trim and shop goods: they are seen, but too small to throw a shadow anybody sees
+    const softly = fn => { const was = hush; hush = '~'; fn(); hush = was; };
     const bins = {}, bin = k => bins[k] || (bins[k] = { p: [], n: [], u: [], c: [], i: [] });
     let M = new T.Matrix4(); const Nm = new T.Matrix3(), v = new T.Vector3(), mm = new T.Matrix4(), E = new T.Euler(), Q = new T.Quaternion(), O = new T.Vector3(), Z = new T.Vector3();
     const place = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => mm.compose(O.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), Z.set(w, h, d));
     function at(x, y, z, ry, fn) { const was = M; M = M.clone().multiply(place(x, y, z, 1, 1, 1, 0, ry)); fn(); M = was; }
     function pour(k, g, tr, col, uv) {
-      const b = bin(k), m = M.clone().multiply(tr), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = C(col), at0 = b.p.length / 3; Nm.getNormalMatrix(m);
+      const b = bin(['brick', 'stone', 'paint', 'cloth', 'metal', 'gloss'].includes(k) ? k + hush : k), m = M.clone().multiply(tr), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = C(col), at0 = b.p.length / 3; Nm.getNormalMatrix(m);
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); b.p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(Nm).normalize(); b.n.push(v.x, v.y, v.z); b.c.push(c.r, c.g, c.b); if (uv) b.u.push(...uv(p, n, u, i)); else b.u.push(u.getX(i), u.getY(i)); }
       if (g.index) for (let i = 0; i < g.index.count; i++) b.i.push(at0 + g.index.getX(i)); else for (let i = 0; i < p.count; i++) b.i.push(at0 + i);
     }
-    const cube = new T.BoxGeometry(), quad = new T.PlaneGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 10), egg = new T.SphereGeometry(1, 12, 8), ring = new T.TorusGeometry(1, .055, 5, 26), shade = new T.CylinderGeometry(.55, 1, 1, 12, 1, true);
+    const cube = new T.BoxGeometry(), quad = new T.PlaneGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 10), thin = new T.CylinderGeometry(1, 1, 1, 6), egg = new T.SphereGeometry(1, 8, 5), bead = new T.SphereGeometry(1, 5, 4), twig = new T.CylinderGeometry(1, 1, 1, 4), ring = new T.TorusGeometry(1, .055, 5, 26), shade = new T.CylinderGeometry(.55, 1, 1, 12, 1, true);
     const metres = (w, h, d) => (p, n, u, i) => { const X = p.getX(i) * w, Y = p.getY(i) * h, Zz = p.getZ(i) * d, a = Math.abs(n.getX(i)), b = Math.abs(n.getY(i)); return a > .5 ? [Zz / 2.55, Y / 2.9] : b > .5 ? [X / 2.55, Zz / 2.9] : [X / 2.55, Y / 2.9]; };
     const box = (col, x, y, z, w, h, d, k = 'paint', rx = 0, ry = 0, rz = 0) => pour(k, cube, place(x, y, z, w, h, d, rx, ry, rz), col, k === 'brick' || k === 'stone' ? metres(w, h, d) : null);
-    const cyl = (col, x, y, z, r, h, k = 'paint', rx = 0, rz = 0, g = drum, rd = r) => pour(k, g, place(x, y, z, r, h, rd, rx, 0, rz), col);
-    const oval = (col, x, y, z, a, b, c, k = 'paint') => pour(k, egg, place(x, y, z, a, b, c), col);
-    function rod(col, a, b, r, k = 'metal') { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); pour(k, drum, new T.Matrix4().compose(A.lerp(B, .5), q, new T.Vector3(r, d.length(), r)), col); }
+    const cyl = (col, x, y, z, r, h, k = 'paint', rx = 0, rz = 0, g = r < .09 ? thin : drum, rd = r) => pour(k, g, place(x, y, z, r, h, rd, rx, 0, rz), col);
+    const oval = (col, x, y, z, a, b, c, k = 'paint') => pour(k, Math.max(a, b, c) < .1 ? bead : egg, place(x, y, z, a, b, c), col);
+    function rod(col, a, b, r, k = 'metal') { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); pour(k, r < .03 ? twig : thin, new T.Matrix4().compose(A.lerp(B, .5), q, new T.Vector3(r, d.length(), r)), col); }
     // a picture from an atlas: [u0, v0, u1, v1] with v up
     const card = (k, x, y, z, w, h, [a, b, c, d], flip, col = '#ffffff') => pour(k, quad, place(x, y, z, w, h, 1), col, (p, n, u, i) => { const q = flip ? 1 - u.getX(i) : u.getX(i); return [a + (c - a) * q, b + (d - b) * u.getY(i)]; });
     const cell = (i, nx, ny) => { const x = i % nx, y = Math.floor(i / nx), e = .004; return [x / nx + e, 1 - (y + 1) / ny + e, (x + 1) / nx - e, 1 - y / ny - e]; };
@@ -147,11 +149,12 @@ window.FRONTS43 = (() => {
     }
     const HOOD = new Map();
     function hood(w, head, wide) {
-      const k = [w, head, wide].join(); if (!HOOD.has(k)) { const r = rise(head, w), s = new T.Shape(); let q = w / 2, an = half, cy = 0; if (head === 'seg') { q = (w * w / 4 + r * r) / (2 * r); an = Math.asin(w / 2 / q); cy = r - q; } s.absarc(0, cy, q + wide, half - an, half + an, false); s.absarc(0, cy, q, half + an, half - an, true); HOOD.set(k, new T.ExtrudeGeometry(s, { depth: .13, bevelEnabled: false, curveSegments: 9 })); }
+      const k = [w, head, wide].join(); if (!HOOD.has(k)) { const r = rise(head, w), s = new T.Shape(); let q = w / 2, an = half, cy = 0; if (head === 'seg') { q = (w * w / 4 + r * r) / (2 * r); an = Math.asin(w / 2 / q); cy = r - q; } s.absarc(0, cy, q + wide, half - an, half + an, false); s.absarc(0, cy, q, half + an, half - an, true); HOOD.set(k, new T.ExtrudeGeometry(s, { depth: .13, bevelEnabled: false, curveSegments: 5 })); }
       return HOOD.get(k);
     }
     function pane(x, y, w, h, head, sash, o = {}) {        // y is the sill
       const z = -SKIN + .05, t = .065; card('pane', x, y + h / 2, z, w + .02, h + .02, cell(Math.floor(R() * 16), 4, 4), R() < .5);
+      if (o.lite) { box(sash, x, y + h * .5, z + .05, w, .075, .09); return; }
       for (const s of sides) box(sash, x + s * (w / 2 - t / 2), y + h / 2, z + .04, t, h, .07); box(sash, x, y + t / 2, z + .04, w, t * 1.3, .07); if (!rise(head, w)) box(sash, x, y + h - t / 2, z + .04, w, t, .07);
       const r = rise(head, w), mid = y + (h - r) * .52; box(sash, x, mid, z + .05, w, .075, .09); const n = o.lights || (w > 1.4 ? 3 : 2);
       for (let i = 1; i < n; i++) box(sash, x - w / 2 + w * i / n, y + h / 2, z + .035, .035, h, .05); if (r > .3) box(sash, x, y + h - r, z + .045, w, .07, .08);
@@ -166,14 +169,14 @@ window.FRONTS43 = (() => {
       const st = spec.st, n = Math.max(1, Math.round(w / st.bay)), pitch = w / n, F = spec.floors, top = GH + F * st.fh + .55, holes = [], wins = [];
       for (let f = 0; f < F; f++) for (let i = 0; i < n; i++) { const x = (i + .5) * pitch - w / 2, y = GH + f * st.fh + .82, head = f === F - 1 && st.topHead || st.head, xs = st.pair ? [-1, 1].map(s => x + s * (st.ww / 2 + .11)) : [x]; for (const q of xs) { const hh = [q, y, st.ww, st.wh, head]; holes.push(hh); wins.push([...hh, f]); } }
       skin(st, w, GH - .05, top, holes);
-      for (const [x, y, ww, wh, head, f] of wins) {
-        pane(x, y, ww, wh, head, st.sash);
+      for (const [x, y, ww, wh, head, f] of wins) softly(() => {
+        pane(x, y, ww, wh, head, st.sash, { lite: spec.lite });
         box(st.trim, x, y - .07, .05, ww + .3, .14, .34); if (st.crown === 'bracket' && !st.columns) for (const s of sides) box(st.trim, x + s * (ww / 2), y - .21, .06, .13, .16, .16);
         const r = rise(head, ww); if (head === 'seg' || head === 'arch') { pour('paint', hood(ww, head, head === 'arch' ? .26 : .2), place(x, y + wh - r, -.01, 1, 1, 1), st.trim); box(st.trim, x, y + wh + .12, .09, .17, .34, .2); for (const s of sides) box(st.trim, x + s * (ww / 2 + .1), y + wh - r - .06, .07, .25, .15, .17); }
         else if (head === 'flat') { box(st.trim, x, y + wh + .13, .03, ww + .34, .27, .12); box(st.trim, x, y + wh + .3, .07, ww + .46, .08, .24); }
         if (st.shutters && R() < .75) for (const s of sides) { box(st.shutters, x + s * (ww / 2 + .46), y + wh * .47, .045, .86, wh * .92, .05); for (const q of [.22, .7]) box(IRON, x + s * (ww / 2 + .46), y + wh * q, .08, .86, .05, .02); }
-        if (!st.shutters && !st.columns && R() < .13) { box('#6b4a34', x, y + .12, .16, ww * .8, .2, .22); for (let k = 0; k < 7; k++) oval(pick(['#54703f', '#6d8648', '#b8523c', '#d6a03c']), x + (R() - .5) * ww * .7, y + .27 + R() * .06, .16 + R() * .06, .09, .08, .08); }
-      }
+        if (!st.shutters && !st.columns && R() < .13 && !spec.lite) { box('#6b4a34', x, y + .12, .16, ww * .8, .2, .22); for (let k = 0; k < 7; k++) oval(pick(['#54703f', '#6d8648', '#b8523c', '#d6a03c']), x + (R() - .5) * ww * .7, y + .27 + R() * .06, .16 + R() * .06, .09, .08, .08); }
+      });
       for (let f = 0; f <= F; f++) {
         const y = GH + f * st.fh; if (st.columns) { box(st.trim, 0, y + .05, .12, w, .34, .34); box(st.trim, 0, y + .26, .2, w + .06, .1, .5); } else if (st.fin === 'stone') { box(st.trim, 0, y + .18, .05, w, .22, .2); box(st.trim, 0, y + .32, .09, w, .07, .3); } else if (!f || st.piers && f === F - 1) box(st.trim, 0, y + .36, .05, w, .2, .16);
       }
@@ -194,7 +197,7 @@ window.FRONTS43 = (() => {
     // a ground floor with no shop in it: a stone base, windows and a door
     function plain(w, spec, blind) {
       const st = spec.st, n = blind ? 0 : Math.max(1, Math.round(w / Math.max(st.bay, 3))), pitch = w / n, H = [], door = n > 2 ? n >> 1 : -1; for (let i = 0; i < n; i++) H.push([(i + .5) * pitch - w / 2, i === door ? .3 : 1.35, 1.2, i === door ? 2.9 : 2, st.fin === 'paint' ? 'flat' : st.head === 'round' ? 'flat' : st.head]);
-      skin(st, w, 0, GH, H); H.forEach(([x, y, ww, wh, head], i) => { if (i === door) { box('#3b2c22', x, y + wh / 2, -SKIN + .06, ww, wh, .08); for (const [q, h] of [[.24, 1], [.7, .9]]) for (const s of sides) box('#4d3a2c', x + s * .27, y + wh * q, -SKIN + .12, .4, h, .04); box(STONE, x, .15, .3, 1.9, .3, .9); } else { pane(x, y, ww, wh, head, st.sash); for (let k = -3; k < 4; k++) rod(IRON, [x + k * .16, y + .06, -.06], [x + k * .16, y + wh * .62, -.06], .012); } box(st.trim, x, y + wh + .16, .04, ww + .36, .24, .14); if (i !== door) box(st.trim, x, y - .07, .05, ww + .3, .14, .3); });
+      skin(st, w, 0, GH, H); H.forEach(([x, y, ww, wh, head], i) => { if (i === door) { box('#3b2c22', x, y + wh / 2, -SKIN + .06, ww, wh, .08); for (const [q, h] of [[.24, 1], [.7, .9]]) for (const s of sides) box('#4d3a2c', x + s * .27, y + wh * q, -SKIN + .12, .4, h, .04); box(STONE, x, .15, .3, 1.9, .3, .9); } else { pane(x, y, ww, wh, head, st.sash, { lite: spec.lite }); if (!spec.lite) for (let k = -3; k < 4; k++) rod(IRON, [x + k * .16, y + .06, -.06], [x + k * .16, y + wh * .62, -.06], .012); } box(st.trim, x, y + wh + .16, .04, ww + .36, .24, .14); if (i !== door) box(st.trim, x, y - .07, .05, ww + .3, .14, .3); });
       box(STONE, 0, .3, .05, w, .6, .14, 'stone');
     }
 
@@ -237,11 +240,11 @@ window.FRONTS43 = (() => {
         const k = Math.round(pw / .5); card('pane', x, head + .26, .03, pw, .36, cell(3, 4, 4)); for (let j = 0; j <= k; j++) box(c, x - pw / 2 + pw * j / k, head + .26, .05, .035, .36, .05);
         // the lobby's side glass
         at(s * door / 2, 0, -DEEP / 2 + .05, -s * half, () => { box(c, 0, base / 2, 0, DEEP - .15, base, .06); card('glass', 0, (base + head) / 2, .01, DEEP - .15, head - base, [0, 0, 1, 1]); });
-        (SHOW[n] || (() => {}))(x, pw, base, -.45, s);
+        if (!spec.lite) softly(() => (SHOW[n] || (() => {}))(x, pw, base, -.45, s));
       }
       // door, transom, step, floor of small tiles
       at(0, 0, -DEEP + .1, 0, () => { box('#2c2420', 0, 1.5, -.05, door, 3, .06); box(OAK, 0, 1.24, .02, 1.1, 2.3, .07); card('pane', 0, 1.5, .062, .74, 1.42, cell(1, 4, 4)); box(BRASS, .42, 1.12, .08, .05, .26, .06, 'metal'); box(BRASS, 0, .26, .062, .9, .22, .015, 'metal'); card('pane', 0, 2.68, .02, door - .2, .5, cell(3, 4, 4)); box(OAK, 0, 2.42, .03, door, .09, .1); box('#efe5cc', .0, 1.72, .075, .34, .2, .012); });
-      for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) box((a + b) % 2 ? '#c9bea4' : '#3a3733', (a - 2.5) * door / 6, .125, -.12 - b * .28, door / 6, .012, .28); box(STONE, 0, .08, .16, door + .1, .16, .42);
+      if (!spec.lite) for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) box((a + b) % 2 ? '#c9bea4' : '#3a3733', (a - 2.5) * door / 6, .125, -.12 - b * .28, door / 6, .012, .28); box(STONE, 0, .08, .16, door + .1, .16, .42);
       // board and cornice
       const L = w - 1, u = Math.min(1, L / .74 / 16) / 2; box(dk, 0, 3.74, .1, w - .9, .84, .26); card('board', 0, 3.74, .235, L, .74, [.5 - u, 1 - (i + 1) / 12 + .002, .5 + u, 1 - i / 12 - .002]); for (const q of sides) box(BRASS, 0, 3.74 + q * .39, .24, w - .98, .035, .04, 'metal');
       box(c, 0, 4.2, .24, w, .1, .56); box(c, 0, 4.3, .32, w, .11, .74); const k = Math.round(w / .4); for (let j = 0; j < k; j++) box(c, (j + .5) * w / k - w / 2, 4.12, .3, .14, .1, .3);
@@ -286,7 +289,7 @@ window.FRONTS43 = (() => {
         pane: M2({ map: pane, roughness: .24, metalness: .12, envMapIntensity: .8 }), show: M2({ map: show, roughness: .8, emissive: '#ffffff', emissiveMap: show, emissiveIntensity: .34 }), board: M2({ map: board, roughness: .55 }), gilt: M2({ map: letters(), transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 }), glass: M2({ map: reflect(), transparent: true, depthWrite: false, roughness: .08, envMapIntensity: 1, side: T.DoubleSide }) };
       for (const k in bins) {
         const b = bins[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i); g.applyMatrix4(origin);
-        const m = new T.Mesh(g, mats[k]); m.name = 'street43 ' + k; m.castShadow = !['pane', 'show', 'gilt', 'glass', 'board', 'glow'].includes(k); m.receiveShadow = k !== 'glass'; if (k === 'gilt') m.renderOrder = 3; if (k === 'glass') m.renderOrder = 2; S.add(m); delete bins[k];
+        const m = new T.Mesh(g, mats[k.replace('~', '')]); m.name = 'street43 ' + k; m.castShadow = !k.endsWith('~') && !['pane', 'show', 'gilt', 'glass', 'board', 'glow'].includes(k); m.receiveShadow = k !== 'glass'; if (k === 'gilt') m.renderOrder = 3; if (k === 'glass') m.renderOrder = 2; S.add(m); delete bins[k];
       }
     }
     return { at, building, dress, finish, count: () => Object.values(bins).reduce((n, b) => n + b.i.length / 3, 0) };
