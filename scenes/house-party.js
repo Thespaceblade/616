@@ -22,7 +22,7 @@
 (() => {
   'use strict';
   const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), PI = Math.PI, H = HOUSE_PARTY, { rng } = K, lerp = (a, b, u) => a + (b - a) * u;
-  const SET = window.HOUSE_PARTY_SET = { fire: 1, smoke: 1, damage: .55, wind: [-26, -14], still: 11.7, loop: 40, stream: { spread: -165, rise: 62 }, ...(window.HOUSE_PARTY_SET || {}) }, WATER = -2.5, DECK = 9.6, NORCO = { x: -25, z: 21.5 };
+  const SET = window.HOUSE_PARTY_SET = { fire: 1, smoke: 1, damage: .55, wind: [-26, -14], still: 11.7, loop: 40, stream: { spread: -110, rise: 62 }, ...(window.HOUSE_PARTY_SET || {}) }, WATER = -2.5, DECK = 9.6, NORCO = { x: -25, z: 21.5 };
   const POINTS = [
     { id: '', name: 'The armors arrive', p: [168, 21, 132], t: [-34, 37, -8], fov: 47, tall: { p: [176, 24, 150], t: [-20, 46, -4], fov: 62 } },
     { id: 'walkway', name: 'From the elevated walkway', p: [79.5, 11.3, -47.4], t: [-34, 27, -8], fov: 62, eye: true },
@@ -31,7 +31,7 @@
     { id: 'deck', name: 'On the tanker', p: [44, 14.5, 32], t: [-70, 19, 16], fov: 58 },
     { id: 'yard', name: 'Between the stacks', p: [3.4, 1.8, -52], t: [-60, 16, 8], fov: 62 },
     { id: 'quay', name: 'Along the quay', p: [118, 5, -14], t: [-60, 24, -6], fov: 52 },
-    { id: 'works', name: 'Tanks and pipework', p: [150, 14, -22], t: [236, 8, -90], fov: 56 },
+    { id: 'works', name: 'Tanks and pipework', p: [172, 13, -20], t: [246, 6, -92], fov: 58 },
     { id: 'shed', name: 'The broken shed', p: [62, 9, -196], t: [26, 5, -236], fov: 54 },
   ];
 
@@ -79,17 +79,17 @@
     { at: [24, DECK + .4, 22], w: 5, d: 4, h: 9, smoke: 1.25, lamp: 9 }, { at: [50, .3, -23], w: 4, d: 3, h: 6, smoke: .7, lamp: 7 }, { at: [-104, 12.6, -64], w: 5, d: 2.4, h: 5.5, smoke: .8, lamp: 7 },
     { at: [-66, DECK + .3, 33], w: 2.4, d: 2, h: 3.6, smoke: .35 }, { at: [30, .3, -46.5], w: 3.4, d: 2, h: 4, smoke: .45 }, { at: [22, 2, -226], w: 9, d: 4, h: 8, smoke: .9 }, { at: [-196, .3, -30], w: 3, d: 3, h: 4.5, smoke: .55 }];
   function burn(S, L, A, lite) {
-    const E = K.fx.billows.emitters(lite ? .5 : 1), list = [], [wx, wz] = SET.wind;
-    for (const f of FIRES) { const k = f.smoke * SET.smoke, [x, y, z] = f.at; list.push(E.flame(f.at, f.w, f.d, f.h * SET.fire, 15 * f.h * f.w / 14 | 0, 2.2)); const e = E.plume([x, y + f.h * .5, z], [wx * k * 1.6, 62 * k, wz * k * 1.6], f.w * .9, 19 * k, 26 + 34 * k | 0, { life: 13, hot: .1, tone: .07, pale: .2, a: .6 }); list.push(A.smoke({ n: e.n, at(o, i, t) { e.at(o, i, t); o.lamp = Math.max(0, .75 - Math.max(0, o.p[1] - y) / (26 * k + 6)); } }, 30, .8)); }
+    const E = K.fx.billows.emitters(lite ? .5 : 1), full = K.fx.billows.emitters(1), list = [], [wx, wz] = SET.wind;
+    for (const f of FIRES) { const k = f.smoke * SET.smoke, [x, y, z] = f.at; list.push(full.flame(f.at, f.w, f.d, f.h * SET.fire, 15 * f.h * f.w / 14 | 0, 2.2)); const e = E.plume([x, y + f.h * .5, z], [wx * k * 1.6, 62 * k, wz * k * 1.6], f.w * .9, 19 * k, 26 + 34 * k | 0, { life: 13, hot: .1, tone: .07, pale: .2, a: .6 }); list.push(A.smoke({ n: e.n, at(o, i, t) { e.at(o, i, t); o.lamp = Math.max(0, .75 - Math.max(0, o.p[1] - y) / (26 * k + 6)); } }, 30, .8)); }
     // one blast as the first of them come in: where the walkway broke
     list.push(E.burst([30, 7, -46], 7, 26, { every: SET.loop, t0: SET.still - 1.5, to: [.1, .5, .1] }));
     for (const f of FIRES) if (f.lamp) { const l = K.lamp('fire', '#ff8a3a', f.lamp * SET.fire, 105, 1.25); l.position.set(f.at[0], f.at[1] + f.h * .6, f.at[2] + 3); l.name = 'Fire'; S.add(l); }
-    for (const f of FIRES.slice(3)) L.add([f.at[0], f.at[1] + 3, f.at[2]], 34, 1.3 * SET.fire, '#ff8c3c');
+    for (const f of FIRES.slice(3)) L.add([f.at[0], f.at[1] + 3, f.at[2]], f.w > 5 ? 52 : 34, 1.3 * SET.fire, '#ff8c3c');
     K.fx.billows.play(S, list, { fire: '#ff9a4c', name: 'Fire and smoke', flame: 1.1 }); K.fx.blooms(S.scene || S, FIRES.map(f => [f.at[0], f.at[1] + f.h * .4, f.at[2]]), '#ff7a2c', 34, .34);
   }
-  function damage(S, M) {
+  function damage(S, M, L) {
     // a shed with its corner blown out; what has come down lies before it
-    const B = RUIN.structure(S, { name: 'Broken shed', hits: [{ at: [18, 5, -218], r: 22 }], seed: 14, ground: 0 }), wall = K.surface('steelwork', { own: true, color: '#8d9490', side: T.DoubleSide }), roof = K.surface('steelwork', { own: true, color: '#5c6468', side: T.DoubleSide });
+    const B = RUIN.structure(S, { name: 'Broken shed', hits: [{ at: [18, 5, -218], r: 22 }], seed: 14, ground: 0 }), wall = K.surface('steelwork', { own: true, color: '#8d9490', side: T.DoubleSide }), roof = K.surface('steelwork', { own: true, color: '#5c6468', side: T.DoubleSide }); L.on(wall); L.on(roof);
     B.wall(wall, { a: [-6, -218], b: [62, -218], y0: 0, y1: 11, thick: .25, cell: 3.2, hold: .45 }); B.wall(wall, { a: [-6, -254], b: [-6, -218], y0: 0, y1: 11, thick: .25, cell: 3.6, hold: .5 }); B.wall(wall, { a: [62, -218], b: [62, -254], y0: 0, y1: 11, thick: .25, cell: 4, hold: .6 }); B.panel(roof, [[-7, 11, -217], [63, 11, -217], [63, 14, -236], [-7, 14, -236]], { thick: .2, cell: 4, hold: .4, fall: 'down' }); B.panel(roof, [[-7, 14, -236], [63, 14, -236], [63, 11, -255], [-7, 11, -255]], { thick: .2, cell: 5, hold: .6, fall: 'down' });
     B.finish(); B.set(SET.damage); RUIN.rubble(S, [{ at: [30, -44], r: 7, n: 46, h: 1.1 }, { at: [52, -30], r: 6, n: 26, h: .7 }], { ground: 0, seed: 5 });
     // the tanker's side: a plate torn open above the water, burnt round it
@@ -117,7 +117,7 @@
     const c = POINTS[0], view = tall ? c.tall : c, hold = q.has('at') ? +q.get('at') : SET.still; S.cam = { p: view.p, t: view.t, fov: view.fov }; S.still = hold; S.stillFrom = hold;
     const { glow } = port(S, M, L, lite); await pause(); far(S, glow, lite); PORT.glows(S, glow, .42); await pause();
     K.water(S, { kind: 'harbour', y: WATER, x: -400, z: 200, w: 9000, d: 9000, night: true, land: (x, z) => x > -470 && x < 330 && z < 0 && z > -300, size: lite ? 512 : 1024 });
-    damage(S, M); await pause();
+    damage(S, M, L); await pause();
     // who flies: a stream for each lane, each suit in its order of arrival
     const rows = H.SUITS.filter(s => s.t != null).sort((a, b) => a.t - b.t), seen = {}, slots = []; for (const s of rows) { const file = seen[s.lane] = (seen[s.lane] ?? -1) + 1; slots.push({ row: s, end: s.end, path: ARMADA.route({ ...s, file }, SET.stream), fill: await fill(S, s) }); }
     const surface = (x, z) => x > -470 && x < 330 && z < 0 && z > -300 ? 0 : Math.abs(x - NORCO.x) < 108 && Math.abs(z - NORCO.z) < 17 ? DECK : z > 0 || x < -470 ? WATER : null;

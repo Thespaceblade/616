@@ -7,8 +7,8 @@
 //       end     'hover': it stops upright in the air and holds     'land': it comes down on `to`, which is where its feet will be
 //   const A = ARMADA.build(S, slots, o)                           everything that flies, for one scene
 //       slots   [{ path, end, fill }], fill: { fig, jets } as scenes/malibu-armor.js gives, or null for an empty slot
-//       o       near: [fade out, gone] metres from the eye for the light of an EMPTY slot ([95, 55]); whole: how many filled slots are drawn whole,
-//               the ones nearest to S.cam (3); cell: size in metres of the mesh of the far copies (.05); ground: (x, z) -> height of the flat
+//       o       near: [fade out, gone] metres from the eye for the light of an EMPTY slot ([95, 55]); whole: how many filled slots are drawn whole at
+//               most (3), the nearest within `reach` metres of the eye (90); cell: size in metres of the mesh of the far copies (.05); ground: (x, z) -> height of the flat
 //               surface below, or null; steps: how finely a trail is drawn (34); life: seconds a trail lasts (3.4); glow: thruster light (1)
 //     A.at(t)              puts all of it where second t has it; no history, so a still, a loop and a jump in time agree
 //     A.eye(camera)        tells it where it is seen from (S.cull does this)
@@ -18,7 +18,8 @@
 //   ARMADA.far(fig, pose, cell)     a figure in a pose as one light mesh with its colours in the corners: { geometry, tris, was }
 //
 // LEVEL OF DETAIL. Three steps, and an empty slot has the last one only:
-//   whole   the figure itself with its limbs moved by core/flight.js: one draw for each joint and surface, so only a few of them
+//   whole   the figure itself with its limbs moved by core/flight.js: one draw for each joint and surface (83 for the Mark II and III of core/armor.js),
+//           so only a few of them, and only near the eye. Which ones follows the eye; one is made ready the first time it comes near
 //   far     two copies of it, flying and hovering, each one mesh on a coarse grid of `cell` metres: one draw a suit
 //   light   one thruster light and a trail. All of them together are two draws, and the light on the ground is a third. Past 260 m a light keeps
 //           its size on the screen, as glare in an eye or a lens does, up to 2.6 times its true one
@@ -72,16 +73,19 @@ window.ARMADA = (() => {
   }
 
   function build(S, slots, o = {}) {
-    const { near = [95, 55], whole = 3, cell = .05, ground = null, steps = 34, life = 3.4, glow = 1 } = o, n = slots.length, eye = V(...(S.cam?.p || [0, 50, 200])), hold = S.still ?? 0;
-    const L = slots.map((s, i) => ({ ...s, i, p: V(), v: V(), a: V(), k: 0, show: 0, flier: null, mesh: null })), filled = L.filter(s => s.fill), copies = new Map();
-    const order = filled.slice().sort((a, b) => a.path.at(hold).distanceTo(eye) - b.path.at(hold).distanceTo(eye)); let far0 = 0, tris = 0;
-    const paint = filled.length > whole ? K.mat({ vertexColors: true, roughness: .38, metalness: .55 }) : null;
-    order.forEach((s, i) => {
-      const { fig, jets, key = fig } = s.fill;
-      if (i < whole) { s.flier = FLIGHT.flier(S, fig, { path: s.path, ...(jets ? { jets } : {}), core: CORE, edge: EDGE, trail: false, light: false, ground: null, face: s.face || [0, 1] }); fig.traverse(m => { if (m.isMesh) tris += (m.geometry.index || m.geometry.attributes.position).count / 3; }); return; }
-      let c = copies.get(key); if (!c) { c = { fly: far(fig, 'cruise', cell), hang: far(fig, 'hover', cell) }; copies.set(key, c); }
-      s.copy = c; s.mesh = new T.Mesh(c.hang.geometry, paint); s.mesh.name = 'Suit, far copy'; s.mesh.castShadow = false; s.mesh.receiveShadow = true; s.mesh.userData.dynamic = s.mesh.userData.keep = s.mesh.userData.noContact = true; s.mesh.rotation.order = 'YXZ'; S.add(s.mesh); far0++; tris += c.hang.tris;
-    });
+    const { near = [95, 55], whole = 3, reach = 90, cell = .05, ground = null, steps = 34, life = 3.4, glow = 1 } = o, n = slots.length, eye = V(...(S.cam?.p || [0, 50, 200])), hold = S.still ?? 0;
+    const L = slots.map((s, i) => ({ ...s, i, p: V(), v: V(), a: V(), k: 0, show: 0, flier: null, box: null, mesh: null, near: false })), filled = L.filter(s => s.fill), copies = new Map();
+    const paint = filled.length ? K.mat({ vertexColors: true, roughness: .38, metalness: .55 }) : null, count = fig => { let k = 0; fig.traverse(m => { if (m.isMesh) k += (m.geometry.index || m.geometry.attributes.position).count / 3; }); return k; };
+    for (const s of filled) {
+      const { fig, key = fig } = s.fill; let c = copies.get(key); if (!c) { c = { fly: far(fig, 'cruise', cell), hang: far(fig, 'hover', cell) }; copies.set(key, c); }
+      s.copy = c; s.mesh = new T.Mesh(c.hang.geometry, paint); s.mesh.name = 'Suit, far copy'; s.mesh.castShadow = false; s.mesh.receiveShadow = true; s.mesh.userData.dynamic = s.mesh.userData.keep = s.mesh.userData.noContact = true; s.mesh.rotation.order = 'YXZ'; S.add(s.mesh);
+    }
+    // the few drawn whole, each in a group of its own so that its flames go with it. One that is whole already stays so a little longer
+    function choose(t) {
+      if (!filled.length) return; for (const s of filled) s.far = t < s.path.t0 ? 1e9 : s.path.at(t, s.p).distanceTo(eye) * (s.near ? .9 : 1);
+      const pick = new Set(filled.filter(s => s.far < reach).sort((a, b) => a.far - b.far).slice(0, whole));
+      for (const s of filled) { s.near = pick.has(s); if (s.near && !s.flier) { const { fig, jets } = s.fill; s.box = new T.Group(); s.box.name = 'Suit, whole'; s.box.userData.dynamic = s.box.userData.keep = true; S.add(s.box); s.flier = FLIGHT.flier(s.box, fig, { path: s.path, ...(jets ? { jets } : {}), core: CORE, edge: EDGE, trail: false, light: false, ground: null, face: s.face || [0, 1] }); s.tris = count(fig); } if (s.box) s.box.visible = s.near; }
+    }
     const fire = FLIGHT.flames(S, { max: n, core: CORE, edge: EDGE, power: glow }), line = FLIGHT.trail(S, { lines: n, steps, hot: EDGE, tint: '#a9b3c2', width: .34, spread: 1.7, glow: 1.15 * glow }), pool = pools(S, n);
     const spots = L.map(() => ({ p: V(), k: 0 })), d = V(), q = V(), MID = 1.1; let now = 0;
     const speed = (s, t) => s.path.vel(t, q).length(), gone = s => s.fill ? 1 : ss(near[1], near[0], s.p.distanceTo(eye));
@@ -89,13 +93,13 @@ window.ARMADA = (() => {
       slots: L, spots,
       eye(cam) { eye.setFromMatrixPosition(cam.matrixWorld); if (A.seen && A.seen.distanceToSquared(eye) > 4) { A.seen.copy(eye); A.at(now); } else A.seen ??= eye.clone(); },
       at(t) {
-        now = t; fire.begin(t); pool.begin();
+        now = t; choose(t); fire.begin(t); pool.begin();
         for (const s of L) {
           s.path.at(t, s.p); s.path.vel(t, s.v); s.path.acc(t, s.a); const v = s.v.length(), on = t >= s.path.t0, landed = s.end === 'land' && t > s.path.end + 1, R = FLIGHT.read(s.v, s.a), fast = R.fast, show = on ? gone(s) : 0, throb = 1 + .05 * Math.sin(t * 31 + s.i * 7) + .04 * Math.sin(t * 47 + s.i * 3);
           // the light burns against the way it goes: behind it in flight, below it as it stands in the air
           s.k = landed ? 0 : (.62 + .55 * ss(5, 60, v)) * throb; s.show = show; d.copy(s.v).normalize().multiplyScalar(-fast).addScaledVector(UP, -(1 - fast) - .15).normalize(); q.copy(s.p).addScaledVector(d, MID * .8);
-          if (s.flier) s.flier.at(t); else if (s.k * show > .01) { const far = clamp(q.distanceTo(eye) / 260, 1, 2.6); fire.add(q, d, (2.3 + 2.4 * ss(10, 70, v)) * far, .5 * far, s.k * show); }
-          if (s.mesh) { const flat = Math.hypot(s.v.x, s.v.z), f = fast > .5; s.mesh.visible = on; s.mesh.geometry = f ? s.copy.fly.geometry : s.copy.hang.geometry; s.mesh.rotation.set(f ? 1.46 - Math.atan2(s.v.y, Math.max(.001, flat)) : .06, flat > 1.5 ? Math.atan2(s.v.x, s.v.z) : s.turn ??= s.face ? Math.atan2(...s.face) : s.i * 1.7, f ? -R.turn * 1.1 : 0); d.set(0, -MID, 0).applyEuler(s.mesh.rotation); s.mesh.position.copy(s.p).add(d); }
+          if (s.near) s.flier.at(t); else if (s.k * show > .01) { const far = clamp(q.distanceTo(eye) / 260, 1, 2.6); fire.add(q, d, (2.3 + 2.4 * ss(10, 70, v)) * far, .5 * far, s.k * show); }
+          if (s.mesh) { const flat = Math.hypot(s.v.x, s.v.z), f = fast > .5; s.mesh.visible = on && !s.near; s.mesh.geometry = f ? s.copy.fly.geometry : s.copy.hang.geometry; s.mesh.rotation.set(f ? 1.46 - Math.atan2(s.v.y, Math.max(.001, flat)) : .06, flat > 1.5 ? Math.atan2(s.v.x, s.v.z) : s.turn ??= s.face ? Math.atan2(...s.face) : s.i * 1.7, f ? -R.turn * 1.1 : 0); d.set(0, -MID, 0).applyEuler(s.mesh.rotation); s.mesh.position.copy(s.p).add(d); }
           const e = spots[s.i]; e.p.copy(q); e.k = s.k * show; const y = ground && e.k > .01 ? ground(q.x, q.z) : null; if (y != null) { const h = Math.max(.5, q.y - y); if (h < 70) pool.add(q.x, y + .07, q.z, 3 + h * 1.5, e.k * .85 / (1 + h * h / 90)); }
         }
         fire.end(); pool.end();
@@ -106,7 +110,7 @@ window.ARMADA = (() => {
         return A;
       },
       smoke(e, reach = 26, k = 1) { return { n: e.n, at(o, i, t) { e.at(o, i, t); let g = 0; for (const s of spots) { if (s.k < .02) continue; const x = s.p.x - o.p[0], y = s.p.y - o.p[1], z = s.p.z - o.p[2], r = x * x + y * y + z * z; if (r < reach * reach) g += s.k * Math.pow(1 - r / (reach * reach), 2); } o.glow = Math.min(1, (o.lamp || 0) + g * k); } }; },
-      stats: () => ({ slots: n, filled: filled.length, whole: Math.min(whole, filled.length), far: far0, tris: Math.round(tris) }),
+      stats: () => { const w = filled.filter(s => s.near), f = filled.filter(s => s.mesh.visible); return { slots: n, filled: filled.length, whole: w.length, far: f.length, tris: Math.round(w.reduce((a, s) => a + s.tris, 0) + f.reduce((a, s) => a + s.copy.hang.tris, 0)) }; },
     };
     return A;
   }

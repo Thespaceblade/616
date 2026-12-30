@@ -13,8 +13,8 @@
 //   file   or a model file, 'assets/models/mark-33.glb', in the format scenes/malibu-armor.js describes under A (named joints and thrusters),
 //          in metres. A file in other units needs `scale` in its row; the flames keep their size. Without one of the 14 joints the slot stays empty and the
 //          console says which is missing
-//   A suit seen from near is drawn whole, up to about 60,000 triangles. The others are drawn from a far copy that core/armada.js makes of the same
-//   figure: one draw and about 5,000 triangles each. Then: node tools/perf/run.mjs --ci --update houseParty.
+//   Up to three suits within 90 m of the eye are drawn whole (one on a phone): up to 60,000 triangles and about 85 draws each. The others are drawn from
+//   a far copy that core/armada.js makes of the same figure: one draw each, and 6,588 triangles for a suit as fine as the library's Mark III. Then: node tools/perf/run.mjs --ci --update houseParty.
 //
 // Row: { mark, name, type, colours, seen, src, by, suit, file, lane, t, to, end }
 //   name     the nickname, null where no source gives one             type   what kind of suit it is said to be
