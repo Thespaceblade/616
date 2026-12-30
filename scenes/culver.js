@@ -47,9 +47,6 @@
     await step(() => CULVER.ground(k)); await step(() => CULVER.halls(k, { walkway: { burst: [5, 9] } })); await step(() => CULVER.others(k)); await step(() => CULVER.city(k)); await step(() => CULVER.things(k, { clear })); await step(() => CULVER.plants(k, { eye: [38, 8], clear, feet: [[37.4, 5, 9], [37.4, 3, 15], [36, 0, 22], [-28, 0, 8], [42, -15, 8]] }));
     await step(() => k.finish()); await step(() => I.finish(S, { ground: k.top, wind, own: t => S.own(t) }));
     const cars = await step(() => vehicles(S, k)); await step(() => cast(S, k, cars)); await step(() => sculpture(S, k)); await step(() => damage(S, k, wind, cars));
-    // The sky's clouds are painted once a view has been drawn, which is after a still has stopped its clock. Ask for them while it still runs
-    // (the sky of the graphics branch does this itself: it has settle()).
-    S.up(() => { const k = S._sky; if (!k || k.settle || !window.NYC) return; const f = S.scene.children.find(m => m.renderOrder === -1e9); if (f) f.onBeforeRender(NYC.renderer, S.scene, { position: { y: 1.5 } }); });
     S.cam = c; S.camPlanned = true; S.still = 3; S.swing = .2; S.solid = k.solid; S.camFloor = .4; S.maxPolar = 1.66; S.orbit = { az: [-.9, .9], dist: [.5, 2.4], polar: [.9, 1.62] }; LONDON.keepShadow(S); LONDON.sunReach(S, 95); if (window.STK) STK.hold(S); SC._h.batchScene(S);      // figures and vehicles are drawn together, one draw a material
   }
 

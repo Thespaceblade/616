@@ -40,11 +40,18 @@ window.ARMY = (() => {
     glass: () => once('glass', () => K.shared(new T.MeshStandardMaterial({ color: '#1b2326', roughness: .08, metalness: .45, envMapIntensity: 1.3, side: T.DoubleSide }))),
     lamp: on => once('lamp' + !!on, () => K.shared(new T.MeshStandardMaterial({ vertexColors: true, roughness: .15, metalness: .3, emissive: on ? '#ffe9bd' : '#000000', emissiveIntensity: on ? 2.4 : 0 }))),
   };
-  // Woodland cloth over a figure's own material: the pattern is laid on by where the cloth is on the body, so seams between parts match.
+  // Woodland cloth over a figure's own material: the pattern is laid on by where the cloth is in the world, so seams between parts match and
+  // no two men wear the same patches. Made for stills: on a figure that walks, the pattern would stay behind.
   const camo = {
     get map() { return patches(true); },
     wear(m, k = 1) { return once('wear' + m.uuid + k, () => { const n = m.clone(); if (m.defines) n.defines = { ...m.defines }; const was = m.onBeforeCompile, key = m.customProgramCacheKey; n.color.set('#ffffff'); n.roughness = .92; n.metalness = 0;
-      n.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.camoT = { value: patches(true) }; s.vertexShader = 'varying vec3 vCamo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCamo = position;'); s.fragmentShader = 'varying vec3 vCamo; uniform sampler2D camoT;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb *= texture2D(camoT, vec2(vCamo.x + vCamo.z * .83, vCamo.y) * ${(1.25 * k).toFixed(2)}).rgb * 1.12;`); };
+      n.onBeforeCompile = Object.assign(function (s, r) {
+        was?.call(this, s, r); s.uniforms.camoT = { value: patches(true) };
+        s.vertexShader = 'varying vec3 vCamo;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCamo = (modelMatrix * vec4(transformed, 1.)).xyz;');
+        s.fragmentShader = 'varying vec3 vCamo; uniform sampler2D camoT;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{ vec3 q = vCamo * ${(1.25 * k).toFixed(2)}, w = pow(abs(normalize(cross(dFdx(vCamo), dFdy(vCamo)))), vec3(6.)); w /= w.x + w.y + w.z;
+  diffuseColor.rgb *= (texture2D(camoT, q.zy).rgb * w.x + texture2D(camoT, q.xz).rgb * w.y + texture2D(camoT, q.xy).rgb * w.z) * 1.12; }`);
+      }, { batchSafe: true, prev: was });   // read in world space only, so lib.js may draw a squad's cloth in one go
       n.customProgramCacheKey = () => key.call(m) + 'camo' + k; return K.shared(n); }); },
   };
 
