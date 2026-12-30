@@ -57,7 +57,7 @@ window.ASGARDIANS = (() => {
   // open(y): half the angle of the face's opening at a height; low(u): the height of its lower edge from the front (0) round to the back (1)
   function helm(key, n, open, low, brow) {
     return { dome: geo(key + 'd' + n, () => ring(n, n / 3 | 0, (u, v) => { const a = u * 2 * PI, y0 = brow(a), t = sin(v * PI / 2); return HR(a, lerp(y0, .185, t)); })),
-      guard: geo(key + 'g' + n, () => sheet(n, n / 3 | 0, (u, v) => { const w = 1 - abs(2 * u - 1), y1 = .055, y = lerp(low(w), y1, v), a0 = open(y), a = lerp(a0, 2 * PI - a0, u), p = HR(a, y, .006 * (1 - w) ** 3); return p; })),
+      guard: geo(key + 'g' + n, () => sheet(n, n / 3 | 0, (u, v) => { const w = 1 - abs(2 * u - 1), y1 = .055, y = lerp(low(w), y1, v), a0 = open(y), a = lerp(a0, 2 * PI - a0, u), p = HR(a, y, .006 * (1 - w) ** 3 + .013 * Math.exp(-(((min(a, 2 * PI - a) - 1.72) / .42) ** 2) - ((y + .005) / .05) ** 2)); return p; })),   // fuller over the ears
       edge: geo(key + 'e' + n, () => { const g = []; for (const s of [0, 1]) for (let i = 0; i <= 8; i++) { const v = s ? i / 8 : 1 - i / 8, y = lerp(low(0), .055, v), a = open(y); g.push(HR(s ? a : -a, y, .008)); } const L = g.slice(0, 9), Rr = g.slice(9); return join([tube(L.reverse(), .0048, n), tube(Rr, .0048, n)]); }) };
   }
   function join(list) { const P = [], N = [], U = [], I = []; for (const g of list) { const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); for (const i of g.index.array) I.push(i + o); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
@@ -66,7 +66,7 @@ window.ASGARDIANS = (() => {
   const flat = g => { const c = g.clone(); c.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); return c; };
   const pair = f => join([-1, 1].map(s => { const g = f(s); return g; }));
   function wear(f, G) {
-    const H = CH.skull(f); let k = 1; if (H) for (const y of [.02, .06, .1, .13]) for (let a = .6; a < 5.7; a += .15) { const q = H(a, y), r = HR(a, y), l = Math.hypot(r[0], r[2] - .012); k = max(k, (Math.hypot(q[0], q[2] - .012) + .006) / max(.02, l)); }
+    const H = CH.skull(f); let k = 1; if (H) for (const y of [.02, .06, .1, .13]) for (let a = y > .05 ? 0 : .6; a < (y > .05 ? 6.28 : 5.7); a += .15) { const q = H(a, y), r = HR(a, y), l = Math.hypot(r[0], r[2] - .012); k = max(k, (Math.hypot(q[0], q[2] - .012) + .008) / max(.02, l)); }
     G.scale.set(min(1.16, k), 1 + (min(1.16, k) - 1) * .7, min(1.16, k)); G.name = 'helmet'; f.rig.head.add(G); weld(G); G.traverse(m => { m.userData.keepSmall = true; }); f.helm = G; return G;
   }
   // Heimdall's: a crescent that starts in a point over the nose, runs back over the temples and rises in two horns that turn in; two fins under it on
@@ -83,7 +83,7 @@ window.ASGARDIANS = (() => {
   function guardHelm(f, L, n) {
     const G = new T.Group(), M = metal(L.plate, L.rough), E = metal(L.edge, L.rough * .8), D = metal(L.dark, .5), h = helm('ein', n, y => y > .0 ? lerp(.86, .42, step(.0, .055, y)) : lerp(.3, .86, step(-.165, -.02, y) ** .75), w => lerp(-.185, -.1, step(.0, .5, w)), () => .05);
     on(G, h.dome, M); on(G, h.guard, D); on(G, h.edge, E);
-    on(G, geo('gnose' + n, () => join([blade([[[0, .15, .13], .012, .006], [[0, .09, .172], .03, .01], [[0, .045, .19], .03, .012], [[0, .005, .2], .017, .01], [[0, -.028, .202], .005, .005]], [0, 0, 1], n / 2 | 0), ...[-1, 1].map(s => blade([[[0, .03, .19], .012, .01], [[s * .04, .078, .178], .026, .014], [[s * .09, .115, .125], .024, .014], [[s * .13, .135, .06], .01, .01]], [0, .3, 1], n / 2 | 0))])), M);
+    on(G, geo('gnose' + n, () => join([blade([[[0, .165, .115], .002, .002], [[0, .14, .142], .016, .008], [[0, .09, .172], .03, .01], [[0, .045, .19], .03, .012], [[0, .005, .2], .017, .01], [[0, -.028, .202], .005, .005]], [0, 0, 1], n / 2 | 0), ...[-1, 1].map(s => blade([[[0, .03, .19], .012, .01], [[s * .04, .078, .178], .026, .014], [[s * .09, .115, .125], .024, .014], [[s * .128, .138, .062], .002, .002]], [0, .3, 1], n / 2 | 0))])), M);
     for (const k of [0, 1]) on(G, geo('gbrow' + n + k, () => pair(s => tube([[0, .02 + k * .024, .198 - k * .004], [s * .042, .052 + k * .021, .186 - k * .004], [s * .085, .058 + k * .02, .142], [s * .115, .03 + k * .018, .07], [s * .124, -.03 + k * .01, .02]], .0062, n))), k ? E : M);
     on(G, geo('ghorn' + n, () => pair(s => blade([[[s * .055, .125, .1], .016, .012], [[s * .13, .13, .055], .03, .022], [[s * .195, .175, .02], .028, .022], [[s * .222, .25, .01], .022, .018], [[s * .205, .32, .015], .015, .012], [[s * .165, .372, .025], .003, .003]], [0, .2, 1], n * .7 | 0))), E);
     return wear(f, G);
