@@ -8,7 +8,7 @@
 // Everything that can be set is in LONDON.greenwichEvent, before the place is built:
 //   on       false: leave the place alone
 //   set      amounts, 0 for none: ground (torn-up earth and paving), water (what the Thames does), dust, open (the openings, 0 shut to 1),
-//            distort (bent air round the openings and the ship), drift (rubble leaving the ground), overcast (true: the film's grey sky)
+//            distort (bent air round the openings and the ship), drift (rubble leaving the ground), overcast (true: the film's grey sky; false: the place's own)
 //   slots    who and what stands where, see below. { thor: { x: 10 } } changes one value and keeps the rest
 //   sky      the openings overhead, a list for PORTALS.align (core/portals.js); near: the one low in the square, for PORTALS.open
 //   cams     places to stand, picked by LONDON.spot; main is the first view, tall the one for a phone held upright
@@ -119,7 +119,7 @@
     const wall = k.wet && G.big > .05; if (wall) for (let i = 0; i < 90; i++) { const s = R() < .5 ? -1 : 1, off = G.R + (R() * 9 - 3.5), u0 = WALL + 2 + R() * 9 - 2, base = at(u0, 0), v = uv(G.B[0], G.B[1])[1] + s * off, p = pt(u0, v, 0), y = max(k.D.water - .3, G.y(p[0], p[2])), a = .5 + R() * .9; slab(k.stone, p[0], y + .1 + .3 * R(), p[2], a, .38 + .2 * R(), .45 + .3 * R(), 1.6, '#a8a08e', .55 + .5 * R()); }
     // clods with the grass still on them
     const g = PORTALS.lump(4, .5, 1), n = g.attributes.normal, c = []; for (let i = 0; i < n.count; i++) { const f = i - i % 3, t = (n.getY(f) + n.getY(f + 1) + n.getY(f + 2)) / 3 > .55; c.push(...(t ? [.052, .078, .02] : [.085, .06, .038])); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-    const L = []; for (let i = 0; i < N * 1.2; i++) { const p = spot(d => exp(-max(0, d - 2) / 6)); if (p) L.push(p); } const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), L.length); m.name = 'Clods'; m.receiveShadow = true; m.userData.keep = true;      // too small to be worth a shadow under this sky
+    const L = []; for (let i = 0; i < N * 1.2; i++) { const p = spot(d => exp(-max(0, d - 2) / 6)); if (p) L.push(p); } const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), L.length); m.name = 'Clods'; m.receiveShadow = true; m.userData.keep = true;      // too small to be worth a shadow
     L.forEach(([x, z, d], i) => { const s = (.22 + 1.25 * R() ** 3.2) * (d < 7 ? 1 : .55) * sqrt(G.big); m.setMatrixAt(i, M.compose(V(x, G.y(x, z) + s * .08, z), q.setFromEuler(new T.Euler((R() - .5) * 1.4, R() * 6.3, (R() - .5) * 1.4)), V(s * (1 + .5 * R()), s, s))); }); m.frustumCulled = false; if (L.length) S.add(m); return { geo: g, mat: m.material };
   }
 
@@ -183,8 +183,10 @@
     const C = LONDON.greenwichEvent.used = join(CONF, LONDON.greenwichEvent), S = k.S; if (!C.on) return; const A = C.set, ship = C.slots.ship;
     if (!ship || !(ship.size?.foot > 0) || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) { console.error('Greenwich event: the ship\'s slot needs x, z and size, filled or not: the ground is torn up to fit it'); return; }
     const tall = innerWidth < innerHeight * .8, spot = LONDON.spot !== 'main' && C.cams[LONDON.spot]; S.cam = spot || tall && C.cams.tall || C.cams.main; k.eye = S.cam.p;
+    // SKY AND LIGHT: this line is all the event does to sky, fog, sun and exposure, and only while set.overcast is on. Nothing else here depends on it. Take the
+    // line out once the scenes' skies and light come from one table. Film: daylight, a flat grey sky, wet paving (frames and a set photograph on fxguide.com, November 2013).
     if (A.overcast) { S._pre = { ...S._pre, weather: 'overcast', look: 'overcast' }; S.lookName = 'overcast'; }
-    // the still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up (as scenes/dc.js does)
+    // whatever the sky is, the still stops before it has had a frame to draw its clouds in: let it finish them once the picture is up (as scenes/dc.js does)
     let first = true; S.up(() => { if (!first) return; first = false; S.maxPolar = 2.6; if (S.orbit) S.orbit = { ...S.orbit, polar: [S.orbit.polar[0], 2.6] }; const was = S.onStill; S.onStill = t => { was?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u && u.value) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; });
     const G = gouge(k, { ...ship, ry: ship.ry || 0 }, A.ground), has = typeof ship.figure === 'function'; let turf = null;
     if (A.ground > 0) { await step(() => clear(k, G)); await step(() => ground(k, G, has)); await step(() => { turf = rubble(k, G); }); const blades = find(S.scene, 'Grass'); if (blades) { blades.parent.remove(blades); blades.geometry.dispose(); } }
