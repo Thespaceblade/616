@@ -27,7 +27,7 @@ window.TOWERBRIDGE = (() => {
     mysterio(S, slot) { const g = MYSTERIO.figure(S, V(), 0, { group: true, lean: .5, tilt: -.1, pose: slot.pose || 'cast', phase: .55 }); g.add(g.userData.lamp); const out = new T.Group(); out.add(g); out.userData.hands = g.userData.hands.map(h => h.clone()); return out; },
     // Peter Parker in the red and black suit he makes on the way to London, which is the one he wears here. core/characters.js has it
     // ('spiderman-ffh', the suit of the last scene of the same film). See ADAPT for what is changed, and the PR for what still differs.
-    peter(S, slot) { const g = new T.Group(), hold = { add: q => g.add(q), up: f => S.up(f), label() {}, labelObj() {} }, f = CH.figure(hold, 'spiderman-ffh', 0, 0, { pose: slot.pose || 'swing', carry: false, phase: slot.phase ?? .2 }); g.userData.rig = f.rig; g.userData.figure = f; return g; },
+    peter(S, slot) { const g = new T.Group(); g.userData.hands = MYSTERIO.pose(g, 'spiderman-ffh', { pose: slot.pose || 'swing', phase: slot.phase ?? .2 }); return g; },
   };
 
   const DEFAULTS = {
@@ -44,7 +44,7 @@ window.TOWERBRIDGE = (() => {
     drones: { inside: 210, over: 96, stream: 46, near: 16, fire: .42, scale: 1.15 },
     damage: { parapet: .7, glazing: .6, scorch: .8, fire: .7, smoke: .7, debris: .8, cars: .8 },
     slots: {
-      mysterio: { at: [-26, 63, 34], ry: PI + .55, figure: FIGURES.mysterio, projected: true },
+      mysterio: { at: [-26, 63, 34], ry: PI - .5, figure: FIGURES.mysterio, projected: true },
       peter: { at: [-38.7, 13.9, 92.6], ry: -.5, pose: 'swing', figure: FIGURES.peter },
     },
   };
@@ -56,8 +56,8 @@ window.TOWERBRIDGE = (() => {
     tall: cam([-44, 13.5, 99], [1, 42, -8], 68, { eye: 0 }),
     roadway: cam([-23, 10.6, 1.2], [12, 13.5, -.6], 62),
     high: cam([-29, 42.1, 7.5], [2, 41.2, 7.7], 66),
-    mysterio: cam([-31, 63.6, 41], [-14, 60, 10], 50, { eye: 0 }),
-    peter: cam([-46.2, 16, 95.6], [-36, 19, 78], 58, { eye: 0 }),
+    mysterio: cam([-31.6, 63.2, 35.8], [-22, 65.4, 27.6], 52, { eye: 0 }),
+    peter: cam([-42.4, 14.2, 95.8], [-38, 15.5, 90.6], 52, { eye: 0 }),
     swarm: cam([15, 47, 31], [2, 46, -20], 58, { eye: 0 }),
     above: cam([-84, 88, 86], [6, 26, -10], 52, { eye: 0 }),
   };
@@ -110,7 +110,7 @@ window.TOWERBRIDGE = (() => {
     // ---- the glass of the high walkways: panes gone, with teeth left in the frames
     const bays = []; for (const z of [-7.3, 7.4]) for (const s of [-1, 1]) for (let i = 0; i < 19; i++) bays.push([z, s, i, R()]);
     const panes = bays.sort((a, b) => a[3] - b[3]).slice(0, round(bays.length * .8 * D.glazing)).map(([z, s, i]) => ({ z: z + s * 1.78, s, a: -34.2 + 3.6 * i + .07, b: -30.6 + 3.6 * i - .07, v: z + s * 1.78, w: .06, y0: 40.7, y1: 44.3 })).filter(p => p.b < 36);
-    if (panes.length) { cut(k, 'clear', panes); on(() => { for (const p of panes) { k.clear.tint('#d8e8ec'); const teeth = (n, at, len, nx, ny) => { for (let i = 0; i < n; i++) if (R() < .72) { const t0 = i / n, t1 = (i + 1) / n, m = lerp(t0, t1, R()), l = len * rnd(.25, 1), A = at(t0), E = at(t1), M = at(m), q = [M[0] + nx * l, M[1] + ny * l, p.z]; p.s > 0 === (ny > 0 || nx < 0) ? k.clear.tri([...A, p.z], [...E, p.z], q) : k.clear.tri([...E, p.z], [...A, p.z], q); } };
+    if (panes.length) { cut(k, 'clear', panes); on(() => { for (const p of panes) { k.clear.tint('#e4f1f5', 5); const teeth = (n, at, len, nx, ny) => { for (let i = 0; i < n; i++) if (R() < .72) { const t0 = i / n, t1 = (i + 1) / n, m = lerp(t0, t1, R()), l = len * rnd(.25, 1), A = at(t0), E = at(t1), M = at(m), q = [M[0] + nx * l, M[1] + ny * l, p.z]; k.clear.tri([...A, p.z], [...E, p.z], q); k.clear.tri([...E, p.z], [...A, p.z], q); } };
       teeth(7, t => [lerp(p.a, p.b, t), 40.75], .85, 0, 1); teeth(7, t => [lerp(p.a, p.b, t), 44.2], 1.1, 0, -1); teeth(5, t => [p.a, lerp(40.75, 44.2, t)], .7, 1, 0); teeth(5, t => [p.b, lerp(40.75, 44.2, t)], .7, -1, 0); } }); }
 
     // ---- soot: on the towers' faces, the walkways' ends, the road and the footways
@@ -125,17 +125,18 @@ window.TOWERBRIDGE = (() => {
     }
 
     // ---- wrecked cars, rubble and glass (core/stillkit.js), all of it one drawing for each surface
-    if (D.cars > 0 || D.debris > 0) {
+    if (D.cars > 0 || D.debris > 0 || panes.length) {
       const kit = STK.kit(S, { seed: 616 + D.seed }), at = (u, v, f) => { const p = W(u, deck(u), v); kit.push(p.x, p.y, p.z, B.ry); f(); kit.pop(); };
-      const cars = [[-11.5, -2.4, 1.2, { type: 'sedan', roll: PI / 2 - .06, y: .95, wreck: .7, burnt: .6, col: '#22344f' }], [6.5, 2.1, 2.2, { type: 'taxi', col: '#1b1d20', wreck: .8, burnt: .7 }], [-1, -3.1, 1.75, { type: 'compact', roll: PI + .05, y: 1.42, wreck: .6, col: '#8f1f1c' }], [19, 2.6, -1.4, { type: 'van', col: '#dfe1e0', wreck: .5 }], [15.5, -2.9, 1.5, { type: 'suv', col: '#3d4246', wreck: .9, burnt: 1 }], [-30, 2.2, -1.75, { type: 'sedan', col: '#c9ccd1', wreck: .4 }], [64, 2, -1.5, { type: 'bus', col: '#b3201c', wreck: .4 }], [-68, -2.2, 1.6, { type: 'taxi', col: '#1b1d20', wreck: .5, burnt: .8 }], [84, -2.3, 1.7, { type: 'compact', col: '#2f4a3a', wreck: .3 }], [-84, 2.3, -1.5, { type: 'van', col: '#e8e6e0', wreck: .5, burnt: .5 }]];
+      for (const p of panes) { const z = p.v - p.s * .5, q = W((p.a + p.b) / 2, 40.42, z); kit.push(q.x, q.y - .05, q.z, B.ry, 2); kit.shards(0, 0, .6, 16); kit.pop(); }
+      const cars = [[-11.5, -2.4, 1.2, { type: 'sedan', roll: PI / 2 - .06, y: .95, wreck: .3, burnt: .6, col: '#22344f' }], [6.5, 2.1, 2.2, { type: 'taxi', col: '#1b1d20', wreck: .8, burnt: .7 }], [-1, -3.1, 1.75, { type: 'compact', roll: PI + .05, y: 1.42, wreck: .3, col: '#8f1f1c' }], [19, 2.6, -1.4, { type: 'van', col: '#dfe1e0', wreck: .5 }], [15.5, -2.9, 1.5, { type: 'suv', col: '#3d4246', wreck: .9, burnt: 1 }], [-30, 2.2, -1.75, { type: 'sedan', col: '#c9ccd1', wreck: .4 }], [64, 2, -1.5, { type: 'bus', col: '#b3201c', wreck: .4 }], [-68, -2.2, 1.6, { type: 'taxi', col: '#1b1d20', wreck: .5, burnt: .8 }], [84, -2.3, 1.7, { type: 'compact', col: '#2f4a3a', wreck: .3 }], [-84, 2.3, -1.5, { type: 'van', col: '#e8e6e0', wreck: .5, burnt: .5 }]];
       for (const [u, v, ry, c] of some(cars, D.cars)) at(u, v, () => kit.car(0, 0, ry, { lit: 0, ...c }));
       if (D.debris > 0) { const n = D.debris; for (const [u, v, r, q] of some([[-13, 6.6, 3.4, 60], [13.6, -6, 3, 48], [3, 6, 2.6, 34], [-34, 3.4, 3, 50], [33.5, -2.6, 3.4, 56], [-22, -7, 2.4, 30], [23, 0, 3.2, 36], [-4, .6, 4.5, 40], [9, -2, 4.5, 34], [62, 6, 3, 34], [-64, 6, 3, 34]], .3 + .7 * n)) at(u, v, () => { kit.rubble(0, 0, r, round(q * n), ['#a59d8c', '#b8b0a0', '#8b8579', '#6f6b66'], { heap: .32, bars: 3, dust: false }); kit.shards(0, 0, r * 1.5, round(26 * n)); });
         // grit all over the road, and scraps of blue iron
         kit.small(); for (let i = 0; i < 700 * n * (lite() ? .4 : 1); i++) { const u = rnd(-34, 34), v = rnd(-4.5, 4.5), s = .02 + .1 * R() ** 3, p = W(u, deck(u), v); kit.rock('matte', ['#8f887b', '#6d6962', '#a79f90'][i % 3], p.x, p.y, p.z, s * 1.6, s, s * 1.3, rnd(0, 6)); } for (let i = 0; i < 40 * n; i++) { const u = rnd(-32, 32), v = rnd(-8.6, 8.6), p = W(u, deck(u) + .17, v), a = rnd(0, PI), l = rnd(.2, .8); kit.rod('paint', i % 3 ? '#4f8bb3' : '#c4ced2', [p.x - cos(a) * l, p.y, p.z - sin(a) * l], [p.x + cos(a) * l, p.y + rnd(0, .25), p.z + sin(a) * l], .035, 4); } kit.big(); }
-      kit.finish('Wreckage');
+      (k.noMirror = k.noMirror || []).push(kit.finish('Wreckage'));      // (a fleet picks its cars for one camera at a time: the river's reflection would pick them again)
       // pieces still in the air, falling from the gaps and the towers to the river: where each is depends on the time alone
       if (D.debris > 0) { const n = round((lite() ? 60 : 170) * D.debris), g = new T.IcosahedronGeometry(.5, 0), mat = K.std('#8f887a', .95), q = new T.InstancedMesh(g, mat, n), m = new T.Matrix4(), e = new T.Euler(), qt = new T.Quaternion(), s = V(), p = V(); q.name = 'Falling masonry'; q.frustumCulled = false; q.userData.keep = q.userData.noContact = true; q.castShadow = false; S.add(q); S.own?.(g);
-        const from = [[-38, 44, 9.6], [38, 36, 9.8], [-14, 8.4, 9.8], [16, 8.4, -9.8], [-36, 52, -9.8], [20, 41, 9.8], [-6, 41, 9.8], [3, 8.4, 9.8]], own = Array.from({ length: n }, (_, i) => { const f = from[i % from.length]; return [f[0] + rnd(-3, 3), f[1] + rnd(-1, 1), f[2] + rnd(-.3, .3), rnd(-2.5, 2.5), rnd(0, 4), Math.sign(f[2]) * rnd(.5, 4.5), .1 + .75 * R() ** 2.4, R(), rnd(0, 6), rnd(-5, 5), rnd(-5, 5)]; }); const c = new T.Color(); own.forEach((_, i) => q.setColorAt(i, c.setHSL(.1, .08, rnd(.45, .85))));
+        const from = [[-38, 44, 9.6], [38, 36, 9.8], [-14, 8.4, 9.8], [16, 8.4, -9.8], [-36, 52, -9.8], [20, 41, 9.8], [-6, 41, 9.8], [3, 8.4, 9.8]], own = Array.from({ length: n }, (_, i) => { const f = from[i % from.length]; return [f[0] + rnd(-3, 3), f[1] + rnd(-1, 1), f[2] + rnd(-.3, .3), rnd(-2.5, 2.5), rnd(0, 4), Math.sign(f[2]) * rnd(.5, 4.5), .08 + .42 * R() ** 2.4, R(), rnd(0, 6), rnd(-5, 5), rnd(-5, 5)]; }); const c = new T.Color(); own.forEach((_, i) => q.setColorAt(i, c.setHSL(.1, .08, rnd(.45, .85))));
         const go = t => { own.forEach(([u, y, v, a, b, d, r, ph, sp, x, z], i) => { const w = frac(t / 2.7 + ph) * 2.7; p.copy(W(u + a * w, y + b * w - 4.9 * w * w, v + d * w)); qt.setFromEuler(e.set(sp + x * w, sp * 2, z * w)); m.compose(p, qt, s.set(r, r * .7, r * 1.2)); q.setMatrixAt(i, m); }); q.instanceMatrix.needsUpdate = true; }; go(0); S.up(go); }
     }
 
@@ -162,9 +163,9 @@ window.TOWERBRIDGE = (() => {
   async function stage(k, step) {
     const S = k.S, o = merge(DEFAULTS, API.options); API.event = null; if (!o.on) return; const small = lite(), tall = innerWidth < innerHeight * .8, spot = LONDON.spot, E = API.event = { options: o, k, S, swarms: {}, spouts: [] };
     S.still = 1; if (VIEWS[spot]) S.cam = VIEWS[spot]; else if (!(SC.londonBridge.spots || []).includes(spot)) S.cam = o.camera || (tall ? VIEWS.tall : VIEWS.main); const eye = S.cam.p;
-    if (o.sky) { S._pre = { ...S._pre, tod: o.sky.tod, weather: o.sky.weather }; S.lookAs = 'overcast'; S.exposure = o.sky.exposure ?? 1; const [a, b] = o.sky.fog; S.up(() => { if (S.scene.fog) { S.scene.fog.near = a; S.scene.fog.far = b; } });
+    if (o.sky) { S._pre = { ...S._pre, tod: o.sky.tod, weather: o.sky.weather }; S.lookAs = 'overcast'; const [a, b] = o.sky.fog; S.up(() => { if (o.sky.exposure) S.exposure = o.sky.exposure; if (S.scene.fog) { S.scene.fog.near = a; S.scene.fog.far = b; } });
       // The still stops before the sky has had a frame to draw its clouds in: it finishes them once the picture is up (as scenes/dc.js does).
-      let once = 0; S.up(() => { if (once++) return; const f = S.onStill; S.onStill = t => { f?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; }); }
+      let once = 0; S.up(() => { if (once++) return; const f = S.onStill; S.onStill = t => { f?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (o.sky.exposure) S.exposure = o.sky.exposure; if (++n > 400 || u && u.value.x >= 1) { NYC.redraw(3); return; } if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; }); }
     if (S.cam.eye === 0) S.up(() => { S.maxPolar = 2.3; S.camFloor = -2.4; S.orbit = { dist: [.3, 1.6], polar: [.5, 2.3] }; });      // this view may look up from the river
     k.noMirror = k.noMirror || []; const wy = k.D.water, lay = [];
 
@@ -187,7 +188,7 @@ window.TOWERBRIDGE = (() => {
       });
     }
     for (const c of small ? o.spouts.slice(0, 2) : o.spouts) {
-      const p = W(c.at[0], 0, c.at[1]), w = await HYDRO.body(S, { rig: 'column', x: p.x, z: p.z, water: wy, ry: B.ry, height: c.height, sink: .04, pose: { lean: c.lean, wind: c.wind ?? .06, phase: c.phase }, moment: 7, seed: c.seed, churn: false, refract: false, detail: c.detail ?? .5, density: .5, colours: { deep: '#59646b', glow: '#aeb9bf', foam: '#dfe5e8' }, intensity: { all: 1.1, foam: 1.5, cascade: 0, spray: .4, mist: 0 }, proportions: { bulk: c.bulk ?? .6, head: .55 } });
+      const p = W(c.at[0], 0, c.at[1]), w = await HYDRO.body(S, { rig: 'column', x: p.x, z: p.z, water: wy, ry: B.ry, height: c.height, sink: .04, pose: { lean: c.lean, wind: c.wind ?? .06, phase: c.phase }, moment: 7, seed: c.seed, churn: false, refract: false, detail: c.detail ?? .4, density: .3, colours: { deep: '#59646b', glow: '#aeb9bf', foam: '#dfe5e8' }, intensity: { all: 1.1, foam: 1.5, cascade: 0, spray: .4, mist: 0 }, proportions: { bulk: c.bulk ?? .6, head: .55 } });
       E.spouts.push(w); for (const m of w.meshes) { lay.push(m); if (m.name !== 'Water skin') k.noMirror.push(m); }
     }
     // fire inside the spouts, as in the film
@@ -213,15 +214,15 @@ window.TOWERBRIDGE = (() => {
 
     // ---- Mysterio's beam and trail, and Spider-Man's web: each only if its slot is filled
     if (M && E.giant) await step(() => {
-      const hand = M.localToWorld(M.userData.hands ? M.userData.hands[0].clone() : V(0, 1.4, .6)), head = E.giant.bones[E.giant.joints.head].getWorldPosition(V()).add(V(0, 1, 0)), R = K.rng(8), kinks = Array.from({ length: 30 }, () => [R() - .5, R() - .5, R()]), beam = DRONES.streaks(S, 150, { name: 'Beam' }), G = [.16, 1.9, .6];
+      const hand = M.localToWorld(M.userData.hands ? M.userData.hands[0].clone() : V(0, 1.4, .6)), head = E.giant.bones[E.giant.joints.head].getWorldPosition(V()).add(V(0, 1, 0)), R = K.rng(8), kinks = Array.from({ length: 30 }, () => [R() - .5, R() - .5, R()]), beam = DRONES.streaks(S, 150, { name: 'Beam', order: 9 }), G = [.16, 1.9, .6];
       S.up(t => { const l = [], b = floor(t * 12); for (let s = 0; s < 3; s++) { let p = hand.clone(); for (let i = 1; i <= 30; i++) { const c = kinks[(i * 7 + b * 5 + s * 11) % 30], q = hand.clone().lerp(head, i / 30), w = (s ? .9 : .35) * sin(PI * i / 30); q.x += c[0] * w * 2; q.y += c[1] * w * 2; q.z += c[0] * w; l.push([p.toArray(), q.toArray(), s ? [.06, .8, .25] : G, s ? .09 : .2]); p = q; } } l.push([head.clone().add(V(-1, 0, 0)).toArray(), head.clone().add(V(1, 0, 0)).toArray(), [.5, 2.4, .9], 2.2]); beam.put(l); });
       const puffs = [], path = new T.CatmullRomCurve3([M.position.clone().add(V(0, .6, 0)), W(-33, 60, 41), W(-46, 55, 38), W(-62, 58, 20), W(-84, 66, 4), W(-112, 64, 0)]); for (let i = 0; i < (small ? 60 : 190); i++) { const u = (i + .5) / (small ? 60 : 190), p = path.getPointAt(u), w = .25 + 3.4 * u; puffs.push({ p: [p.x + (R() - .5) * w, p.y + (R() - .5) * w, p.z + (R() - .5) * w], r: .5 + 3.8 * u, shade: .62, alpha: .75 * (1 - u * .6), v: [.3, .2, .3] }); }
       E.trail = DRONES.clouds(S, puffs, { seed: 12, name: 'Green smoke', tint: '#3fae62', near: .8, order: 7 }); k.noMirror.push(E.trail.mesh);
     });
     if (P && E.swarms.near) await step(() => {
-      const web = DRONES.streaks(S, 60, { name: 'Web' }); let best = -1, far = 1e9; const w = E.swarms.near, p = V(), hands = (P.userData.rig?.hands || []); const top = () => { let y = null; for (const h of hands) { const q = h.getWorldPosition(V()); if (!y || q.y > y.y) y = q; } return y || P.position.clone().add(V(0, 2, 0)); };
+      const web = DRONES.streaks(S, 60, { name: 'Web', order: 9 }); let best = -1, far = 1e9; const w = E.swarms.near, p = V(), top = (P.userData.hands || [V(0, 2, 0)]).map(h => P.localToWorld(h.clone())).sort((a, b) => b.y - a.y)[0];
       for (let i = 0; i < w.count; i++) { if (w.state(i) !== 'fly') continue; w.pos(i, S.still, p); const e = p.clone().sub(P.position), n = e.length(); if (e.y > 3 && n > 5 && n < far) { far = n; best = i; } } E.webbed = best;
-      if (best >= 0) S.up(t => { const a = top(), b = w.pos(best, t, V()).add(V(0, -.2, 0)), l = [], n = 14; let q = a; for (let i = 1; i <= n; i++) { const r = a.clone().lerp(b, i / n); l.push([q.toArray(), r.toArray(), [.9, .92, .95], .014]); q = r; } web.put(l); });
+      if (best >= 0) S.up(t => { const a = top, b = w.pos(best, t, V()).add(V(0, -.2, 0)), l = [], n = 14; let q = a; for (let i = 1; i <= n; i++) { const r = a.clone().lerp(b, i / n); l.push([q.toArray(), r.toArray(), [.9, .92, .95], .014]); q = r; } web.put(l); });
     });
   }
   (LONDON.events = LONDON.events || {}).londonBridge = stage; return API;
