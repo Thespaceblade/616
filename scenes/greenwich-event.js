@@ -51,9 +51,9 @@
     // One low in the square, big enough to fall through, with the clear skin the film's openings have.
     near: { ...at(41, 55.2), y: 4.5, ry: UP - .5, radius: 2.5, view: 'waste', level: true, film: .8, push: [.1, -.1, .3], bend: 1, far: 2.4, edge: { width: .09, rough: .7, wisps: .5 }, seed: 5 },
     cams: {
-      main: { p: pt(72.2, 45.9, 2.35), t: pt(20, 47.6, 25.5), fov: 70 }, tall: { p: pt(71.4, 45, 2.2), t: pt(20, 52, 27), fov: 82 },
+      main: { p: pt(73.9, 45.75, 2.35), t: pt(21, 48.2, 25.5), fov: 70 }, tall: { p: pt(73, 45.4, 2.25), t: pt(20, 51.6, 27), fov: 84 },
       thor: { p: pt(60.2, 46.4, 2.5), t: pt(65.2, 44.9, 2.62), fov: 46 }, ship: { p: pt(-58, 37, 1.5), t: pt(-100, 46.6, 14), fov: 72 }, square: { p: pt(45, 45.6, 3), t: pt(65, 45.5, 3.8), fov: 46 }, colonnade: { p: pt(53, 61.4, 2.8), t: pt(40, 58, 4.7), fov: 70 },
-      sky: { p: pt(24, 47, 3), t: pt(-20, 60, 48), fov: 74 }, river: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(-8, 45.7, 52), t: pt(-100, 47, 0), fov: 62, eye: 0 },
+      sky: { p: pt(24, 47, 3), t: pt(-20, 67, 42), fov: 70 }, river: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(-8, 45.7, 52), t: pt(-100, 47, 0), fov: 62, eye: 0 },
     },
   };
 
@@ -92,7 +92,7 @@
     const lone = (a, b, c) => { const q = [a, b, c].every(e => k.water(p[e * 3], p[e * 3 + 2])); if (!q) ix.push(a, b, c); };
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = id[i * (nv + 1) + j], b = id[(i + 1) * (nv + 1) + j], c = id[i * (nv + 1) + j + 1], d = id[(i + 1) * (nv + 1) + j + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; lone(a, c, b); lone(b, c, d); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setAttribute('soil', new T.Float32BufferAttribute(so, 1)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.setIndex(ix); g.computeVertexNormals(); }
-    const q = new T.Mesh(g, m); q.name = 'Torn ground'; q.receiveShadow = q.castShadow = true; q.userData.keep = true; S.add(q);
+    const q = new T.Mesh(g, m); q.name = 'Torn ground'; q.receiveShadow = true; q.userData.keep = true; S.add(q);
   }
   const find = (o, n) => { let r = null; o.traverse(q => { if (!r && q.name === n) r = q; }); return r; };
 
@@ -119,7 +119,7 @@
     const wall = k.wet && G.big > .05; if (wall) for (let i = 0; i < 90; i++) { const s = R() < .5 ? -1 : 1, off = G.R + (R() * 9 - 3.5), u0 = WALL + 2 + R() * 9 - 2, base = at(u0, 0), v = uv(G.B[0], G.B[1])[1] + s * off, p = pt(u0, v, 0), y = max(k.D.water - .3, G.y(p[0], p[2])), a = .5 + R() * .9; slab(k.stone, p[0], y + .1 + .3 * R(), p[2], a, .38 + .2 * R(), .45 + .3 * R(), 1.6, '#a8a08e', .55 + .5 * R()); }
     // clods with the grass still on them
     const g = PORTALS.lump(4, .5, 1), n = g.attributes.normal, c = []; for (let i = 0; i < n.count; i++) { const f = i - i % 3, t = (n.getY(f) + n.getY(f + 1) + n.getY(f + 2)) / 3 > .55; c.push(...(t ? [.052, .078, .02] : [.085, .06, .038])); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-    const L = []; for (let i = 0; i < N * 1.7; i++) { const p = spot(d => exp(-max(0, d - 2) / 6)); if (p) L.push(p); } const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), L.length); m.name = 'Clods'; m.castShadow = m.receiveShadow = true; m.userData.keep = true;
+    const L = []; for (let i = 0; i < N * 1.2; i++) { const p = spot(d => exp(-max(0, d - 2) / 6)); if (p) L.push(p); } const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), L.length); m.name = 'Clods'; m.receiveShadow = true; m.userData.keep = true;      // too small to be worth a shadow under this sky
     L.forEach(([x, z, d], i) => { const s = (.22 + 1.25 * R() ** 3.2) * (d < 7 ? 1 : .55) * sqrt(G.big); m.setMatrixAt(i, M.compose(V(x, G.y(x, z) + s * .08, z), q.setFromEuler(new T.Euler((R() - .5) * 1.4, R() * 6.3, (R() - .5) * 1.4)), V(s * (1 + .5 * R()), s, s))); }); m.frustumCulled = false; if (L.length) S.add(m); return { geo: g, mat: m.material };
   }
 
@@ -162,7 +162,7 @@
     f.traverse(o => { if (o.isMesh && o.material.bumpMap && o.material.metalness > .6) o.material.bumpScale = .03; });
     const dark = new T.MeshStandardMaterial({ color: '#3a3c40', roughness: .42, metalness: .75 }), edge = new T.MeshStandardMaterial({ color: '#8b8d8c', roughness: .36, metalness: .85 }), Y = V(0, 1, 0), put = (on, g, m, p, q) => { const o = new T.Mesh(g, m); o.position.copy(p); o.quaternion.copy(q); o.castShadow = true; o.userData.keepSmall = true; on.add(o); return o; };
     A.forEach((arm, i) => { const s = i ? 1 : -1, a = V(...arm.bindA), e = V(...arm.bindE), w = V(...arm.bindW), fore = w.clone().sub(e), qf = new T.Quaternion().setFromUnitVectors(Y, fore.clone().normalize()), L = fore.length(), up = e.clone().sub(a), qu = new T.Quaternion().setFromUnitVectors(V(0, -1, 0), up.clone().normalize());
-      for (const [k, r, h, m] of [[.13, .069, .024, edge], [.33, .0672, .1, dark], [.51, .0645, .022, edge], [.67, .0605, .078, dark], [.82, .056, .02, edge]]) put(arm.fore, new T.CylinderGeometry(r * .96, r, h, 28, 1, true), Object.assign(m, { side: T.DoubleSide }), e.clone().addScaledVector(fore, k), qf);
+      for (const [k, r, h, m] of [[.13, .075, .026, edge], [.33, .0735, .1, dark], [.51, .0685, .022, edge], [.67, .064, .078, dark], [.82, .056, .02, edge]]) put(arm.fore, new T.CylinderGeometry(r * .96, r, h, 28, 1, true), Object.assign(m, { side: T.DoubleSide }), e.clone().addScaledVector(fore, k), qf);
       for (const [k, r, m] of [[.1, .092, dark], [.24, .083, dark]]) { const c = a.clone().addScaledVector(up, k).add(V(s * .004, 0, 0)), o = put(arm.upper, new T.SphereGeometry(r, 28, 12, 0, 2 * PI, 0, PI * .5), m, c, qu); o.scale.set(1, .62, 1.02); put(arm.upper, new T.TorusGeometry(r, .0045, 6, 36), edge, c, qu.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), PI / 2))); } });
   });
   CONF.slots.thor.figure = thor;
@@ -182,7 +182,7 @@
   async function build(k, step) {
     const C = LONDON.greenwichEvent.used = join(CONF, LONDON.greenwichEvent), S = k.S; if (!C.on) return; const A = C.set, ship = C.slots.ship;
     if (!ship || !(ship.size?.foot > 0) || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) { console.error('Greenwich event: the ship\'s slot needs x, z and size, filled or not: the ground is torn up to fit it'); return; }
-    const tall = innerWidth < innerHeight * .8, spot = C.cams[LONDON.spot]; S.cam = spot || tall && C.cams.tall || C.cams.main; k.eye = S.cam.p;
+    const tall = innerWidth < innerHeight * .8, spot = LONDON.spot !== 'main' && C.cams[LONDON.spot]; S.cam = spot || tall && C.cams.tall || C.cams.main; k.eye = S.cam.p;
     if (A.overcast) { S._pre = { ...S._pre, weather: 'overcast', look: 'overcast' }; S.lookName = 'overcast'; }
     // the still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up (as scenes/dc.js does)
     let first = true; S.up(() => { if (!first) return; first = false; S.maxPolar = 2.6; if (S.orbit) S.orbit = { ...S.orbit, polar: [S.orbit.polar[0], 2.6] }; const was = S.onStill; S.onStill = t => { was?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u && u.value) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; });
