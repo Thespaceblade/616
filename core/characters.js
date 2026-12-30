@@ -2128,7 +2128,7 @@ window.CH = (() => {
     fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]],wrap:[[.36,-.8,.48],[-.66,-.58,.48],[-.98,-.14,.02]]},
     grip:{f:[[1.15,1.4,.8],[1.15,1.45,.85],[1.15,1.45,.85],[1.1,1.4,.8]],spread:0,thumb:[[.4,-.6,.7],[-.2,-.45,.87],[-.55,-.3,.78]],wrap:[[.42,-.66,.62],[-.2,-.62,.76],[-.78,-.5,.38]]},
     // Round a thick handle, such as Mjolnir's: open just as far as haftCentre and a radius of 18 mm ask.
-    haft:{f:[[.8,.7,.5],[.8,.72,.5],[.8,.72,.5],[.78,.7,.5]],spread:0,thumb:[[.45,-.5,.74],[-.2,-.7,.68],[-.55,-.8,.1]]},
+    haft:{f:[[.9,.7,1.2],[1,1,.6],[.9,.8,.75],[.5,.6,.75]],spread:0,thumb:[[.3,-.35,.88],[-.2,-.5,.84],[-.3,-.95,.05]]},
     open:{f:[[.08,.1,.05],[.06,.08,.04],[.08,.1,.05],[.1,.12,.06]],spread:.13,thumb:[[.78,-.58,.22],[.82,-.52,.22],[.82,-.55,.18]]},
     flat:{f:[[0,.02,0],[0,.02,0],[0,.02,0],[0,.02,0]],spread:.02,thumb:[[.42,-.88,.2],[.32,-.94,.12],[.25,-.96,.1]]},
     point:{f:[[.05,.06,.03],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:.02,thumb:[[.3,-.7,.65],[-.4,-.4,.82],[-.75,-.2,.62]],wrap:[[.28,-.78,.56],[-.5,-.62,.6],[-.93,-.36,-.06]]},
@@ -2175,7 +2175,7 @@ window.CH = (() => {
       return merge(parts);
     });
   }
-  const gripCentre=vec([0,-.07,.022]),haftCentre=vec([0,-.085,.04]);
+  const gripCentre=vec([0,-.07,.022]),haftCentre=vec([0,-.095,.042]);
   // Put a tool with a thick handle (about 18 mm in radius) into a hand made with the grip 'haft'. Its handle is along +y with the fist at its
   // origin, the head up. It then goes where the hand goes. palm: which way the palm faces, in the trunk's frame (none: as the pose has it).
   function wield(arm,o,{tilt=.38,slant=.14,palm}={}){
