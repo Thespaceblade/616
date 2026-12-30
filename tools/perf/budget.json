@@ -45,6 +45,7 @@
   "battleworld": { "local": { "tris": 369392, "calls": 19, "secs": 7 }, "ci": { "tris": 387324, "calls": 20, "secs": 553.6 } },
   "triskelion": { "ci": { "tris": 1826769, "calls": 420, "secs": 241.9, "views": { "bay": { "tris": 530386, "calls": 177 }, "glass": { "tris": 578623, "calls": 212 }, "sam": { "tris": 1627468, "calls": 367 }, "window": { "tris": 519659, "calls": 156 } } } },
   "veniceRialto": { "ci": { "tris": 2326478, "calls": 328, "secs": 474.4 } },
+  "asgard": { "ci": { "tris": 750450, "calls": 36, "secs": 55.9 } },
   "culver": { "ci": { "tris": 1470844, "calls": 117, "secs": 292.9, "views": { "quad": { "tris": 1162593, "calls": 79 }, "air": { "tris": 1500000, "calls": 147 } } } },
   "houseParty": { "ci": { "tris": 230154, "calls": 108, "secs": 68.8, "views": { "walkway": { "tris": 229834, "calls": 102 }, "port": { "tris": 234236, "calls": 112 } } } }
  },
@@ -100,6 +101,7 @@
   "caveescape": 63,
   "monaco": 188,
   "malibuFlight": 72,
+  "asgard": 40,
   "culver": 427,
   "houseParty": 99
  }

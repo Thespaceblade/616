@@ -10,6 +10,7 @@
 //   ARMOR.EXPO.slab(at, o)     the raised plate they are made of, over any surface at(u, v, off) -> [x, y, z]
 //   ARMOR.EXPO.still(fig)      a figure that will not move again: one mesh for each surface. Its nodes stay where they were
 //   fig.userData.barrels       War Machine's barrels, to turn about their own z
+//   ARMOR.EXPO.kit             the tools the suits are dressed with, for core/armor-mark42.js, armor-patriot.js and armor-party.js
 //
 // All three are the library's Mark III (its joints, limbs, helmet and boots), repainted, with plates of their own laid on it. Not as in the film: the
 // helmet's shape is the Mark III's on all three, the plates are simplified and judged from stills and descriptions, and no markings are drawn.
@@ -58,17 +59,22 @@
       limb(j, to) { const d = j.worldToLocal(to.getWorldPosition(V())), L = d.length(), g = new T.Group(); g.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); j.add(g); g.L = L; return g; },
       // round a limb: radii [x, z] at the foot and the head of the plate
       wrap(g, tag, mid, half, [y0, y1], [x0, z0], [x1, z1], off = .015, o = {}) { const at = (u, v, d) => { const a = mid + (u * 2 - 1) * half * lerp(1, o.narrow ?? 1, v), x = lerp(x0, x1, v) + (o.belly || 0) * Math.sin(v * PI) + d, z = lerp(z0, z1, v) + (o.belly || 0) * Math.sin(v * PI) + d; return [Math.sin(a) * x, lerp(y0, y1, v), Math.cos(a) * z]; }; return D.put(g, slab(at, { off, w: half * 2 * x0, h: Math.abs(y1 - y0), nu: Math.max(4, Math.ceil(half * 6)), nv: 4, ...o }), tag); },
+      // over the crown of the helmet, in the head's frame: half its width, and from a0 to a1 (a right angle is the top, less is the forehead)
+      crown(tag, half, [a0, a1], off = .008, o = {}) { const R = [.157, .165, .16, .16, .162, .163, .173, .175, .164, .152, .145], at = (u, v, d) => { const a = lerp(a0, a1, v), x = (u * 2 - 1) * half, i = Math.min(9.999, Math.max(0, (a * 180 / PI - 30) / 15)), k = Math.floor(i), q = lerp(R[k], R[k + 1], i - k) - x * x * 3.4 + d; return [x, .005 + Math.sin(a) * q, -.005 + Math.cos(a) * q]; }; return D.put(r.head, slab(at, { off, w: half * 2, h: (a1 - a0) * .16, nu: 6, nv: Math.ceil((a1 - a0) * 7), edge: .006, ...o }), tag); },
       node(n, to, p, dir) { const o = new T.Group(); o.name = n; o.position.set(...p); o.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dir).normalize()); to.add(o); return o; },
     };
     fig.updateMatrixWorld(true); return D;
   }
-  function start(S, pose, suit) {
+  // by(mesh, tag): another colour than the one the Mark III's own stands for, part by part
+  function start(S, pose, suit, by) {
     const fig = ARMOR.SUITS.mark3.make(S, pose), hex = m => (m.color ? m.color.getHexString() : '');
-    fig.traverse(o => { if (!o.isMesh) return; const t = WAS[hex(o.material)]; if (t) o.material = recolour(o.material, suit, t); });
+    fig.traverse(o => { if (!o.isMesh) return; const t = WAS[hex(o.material)]; if (t) o.material = recolour(o.material, suit, by ? by(o, t) : t); });
     // the Mark III's round light and its bezel go: each suit seats its own
-    for (const o of [...fig.rig.trunk.children]) if (o.isMesh && (hex(o.material) === 'b8faff' || o.material.emissive?.getHexString() === 'b8faff' || /suit (bare|light)/.test(o.material.name || ''))) fig.rig.trunk.remove(o);
+    for (const o of [...fig.rig.trunk.children]) if (o.isMesh && (/^b8faf/.test(hex(o.material)) || /^b8faf/.test(o.material.emissive?.getHexString()) || /suit (bare|light)/.test(o.material.name || ''))) fig.rig.trunk.remove(o);
     return fig;
   }
+  // by() for start(), from a table: for each joint, what its red, gold and dark red (deep) become; sheet, badge and trim are the same three on the Mark III's added plates
+  function turn(TABLE) { let J; const at = o => { if (!J) { let f = o; while (!f.rig) f = f.parent; const r = f.rig; J = new Map([[r.body, 'body'], [r.trunk, 'trunk'], [r.head, 'head']]); r.arms.forEach(a => { J.set(a.shoulder, 'shoulder'); J.set(a.elbow, 'elbow'); J.set(a.hand, 'hand'); }); r.legs.forEach(l => J.set(l, 'thigh')); r.knees.forEach(k => J.set(k, 'knee')); r.feet.forEach(k => J.set(k, 'foot')); } let j = o.parent; while (j && !J.has(j)) j = j.parent; return J.get(j); }; return (o, tag) => TABLE[at(o)]?.[/sheet/.test(o.material.name || '') ? { red: 'sheet', gold: 'badge', deep: 'trim' }[tag] : tag] || tag; }
   const RY = .45, front = (fig, off = 0) => { const p = CH.surface(fig, 0, RY, off); return p.z ?? p[2]; };
   function roundLight(D, fig, suit, R, c, k) { const z = front(fig, .024); D.put(D.r.trunk, tube(R * 1.5, R * 1.34, .03, 28), 'seam', [0, RY, z - .008]); D.put(D.r.trunk, once('ring' + R, () => new T.TorusGeometry(R * 1.18, R * .2, 10, 32)), 'steel', [0, RY, z + .008]); D.put(D.r.trunk, tube(R, R * .92, .02, 28), lamp(suit, c, k), [0, RY, z + .004]).castShadow = false; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; D.put(D.r.trunk, box(.007, R * .42, .008, .002), 'seam', [Math.sin(a) * R * .78, RY + Math.cos(a) * R * .78, z + .015], [0, 0, -a]); } }
 
@@ -169,19 +175,25 @@
     flat(1 - i); return ARMOR.ground(fig);
   }
   // All of a figure's meshes in one for each surface, in the frame of `fig`. For a figure that keeps its pose.
-  function still(fig) {
+  const still = fig => join(fig);
+  // The same joint by joint, so that the figure can still be posed: what hangs from a joint, up to the next one.
+  // With `one`, all that is painted on a joint is drawn in two: the figure's own shell with its panel lines, and the plates; the paint goes to the corners.
+  const SKIN = {}, skin = m => { if (m.transparent || !m.color || (m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0)) return null; const k = m.map && m.normalMap ? 'shell' : 'plate'; if (k === 'plate' && !SKIN.sheet) SKIN.sheet = m.bumpMap ? m : null; return once('skin ' + k, () => { const q = (k === 'plate' && SKIN.sheet || m).clone(); if (k === 'shell') { q.defines = { ...m.defines }; q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; } q.color.set('#ffffff'); q.vertexColors = true; q.roughness = .37; q.metalness = .74; q.envMapIntensity = 1.3; q.name = 'suit ' + k; return keep(q); }); };
+  function pack(fig, one) { const r = fig.rig, J = new Set([r.body, r.trunk, r.head, ...r.legs, ...r.knees, ...r.feet, ...r.arms.flatMap(a => [a.shoulder, a.elbow, a.hand, a.palm])].filter(Boolean)); for (const j of J) join(j, o => { for (let p = o.parent; p; p = p.parent) if (J.has(p)) return p === j; return false; }, fig.name, one ? skin : null); return fig; }
+  function join(fig, mine, called = fig.name, as = null) {
     const bins = new Map(), v = V(), m = new T.Matrix4(), n = new T.Matrix3(), all = []; fig.updateMatrixWorld(true); const inv = fig.matrixWorld.clone().invert();
     const seen = o => { for (let p = o; p && p !== fig; p = p.parent) if (!p.visible) return false; return true; };
-    fig.traverse(o => { if (!o.isMesh) return; all.push(o); if (!seen(o)) return; const k = o.material.uuid + !!o.geometry.attributes.color + o.castShadow; if (!bins.has(k)) bins.set(k, { m: o.material, cast: o.castShadow, color: !!o.geometry.attributes.color, list: [] }); bins.get(k).list.push(o); });
+    fig.traverse(o => { if (!o.isMesh || (mine && !mine(o))) return; all.push(o); if (!seen(o)) return; const w = as?.(o.material), k = (w || o.material).uuid + !!(w || o.geometry.attributes.color) + o.castShadow; if (!bins.has(k)) bins.set(k, { m: w || o.material, paint: !!w, cast: o.castShadow, color: !!(w || o.geometry.attributes.color), list: [] }); bins.get(k).list.push(o); });
     for (const b of bins.values()) {
       const P = [], N = [], U = [], C = [], I = [];
       for (const o of b.list) { const g = o.geometry, A = g.attributes, at = P.length / 3, c = g.index ? g.index.count : A.position.count, q = i => at + (g.index ? g.index.getX(i) : i); m.multiplyMatrices(inv, o.matrixWorld); n.getNormalMatrix(m); const turn = m.determinant() < 0;
-        for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(n).normalize(); N.push(v.x, v.y, v.z); U.push(A.uv ? A.uv.getX(i) : 0, A.uv ? A.uv.getY(i) : 0); if (b.color) C.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)); }
+        for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(n).normalize(); N.push(v.x, v.y, v.z); U.push(A.uv ? A.uv.getX(i) : 0, A.uv ? A.uv.getY(i) : 0); if (b.color) { const h = b.paint ? o.material.color : null, c = A.color && (!h || o.material.vertexColors); C.push((c ? A.color.getX(i) : 1) * (h ? h.r : 1), (c ? A.color.getY(i) : 1) * (h ? h.g : 1), (c ? A.color.getZ(i) : 1) * (h ? h.b : 1)); } }
         for (let i = 0; i < c; i += 3) I.push(q(i), q(i + (turn ? 2 : 1)), q(i + (turn ? 1 : 2))); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); if (b.color) g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I);
-      const o = new T.Mesh(g, b.m); o.name = fig.name + ' part'; o.castShadow = b.cast; o.receiveShadow = true; b.mesh = o;
+      const o = new T.Mesh(g, b.m); o.name = called + ' part'; o.castShadow = b.cast; o.receiveShadow = true; if (mine) o.userData.dynamic = true; b.mesh = o;
     }
     for (const o of all) o.parent.remove(o); for (const b of bins.values()) fig.add(b.mesh); return fig;
   }
-  ARMOR.EXPO = { POSES, plant, still, slab };
+  // what the suits of core/armor-mark42.js are made with too
+  ARMOR.EXPO = { POSES, plant, still, slab, kit: { PAINT, start, turn, dresser, lamp, roundLight, front, gun, pod, box, tube, once, pack } };
 })();

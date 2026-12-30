@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Destroyer · development</title>
+<!-- The Destroyer (core/destroyer.js) on its own: dev/destroyer.html
+       sheet=turn|poses|visor|levels|blast   from four sides, in each pose, its face from closed to open, the levels of detail, or firing; none: one of it
+       pose=stand|walk|fire   phase=.2   seconds into the step      visor=0..1   heat=0..1      az=   turned, in degrees
+       view=body|head|face|chest|hands|feet   side=, up=   the camera (radians, height)      light=day|golden|grey|night      lod=0|1|2 (none: by size)
+       man=1   somebody of 1.8 m beside it          ui=0   no links -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  nav.dev{position:fixed;left:12px;top:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="dev" aria-label="What to look at"></nav>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/people.js"></script>
+<script src="core/people-faces.js"></script>
+<script src="core/people-skin.js"></script>
+<script src="core/people-hair.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/effects.js"></script>
+<script src="core/effects-bolt.js"></script>
+<script src="core/destroyer.js"></script>
+<script src="dev/destroyer.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), LINKS = { one: '', 'four sides': 'sheet=turn&man=1', poses: 'sheet=poses', face: 'sheet=visor', firing: 'sheet=blast', levels: 'sheet=levels', head: 'view=head&visor=1&heat=.6' }, now = location.search.slice(1);
+  document.querySelector('nav.dev').innerHTML = q.get('ui') === '0' ? '' : Object.entries(LINKS).map(([n, k]) => `<a href="dev/destroyer.html${k && '?' + k}"${k === now ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  window.VIEW = NYC.makeView(document.getElementById('stage'), 'destroyerTest', { wheel: true });
+</script>
+</body>
+</html>
