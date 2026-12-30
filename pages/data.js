@@ -9,10 +9,12 @@ window.PLACES = {
     credit: 'Ground, buildings and trees: <a href="https://opendata.dc.gov/">City of Washington, D.C.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   sf: { name: 'San Francisco', at: [37.79, -122.425],
     credit: 'Streets, buildings and trees: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and City and County of San Francisco, <a href="https://data.sf.gov/">DataSF</a> (<a href="https://opendatacommons.org/licenses/pddl/1-0/">PDDL</a>). Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
+  la: { name: 'Los Angeles', at: [34.02, -118.5] },
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
+  afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
@@ -20,6 +22,7 @@ window.PLACES = {
 // c = plate colour, k = colour of the year tag. Lettering is set in open-licence fonts (assets/fonts/LICENSES.md); nothing is copied artwork.
 window.FILMS = {
   'Captain America: The First Avenger': { phase: 1, look: 'cap', t: 'Captain America', sub: 'The First Avenger', c: '#0d1424', k: '#dfe4ea' },
+  'Iron Man': { phase: 1, look: 'ironman', t: 'Iron Man', c: '#140c07', k: '#e8b44c' },
   'Iron Man 2': { phase: 1, look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { phase: 1, look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { phase: 1, look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
@@ -54,6 +57,9 @@ window.EVENTS = [
   { id: 'hydraTrain', where: 'alps', y: 1945, year: '1945', title: "Bucky falls from Hydra's train", place: 'A mountain railway in the Austrian Alps', boro: 'The Alps', film: 'Captain America: The First Avenger', rel: '2011',
     text: "Bucky Barnes hangs from a broken rail on Hydra's armoured train, where a blast has torn the carriage open, and Steve Rogers reaches for his hand, high over a gorge in the Austrian Alps.",
     after: 'The rail breaks before Steve can reach him, and Bucky falls to the icy river below. Jones captures Zola in the locomotive. Steve believes his friend is dead, but Hydra finds Bucky and turns him into the Winter Soldier.' },
+  { id: 'caveescape', where: 'afghanistan', y: 2008.1, year: '2008', title: 'Out of the cave', place: 'A Ten Rings camp, Kunar Province', boro: 'Afghanistan', film: 'Iron Man', rel: '2008',
+    text: "The Ten Rings have held Tony Stark in a cave for three months and want a missile. He and Ho Yinsen, another prisoner, have built a suit of armor from the parts instead. Yinsen dies to buy him time, and Tony walks out in the Mark I and turns its flamethrowers on the camp and its Stark weapons.",
+    after: 'He flies clear as the camp blows up, and the suit breaks apart when it hits the desert. James Rhodes finds him there. Back home, Tony announces that Stark Industries will stop making weapons.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Justin Hammer's drone showcase at the Stark Expo turns into an ambush. Ivan Vanko has rewritten the drones and Rhodes's War Machine armor, and they open fire on the crowd. Natasha Romanoff breaks into Hammer Industries and gives Rhodes back control of his suit.",
     after: 'Tony and Rhodes wipe out the drones, then Vanko in his Whiplash armor. The last drones self-destruct across the Expo grounds, and Tony pulls Pepper Potts clear just in time.' },
