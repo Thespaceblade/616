@@ -86,7 +86,7 @@ window.EVENTS = [
     text: "Steve Rogers runs out of a fake 1940s recovery room and stops dead as Nick Fury's cars box him in, in the Times Square of 2011." },
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
-  // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
+  // The Greenwich scene shows the place only, as it stands: none of the film is in it, and the text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
   // The Washington scenes all show their events.
@@ -124,7 +124,7 @@ window.EVENTS = [
   { id: 'reveal', y: 2024.4, year: '2024', title: 'Identity revealed', place: 'Eighth Avenue at West 33rd Street', boro: 'Manhattan', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Peter Parker and MJ see Mysterio's last recording go out on a giant screen, outside Madison Square Garden." },
   { id: 'londonCamden', where: 'london', y: 2024.5, year: 'c. 2024', title: 'A Deviant in Camden', place: "Camden Lock, Regent's Canal", boro: 'London', film: 'Eternals', rel: '2021',
-    text: "Sersi, Sprite and Dane Whitman are attacked by a Deviant in Eternals, in Camden. The lock is shown after dark, without the attack. The film's exact spot is not certain." },
+    text: "Sersi turns the paving soft under the Deviant Kro and traps him in it, with Sprite and Dane Whitman behind her, by the canal at Camden Lock." },
   { id: 'bridge', y: 2024.6, year: '2024', title: 'Doctor Octopus on the bridge', place: 'Alexander Hamilton Bridge', boro: 'Manhattan–Bronx', film: 'Spider-Man: No Way Home', rel: '2021',
     text: "Doctor Octopus throws cars and Spider-Man holds one that hangs over the edge, on the Alexander Hamilton Bridge." },
   { id: 'liberty', y: 2024.7, year: '2024', title: 'The Statue of Liberty', place: 'Liberty Island', boro: 'The Harbor', film: 'Spider-Man: No Way Home', rel: '2021',

@@ -120,7 +120,7 @@ window.CAMDEN = (() => {
     const { pose = 'caught', light = false } = o, D = LINES[pose] || LINES.caught, R = K.rng(1021), G = new T.Group(), S = new Skein(), Core = new Skein(), pal = TONES.flatMap(([c, w]) => Array(w * 2 | 0).fill(rgb(c))), dark = rgb('#1c2526'), k = light ? .34 : 1; G.name = 'kro';
     const core = (at, th, a0 = 0, a1 = 1, wide = 1) => Core.loft(light ? 12 : 22, light ? 8 : 12, t => { const u = lerp(a0, a1, t), [c, a, b] = at(u), r = knots(th, u) * .86; return [c, a, b, r, r * wide]; }, () => dark);
     // a strand: along a rail from t0 to t1 at an angle that drifts; it dives into the body at both ends. gold: how much of its edge is gold
-    const strand = (at, th, t0, t1, ang, twist, w, col, gold, lift = 0) => { const n = light ? 8 : 15, ph = R() * 6, wob = .05 + .06 * R(); const P = j => { const u = lerp(t0, t1, j), [c, a, b] = at(u), q = ang + twist * j + wob * sin(j * 9 + ph), e = min(1, min(j, 1 - j) * 6), r = knots(th, u) * lerp(.72, 1.0 + lift * sin(j * PI), e); return [c.addScaledVector(a, cos(q) * r).addScaledVector(b, sin(q) * r), a.multiplyScalar(cos(q)).addScaledVector(b, sin(q)).normalize()]; };
+    const strand = (at, th, t0, t1, ang, twist, w, col, gold, lift = 0) => { const n = light ? 8 : 11, ph = R() * 6, wob = .05 + .06 * R(); const P = j => { const u = lerp(t0, t1, j), [c, a, b] = at(u), q = ang + twist * j + wob * sin(j * 9 + ph), e = min(1, min(j, 1 - j) * 6), r = knots(th, u) * lerp(.72, 1.0 + lift * sin(j * PI), e); return [c.addScaledVector(a, cos(q) * r).addScaledVector(b, sin(q) * r), a.multiplyScalar(cos(q)).addScaledVector(b, sin(q)).normalize()]; };
       S.loft(n, light ? 4 : 5, t => { const [c, out] = P(t), d = P(min(1, t + .02))[0].sub(P(max(0, t - .02))[0]).normalize(), s = V().crossVectors(d, out).normalize(), v = w * (.35 + .65 * sin(PI * min(1, max(0, .06 + t * .9))) ** .5); return [c, s, out, v, v * .8]; }, (q, t) => { const g = gold * step(.55, 1, abs(cos(q))) * step(.05, .4, t), s = .75 + .5 * step(-.2, 1, sin(q)); return col.map((v, i) => lerp(v * s, GOLD[i], g)); }); };
     const tone = () => pal[R() * pal.length | 0], side = (pts, s) => pts.map(p => [p[0] * s, p[1], p[2]]);
     // trunk: strands from the neck to the tail end, sweeping down round the ribs
@@ -162,7 +162,7 @@ window.CAMDEN = (() => {
 
   // who a slot of the Camden event asks for
   const POSE = { sersi: { does: 'touch' }, dane: { does: 'back' } }, slot = name => ({ S }) => { if (name === 'kro') return kro({ light: !!(window.LOOK && LOOK.state.tier !== 'full') }); const G = new T.Group(), f = CAMDEN[name](Object.assign(G, { up: S && S.up ? S.up.bind(S) : undefined }), 0, 0, POSE[name] || {}); f.position.set(0, 0, 0);
-    // Hair would be drawn into the sun's map a second time for a shadow the head already casts. Sprite and Dane stand far enough back for the middle level (heads about 75 px high).
-    each(f, m => { if (m.material.defines?.NYC_HAIR) m.userData.noShadow = true; }); if (name !== 'sersi' && window.LOOK && LOOK.state.tier === 'full') { f.rig.mid = 1; CH.settle(f, 0); } return G; };
+    // Hair would be drawn into the sun's map a second time for a shadow the head already casts. The three stand far enough back for the middle level (heads under 80 px high), and a scene draws what is in view about three times a frame.
+    each(f, m => { if (m.material.defines?.NYC_HAIR) m.userData.noShadow = true; }); if (window.LOOK && LOOK.state.tier === 'full') { f.rig.mid = 1; CH.settle(f, 0); } return G; };
   return { sersi, sprite, dane, kro, slot };
 })();

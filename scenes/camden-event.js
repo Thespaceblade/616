@@ -8,9 +8,9 @@
 //
 // The four are in core/cast-camden.js (CAMDEN.slot gives what a slot asks for). While a slot is empty the scene builds without that character and without what they cause: no softened paving without Sersi, no water running off Kro.
 //
-// Loaded by dev/camden.html only. Without this file the place is as it was; with it, a level of 0 leaves its part of the place alone.
+// The map loads it with londonCamden and shows the staged moment: the four, and ATTACK's levels. dev/camden.html sets its own. Without this file the place is as it was; a level of 0 leaves its part of the place alone.
 //
-//   LONDON.camdenEvent.use = { slots, levels, moment, view, period }     set before the scene is built; what is left out comes from the layout below
+//   LONDON.camdenEvent.use = { slots, levels, moment, view, period }     set before the scene is built, in place of the staged moment; what is left out comes from the layout below
 //   slots    { name: { x, z, y?, ry?, scale?, pose?, figure, ... } }   figure: () => THREE.Object3D, or a promise of one: metres, +y up, front +z, origin on the
 //            ground between the feet; null: empty. y: metres above (or below) the paving. ry: turned about +y. pose: for whoever makes the figure, handed to it as
 //            figure({ name, pose }). A slot of your own name works too. A bad entry is reported once in the console and skipped.
@@ -184,7 +184,7 @@
   // ------------------------------------------------------------------ the event
   const bad = (who, why) => console.error(`Camden event, ${who}: ${why}. Skipped.`);
   async function build(k, S) {
-    const over = LONDON.camdenEvent.use || {}, set = { ...LAYOUT, ...over, slots: {}, levels: { ...LEVELS } }, few = window.LOOK && LOOK.state.tier !== 'full';
+    const over = LONDON.camdenEvent.use || (window.CAMDEN ? { slots: Object.fromEntries(Object.keys(LAYOUT.slots).map(n => [n, { figure: CAMDEN.slot(n) }])), levels: ATTACK } : {}), set = { ...LAYOUT, ...over, slots: {}, levels: { ...LEVELS } }, few = window.LOOK && LOOK.state.tier !== 'full';
     for (const [n, v] of Object.entries(over.levels || {})) if (!(n in LEVELS)) bad(`level "${n}"`, 'there is no such level'); else if (!(v >= 0)) bad(`level "${n}"`, `${v} is not a number from 0 up`); else set.levels[n] = min(2, v);
     const L = set.levels, view = set.views[LONDON.spot] || !SC.londonCamden.spots.includes(LONDON.spot) && set.views[set.view];
 
