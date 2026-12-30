@@ -9,13 +9,15 @@
 // steel bezel, rounder shoulder caps, a dark undersuit that fills the knees when they bend far, and a collar of gold and steel segments
 // for the helmet to come off at. The jointed body, the plates of
 // the arms, legs and back, and the helmet's shape are the Mark III's. The head is one of core/characters.js's people: plain, no likeness.
+// Not as in the film: the Mark IV's own plate lines, shoulders and hands are not modelled; the source names no suit for the donut scene, so
+// that it is the Mark IV is judged from the night before.
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), OWN = {}, once = (k, f) => OWN[k] || (OWN[k] = K.shared(f())), SIDES = [-1, 1];
   const RED = '#8c1519', GOLD = '#c4923c', steel = () => once('steel', () => K.std('#b9bcbd', .3, .85)), gold = () => once('gold', () => K.std(GOLD, .3, .8, { envMapIntensity: 1.2 })), red = () => once('red', () => K.std(RED, .3, .55, { envMapIntensity: 1.2, side: T.DoubleSide })), dark = () => once('dark', () => K.std('#17181b', .5, .6));
   // The Mark III's own colours, a step cleaner.
   const PAINT = { a00f17: RED, cf963a: GOLD };
-  const kept = new Map(); function repaint(root) { root.traverse(o => { const m = o.material; if (!o.isMesh || !m.color) return; const to = PAINT[m.color.getHexString()]; if (!to) return; if (!kept.has(m)) { const n = m.clone(); n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(to); n.roughness = Math.min(n.roughness, .34); kept.set(m, K.shared(n)); } o.material = kept.get(m); }); }
+  const kept = new Map(); function repaint(root) { let n = 0; root.traverse(o => { const m = o.material; if (!o.isMesh || !m.color) return; const to = PAINT[m.color.getHexString()]; if (!to) return; if (!kept.has(m)) { const n = m.clone(); n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(to); n.roughness = Math.min(n.roughness, .34); kept.set(m, K.shared(n)); } o.material = kept.get(m); n++; }); if (!n) console.warn('core/armor-mark4.js: none of the Mark III\'s colours found in core/armor.js, so the Mark IV keeps its paint'); }
   const part = (to, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; o.userData.dynamic = true; to.add(o); return o; };
   function make(S, p) {
     const fig = ARMOR.SUITS.mark3.make(S, p), r = fig.rig; repaint(fig); fig.updateMatrixWorld(true);

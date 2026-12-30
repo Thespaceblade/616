@@ -104,7 +104,7 @@
   }
   const ELEV = [-8, 3, 12, 35], NAMES = ['night', 'dusk', 'golden', 'day'];
   function fromWorld(w, extra = {}) {
-    const x = w.weather || {}, e = x.fair ? Math.max(w.elevation, 9 + 17 * x.fair) : w.elevation, ss = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const e = w.elevation, x = w.weather || {}, ss = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
     let i = 0; while (i < 2 && e > ELEV[i + 1]) i++;
     const k = ss(ELEV[i], ELEV[i + 1], e), day = w.day ?? ss(-6, 6, e);
     let p = blend(TIME[NAMES[i]], TIME[NAMES[i + 1]], k);
@@ -127,7 +127,7 @@
       sc: w.moon ? TIME.night.sc : w.sun, stars: w.stars ?? p.stars, moon: (w.stars ?? 1) > .5 && day < .5 ? 1 : 0,
       clouds: kind === 'cumulus' ? { kind, cover: +cl.cover.toFixed(2), cirrus: +(cl.cirrus || 0).toFixed(2) } : { kind, cirrus: 0 },
       weather: x.rain > .5 ? 'rain' : x.snow > .5 ? 'snow' : x.smoke > .5 ? 'ash' : 'none',
-      fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: p.fog.bank || 0, tint: p.fog.tint }, ...street, ...brood, ...(x.fair ? { clouds: { kind: 'cumulus', cover: .06, cirrus: .75 } } : null), ...extra };
+      fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: p.fog.bank || 0, tint: p.fog.tint }, ...street, ...brood, ...extra };
   }
   // The options lib.js K.sky(S, o) takes, as a preset here.
   const fromLegacy = (o, extra) => fromLook(null, { sky: o }, extra);
