@@ -23,7 +23,8 @@
 //   far     two copies of it, flying and hovering, each one mesh on a coarse grid of `cell` metres: one draw a suit
 //   light   one thruster light and a trail. All of them together are two draws, and the light on the ground is a third. Past 260 m a light keeps
 //           its size on the screen, as glare in an eye or a lens does, up to 2.6 times its true one
-// No suit has a lamp of its own: a real light costs every lit surface on the screen, and there are thirty-odd suits.
+// Suits cast no shadow and are left out of the mirror in the water (their lights are in it): while a scene runs, both are drawn again for every picture,
+// which would count each suit two or three times. No suit has a lamp of its own: a real light costs every lit surface on the screen, and there are thirty-odd suits.
 //
 // THE COLOUR IS NEUTRAL, one for all: what a thruster looks like is part of a suit's design, and an empty slot must not suggest one.
 window.ARMADA = (() => {
@@ -78,13 +79,13 @@ window.ARMADA = (() => {
     const paint = filled.length ? K.mat({ vertexColors: true, roughness: .38, metalness: .55 }) : null, count = fig => { let k = 0; fig.traverse(m => { if (m.isMesh) k += (m.geometry.index || m.geometry.attributes.position).count / 3; }); return k; };
     for (const s of filled) {
       const { fig, key = fig } = s.fill; let c = copies.get(key); if (!c) { c = { fly: far(fig, 'cruise', cell), hang: far(fig, 'hover', cell) }; copies.set(key, c); }
-      s.copy = c; s.mesh = new T.Mesh(c.hang.geometry, paint); s.mesh.name = 'Suit, far copy'; s.mesh.castShadow = false; s.mesh.receiveShadow = true; s.mesh.userData.dynamic = s.mesh.userData.keep = s.mesh.userData.noContact = true; s.mesh.rotation.order = 'YXZ'; S.add(s.mesh);
+      s.copy = c; s.mesh = new T.Mesh(c.hang.geometry, paint); s.mesh.name = 'Suit, far copy'; s.mesh.castShadow = false; s.mesh.receiveShadow = true; s.mesh.userData.dynamic = s.mesh.userData.keep = s.mesh.userData.noContact = s.mesh.userData.dry = true; s.mesh.rotation.order = 'YXZ'; S.add(s.mesh);
     }
     // the few drawn whole, each in a group of its own so that its flames go with it. One that is whole already stays so a little longer
     function choose(t) {
       if (!filled.length) return; for (const s of filled) s.far = t < s.path.t0 ? 1e9 : s.path.at(t, s.p).distanceTo(eye) * (s.near ? .9 : 1);
       const pick = new Set(filled.filter(s => s.far < reach).sort((a, b) => a.far - b.far).slice(0, whole));
-      for (const s of filled) { s.near = pick.has(s); if (s.near && !s.flier) { const { fig, jets } = s.fill; s.box = new T.Group(); s.box.name = 'Suit, whole'; s.box.userData.dynamic = s.box.userData.keep = true; S.add(s.box); s.flier = FLIGHT.flier(s.box, fig, { path: s.path, ...(jets ? { jets } : {}), core: CORE, edge: EDGE, trail: false, light: false, ground: null, face: s.face || [0, 1] }); s.tris = count(fig); } if (s.box) s.box.visible = s.near; }
+      for (const s of filled) { s.near = pick.has(s); if (s.near && !s.flier) { const { fig, jets } = s.fill; s.box = new T.Group(); s.box.name = 'Suit, whole'; s.box.userData.dynamic = s.box.userData.keep = true; S.add(s.box); s.flier = FLIGHT.flier(s.box, fig, { path: s.path, ...(jets ? { jets } : {}), core: CORE, edge: EDGE, trail: false, light: false, ground: null, face: s.face || [0, 1] }); fig.traverse(m => { if (m.isMesh) { m.castShadow = false; m.userData.dry = true; } }); s.tris = count(fig); } if (s.box) s.box.visible = s.near; }
     }
     const fire = FLIGHT.flames(S, { max: n, core: CORE, edge: EDGE, power: glow }), line = FLIGHT.trail(S, { lines: n, steps, hot: EDGE, tint: '#a9b3c2', width: .34, spread: 1.7, glow: 1.15 * glow }), pool = pools(S, n);
     const spots = L.map(() => ({ p: V(), k: 0 })), d = V(), q = V(), MID = 1.1; let now = 0;

@@ -29,7 +29,7 @@
     { id: 'port', name: 'The whole port', p: [212, 118, 236], t: [-60, 40, -58], fov: 50 },
     // for dev/houseparty.html only
     { id: 'deck', name: 'On the tanker', p: [44, 14.5, 32], t: [-70, 19, 16], fov: 58 },
-    { id: 'yard', name: 'Between the stacks', p: [3.4, 1.8, -52], t: [-60, 16, 8], fov: 62 },
+    { id: 'yard', name: 'Under the walkway', p: [3.4, 1.8, -52], t: [-60, 16, 8], fov: 62 },
     { id: 'quay', name: 'Along the quay', p: [118, 5, -14], t: [-60, 24, -6], fov: 52 },
     { id: 'works', name: 'Tanks and pipework', p: [172, 13, -20], t: [246, 6, -92], fov: 58 },
     { id: 'shed', name: 'The broken shed', p: [62, 9, -196], t: [26, 5, -236], fov: 54 },
