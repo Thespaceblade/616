@@ -139,7 +139,7 @@ window.LOOK = (() => {
     // September, the sun 31 degrees up in the west-south-west, on the front of University College (year as in pages/data.js; day and hour judged)
     culver: { at: [43.6615, -79.3956], tz: 'America/Toronto', glow: .7, date: '2010-09-15', hour: 16.4, weather: 'broken', see: [500, 6000] },
     randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
-    puenteantiguo: { at: [35.3718, -105.9516], tz: 'America/Denver', glow: .02, date: '2011-03-20', hour: 15.8, weather: 'clear', see: [500, 11500] },   // the town's set near Galisteo, New Mexico. All judged: the year is the film's own, its street trees are bare, so early spring; the hour puts the sun where the scene was composed, about 39 degrees up in the south-west
+    puenteantiguo: { at: [35.3718, -105.9516], tz: 'America/Denver', glow: .02, date: '2010-06-05', hour: 16.8, weather: 'clear', see: [500, 11500] },   // the town's set near Galisteo, New Mexico. The day after the night at the hammer (the crater's row), as in the film; the hour is judged: the sun stands where the scene was composed for it, in the west
     veniceRialto: { at: 'venice', date: '2024-06-27', hour: 12.7, weather: 'clear', see: [200, 1700] },   // a school trip in early summer; just after midday the sun stands where the scene's own light did (163 degrees), but higher
     dcmonument: { at: 'dc', date: '2016-09-17', hour: 16.4, weather: 'clear', see: [900, 8200] },
     dcwhitehouse: { at: 'dc', date: '2027-04-10', hour: 16.9, weather: 'clear', see: [900, 8200] },   // spring flower beds: pages/data.js
