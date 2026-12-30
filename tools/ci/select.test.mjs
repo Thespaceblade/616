@@ -147,6 +147,11 @@ test('a raised budget of a viewpoint is named too', () => {
   const plan = select({ base: site({ ...SITE, 'tools/perf/budget.json': b(20) }), head: site({ ...SITE, 'tools/perf/budget.json': b(30) }), files: [{ path: 'tools/perf/budget.json', status: 'M' }] });
   assert.deepEqual(plan.raised, ['expo (ci) portal calls 20 -> 30']);
 });
+test('a raised budget of the phone, and of a viewpoint on it, is named too', () => {
+  const b = n => { const o = JSON.parse(SITE['tools/perf/budget.json']); o.scenes.expo.ci.phone = { tris: n, calls: 5, views: { portal: { tris: 90, calls: n } } }; return JSON.stringify(o); };
+  const plan = select({ base: site({ ...SITE, 'tools/perf/budget.json': b(20) }), head: site({ ...SITE, 'tools/perf/budget.json': b(30) }), files: [{ path: 'tools/perf/budget.json', status: 'M' }] });
+  assert.deepEqual(plan.raised, ['expo (ci) phone tris 20 -> 30', 'expo (ci) phone portal calls 20 -> 30']);
+});
 test('the checks themselves: everything', () => { for (const p of ['tools/perf/run.mjs', 'tools/ci/select.mjs', '.github/workflows/perf-budget.yml']) is(change({ [p]: 'x' }), 'full', ALL); });
 test('no files at all: nothing', () => is(change({}), 'none', []));
 test('runners: never more than scenes, never more than ten', () => {
