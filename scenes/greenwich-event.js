@@ -54,7 +54,7 @@
     hits: [{ ...at(57.6, 45.9), r: 2.3, depth: .55, power: 1 }, { ...at(48.2, 38.2), r: 2.9, depth: .5, power: 1 }, { ...at(44.2, 53), r: 1.7, depth: .35, power: .8 }],
     vehicles: [
       { kind: 'sedan', ...at(48.2, 38.2), y: .02, ry: UP + .75, rx: .1, rz: -.09, wreck: .72, dirt: .3, col: '#27466e' },              // the one he came down on
-      { kind: 'compact', ...at(44.2, 53), y: .72, ry: UP - 1.05, rx: .05, rz: 1.62, wreck: .5, dirt: .25, col: '#8c2420' },         // dropped through the low opening, on its side
+      { kind: 'compact', ...at(44.2, 53), y: .72, ry: UP - 1.05, rx: .05, rz: -1.62, wreck: .5, dirt: .25, col: '#8c2420' },         // dropped through the low opening, on its side, roof to the square: the simplest car model has no underside
       { kind: 'van', ...at(6, 33.5), y: .02, ry: DOWN + .5, rx: 0, rz: .05, wreck: .6, dirt: .5, col: '#c9ccca' },
     ],
     // The other worlds, lined up over the ship and turned to face the square: along, side and up are metres from the first of them.
