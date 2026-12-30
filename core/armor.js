@@ -258,7 +258,21 @@ window.ARMOR = (() => {
     const paint = (m, [c, rough, met], tag) => once(`${name} ${tag} ${m.uuid}`, () => { const k = m.clone(); k.defines = { ...m.defines }; k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.color.set(c); k.roughness = rough; k.metalness = met; k.envMapIntensity = 1.2; return k; });
     fig.traverse(o => { if (!o.isMesh || !o.material.color) return; o.userData.dynamic = true; const h = o.material.color.getHexString(); if (h === 'c21c28') o.material = paint(o.material, C.red, 'red'); else if (h === 'e2aa48') o.material = paint(o.material, C.gold, 'gold'); else if (h === '1d2126' && name === 'mark2') o.material = paint(o.material, [C.dark, .5, .6], 'joint'); });
     const own = (key, c) => once(name + key, () => { const m = metal(name + key + ' sheet', { base: '#f4f4f4', tone: 8, scratch: name === 'mark2' ? 240 : 70, seed: 51 }, c[1], c[2], .0008, 1.2); m.color.set(c[0]); return m; });
-    dress(fig, r, forge({ plate: own(' shell', C.red), patch: own(' trim', C.trim), gold: own(' second', C.gold), dark: plain('suit dark', '#17181b', .5, .6), bare: plain('suit bare', '#aeb4ba', .25, .85), light: glow('suit light', C.light, 2.6), hole: plain('suit hole', '#060607', 1, 0, 0) })); return fig;
+    dress(fig, r, forge({ plate: own(' shell', C.red), patch: own(' trim', C.trim), gold: own(' second', C.gold), dark: plain('suit dark', '#17181b', .5, .6), bare: plain('suit bare', '#aeb4ba', .25, .85), light: glow('suit light', C.light, 2.6), hole: plain('suit hole', '#060607', 1, 0, 0) })); pack(fig, [r.body, r.trunk, r.head, ...r.legs, ...r.knees, ...r.feet, ...r.arms.flatMap(a => [a.shoulder, a.elbow, a.hand, a.palm])]); return fig;
+  }
+  // One mesh for each moving joint and surface: what hangs from a joint without a joint of its own in between moves with it.
+  function pack(fig, joints) {
+    const J = new Set([fig, ...joints.filter(Boolean)]), bins = new Map(), v = V(); fig.updateMatrixWorld(true);
+    fig.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position?.count) return; let j = o.parent, seen = o.visible; while (!J.has(j)) { seen = seen && j.visible; j = j.parent; } const A = o.geometry.attributes, k = j.uuid + o.material.uuid + !!A.color + o.castShadow; if (!bins.has(k)) bins.set(k, { j, m: o.material, cast: o.castShadow, color: !!A.color, list: [], all: [] }); bins.get(k).all.push(o); if (seen) bins.get(k).list.push(o); });
+    for (const b of bins.values()) {
+      const pos = [], nor = [], uv = [], col = [], idx = [], inv = b.j.matrixWorld.clone().invert(), m = new T.Matrix4(), n = new T.Matrix3();
+      for (const o of b.list) { const g = o.geometry, A = g.attributes, at = pos.length / 3, c = g.index ? g.index.count : A.position.count; if (!A.normal) g.computeVertexNormals(); m.multiplyMatrices(inv, o.matrixWorld); n.getNormalMatrix(m); const turn = m.determinant() < 0;
+        for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(n).normalize(); nor.push(v.x, v.y, v.z); uv.push(A.uv ? A.uv.getX(i) : 0, A.uv ? A.uv.getY(i) : 0); if (b.color) col.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)); }
+        for (let i = 0; i < c; i += 3) { const q = d => at + (g.index ? g.index.getX(i + d) : i + d); idx.push(q(0), q(turn ? 2 : 1), q(turn ? 1 : 2)); } }
+      for (const o of b.all) o.parent.remove(o); if (!pos.length) continue;
+      const g = new T.BufferGeometry(); for (const [k, a, w] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ...(b.color ? [['color', col, 3]] : [])]) g.setAttribute(k, new T.Float32BufferAttribute(a, w)); g.setIndex(idx);
+      const o = new T.Mesh(g, b.m); o.name = b.j.name + ' part'; o.castShadow = b.cast; o.receiveShadow = true; o.userData.dynamic = true; b.j.add(o);
+    }
   }
   // The plates both suits carry over the jointed figure: shoulders, gauntlets, hip pods, back flaps, calves and boots.
   function dress(fig, r, F) {
