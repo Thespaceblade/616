@@ -24,8 +24,8 @@
 <div class="stage" id="stage"><p class="load">Loading the railway</p><div class="labels"></div></div>
 <nav class="dev" aria-label="Railway views"></nav>
 <footer class="dev"><div id="about"></div></footer>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
 <script>window.V616 = {};</script>
 <script src="pages/data.js"></script>
 <script src="core/look.js"></script>
@@ -40,15 +40,20 @@
 <script src="city/districts.js"></script>
 <script src="districts/life.js"></script>
 <script src="scenes/scenes.js"></script>
+<script src="core/cast1943.js"></script>
 <script src="core/railway.js"></script>
+<script src="core/schnellzug.js"></script>
 <script src="scenes/hydra-train.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/chitauri.js"></script>
+<script src="core/stillkit.js"></script>
 <script src="core/engine.js"></script>
 <script>
   // dev/hydra-train.html#roof and the like for the other places to stand; ?still=0 runs the loop.
   const spot = location.hash.slice(1), run = /[?&]still=0/.test(location.search), Q = run ? '?still=0' : '';
   ALPINE.spot = spot;
   document.querySelector('nav.dev').innerHTML = Object.entries(ALPINE.CAMS).filter(([, c]) => c.name).map(([k, c]) => { const h = k === 'main' ? '' : k; return `<a href="dev/hydra-train.html${Q}#${h}"${h === spot ? ' aria-current="page"' : ''}>${c.name}</a>`; }).join('') + `<a href="dev/hydra-train.html${run ? '' : '?still=0'}#${spot}">${run ? 'Stop the train' : 'Run the train'}</a>`;
-  document.getElementById('about').textContent = 'The Kaltenjoch railway, a made-up line in the Alps. Its parts are documented in core/railway.js.';
+  document.getElementById('about').textContent = "Bucky's fall from Hydra's train, and the railway it runs on. The parts are documented in core/railway.js and core/schnellzug.js.";
   addEventListener('hashchange', () => location.reload());
   window.VIEW = NYC.makeView(document.getElementById('stage'), 'hydraTrain', { wheel: true });
 </script>

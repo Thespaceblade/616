@@ -1,6 +1,6 @@
 // 616 | A narrow-gauge mountain railway: the line, its bridges, a wartime freight train that follows it, and what happens to
-// something that falls off. The Kaltenjoch railway (KJB), its engine and its wagons are made up for this site. Metres; a vehicle
-// faces +z, stands on the rails at y = 0, and has +x on its left. dev/hydra-train.html shows all of it.
+// something that falls off. The engine and wagons here are a general wartime steam freight train of no particular railway; Hydra's
+// own train is in core/schnellzug.js, which adds its vehicles to this file's. Metres; a vehicle faces +z, stands on the rails at y = 0, and has +x on its left. dev/hydra-train.html shows all of it.
 //
 //   const line = RAILWAY.line([[x, y, z], ...], { closed: true });        the middle of the track, at the height of the rail tops
 //     line.length   line.at(s) -> { p, t, yaw, cant }   line.frame(s, m4)   line.point(s, x, y) -> a point beside the track at s
@@ -289,7 +289,7 @@ window.RAILWAY = (() => {
       const crate = (x, y, z, w, h, d, c = '#7b6a48') => { P.box('inWood', c, x, y + h / 2, z, w, h, d); for (const q of [-1, 1]) { P.box('inWood', '#5d4f35', x, y + h / 2, z + q * d * .36, w + .03, h + .03, .07); } P.box('steel', '#3b3b38', x + (x < 0 ? w / 2 + .01 : -w / 2 - .01), y + h * .55, z, .03, .08, .16); };
       if (o.load !== false) { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = (i % 2 ? .72 : -.72), z = s * (2.35 + floor(i / 2) * .98), h = .5 + R() * .3; crate(x, F, z, .8, h, .86, i % 3 ? '#7b6a48' : '#5e6247'); if (R() < .72) crate(x, F + h, z + (R() - .5) * .1, .7, .42, .74, '#80704f'); } for (let i = 0; i < 3; i++) P.rod('inPaint', '#4a5146', [-.72 + i * .05, F, 1.55 + i * .02 - (i === 2 ? 2.9 : 0)], [-.72 + i * .05, F + .86, 1.55 + i * .02 - (i === 2 ? 2.9 : 0)], .28, .28, 14); }
       for (const z of [-2.2, 2.2]) { P.rod('steel', '#2f3234', [0, E + .32, z], [0, E - .06, z], .012, .012, 4); P.rod('steel', '#3f4244', [0, E - .1, z], [0, E - .02, z], .13, .05, 10); P.rod('lamp', '#ffb765', [0, E - .19, z], [0, E - .1, z], .045, .05, 8); }
-      letter(on, 'KJB  ' + (o.no || 2204), '12 t   LÜ 11,2 m', W + .03, F + 1.72, -3.05, 1.9, PI / 2); letter(on, 'KJB  ' + (o.no || 2204), '12 t   LÜ 11,2 m', -W - .03, F + 1.72, -3.05, 1.9, -PI / 2);
+      letter(on, '' + (o.no || 2204), '12 t   LÜ 11,2 m', W + .03, F + 1.72, -3.05, 1.9, PI / 2); letter(on, '' + (o.no || 2204), '12 t   LÜ 11,2 m', -W - .03, F + 1.72, -3.05, 1.9, -PI / 2);
       const slab = s => { const q = new Parts(), w = D * 2 + .12, h = DH - F + .02; q.box('paint', '#525a50', 0, h / 2, 0, .06, h, w); for (const y of [.12, h / 2, h - .12]) q.box('paint', '#434a43', s * .045, y, 0, .05, .12, w); for (const z of [-1, 1]) q.box('paint', '#434a43', s * .045, h / 2, z * (w / 2 - .06), .05, h, .12); for (const k of [-1, 1]) q.box('paint', '#434a43', s * .045, h * .5, 0, .045, .09, hypot(w, h) * .47, [k * .7, 0, 0]); q.rod('steel', '#8d9294', [s * .11, h * .42, -w / 2 + .22], [s * .11, h * .62, -w / 2 + .22], .02, .02, 6); q.box('steel', '#2c2f31', s * .05, h * .5, -w / 2 + .07, .08, .12, .16); q.box('paint', OCHRE, s * .071, h - .32, w * .32, .01, .2, .3); return q; };
       const leaf = s => { const q = new Parts(); q.box('paint', '#525a50', .42, .98, 0, .84, 1.94, .045); q.box('paint', '#434a43', .42, 1, s * .03, .66, .09, .03); q.box('paint', '#434a43', .42, 1.8, s * .03, .66, .09, .03); q.box('paint', '#434a43', .42, .2, s * .03, .66, .09, .03); q.rod('steel', '#8d9294', [.74, .92, s * .05], [.74, .92, s * .12], .02, .02, 6); q.rod('steel', '#8d9294', [.74, .92, s * .11], [.6, .92, s * .11], .018, .018, 6); return q; };
       return { len, a, gap: .8, wheels: 'bogie', doors: {
@@ -306,7 +306,7 @@ window.RAILWAY = (() => {
       const G = [], NN = []; for (let j = 0; j <= nz; j++) { G.push([]); for (let i = 0; i <= nx; i++) G[j].push(pos(i, j)); } for (let j = 0; j <= nz; j++) { NN.push([]); for (let i = 0; i <= nx; i++) NN[j].push(G[min(nz, j + 1)][i].clone().sub(G[max(0, j - 1)][i]).cross(G[j][min(nx, i + 1)].clone().sub(G[j][max(0, i - 1)])).normalize()); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) P.quad('cloth', (i * 7 + j * 3) % 9 ? '#5a5d48' : '#565945', G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i], NN[j][i], null, [NN[j][i], NN[j][i + 1], NN[j + 1][i + 1], NN[j + 1][i]]);
       for (const v of [.12, .3, .5, .7, .88]) { const j = round(v * nz), L = G[j].map(p => p.clone().add(V(0, .02, 0))); L.unshift(V(-W, F, L[0].z)); L.push(V(W, F, L[0].z)); L.forEach((p, i) => { if (i && i < L.length - 1) p.x *= 1.015; }); P.path('wood', '#a08f6d', L, .016, 4); }
-      letter(on, 'KJB  ' + (o.no || 3117), '15 t', W + .06, F - .1, 3.6, .8, PI / 2);
+      letter(on, '' + (o.no || 3117), '15 t', W + .06, F - .1, 3.6, .8, PI / 2);
       return { len, a, gap: .8, wheels: 'bogie', points: { deck: pt(0, F, e - .55), load: pt(0, F + 1.85, -1.2) } };
     },
     // An open wagon of crates and drums under netting ropes.
@@ -314,7 +314,7 @@ window.RAILWAY = (() => {
       const len = 10.4, a = 3.35, e = len / 2, F = 1.04, W = 1.22, R = rng(o.seed || 21), hue = o.colour || HULL2; under(P, len, a); P.box('wood', '#6d5c48', 0, F - .05, 0, W * 2, .1, len);
       for (const s of [-1, 1]) { for (const y of [.14, .42, .7]) { P.box('wood', '#6f6350', s * W, F + y, 0, .05, .25, len - .1); P.box('wood', '#6f6350', 0, F + y, s * (e - .04), W * 2, .25, .05); } for (let z = -e + .1; z <= e; z += (len - .2) / 7) P.box('steel', hue, s * (W + .04), F + .38, z, .06, .95, .1); P.box('steel', hue, s * W, F + .86, 0, .09, .05, len); P.box('steel', hue, 0, F + .86, s * (e - .04), W * 2, .05, .09); }
       const col = ['#7b6a48', '#6c6d4d', '#85744f', '#5f6349', '#77643f']; let z = -e + .75, i = 0; while (z < e - .5) { const d = .85 + R() * .35; if (i % 4 === 3) { for (const x of [-.8, -.2, .4, .95]) { const h = .92; P.rod('paint', ['#4c5347', '#7a3b2e', '#3f4a52'][floor(R() * 3)], [x, F, z], [x, F + h, z], .28, .28, 14); for (const q of [.3, .62]) P.ring('steel', '#33383a', [x, F + h * q, z], .285, .012, 14, 'y'); } z += .72; } else { for (const x of [-.6, .6]) { const h = .7 + R() * .3; P.box('wood', col[floor(R() * 5)], x, F + h / 2, z, 1.08, h, d); for (const q of [-1, 1]) P.box('wood', '#594c36', x, F + h / 2, z + q * d * .37, 1.11, h + .03, .08); if (R() < .72) { const h2 = .45 + R() * .32, c2 = col[floor(R() * 5)]; P.box('wood', c2, x + (R() - .5) * .16, F + h + h2 / 2, z, .9, h2, d * .82, [0, (R() - .5) * .2, 0]); } } z += d + .06; } i++; }
-      letter(on, 'KJB  ' + (o.no || 3340), '14 t', W + .035, F + .42, -2.6, 1.4, PI / 2);
+      letter(on, '' + (o.no || 3340), '14 t', W + .035, F + .42, -2.6, 1.4, PI / 2);
       return { len, a, gap: .8, wheels: 'bogie', points: { deck: pt(0, F + 1.1, 0) } };
     },
     tank(P, o, on) {
@@ -324,7 +324,7 @@ window.RAILWAY = (() => {
       P.rod('paint', '#59605a', [0, Y + r - .1, 0], [0, Y + r + .32, 0], .42, .42, 16); P.rod('steel', '#3b4040', [0, Y + r + .32, 0], [0, Y + r + .38, 0], .47, .47, 16); P.path('steel', '#3b4040', [[.3, Y + r + .36, 0], [.3, Y + r + .5, 0], [-.3, Y + r + .5, 0], [-.3, Y + r + .36, 0]], .02, 5);
       for (const s of [-1, 1]) { P.box('wood', '#6b5b48', s * .72, Y + r - .1, 0, .3, .04, 3.4); for (const z of [-1.6, 0, 1.6]) { P.rod('steel', '#3b4040', [s * .86, Y + r - .1, z], [s * .86, Y + r + .72, z], .018, .018, 5); } P.rod('steel', '#3b4040', [s * .86, Y + r + .72, -1.6], [s * .86, Y + r + .72, 1.6], .018, .018, 5); }
       for (const q of [-.18, .18]) P.path('steel', '#3b4040', [[1.12, F, q], [1.08, Y + .3, q], [.8, Y + r - .06, q]], .02, 5); for (let y = F + .2; y < Y + .8; y += .3) { const x = y < Y + .3 ? 1.1 : mix(1.08, .8, (y - Y - .3) / .62); P.rod('steel', '#3b4040', [x, y, -.18], [x, y, .18], .015, .015, 5); }
-      P.box('paint', OCHRE, 0, Y, e - .5, .5, .34, .1); letter(on, 'KJB  ' + (o.no || 5061), '9 000 L', r + .012, Y + .1, 2.02, 1.15, PI / 2);
+      P.box('paint', OCHRE, 0, Y, e - .5, .5, .34, .1); letter(on, '' + (o.no || 5061), '9 000 L', r + .012, Y + .1, 2.02, 1.15, PI / 2);
       return { len, a, gap: .8, wheels: 'bogie', points: { walkway: pt(.72, Y + r - .08, .9), walkwayR: pt(-.72, Y + r - .08, -.9) } };
     },
     // The guard's van, last: a cabin with windows, a stove pipe, and an open platform behind.
@@ -338,7 +338,7 @@ window.RAILWAY = (() => {
       // platform rails, brake wheel, tail lamps
       for (const s of [-1, 1]) { P.rod('steel', '#33383a', [s * 1.14, F, -e + .08], [s * 1.14, E + .02, -e + .08], .03, .03, 6); for (const y of [.5, 1.02]) { P.rod('steel', '#33383a', [s * 1.14, F + y, -e + .08], [s * .34, F + y, -e + .08], .022, .022, 6); } P.rod('steel', '#33383a', [s * .34, F, -e + .08], [s * .34, F + 1.02, -e + .08], .022, .022, 6); P.box('paint', DARK, s * .96, F + 1.3, -e, .2, .26, .2); P.rod('lamp', '#c22418', [s * .96, F + 1.3, -e - .1], [s * .96, F + 1.3, -e - .125], .07, .07, 12); }
       P.rod('steel', '#33383a', [.7, F, -e + .5], [.7, F + 1.05, -e + .5], .025, .025, 6); P.ring('steel', '#8b8f90', [.7, F + 1.05, -e + .5], .2, .018, 16, 'y'); P.path('steel', '#2c2e30', [[-.6, E + .3, 2.6], [-.6, E + .95, 2.6]], .075, 9); P.rod('steel', '#2c2e30', [-.6, E + 1, 2.6], [-.6, E + 1.1, 2.6], .16, .03, 9);
-      P.rod('lamp', '#ffb765', [0, E - .12, 1.2], [0, E - .02, 1.2], .06, .05, 8); P.box('inWood', '#7c6a52', -.85, F + .42, 1.4, .6, .06, 2.6); P.box('inPaint', '#33383a', .85, F + .45, 2.6, .5, .9, .5); letter(on, 'KJB  ' + (o.no || 71), 'Zugführer', W + .036, F + .52, .7, 1.2, PI / 2);
+      P.rod('lamp', '#ffb765', [0, E - .12, 1.2], [0, E - .02, 1.2], .06, .05, 8); P.box('inWood', '#7c6a52', -.85, F + .42, 1.4, .6, .06, 2.6); P.box('inPaint', '#33383a', .85, F + .45, 2.6, .5, .9, .5); letter(on, '' + (o.no || 71), 'Zugführer', W + .036, F + .52, .7, 1.2, PI / 2);
       const leaf = () => { const q = new Parts(); q.box('wood', '#544d42', .4, .98, 0, .8, 1.94, .045); q.box('glass', '#28343a', .4, 1.42, 0, .42, .5, .055); q.rod('steel', '#a58a4c', [.7, .92, .03], [.7, .92, .1], .025, .025, 7); return q; };
       return { len, a, gap: .8, wheels: 'bogie', doors: { front: { part: leaf(), hinge: [-.4, F + .02, z1 + .03, 0, 1.9] }, rear: { part: leaf(), hinge: [.4, F + .02, z0 - .03, PI, 1.9] } }, points: { roof: pt(0, E + .46, 0), platform: pt(-.3, F, -e + .7, PI), interior: pt(0, F + .02, .8) } };
     },
@@ -347,10 +347,10 @@ window.RAILWAY = (() => {
       P.prism('paint', HULL, [[-W, F], [W, F], [W, T1 - .3], [W - .02, T1], [-W + .02, T1], [-W, T1 - .3]], -e + .1, e - .5); for (const s of [-1, 1]) { P.box('paint', HULL, s * (W - .1), T1 + .22, .2, .05, .5, len - 1.6); P.box('paint', '#3f463f', s * (W + .01), T1 - .02, -.2, .05, .06, len - .7); P.box('paint', OCHRE, s * (W + .008), F + .42, -.2, .012, .05, len - 1); P.rod('steel', '#8b8f90', [s * (W + .06), F, e - .42], [s * (W + .06), T1 + .2, e - .42], .02, .02, 6); }
       P.box('paint', HULL, 0, T1 + .22, -1.95, W * 2 - .2, .5, .05); P.rod('steel', '#3a3e3f', [0, T1, -2.55], [0, T1 + .16, -2.55], .3, .3, 14); P.rod('steel', '#3a3e3f', [0, T1 + .16, -2.55], [0, T1 + .2, -2.55], .34, .34, 14);
       for (let i = 0; i < 260; i++) { const x = (R() * 2 - 1) * (W - .2), z = mix(-1.85, 2.3, R()), h = .5 * (1 - (x / W) ** 2) * (1 - ((z - .2) / 2.4) ** 2); const s = .1 + R() * .16; P.box('steel', ['#141517', '#1d1e21', '#26272b'][i % 3], x, T1 + h + (R() - .5) * .08, z, s, s * .8, s * 1.1, [R() * 3, R() * 3, R() * 3]); } P.prism('steel', '#141517', [[-W + .14, T1], [-.6, T1 + .34], [0, T1 + .46], [.6, T1 + .34], [W - .14, T1]], -1.9, 2.5);
-      P.box('paint', DARK, 0, T1 + .55, -3.12, .3, .3, .22); P.rod('lamp', '#7f7a68', [0, T1 + .55, -3.24], [0, T1 + .55, -3.26], .11, .11, 14); letter(on, 'KJB', 'Kaltenjoch', W + .02, F + 1.05, -.1, 1.5, PI / 2); letter(on, 'KJB', 'Kaltenjoch', -W - .02, F + 1.05, -.1, 1.5, -PI / 2);
+      P.box('paint', DARK, 0, T1 + .55, -3.12, .3, .3, .22); P.rod('lamp', '#7f7a68', [0, T1 + .55, -3.24], [0, T1 + .55, -3.26], .11, .11, 14); letter(on, '47', '', W + .02, F + 1.05, -.1, 1.5, PI / 2); letter(on, '47', '', -W - .02, F + 1.05, -.1, 1.5, -PI / 2);
       return { len, a, gap: .32, wheels: 'bogie', points: { coal: pt(0, T1 + .55, .6) } };
     },
-    // The engine: a 2-8-0 with a snow plough, smoke plates and a closed cab. No. 47 of a class that never was.
+    // The engine: a 2-8-0 with a snow plough, smoke plates and a closed cab. Of no particular class.
     engine(P, o, on) {
       const len = 9.6, a = 1.95, e = len / 2, B = 2.02, r = .74, y = (z, x, h, w, l, c = FRAME) => P.box('steel', c, x, h, z, w, .3, l);
       for (const s of [-1, 1]) { P.box('steel', FRAME, s * .4, .82, .2, .07, .5, len - 1); P.box('paint', DARK, s * 1.06, 1.36, .5, .42, .05, 6.6); P.box('paint', OCHRE, s * 1.275, 1.355, .5, .012, .06, 6.6); }
@@ -366,7 +366,7 @@ window.RAILWAY = (() => {
       for (const [z, h, c, q] of [[e - 3.3, .46, HULL, .34], [e - 4.7, .52, HULL, .36]]) { P.rod('paint', c, [0, B + r - .1, z], [0, B + r + h * .7, z], q + .03, q, 18, false); P.rod('paint', c, [0, B + r + h * .7, z], [0, B + r + h * .95, z], q, q * .62, 18, false); P.rod('paint', c, [0, B + r + h * .95, z], [0, B + r + h, z], q * .62, .05, 18); }
       P.rod('bare', '#c6a052', [.25, B + r + .1, e - 5.6], [.25, B + r + .36, e - 5.6], .035, .04, 8); P.rod('bare', '#c6a052', [-.12, B + r + .1, e - 5.75], [-.12, B + r + .32, e - 5.75], .06, .05, 8); P.rod('steel', '#3b3e40', [-.36, B + r + .02, e - 2.45], [-.36, B + r + .02, e - 2.05], .13, .13, 10);
       for (const s of [-1, 1]) { P.path('bare', '#b08d4a', [[s * (r + .1), B + .28, e - 1.3], [s * (r + .12), B + .28, e - 6.2]], .02, 6); for (let z = e - 1.6; z > e - 6; z -= 1.1) P.rod('steel', '#3b3e40', [s * r * .9, B + .22, z], [s * (r + .12), B + .28, z], .018, .018, 5); P.path('steel', '#33373a', [[s * .7, B - .3, e - 1.8], [s * .9, B - .5, e - 2], [s * .92, 1.42, e - 2.1]], .06, 8); P.path('steel', '#5e4a36', [[s * .5, B + .62, e - 3.3], [s * .8, B + .25, e - 3.4], [s * .86, 1.42, e - 3.5]], .022, 5); }
-      for (const s of [-1, 1]) { P.box('paint', HULL, s * 1.16, B + .32, e - 1.75, .035, 1.5, 1.5); P.box('paint', '#3f463f', s * 1.14, B + 1.05, e - 1.75, .05, .05, 1.5); for (const z of [e - 1.2, e - 2.3]) P.rod('steel', '#33373a', [s * .66, B + .5, z], [s * 1.14, B + .55, z], .018, .018, 5); letter(on, '47', 'KJB', s * 1.182, B + .12, e - 1.55 - s * .15, 1.05, s * PI / 2); }
+      for (const s of [-1, 1]) { P.box('paint', HULL, s * 1.16, B + .32, e - 1.75, .035, 1.5, 1.5); P.box('paint', '#3f463f', s * 1.14, B + 1.05, e - 1.75, .05, .05, 1.5); for (const z of [e - 1.2, e - 2.3]) P.rod('steel', '#33373a', [s * .66, B + .5, z], [s * 1.14, B + .55, z], .018, .018, 5); letter(on, '47', '', s * 1.182, B + .12, e - 1.55 - s * .15, 1.05, s * PI / 2); }
       // pumps and tanks on the running boards
       P.rod('steel', '#3a3e40', [1.02, 1.42, e - 3.9], [1.02, 2.28, e - 3.9], .16, .16, 12); P.rod('steel', '#4a4e50', [1.02, 1.78, e - 3.9], [1.02, 1.9, e - 3.9], .2, .2, 12); for (const s of [-1, 1]) P.rod('paint', '#3b413c', [s * 1.02, 1.62, e - 6.1], [s * 1.02, 1.62, e - 4.7], .2, .2, 12); P.box('paint', '#3b413c', -1.02, 1.62, e - 3.7, .36, .5, .7);
       // cylinders and slide bars
@@ -426,7 +426,7 @@ window.RAILWAY = (() => {
     const M = mats(S), R = rng(seed), list = [], root = new T.Group(); root.name = 'Train'; root.userData.keep = true; S.add(root); let off = 0, nW = 0, nD = 0, nB = 0;
     cars.forEach((c, i) => {
       const o = typeof c === 'string' ? { kind: c } : c, P = new Parts(), g = new T.Group(); g.name = o.kind; g.userData.noContact = true; if (!BUILD[o.kind]) throw new RangeError('Unknown vehicle ' + o.kind);
-      const d = BUILD[o.kind](P, { seed: 3 + i * 5, no: { van: 2204, flat: 3117, crates: 3340, tank: 5061, guard: 71 }[o.kind] + i * 3, ...o }, g); P.into(g, M, o.kind); root.add(g);
+      const d = BUILD[o.kind](P, { S, seed: 3 + i * 5, no: { van: 2204, flat: 3117, crates: 3340, tank: 5061, guard: 71 }[o.kind] + i * 3, ...o }, g); P.into(g, M, o.kind); root.add(g);
       const car = { kind: o.kind, group: g, len: d.len, a: d.a, d, _d: {}, _p: {}, offset: off + d.len / 2 }; off += d.len + d.gap; list.push(car);
       for (const n in d.doors || {}) { const q = d.doors[n], h = new T.Group(); h.name = n + ' door'; if (q.slide) h.position.set(q.slide[0], q.slide[1], q.slide[2]); else { h.position.set(q.hinge[0], q.hinge[1], q.hinge[2]); h.rotation.y = q.hinge[3]; } q.part.into(h, M, n + ' door'); g.add(h); car._d[n] = { v: 0, h, q, to: null }; }
       for (const n in d.points || {}) { const q = d.points[n], h = new T.Object3D(); h.name = n; h.position.set(q.x, q.y, q.z); h.rotation.y = q.ry; g.add(h); car._p[n] = h; }
@@ -436,7 +436,7 @@ window.RAILWAY = (() => {
         swing(n, v, secs = 1) { car.door(n); car._d[n].to = { a: car._d[n].v, b: clamp(v, 0, 1), t: 0, secs }; return car; },
         attach(n, obj, { x = 0, y = 0, z = 0, ry = 0, hang = 0 } = {}) { car.point(n).add(obj); obj.position.set(x, y - hang, z); obj.rotation.set(0, ry, 0); return obj; },
         detach(obj) { S.scene.attach(obj); return obj; } });
-      if (d.wheels === 'bogie') { nW += 4; nB += 2; } else { nW += 1; nD += 4; }
+      if (d.wheels === 'bogie') { nW += 4; nB += 2; } else { nW += (d.pilots || PILOT).length; nD += (d.axles || AX).length; }
     });
     const inst = (g, m, n, name) => { const q = new T.InstancedMesh(g, m, max(1, n)); q.frustumCulled = false; q.castShadow = q.receiveShadow = true; q.name = name; q.userData.keep = q.userData.noContact = true; q.instanceMatrix.setUsage(T.DynamicDrawUsage); root.add(q); return q; };
     const TH = .24, wheels = inst(wheelset(WHEEL), M.moving, nW, 'Wheels'), drivers = inst(wheelset(DRIVER, 11, TH), M.moving, nD, 'Coupled wheels'), bogies = inst(bogieFrame(), M.moving, nB, 'Bogies');
@@ -453,7 +453,7 @@ window.RAILWAY = (() => {
         const k = api.speed / 13, t = api.s, sway = .006 * sin(t * .21 + c.offset) * k; P1.y += .008 * sin(t * .62 + c.offset * 2) * k; line.basis(P1, dir, (A.cant + B.cant) / 2 + sway, m); c.group.matrixAutoUpdate = false; c.group.matrix.copy(m); c.group.matrixWorldNeedsUpdate = true; c.vel = api.speed;
         const roll = r => m3.makeRotationX(api.s / r);
         if (c.d.wheels === 'bogie') for (const e of [c.a, -c.a]) { line.frame(s + e, m2); bogies.setMatrixAt(b++, m2); for (const z of [.65, -.65]) { line.frame(s + e + z, m2); m2.multiply(m3.makeTranslation(0, WHEEL, 0)).multiply(roll(WHEEL)); wheels.setMatrixAt(w++, m2); } }
-        else { line.frame(s + 3.75, m2); m2.multiply(m3.makeTranslation(0, WHEEL, 0)).multiply(roll(WHEEL)); wheels.setMatrixAt(w++, m2); for (const z of AX) { m2.copy(m).multiply(m3.makeTranslation(0, DRIVER, z)).multiply(roll(DRIVER)); drivers.setMatrixAt(dr++, m2); } }
+        else { for (const z of c.d.pilots || PILOT) { line.frame(s + z, m2); m2.multiply(m3.makeTranslation(0, WHEEL, 0)).multiply(roll(WHEEL)); wheels.setMatrixAt(w++, m2); } for (const z of c.d.axles || AX) { m2.copy(m).multiply(m3.makeTranslation(0, DRIVER, z)).multiply(roll(DRIVER)); drivers.setMatrixAt(dr++, m2); } }
       }
       for (const { c, rods } of eng) for (const [side, conn, pist, s, l] of rods) { const a = api.s / DRIVER + (s > 0 ? 0 : PI / 2), y = DRIVER + cos(a) * TH, z = sin(a) * TH; side.position.set(0, y, z); const cz = AX[1] + z, cy = .62 - y, far = sqrt(l * l - cy * cy); conn.position.set(s * .84, y, cz); conn.rotation.x = -atan2(cy, far); pist.position.z = cz + far; }
       wheels.instanceMatrix.needsUpdate = drivers.instanceMatrix.needsUpdate = bogies.instanceMatrix.needsUpdate = true;
@@ -466,11 +466,11 @@ window.RAILWAY = (() => {
       steam.time(t); powder.time(t); if (!(dt > 0)) return;
       // four beats to a turn of the wheels; a stopped engine breathes slowly
       const E = eng[0], mv = line.at(api.s).t; if (E && steam.rate > 0) { puffAt += dt * (6 + min(26, abs(api.speed) * 2.2)) * steam.rate; while (puffAt > 1) { puffAt--; u.copy(E.c.d.chimney).applyMatrix4(E.c.group.matrix); v.copy(mv).multiplyScalar(api.speed * .8); v.y += 5.5 + R() * 2.5; v.x += (R() - .5) * 1.2; v.z += (R() - .5) * 1.2; steam.put(u, v, 4.2 + R() * 3, t, .3, .95 + R() * .6, .72 + R() * .25, R() * 6); if (R() < .22) { const sd = R() < .5 ? -1 : 1; u.set(sd * 1.1, .5, E.c.d.cocks).applyMatrix4(E.c.group.matrix); v.copy(mv).multiplyScalar(api.speed * .5).add(P1.set(sd * 3, .6, 0).transformDirection(E.c.group.matrix).multiplyScalar(2.4)); steam.put(u, v, 1.4, t, .16, .8, .4, R() * 6); } } }
-      if (powder.rate > 0 && abs(api.speed) > 2) { snowAt += dt * abs(api.speed) * 5 * powder.rate; while (snowAt > 1) { snowAt--; const c = list[R() < .3 ? 0 : floor(R() * list.length)], sd = R() < .5 ? -1 : 1, z = c.kind === 'engine' ? c.len / 2 : (R() - .5) * c.len; u.set(sd * (1 + R() * .4), .05 + R() * .3, z).applyMatrix4(c.group.matrix); v.set(sd * (1 + R() * 1.5), 1 + R() * 1.2, 0).applyMatrix4(m2.extractRotation(c.group.matrix)).addScaledVector(mv, api.speed * .45); powder.put(u, v, .8 + R() * 1.4, t, .16, .75 + R() * .5, c.kind === 'engine' ? .5 : .3, R() * 6); } }
+      if (powder.rate > 0 && abs(api.speed) > 2) { snowAt += dt * abs(api.speed) * 5 * powder.rate; while (snowAt > 1) { snowAt--; const c = list[R() < .3 ? 0 : floor(R() * list.length)], sd = R() < .5 ? -1 : 1, lead = c === list[0], z = lead ? c.len / 2 : (R() - .5) * c.len; u.set(sd * (1 + R() * .4), .05 + R() * .3, z).applyMatrix4(c.group.matrix); v.set(sd * (1 + R() * 1.5), 1 + R() * 1.2, 0).applyMatrix4(m2.extractRotation(c.group.matrix)).addScaledVector(mv, api.speed * .45); powder.put(u, v, .8 + R() * 1.4, t, .16, .75 + R() * .5, lead ? .5 : .3, R() * 6); } }
     }
     pose(); S.up((t, dt) => run(dt)); api.run = run; return api;
   }
-  const AX = [1.72, .57, -.58, -1.73];
+  const AX = [1.72, .57, -.58, -1.73], PILOT = [3.75];
 
   // ---------- falling
   // The whole fall is a formula of time, so any moment of it can be shown and a still always catches the same one.
@@ -509,5 +509,7 @@ window.RAILWAY = (() => {
     return root;
   }
 
-  return { GAUGE, Parts, line, track, viaduct, trestle, gallery, poles, train, fall, dummy, puffs, sweep, materials: mats, within: (l, s, a, b) => within(l, s, a, b), kinds: Object.keys(BUILD) };
+  return { GAUGE, Parts, line, track, viaduct, trestle, gallery, poles, train, fall, dummy, puffs, sweep, materials: mats, within: (l, s, a, b) => within(l, s, a, b), get kinds() { return Object.keys(BUILD); },
+    // for a file that adds vehicles: vehicles.name = (P, options, group) => ({ len, a, gap, wheels, doors, points }), and what the ones here are made with
+    vehicles: BUILD, kit: { under, roofArc, letter, pt } };
 })();

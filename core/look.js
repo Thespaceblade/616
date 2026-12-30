@@ -152,7 +152,7 @@ window.LOOK = (() => {
   const SUNLIT = { sun: 1, disc: 1 };
   const WEATHER = { clear: {}, overcast: { overcast: 1 }, broken: { overcast: .5 },
     brooding: { overcast: .3, brood: 1 },   // a broken storm sky: slate to near black away from the sun, gold low toward it (the village's ship)
-    flurry: { overcast: .5, flurry: 1 },    // sun through broken cloud, with snow coming down (the Alpine railway)
+    flurry: { overcast: .78, flurry: 1 },   // thin, cold sun through cloud, with snow coming down (the Alpine railway)
     rain: { rain: 1 }, snow: { snow: 1 }, smoke: { smoke: 1 } };
   function world(t, wx, out, decl) {
     if (!BLACK) colours();
@@ -195,7 +195,7 @@ window.LOOK = (() => {
     thor: [13, 'clear'], gargantos: [12, 'clear'], queens: [11, 'clear'],
     ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
     triskelion: [15.8, 'broken'],                                       // a bright afternoon with cloud about, the sun beyond the tower (hour judged)
-    hydraTrain: [10.6, 'flurry', -14 * Math.PI / 180],                  // a winter morning, the sun low in the south-east (made up, like the place)
+    hydraTrain: [10.6, 'flurry', -14 * Math.PI / 180],                  // February in the Alps; the hour is judged
     leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night

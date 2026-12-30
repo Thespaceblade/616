@@ -12,6 +12,7 @@ window.PLACES = {
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
+  alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
   beyond: { name: 'Beyond Earth' },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
@@ -50,6 +51,9 @@ window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
+  { id: 'hydraTrain', where: 'alps', y: 1945, year: '1945', title: "Bucky falls from Hydra's train", place: 'A mountain railway in the Austrian Alps', boro: 'The Alps', film: 'Captain America: The First Avenger', rel: '2011',
+    text: "Bucky Barnes hangs from a broken rail on Hydra's armoured train, where a blast has torn the carriage open, and Steve Rogers reaches for his hand, high over a gorge in the Austrian Alps.",
+    after: 'The rail breaks before Steve can reach him, and Bucky falls to the icy river below. Jones captures Zola in the locomotive. Steve believes his friend is dead, but Hydra finds Bucky and turns him into the Winter Soldier.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Justin Hammer's drone showcase at the Stark Expo turns into an ambush. Ivan Vanko has rewritten the drones and Rhodes's War Machine armor, and they open fire on the crowd. Natasha Romanoff breaks into Hammer Industries and gives Rhodes back control of his suit.",
     after: 'Tony and Rhodes wipe out the drones, then Vanko in his Whiplash armor. The last drones self-destruct across the Expo grounds, and Tony pulls Pepper Potts clear just in time.' },

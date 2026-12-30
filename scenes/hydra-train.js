@@ -1,15 +1,26 @@
-// 616 | A mountain railway in the Alps, 1944: a freight train on a narrow line round a mountain, in light snow.
+// 616 | Captain America: The First Avenger: Bucky Barnes falls from Hydra's train, the Austrian Alps, February 1945.
 //
-// This is a set, with no event staged on it. The place, the Kaltenjoch railway (KJB), the engine, the wagons and their livery are
-// original designs for this site, not a copy of any film's train, and nobody is on board. `hydraTrain` is only the key kept for it.
-// It is not on the map or the timeline; dev/hydra-train.html opens it. What an event needs is here to be filled: every wagon's
-// attachment points are empty, and RAILWAY.fall takes any object.
+// The moment: a blast has torn the side out of a carriage and thrown Bucky through it. He hangs from a rail on the loose sheet of the
+// hull; Steve Rogers, who has dealt with the last guard, leans out and tells him to take his hand. In the running loop the rail breaks and
+// Bucky falls to the river; the still stops just before.
+// The train (core/schnellzug.js) is Hydra's EB912. The people are core/characters.js (`cap-ww2`) and core/cast1943.js (Bucky with both
+// his own arms, here in the dark blue jacket). Gabe Jones and Arnim Zola are in the locomotive at this moment; the site has no figures of
+// them, so they are not shown. dev/hydra-train.html has every camera, and a steam freight train on the same line.
+//
+// Not as in the film, as far as can be told:
+//   - The line runs round a mountain on a steel trestle and stone viaducts. The film's is a ledge along one long gorge.
+//   - The railway is a metre wide between the rails, so the train is smaller than the film's. Its details: core/schnellzug.js.
+//   - Bucky's jacket is a plain dark blue shirt: no buttons, straps or belt kit. His face is the site's general one.
+//   - The shape of the hole and of the loose sheet, the carriage's place in the train, the poses and the shield on the floor are judged.
+//   - In the loop Bucky is back on the rail before the next bridge, and the ground, not the river, may be what he comes down on.
 //
 //   const set = await ALPINE.set(S, { cars, speed, at });      the mountains, the line, its bridges and the train
+//     cars: as for RAILWAY.train, or a function of the valley's side ('left' or 'right' of the train) that gives them
 //     set.line, set.train (core/railway.js)    set.ground(x, z) the height of the snow    set.at(degrees) -> how far along the line that is
 //     set.bridges [{ s0, s1, kind }]
+//   ALPINE.stage(S, set, car) puts Steve and Bucky on a torn carriage -> { steve, bucky, fall, go(), reset() }
 //   ALPINE.aim(S, set, camera) puts a camera of CAMS on it; in the running loop the camera travels with the train.
-//   ALPINE.spot, ALPINE.demo    what the development page asks for: a camera by name, and the test dummy
+//   ALPINE.spot, ALPINE.demo    what the development page asks for: a camera by name, and the test dummies on the freight train
 //
 // The line runs round the mountain at about one height; where a ravine cuts the slope the ground falls away and a bridge is built.
 (() => {
@@ -68,7 +79,7 @@
           // snow keeps to the ledges: whatever is flatter than about 50 degrees once the crags have tilted it
           float up = n.y + ( big.g - .5 ) * .22 + ( a.g - .5 ) * .3 - tr.y * .1 + ( .55 - b.r ) * .42 + ( .55 - a.r ) * .3 + ( c.g - .5 ) * .12, snow = smoothstep( .58, .7, up );
           float crag = clamp( ( a.r * .45 + b.r * .35 + c.r * .2 - .34 ) * 2.6, 0., 1. );
-          vec3 rock = mix( vec3( .035, .038, .046 ), vec3( .15, .148, .15 ), crag ); rock *= mix( vec3( 1. ), vec3( 1.2, 1.02, .84 ), smoothstep( .5, .7, big.g * .5 + a.g * .5 ) ); rock = mix( rock, vec3( .5, .55, .62 ), .3 * smoothstep( .28, .58, up ) );
+          vec3 rock = mix( vec3( .035, .038, .046 ), vec3( .15, .148, .15 ), crag ); rock *= mix( vec3( 1. ), vec3( 1.07, 1., .92 ), smoothstep( .5, .7, big.g * .5 + a.g * .5 ) ); rock = mix( rock, vec3( .5, .55, .62 ), .3 * smoothstep( .28, .58, up ) );
           // woods on the far, lower slopes: a dark nap
           float wood = smoothstep( 330., 800., far ) * smoothstep( 60., - 50., vWp.y + ( a.g - .5 ) * 160. ) * smoothstep( .42, .6, n.y ) * smoothstep( .46, .56, b.g * .5 + a.g * .5 ) * .85;
           diffuseColor.rgb = mix( mix( rock, vec3( .62, .675, .75 ) * ( .88 + .24 * a.g ) * ( .94 + .12 * b.g ), snow ), vec3( .06, .08, .085 ), wood );
@@ -88,6 +99,16 @@
     for (let s = 0; s < SEC; s++) for (let q = 0; q < 4; q++) { const ix = [], box = new T.Box3(), v = V(); for (let j = cut[q]; j < cut[q + 1]; j++) for (let i = s * W; i < (s + 1) * W; i++) { const o = at(i, j) / 3, w = o + NT + 1; ix.push(o, o + 1, w, o + 1, w + 1, w); box.expandByPoint(v.fromArray(P, o * 3)); box.expandByPoint(v.fromArray(P, (w + 1) * 3)); }
       const g = new T.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setIndex(ix); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new T.Sphere()); const e = new T.Mesh(g, m); e.name = 'Mountains'; e.receiveShadow = true; e.castShadow = q === 1 || q === 0; e.userData.keep = e.userData.noContact = true; S.add(e); }
     await K.slice?.();
+  }
+
+  // ---------- the river: a dark ribbon along the lowest ground of each ravine, ice along its banks
+  function rivers(S) {
+    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .22, metalness: .1, envMapIntensity: 1.2 }); m.userData.keep = true; const p = [], c = [], ix = [], K8 = 10, deep = C('#16262e'), pale = C('#a9bcc8'), q = new T.Color();
+    for (const [a, w] of RAVINES) { const mid = []; for (let r = rOf(a) + 4; r < 620; r += 5) { let b = 0, e = 1e9; for (let k = -1; k <= 1; k += .05) { const t = a + k * w * .8 / r, y = ground(r * cos(t), r * sin(t)); if (y < e) { e = y; b = t; } } mid.push([r, b, e]); }
+      for (let n = 0; n < 3; n++) for (let i = 1; i + 1 < mid.length; i++) mid[i][1] = (mid[i - 1][1] + mid[i][1] * 2 + mid[i + 1][1]) / 4; let low = 1e9; for (const v of mid) { v[2] = low = min(low, ground(v[0] * cos(v[1]), v[0] * sin(v[1])) + .9); }
+      const o = p.length / 3; mid.forEach(([r, t, y], j) => { for (let k = 0; k <= K8; k++) { const u = k / K8 * 2 - 1, x = r * cos(t) - sin(t) * u * 7, z = r * sin(t) + cos(t) * u * 7, ice = ss(.35, .75, abs(u) + fbm(x / 5, z / 5, 3) * .8); p.push(x, y + ice * .12, z); q.copy(deep).lerp(pale, ice); c.push(q.r, q.g, q.b); if (j && k) { const v = o + j * (K8 + 1) + k; ix.push(v, v - 1, v - K8 - 1, v - 1, v - K8 - 2, v - K8 - 1); } } }); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { ix.reverse(); g.setIndex(ix); g.computeVertexNormals(); }
+    const o = new T.Mesh(g, m); o.name = 'Rivers'; o.receiveShadow = true; o.userData.keep = o.userData.noContact = true; S.add(o);
   }
 
   // ---------- spruces, loaded with snow. Near ones are boughs on a trunk, far ones two crossed pictures of a whole tree.
@@ -132,27 +153,34 @@
     const line = RAILWAY.line(pts), where = deg => { const t = deg * PI / 180; let b = 0, e = 1e9; for (let s = 0; s < line.length; s += 1) { const p = line.at(s).p, q = abs(turn(atan2(p.z, p.x) - t)); if (q < e) { e = q; b = s; } } return b; };
     // a bridge wherever the ground lies more than 4.5 m under the line
     const gaps = []; let from = null; for (let s = 0; s <= line.length; s += .5) { const p = line.at(s).p, low = p.y - ground(p.x, p.z) > 4.5; if (low && from == null) from = s; if (!low && from != null) { if (s - from > 6) gaps.push([from - 4, s + 4]); from = null; } }
-    await step(() => mountains(S, lite)); const bridges = []; for (const g of gaps) { const q = line.at((g[0] + g[1]) / 2).p, a = atan2(q.z, q.x), r = RAVINES.findIndex(v => abs(turn(v[0] - a)) < .12); bridges.push(await step(() => r % 2 === 1 ? RAILWAY.trestle(S, line, ...g, { ground }) : RAILWAY.viaduct(S, line, ...g, { ground }))); }
+    await step(() => mountains(S, lite)); rivers(S); const bridges = []; for (const g of gaps) { const q = line.at((g[0] + g[1]) / 2).p, a = atan2(q.z, q.x), r = RAVINES.findIndex(v => abs(turn(v[0] - a)) < .12); bridges.push(await step(() => r % 2 === 1 ? RAILWAY.trestle(S, line, ...g, { ground }) : RAILWAY.viaduct(S, line, ...g, { ground }))); }
     await step(() => RAILWAY.track(S, line, { gaps })); const G = where(118); await step(() => RAILWAY.gallery(S, line, G, G + 40, { side: line.point(G, 6, 0).length() > line.point(G, -6, 0).length() ? 1 : -1 }));
     const inner = line.point(0, 6, 0).setY(0).length() < line.point(0, -6, 0).setY(0).length() ? 1 : -1; await step(() => RAILWAY.poles(S, line, { side: inner, off: 3.5, skip: [...gaps, [G - 6, G + 46]] }));
-    const tr = await step(() => RAILWAY.train(S, line, { cars, speed, s: at })), all = S.alps = { line, train: tr, ground, at: where, bridges, gaps, outer: -inner };
+    const tr = await step(() => RAILWAY.train(S, line, { cars: typeof cars === 'function' ? cars(inner < 0 ? 'left' : 'right') : cars, speed, s: at })), all = S.alps = { line, train: tr, ground, at: where, bridges, gaps, outer: -inner };
     // no tree between the camera and the train, nor in the way of a camera that travels
     const see = sight(all); await step(() => forest(S, line, lite, eye, (x, y, z) => { if (!see) return false; const [a, b] = see, ux = b.x - a.x, uz = b.z - a.z, l = ux * ux + uz * uz, k = clamp(((x - a.x) * ux + (z - a.z) * uz) / l, -.15, 1); return hypot(x - a.x - ux * k, z - a.z - uz * k) < 5 + 9 * k && y + 14 > mix(a.y, b.y, k) - 6; })); mist(S, lite); return all;
   }
 
   // ---------- cameras. car: the vehicle it rides with; p and t in that vehicle's frame (x outward from the mountain, y up, z ahead).
   // deg: where on the mountain the front of the train is when the picture is taken.
+  const EXPRESS = side => ['eb912', 'armoured', { kind: 'armoured', torn: side }, 'armoured', 'armoured', 'armoured'], FREIGHT = ['engine', 'tender', 'van', 'van', 'flat', 'crates', 'tank', 'van', 'guard'], TORN = 2;
   const CAMS = {
-    main: { name: 'On the viaduct', deg: 88, car: 1, p: [32, 4.5, 31], t: [0, -1.5, -9], fov: 46 }, tall: { deg: 87, car: 1, p: [23, 5, 36], t: [0, -1, 2.5], fov: 60 },
-    engine: { name: 'The engine', deg: 92, car: 0, p: [8.2, 2.9, 11.5], t: [0, 2.1, .4], fov: 46 },
-    trestle: { name: 'The steel trestle', deg: 163, car: 3, p: [46, -9, 44], t: [0, -9, -4], fov: 50 },
-    roof: { name: 'Along the roofs', deg: 60, car: 4, p: [.9, 6.6, -5.5], t: [.2, 3.7, 9], fov: 62 },
-    side: { name: 'Beside a van', deg: 66, car: 3, p: [9.5, 3.2, 6.8], t: [0, 2.2, .2], fov: 50, doors: true },
-    inside: { name: 'Inside a van', deg: 96, car: 3, p: [-.72, 2.62, -1.7], t: [1.1, 2.0, 1.1], fov: 76, doors: true, indoors: true },
-    guard: { name: "The guard's van", deg: 78, car: 8, p: [5.8, 3.6, -11.5], t: [0, 2, -1], fov: 50 },
-    points: { name: 'Attachment points', deg: 66, car: 3, p: [8.6, 4.2, 8.4], t: [0, 2.4, 0], fov: 52, doors: true, marks: true },
-    fall: { name: 'The fall', deg: 89, car: 3, p: [31, 2, 20], t: [3, -8, -8], fov: 52, doors: true, drop: true },
-    air: { name: 'From above', deg: 96, car: 3, p: [150, 105, 90], t: [0, -14, -30], fov: 44 },
+    main: { name: 'The fall from the train', deg: 162, car: TORN, p: [4.8, 3.4, .5], t: [1.85, 1.15, -3], fov: 50 }, tall: { deg: 162, car: TORN, p: [6.3, 4.3, .5], t: [1.5, .75, -2.45], fov: 66 },
+    behind: { name: 'From behind', deg: 162, car: TORN, p: [6.6, 3.4, -8.4], t: [1.5, 1.4, -1.8], fov: 48 },
+    close: { name: 'The hand', deg: 162, car: TORN, p: [4.3, 2.5, -1.2], t: [1.6, 1.95, -2.6], fov: 44 },
+    carriage: { name: 'Inside the carriage', deg: 162, car: TORN, p: [-.5, 2.5, 1.7], t: [.95, 1.75, -2.6], fov: 70, indoors: true },
+    below: { name: 'The drop', deg: 162, car: TORN, p: [5.2, 7.4, -.4], t: [2.6, -4, -4.6], fov: 60 },
+    fall: { name: 'Bucky falls', deg: 162, car: TORN, p: [4.6, -4.2, -10.6], t: [7.4, -12.5, -14], fov: 54, drop: 1.5 },
+    loco: { name: 'The locomotive', deg: 90, car: 0, p: [7.4, 2.7, 13.6], t: [0, 1.9, 1.6], fov: 46 },
+    train: { name: 'The whole train', deg: 90, car: 1, p: [38, 7, 30], t: [0, -2, -12], fov: 50 },
+    trestle: { name: 'The steel trestle', deg: 163, car: TORN, p: [46, -9, 44], t: [0, -9, -4], fov: 50 },
+    viaduct: { name: 'The stone viaduct', deg: 88, car: 1, p: [32, 4.5, 31], t: [0, -1.5, -9], fov: 46 },
+    air: { name: 'From above', deg: 96, car: TORN, p: [150, 105, 90], t: [0, -14, -30], fov: 44 },
+    freight: { name: 'Freight train', freight: true, deg: 92, car: 0, p: [8.2, 2.9, 11.5], t: [0, 2.1, .4], fov: 46 },
+    side: { name: 'Freight: a van', freight: true, deg: 66, car: 3, p: [9.5, 3.2, 6.8], t: [0, 2.2, .2], fov: 50, doors: true },
+    inside: { name: 'Freight: inside a van', freight: true, deg: 96, car: 3, p: [-.72, 2.62, -1.7], t: [1.1, 2.0, 1.1], fov: 76, doors: true, indoors: true },
+    guard: { name: "Freight: the guard's van", freight: true, deg: 78, car: 8, p: [5.8, 3.6, -11.5], t: [0, 2, -1], fov: 50 },
+    points: { name: 'Freight: attachment points', freight: true, deg: 66, car: 3, p: [8.6, 4.2, 8.4], t: [0, 2.4, 0], fov: 52, doors: true, marks: true },
   };
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches, STILL = 9;
 
@@ -173,20 +201,51 @@
     if (cam.doors) { van.door(door, still ? .8 : 0); if (!still) { let t = 0, open = false; S.up((_, dt) => { t += dt; if (t > (open ? 6 : 1.5)) { t = 0; open = !open; van.swing(door, open ? 1 : 0, 1.4).swing('front', open ? 1 : 0, .9); } }); } else van.door('front', .7); }
     if (cam.marks) { const mats = [new T.MeshBasicMaterial({ color: '#ffb02e' }), new T.MeshBasicMaterial({ color: '#36c6ff' })], ball = new T.SphereGeometry(.09, 12, 8), cone = new T.ConeGeometry(.055, .3, 8).rotateX(PI / 2).translate(0, 0, .24); for (const c of set.train.list) for (const n of c.points) { const p = c.point(n); for (const [g, m] of [[ball, mats[0]], [cone, mats[1]]]) { const q = new T.Mesh(g, m); q.userData.keep = q.userData.noContact = true; p.add(q); } if (c === van) S.labelObj(n, p, .2); }
       for (const [n, pose, o] of [['roof', 'crouch', { ry: 1.2 }], ['sill' + out, 'stand', {}], ['rail' + out, 'hang', { hang: 2.02 }], ['interiorFront', 'sit', { y: -.35 }]]) { const d = RAILWAY.dummy(); d.userData.pose(pose); van.attach(n, d, o); } }
-    if (cam.drop) { const d = RAILWAY.dummy(), stay = 3; d.userData.pose('crouch'); van.attach('roof', d, { x: set.outer * .5, ry: set.outer * PI / 2 });
-      const push = V(), f = S.fall = RAILWAY.fall(S, d, { velocity: () => set.train.velocity().add(push.set(set.outer * 4.2, 1.2, 0).transformDirection(van.group.matrixWorld).multiplyScalar(4.4)), ground }); set.dummy = d;
-      const go = () => { f.play(); }; if (still) { const t0 = STILL - 1.8; let gone = false; if (!REDUCE || K.still) S.up(t => { if (!gone && t >= t0) { gone = true; go(); } }); } else { let t = 0, off = false; const deep = () => { const s = set.train.s - van.offset, p = set.line.at(s + 8).p; return p.y - ground(p.x, p.z) > 32 && set.gaps.some(q => RAILWAY.within(set.line, s, ...q)); }; S.up((_, dt) => { t += dt; if (!off && t > stay && deep()) { off = true; t = 0; go(); } else if (off && t > 9) { off = false; t = 0; f.reset(); } }); } }
+  }
+
+  // ---------- the event. Positions are in the carriage's frame: x out over the valley (times o), y up from the rails, z ahead.
+  function stage(S, set, car, { drop } = {}) {
+    const o = car.d.torn, g = car.group, at = (x, y, z) => V(o * x, y, z), add = f => { g.add(f); f.traverse(q => { q.userData.keep = true; }); return f; };
+    const hand = (f, i, p, hint) => { g.updateMatrixWorld(true); f.rig.arms[i].reach(...f.rig.trunk.worldToLocal(g.localToWorld(p.clone())).toArray(), ...hint); };
+    const near = o > 0 ? 0 : 1, far = 1 - near, sg = i => i ? 1 : -1;      // Steve's arm on the valley's side, and the other
+    // Steve: at the edge of the hole, facing back along the train and leaning out, one hand on the torn edge
+    const steve = add(CH.figure(S, 'cap-ww2', 0, 0, { hands: 'open' })), r = steve.rig, shield = r.hands[1].children.find(q => q.isGroup && q !== r.arms[1].palm && abs(q.rotation.y - .38) < .01);
+    steve.position.copy(at(1.24, 1.06, -1.72)); steve.rotation.set(0, o * 2.42, 0); r.trunk.rotation.set(.62, 0, -o * .12); r.head.rotation.set(-.12, 0, 0);
+    r.legs[near].rotation.set(-.62, 0, sg(near) * .08); r.knees[near].rotation.x = .85; r.feet[near].rotation.x = -.2; r.legs[far].rotation.set(.3, 0, sg(far) * .14); r.knees[far].rotation.x = .3; r.feet[far].rotation.x = -.1;
+    hand(steve, near, at(2.2, 2.06, -2.46), [sg(near), -1, 0]); hand(steve, far, at(1.36, 2.36, -2.3), [sg(far), -.2, -.3]);
+    // his shield, where it came to rest: on the floor against the far wall
+    if (shield) { const k = steve.scale.y, q = new T.Group(); shield.position.set(0, 0, 0); shield.rotation.set(0, 0, 0); q.add(shield); q.scale.setScalar(k); q.rotation.set(0, o * PI / 2, 0); q.rotateX(-.3); q.position.copy(at(-.98, 1.42, -.9)); add(q); }
+
+    // Bucky: by one hand from the rail, the other held out to Steve, the wind carrying his legs back
+    const bucky = add(CAST43.bucky(S, 0, 0, { hands: 'open' })), b = bucky.rig, seen = new Map(), blue = { '#4c4f3c': '#1f2b3d', '#5a5138': '#262a30' };
+    bucky.traverse(q => { const c = q.isMesh && q.material?.color && blue['#' + q.material.color.getHexString()]; if (!c) return; if (!seen.has(q.material)) { const n = q.material.clone(); n.onBeforeCompile = q.material.onBeforeCompile; n.customProgramCacheKey = q.material.customProgramCacheKey; n.color.set(c); seen.set(q.material, n); } q.material = seen.get(q.material); });
+    const hold = o > 0 ? 0 : 1, free = 1 - hold, palm = b.arms[hold].palm, shut = CAST43.bucky(new T.Group(), 0, 0, { hands: 'grip' }).rig.arms[hold].palm; if (palm && shut) { palm.parent.add(shut); palm.parent.remove(palm); b.arms[hold].palm = shut; shut.traverse(q => { q.userData.keep = true; }); }   // that hand is closed on it
+    const grip = g.worldToLocal(car.point('rail').getWorldPosition(V()));
+    const hang = () => {
+      bucky.position.set(0, 0, 0); bucky.quaternion.setFromAxisAngle(V(1, 0, 0), .2).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), -o * PI / 2 + o * .5)); b.trunk.rotation.set(-.06, 0, 0); b.head.rotation.set(-.35, sg(free) * .5, 0);
+      b.legs[hold].rotation.set(.3, 0, sg(hold) * .06); b.knees[hold].rotation.x = .55; b.legs[free].rotation.set(-.35, 0, sg(free) * .12); b.knees[free].rotation.x = .8; for (const f of b.feet) f.rotation.x = .45;
+      b.arms[hold].reach(sg(hold) * .16, 1.12, .1, sg(hold), -.3, -.3); g.updateMatrixWorld(true); const h = g.worldToLocal(b.hands[hold].getWorldPosition(V())); bucky.position.copy(grip).sub(h); hand(bucky, free, at(2.24, 1.98, -2.58), [sg(free), -1, -.2]);
+    };
+    bucky.userData.flail = t => { if (!(t > 0)) return; const k = min(1, t * 2.5); b.trunk.rotation.x = -.25 * k; b.head.rotation.set(-.3, 0, 0);
+      for (const i of [0, 1]) { const s = sg(i), f = i * 1.9; b.arms[i].reach(s * (.42 + .1 * sin(t * 4.6 + f)), .52 + .24 * sin(t * 5.2 + f), .32 + .16 * cos(t * 4.1 + f), s, -.6, -.3); b.legs[i].rotation.set(-.55 - .5 * sin(t * 4.2 + f * 1.4), 0, s * .22); b.knees[i].rotation.x = .75 + .45 * sin(t * 4.9 + f); } };
+    hang(); car.d.snap(0);
+    const fall = RAILWAY.fall(S, bucky, { velocity: () => { const v = set.train.velocity().addScaledVector(V(o, 0, 0).transformDirection(g.matrixWorld), 3.4); v.y -= .4; return v; }, ground, spin: [-1.5, .4, .7 * o] }), api = { steve, bucky, shield, fall, broken: 0, go() { api.broken = 1e-4; fall.play(); }, reset() { api.broken = 0; car.d.snap(0); fall.reset(); hang(); } };
+    // the loop: over a ravine the rail breaks; he is back on it before the next one, so that whoever comes later sees it too
+    let since = 0, over = false; S.up((t, dt) => { if (!(dt > 0)) return; if (api.broken) { api.broken += dt; car.d.snap(min(1, api.broken / .28)); }
+      if (drop != null) { if (!over && t >= STILL - drop) { over = true; api.go(); } return; } if (K.still || REDUCE) return; since += dt; if (over) { if (since > 11) { over = false; api.reset(); } return; }
+      const p = set.line.at(set.train.s - car.offset).p, d = RAVINES.map(q => turn(atan2(p.z, p.x) - q[0]) * hypot(p.x, p.z)); if (since > 2.5 && d.some(v => v > -24 && v < -8)) { over = true; since = 0; api.go(); } });
+    return api;
   }
 
   async function build(S) {
-    S.year = 1944; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 260 }); S.exposure = p.exp; S.near = .3; S.far = 9000;
-    const spot = window.ALPINE.spot && CAMS[window.ALPINE.spot], tall = innerWidth < innerHeight * .8, cam = spot || (tall ? CAMS.tall : CAMS.main), t = cam.deg * PI / 180, speed = REDUCE && !K.still ? 0 : 13;
-    const S1 = await set(S, { speed, eye: [rOf(t) * cos(t), 0, rOf(t) * sin(t)], sight: s => { s.train.place(s.at(cam.deg) - (K.still ? speed * STILL : 0)); return view(s, cam); } }); if (spot) demo(S, S1, cam);
+    S.year = 1945; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 260 }); S.exposure = p.exp; S.near = .3; S.far = 9000;
+    const spot = window.ALPINE.spot && CAMS[window.ALPINE.spot], tall = innerWidth < innerHeight * .8, cam = spot || (tall ? CAMS.tall : CAMS.main), t = cam.deg * PI / 180, speed = REDUCE && !K.still ? 0 : cam.freight ? 13 : 22;
+    const S1 = await set(S, { speed, cars: cam.freight ? FREIGHT : EXPRESS, eye: [rOf(t) * cos(t), 0, rOf(t) * sin(t)], sight: s => { s.train.place(s.at(cam.deg) - (K.still ? speed * STILL : speed * 4.5)); return view(s, cam); } }); if (cam.freight) demo(S, S1, cam); else { await K.slice?.(); const e = S.event = stage(S, S1, S1.train.list[TORN], { drop: cam.drop }); S.labelObj('Steve Rogers', e.steve, 2.1); S.labelObj('Bucky Barnes', e.bucky, 2.2); }
     aim(S, S1, cam); S.camPlanned = true; S.still = STILL; S.swing = 0; S.spin = 1e-4; S.maxPolar = 2.2; S.camFloor = -400; S.orbit = { dist: [.35, 2.2], polar: [.4, 2.1] };
     if (cam.indoors) { const f = () => { for (const q of S._sky?.weather || []) q.visible = false; }; S.up(f); S.indoors = f; }    // flakes are drawn round the camera, roof or no roof
     // The still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up (as dev/hydro.js does).
     S.onStill = () => { let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; S.indoors?.(); if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
   }
-  window.ALPINE = { set, aim, demo, CAMS, ground, spot: '' };
-  SC.hydraTrain = { at: [46.6, 9.9], r: 900, sky: 0, build, bare: true, away: true, building: 'Laying the track' };
+  window.ALPINE = { set, stage, aim, demo, CAMS, EXPRESS, FREIGHT, ground, spot: '' };
+  SC.hydraTrain = { at: [47.1, 12.7], r: 900, sky: 0, build, bare: true, away: true, building: 'Laying the track' };
 })();
