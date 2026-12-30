@@ -59,7 +59,7 @@ window.STARK_WORKS = (() => {
       if (saw) for (let i = 0, n = Math.round(d / 9); i < n; i++) {
         const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(9, 0); s.lineTo(9, 4); const z0 = z - d / 2 + i * 9, zg = z0 + 9, q = new T.ExtrudeGeometry(s, { depth: w - 1, bevelEnabled: false }); b.add(M.dull, q, at(x + w / 2 - .5, h + .2, z0, 0, -PI / 2, 0), '#4b5258');
         // The glass of each tooth in bays, some of them dark, behind its bars.
-        for (let j = 0, m = Math.round((w - 3) / 4); j < m; j++) { const u = x - (w - 3) / 2 + (j + .5) * (w - 3) / m; if (R() < .72) b.box(M.saw, ['#ffffff', '#c9b79a', '#8d7c66'][R() * 3 | 0], u, h + 2.3, zg + .07, (w - 3) / m - .3, 2.5, .06); b.box(M.dull, DARK, u - (w - 3) / m / 2, h + 2.3, zg + .1, .14, 3, .14); } b.box(M.dull, '#6d757b', x, h + 4.25, zg, w - .6, .16, .5).box(M.dull, DARK, x, h + 2.3, zg + .11, w - 3, .1, .1); for (let j = 0, m = Math.round((w - 1) / 2.4); j <= m; j++) b.box(M.dull, '#59626a', x - (w - 1) / 2 + j * (w - 1) / m, h + 2.26, z0 + 4.5, .12, .1, 9.85, [-Math.atan2(4, 9), 0, 0]);
+        for (let j = 0, m = Math.round((w - 3) / 4); j < m; j++) { const u = x - (w - 3) / 2 + (j + .5) * (w - 3) / m; for (const q of [-1, 0, 1]) for (const v of [-.64, .64]) b.box(M.saw[Math.min(2, R() * 3.6 | 0)], '#ffffff', u + q * 1.26, h + 2.3 + v, zg + .07, 1.16, 1.18, .06); b.box(M.dull, DARK, u - (w - 3) / m / 2, h + 2.3, zg + .1, .14, 3, .14); } b.box(M.dull, '#6d757b', x, h + 4.25, zg, w - .6, .16, .5).box(M.dull, DARK, x, h + 2.3, zg + .11, w - 3, .1, .1); for (let j = 0, m = Math.round((w - 1) / 2.4); j <= m; j++) b.box(M.dull, '#59626a', x - (w - 1) / 2 + j * (w - 1) / m, h + 2.26, z0 + 4.5, .12, .1, 9.85, [-Math.atan2(4, 9), 0, 0]);
         for (let j = 0; j < 3; j++) { const u = x + (j - 1) * w * .3; b.add(M.dull, lathe([[.55, 0], [.55, 1], [.95, 1.05], [.95, 1.4], [.2, 1.8]], 12), at(u, h + 2.3, z0 + 4), '#6d757b'); }
       } else {
         for (let i = 0; i < 5; i++) { const u = x + (R() - .5) * w * .8, v = z + (R() - .5) * d * .7, k = 3 + R() * 4, l = 2 + R() * 3; b.box(M.dull, '#555c62', u, h + 1.2, v, k, 2, l).box(M.dull, '#3b4146', u, h + 1.2, v, k + .06, 1.2, l * .8); b.add(M.dull, new T.CylinderGeometry(.8, .8, .5, 14), at(u, h + 2.4, v), '#40464b'); }
@@ -70,7 +70,7 @@ window.STARK_WORKS = (() => {
     // A block with a front: its picture starts at a bay and a floor of its own.
     function solid(m, col, x, y, z, w, h, d) { const { bay, floor } = m.userData, o = [bay * (R() * 16 | 0), floor * (R() * 16 | 0), bay * (R() * 16 | 0)], q = new T.BoxGeometry(w, h, d); q.translate(...o); b.add(m, q, at(x - o[0], y + h / 2 - o[1], z - o[2]), col); }
 
-    M.saw = K.mat({ color: '#2a2219', emissive: C('#ffcf92'), emissiveIntensity: .62 });
+    M.saw = [['#ffcf92', .3], ['#e8b67c', .13], ['#8fa0b4', .035]].map(([c, k]) => K.mat({ color: '#1b1d20', emissive: C(c), emissiveIntensity: k, roughness: .4 }));   // roof glass: lit, half lit, dark
     hall(-86, -34, 60, 54, 13, true); hall(-20, -88, 74, 45, 12, true); hall(88, -52, 62, 63, 14, true); hall(-92, -106, 56, 36, 11); hall(64, -122, 48, 36, 12, true); hall(150, -96, 44, 60, 12); hall(-160, -84, 40, 60, 10);
     office(-66, 34, 30, 22, 17); office(74, 22, 36, 20, 24); office(-140, -20, 26, 44, 32); office(136, -8, 24, 40, 40); office(18, -138, 30, 18, 21);
 
