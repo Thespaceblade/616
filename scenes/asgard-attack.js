@@ -40,7 +40,7 @@
     { target: 'gun:gun-mole-right', severity: .9, smoke: .4 }, { target: 'gun:gun-terrace-left', severity: .66 },
     { kind: 'break', near: polar(.44, 490), severity: .62, smoke: .5, seed: 4 }, { kind: 'break', near: polar(-.56, 450), severity: .42, seed: 9 },
     { kind: 'breach', at: [polar(.165, 564)[0], 17, polar(.165, 564)[1]], facing: .165, radius: 13, severity: .8, smoke: .15, seed: 6 },
-    { kind: 'scorch', at: polar(-.30, 612), radius: 26, severity: .8, smoke: .7 }, { kind: 'scorch', at: polar(.36, 606), radius: 22, severity: .6, smoke: .2 }, { kind: 'scorch', at: [15, -44], radius: 20, severity: .7, fire: .3, smoke: .3 },
+    { kind: 'scorch', at: polar(-.30, 612), radius: 26, severity: .8, smoke: .7 }, { kind: 'scorch', at: polar(.36, 606), radius: 22, severity: .6, smoke: .2 }, { kind: 'scorch', at: [15, -46], radius: 25, severity: .85, fire: .35, smoke: .3 },
   ];
   const HARROW = { size: [9, 15, 70], what: 'Harrow' }, SKIFF = { size: [5, 3, 13], what: 'skiff' };
   const AIR = () => ({
