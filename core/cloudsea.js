@@ -10,6 +10,7 @@
 //   light    [x, y, z] toward the light, or null for the scene's    about    [x, z] the middle of what the sea lies round
 //   wind     [x, z] metres a second it drifts                       floor    colour of what shows through the holes
 //   shade    { m: Matrix4 of a ship, boxes: [[x, z, half length, half width], ...] }: the shadow it lays on the cloud
+//   open     true leaves the holes see-through, for a scene that draws its own ground or sea before the cloud; false fills them with floor
 //
 // How it is made: the same field of heaps as the sky's own clouds (sky.js FIELD), marched for every view into a small picture
 // that is drawn right after the sky and before everything else. So it costs the same whatever stands before it, and it is always
