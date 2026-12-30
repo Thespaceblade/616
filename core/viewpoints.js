@@ -47,7 +47,7 @@
   // a name of its own. To everything that asks what it is (its hour, its weather, its grade) it is the event's scene still.
   const other = (key, c) => {
     const name = key + '~' + c.id, def = SC[key];
-    SC[name] ||= { ...def, points: null, async build(S, D) {
+    SC[name] ||= { ...def, when: def.when || window.LOOK?.WHEN[key], points: null, async build(S, D) {
       Object.defineProperty(S, 'key', { get: () => key, set() {}, configurable: true });
       c.stand(c.id); try { await def.build(S, D); } finally { c.stand(''); }
       S.point = c.id;
