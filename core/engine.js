@@ -60,7 +60,7 @@ engine: {
   const NEED = {
     rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['core/armor.js', 'core/armor-expo.js', 'core/destruction.js', 'scenes/expo-drones.js', 'scenes/expo-set.js', 'scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
-    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/fury.js', 'scenes/times.js'], harlem: ['scenes/times.js', 'scenes/harlem-set.js', 'scenes/harlem.js'],
+    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/streetwear.js', 'scenes/times.js'], harlem: ['scenes/times.js', 'scenes/harlem-set.js', 'scenes/harlem.js'],
     rockefeller: ['scenes/rockefeller.js'], gargantos: ['scenes/gargantos.js'], ultron: ['scenes/ultron.js'], void: ['scenes/void.js'],
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
@@ -76,7 +76,7 @@ engine: {
     dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: [...DC, 'core/brave.js', 'scenes/hains.js', 'scenes/whitehouse-event.js'], dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'core/pile.js', 'core/smoke.js', 'core/carrier.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
-    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof.js'],
+    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
