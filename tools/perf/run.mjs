@@ -14,8 +14,8 @@
 //
 //            --base=<folder> (the site before the change: a scene that is only slow is opened there too, slow.mjs)
 //
-// A scene's other viewpoints are counted too, each with a budget of its own (budget.json views): S.wide with its button (engine.js
-// otherView), and SC.<key>.points with theirs (core/viewpoints.js). They are read from the open scene, so none has to be listed.
+// A scene's other viewpoints (SC.<key>.points, core/viewpoints.js) are counted too, each with a budget of its own (budget.json
+// views). They are read from the open scene, so none has to be listed.
 //
 // The scenes are found, not listed (tools/ci/registry.mjs): every event of pages/data.js, and every scene in core/engine.js
 // NEED with a page of its own in dev/, which is opened there. page:<file> opens a page for its uncaught errors only.
@@ -178,22 +178,21 @@ async function count() {
 // The other places a scene can be seen from: gone to by their own buttons, so that what happens on the way is run too.
 async function viewpoints(errors) {
   const list = await evaluate(`(() => { const S = NYC.views[0].S;
-    try { return (${listed})(SC[S.key]?.points?.(S), id => !!document.querySelector('[data-point="' + id + '"]'), !!(S.wide && NYC.otherView)); } catch (e) { return String(e); } })()`);
+    try { return (${listed})(SC[S.key]?.points?.(S), id => !!document.querySelector('[data-point="' + id + '"]')); } catch (e) { return String(e); } })()`);
   if (typeof list === 'string') { errors.push('its viewpoints: ' + list); return []; }
   const out = [];
   for (const w of list || []) {
     if (w.by === 'none') { out.push({ id: w.id, skipped: w.why }); continue; }
     const id = JSON.stringify(w.id), t0 = Date.now(); let left;
-    await evaluate(w.by === 'other' ? 'NYC.otherView(NYC.views[0]), 1' : w.by === 'button' ? `document.querySelector('[data-point=${id}]').click(), 1`
+    await evaluate(w.by === 'button' ? `document.querySelector('[data-point=${id}]').click(), 1`
       : `(() => { const v = NYC.views[0], c = SC[v.S.key].points(v.S).find(c => c.id === ${id}), o = v.controls; Object.assign(o, { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity });
           v.home = { p: v.cam.position.clone().set(...c.p), t: o.target.clone().set(...c.t), fov: c.fov }; NYC.resetView(v); return 1; })()`);
     await sleep(500);
-    while (Date.now() - t0 < LIMIT) { left = await evaluate(`(() => { const v = NYC.views[0]; return v.state === 'error' ? 'error' : v.state !== 'ready' || v.mist || v.fly ? 'the way there' : ${w.by === 'other' ? "''" : `(${there})(v, SC[v.S.key].points(v.S).find(c => c.id === ${id}))`} || NYC.missing(v); })()`); if (left === '' || left === 'error') break; await sleep(250); }
+    while (Date.now() - t0 < LIMIT) { left = await evaluate(`(() => { const v = NYC.views[0]; return v.state === 'error' ? 'error' : v.state !== 'ready' || v.mist || v.fly ? 'the way there' : (${there})(v, SC[v.S.key].points(v.S).find(c => c.id === ${id})) || NYC.missing(v); })()`); if (left === '' || left === 'error') break; await sleep(250); }
     if (left !== '') { out.push({ id: w.id, fail: left === 'error' ? 'its scene did not build' : `not there after ${LIMIT / 1000} s (${left || 'no answer'})`, slow: left !== 'error' }); break; }
     await evaluate(`(() => { const v = NYC.views[0]; v.controls.autoRotate = false; v.swing = 0; return 1; })()`);
     const r = await count(); out.push(r ? { id: w.id, tris: r.tris, calls: r.calls, spikes: r.spikes, secs: +((Date.now() - t0) / 1000).toFixed(1) } : { id: w.id, slow: true, fail: 'the page stopped answering' });
     if (!r) break;
-    if (w.by === 'other') { await evaluate('NYC.resetView(NYC.views[0]), 1'); await sleep(500); }
   }
   return out;
 }

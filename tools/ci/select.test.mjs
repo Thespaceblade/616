@@ -143,9 +143,9 @@ test('budgets: the scenes whose numbers changed, and a raise is named', () => {
   is(change({ 'tools/perf/budget.json': SITE['tools/perf/budget.json'].replace('}}}', '}},"wall":{"expo":9}}') }), 'none', []);
 });
 test('a raised budget of a viewpoint is named too', () => {
-  const b = w => { const o = JSON.parse(SITE['tools/perf/budget.json']); o.scenes.expo.ci.views = { wide: { tris: 200, calls: w } }; return JSON.stringify(o); };
+  const b = w => { const o = JSON.parse(SITE['tools/perf/budget.json']); o.scenes.expo.ci.views = { portal: { tris: 200, calls: w } }; return JSON.stringify(o); };
   const plan = select({ base: site({ ...SITE, 'tools/perf/budget.json': b(20) }), head: site({ ...SITE, 'tools/perf/budget.json': b(30) }), files: [{ path: 'tools/perf/budget.json', status: 'M' }] });
-  assert.deepEqual(plan.raised, ['expo (ci) wide calls 20 -> 30']);
+  assert.deepEqual(plan.raised, ['expo (ci) portal calls 20 -> 30']);
 });
 test('the checks themselves: everything', () => { for (const p of ['tools/perf/run.mjs', 'tools/ci/select.mjs', '.github/workflows/perf-budget.yml']) is(change({ [p]: 'x' }), 'full', ALL); });
 test('no files at all: nothing', () => is(change({}), 'none', []));
@@ -246,10 +246,10 @@ test('real site: a table that is no longer plain data opens every scene', () => 
 // ---------- other viewpoints (tools/perf/views.mjs), with the entries of the Battle of New York (pull request #254)
 test('viewpoints: the unnamed entry is the main view, and one that cannot be reached whole is not counted', () => {
   const only = [{ visible: false }], battle = [{ id: '', name: 'The team' }, { id: 'portal', name: 'The portal', p: [0, 90, 400], t: [0, 200, 0], fov: 40, only }], by = (...a) => listed(...a).map(w => [w.id, w.by]);
-  assert.deepEqual(by(battle, () => true, false), [['portal', 'button']]);
-  assert.deepEqual(by(battle, () => false, false), [['portal', 'none']]);
-  assert.deepEqual(by([{ id: 'grant', p: [1, 2, 3] }, { id: 'quay', stand() {} }], () => false, false), [['grant', 'camera'], ['quay', 'none']]);
-  assert.deepEqual(by([], () => true, false), []); assert.deepEqual(by(undefined, () => true, false), []); assert.deepEqual(by(undefined, () => true, true), [['wide', 'other']]);
+  assert.deepEqual(by(battle, () => true), [['portal', 'button']]);
+  assert.deepEqual(by(battle, () => false), [['portal', 'none']]);
+  assert.deepEqual(by([{ id: 'grant', p: [1, 2, 3] }, { id: 'quay', stand() {} }], () => false), [['grant', 'camera'], ['quay', 'none']]);
+  assert.deepEqual(by([], () => true), []); assert.deepEqual(by(undefined, () => true), []);
   const at = (x, y, z) => ({ home: { p: { x, y, z } } });
   assert.match(there(at(0, 90, 400), battle[1]), /hidden/); only[0].visible = true;
   assert.equal(there(at(0, 90, 400), battle[1]), ''); assert.match(there(at(0, 10, 100), battle[1]), /not there yet/);

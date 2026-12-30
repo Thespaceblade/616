@@ -151,7 +151,7 @@ Then open http://localhost:8616.
   draw calls and seconds-to-scene against `tools/perf/budget.json`, and that nothing on the page throws (frame rate is never
   checked). It finds the scenes itself: every event in `pages/data.js`, and scenes in `NEED` that have a page in `dev/`
   (`tools/ci/registry.mjs`). There is no list to add a new scene to.
-  - *Viewpoints.* A scene that can be seen from more than one place (`S.wide`, or `SC.<key>.points`) is counted from each, and each
+  - *Viewpoints.* A scene that can be seen from more than one place (`SC.<key>.points`, `core/viewpoints.js`) is counted from each, and each
     has its own budget under `views`. One without a budget is reported, and fails only for errors.
   - *Machines.* Budgets are kept apart: `local` (a Mac's GPU), `ci` (GitHub's runners, software GL) and `jason-pc` (that PC's GPU,
     `--env=jason-pc`; not measured yet, and never held against another machine's numbers). After an intended change,

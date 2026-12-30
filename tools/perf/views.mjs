@@ -1,9 +1,9 @@
 // The other places a scene can be seen from, as run.mjs reads them from the open page (it sends these two functions there).
 //
 // points: SC.<key>.points(S), core/viewpoints.js. An entry without an id only names the button of the main view. button(id): is
-// there a button for it on the page? wide: the scene has S.wide and the engine a button for it (goes when no scene uses it).
-export function listed(points, button, wide) {
-  const out = wide ? [{ id: 'wide', by: 'other' }] : [];
+// there a button for it on the page?
+export function listed(points, button) {
+  const out = [];
   for (const c of points || []) {
     if (!c.id) continue;
     if (button(c.id)) out.push({ id: c.id, by: 'button' });
