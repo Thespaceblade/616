@@ -33,10 +33,11 @@ window.STARK_ARMOR = (() => {
   const AIM = { bend: -.02, twist: -.16, nod: .04, look: -.12, hip: [[-.26, .1], [.1, .1]], knee: [.46, .2], foot: .4, hand: [[.34, .55, .58], [.46, .14, .02]], pole: [[1, -1, -.2], [1, .1, -.8]], palm: [[.25, .1, 1], [.25, -1, .1]] };
   function markIII(S) { const g = ARMOR.figure(S, 'mark3', { pose: 'stand' }); ARMOR.pose(g, 'hover'); g.userData.pose = now => ARMOR.pose(g, AIM, Math.min(1, now.beam * 1.4), 'hover'); return g; }
   // The Iron Monger walks in when the scene moves it, and holds the gun up while it fires.
+  const guard = () => ({ ...ARMOR.POSES.brace, bend: .03, hand: [[.46, .41, .57], [.58, .14, .2]], pole: [[.35, -1, -.35], [1, -.1, -.7]] });
   const STRIDE = { bend: .1, twist: .08, hip: [[-.4, .11], [.24, .11]], knee: [.42, .3], foot: [0, .16], hand: [[.52, .26, .44], [.6, .1, .24]], pole: [[1, -.5, -.6], [1, -.2, -.8]], palm: [-1, 0, .2] }, bump = (s, a, b) => (s > a && s < b ? Math.sin((s - a) / (b - a) * Math.PI) : 0);
   function ironMonger(S) {
-    const g = ARMOR.figure(S, 'monger', { pose: 'brace' }), R = g.rig; let turn = 0, was = 0;
-    g.userData.pose = (now, t) => { ARMOR.pose(g, STRIDE, Math.max(bump(now.s, .5, 1.4), bump(now.s, 3.2, 4.1), bump(now.s, 13, 14.8)), 'brace'); ARMOR.ground(g); turn += Math.max(0, Math.min(.1, t - was)) * 26 * now.gun; was = t; R.barrels.rotation.y = turn; };
+    const GUARD = guard(), g = ARMOR.figure(S, 'monger', { pose: GUARD }), R = g.rig; let turn = 0, was = 0;
+    g.userData.pose = (now, t) => { ARMOR.pose(g, STRIDE, Math.max(bump(now.s, .5, 1.4), bump(now.s, 3.2, 4.1), bump(now.s, 13, 14.8)), GUARD); ARMOR.ground(g); turn += Math.max(0, Math.min(.1, t - was)) * 26 * now.gun; was = t; R.barrels.rotation.y = turn; };
     return g;
   }
   const SLOTS = {
