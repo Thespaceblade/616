@@ -194,7 +194,7 @@
       try { if (![s.x, s.z, s.ry ?? 0, s.y ?? 0, s.scale ?? 1].every(Number.isFinite)) throw new Error('x, z, y, ry and scale must be numbers'); if (typeof s.figure !== 'function') throw new Error('figure must be a function'); const g = await s.figure({ name: n, pose: s.pose, S }); if (!g?.isObject3D) throw new Error('figure gave no Object3D'); s.g = new T.Group(); s.g.add(g); s.own = g; s.g.name = s.label || n; who[n] = s; } catch (e) { bad(`slot "${n}"`, e.message); }
     }
     const some = Object.values(L).some(v => v > 0); if (!some && !Object.keys(who).length) return;
-    if (view) { S.cam = view === set.views.attack && innerWidth < innerHeight * .8 ? set.tall : view; k.eye = S.cam.p; }
+    if (view) { S.cam = view === set.views.attack && innerWidth < innerHeight * .8 ? set.tall : view; k.eye = S.cam.p; S.opening = false; }     // opening: this camera is the event's own, not to be moved back like the place's
     const clock = t => { const e = t + set.moment - (S.still ?? 1); return e < 0 ? e : (e + 1) % set.period - 1; }, up = f => S.up(t => f(clock(t))), H0 = k.H, KRO = { ...LAYOUT.slots.kro, ...(over.slots || {}).kro }, kc = back(KRO.x, KRO.z);
 
     // ---- the ground, and what changes it

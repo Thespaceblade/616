@@ -17,25 +17,30 @@
   nav.dev a[aria-current]{background:#fff;color:#111}
   footer.dev{position:fixed;left:12px;right:12px;bottom:10px;z-index:5;font-size:12px;text-shadow:0 1px 3px #000}
   footer.dev a{color:inherit}
-  .panel{position:fixed;right:12px;top:12px;z-index:5;display:grid;gap:2px;background:#000a;padding:8px 10px;border-radius:6px;font-size:12px}
-  .panel label{display:grid;grid-template-columns:62px 90px;align-items:center}
-  .panel input{width:90px;margin:0}
-  @media (max-width:700px){.panel{display:none}}
+  .knobs{position:fixed;right:12px;top:12px;z-index:5;display:grid;gap:2px;background:#000a;padding:8px 10px;border-radius:6px;font-size:12px}
+  .knobs label{display:grid;grid-template-columns:62px 90px;align-items:center}
+  .knobs input{width:90px;margin:0}
+  @media (max-width:700px){.knobs{display:none}}
 </style>
 </head>
 <body data-overlay>
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="stage" id="stage"><p class="load">Loading Camden</p><div class="labels"></div></div>
 <nav class="dev" aria-label="Views, slots and levels"></nav>
-<form class="panel" aria-label="Levels"></form>
+<form class="knobs" aria-label="Levels"></form>
 <footer class="dev"><div id="about"></div><div>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Contains Environment Agency information © Environment Agency and/or database right, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a> · Terrain Tiles, AWS Open Data</div></footer>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
 <script>window.V616 = {};</script>
 <script src="pages/data.js"></script>
 <script src="core/look.js"></script>
 <script src="core/lib.js"></script>
 <script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
 <script src="core/cars.js"></script>
 <script src="core/sky.js"></script>
 <script src="city/facades.js"></script>
@@ -77,7 +82,7 @@
   const link = (search, h, text, on) => `<a href="dev/camden.html${search}#${h}"${on ? ' aria-current="true"' : ''}>${text}</a>`, all = Object.keys(TEST).join();
   document.querySelector('nav.dev').innerHTML = [...EV.views, 'place'].map(n => link(location.search, n, NAMES[n], n === (spot || 'attack'))).join('') + br + (here ? [[null, 'Slots empty'], [all, 'Test all slots'], ['sersi', 'Sersi only'], ['kro', 'Kro only']].map(([f, n]) => link(turn('fill', f), spot, n, (f || '') === fill.join())).join('') : '')
     + br + link('?levels=0', spot, 'The place alone', q.get('levels') === '0') + [-.2, .4, 1.15, 2.4, 5].map(m => link(turn('at', m), spot, m + ' s', +(q.get('at') ?? 1.15) === m)).join('') + link(turn('still', q.get('still') === '0' ? null : 0), spot, q.get('still') === '0' ? 'Hold still' : 'Run');
-  const panel = document.querySelector('.panel'); panel.innerHTML = Object.entries(levels).map(([n, v]) => `<label>${n}<input type="range" name="${n}" min="0" max="1.5" step=".1" value="${v}"></label>`).join('');
+  const panel = document.querySelector('.knobs'); panel.innerHTML = Object.entries(levels).map(([n, v]) => `<label>${n}<input type="range" name="${n}" min="0" max="1.5" step=".1" value="${v}"></label>`).join('');
   panel.addEventListener('change', e => { location.search = turn(e.target.name, e.target.value); });
   document.getElementById('about').textContent = fill.length ? 'Slot test: the blocks are not the characters, and are not part of the event.' : 'A Deviant in Camden, from Eternals (2021). Not finished: Sersi, Sprite, Dane Whitman and Kro are pending, so this is what the attack does to the place.';
   addEventListener('hashchange', () => location.reload());
