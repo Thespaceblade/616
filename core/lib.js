@@ -1485,7 +1485,9 @@ window.K = (() => {
       if (fac) for(let i=start;i<batch.p.length;i+=3) rgb.push(fac.rgb[0],fac.rgb[1],fac.rgb[2]);
       else if (look) for(let i=start;i<batch.p.length;i+=3) rgb.push(look.tone[0],look.tone[1],look.tone[2]);
       else for(let i=start;i<batch.p.length;i+=3) rgb.push(red*k*(1+warmth),green*k,blue*k*(1-warmth));
-      const tint=o.roofCol!=null ? C(o.roofCol) : look ? look.tint : roofTint(st,yr??2025,y,rng(b[2][0]*1013+b[2][1]));
+      let tint=o.roofCol!=null ? C(o.roofCol) : look ? look.tint : roofTint(st,yr??2025,y,rng(b[2][0]*1013+b[2][1]));
+      // roofTop: the lightest a roof may be (0 to 1), where a white one seen edge on would burn out against the wall under it
+      if (o.roofTop) { const top=Math.max(tint.r,tint.g,tint.b); if (top>o.roofTop) tint=tint.clone().multiplyScalar(o.roofTop/top); }
       const colors=roofColors[near];
       for(let i=roofStart;i<roof.p.length;i+=3)colors.push(tint.r,tint.g,tint.b);
       const lot={ x: cx, z: cz, h, y, ring: out, st, lod: !!m };
