@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-37-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 37">
+  <img src="https://img.shields.io/badge/events-39-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 39">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -82,6 +82,10 @@ The map also leaves New York. In London, the Old Royal Naval College, Tower Brid
 
 Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
 
+Afghanistan has one event from *Iron Man*: [Out of the cave](https://616.jasonindata.com/map.html#caveescape), Tony Stark's escape in the Mark I.
+
+Malibu has one event from *Iron Man*: [First flight of the Mark II](https://616.jasonindata.com/map.html#malibuFlight), over the sea by Tony Stark's house.
+
 Long Beach, California, has the last fight from *Iron Man*: [Iron Man and the Iron Monger](https://616.jasonindata.com/map.html#starkroof), on the roof of Stark Industries.
 
 ## How it works
@@ -107,7 +111,7 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there. Both sort the events by MCU phase (`phase` on each film in `pages/data.js`) |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
@@ -148,11 +152,25 @@ Then open http://localhost:8616.
 - **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
   three at once; removing the label or closing the pull request frees its place.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
-  draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
-  software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
-  After an intended change, `--update [keys…]` rewrites the `local` budget of the scenes it ran. CI splits the
-  scenes over ten runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
-  pass them to `node tools/perf/run.mjs --update --from <files…>`: the highest number of each scene counts.
+  draw calls and seconds-to-scene against `tools/perf/budget.json`, and that nothing on the page throws (frame rate is never
+  checked). It finds the scenes itself: every event in `pages/data.js`, and scenes in `NEED` that have a page in `dev/`
+  (`tools/ci/registry.mjs`). There is no list to add a new scene to.
+  - *Viewpoints.* A scene that can be seen from more than one place (`SC.<key>.points`, `core/viewpoints.js`) is counted from each, and each
+    has its own budget under `views`. One without a budget is reported, and fails only for errors.
+  - *Machines.* Budgets are kept apart: `local` (a Mac's GPU), `ci` (GitHub's runners, software GL) and `jason-pc` (that PC's GPU,
+    `--env=jason-pc`; not measured yet, and never held against another machine's numbers). After an intended change,
+    `--update [keys…]` rewrites the budget of the scenes it ran. For `ci`, download a run's `perf-*` files (`gh run download <run>`)
+    and pass them to `node tools/perf/run.mjs --update <keys…> --from <files…>`: the highest number of each scene counts. A new scene
+    needs only its `ci` budget, written this way by whoever adds it.
+  - *Slow runners.* Triangles and calls are the same on every runner, seconds are not. A scene over its seconds is opened again, and
+    then as it was before the change, on the same machine (`tools/perf/slow.mjs`). It fails if the change made it slower, and is
+    reported as a slow runner if not.
+- **Checks on a pull request.** `tools/ci/select.mjs` works out from the changed files which scenes to open: those that load them, and
+  three smoke tests (the globe, one scene, the front page). Adding a scene to the registry in `core/engine.js` opens that scene;
+  changing anything else there, or any shared file, opens all of them, and so does a file it does not know. Documentation and
+  screenshots open none. `node tools/ci/select.mjs --base origin/main` prints the choice and the reasons.
+  Every scene is opened every night, and by hand before a release: `gh workflow run perf-budget.yml`. The check to require is
+  **CI result**: it always reports, and also fails if a scene loads a file the selector would not have linked to it.
 
 </details>
 

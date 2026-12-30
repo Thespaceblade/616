@@ -13,6 +13,7 @@ window.PLACES = {
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
+  afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
@@ -52,6 +53,12 @@ window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
+  { id: 'caveescape', where: 'afghanistan', y: 2008.1, year: '2008', title: 'Out of the cave', place: 'A Ten Rings camp, Kunar Province', boro: 'Afghanistan', film: 'Iron Man', rel: '2008',
+    text: "The Ten Rings have held Tony Stark in a cave for three months and want a missile. He and Ho Yinsen, another prisoner, have built a suit of armor from the parts instead. Yinsen dies to buy him time, and Tony walks out in the Mark I and turns its flamethrowers on the camp and its Stark weapons.",
+    after: 'He flies clear as the camp blows up, and the suit breaks apart when it hits the desert. James Rhodes finds him there. Back home, Tony announces that Stark Industries will stop making weapons.' },
+  { id: 'malibuFlight', where: 'la', y: 2008.3, year: '2008', title: 'First flight of the Mark II', place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man', rel: '2008',
+    text: "The Mark II has only hovered in Tony Stark's workshop. J.A.R.V.I.S. wants more tests before it flies, but Tony takes it straight out over the Pacific at night. Then he climbs, to see how high it can go.",
+    after: 'Ice covers the suit and its power fails. Tony falls until he can break the ice loose, and the jets come back just above the street. He lands at home through the roof, a piano and one of his cars. The next suit is made of a gold-titanium alloy, so that it will not ice up.' },
   { id: 'starkroof', where: 'la', y: 2008.5, year: '2008', title: 'Iron Man and the Iron Monger', place: 'Stark Industries headquarters', boro: 'Long Beach', film: 'Iron Man', rel: '2008',
     text: "Obadiah Stane has had a bigger suit built, the Iron Monger, and runs it on the arc reactor he pulled out of Tony Stark's chest. Tony has only his first, weaker reactor to power the Mark III. Their fight ends on the roof of Stark Industries, above the factory's giant arc reactor.",
     after: 'With his power almost gone, Tony tells Pepper Potts to overload the big reactor. The blast stuns Stane, and he falls into it. Tony is handed a cover story for the press. He reads a little of it, then tells them he is Iron Man.' },
