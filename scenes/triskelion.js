@@ -10,6 +10,8 @@
 //   carrier(o)        one helicarrier, 300 m long, bow along +x, its deck at y = 0; o.lost: the engine pods it no longer has;
 //                     o.near: with the railings and small parts that only show close up
 //   the smoke, dust and fire are K.fx.billows (core/fx.js): every puff in one draw, lit by the sun and shaded by the smoke between
+//   K.dc.triskelion   what scenes/triskelion-heroes.js works with: that file adds Steve Rogers, the Winter Soldier and Sam Wilson, the bay
+//                     under the hull and the room in the tower they are in, and the places to see them from (dev/dc.html#triskelion.bay)
 (() => {
   'use strict';
   const T = THREE, { std, rng, C, tex, cv } = K, PI = Math.PI, TAU = PI * 2, RAD = PI / 180;
@@ -111,7 +113,8 @@
 
   // ------------------------------------------------------------------ the headquarters
   // In its own frame: metres, y from sea level. The front wall's middle looks along bearing FRONT; the hull went in at HIT.
-  const FRONT = 45 * RAD, SPAN = 43 * RAD, HIT = { a: 63 * RAD, y: 98 }, TOP = 152, RO = 56, RI = 45, YB = 1;
+  const FRONT = 45 * RAD, SPAN = 43 * RAD, HIT = { a: 63 * RAD, y: 98 }, WIN = { a0: 28.5 * RAD, a1: 37 * RAD, y0: 126.3, y1: 129.75 }, TOP = 152, RO = 56, RI = 45, YB = 1;
+  // WIN: the window Sam Wilson goes out of, in the louvred band: the wall is open there and one louvre is gone.
   // How deep in the wound a point of the front wall is: above 0 the wall is gone.
   const wound = (a, y) => { const s = (a - HIT.a) * RO, h = y - HIT.y, tail = s < 0 ? 1 + sm(0, 50, -s) * .7 : 1; return 1 - Math.hypot(s / (27 * tail), (h - s * .12) / (s < 0 ? 19 - Math.min(9, -s * .16) : 21)) + (fbm(s * .16 + 40, h * .16, 3) - .5) * 1.15; };
   function headquarters(W, M) {
@@ -121,9 +124,10 @@
     // ---- the tower. The wall that was hit is laid in cells, so that it can be broken; the other two stand whole, and higher
     const na = 74, nh = 60, a0 = FRONT - SPAN, a1 = FRONT + SPAN, ya = j => YB + (TOP - YB) * j / nh, aa = i => lerp(a0, a1, i / na), at = (r, a, y) => [Math.sin(a) * r, y, Math.cos(a) * r], gone = new Set();
     for (let i = 0; i < na; i++) for (let j = 0; j < nh; j++) if (wound((aa(i) + aa(i + 1)) / 2, (ya(j) + ya(j + 1)) / 2) > 0) gone.add(i * 100 + j);
+    const win = TK.stage ? WIN : null, open = (i, j) => win && aa(i + 1) > win.a0 && aa(i) < win.a1 && ya(j + 1) > win.y0 && ya(j) < win.y1;
     const push = (i, j) => { const a = aa(i), y = ya(j), w = wound(a, y); return at(RO - 3.2 * sm(-.4, .1, w) * (.4 + noise(i * .9, j * .9)), a + (w > -.12 && i && i < na ? (noise(i * 3.1, j * 2.7) - .5) * .016 : 0), y + (w > -.12 && j && j < nh ? (noise(i * 2.3, j * 3.7, 5) - .5) * 2 : 0)); };
     for (let i = 0; i < na; i++) for (let j = 0; j < nh; j++) {
-      if (gone.has(i * 100 + j)) continue; const c = [push(i, j), push(i + 1, j), push(i + 1, j + 1), push(i, j + 1)], N = [aa(i), aa(i + 1), aa(i + 1), aa(i)].map(a => [Math.sin(a), 0, Math.cos(a)]); P.quad('wall', c, 1, [[aa(i) * RO, ya(j)], [aa(i + 1) * RO, ya(j)], [aa(i + 1) * RO, ya(j + 1)], [aa(i) * RO, ya(j + 1)]], N);
+      if (gone.has(i * 100 + j) || open(i, j)) continue; const c = [push(i, j), push(i + 1, j), push(i + 1, j + 1), push(i, j + 1)], N = [aa(i), aa(i + 1), aa(i + 1), aa(i)].map(a => [Math.sin(a), 0, Math.cos(a)]); P.quad('wall', c, 1, [[aa(i) * RO, ya(j)], [aa(i + 1) * RO, ya(j)], [aa(i + 1) * RO, ya(j + 1)], [aa(i) * RO, ya(j + 1)]], N);
       // the broken edge shows how thick the wall is
       const lip = (p, q, k = 3.4) => { const inn = v => { const l = Math.hypot(v[0], v[2]), t = (l - k * (.6 + noise(v[0], v[1], v[2]) * .8)) / l; return [v[0] * t, v[1], v[2] * t]; }; P.quad('torn', [p, q, inn(q), inn(p)], .8); };
       if (gone.has((i + 1) * 100 + j)) lip(c[1], c[2]); if (i && gone.has((i - 1) * 100 + j)) lip(c[3], c[0]); if (gone.has(i * 100 + j + 1)) lip(c[2], c[3]); if (j && gone.has(i * 100 + j - 1)) lip(c[0], c[1]);
@@ -132,8 +136,8 @@
     P.arc('dark', RI - .5, RI + .4, a0, a1, YB, TOP - 1, { ends: false }); // what is behind it: the floors, their broken edges, columns, a few lights still on
     for (let k = 0; k < 13; k++) { const y = HIT.y - 26 + k * 4.4; for (let i = 0; i < na; i++) { const a = (aa(i) + aa(i + 1)) / 2, w = wound(a, y); if (w < -.35) continue; const r = RO - 2.4 - clamp(w, 0, 1) * 7 * (.5 + noise(i * .7, k * 3.3)) - 1.4 * R(); P.arc('torn', RI, Math.max(RI + 1, r), aa(i), aa(i + 1), y, y + .55, { under: true, inner: false, tint: .55 + R() * .3 }); if (i % 6 === 0) P.box('torn', Math.sin(a) * (RI + 3), y, Math.cos(a) * (RI + 3), 1, 4.4, 1, .6); if (w > 0 && R() < .5) { const u = at(r, a, y + .3), t = 1 + R() * 3; P.rod('steel', u, [u[0] + Math.sin(a) * t, u[1] - R() * 1.6, u[2] + Math.cos(a) * t], .07, .6, 3); } if (R() < .09) P.arc(R() < .5 ? 'blaze' : 'lamp', RI + .5, RI + .7, aa(i), aa(i + 1), y + 2.4, y + 3.4, { ends: false }); } }
     // the band of louvred windows near the top of the front wall, short of the wound
-    const louvre = (r, b0, b1, y0, y1, n) => { P.arc('glass', r - .4, r + .12, b0, b1, y0, y1, { ends: false }); for (let i = 0; i <= n; i++) P.arc('pale', r, r + .8, b0, b1, y0 + (y1 - y0) * i / n - .22, y0 + (y1 - y0) * i / n + .22, { under: true, inner: false }); for (const b of [b0, b1]) P.arc('wall', r, r + .8, b - .006, b + .006, y0 - .3, y1 + .3, {}); };
-    louvre(RO, 6 * RAD, 38 * RAD, 124, 136, 6);
+    const louvre = (r, b0, b1, y0, y1, n, w) => { for (const q of w ? [[b0, w.a0, y0, y1], [w.a1, b1, y0, y1], [w.a0, w.a1, y0, w.y0], [w.a0, w.a1, w.y1, y1]] : [[b0, b1, y0, y1]]) P.arc('glass', r - .4, r + .12, ...q, { ends: !!w }); for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n; for (const q of w && y > w.y0 && y < w.y1 ? [[b0, w.a0 - .006], [w.a1 + .004, b1]] : [[b0, b1]]) P.arc('pale', r, r + .8, ...q, y - .22, y + .22, { under: true, inner: false }); } for (const b of [b0, b1]) P.arc('wall', r, r + .8, b - .006, b + .006, y0 - .3, y1 + .3, {}); };
+    louvre(RO, 6 * RAD, 38 * RAD, 124, 136, 6, win);
     for (const c of [165, 285]) { const b0 = c * RAD - SPAN, b1 = c * RAD + SPAN; P.arc('wall', RI + 1, RO + 2.5, b0, b1, YB, TOP + 8, { top: 'roof' }); P.arc('pale', RO - 2, RO + 3, b0, b1, TOP + 7, TOP + 9.2, { top: 'roof' }); louvre(RO + 2.5, b0 + .06, b0 + .22, 26, 134, 40); louvre(RO + 2.5, b1 - .22, b1 - .06, 26, 134, 40); }
     // the core, seen through the three gaps: floor upon floor of louvres behind the walls
     for (const c of [105, 225, 345]) { const b0 = (c - 21) * RAD, b1 = (c + 21) * RAD; P.arc('glass', 0, 37, b0, b1, YB, TOP - 5, { ends: false }); for (let y = 10; y < TOP - 8; y += 3.1) P.arc('slot', 36.5, 38.4, b0, b1, y, y + .9, { ends: false, inner: false, under: true }); for (const s of [-1, 1]) P.arc('wall', 34, 43, c * RAD + s * 11 * RAD - .035, c * RAD + s * 11 * RAD + .035, YB, TOP - 5); }
@@ -260,10 +264,10 @@
     W.trees({ skip: (x, z) => built(x, z) || Math.abs(into(x, z)[0]) < 60 && into(x, z)[1] > -210 && into(x, z)[1] < -30 }); W.bank(); await pause();
     // the wood fills in round the buildings, where the survey's trees stop and the backdrop's are few
     { const R = rng(1932), L = []; for (let i = 0; i < 9000 && L.length < (W.lite ? 500 : 1500); i++) { const x = lerp(-620, 160, R()), z = lerp(-900, 230, R()); if (W.wet(x, z) || built(x, z) || Math.hypot(x - 50, z - 92) > 900 || x < -260 - (z + 120) * -.25) continue; if (Math.abs(z + 4 + (x - 55) * .21) < 24) continue; L.push([x, z, 9 + R() * 9, R() < .1 ? 2 : 0]); } W.trees({ more: L, skip: (x, z, h, k) => !L.some(q => q[0] === x && q[1] === z) }); }
-    await pause(); headquarters(W, M); await pause();
+    await pause(); const hq = headquarters(W, M); hq.updateMatrixWorld(true); await pause();
 
     // ---- the three carriers
-    const poses = SHIPS.map((s, i) => { const g = new T.Group(); g.name = 'Helicarrier'; g.position.set(...s.p); g.rotation.set(s.roll * RAD, s.yaw * RAD, s.pitch * RAD, 'YZX'); S.add(g); carrier({ lost: s.lost, scars: s.scars, seed: i + 1, near: !i }).into(g, M, 'Helicarrier'); g.updateMatrixWorld(true); return (x, y, z) => V(x, y, z).applyMatrix4(g.matrixWorld).toArray(); }); await pause();
+    const ships = [], poses = SHIPS.map((s, i) => { const g = new T.Group(); ships.push(g); g.name = 'Helicarrier'; g.position.set(...s.p); g.rotation.set(s.roll * RAD, s.yaw * RAD, s.pitch * RAD, 'YZX'); S.add(g); carrier({ lost: s.lost, scars: s.scars, seed: i + 1, near: !i }).into(g, M, 'Helicarrier'); g.updateMatrixWorld(true); return (x, y, z) => V(x, y, z).applyMatrix4(g.matrixWorld).toArray(); }); await pause();
 
     // ---- fire, smoke and dust
     // plume(p, d, s0, s1, n, o): a column that leaves p and leans along d; burst(p, r, n, o): fire at its heart, soot and dust thrown out round it
@@ -285,11 +289,12 @@
     // spray where wreckage has gone into the river
     const splash = (x, z, h, r) => { if (!W.wet(x, z)) return; for (let i = 0; i < 60 * few; i++) { const u = R(), t = R() * TAU, k = r * (.15 + .55 * u + .5 * u * u) * Math.sqrt(R()); put([x + Math.cos(t) * k, 1.5 + Math.pow(R(), .8) * h * (1 - k / r * .55), z + Math.sin(t) * k], r * (.8 + R() * .7), [.66, .72, .75], .2); } for (let i = 0; i < 34 * few; i++) { const t = R() * TAU, k = r * (.7 + R() * 1.1); put([x + Math.cos(t) * k, 1, z + Math.sin(t) * k], r * (.8 + R() * .6), [.66, .72, .75], .12); } };
     splash(206, 150, 34, 11); splash(178, 40, 22, 8); splash(236, 86, 26, 9); splash(150, 232, 15, 6);
+    TK.near = null; const who = TK.stage?.(S, { ship: ships[0], hq, M }) || {}; TK.smoke?.(put, { ship: ships[0], hq }); await pause();
     K.fx.billows(S, puffs, { few }); await pause();   // lit by the scene's own sun and sky, wherever its date, hour and weather put them
 
     // ---- what is in the air: lumps of the wall, plates of the hull, sparks
     const chunk = once('chunk', () => { const g = new T.IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .7 + noise(x * 3 + 9, y * 3 + 9, z * 3 + 9) * .7; p.setXYZ(i, x * k, y * k * .7, z * k * 1.2); } g.computeVertexNormals(); return K.shared(g); }), plate = once('plateBit', () => K.shared(new T.BoxGeometry(2, .12, 1.3))), Mx = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler();
-    const throwAt = (geo, mat, n, f, name) => { const k = K.kit({ cull: false, cast: () => name !== 'Sparks', receive: () => false, each: o => { o.name = name; o.userData.noContact = true; } }); for (let i = 0; i < n; i++) { const { p, s, c, q } = f(i); k.part(geo, mat, new T.Color(c), Mx.compose(V(...p), q || Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)), s.length ? V(...s) : V(s * (.7 + R() * .9), s * (.35 + R() * .6), s * (.6 + R() * .7)))); } k.finish({ add: o => S.add(o) }, true); };
+    const throwAt = (geo, mat, n, f, name) => { const k = K.kit({ cull: false, cast: () => name !== 'Sparks', receive: () => false, each: o => { o.name = name; o.userData.noContact = true; } }); for (let i = 0; i < n; i++) { const { p, s: s0, c, q } = f(i), s = TK.near?.(p, name) ? s0.length ? [0, 0, 0] : 0 : s0; k.part(geo, mat, new T.Color(c), Mx.compose(V(...p), q || Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)), s.length ? V(...s) : V(s * (.7 + R() * .9), s * (.35 + R() * .6), s * (.6 + R() * .7)))); } k.finish({ add: o => S.add(o) }, true); };
     const fly = (p, v, t) => [p[0] + v[0] * t, Math.max(.4, p[1] + v[1] * t - 4.9 * t * t), p[2] + v[2] * t], thrown = (w = 1) => { const t = Math.pow(R(), .7) * 3.7; return fly([hit[0] + rnd(6), hit[1] + rnd(18), hit[2] + rnd(30)], [(4 + R() * 24) * w, (R() - .3) * 22 * w, rnd(17) * w], t); };
     throwAt(chunk, std('#ffffff', .95), 900, () => ({ p: thrown(), s: .22 + Math.pow(R(), 6) * 3, c: ['#77736b', '#625e57', '#8a867d', '#4c4945'][R() * 4 | 0] }), 'Rubble'); throwAt(plate, std('#ffffff', .5, .5), 260, i => { const s = i % 3 ? a : b, p = i % 3 ? thrown(1.15) : s(rnd(130), -20 - R() * 90, rnd(60)); return { p, s: .3 + Math.pow(R(), 4) * 2.3, c: ['#4d5257', '#2c3034', '#666a6e'][R() * 3 | 0] }; }, 'Wreckage');
     const hot = std('#000000', 1, 0, { emissive: C('#ff9a3c'), emissiveIntensity: 7 }), up = V(1, 0, 0), trail = once('spark', () => K.shared(new T.BoxGeometry(1, 1, 1))); throwAt(trail, hot, 420, i => { const o = i % 5 ? [hit[0] + rnd(5), hit[1] + rnd(14), hit[2] + rnd(26)] : (i % 2 ? b(62, -4, -60) : a(-52, 3, 8)), v = V((i % 5 ? .8 : 0) + rnd(1), rnd(.9) + .25, rnd(1)).normalize().multiplyScalar(14 + R() * 26), t = .3 + R() * 1.5, d = V(v.x, v.y - 9.8 * t, v.z), l = d.length(); return { p: fly(o, v.toArray(), t), s: [l * .07, .16, .16], c: '#ffffff', q: new T.Quaternion().setFromUnitVectors(up, d.divideScalar(l)) }; }, 'Sparks');
@@ -299,8 +304,10 @@
     K.dc.split(S); S.far = 14000; const tall = innerWidth < innerHeight * .8;
     S.cam = tall ? { p: [500, 285, 290], t: [86, 104, 46], fov: 62 } : { p: [372, 226, 214], t: [54, 98, 0], fov: 50 };
     S.camPlanned = true; S.swing = 0; S.still = 1; S.maxPolar = 1.62; S.orbit = { az: [-.75, .62], dist: [.42, 1.5], polar: [.7, 1.6] };
-    const mark = (t, p) => S.label(t, ...p); mark('The Triskelion', [O[0], TOP + 24, O[1]]); mark('Project Insight helicarrier', a(-60, 26, 0)); mark('Helicarrier', b(0, 40, 0)); mark('Helicarrier', c(0, 40, 0)); mark('Theodore Roosevelt Bridge', [250, 30, -46]);
+    if (TK.cam) { Object.assign(S, { cam: TK.cam, near: .25, maxPolar: 2.7, camFloor: 1, orbit: { dist: [.3, 2.2], polar: [.25, 2.7] } }); const was = S.cull; S.cull = cam => { was?.(cam); const f = S._fit; if (f && f.min !== 45) { f.min = 45; f.r = 0; } }; }   // close up: the sun's shadow drawn finely round the eye
+    const mark = (t, p) => S.label(t, ...p); for (const [k, t] of [['steve', 'Steve Rogers'], ['winterSoldier', 'The Winter Soldier'], ['sam', 'Sam Wilson']]) if (who[k]) mark(t, [who[k].x, who[k].y + .55, who[k].z]); mark('The Triskelion', [O[0], TOP + 24, O[1]]); mark('Project Insight helicarrier', a(-60, 26, 0)); mark('Helicarrier', b(0, 40, 0)); mark('Helicarrier', c(0, 40, 0)); mark('Theodore Roosevelt Bridge', [250, 30, -46]);
     S.dc = W;
   }
+  const TK = K.dc.triskelion = { Pile, noise, FRONT, RO, RI, window: WIN };
   SC.triskelion = { at: AT, r: 900, sky: 0, bare: true, away: true, building: 'Building the Triskelion', build };
 })();

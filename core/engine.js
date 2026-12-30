@@ -65,7 +65,7 @@ engine: {
     veniceRialto: VEN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
     dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
-    triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/triskelion.js'],
+    triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],

@@ -205,11 +205,25 @@ Then open http://localhost:8616.
 - **Visual check.** `node tools/look/run.mjs [keys…] --before main` photographs scenes from fixed angles next to another branch
   and measures how much of each picture is burnt out or lost in black. It writes `.cache/look/index.html`.
 - **Budget.** `node tools/perf/run.mjs [keys…]` opens each scene in headless Chrome and checks triangles,
-  draw calls and seconds-to-scene against `tools/perf/budget.json` (CI runs it on every pull request with
-  software GL; frame rate is never checked). Budgets are kept per machine type: `local` (a Mac's GPU) and `ci`.
-  After an intended change, `--update [keys…]` rewrites the `local` budget of the scenes it ran. CI splits the
-  scenes over ten runners; to set the `ci` budget, download a run's `perf-*` files (`gh run download <run>`) and
-  pass them to `node tools/perf/run.mjs --update --from <files…>`: the highest number of each scene counts.
+  draw calls and seconds-to-scene against `tools/perf/budget.json`, and that nothing on the page throws (frame rate is never
+  checked). It finds the scenes itself: every event in `pages/data.js`, and scenes in `NEED` that have a page in `dev/`
+  (`tools/ci/registry.mjs`). There is no list to add a new scene to.
+  - *Viewpoints.* A scene that can be seen from more than one place (`SC.<key>.points`, `core/viewpoints.js`) is counted from each, and each
+    has its own budget under `views`. One without a budget is reported, and fails only for errors.
+  - *Machines.* Budgets are kept apart: `local` (a Mac's GPU), `ci` (GitHub's runners, software GL) and `jason-pc` (that PC's GPU,
+    `--env=jason-pc`; not measured yet, and never held against another machine's numbers). After an intended change,
+    `--update [keys…]` rewrites the budget of the scenes it ran. For `ci`, download a run's `perf-*` files (`gh run download <run>`)
+    and pass them to `node tools/perf/run.mjs --update <keys…> --from <files…>`: the highest number of each scene counts. A new scene
+    needs only its `ci` budget, written this way by whoever adds it.
+  - *Slow runners.* Triangles and calls are the same on every runner, seconds are not. A scene over its seconds is opened again, and
+    then as it was before the change, on the same machine (`tools/perf/slow.mjs`). It fails if the change made it slower, and is
+    reported as a slow runner if not.
+- **Checks on a pull request.** `tools/ci/select.mjs` works out from the changed files which scenes to open: those that load them, and
+  three smoke tests (the globe, one scene, the front page). Adding a scene to the registry in `core/engine.js` opens that scene;
+  changing anything else there, or any shared file, opens all of them, and so does a file it does not know. Documentation and
+  screenshots open none. `node tools/ci/select.mjs --base origin/main` prints the choice and the reasons.
+  Every scene is opened every night, and by hand before a release: `gh workflow run perf-budget.yml`. The check to require is
+  **CI result**: it always reports, and also fails if a scene loads a file the selector would not have linked to it.
 
 </details>
 
