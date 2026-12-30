@@ -235,7 +235,7 @@
   // Each: its name, the frame it is given in, the eye, what it looks at, the field of view; for an upright screen its own (tall) and how
   // many times as far off the eye is (back).
   const spots = {
-    bay: { name: 'In the glass bay', on: 'bay', p: [-4.75, 2.2, .55], t: [-.6, .62, -.02], fov: 45, tall: 72, back: 1.5 },
+    bay: { name: 'In the glass bay', on: 'bay', p: [-4.75, 2.2, .55], t: [-.6, .62, -.02], low: .2, fov: 45, tall: 72, back: 1.5 },   // low: the height it looks at on a wide screen, where the map's strip would hide the shield
     glass: { name: 'Under its broken floor', on: 'bay', p: [-3.6, -1.52, -.05], t: [-.8, .95, -.15], fov: 56, tall: 76, back: 1.4 },
     sam: { name: 'Beside Sam Wilson', on: 'tower', p: [Math.sin(28.6 * RAD) * 61.6, 128, Math.cos(28.6 * RAD) * 61.6], t: [Math.sin(33.2 * RAD) * 58.4, 127.4, Math.cos(33.2 * RAD) * 58.4], fov: 46, tall: 60 },
     window: { name: 'Below the window', on: 'tower', p: [Math.sin(36.4 * RAD) * 63.4, 124.9, Math.cos(36.4 * RAD) * 63.4], t: [Math.sin(33 * RAD) * 57.8, 127.4, Math.cos(33 * RAD) * 57.8], fov: 46, tall: 60 },
@@ -258,7 +258,7 @@
     // light, for the close views alone: the river's under the bay, the fire's at the window
     if (at) for (const [c, i, r, k, on, p] of [['#cfe2f2', .9, 17, 1.4, 'bay', [-4.5, 1.2, -1]], ['#ffd6b4', .5, 16, 1.5, 'tower', [Math.sin(41 * RAD) * 62.5, 123.5, Math.cos(41 * RAD) * 62.5]]]) { const l = new T.PointLight(c, i, r, k); l.position.copy(world(on, p)); S.add(l); }
     const eye = at && world(at.on, at.p.map((v, i) => at.t[i] + (v - at.t[i]) * (tall && at.back || 1))), sam = world('tower', LEAP); TK.near = (p, name) => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (name === 'Sparks' ? 70 : at.on === 'tower' ? 26 : 14); };
-    if (at) { TK.cam = { p: eye.toArray(), t: world(at.on, at.t).toArray(), fov: tall ? at.tall : at.fov }; } else TK.cam = null;
+    if (at) { TK.cam = { p: eye.toArray(), t: world(at.on, tall || at.low == null ? at.t : [at.t[0], at.low, at.t[2]]).toArray(), fov: tall ? at.tall : at.fov }; } else TK.cam = null;
     TK.who = Object.fromEntries(Object.entries(who).map(([k, p]) => [k, { p, ry: p.ry }])); return who;
   }
   // Small dust and smoke of these two places. put(p, size, colour, thickness, heat) is the scene's own.
