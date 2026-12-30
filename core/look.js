@@ -135,6 +135,9 @@ window.LOOK = (() => {
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
     triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)
     monaco: { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: .3, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [500, 6500] },   // the Grand Prix's own Sunday in 2010; a bright morning, the sun over the harbour (hour judged)
+    // The Incredible Hulk: filmed here in the second half of 2007, and the daylight in it is low and warm under broken cloud. So the middle of
+    // September, the sun 31 degrees up in the west-south-west, on the front of University College (year as in pages/data.js; day and hour judged)
+    culver: { at: [43.6615, -79.3956], tz: 'America/Toronto', glow: .7, date: '2010-09-15', hour: 16.4, weather: 'broken', see: [500, 6000] },
     randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
     veniceRialto: { at: 'venice', date: '2024-06-27', hour: 12.7, weather: 'clear', see: [200, 1700] },   // a school trip in early summer; just after midday the sun stands where the scene's own light did (163 degrees), but higher
     dcmonument: { at: 'dc', date: '2016-09-17', hour: 16.4, weather: 'clear', see: [900, 8200] },

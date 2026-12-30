@@ -103,6 +103,8 @@ All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond i
 
 Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
 
+One more event is on the map but not in the table yet: [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+
 ## How it works
 
 - **A real New York.** Over a million buildings from NYC Open Data, with real footprints, streets, trees and shorelines.
@@ -162,8 +164,10 @@ Then open http://localhost:8616.
 - **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
   which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
 - **Viewpoints.** A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
-  timeline show a button for each (`core/viewpoints.js`; the format is at the top of the file). The camera moves inside the
-  same cloud. A viewpoint is a camera in the scene already built, or `stand`, which builds the scene again for that place.
+  timeline show two arrows that go round them, and a counter (`core/viewpoints.js`; the format is at the top of the file). A scene has
+  one to three views, the main one included: the whole place, the subject closer, or something hidden from the others. With one there
+  are no arrows. The camera travels there where the way is clear (`glide`), or moves inside the same cloud. A viewpoint is a camera
+  in the scene already built, or `stand`, which builds the scene again for that place.
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.
@@ -261,6 +265,8 @@ San Francisco: streets, buildings and trees from the City and County of San Fran
 Venice: canals and buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). `data/venice/README.md` has the details.
 
 Monaco: streets, buildings and the line of the circuit © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). `data/monaco/README.md` has the details.
+
+Toronto: streets, buildings, paths and trees © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-license/). `data/culver/README.md` has the details.
 
 Inglewood: streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), building outlines and heights from the [County of Los Angeles](https://egis-lacounty.hub.arcgis.com/), and ground levels from the USGS 3D Elevation Program. `data/inglewood/README.md` has the details.
 

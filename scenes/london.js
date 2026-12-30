@@ -16,7 +16,7 @@
       for (const l of v.labels) S.label(...l);
     }
     SC[key] = { at: v.ll, r: 600, sky: 0, build, bare: true, away: true, building: v.building, spots: Object.keys(v.spots || {}) };
-    SC[key].points = () => Object.entries(v.spots || {}).map(([id, c]) => ({ id, name: { colonnade: 'Colonnade', court: 'Courtyard', air: 'From above', walkway: 'High walkway', footway: 'Roadway', river: 'River', towpath: 'Towpath', street: 'High Street', railway: 'Railway bridge' }[id] || id, p: c.p, t: c.t, fov: c.fov, ...(c.eye === 0 ? { orbit: v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] }, maxPolar: PI * .52 } : { eye: true }) }));      // where else to stand (core/viewpoints.js)
+    SC[key].points = () => Object.entries(v.also || {}).map(([id, name]) => [id, name, v.spots[id]]).map(([id, name, c]) => ({ id, name, p: c.p, t: c.t, fov: c.fov, ...(c.eye === 0 ? { orbit: v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] }, maxPolar: PI * .52 } : { eye: true }) }));      // the views of it on the site (core/viewpoints.js): also names them; the other spots are for dev/london.html
   }
 
   // The Thames at Greenwich, looking across to the Isle of Dogs.
@@ -50,6 +50,7 @@
     site: 'greenwich', ll: [51.48290, -.00600], year: 2013, fill: ['#97928a', .9], building: 'Building Greenwich', o: { at: [35, -37], mirror: false, paint: { base: '#77736a', lawn: '#3d4e25', mow: [.879, -.477, 2.6], pave: '#857f72', path: '#857d6c', bed: 'gravel' } },
     // the river end of the Grand Square, looking up the axis between the domes to the Queen's House; and from inside
     cam: { p: [-11.7, .9, -107.4], t: [39.5, 9.5, -19.5], fov: 60 }, tall: { p: [-20, 6, -122], t: [38, 13, -22], fov: 62 },
+    also: { air: 'From above, to the river' },
     spots: { colonnade: { p: [19.6, 3.5, -21.6], t: [51.5, 4.4, 37.6], fov: 66 }, court: { p: [70.3, 3.2, 41.5], t: [31.8, 9, -40], fov: 60 }, air: { p: [84, 13, 62], t: [27, 13, -48], fov: 58, eye: 0 } },
     labels: [['Old Royal Naval College, Greenwich', 39, 48, -25], ['Queen\'s House', 156, 20, 190], ['Cutty Sark', -248, 45, 4]],
     async make(k, step) {
@@ -64,6 +65,7 @@
     site: 'bridge', ll: [51.50550, -.07540], year: 2024, fill: ['#8f8b85', .9], building: 'Building Tower Bridge', o: { at: [2, -2] },
     // on the roadway between the towers, under the walkways; inside a walkway; and the whole bridge from the shore
     cam: { p: [-6.6, 10.5, 12.6], t: [17.4, 22, -39], fov: 62 }, tall: { p: [-9.6, 10.6, 20], t: [17.4, 28, -39], fov: 70 },
+    also: { footway: 'On the roadway', river: 'The whole bridge' },
     spots: { walkway: { p: [-13.1, 42.2, 15.6], t: [3.5, 41.4, -23.6], fov: 66 }, footway: { p: [-20, 10.5, 44], t: [-9, 12.5, 28], fov: 64 }, river: { p: [98, 13, 118], t: [-8, 27, -14], fov: 56, eye: 0 } },
     labels: [['Tower Bridge', 2, 70, -2], ['Tower of London', 60, 45, -300]],
     async make(k, step) {
@@ -79,6 +81,7 @@
   view('londonCamden', {
     site: 'camden', ll: [51.54130, -.14630], year: 2024, fill: ['#5a4a3c', 2.6], building: 'Building Camden Lock', o: { at: [35, 25], stucco: .3, shops: 1, gates: [[51.5, 12.7, 1], [55.5, 19.7, 1]], paint: { base: '#6a655d', walk: '#79746a', bed: 'setts', lanes: 'setts' } },
     orbit: { dist: [.5, 2], polar: [.5, 1.36] }, cam: { p: [20.6, 6.5, 41.4], t: [46, 4.4, 19], fov: 58 }, tall: { p: [17, 9, 44], t: [44, 4.5, 20], fov: 64 },
+    also: { railway: 'The Camden Lock bridge' },
     spots: { towpath: { p: [55.5, 3, 4.2], t: [36, 3.6, 18.5], fov: 60 }, street: { p: [97.5, 4.9, 11.5], t: [70, 5.4, -17], fov: 58 }, railway: { p: [50, 3.8, -34], t: [27, 5, -58], fov: 58 }, air: { p: [8, 19, 58], t: [48, 2, 12], fov: 52, eye: 0 } },
     labels: [['Camden Lock, Regent\'s Canal', 44, 8.5, 22], ['Camden High Street', 84, 8, -2]],
     async make(k, step, S) {
