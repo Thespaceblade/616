@@ -66,7 +66,7 @@ window.EVENTS = [
     text: "Steve Rogers runs out of a fake 1940s recovery room and stops dead as Nick Fury's cars box him in, in the Times Square of 2011." },
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
-  // The London scenes show the places only, as they stand: none of the film is in them, and each write-up says so.
+  // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
   // Of the Washington scenes, only the White House shows the place alone, like London's; the others show their events.
@@ -100,7 +100,7 @@ window.EVENTS = [
   { id: 'veniceRialto', where: 'venice', y: 2024.25, year: '2024', title: 'Hydro-Man at the Rialto', place: 'The Grand Canal at the Rialto Bridge', boro: 'Venice', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Mysterio fights Hydro-Man, a giant made of water, as it breaks through the Rialto Bridge on the Grand Canal in Venice." },
   { id: 'londonBridge', where: 'london', y: 2024.3, year: '2024', title: 'Mysterio over the Thames', place: 'Tower Bridge', boro: 'London', film: 'Spider-Man: Far From Home', rel: '2019',
-    text: "Spider-Man fights Mysterio's drones in Far From Home, over Tower Bridge. It is shown on a clear day, without the fight." },
+    text: "Spider-Man flies in among Mysterio's drones and breaks up their picture of a giant made of all four Elementals, over Tower Bridge." },
   { id: 'reveal', y: 2024.4, year: '2024', title: 'Identity revealed', place: 'Eighth Avenue at West 33rd Street', boro: 'Manhattan', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Peter Parker and MJ see Mysterio's last recording go out on a giant screen, outside Madison Square Garden." },
   { id: 'londonCamden', where: 'london', y: 2024.5, year: 'c. 2024', title: 'A Deviant in Camden', place: "Camden Lock, Regent's Canal", boro: 'London', film: 'Eternals', rel: '2021',
