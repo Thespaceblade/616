@@ -31,7 +31,7 @@
         const hedge = W.ln2(W.site.hedge).flatMap(l => l.slice(1).map((b, i) => [...l[i], ...b])), clear = (x, z) => hedge.every(([a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t) > .75; }), beds = []; for (const P of W.site.ground[6].map(W.mv)) { const xs = P[0].map(p => p[0]), zs = P[0].map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...zs), d = Math.max(...zs); if (Math.hypot((a + b) / 2, (c + d) / 2 - 40) > 150) continue; for (let i = 0, n = Math.min(3000, (b - a) * (d - c) * (Math.hypot((a + b) / 2, (c + d) / 2 - 70) < 60 ? 7 : 2)); i < n; i++) { const x = a + q() * (b - a), z = c + q() * (d - c); if (W.kind(x, z) === 6 && clear(x, z)) beds.push([x, z]); } }
         W.flowers(beds);
         for (const p of W.pools) W.jet(p);
-        return K.dc.events?.whitehouse?.(W, S);   // scenes/whitehouse-event.js, where it is loaded (dev/whitehouse.html)
+        return K.dc.events?.whitehouse?.(W, S);   // the fight in the Rose Garden, scenes/whitehouse-event.js
       } },
     // The path along the sea wall under the trees, and the fight on it, from just off the wall. eye: where the grass and the petals are thickest.
     dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],
@@ -46,10 +46,10 @@
       } },
   };
   const q = new URLSearchParams(location.search);
-  for (const [key, v] of Object.entries(VIEWS)) SC[key] = {
-    at: v.at, r: 900, sky: 0, bare: true, away: true, building: 'Building ' + v.name,
+  for (const [key, place] of Object.entries(VIEWS)) SC[key] = {
+    at: place.at, r: 900, sky: 0, bare: true, away: true, building: 'Building ' + place.name,
     async build(S) {
-      const c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
+      const v = { ...place, ...K.dc.events?.[place.place]?.view }, c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
       const W = await K.dc.build(S, { ...v, season, look: q.get('light') || v.look, blossom: b == null ? undefined : b !== '0', eye: v.eye || [c.p[0], c.p[2]] });
       await v.dress(W, S); K.dc.split(S);
       const up = a => v.up ? [a[0], W.ground(0, 0) + a[1], a[2]] : [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];

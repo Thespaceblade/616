@@ -56,14 +56,29 @@ window.BNW = (() => {
   }
 
   // ------------------------------------------------------------------ Sam
+  // The wings with the force of the blows in them: a violet light, brightest along a honeycomb of pale lines.
+  const charged = (wing, power) => wing.traverse(o => {
+    if (!o.isMesh || !o.material.isMeshStandardMaterial) return; const key = o.material.uuid + 'charge' + power.toFixed(2);
+    if (!made.has(key)) {
+      const m = o.material.clone(), was = o.material.onBeforeCompile, k = o.material.customProgramCacheKey(); m.defines = { ...o.material.defines };
+      m.onBeforeCompile = function (sh, r) { was.call(this, sh, r); sh.uniforms.bnwCharge = { value: power };
+        sh.vertexShader = 'varying vec2 vBnw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBnw = position.xy;');
+        sh.fragmentShader = 'varying vec2 vBnw; uniform float bnwCharge;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .03, .22), .88 * bnwCharge); vec2 q = vBnw * 15., s = vec2(1., 1.7320508), a = mod(q, s) - s * .5, b = mod(q - s * .5, s) - s * .5, h = abs(dot(a, a) < dot(b, b) ? a : b);
+            float e = .5 - max(h.x, dot(h, s * .5)), line = 1. - smoothstep(.02, .09, e), root = exp(-abs(vBnw.x) * .55);
+            totalEmissiveRadiance += bnwCharge * (vec3(.1, .045, .62) * (.3 + .7 * root) + vec3(.2, .15, .75) * line * (.2 + .8 * root)); }`); };
+      m.customProgramCacheKey = () => k + '|bnw-charge'; made.set(key, K.shared ? K.shared(m) : m);
+    }
+    o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;
+  });
   const isShield = g => g.isGroup && g.children.length > 4 && g.children[0].geometry?.type === 'LatheGeometry';
-  function sam(S, x, z, { wings = [true, true], shield = true, ...o } = {}) {
+  function sam(S, x, z, { wings = [true, true], shield = true, charge = 0, ...o } = {}) {
     const f = CH.figure(S, 'falcon', x, z, { lod: 0, hood: false, ...o }), r = f.rig;
     f.traverse(g => { if (isShield(g)) r.shield = g; });
     const kept = r.shield.parent; kept.remove(r.shield);
     dye(f, { '#f2eee9': '#1c3767', '#182c49': '#13213c', '#c6cfd1': '#e9ecee', '#283645': '#1e3d78', '#15171c': '#191c24' });
     kept.add(r.shield); if (!shield) kept.remove(r.shield);
-    r.wings.forEach((w, i) => { if (!wings[i]) w.removeFromParent(); });
+    r.wings.forEach((w, i) => { if (!wings[i]) w.removeFromParent(); else if (charge) charged(w, charge); });
     f.name = 'Sam Wilson'; return f;
   }
   const spare = () => sam({ add() {}, up: null }, 0, 0, { pose: 'hover' });

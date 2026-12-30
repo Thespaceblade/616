@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>White House, Rose Garden event (development)</title>
+<!-- The White House (scenes/dc.js, dcwhitehouse) with the event in its Rose Garden (scenes/whitehouse-event.js).
+     Options: ?event=0  the place as visitors see it      ?slots=test  a plain labelled block in every figure slot
+              ?season=summer|spring   ?light=day|gold|dusk|grey   ?still=0 -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .dcbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 14px Roboto, system-ui, sans-serif; }
+  .dcbar a { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .dcbar a[aria-current] { background: #16202a; color: #fff; }
+  .dcnote { position: fixed; z-index: 5; left: 12px; bottom: 12px; max-width: min(560px, calc(100vw - 24px)); padding: 9px 12px; background: #fffffff0; color: #16202a; border-radius: 3px; font: 13px/1.45 Roboto, system-ui, sans-serif; } .dcnote p { margin: 0; } .dcnote a { color: inherit; } .dcnote small { display: block; margin-top: 5px; opacity: .8; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="dc-stage"><p class="load">Building the White House</p><div class="labels"></div></div>
+<nav class="dcbar" id="dcbar" aria-label="Options"></nav>
+<div class="dcnote"><p id="dcnote"></p><small>Data: <a href="https://opendata.dc.gov/">City of Washington, D.C.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a></small></div>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="districts/dc.js"></script>
+<script src="districts/dc-landmarks.js"></script>
+<script src="scenes/dc.js"></script>
+<script src="core/brave.js"></script>
+<script src="scenes/hains.js"></script>
+<script src="scenes/whitehouse-event.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), off = q.get('event') === '0', test = q.get('slots') === 'test', bare = q.get('slots') === 'none', E = K.dc.events;
+  // A plain block with its slot's name on it, to show that a slot works. Dev page only.
+  const block = (name, h) => () => {
+    const c = K.cv(256, 128, g => { g.fillStyle = '#8f979c'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#16202a'; g.font = '700 34px sans-serif'; g.textAlign = 'center'; g.fillText('TEST BLOCK', 128, 56); g.fillText(name, 128, 98); });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(h * .4, h, h * .25), [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshStandardMaterial(i === 4 ? { map: K.tex(c), roughness: .8 } : { color: '#8f979c', roughness: .8 }))); m.position.y = h / 2; m.castShadow = m.receiveShadow = true; m.name = 'Test block ' + name; const o = new THREE.Group(); o.add(m); return o;
+  };
+  if (off) delete E.whitehouse; else if (test) for (const [k, h] of [['sam', 1.8], ['redHulk', 3]]) E.whitehouse.slots[k].figure = block(k, h);
+  if (!off && bare) for (const k in E.whitehouse.slots) E.whitehouse.slots[k].figure = null;
+  const go = o => { const p = new URLSearchParams(location.search); for (const [k, v] of Object.entries(o)) v == null ? p.delete(k) : p.set(k, v); const s = p.toString(); return location.pathname + (s ? '?' + s : ''); };
+  document.getElementById('dcbar').innerHTML = [['The event', { event: null, slots: null }, !off && !test && !bare], ['Test blocks in the slots', { event: null, slots: 'test' }, !off && test], ['Slots empty', { event: null, slots: 'none' }, !off && bare], ['The place alone', { event: 0, slots: null }, off]].map(([n, o, on]) => `<a href="${go(o)}"${on ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  document.getElementById('dcnote').textContent = off ? 'The White House from the South Lawn, without the event.' : 'Sam Wilson and the Red Hulk in the Rose Garden: the start of the last fight of Captain America: Brave New World (2025).';
+  window.dcView = NYC.makeView(document.getElementById('dc-stage'), 'dcwhitehouse', { wheel: true });
+  NYC.redraw();
+})();
+</script>
+</body>
+</html>
