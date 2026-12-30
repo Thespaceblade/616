@@ -37,6 +37,8 @@
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
+    // A set with no event on it: it opens on dev/hydra-train.html only.
+    hydraTrain: ['core/railway.js', 'scenes/hydra-train.js'],
   };
   const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
