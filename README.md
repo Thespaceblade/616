@@ -242,6 +242,9 @@ Then open http://localhost:8616.
     `--update [keys…]` rewrites the budget of the scenes it ran. For `ci`, download a run's `perf-*` files (`gh run download <run>`)
     and pass them to `node tools/perf/run.mjs --update <keys…> --from <files…>`: the highest number of each scene counts. A new scene
     needs only its `ci` budget, written this way by whoever adds it.
+  - *Phones.* `--phone` opens the scenes on a phone's screen, with the lighter look phones get. Its budget is `phone`, beside the
+    desktop's in the same entry, and each is written without touching the other. It is run by hand, on
+    GitHub with `gh workflow run perf-budget.yml -f scenes="…" -f phone=true`; pull requests and the nightly run check the desktop only.
   - *Slow runners.* Triangles and calls are the same on every runner, seconds are not. A scene over its seconds is opened again, and
     then as it was before the change, on the same machine (`tools/perf/slow.mjs`). It fails if the change made it slower, and is
     reported as a slow runner if not.
