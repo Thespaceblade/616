@@ -6,9 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
 <title>Stark Industries rooftop (development)</title>
-<!-- The unfinished rooftop scene (scenes/starkroof.js) and its cameras. The Mark III and the Iron Monger are pending, so it is not on the
-     site. dev/starkroof.html#low.10.5: a camera (none: the main view) and a second of the loop. ?still=0 plays the loop.
-     On this machine only, ?fill=markIII,ironMonger tries the slots of scenes/starkroof-armor.js: an existing figure of core/characters.js
+<!-- The rooftop scene (scenes/starkroof.js) and its cameras. dev/starkroof.html#low.10.5: a camera (none: the main view) and a second of the loop. ?still=0 plays the loop.
+     On this machine only, ?empty=markIII,ironMonger empties slots and ?fill=markIII,ironMonger tries them of scenes/starkroof-armor.js: an existing figure of core/characters.js
      as `figure`, and a labelled measuring frame, written to a .glb here in the page, as `file`. -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
@@ -76,16 +75,16 @@
     return URL.createObjectURL(new Blob([out]));
   }
 
-  const NAMES = { '': 'Main view', low: 'On the deck', reactor: 'Over the reactor', works: 'The works', mark: 'Mark III slot', monger: 'Iron Monger slot' }, t = at.length ? '.' + at.join('.') : '';
+  const NAMES = { '': 'Main view', low: 'On the deck', reactor: 'Over the reactor', works: 'The works', mark: 'Mark III', monger: 'Iron Monger' }, t = at.length ? '.' + at.join('.') : '';
   const link = (h, text, on, search = location.search) => `<a href="dev/starkroof.html${search}#${h}"${on ? ' aria-current="page"' : ''}>${text}</a>`, turn = (k, v) => { const p = new URLSearchParams(q); v ? p.set(k, v) : p.delete(k); return '?' + decodeURIComponent(p); }, br = '<span style="flex-basis:100%"></span>', loop = q.get('still') === '0';
   document.querySelector('nav.dev').innerHTML = ['', ...D.spots].map(n => link(n + t, NAMES[n], n === D.spot)).join('') + br + [1.5, 2.2, 5.75, 9.5, 11.5, 14].map(m => link(`${D.spot}.${m}`, m + ' s', m === when)).join('') + link(D.spot + t, loop ? 'Hold still' : 'Run', false, turn('still', loop ? '' : '0'))
-    + (here ? br + [['', 'Slots empty'], ['markIII', 'Test the Mark III slot'], ['ironMonger', 'Test the Iron Monger slot'], ['markIII,ironMonger', 'Test both']].map(([f, n]) => link(D.spot + t, n, f === fill.join(','), turn('fill', f))).join('') : '');
-  document.getElementById('about').textContent = fill.length ? 'Slot test: what stands on the roof is not the Mark III or the Iron Monger, and is not part of the event.' : 'Not finished: the setting only. The Mark III and the Iron Monger models are pending.';
+    + (here ? br + [['', 'As built'], ['markIII', 'Test the Mark III slot'], ['ironMonger', 'Test the Iron Monger slot'], ['markIII,ironMonger', 'Test both']].map(([f, n]) => link(D.spot + t, n, f === fill.join(','), turn('fill', f))).join('') : '');
+  document.getElementById('about').textContent = fill.length ? 'Slot test: what stands on the roof is not the Mark III or the Iron Monger, and is not part of the event.' : 'Not on the site yet.';
   addEventListener('hashchange', () => location.reload());
   (async () => {
-    window.STARK_ARMOR_TEST = {};
+    window.STARK_ARMOR_TEST = {}; if (here) for (const k of (q.get('empty') || '').split(',')) if (STARK_ARMOR.SLOTS[k]) STARK_ARMOR_TEST[k] = { file: null, figure: null };
     if (fill.includes('markIII')) STARK_ARMOR_TEST.markIII = { figure: repoFigure, label: 'Slot test: existing figure, not the Mark III' };
-    if (fill.includes('ironMonger')) STARK_ARMOR_TEST.ironMonger = { file: await frameFile(), label: 'Slot test: frame, not the Iron Monger' };
+    if (fill.includes('ironMonger')) STARK_ARMOR_TEST.ironMonger = { figure: null, file: await frameFile(), label: 'Slot test: frame, not the Iron Monger' };
     window.VIEW = NYC.makeView(document.getElementById('stage'), 'starkroof', { wheel: true });
   })();
 })();

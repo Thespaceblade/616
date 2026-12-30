@@ -1,10 +1,9 @@
 // 616 — the two armor slots of the Stark Industries rooftop scene (scenes/starkroof.js).
 //
-// PENDING: the Mark III and the Iron Monger models. Neither is in this repository, and neither is drawn here. While a slot has no
-// `file` and no `figure` it is empty: the scene builds without that armor, its thrusters, beam or gunfire, and without an error.
-// The slots do not need each other: none, either one or both can be filled.
+// Filled by the Mark III and the Iron Monger of core/armor.js. A slot with no `file` and no `figure` is empty: the scene builds without
+// that armor, its thrusters, beam or gunfire, and without an error. The slots do not need each other.
 //
-// To fill a slot, set ONE of these in SLOTS below:
+// To put something else in a slot, set ONE of these in SLOTS below:
 //   file     a model file: save it as assets/models/mark-3.glb or assets/models/iron-monger.glb and give that path
 //   figure   an armor built in code: async S => THREE.Object3D. S is the scene; core/characters.js (window.CH) is loaded by then.
 //            Its userData.pose = (now, t) => { ... }, if there is one, is called every frame to move its joints (now: see act() in
@@ -30,9 +29,19 @@
 // Then: node tools/perf/run.mjs --update starkroof, and add the event to pages/data.js when both are in.
 window.STARK_ARMOR = (() => {
   const T = THREE;
+  // Poses in the numbers of core/armor.js. The Mark III hovers, and puts its right palm up at the Iron Monger for the beam.
+  const AIM = { bend: -.02, twist: -.16, nod: .04, look: -.12, hip: [[-.26, .1], [.1, .1]], knee: [.46, .2], foot: .4, hand: [[.34, .55, .58], [.46, .14, .02]], pole: [[1, -1, -.2], [1, .1, -.8]], palm: [[.25, .1, 1], [.25, -1, .1]] };
+  function markIII(S) { const g = ARMOR.figure(S, 'mark3', { pose: 'stand' }); ARMOR.pose(g, 'hover'); g.userData.pose = now => ARMOR.pose(g, AIM, Math.min(1, now.beam * 1.4), 'hover'); return g; }
+  // The Iron Monger walks in when the scene moves it, and holds the gun up while it fires.
+  const STRIDE = { bend: .1, twist: .08, hip: [[-.4, .11], [.24, .11]], knee: [.42, .3], foot: [0, .16], hand: [[.52, .26, .44], [.6, .1, .24]], pole: [[1, -.5, -.6], [1, -.2, -.8]], palm: [-1, 0, .2] }, bump = (s, a, b) => (s > a && s < b ? Math.sin((s - a) / (b - a) * Math.PI) : 0);
+  function ironMonger(S) {
+    const g = ARMOR.figure(S, 'monger', { pose: 'brace' }), R = g.rig; let turn = 0, was = 0;
+    g.userData.pose = (now, t) => { ARMOR.pose(g, STRIDE, Math.max(bump(now.s, .5, 1.4), bump(now.s, 3.2, 4.1), bump(now.s, 13, 14.8)), 'brace'); ARMOR.ground(g); turn += Math.max(0, Math.min(.1, t - was)) * 26 * now.gun; was = t; R.barrels.rotation.y = turn; };
+    return g;
+  }
   const SLOTS = {
-    markIII: { file: null, figure: null, scale: 1, label: 'Iron Man, Mark III', tall: [1.7, 2.3], wants: ['thruster', 'repulsor', 'reactor'] },
-    ironMonger: { file: null, figure: null, scale: 1, label: 'Iron Monger', tall: [2.5, 3.8], wants: ['gun', 'reactor'] },
+    markIII: { file: null, figure: markIII, scale: 1, label: 'Iron Man, Mark III', tall: [1.7, 2.3], wants: ['thruster', 'repulsor', 'reactor'] },
+    ironMonger: { file: null, figure: ironMonger, scale: 1, label: 'Iron Monger', tall: [2.5, 3.8], wants: ['gun', 'reactor'] },
   };
 
   // A reader for what the list above allows, and no more: the site has no glTF loader.

@@ -34,7 +34,7 @@
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
     dcriver: DC, dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/triskelion.js'],
-    starkroof: ['scenes/starkroof-armor.js', 'scenes/starkroof.js'],   // no event in pages/data.js yet: dev/starkroof.html only
+    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof.js'],   // no event in pages/data.js yet: dev/starkroof.html only
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
