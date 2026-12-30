@@ -72,12 +72,18 @@
     NYC.resetView(v); NYC.redraw(3);
   }
 
+  // Where the camera comes to rest at a place: a few are set just outside their own limits, and the controls take them back in.
+  function rest(v, { p, t, lim, floor }) {
+    const s = new T.Spherical().setFromVector3(p.clone().sub(t)), in_ = (x, a, b) => Math.max(a, Math.min(b, x));
+    s.phi = in_(s.phi, lim.minPolarAngle, lim.maxPolarAngle); s.radius = in_(s.radius, lim.minDistance, lim.maxDistance);
+    const q = new T.Vector3().setFromSpherical(s).add(t); if (v.S.maxPolar) q.y = Math.max(q.y, floor ?? .8); return q;
+  }
   // The way there in the open: engine.js carries the camera (v.fly), free of the limits of both ends, and nobody turns it meanwhile.
   function glide(v, to, look, lift) {
     const c = v.controls; c.enableDamping = false; c.update(); c.enableDamping = true;   // what is left of the last drag would push it off its way
     Object.assign(c, { enabled: false, autoRotate: false, minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity });
     v.S.camFloor = Math.min(v.S.camFloor ?? .8, to.floor ?? .8); v.home = { p: to.p.clone(), t: to.t.clone(), fov: to.fov }; v.swing = 0; v.hot = -1;
-    v.fly = { t0: performance.now(), f0: v.cam.fov, f1: to.fov, p0: v.cam.position.clone(), q0: c.target.clone(), p1: to.p.clone(), q1: look, lift };
+    v.fly = { t0: performance.now(), f0: v.cam.fov, f1: to.fov, p0: v.cam.position.clone(), q0: c.target.clone(), p1: rest(v, to), q1: look, lift };
   }
 
   function row(v, host) {
