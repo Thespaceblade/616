@@ -1,4 +1,4 @@
-// 616 | The two armor slots of the Air Force One rescue (scenes/air-force-one.js). Both are empty: this repository has neither suit.
+// 616 | The two armor slots of the Air Force One rescue (scenes/air-force-one.js). The Mark 42 is in its slot; the Iron Patriot's is empty.
 //
 //   mark42        Iron Man Mark 42 (XLII), the suit that catches the thirteen people and lowers them. Tony Stark steers it from elsewhere; nobody is in it
 //                 (https://www.slashfilm.com/1278184/mid-air-rescue-iron-man-3-best-action-scene-ever). Gold and red. No other suit of core/armor*.js
@@ -16,7 +16,7 @@
 // light is made and no error is given, and those two hold each other's hand. dev/airforceone.html?slot=rig tries the slot with a plain test rig.
 window.AFO_ARMOR = (() => {
   const slots = {
-    mark42: { name: 'Iron Man Mark 42', file: null, figure: null, scale: 1 },
+    mark42: { name: 'Iron Man Mark 42', file: null, figure: S => MALIBU_ARMOR.worn(S, 'mark42'), scale: 1 },
     ironPatriot: { name: 'Iron Patriot', file: null, figure: null, scale: 1 },
   };
   // -> { fig, jets, reactor }, or null for an empty slot. The model file is read by the Malibu slot's own reader

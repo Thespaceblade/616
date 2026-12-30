@@ -1,6 +1,6 @@
 // 616 | The Air Force One rescue (Iron Man 3, 2013). Eric Savin has blown a hole in the President's aircraft, and thirteen people are out in the air over the
-// sea off Miami. They fall hand in hand, in the arch the film ends its rescue with. The suit that catches them, the Mark 42, is an empty slot
-// (scenes/air-force-one-armor.js): until a model of it exists nothing stands in for it, and the two people at the top of the arch hold each other.
+// sea off Miami. They fall hand in hand, in the arch the film ends its rescue with. The suit that catches them, the Mark 42
+// (core/armor-mark42.js, put in its slot by scenes/air-force-one-armor.js), is at the top and holds the first two by the hand.
 //
 // Verified
 //   thirteen people; the suit can carry four        https://www.slashfilm.com/1278184/mid-air-rescue-iron-man-3-best-action-scene-ever

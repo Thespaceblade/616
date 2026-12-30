@@ -46,6 +46,9 @@
 <script src="core/flight.js"></script>
 <script src="core/glb.js"></script>
 <script src="core/airforceone.js"></script>
+<script src="core/armor.js"></script>
+<script src="core/armor-expo.js"></script>
+<script src="core/armor-mark42.js"></script>
 <script src="scenes/malibu-armor.js"></script>
 <script src="scenes/air-force-one-armor.js"></script>
 <script src="scenes/air-force-one.js"></script>
@@ -55,7 +58,7 @@
   const q = new URLSearchParams(location.search), here = decodeURIComponent(location.hash.slice(1)), loop = q.get('still') === '0', test = q.get('slot') === 'rig'; AFO.spot = here; if (test) window.AFO_ARMOR_TEST = { mark42: { file: 'dev/malibu-test-rig.glb' } };
   const link = (o, hash) => { const p = new URLSearchParams(q); for (const n in o) o[n] == null ? p.delete(n) : p.set(n, o[n]); const s = p.toString(); return `dev/airforceone.html${s ? '?' + s : ''}#${hash}`; };
   document.getElementById('mbar').innerHTML = AFO.POINTS.map(p => `<a href="${link({}, p.id)}"${p.id === here ? ' aria-current="page"' : ''}>${p.name}</a>`).join('') + `<a href="${link({ still: loop ? null : 0 }, here)}">${loop ? 'Hold still' : 'Run'}</a>`;
-  document.getElementById('mnote').textContent = test ? 'A technical test of the Mark 42 slot. It is not part of the event.' : 'Iron Man 3: the thirteen people from Air Force One. The Mark 42 and Iron Patriot slots are empty.'; addEventListener('hashchange', () => location.reload());
+  document.getElementById('mnote').textContent = test ? 'A technical test of the Mark 42 slot. It is not part of the event.' : 'Iron Man 3: the Mark 42 and the thirteen people from Air Force One. The Iron Patriot slot is empty: it has left the picture by now.'; addEventListener('hashchange', () => location.reload());
   window.VIEW = NYC.makeView(document.getElementById('m-stage'), 'airForceOne', { wheel: true });
 })();
 </script>

@@ -90,7 +90,7 @@ window.EVENTS = [
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'airForceOne', where: 'miami', y: 2012.97, year: '2012', title: 'The Air Force One rescue', place: 'High over the sea, off Miami', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
-    text: 'Thirteen people blown out of Air Force One link hands as they fall toward the sea off Miami. Behind them, smoke pours from the hole in the aircraft.' },
+    text: 'Iron Man\'s Mark 42 armor holds a chain of thirteen people blown out of Air Force One. They fall hand in hand over the sea off Miami, below the smoking aircraft.' },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
