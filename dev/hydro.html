@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bodies of water (development)</title>
+<!-- The test scene of core/hydro.js. ?show=roar|wade|reach|sweep|rise|strike|lean|slight|column|splash   #front|three|side|back|low|close|high|wide
+     ?h=60 metres   ?i=1 everything, or one of churn, flow, foam, cascade, spray, mist, splash   ?t=7 the moment held   ?light=day|morning|gold|grey|storm|night
+     ?pose= ?base=legs|spout ?sink= ?detail= ?ry= ?mirror=0 (the harbour does not mirror it)   ?still=0 runs instead of holding still -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .hy { position: fixed; z-index: 5; font: 13px/1.3 Roboto, system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  #shows { left: 12px; right: 12px; top: 12px; } #tools { left: 12px; right: 12px; bottom: 12px; }
+  .hy a, .hy button, .hy label { padding: 6px 10px; background: #fffffff0; color: #16202a; text-decoration: none; border: 0; border-radius: 3px; font: inherit; cursor: pointer; display: flex; gap: 7px; align-items: center; }
+  .hy [aria-current], .hy [aria-pressed=true] { background: #16202a; color: #fff; } .hy output { min-width: 3.2em; } .hy i { flex-basis: 100%; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="stage"><p class="load">Filling the harbour</p><div class="labels"></div></div>
+<nav class="hy" id="shows" aria-label="What to show"></nav>
+<div class="hy" id="tools"></div>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  // core/hydro.js and dev/hydro.js are not here: the engine fetches them, as it does an event's files.
+  const q = new URLSearchParams(location.search), at = location.pathname, $ = (n, o = {}, ...c) => { const e = Object.assign(document.createElement(n), o); e.append(...c); return e; };
+  const link = o => { const n = new URLSearchParams(q); for (const k in o) o[k] == null ? n.delete(k) : n.set(k, o[k]); return at + '?' + n + location.hash; };
+  const v = window.VIEW = NYC.makeView(document.getElementById('stage'), 'hydro', { wheel: true, onReady: ready });
+  // Where to stand, in heights of the body about the middle of it: bearing from its front, elevation, distance, the height looked at, lens.
+  const VIEWS = { three: [.16, -.09, 1.78, .46, 40], front: [0, .02, 1.6, .47, 42], side: [Math.PI / 2, .02, 1.6, .47, 42], back: [Math.PI, .04, 1.6, .47, 42], low: [.45, -.42, .95, .55, 62], close: [.35, .02, .62, .72, 42], high: [-.6, .55, 1.7, .42, 42], wide: [-.75, .06, 3.4, .5, 40] };
+  window.stand = n => { const [az, el, d0, y, fov] = VIEWS[n] || VIEWS.three, S = v.S, d = d0 * S.back, H = S.hydro.height || S.hydro.size * 1.5, sea = -1.6, c = v.controls, k = v.S.hydro.height ? 1 : .8; c.minDistance = 1; c.maxDistance = 1e4; c.target.set(0, sea + H * y * k, 0);
+    v.cam.position.set(Math.sin(az) * Math.cos(el) * d * H, Math.max(sea + 1.2, sea + H * y * k + Math.sin(el) * d * H), Math.cos(az) * Math.cos(el) * d * H); v.cam.fov = fov; v.cam.updateProjectionMatrix(); c.update(); NYC.redraw(4); };
+  // The held moment moved: everything is worked out from the clock alone (HYDRO), so a still can be turned to any other second of it.
+  window.moment = t => { v.S.hydro.at(t); NYC.redraw(3); };
+  let play = 0;
+  function ready() {
+    const show = q.get('show') || 'roar', S = v.S, nav = document.getElementById('shows'), tools = document.getElementById('tools');
+    nav.append(...Object.keys(S.shows).map(n => $('a', { href: link({ show: n, t: null, pose: null }), textContent: n, ...(n === show ? { ariaCurrent: 'page' } : {}) })), $('i'), ...['day', 'gold', 'grey', 'storm', 'night'].map(n => $('a', { href: link({ light: n }), textContent: n, ...(n === (q.get('light') || 'day') ? { ariaCurrent: 'true' } : {}) })), ...[20, 60, 140].map(n => $('a', { href: link({ h: n }), textContent: n + ' m', ...(n === +(q.get('h') || 60) ? { ariaCurrent: 'true' } : {}) })));
+    const slide = (name, min, max, val, f) => { const out = $('output', { textContent: val.toFixed(1) }), r = $('input', { type: 'range', min, max, step: .05, value: val }); r.oninput = () => { out.textContent = (+r.value).toFixed(1); f(+r.value); }; const l = $('label', {}, name, r, out); l.to = x => { r.value = x; out.textContent = x.toFixed(1); }; return l; };
+    const t0 = S.hydro.time ?? +(q.get('t') || S.shows[show]?.moment || 7), clock = slide('moment', 0, 20, t0, t => { play = 0; window.moment(t); }); let now = t0, last = 0;
+    const run = $('button', { textContent: 'play', onclick: () => { play = !play; run.ariaPressed = !!play; now = v.S.hydro.time ?? now; last = performance.now(); if (play) requestAnimationFrame(step); } });
+    const step = n => { if (!play) return; now = (now + Math.min(.1, (n - last) / 1000)) % 20; last = n; window.moment(now); clock.to(now); requestAnimationFrame(step); };
+    tools.append(...Object.keys(VIEWS).map(n => $('a', { href: link({}).split('#')[0] + '#' + n, textContent: n })), $('i'), run, clock, slide('intensity', 0, 2, +(q.get('i') || 1), i => { v.S.hydro.set({ intensity: i }); NYC.redraw(3); }));
+    if (location.hash) window.stand(location.hash.slice(1));
+  }
+  addEventListener('hashchange', () => { if (v.S) window.stand(location.hash.slice(1)); });
+  if (q.get('ui') === '0') document.head.append($('style', { textContent: '.hy, .stage .ctl { display: none !important }' }));
+})();
+</script>
+</body>
+</html>

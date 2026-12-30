@@ -3,7 +3,7 @@
 //   dcmonument    the Washington Monument                       Spider-Man: Homecoming
 //   dcwhitehouse  the White House from the south lawn           Captain America: Brave New World
 //   dchains       Hains Point, East Potomac Park, in blossom    Captain America: Brave New World
-// The places as they are, with nobody in them. On the timeline and the map (pages/data.js); dev/dc.html opens them on their own.
+// The places as they are; the Monument has its event in it (scenes/monument.js). On the timeline and the map (pages/data.js); dev/dc.html opens them on their own.
 (() => {
   'use strict';
   const PI = Math.PI;
@@ -20,13 +20,12 @@
         for (let i = 0; i < 5200; i++) { const x = (q() * 2 - 1) * W.r, z = (q() * 2 - 1) * W.r; if (W.kind(x, z) !== 2 || Math.hypot(x - W.eye[0], z - W.eye[1]) > 190) continue; if (q() < .22) under.push([x, z, .9 + q() * 1.6, .8 + q() * 1.8]); else ferns.push([x, z, .8 + q() * .9]); }
         W.bushes(under, undefined, { shadow: false, dry: true }); W.plants(ferns, W.FERN(), ['#4a6529', '#546f30', '#415a27']);
       } },
-    // At the foot of the hill, looking up the shaft through the ring of flags.
-    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', hour: 17, shadow: 110, walk: 'concrete', worn: .5,
-      cam: { p: [-19, 1.6, 69], t: [-5, 40, 0], fov: 78 }, tall: { p: [-19.5, 1.6, 70], t: [-1, 56, 0], fov: 92 }, orbit: { az: [-2.6, 2.6], dist: [.55, 1.25], polar: [1.5, 2.3] },
-      labels: [['Washington Monument', 38.889484, -77.035242, 173]],
-      dress(W) {
-        K.dc.marks.monument(W); W.trees({}); W.tufts({ n: 17000, r: 17 }); W.verge(4, 34); W.meadow({ r: 24 }); W.walls(W.ln2(W.site.wall), .7, .5);
-        W.bins([[14, 41], [-34, 24.5]].filter(([x, z]) => W.kind(x, z) >= 0));
+    // The rescue (scenes/monument.js), from the air beside the top: the lift and its shaft in section, the Mall and the Capitol beyond. up: heights are above the Monument's foot.
+    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', hour: 16.4, shadow: 260, walk: 'concrete', worn: .5, up: true,
+      cam: { p: [-14.2, 156.9, 5.8], t: [0, 153.7, 2.1], fov: 47 }, tall: { p: [-19, 157.6, 7.6], t: [0, 152.9, .7], fov: 51 }, orbit: { az: [-.6, .7], dist: [.5, 3.2], polar: [.8, 1.72] },
+      labels: [['Washington Monument', 38.889484, -77.035242, 172], ['United States Capitol', 38.88982, -77.00905, 95]],
+      async dress(W, S) {
+        K.dc.marks.monument(W, { top: 118 }); W.trees({ close: 0, mid: 90 }); W.walls(W.ln2(W.site.wall), .7, .5); await K.dc.rescue(W, S);
       } },
     // The south lawn, the portico square ahead.
     dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine', turf: [[0, 44]],
@@ -63,7 +62,7 @@
       const c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
       const W = await K.dc.build(S, { ...v, season, look: q.get('light') || v.look, blossom: b == null ? undefined : b !== '0', eye: [c.p[0], c.p[2]] });
       await v.dress(W, S); K.dc.split(S);
-      const up = a => [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];
+      const up = a => v.up ? [a[0], W.ground(0, 0) + a[1], a[2]] : [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];
       S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .12; S.still = 4; S.maxPolar = v.orbit.polar[1]; S.orbit = v.orbit;
       for (const [t, la, lo, h] of v.labels) { const [x, z] = W.ll(la, lo); S.label(t, x, W.ground(x, z) + h, z); }
       S.dc = W;
