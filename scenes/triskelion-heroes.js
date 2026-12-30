@@ -76,9 +76,9 @@
   const legs = (f, L) => L.forEach(([hip, splay, knee, foot], i) => { f.rig.legs[i].rotation.set(hip, 0, splay); f.rig.knees[i].rotation.x = knee; f.rig.feet[i].rotation.x = foot; });
   // Who is where. Steve and Bucky: "I'm not gonna fight you", the shield just let go. Sam: a stride out of the window.
   const slots = {
-    steve: { on: 'bay', x: -.45, z: -1.75, ry: -.12, figure: people.steve2014, pose: f => { const r = f.rig; r.trunk.rotation.set(.06, -.06, 0); r.head.rotation.set(.02, .08, 0); r.arms[0].reach(-.5, .04, .2, -1, -.3, -.8); r.arms[1].reach(.36, -.09, .06, .6, -.1, -1); legs(f, [[-.1, -.05, .14, -.04], [.08, .07, .1, -.12]]); } },
-    winterSoldier: { on: 'bay', x: -.3, z: 1.65, ry: PI - .1, figure: people.winterSoldier2014, pose: f => { const r = f.rig; r.trunk.rotation.set(.3, .16, 0); r.head.rotation.set(-.2, -.1, 0); r.arms[1].reach(.45, .1, .3, 1, -.2, -.7); r.arms[0].reach(-.4, .0, .12, -1, 0, -1); legs(f, [[.22, -.08, .3, -.3], [-.52, .1, .62, -.1]]); } },
-    sam: { on: 'tower', x: Math.sin(33 * RAD) * (RO + 3.1), y: 126.9, z: Math.cos(33 * RAD) * (RO + 3.1), ry: 27 * RAD, figure: people.sam2014, pose: f => { const r = f.rig; f.rotation.x = .3; f.rotation.z = -.07; r.trunk.rotation.set(.14, .2, 0); r.head.rotation.set(-.1, -.1, 0); r.arms[0].reach(-.62, .62, .2, -1, -.6, -.6); r.arms[1].reach(.58, .34, .34, 1, -.5, -.6); legs(f, [[-1.15, -.14, 1.05, .25], [.42, .12, .75, .5]]); } },
+    steve: { on: 'bay', x: -.82, z: -1.2, ry: -.1, figure: people.steve2014, pose: f => { const r = f.rig; r.trunk.rotation.set(.04, -.1, 0); r.head.rotation.set(.04, .12, 0); r.arms[0].reach(-.52, .1, .24, -1, -.3, -.8); r.arms[1].reach(.33, -.07, .04, .6, -.1, -1); legs(f, [[-.12, -.07, .1, 0], [.12, .09, .06, 0]]); } },
+    winterSoldier: { on: 'bay', x: -.66, z: 1.2, ry: PI + .12, figure: people.winterSoldier2014, pose: f => { const r = f.rig; r.trunk.rotation.set(.2, .26, 0); r.head.rotation.set(-.14, -.22, 0); r.arms[1].reach(.42, .06, .24, 1, -.2, -.8); r.arms[0].reach(-.38, .03, .2, -1, -.1, -1); legs(f, [[.26, -.12, .16, 0], [-.42, .12, .4, 0]]); } },
+    sam: { on: 'tower', x: Math.sin(33 * RAD) * (RO + 2.3), y: 126.6, z: Math.cos(33 * RAD) * (RO + 2.3), ry: 27 * RAD, figure: people.sam2014, pose: f => { const r = f.rig; f.rotation.x = .3; f.rotation.z = -.07; r.trunk.rotation.set(.14, .2, 0); r.head.rotation.set(-.1, -.1, 0); r.arms[0].reach(-.62, .62, .2, -1, -.6, -.6); r.arms[1].reach(.58, .34, .34, 1, -.5, -.6); legs(f, [[-1.15, -.14, 1.05, .25], [.42, .12, .75, .5]]); } },
   };
 
   // A posed figure as one mesh for each of its materials.
@@ -92,21 +92,21 @@
     for (const [m, b] of by) { const g = new T.BufferGeometry(); ['position', 'normal', 'uv', 'color'].forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(b.d[i], i === 2 ? 2 : 3))); const o = new T.Mesh(g, m); o.name = f.name; o.castShadow = b.cast; o.receiveShadow = true; o.userData.keep = true; if (m.transparent) o.renderOrder = 7; on.add(o); out.push(o); }
     f.removeFromParent(); return out;
   }
-  // Both feet on a sloping floor: the lower one sets the height, the knee of the other bends. floor: p => height; tilt: its slope along the way he faces.
-  function plant(f, floor, tilt) {
-    const r = f.rig; r.feet.forEach(q => { q.rotation.x += tilt; });
-    for (let n = 0; n < 3; n++) {
-      f.updateWorldMatrix(true, true);
-      const gap = r.feet.map(q => { const b = new T.Box3(); q.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count) b.expandByObject(o, true); }); const c = b.getCenter(V()); return floor(c) - b.min.y - .012; }), low = Math.min(...gap);
-      f.position.y += low; gap.forEach((d, i) => { const e = Math.max(0, d - low); if (e < .004) return; const t = Math.acos(1 - Math.min(.5, e / .8)); r.legs[i].rotation.x -= t; r.knees[i].rotation.x += t * 2; r.feet[i].rotation.x -= t; });
-    }
+  // Both feet on a sloping floor, soles along it: the lower foot sets the height, the other leg bends until its foot is up there too.
+  // floor: p => height; n: the floor's normal.
+  function plant(f, floor, n) {
+    const r = f.rig, box = new T.Box3(), v = V(), q = new T.Quaternion(), flat = () => r.feet.forEach(o => { f.updateWorldMatrix(true, true); const z = V(0, 0, 1).transformDirection(o.matrixWorld); z.addScaledVector(n, -z.dot(n)).normalize(); q.setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(n, z), n, z)); o.quaternion.copy(o.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)); });
+    const gap = o => { let g = -9; o.traverse(m => { const p = m.isMesh && m.geometry.attributes.position; if (p) for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); g = Math.max(g, floor(v) - v.y); } }); return g; };
+    const gaps = () => { flat(); f.updateWorldMatrix(true, true); return r.feet.map(gap); }, base = r.legs.map((l, i) => [l.rotation.x, r.knees[i].rotation.x]), first = gaps(), i = first[0] > first[1] ? 0 : 1; f.position.y += first[1 - i];
+    let lo = 0, hi = 1.3; for (let k = 0; k < 12; k++) { const t = (lo + hi) / 2; r.legs[i].rotation.x = base[i][0] - t; r.knees[i].rotation.x = base[i][1] + t * 2; if (gaps()[i] > 0) lo = t; else hi = t; }
+    f.position.y -= .006;
   }
 
   // ------------------------------------------------------------------ surfaces of the two rooms
   const paint = (w, h, draw, srgb = true) => K.shared(tex(cv(w, h, draw), srgb)), mats = M => ({ ...M, ...once('own', () => {
     const vc = (c, r, k, o) => std(c, r, k, { vertexColors: true, ...o }), grime = (g, R, w, h, n, a) => { for (let i = 0; i < n; i++) { const x = R() * w, y = R() * h, q = 6 + R() * 60, k = g.createRadialGradient(x, y, 0, x, y, q); k.addColorStop(0, `rgba(${R() < .6 ? '30,28,26' : '110,84,60'},${R() * a})`); k.addColorStop(1, 'rgba(40,36,32,0)'); g.fillStyle = k; g.fillRect(x - q, y - q, q * 2, q * 2); } };
     // A painted girder, two metres to a tile along it and its whole width across: two rows of rivets, a worn edge.
-    const girder = bump => (g, w, h) => { const R = rng(41); g.fillStyle = bump ? '#808080' : '#b9bfc2'; g.fillRect(0, 0, w, h); if (!bump) { grime(g, R, w, h, 60, .3); for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(${R() < .5 ? '50,48,46' : '226,230,232'},${R() * .3})`; g.fillRect(R() * w, R() * h, 3 + R() * 26, 1); } } for (const y of [.1, .9]) for (let i = 0; i < 16; i++) { const x = (i + .5) * w / 16; g.fillStyle = bump ? '#303030' : 'rgba(34,34,36,.6)'; g.beginPath(); g.arc(x, h * y + 1.5, 6.5, 0, TAU); g.fill(); g.fillStyle = bump ? '#ffffff' : '#ccd1d4'; g.beginPath(); g.arc(x, h * y, 5, 0, TAU); g.fill(); } g.fillStyle = bump ? '#404040' : 'rgba(40,40,42,.55)'; g.fillRect(0, h * .2, w, 2); g.fillRect(0, h * .8, w, 2); };
+    const girder = bump => (g, w, h) => { const R = rng(41); g.fillStyle = bump ? '#808080' : '#b9bfc2'; g.fillRect(0, 0, w, h); if (!bump) { grime(g, R, w, h, 60, .15); for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(${R() < .5 ? '50,48,46' : '226,230,232'},${R() * .3})`; g.fillRect(R() * w, R() * h, 3 + R() * 26, 1); } } for (const y of [.1, .9]) for (let i = 0; i < 16; i++) { const x = (i + .5) * w / 16; g.fillStyle = bump ? '#303030' : 'rgba(34,34,36,.6)'; g.beginPath(); g.arc(x, h * y + 1.5, 6.5, 0, TAU); g.fill(); g.fillStyle = bump ? '#ffffff' : '#ccd1d4'; g.beginPath(); g.arc(x, h * y, 5, 0, TAU); g.fill(); } g.fillStyle = bump ? '#404040' : 'rgba(40,40,42,.55)'; g.fillRect(0, h * .2, w, 2); g.fillRect(0, h * .8, w, 2); };
     // Deck plate with raised lozenges, a metre to a tile.
     const tread = bump => (g, n) => { const R = rng(9); g.fillStyle = bump ? '#707070' : '#6d7276'; g.fillRect(0, 0, n, n); if (!bump) grime(g, R, n, n, 70, .4); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { g.save(); g.translate((i + .5) * n / 16, (j + .5) * n / 16); g.rotate((i + j) % 2 ? .78 : -.78); g.fillStyle = bump ? '#ffffff' : 'rgba(178,184,188,.8)'; g.beginPath(); g.ellipse(0, 0, n / 44, n / 130, 0, 0, TAU); g.fill(); g.restore(); } };
     // A pane starred by blows: long cracks out of each, rings between them.
@@ -119,7 +119,7 @@
     return {
       girder: vc('#c2c7ca', .58, .25, { map: t(512, 128, girder(0), .5, 1), bumpMap: t(512, 128, girder(1), .5, 1, false), bumpScale: .012 }), tread: vc('#a9aeb1', .62, .45, { map: t(512, 512, tread(0), 1, 1), bumpMap: t(512, 512, tread(1), 1, 1, false), bumpScale: .01 }), hazard: vc('#ffffff', .7, .1, { map: t(256, 64, hazard, .8, 1) }),
       pane: std('#a9c4cc', .05, 0, { transparent: true, opacity: .17, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.7 }), starred: std('#f2fbfd', .3, 0, { transparent: true, opacity: .95, side: T.DoubleSide, depthWrite: false, map: paint(512, 512, star) }), edge: std('#9fd0c8', .18, 0, { side: T.DoubleSide, emissive: C('#2b4a48'), emissiveIntensity: .35 }),
-      shard: std('#cfe4e8', .06, .05, { transparent: true, opacity: .55, side: T.DoubleSide, envMapIntensity: 2 }), blue: std('#000000', 1, 0, { emissive: C('#4db4ff'), emissiveIntensity: 2.6 }), strip: std('#000000', 1, 0, { emissive: C('#e8f3ff'), emissiveIntensity: 2.2 }),
+      shard: std('#a9c6cb', .06, .05, { transparent: true, opacity: .34, side: T.DoubleSide, envMapIntensity: 2 }), blue: std('#000000', 1, 0, { emissive: C('#4db4ff'), emissiveIntensity: 2.6 }), strip: std('#000000', 1, 0, { emissive: C('#e8f3ff'), emissiveIntensity: 2.2 }),
       floor: vc('#ffffff', .16, .05, { map: t(1024, 1024, tiles, 1 / 6, 1 / 6), envMapIntensity: 1.2 }), panel: vc('#b9bcbe', .82), oak: vc('#4b4640', .5), leather: vc('#1b1c1f', .55), sheet: std('#f4f4f1', .85, 0, { side: T.DoubleSide, map: paint(128, 128, deskTop) }), grit: std('#ffffff', .96, 0, { flatShading: false }),
     };
   }) });
@@ -138,13 +138,13 @@
   // Many small pieces of one shape: f(i) gives { p, s, q?, c? }
   const E = new T.Euler(), many = (parent, geo, mat, n, f, name) => { const o = new T.InstancedMesh(geo, mat, n), M4 = new T.Matrix4(), Q = new T.Quaternion(); for (let i = 0; i < n; i++) { const { p, s, r, c } = f(i); o.setMatrixAt(i, M4.compose(V(...p), Q.setFromEuler(E.set(...r)), V(...(s.length ? s : [s, s, s])))); if (c) o.setColorAt(i, C(c)); } o.name = name; o.castShadow = !mat.transparent; o.receiveShadow = true; o.frustumCulled = false; o.userData.noContact = true; if (mat.transparent) o.renderOrder = 6; parent.add(o); return o; };
   const splinter = () => once('splinter', () => { const L = [[-.5, -.42], [.62, -.3], [.1, .66], [-.34, .3]], s = new T.Shape(); L.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](...p)); return K.shared(new T.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false })); });
-  const lump = () => once('lump', () => { const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), k = .62 + noise(v.x * 1.7 + 9, v.y * 1.7 + 9, v.z * 1.7 + 9) * .62 + (noise(v.x * 6 + 20, v.y * 6 + 20, v.z * 6 + 20) - .5) * .16; for (const a of ['x', 'y', 'z']) v[a] = Math.max(-.72, Math.min(.72, v[a])); p.setXYZ(i, v.x * k, v.y * k * .8, v.z * k * 1.15); } g.computeVertexNormals(); return K.shared(g); });
+  const lump = () => once('lump', () => { const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), k = .62 + noise(v.x * 1.7 + 9, v.y * 1.7 + 9, v.z * 1.7 + 9) * .62 + (noise(v.x * 6 + 20, v.y * 6 + 20, v.z * 6 + 20) - .5) * .16; for (const a of ['x', 'y', 'z']) v[a] = Math.max(-.72, Math.min(.72, v[a])); p.setXYZ(i, v.x * k, v.y * k * .8, v.z * k * 1.15); } g.computeVertexNormals(); return K.shared(g); });
 
   // ------------------------------------------------------------------ the targeting bay, in the ship's own metres
   // Its frame: the middle of the glass floor, y up from the glass. The hull's flat keel is HIGH over it.
   const BAY = [-20, -41.6, 3], HIGH = 9.6, SIDES = 16, RT = 13.7, RM = 12.7, RB = 9.2, MID = 4.3;
   const rim = (r, y, i) => { const a = (i + .5) / SIDES * TAU; return [Math.sin(a) * r, y, Math.cos(a) * r]; };
-  function bay(ship, M) {
+  function bay(ship, M, near) {
     const g = new T.Group(), P = new Pile(), R = rng(1945); g.name = 'Targeting bay'; g.position.set(...BAY); ship.add(g);
     // the collar that joins it to the hull, the three ring girders, the ribs and the crossed bars between them
     P.arc('under', RT - .5, RT + .7, 0, TAU, 8.1, HIGH + 1.4, { step: TAU / 32, ends: false, under: true }); P.arc('steel', RT + .7, RT + 1, 0, TAU, 8.5, 9, { step: TAU / 32, ends: false, under: true });
@@ -167,28 +167,29 @@
     // the walk round it half way up, on brackets, with rails. A stretch has come down
     const post = (r, a, y) => [Math.sin(a) * r, y, Math.cos(a) * r], walk = (a0, a1) => { P.arc('tread', 10.4, 12, a0, a1, MID + .02, MID + .12, { step: 4 * RAD, under: true }); for (const r of [10.4, 12]) P.arc('girder', r - .08, r + .08, a0, a1, MID - .18, MID + .06, { step: 4 * RAD, under: true, tint: .85 }); for (let a = a0; a <= a1 + 1e-6; a += (a1 - a0) / Math.round((a1 - a0) * 10.4 / 1.5)) { P.rod('steel', post(10.42, a, MID), post(10.42, a, MID + 1.15), .028, 1, 6); } for (const h of [.45, .8, 1.15]) P.arc('steel', 10.4, 10.44 + (h > 1 ? .02 : 0), a0, a1, MID + h - .02, MID + h + .025, { step: 4 * RAD, under: true }); };
     walk(-20 * RAD, 62 * RAD); walk(104 * RAD, 196 * RAD);
-    P.at(8.2, 2.3, .9, -1.9, () => { P.box('tread', 0, 0, 0, 1.5, .1, 4.6); for (const s of [-1, 1]) beam(P, 'girder', [s * .75, 0, -2.3], [s * .75, 0, 2.3], .14, .22); for (const h of [.45, .8, 1.15]) P.rod('steel', [-.72, h, -2.3], [-.72 + (h > 1 ? .25 : 0), h, 2.3], .025, 1, 6); for (let i = 0; i < 4; i++) P.rod('steel', [-.72, 0, -2.2 + i * 1.45], [-.7, 1.15, -2.2 + i * 1.45], .028, 1, 6); }, .62, .1);
+    const span = (a, b, f) => { const A = V(...a), B = V(...b), z = B.clone().sub(A), L = z.length(); z.divideScalar(L); const x = V().crossVectors(V(0, 1, 0), z).normalize(), was = P.M; P.M = was.clone().multiply(new T.Matrix4().makeBasis(x, V().crossVectors(z, x), z).setPosition(A)); f(L); P.M = was; };
+    span([7, .1, .7], post(11.9, 83 * RAD, MID + .1), L => { P.box('tread', 0, 0, L / 2, 1.5, .1, L); for (const s of [-1, 1]) beam(P, 'girder', [s * .75, 0, 0], [s * .75, 0, L], .14, .22); for (const h of [.45, .8, 1.15]) P.rod('steel', [-.72, h, 1.3], [-.72 + (h > 1 ? .12 : 0), h, L], .025, 1, 6); for (let i = 0; i < 4; i++) P.rod('steel', [-.72, 0, 1.4 + i * 1.5], [-.7, 1.15, 1.4 + i * 1.5], .028, 1, 6); });
     // the black gimballed housings that hang about the walls on rails
     for (const [y, r, from, n] of [[2.2, 9.6, 34, 5], [6.5, 11.9, 40, 5], [6.5, 11.9, 190, 5]]) { P.arc('steel', r - .05, r + .05, from * RAD - .1, (from + n * 21) * RAD, y - .05, y + .05, { step: 4 * RAD, under: true }); for (let i = 0; i < n; i++) { const a = (from + i * 21) * RAD, p = post(r, a, y); if (y < 3 && i === 2) continue; P.ball('craft', ...p, .52, .8, 20); P.at(p[0], p[1], p[2], a, () => { P.arc('steel', .5, .56, 0, TAU, -.06, .06, { step: TAU / 24, ends: false, under: true, tint: .7 }); P.arc('steel', .16, .3, 0, TAU, .46, .53, { step: TAU / 16, ends: false, tint: .8 }); P.box('craft', 0, .4, 0, .24, .24, .24, .6); }); } }
     // overhead: ribs under the hull, ducts, work lights
     for (let i = -4; i <= 4; i++) { const w = Math.sqrt(Math.max(0, 169 - i * i * 9)); beam(P, 'girder', [i * 3, 8.75, -w], [i * 3, 8.75, w], .3, .7, [0, 1, 0], .62); } for (const [z, r, t] of [[-7.5, .42, .5], [-6.4, .22, .7], [3.6, .5, .45], [7.8, .3, .6]]) P.rod('steel', [-Math.sqrt(169 - z * z), 7.9, z], [Math.sqrt(169 - z * z), 7.9, z], r, t, 12); for (const [x, z] of [[-4.5, -2], [4.5, 1], [-1.5, 6], [1.5, -8]]) { P.box('craft', x, 8.05, z, .34, .2, 2.4); P.box('strip', x, 8.02, z, .22, .04, 2.2); }
     // what has fallen: the truss Bucky was under, its braces, a striped strut, plates and pipes along the walk
-    const L0 = [.95, .28, 3.6], L1 = [6.9, 3.9, 6.6]; for (const s of [-.3, .3]) for (const h of [0, .55]) beam(P, 'girder', [L0[0] + s * .45, L0[1] + h, L0[2] - s], [L1[0] + s * .45, L1[1] + h, L1[2] - s], .13, .13, [0, 1, 0], .8); for (let i = 0; i < 9; i++) { const at = (u, s, h) => [lerp(L0[0], L1[0], u) + s * .45, lerp(L0[1], L1[1], u) + h, lerp(L0[2], L1[2], u) - s]; for (const s of [-.3, .3]) P.rod('girder', at(i / 9, s, i % 2 ? .55 : 0), at((i + 1) / 9, s, i % 2 ? 0 : .55), .035, .8, 6); }
-    beam(P, 'hazard', [1.9, .12, -6.2], [3.6, 5.6, -2.3], .2, .2, [1, 0, 0]); beam(P, 'girder', [-.9, .16, 4.4], [1.6, .2, 5.6], .26, .3, [0, 1, 0], .8);
+    const L0 = [.95, .28, 3.6], L1 = [8.8, MID - .3, 8.6]; for (const s of [-.3, .3]) for (const h of [0, .55]) beam(P, 'girder', [L0[0] + s * .45, L0[1] + h, L0[2] - s], [L1[0] + s * .45, L1[1] + h, L1[2] - s], .13, .13, [0, 1, 0], .8); for (let i = 0; i < 9; i++) { const at = (u, s, h) => [lerp(L0[0], L1[0], u) + s * .45, lerp(L0[1], L1[1], u) + h, lerp(L0[2], L1[2], u) - s]; for (const s of [-.3, .3]) P.rod('girder', at(i / 9, s, i % 2 ? .55 : 0), at((i + 1) / 9, s, i % 2 ? 0 : .55), .035, .8, 6); }
+    beam(P, 'hazard', [1.9, .12, -6.2], [4.45, 5.6, -3.55], .2, .2, [1, 0, 0]); beam(P, 'girder', [-.9, .16, 4.4], [1.6, .2, 5.6], .26, .3, [0, 1, 0], .8);
     for (let i = 0; i < 46; i++) { const z = lerp(-7.6, 7.6, R()), x = lerp(-1.15, 1.15, R()); if (Math.abs(z) < 2.3 && Math.abs(x) < .85) continue; P.at(x, .005, z, R() * TAU, () => P.box(['steel', 'craft', 'plate', 'under'][R() * 4 | 0], 0, 0, 0, .05 + R() * R() * .5, .01 + R() * R() * .12, .04 + R() * .16, .6 + R() * .5), 0, (R() - .5) * .3); }
     lay(P, g, M, 'Targeting bay');
     // glass: lying on the walk, and falling with the shield through the gap
     many(g, splinter(), M.shard, 210, i => i < 130 ? { p: [lerp(-1.2, 1.2, R()), .012, lerp(-6, 6, R())], s: [.03 + R() ** 3 * .22, .03 + R() ** 3 * .2, .3], r: [PI / 2, 0, R() * TAU] } : (() => { const u = R(); return { p: [-3 + (R() - .5) * (3 + u), -.3 - u * 7, .1 + (R() - .5) * (5 + u)], s: [.05 + R() ** 3 * .4, .05 + R() ** 3 * .36, .6], r: [R() * 6, R() * 6, R() * 6] }; })(), 'Broken glass');
     many(g, lump(), M.grit, 60, i => ({ p: [lerp(-1.2, 1.2, R()), .02, (R() < .5 ? -1 : 1) * lerp(2.2, 7, R())], s: .015 + R() ** 4 * .1, r: [R() * 6, R() * 6, 0], c: ['#3c3e41', '#57595b', '#2a2b2e'][R() * 3 | 0] }), 'Grit');
     // the shield, on its way down to the river
-    const s = CIVILWAR.cap(aside(), 0, 0, {}).rig.parts.shield[0]; s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); const h = new T.Group(); h.add(s); h.position.set(-2.55, -1.55, -1.05); h.rotation.set(-1.02, -.75, .3, 'YXZ'); g.add(h); join(g, h).forEach(o => { o.name = 'Shield'; });
+    const s = CIVILWAR.cap(aside(), 0, 0, {}).rig.parts.shield[0]; s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); const h = new T.Group(); h.add(s); h.position.set(-1.95, -.2, -.85); h.rotation.set(-.95, -.95, .25, 'YXZ'); g.add(h); join(g, h).forEach(o => { o.name = 'Shield'; });
     return g;
   }
 
   // ------------------------------------------------------------------ the room on the 41st floor, in the tower's own metres
   // WIN: the window's bearings, floor and ceiling; the wall in front of it is left out by scenes/triskelion.js.
   const WIN = TK.window;
-  function room(hq, M) {
+  function room(hq, M, near) {
     const { a0, a1, y0, y1 } = WIN, g = new T.Group(), P = new Pile(), R = rng(41), at = (r, a, y) => [Math.sin(a) * r, y, Math.cos(a) * r], IN = RI + .6, OUT = RO - .15, s = 2 * RAD, b0 = a0 - s, b1 = a1 + s; g.name = '41st floor'; hq.add(g);
     P.arc('floor', IN, OUT, b0, b1, y0 - .3, y0, { ends: false, step: 1.2 * RAD }); P.arc('panel', IN, OUT, b0, b1, y1, y1 + .25, { ends: false, under: true, step: 1.2 * RAD, tint: .8 });
     P.arc('panel', IN - .2, IN, b0, b1, y0, y1, { ends: false, step: 1.2 * RAD }); for (let i = 1; i < 5; i++) { const a = lerp(b0, b1, i / 5); P.arc('dark', IN, IN + .015, a - .0004, a + .0004, y0, y1, { ends: false }); }
@@ -218,15 +219,15 @@
   // ------------------------------------------------------------------ where to stand
   // Each: the frame it is given in, the eye, what it looks at, the field of view; tall: for an upright screen.
   const spots = {
-    bay: { on: 'bay', p: [-7.1, 2.35, -2.6], t: [0, 1, .15], fov: 52, tall: 72 },
-    glass: { on: 'bay', p: [-5.4, -4.1, -2.9], t: [-1.3, .5, -.5], fov: 56, tall: 74 },
-    sam: { on: 'tower', p: [Math.sin(24 * RAD) * 63.5, 127.2, Math.cos(24 * RAD) * 63.5], t: [Math.sin(34 * RAD) * 58.6, 127.3, Math.cos(34 * RAD) * 58.6], fov: 50, tall: 62 },
-    window: { on: 'tower', p: [Math.sin(38 * RAD) * 66, 123.4, Math.cos(38 * RAD) * 66], t: [Math.sin(32 * RAD) * 57, 127.6, Math.cos(32 * RAD) * 57], fov: 48, tall: 60 },
+    bay: { on: 'bay', p: [-4.7, 2.35, -1.7], t: [-.6, .62, 0], fov: 46, tall: 70 },
+    glass: { on: 'bay', p: [-3.7, -1.5, -2.1], t: [-.8, .95, -.15], fov: 56, tall: 76 },
+    sam: { on: 'tower', p: [Math.sin(28.6 * RAD) * 61.6, 128, Math.cos(28.6 * RAD) * 61.6], t: [Math.sin(33.2 * RAD) * 58.4, 127.4, Math.cos(33.2 * RAD) * 58.4], fov: 46, tall: 60 },
+    window: { on: 'tower', p: [Math.sin(36.4 * RAD) * 63.4, 124.9, Math.cos(36.4 * RAD) * 63.4], t: [Math.sin(33 * RAD) * 57.8, 127.4, Math.cos(33 * RAD) * 57.8], fov: 46, tall: 60 },
   };
 
   // o: the ship's group, the tower's group, the scene's materials, whether the screen is small
   function stage(S, { ship, hq, M: M0 }) {
-    const M = mats(M0), b = bay(ship, M), h = room(hq, M), frames = { bay: b, tower: hq }, at = TK.spot && spots[TK.spot], tall = innerWidth < innerHeight * .8, who = {}; S.scene.updateMatrixWorld(true);
+    const M = mats(M0), at = TK.spot && spots[TK.spot], b = bay(ship, M, !!at), h = room(hq, M, !!at), frames = { bay: b, tower: hq }, tall = innerWidth < innerHeight * .8, who = {}; S.scene.updateMatrixWorld(true);
     const world = (on, p) => V(...p).applyMatrix4(frames[on].matrixWorld), yaw = on => { const d = V(0, 0, 1).transformDirection(frames[on].matrixWorld); return Math.atan2(d.x, d.z); };
     const inv = b.matrixWorld.clone().invert(), n = V(0, 1, 0).transformDirection(b.matrixWorld), o = world('bay', [0, 0, 0]), floor = p => o.y - ((p.x - o.x) * n.x + (p.z - o.z) * n.z) / n.y;
     for (const [name, s] of Object.entries(TK.slots)) {
@@ -234,7 +235,7 @@
       try {
         if (!frames[s.on] || ![s.x, s.z].every(Number.isFinite)) throw new Error("needs on: 'bay' or 'tower', and numbers for x and z");
         const g = new T.Group(), f = s.figure({ lod: at ? 0 : 1 }); if (!f?.isObject3D) throw new Error('figure must return an Object3D'); g.name = name; S.add(g); g.add(f); f.position.copy(world(s.on, [s.x, s.y || 0, s.z])); f.rotation.order = 'YXZ'; if (s.scale) f.scale.multiplyScalar(s.scale); f.rotation.y = yaw(s.on) + (s.ry || 0);
-        if (f.rig) { s.pose?.(f); if (s.on === 'bay' && !s.y) { const a = f.rotation.y; plant(f, floor, Math.atan((Math.sin(a) * n.x + Math.cos(a) * n.z) / n.y)); } CH.settle(f, at ? 0 : 2); }
+        if (f.rig) { s.pose?.(f); if (s.on === 'bay' && !s.y) { plant(f, floor, n); } CH.settle(f, at ? 0 : 2); }
         const head = f.rig ? f.rig.head.getWorldPosition(V()) : f.position.clone().add(V(0, 1.8, 0)); if (f.rig) join(g, f); who[name] = head;
       } catch (e) { console.error(`Triskelion slot "${name}": ${e.message}`); }
     }
@@ -249,7 +250,7 @@
     const R = rng(616), a = (g, p) => V(...p).applyMatrix4(g.matrixWorld).toArray(), { a1, y0 } = WIN, b = a1 + 2 * RAD;
     for (let i = 0; i < 26; i++) { const u = R(), r = lerp(49, 55, R()), t = b - u * .1; put(a(hq, [Math.sin(t) * r, y0 + .4 + R() * 2.6, Math.cos(t) * r]), .9 + u * 1.6, .5 + R() * .14, .34 * (1 - u * .6), 0); }
     for (let i = 0; i < 16; i++) { const u = R(), r = RO + u * 5, t = lerp(WIN.a0 + .06, a1, R()); put(a(hq, [Math.sin(t) * r, y0 + 2.4 - u * 2 + R(), Math.cos(t) * r]), 1 + u * 2, .55, .16 * (1 - u * .6), 0); }
-    for (let i = 0; i < 14; i++) { const u = R(); put(a(ship, [BAY[0] + 6.5 + u * 2 + R(), BAY[1] + .6 + u * 6, BAY[2] + 6 - u * 2 + R()]), .8 + u * 2.2, .2 + R() * .12, .3 * (1 - u * .5), i < 4 ? .5 : 0); }
+    for (let i = 0; i < 18; i++) { const u = i / 18, fire = i < 5; put(a(ship, [BAY[0] + 5.98 + (R() - .5) * .5 + u * .6, BAY[1] + 1.1 + u * 5.4, BAY[2] - 3.02 + (R() - .5) * .4]), fire ? .7 : .8 + u * 2, .2 + R() * .12, fire ? .8 : .3 * (1 - u * .6), fire ? .8 - i * .12 : 0); }
   }
 
   Object.assign(TK, { people, slots, spots, stage, smoke });
