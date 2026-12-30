@@ -243,7 +243,7 @@ header.over .home{display:inline-flex;align-items:center;text-decoration:none}
 .mapctl:has(.points:not([hidden])){max-width:calc(100vw - max(2vw,26px) - 520px - 16px - max(2vw,12px))}
 .ctl button{pointer-events:auto}
 .zoom{display:contents}
-.points:not([hidden])+.zoom{display:flex;gap:6px}
+.points:not([hidden])+.zoom{display:flex;flex:none;gap:6px}
 .strip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:linear-gradient(var(--wash-0),var(--wash) 32%);padding:10px 0 15px}
 .strip .phases{padding:0 max(2vw,12px) 5px}
 .strip .phases button,.strip .phases .in{min-height:34px}
