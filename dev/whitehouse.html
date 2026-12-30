@@ -53,6 +53,7 @@
   };
   if (off) delete E.whitehouse; else if (test) for (const [k, h] of [['sam', 1.8], ['redHulk', 3]]) E.whitehouse.slots[k].figure = block(k, h);
   if (!off && bare) for (const k in E.whitehouse.slots) E.whitehouse.slots[k].figure = null;
+  if (!off && q.get('slots') === 'bad') { E.whitehouse.slots.sam.figure = 'Sam'; E.whitehouse.slots.redHulk.x = undefined; E.whitehouse.layout.pits.push({ x: -40, z: 24, r: 'wide', h: .3 }); E.whitehouse.layout.lectern.x = null; }
   const go = o => { const p = new URLSearchParams(location.search); for (const [k, v] of Object.entries(o)) v == null ? p.delete(k) : p.set(k, v); const s = p.toString(); return location.pathname + (s ? '?' + s : ''); };
   document.getElementById('dcbar').innerHTML = [['The event', { event: null, slots: null }, !off && !test && !bare], ['Test blocks in the slots', { event: null, slots: 'test' }, !off && test], ['Slots empty', { event: null, slots: 'none' }, !off && bare], ['The place alone', { event: 0, slots: null }, off]].map(([n, o, on]) => `<a href="${go(o)}"${on ? ' aria-current="page"' : ''}>${n}</a>`).join('');
   document.getElementById('dcnote').textContent = off ? 'The White House from the South Lawn, without the event.' : 'Sam Wilson and the Red Hulk in the Rose Garden: the start of the last fight of Captain America: Brave New World (2025).';

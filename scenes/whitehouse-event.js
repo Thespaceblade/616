@@ -48,7 +48,7 @@
   };
   // The opening shot, metres about the middle of the house, heights above the ground: from the south-west corner of the garden.
   const VIEW = {
-    cam: { p: [-54.6, 1.5, 26.4], t: [-47.75, 2, 21.8], fov: 46 }, tall: { p: [-57.6, 1.6, 24.6], t: [-48.4, 2.7, 22.45], fov: 75 }, orbit: { az: [-.85, .85], dist: [.5, 1.7], polar: [1.05, 1.62] },
+    cam: { p: [-54.6, 1.5, 26.4], t: [-47.75, 2, 21.8], fov: 46 }, tall: { p: [-57.6, 1.6, 24.6], t: [-48.4, 2.7, 22.35], fov: 78 }, orbit: { az: [-.85, .85], dist: [.5, 1.7], polar: [1.05, 1.62] },
   };
 
   // Both fists over his head; his weight on the front foot.
@@ -126,7 +126,7 @@
   // A piece of the turf with the grass still on: earth under, green over.
   const divot = (k, dirt, sod, i, P, e, q) => { k.put(k.geo.rock, dirt, SOIL[i % 4], mx(P, e, [q * 1.25, q * .42, q])); k.put(k.geo.rock, sod, TURF[i % 3], mx(P, e, [1, 1, 1]).multiply(mx([0, q * .2, 0], [0, 0, 0], [q * 1.27, q * .26, q * 1.02]))); };
   function clods(W, k, dirt, sod, p) {      // thrown out round a pit
-    const R = rng((p.seed || 1) + 70); for (let i = 0, n = Math.round(p.r * 190); i < n; i++) { const a = R() * TAU, d = p.r * (.8 + R() ** 1.8 * 1.5), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, s = .015 + R() ** 5 * .1, y = W.ground(x, z), e = [(R() - .5) * 1.1, R() * TAU, (R() - .5) * 1.1], q = .05 + R() ** 2 * .11;
+    const R = rng((p.seed || 1) + 70); for (let i = 0, n = Math.round(p.r * 190); i < n; i++) { const a = R() * TAU, d = p.r * (.8 + R() ** 1.8 * 1.5), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, s = .015 + R() ** 5 * .1, y = W.ground(x, z), e = [(R() - .5) * 1.1, R() * TAU, (R() - .5) * 1.1], q = .04 + R() ** 2 * .08;
       if (i % 7) k.put(k.geo.rock, dirt, SOIL[i % 4], mx([x, y + s * .3, z], [e[0] * 5, e[1], 0], [s * 1.2, s * .8, s])); else divot(k, dirt, sod, i, [x, y + q * .3, z], e, q); }
   }
   function burst(W, k, dirt, sod, o) {
