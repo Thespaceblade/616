@@ -9,11 +9,13 @@ window.PLACES = {
     credit: 'Ground, buildings and trees: <a href="https://opendata.dc.gov/">City of Washington, D.C.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   sf: { name: 'San Francisco', at: [37.79, -122.425],
     credit: 'Streets, buildings and trees: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and City and County of San Francisco, <a href="https://data.sf.gov/">DataSF</a> (<a href="https://opendatacommons.org/licenses/pddl/1-0/">PDDL</a>). Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
+  la: { name: 'Los Angeles', at: [34.02, -118.5] },
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   inglewood: { name: 'Inglewood', at: [33.962, -118.37],
     credit: 'Streets: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Building outlines: <a href="https://egis-lacounty.hub.arcgis.com/">County of Los Angeles</a>. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
+  afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
@@ -21,6 +23,7 @@ window.PLACES = {
 // c = plate colour, k = colour of the year tag. Lettering is set in open-licence fonts (assets/fonts/LICENSES.md); nothing is copied artwork.
 window.FILMS = {
   'Captain America: The First Avenger': { phase: 1, look: 'cap', t: 'Captain America', sub: 'The First Avenger', c: '#0d1424', k: '#dfe4ea' },
+  'Iron Man': { phase: 1, look: 'ironman', t: 'Iron Man', c: '#140c07', k: '#e8b44c' },
   'Iron Man 2': { phase: 1, look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { phase: 1, look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { phase: 1, look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
@@ -52,6 +55,9 @@ window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
+  { id: 'caveescape', where: 'afghanistan', y: 2008.1, year: '2008', title: 'Out of the cave', place: 'A Ten Rings camp, Kunar Province', boro: 'Afghanistan', film: 'Iron Man', rel: '2008',
+    text: "The Ten Rings have held Tony Stark in a cave for three months and want a missile. He and Ho Yinsen, another prisoner, have built a suit of armor from the parts instead. Yinsen dies to buy him time, and Tony walks out in the Mark I and turns its flamethrowers on the camp and its Stark weapons.",
+    after: 'He flies clear as the camp blows up, and the suit breaks apart when it hits the desert. James Rhodes finds him there. Back home, Tony announces that Stark Industries will stop making weapons.' },
   { id: 'randys', where: 'inglewood', y: 2009.98, year: 'c. 2010', title: 'Tony Stark in the donut', place: "Randy's Donuts, West Manchester Boulevard", boro: 'Inglewood', film: 'Iron Man 2', rel: '2010',
     text: "The palladium in his chest is poisoning him, and the night before, Tony Stark got drunk in the armor at his own birthday party and fought James Rhodes through the house. Rhodes left with the Mark II. In the morning Tony lies in the giant donut on the roof of Randy's Donuts, helmet off, eating donuts.",
     after: 'Nick Fury calls him down. Inside the shop he learns that Natalie Rushman from his own office is Natasha Romanoff of S.H.I.E.L.D., who gives him an injection that eases the poisoning for a while.' },
