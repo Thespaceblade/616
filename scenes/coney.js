@@ -328,7 +328,30 @@
     const k = STK.kit(S, { seed: 2016 }), rnd = k.rnd;
     let sand = null; S.scene.traverse(o => { if (o.isMesh && o.name === 'Coney Island beach') sand = o; });
     const rc = new T.Raycaster(), org = V(), dn = V(0, -1, 0), ax = V(0, 1, 0);
-    const yAt = (x, z) => { if (!sand) return .05; org.set(x, 0, z).applyAxisAngle(ax, BEACH); org.x += W0[0]; org.z += W0[1]; org.y = 30; rc.set(org, dn); const h = rc.intersectObject(sand, false)[0]; return h ? h.point.y : .05; };
+    // The sand under a point. Seven hundred things are set down on it, and each asked every triangle of the beach: a second
+    // in one piece. Now only the triangles over that spot are asked (under: the beach in 8 m squares, a triangle listed in
+    // each square its outline touches, in the beach's own order), by the same test on the same numbers, so the answers
+    // are the same to the last digit. A spot outside every square asks the whole beach as before.
+    let under = null, probe = null;
+    const cells = () => {
+      const g = sand.geometry, P = g.attributes.position, I = g.index, q = V(), W = []; under = new Map();
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(sand.matrixWorld); W.push(q.x, q.z); }
+      for (let t = 0; t < I.count; t += 3) {
+        const a = I.getX(t) * 2, b = I.getX(t + 1) * 2, c2 = I.getX(t + 2) * 2;
+        const x0 = Math.floor((Math.min(W[a], W[b], W[c2]) - .05) / 8), x1 = Math.floor((Math.max(W[a], W[b], W[c2]) + .05) / 8), z0 = Math.floor((Math.min(W[a + 1], W[b + 1], W[c2 + 1]) - .05) / 8), z1 = Math.floor((Math.max(W[a + 1], W[b + 1], W[c2 + 1]) + .05) / 8);
+        for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const key = cx + ',' + cz; let L = under.get(key); if (!L) under.set(key, L = []); L.push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); }
+      }
+      const pg = new T.BufferGeometry(); pg.setAttribute('position', P); pg.boundingSphere = g.boundingSphere; pg.boundingBox = g.boundingBox;
+      probe = new T.Mesh(pg, sand.material); probe.matrixWorld.copy(sand.matrixWorld); probe.matrixAutoUpdate = probe.matrixWorldAutoUpdate = false;
+    };
+    const plain = sand && sand.geometry.index && !sand.geometry.groups.length && !Array.isArray(sand.material) && !sand.geometry.morphAttributes.position && sand.geometry.drawRange.start === 0 && sand.geometry.drawRange.count === Infinity;
+    const yAt = (x, z) => {
+      if (!sand) return .05; org.set(x, 0, z).applyAxisAngle(ax, BEACH); org.x += W0[0]; org.z += W0[1]; org.y = 30; rc.set(org, dn);
+      let on = sand;
+      if (plain) { if (!under) cells(); let L = under.get(Math.floor(org.x / 8) + ',' + Math.floor(org.z / 8)); if (L) { if (Array.isArray(L)) under.set(Math.floor(org.x / 8) + ',' + Math.floor(org.z / 8), L = new T.BufferAttribute(new Uint32Array(L), 1)); probe.geometry.index = L; on = probe; } }
+      const h = rc.intersectObject(on, false)[0]; return h ? h.point.y : .05;
+    };
     const at = (x, z, f, ry = 0) => { k.push(x, yAt(x, z), z, ry); f(); k.pop(); };
     if (sand) sand.updateWorldMatrix(true, false);
     k.push(W0[0], 0, W0[1], BEACH);
