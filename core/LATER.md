@@ -4,7 +4,7 @@ From the independent code review of 29 December 2026 (commit dbf7f0d) and the wo
 Paths and line numbers are as of that commit. Anything that changes a picture needs a comparison on one and the same graphics card.
 
 ## Faults a visitor can see
-- `scenes/rockefeller.js:582`: the warm plaza light is made but never placed; its next two statements stand behind a `//`. Also on main before.
+- `scenes/rockefeller.js:582`: the warm plaza light is made but never placed; its next two statements stand behind a `//`. Also on main before. When it goes back in, `K.lamp('fill', ...)` at about .6 suits the scene as it is lit today.
 - `core/engine.js:1405-1414`: the whole-city map sets its own sky, light and exposure, and its painted ground shade is for a sun at 238 degrees; the map's `WHEN` row puts it at 261. Start it with `LOOK.start(S, 'today')` and give `groundShade` that sun.
 - `core/lib.js:406` (`noContact`) and `core/nature.js:140` (`toned`) also stand behind a `//`. A check in `tools/` for statements swallowed by comments would find the next one.
 - A sun under 20 degrees is always finished as an evening (`nameOf` in `core/look.js`): clean early mornings need their own finish (first case: Randy's Donuts).
