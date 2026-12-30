@@ -31,6 +31,7 @@ import { tmpdir, cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { discover, folder } from '../ci/registry.mjs';
 import { judge } from './slow.mjs';
+import { listed, there } from './views.mjs';
 
 const root = normalize(join(fileURLToPath(new URL('.', import.meta.url)), '../..'));
 const args = process.argv.slice(2), flag = n => args.includes(n), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -174,21 +175,18 @@ async function count() {
 }
 // The other places a scene can be seen from: gone to by their own buttons, so that what happens on the way is run too.
 async function viewpoints(errors) {
-  const list = await evaluate(`(() => { const v = NYC.views[0], S = v.S, out = [];
-    if (S.wide && NYC.otherView) out.push({ id: 'wide', by: 'other' });
-    let P = []; try { P = SC[S.key]?.points?.(S) || []; } catch (e) { return String(e); }
-    for (const c of P) out.push({ id: c.id, by: document.querySelector('[data-point="' + c.id + '"]') ? 'button' : c.p ? 'camera' : 'none' });
-    return out; })()`);
+  const list = await evaluate(`(() => { const S = NYC.views[0].S;
+    try { return (${listed})(SC[S.key]?.points?.(S), id => !!document.querySelector('[data-point="' + id + '"]'), !!(S.wide && NYC.otherView)); } catch (e) { return String(e); } })()`);
   if (typeof list === 'string') { errors.push('its viewpoints: ' + list); return []; }
   const out = [];
   for (const w of list || []) {
-    if (w.by === 'none') { out.push({ id: w.id, skipped: 'it is built for each place, and this page has no button for it' }); continue; }
+    if (w.by === 'none') { out.push({ id: w.id, skipped: w.why }); continue; }
     const id = JSON.stringify(w.id), t0 = Date.now(); let left;
     await evaluate(w.by === 'other' ? 'NYC.otherView(NYC.views[0]), 1' : w.by === 'button' ? `document.querySelector('[data-point=${id}]').click(), 1`
       : `(() => { const v = NYC.views[0], c = SC[v.S.key].points(v.S).find(c => c.id === ${id}), o = v.controls; Object.assign(o, { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity });
           v.home = { p: v.cam.position.clone().set(...c.p), t: o.target.clone().set(...c.t), fov: c.fov }; NYC.resetView(v); return 1; })()`);
     await sleep(500);
-    while (Date.now() - t0 < LIMIT) { left = await evaluate(`(() => { const v = NYC.views[0]; return v.state === 'error' ? 'error' : v.state !== 'ready' || v.mist || v.fly ? 'the way there' : NYC.missing(v); })()`); if (left === '' || left === 'error') break; await sleep(250); }
+    while (Date.now() - t0 < LIMIT) { left = await evaluate(`(() => { const v = NYC.views[0]; return v.state === 'error' ? 'error' : v.state !== 'ready' || v.mist || v.fly ? 'the way there' : ${w.by === 'other' ? "''" : `(${there})(v, SC[v.S.key].points(v.S).find(c => c.id === ${id}))`} || NYC.missing(v); })()`); if (left === '' || left === 'error') break; await sleep(250); }
     if (left !== '') { out.push({ id: w.id, fail: left === 'error' ? 'its scene did not build' : `not there after ${LIMIT / 1000} s (${left || 'no answer'})`, slow: left !== 'error' }); break; }
     await evaluate(`(() => { const v = NYC.views[0]; v.controls.autoRotate = false; v.swing = 0; return 1; })()`);
     const r = await count(); out.push(r ? { id: w.id, tris: r.tris, calls: r.calls, spikes: r.spikes, secs: +((Date.now() - t0) / 1000).toFixed(1) } : { id: w.id, slow: true, fail: 'the page stopped answering' });

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { select, runners, SMOKE } from './select.mjs';
 import { verdict } from './report.mjs';
 import { judge } from '../perf/slow.mjs';
+import { listed, there } from '../perf/views.mjs';
 import * as R from './registry.mjs';
 
 // ---------- a site of six scenes
@@ -240,4 +241,18 @@ test('result: a full suite that is not full, an empty plan and an unknown scope 
 test('real site: a table that is no longer plain data opens every scene', () => {
   const src = real.read(R.ENGINE), odd = src.replace(/(const NEED = \{)/, "$1\n    zoo: ['a', 'b'].filter(x => x !== 'b').map(() => 'scenes/liberty2024.js'),");
   assert.notEqual(odd, src); assert.ok(all(edit(R.ENGINE, odd)));
+});
+
+// ---------- other viewpoints (tools/perf/views.mjs), with the entries of the Battle of New York (pull request #254)
+test('viewpoints: the unnamed entry is the main view, and one that cannot be reached whole is not counted', () => {
+  const only = [{ visible: false }], battle = [{ id: '', name: 'The team' }, { id: 'portal', name: 'The portal', p: [0, 90, 400], t: [0, 200, 0], fov: 40, only }], by = (...a) => listed(...a).map(w => [w.id, w.by]);
+  assert.deepEqual(by(battle, () => true, false), [['portal', 'button']]);
+  assert.deepEqual(by(battle, () => false, false), [['portal', 'none']]);
+  assert.deepEqual(by([{ id: 'grant', p: [1, 2, 3] }, { id: 'quay', stand() {} }], () => false, false), [['grant', 'camera'], ['quay', 'none']]);
+  assert.deepEqual(by([], () => true, false), []); assert.deepEqual(by(undefined, () => true, false), []); assert.deepEqual(by(undefined, () => true, true), [['wide', 'other']]);
+  const at = (x, y, z) => ({ home: { p: { x, y, z } } });
+  assert.match(there(at(0, 90, 400), battle[1]), /hidden/); only[0].visible = true;
+  assert.equal(there(at(0, 90, 400), battle[1]), ''); assert.match(there(at(0, 10, 100), battle[1]), /not there yet/);
+  // Sent to the page as text, so they may use nothing from outside.
+  for (const f of [listed, there]) assert.doesNotThrow(() => new vm.Script(`(${f})`));
 });
