@@ -61,7 +61,7 @@ const chromePath = process.env.CHROME || ['/Applications/Google Chrome.app/Conte
 if (!chromePath) { console.error('No Chrome found (set CHROME=...)'); process.exit(2); }
 async function browser() {
   const prof = mkdtempSync(join(temp, 'chrome-'));
-  const chrome = spawn(chromePath, ['--headless=new', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+  const chrome = spawn(chromePath, ['--headless=new', ...(process.env.ANGLE || process.platform === 'darwin' ? [`--use-angle=${process.env.ANGLE || 'metal'}`] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
     `--window-size=${W},${H}`, '--remote-debugging-port=0', `--user-data-dir=${prof}`, 'about:blank'], { stdio: 'ignore' }); children.add(chrome);
   let tabs; for (let i = 0; i < 100 && !tabs; i++) { await sleep(200); try { const port = readFileSync(join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch {} }
   if (!tabs) throw new Error('Chrome did not start');
