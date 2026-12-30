@@ -9,6 +9,7 @@ window.PLACES = {
     credit: 'Ground, buildings and trees: <a href="https://opendata.dc.gov/">City of Washington, D.C.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
   sf: { name: 'San Francisco', at: [37.79, -122.425],
     credit: 'Streets, buildings and trees: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and City and County of San Francisco, <a href="https://data.sf.gov/">DataSF</a> (<a href="https://opendatacommons.org/licenses/pddl/1-0/">PDDL</a>). Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
+  la: { name: 'Los Angeles', at: [34.02, -118.5] },
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
@@ -18,6 +19,7 @@ window.PLACES = {
 // c = plate colour, k = colour of the year tag. Lettering is set in open-licence fonts (assets/fonts/LICENSES.md); nothing is copied artwork.
 window.FILMS = {
   'Captain America: The First Avenger': { look: 'cap', t: 'Captain America', sub: 'The First Avenger', c: '#0d1424', k: '#dfe4ea' },
+  'Iron Man': { look: 'ironman', t: 'Iron Man', c: '#140c07', k: '#e8b44c' },
   'Iron Man 2': { look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
