@@ -56,9 +56,9 @@ window.PORTALS = (() => {
   const VIEWS = {
     // green country from above: woods and pasture on rough ground, bare brown outcrops
     green: { sky: ['#7f94a0', '#c4ccc8'], haze: ['#a9b39c', .16], glsl: `
-      vec4 a = nz(q * .22), b = nz(q * .83 + a.xy * .15), c = nz(q * 2.9); float wood = smoothstep(.42, .6, a.r * .6 + b.g * .4), hill = relief(q * .3, 1.1) * .6 + relief(q * 1.1, .7) * .4;
-      vec3 g = mix(vec3(.15, .19, .042), vec3(.042, .072, .021), wood) * (.62 + .75 * b.r) * (.75 + .5 * c.a); float rock = smoothstep(.71, .77, b.b * .55 + a.b * .45); g = mix(g, vec3(.16, .115, .07) * (.6 + .8 * c.r), rock * .8);
-      return g * (.45 + 1.1 * hill);` },
+      vec4 a = nz(q * .13), b = nz(q * .41 + a.xy * .09), c = nz(q * 1.3 + b.xy * .05), d = nz(q * 4.1); float hill = relief(q * .13, 1.5) * .34 + relief(q * .41 + a.xy * .09, 1.3) * .36 + relief(q * 1.3, 1.) * .3, high = a.b * .5 + b.b * .35 + c.b * .15;
+      vec3 g = mix(vec3(.082, .098, .034), vec3(.148, .162, .058), smoothstep(.34, .7, a.g * .5 + b.r * .5)) * (.78 + .44 * c.r); g = mix(g, vec3(.036, .05, .026), smoothstep(.56, .4, high) * .62); float rock = smoothstep(.735, .79, b.b * .6 + c.b * .4) * smoothstep(.45, .6, a.g);
+      g = mix(g, vec3(.15, .102, .062) * (.45 + 1.1 * d.r), rock * .85); return g * (.3 + 1.4 * hill) * (.82 + .36 * d.a);` },
     // running fire between black crusts
     fire: { sky: ['#4a0f06', '#e0641c'], haze: ['#ff7a24', .1], glsl: `
       vec4 a = nz(q * .3 + vec2(0., t * .006)), b = nz(q * .8 + a.rg * .5 - vec2(t * .01, 0.)), c = nz(q * 2.3 + b.gr * .3); float f = clamp(b.b * .62 + a.r * .5 + c.b * .28 - .4, 0., 1.);
@@ -98,7 +98,7 @@ window.PORTALS = (() => {
       vec2 p = vP; float r = length(p), a = atan(p.y, p.x), e = pOpen; vec3 E = vE; bool back = E.z < 0.; if (back) E.z = -E.z;
       // the rim: a ring of cloud that turns, torn on both sides
       vec2 ring = vec2(a / 6.2831853, r / max(e, .02)); float spin = pT * .008 * pFlow; vec4 n0 = nzr(vec2(ring.x * 2. + spin + pSeed, .13 + ring.y * .12)), n1 = nzr(vec2(ring.x * 6. - spin * 1.7 + pSeed, ring.y * .5 - pT * .01 * pFlow)), n2 = nz(p * 1.7 / max(e, .1) + vec2(spin * 4., pSeed));
-      float R = e * (1. + pRough * ((n0.r - .5) * .2 + (n1.r - .5) * .09)), s = (r - R) / max(e, .02), w = pWide * (.65 + .7 * n0.g);
+      vec4 n3 = nz(p * 3.6 / max(e, .1) + vec2(pSeed, spin * 3.)), n4 = nz(p * 8.7 / max(e, .1) + n3.xy * .1); float lobe = abs(n3.r - .5) * .9 + abs(n4.g - .5) * .5, R = e * (1. + pRough * ((n0.r - .5) * .2 + (n1.r - .5) * .09 + (lobe - .22) * .16)), s = (r - R) / max(e, .02), w = pWide * (.65 + .7 * n0.g);
       float inn = smoothstep(-w * .25, -w * 1.15, s + (n1.g - .5) * w * .9), ringA = smoothstep(-w * 1.5, -w * .3, s) * smoothstep(w * 1.3 + .02, w * .1, s + (n1.r - .5) * w * 1.1);
       float wisp = pWisp * smoothstep(w + .5 * pWisp, 0., s) * step(0., s) * smoothstep(.42, .85, n1.r * .55 + n2.g * .55 + (.25 - s)) * .75;
       vec3 d = normalize(vec3(p, 0.) - E); vec3 col = vec3(0.); float al = 0.;
@@ -109,7 +109,8 @@ window.PORTALS = (() => {
           o += N * .16 * pFilm; d = normalize(d + vec3(N * .045 * pFilm, 0.)); vec3 nn = normalize(vec3(N, 1.)); vec3 h = normalize(normalize(vec3(-.35, .8, .5)) - d); shine = pFilm * (pow(max(dot(nn, h), 0.), 46.) * .16 + .1 * pow(1. - max(dot(nn, -d), 0.), 3.) + .05 * smoothstep(.72, .95, c1.b) * smoothstep(.15, .7, r / e)); }
         d.z = min(d.z, -.02); col = beyond(o, normalize(d)) * smoothstep(0., .35, -s + .1); col = mix(col, pCol * .7, .45 * smoothstep(-w * 2.6, -w * .6, s)); col += vec3(.8, .9, 1.) * shine; al = inn;
       }
-      float lit = .5 + .75 * (n1.r - .5) + .5 * (n2.r - .4) + .22 * p.y / max(e, .1); vec3 rim = pCol * clamp(lit, .16, 1.25) + pGlow * pCol * pow(max(0., 1. - abs(s) / max(w, .01)), 3.);
+      float lit = .5 + .5 * (n1.r - .5) + .4 * (n2.r - .4) + .22 * p.y / max(e, .1) + .9 * (lobe - .24);      // heaped like the head of a cloud, dark in its folds
+      vec3 rim = pCol * clamp(lit, .16, 1.25) + pGlow * pCol * pow(max(0., 1. - abs(s) / max(w, .01)), 3.);
       float k = max(ringA * .94, wisp); col = mix(col, rim, k / max(k + al * (1. - k), 1e-4)); al = k + al * (1. - k); al *= smoothstep(0., .12, e);
       col = mix(col, pHaze, pAir); if (al < .02) discard; gl_FragColor = vec4(col, al); ${K.OUT} }`;
 
@@ -123,7 +124,7 @@ window.PORTALS = (() => {
   const onlyWhileThere = (mesh, group, on) => { mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.onBeforeRender = () => { mesh.matrixWorld.copy(group.matrixWorld); let v = !!group.parent; for (let p = group; p; p = p.parent) v = v && p.visible; mesh.material.uniforms.pBend.value = v ? on() : 0; }; };
   function halo(S, group, U, st) {
     if (!window.LOOK?.warp) return null; const REACH = 1.42;
-    const m = new T.ShaderMaterial({ ...WARP, side: T.DoubleSide, uniforms: { pN: U.pN, pT: U.pT, pOpen: U.pOpen, pSeed: U.pSeed, pBend: { value: 0 }, tDepth: { value: null }, wPx: { value: new T.Vector2() }, wZ: { value: new T.Vector2() } },
+    const m = K.mat.shader({ ...WARP, side: T.DoubleSide, uniforms: { pN: U.pN, pT: U.pT, pOpen: U.pOpen, pSeed: U.pSeed, pBend: { value: 0 }, tDepth: { value: null }, wPx: { value: new T.Vector2() }, wZ: { value: new T.Vector2() } },
       vertexShader: `varying vec2 vP; varying vec4 vC, vM; varying float vZ; void main() { vP = position.xy * ${REACH}; vec4 mv = modelViewMatrix * vec4(vP, 0., 1.); vZ = -mv.z; gl_Position = vC = projectionMatrix * mv; vM = projectionMatrix * modelViewMatrix[3]; }`,
       fragmentShader: `${NZ} varying vec2 vP; varying vec4 vC, vM; varying float vZ; uniform float pT, pOpen, pSeed, pBend; ${DEEP}
       void main() { float e = max(pOpen, .02), r = length(vP) / e, z = wZ.x / (wZ.y - texture2D(tDepth, gl_FragCoord.xy * wPx).x); if (r < 1. || vM.w <= 0.) discard;
@@ -136,8 +137,8 @@ window.PORTALS = (() => {
     const view = typeof o.view === 'object' && o.view ? { ...VIEWS.waste, ...o.view } : VIEWS[o.view || 'waste']; if (!view) { console.error('PORTALS: no view called ' + o.view + '; there are ' + Object.keys(VIEWS).join(', ')); return null; }
     const st = { x: 0, y: 0, z: 0, radius: 3, open: 1, far: 3, film: 0, bend: 1, air: 0, light: 0, seed: 1, flow: 1, roll: 0, push: [0, 0, 0], edge: {}, ...o }, u = v => ({ value: v }), C = c => new T.Color(c);
     const U = { pN: u(noise()), pT: u(0), pOpen: u(1), pFar: u(3), pWide: u(.1), pRough: u(.5), pWisp: u(.6), pGlow: u(0), pFilm: u(0), pAir: u(0), pSeed: u(0), pFlow: u(1), pHz: u(view.haze[1]), pCol: u(C('#dfe8ee')), pHaze: u(C('#b9c2c8')), pSky0: u(C(view.sky[0])), pSky1: u(C(view.sky[1])), pHzc: u(C(view.haze[0])), pPush: u(V()), pUp: u(new T.Matrix3()) };
-    const g = keep(new T.Group()), m = new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG(view, !!st.level), transparent: true, depthWrite: true, side: T.DoubleSide }), q = keep(new T.Mesh(sheet(), m)); m.name = 'Portal'; q.name = 'Portal'; q.frustumCulled = true; q.renderOrder = o.order ?? 2; g.name = 'Portal'; g.add(q); S.add(g);
-    const lamp = st.light > 0 ? new T.PointLight(C(o.lightCol || view.sky[1]), 0, 0, 1.8) : null; if (lamp) g.add(lamp); const bent = halo(S, g, U, st);
+    const g = keep(new T.Group()), m = K.mat.shader({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG(view, !!st.level), transparent: true, depthWrite: true, side: T.DoubleSide }), q = keep(new T.Mesh(sheet(), m)); m.name = 'Portal'; q.name = 'Portal'; q.frustumCulled = true; q.renderOrder = o.order ?? 2; g.name = 'Portal'; g.add(q); S.add(g);
+    const lamp = st.light > 0 ? K.lamp('magic', C(o.lightCol || view.sky[1]), 0, 0, 1.8) : null; if (lamp) g.add(lamp); const bent = halo(S, g, U, st);
     const h = { group: g, state: st, time: 0,
       set(n = {}) {
         const edge = { ...st.edge, ...(n.edge || {}) }; Object.assign(st, n); st.edge = edge; g.position.set(st.x, st.y, st.z);
@@ -162,7 +163,7 @@ window.PORTALS = (() => {
   function lens(S, o = {}) {
     const st = { x: 0, y: 0, z: 0, size: [10, 10], strength: 1, swirl: 0, ripple: .5, ...o }, u = v => ({ value: v }), g = keep(new T.Group()); g.name = 'Lens'; S.add(g); let mesh = null; const U = { pN: u(noise()), pT: u(0), pBend: u(0), pS: u(new T.Vector4()), tDepth: u(null), wPx: u(new T.Vector2()), wZ: u(new T.Vector2()) };
     if (window.LOOK?.warp) {
-      const m = new T.ShaderMaterial({ ...WARP, uniforms: U, vertexShader: `uniform vec4 pS; varying vec2 vP; varying vec4 vC, vM; varying float vZ; void main() { vP = position.xy; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.), up = viewMatrix * vec4(0., 1., 0., 0.); vec2 y = normalize(up.xy + vec2(0., 1e-4)), x = vec2(y.y, -y.x); vec4 mv = c; mv.xyz += vec3(x, 0.) * position.x * pS.x + up.xyz * position.y * pS.y; vZ = -mv.z; gl_Position = vC = projectionMatrix * mv; vM = projectionMatrix * vec4(c.xyz + up.xyz * position.y * pS.y * .75, 1.); }`,
+      const m = K.mat.shader({ ...WARP, uniforms: U, vertexShader: `uniform vec4 pS; varying vec2 vP; varying vec4 vC, vM; varying float vZ; void main() { vP = position.xy; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.), up = viewMatrix * vec4(0., 1., 0., 0.); vec2 y = normalize(up.xy + vec2(0., 1e-4)), x = vec2(y.y, -y.x); vec4 mv = c; mv.xyz += vec3(x, 0.) * position.x * pS.x + up.xyz * position.y * pS.y; vZ = -mv.z; gl_Position = vC = projectionMatrix * mv; vM = projectionMatrix * vec4(c.xyz + up.xyz * position.y * pS.y * .75, 1.); }`,
         fragmentShader: `${NZ} uniform vec4 pS; uniform float pT, pBend; ${DEEP} varying vec2 vP; varying vec4 vC, vM; varying float vZ;
         void main() { float r = length(vP), z = wZ.x / (wZ.y - texture2D(tDepth, gl_FragCoord.xy * wPx).x), k = pow(max(0., 1. - r), 1.6) * smoothstep(0., .4, r + .08) * smoothstep(vZ * .97, vZ * 1.03, z); if (vM.w <= 0. || k <= 0.) discard;
           vec2 d = vM.xy / vM.w - vC.xy / vC.w, q = vP * vec2(pS.x / max(pS.x, pS.y), pS.y / max(pS.x, pS.y)); vec4 n = nz(q * .9 + vec2(0., -pT * .012)), n2 = nz(q * 2.7 + vec2(.4, -pT * .03)); vec2 rp = (vec2(n.r + .5 * n2.g, n.g + .5 * n2.r) - .75);

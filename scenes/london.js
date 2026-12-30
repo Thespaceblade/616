@@ -6,7 +6,8 @@
   // The light of each is look.js's: its place, date, hour and weather are in WHEN there.
   function view(key, v) {
     async function build(S) {
-      S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.start(S, key, { size: 520 }); S.near = .5; S.far = 9000;
+      S.year = v.year; S.anchors = S.anchors || {}; LONDON.before?.[key]?.(S);      // an event may bring its own weather (S.when)
+      const p = LOOK.start(S, key, { size: 520 }); S.near = .5; S.far = 9000;
       const k = await LONDON.site(S, v.site, { year: v.year, night: p.night, lit: p.lit, ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); };
       const tall = innerWidth < innerHeight * .8, spot = v.spots && v.spots[LONDON.spot]; S.cam = spot || tall && v.tall || v.cam; k.eye = S.cam.p;
       await v.make(k, step, S); await step(() => k.finish()); S.london = k.sum;

@@ -8,9 +8,13 @@
 // Everything that can be set is in LONDON.greenwichEvent, before the place is built:
 //   on       false: leave the place alone
 //   set      amounts, 0 for none: ground (torn-up earth and paving), water (what the Thames does), dust, open (the openings, 0 shut to 1),
-//            distort (bent air round the openings and the ship), drift (rubble leaving the ground), overcast (true: the film's grey sky; false: the place's own)
+//            distort (bent air round the openings and the ship), drift (rubble leaving the ground), overcast (true: the film's grey sky; false: the place's own; or weights as in LOOK.WHEN),
+//            wet (paving after rain, 0 dry to 1), damage (the hits below)
 //   slots    who and what stands where, see below. { thor: { x: 10 } } changes one value and keeps the rest
 //   sky      the openings overhead, a list for PORTALS.align (core/portals.js); near: the one low in the square, for PORTALS.open
+//   hits     where a blow broke the upper square: [{ x, z, r, depth, power, stone }], r in metres to the rim of the hole. power 0 to 1; set.damage scales them all;
+//            stone: true breaks paving, false tears turf (left out: whichever lies there)
+//   vehicles road vehicles from core/cars.js, thrown about: [{ kind, x, z, y?, ry, rx, rz, wreck, dirt, col }], y above the ground there; a wrong entry is left out
 //   cams     places to stand, picked by LONDON.spot; main is the first view, tall the one for a phone held upright
 // After it is built: LONDON.greenwichEvent.live.set({ open, distort, drift }) moves those three at once.
 //
@@ -26,7 +30,7 @@
 
   const CONF = {
     on: true,
-    set: { ground: 1, water: 1, dust: 1, open: 1, distort: 1, drift: 1, overcast: true },
+    set: { ground: 1, water: 1, dust: 1, open: 1, distort: 1, drift: 1, wet: 1, damage: 1, overcast: true },
     slots: {
       // The Dark Elves' ship (the film's crew called it the Ark). Upright: a long dark tapering shaft that widens upward, four wide arms like a cross
       // near the top with thin masts on them, red light in slits. It came across the river from the north and stopped here, so +z is the way it was going.
@@ -45,6 +49,14 @@
       // colonnades for cover; that they stand at this bay is a choice made here, not read off a still.
       jane: { ...at(45.2, 64.3), y: 1.75, ry: DOWN + .7, figure: null }, selvig: { ...at(46.4, 65.6), y: 1.75, ry: DOWN + .6, figure: null },
     },
+    // The film's makers say Thor comes down here in a short arc, "lands crashing into a car", and the ground breaks under the hammer; and that cars went through the
+    // openings with the fighters. Which cars, and where they lie, is judged. The previsualisation of the fight has paving slabs thrown up round the two of them.
+    hits: [{ ...at(57.6, 45.9), r: 2.3, depth: .55, power: 1 }, { ...at(48.2, 38.2), r: 2.9, depth: .5, power: 1 }, { ...at(44.2, 53), r: 1.7, depth: .35, power: .8 }],
+    vehicles: [
+      { kind: 'sedan', ...at(48.2, 38.2), y: .02, ry: UP + .75, rx: .1, rz: -.09, wreck: .72, dirt: .3, col: '#27466e' },              // the one he came down on
+      { kind: 'compact', ...at(44.2, 53), y: .72, ry: UP - 1.05, rx: .05, rz: 1.62, wreck: .5, dirt: .25, col: '#8c2420' },         // dropped through the low opening, on its side
+      { kind: 'van', ...at(6, 33.5), y: .02, ry: DOWN + .5, rx: 0, rz: .05, wreck: .6, dirt: .5, col: '#c9ccca' },
+    ],
     // The other worlds, lined up over the ship and turned to face the square: along, side and up are metres from the first of them.
     sky: { at: pt(-153, 206, 200), dir: [.115, .919, -.377], face: pt(40, 46, 0), far: 2.2, bend: 1, edge: { width: .1, rough: .55, wisps: .5 },
       list: [{ view: 'green', radius: 63, air: .08 }, { along: 166, side: 65, up: 72, view: 'fire', radius: 36, air: .08, edge: { col: '#d9d4cf' } }, { along: 263, view: 'night', radius: 31, air: .18 }, { along: 146, side: -82, up: -72, view: 'ice', radius: 57, air: .14 }] },
@@ -53,6 +65,7 @@
     cams: {
       main: { p: pt(73.9, 45.75, 2.35), t: pt(21, 48.2, 25.5), fov: 70 }, tall: { p: pt(73, 45.4, 2.25), t: pt(20, 51.6, 27), fov: 84 },
       thor: { p: pt(60.2, 46.4, 2.5), t: pt(65.2, 44.9, 2.62), fov: 46 }, ship: { p: pt(-58, 37, 1.5), t: pt(-100, 46.6, 14), fov: 72 }, square: { p: pt(45, 45.6, 3), t: pt(65, 45.5, 3.8), fov: 46 }, colonnade: { p: pt(53, 61.4, 2.8), t: pt(40, 58, 4.7), fov: 70 },
+      wreck: { p: pt(59.6, 43.6, 3.1), t: pt(48.6, 43.8, .9), fov: 66 },
       sky: { p: pt(24, 47, 3), t: pt(-20, 67, 42), fov: 70 }, river: { p: pt(-196, 86, 14), t: pt(-92, 44, 4), fov: 58, eye: 0 }, air: { p: pt(-8, 45.7, 52), t: pt(-100, 47, 0), fov: 62, eye: 0 },
     },
   };
@@ -119,31 +132,59 @@
     const wall = k.wet && G.big > .05; if (wall) for (let i = 0; i < 90; i++) { const s = R() < .5 ? -1 : 1, off = G.R + (R() * 9 - 3.5), u0 = WALL + 2 + R() * 9 - 2, base = at(u0, 0), v = uv(G.B[0], G.B[1])[1] + s * off, p = pt(u0, v, 0), y = max(k.D.water - .3, G.y(p[0], p[2])), a = .5 + R() * .9; slab(k.stone, p[0], y + .1 + .3 * R(), p[2], a, .38 + .2 * R(), .45 + .3 * R(), 1.6, '#a8a08e', .55 + .5 * R()); }
     // clods with the grass still on them
     const g = PORTALS.lump(4, .5, 1), n = g.attributes.normal, c = []; for (let i = 0; i < n.count; i++) { const f = i - i % 3, t = (n.getY(f) + n.getY(f + 1) + n.getY(f + 2)) / 3 > .55; c.push(...(t ? [.052, .078, .02] : [.085, .06, .038])); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-    const L = []; for (let i = 0; i < N * 1.2; i++) { const p = spot(d => exp(-max(0, d - 2) / 6)); if (p) L.push(p); } const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), L.length); m.name = 'Clods'; m.receiveShadow = true; m.userData.keep = true;      // too small to be worth a shadow
+    const L = []; for (let i = 0; i < N * 1.2; i++) { const p = spot(d => exp(-max(0, d - 2) / 6)); if (p) L.push(p); } const m = new T.InstancedMesh(g, K.mat({ vertexColors: true, roughness: 1 }), L.length); m.name = 'Clods'; m.receiveShadow = true; m.userData.keep = true;      // too small to be worth a shadow
     L.forEach(([x, z, d], i) => { const s = (.22 + 1.25 * R() ** 3.2) * (d < 7 ? 1 : .55) * sqrt(G.big); m.setMatrixAt(i, M.compose(V(x, G.y(x, z) + s * .08, z), q.setFromEuler(new T.Euler((R() - .5) * 1.4, R() * 6.3, (R() - .5) * 1.4)), V(s * (1 + .5 * R()), s, s))); }); m.frustumCulled = false; if (L.length) S.add(m); return { geo: g, mat: m.material };
   }
 
-  // The Thames: it follows the ship into the trench, and lies in a wake behind it.
+  // The Thames: it follows the ship into the trench, and lies in a wake behind it. It is the river's own material, so the two are one water: a copy would lose its reflections.
   function water(k, G, amount) {
     const S = k.S, Y = k.D.water, back = d => [G.B[0] - G.dir[0] * d, G.B[1] - G.dir[1] * d], side = [G.dir[1], -G.dir[0]], off = (d, s) => { const p = back(d); return [p[0] + side[0] * s, p[1] + side[1] * s]; }, f = G.scale * amount, list = [];
-    for (const s of [-1, 1]) for (const [d0, s0, d1, s1, r, h, fm] of [[24, G.R + 1, 170, 74, 5, 1.5, .9], [40, G.R * .4, 190, 40, 4, .7, .5]]) { const a = off(d0, s * s0), b = off(d1, s * s1); list.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r: r * sqrt(G.scale), h: h * f, foam: fm * amount }); }
-    const h = back(0); list.push({ x: h[0], z: h[1], ring: G.R - 1.6, w: 2.6, h: .5 * f, foam: .85 * amount }); const mid = back(70), sh = WATERBODY.swell(list), w = WATERBODY.surface(S, { y: Y + .03, at: mid, r: 170, fine: .5, shape: { h: (x, z) => .34 + max(-.3, sh.h(x, z)), foam: sh.foam }, calm: (x, z) => 1 - ss(130, 165, hypot(x - mid[0], z - mid[1])) });
-    const river = find(S.scene, 'Thames'); if (river) { const m = river.material.clone(), P = w.mesh.geometry.attributes.position, u = []; for (let i = 0; i < P.count; i++) u.push((P.getX(i) + 4500) / 9000, 1 - (P.getZ(i) + 4500) / 9000); w.mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); w.mesh.material.dispose(); w.mesh.material = m; } w.mesh.name = 'The Thames, pushed aside'; WATERBODY.froth(w.mesh, { white: [.5, .5, .47] });
+    for (const s of [-1, 1]) { const a = off(26, s * (G.R + 1)), b = off(205, s * 66); list.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r: 5 * sqrt(G.scale), h: 1.1 * f, foam: .3 * amount }); }
+    // what the hull churned up lies white behind it, widest and thickest where it struck the wall, and drifts apart farther out (the film's view from over the river)
+    for (const [d0, s0, d1, s1, r, h, fm] of [[14, 0, 52, 1, G.R * .8, .3, .95], [26, -G.R * .7, 44, -G.R * 1.1, 6, .9, .7], [26, G.R * .7, 46, G.R * 1.2, 6, .8, .7], [46, 0, 96, -4, 8, .2, .72], [90, -4, 142, 5, 9.5, .15, .52], [136, 5, 205, -7, 12, .1, .36], [60, -8, 130, -19, 4, .15, .34], [64, 9, 138, 21, 4, .15, .34]]) { const a = off(d0, s0), b = off(d1, s1); list.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r: r * sqrt(G.scale), h: h * f, foam: fm * amount }); }
+    const h = back(0); list.push({ x: h[0], z: h[1], ring: G.R - 1.6, w: 2.6, h: .5 * f, foam: .85 * amount }); const mid = back(92), sh = WATERBODY.swell(list), w = WATERBODY.surface(S, { y: Y + .03, at: mid, r: 230, fine: .6, shape: { h: (x, z) => .34 + max(-.3, sh.h(x, z)), foam: sh.foam }, calm: (x, z) => 1 - ss(170, 224, hypot(x - mid[0], z - mid[1])) });
+    const river = find(S.scene, 'Thames'); if (river) { const m = river.material, P = w.mesh.geometry.attributes.position, u = []; for (let i = 0; i < P.count; i++) u.push((P.getX(i) + 4500) / 9000, 1 - (P.getZ(i) + 4500) / 9000); w.mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); w.mesh.material.dispose(); w.mesh.material = m; m.userData.lent = true; w.mesh.userData.dry = !!m.userData.mirrored; } w.mesh.name = 'The Thames, pushed aside'; WATERBODY.froth(w.mesh, { white: [.46, .47, .45], late: true, ...(k.S.when ? { dull: 0 } : {}) });
     const B = []; for (const s of [-1, 1]) { const a = off(26, s * (G.R - .5)), b = off(13, s * (G.R - 2)); B.push({ at: [a[0], Y, a[1]], n: 260 * amount, up: 9, out: 3, r: 3, size: .09, floor: Y }, { at: [b[0], Y, b[1]], n: 160 * amount, up: 6, out: 2, r: 2, size: .07, floor: Y }); } WATERBODY.spray(S, B, { col: '#cdd2cc' });
   }
 
   // Dust off the bank, low and drifting to the east, and thinner higher up; mist where the river comes in.
   function dust(k, G, amount) {
-    const R = K.rng(404), q = STK.kit(k.S), side = [G.dir[1], -G.dir[0]], s = sqrt(G.scale), P = [];
-    for (let i = 0; i < 26; i++) { const a = R() * 2 * PI, d = G.R + 2 + 16 * R() ** 1.5, x = G.B[0] + cos(a) * d * s, z = G.B[1] + sin(a) * d * s, up = R() ** 2; P.push([x + up * 14, G.y(x, z) + 1 + 13 * up * s, z - up * 5, (5 + 13 * up + 5 * R()) * s, .42, (.085 - .05 * up) * amount]); }
-    for (let i = 0; i < 9; i++) { const a = 16 + R() * 30, b = (R() * 2 - 1) * (G.R + a * .3), x = G.B[0] - G.dir[0] * a + side[0] * b, z = G.B[1] - G.dir[1] * a + side[1] * b; P.push([x, k.D.water + 3.4 + 3 * R(), z, 5 + 5 * R(), .7, .07 * amount]); }
-    q.smoke(P); q.finish();
+    const R = K.rng(404), side = [G.dir[1], -G.dir[0]], s = sqrt(G.scale), P = [];
+    for (let i = 0; i < 26; i++) { const a = R() * 2 * PI, d = G.R + 2 + 16 * R() ** 1.5, x = G.B[0] + cos(a) * d * s, z = G.B[1] + sin(a) * d * s, up = R() ** 2; P.push([x + up * 14, G.y(x, z) + 1 + 13 * up * s, z - up * 5, (5 + 13 * up + 5 * R()) * s, .42, (.17 - .1 * up) * amount]); }
+    for (let i = 0; i < 9; i++) { const a = 16 + R() * 30, b = (R() * 2 - 1) * (G.R + a * .3), x = G.B[0] - G.dir[0] * a + side[0] * b, z = G.B[1] - G.dir[1] * a + side[1] * b; P.push([x, k.D.water + 3.4 + 3 * R(), z, 5 + 5 * R(), .7, .15 * amount]); }
+    K.fx.billows(k.S, P.map(([x, y, z, r, g, a]) => ({ p: [x, y, z], s: r * 2, c: g > .5 ? [.62, .65, .66] : [.33, .315, .285], a, heat: 0 })), { name: 'Dust and spray', reach: 40, few: window.LOOK && LOOK.state.tier !== 'full' ? .5 : 1 });
+  }
+
+  // Rain has gone over: the stone is dark and shines, water stands in the low places, the grass stays grass. Laid on the set's own ground, before anything is cut out of it.
+  function soak(k, amount, dull = k.S.when ? '.92' : '0.') {
+    const old = find(k.S.scene, 'Ground'); if (!old) return; const m = old.material, prev = m.onBeforeCompile, key = m.customProgramCacheKey(), U = { gwP: { value: PORTALS.noise() }, gwWet: { value: amount } };
+    m.onBeforeCompile = (sh, r) => { prev(sh, r); Object.assign(sh.uniforms, U); sh.fragmentShader = 'uniform sampler2D gwP; uniform float gwWet;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      { vec2 w = vGW.xz; float hard = (1. - smoothstep(-.004, .012, diffuseColor.g - max(diffuseColor.r, diffuseColor.b))) * gwWet, low = texture2D(gwP, w * .021).r * .55 + texture2D(gwP, w * .083 + .3).g * .3 + texture2D(gwP, w * .31).r * .15, pool = smoothstep(.56, .64, low) * hard, damp = hard * (.7 + .3 * smoothstep(.3, .55, low));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.56, .57, .6), damp); diffuseColor.rgb *= 1. - .45 * pool; roughnessFactor = mix(roughnessFactor, .34 + .2 * texture2D(gwP, w * 1.7).a, damp); roughnessFactor = mix(roughnessFactor, .06, pool); gwHard = hard; }`)
+      .replace('void main() {', 'float gwHard = 0.;\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.directSpecular *= 1. - ${dull} * gwHard;`); };      // under a closed sky wet stone shows the sky, not a sun
+    m.customProgramCacheKey = () => key + '-gwwet'; if (!window.LOOK || LOOK.state.tier === 'full') m.userData.nycWet = 1; m.needsUpdate = true;      // nycWet: the picture's reflection pass takes it in (core/look.js)
+  }
+  // Holes in the upper square: earth under the stone, the flags round each one heaved up and leaning away from it, pieces thrown farther.
+  function blows(k, G, list, amount) {
+    const I = IMPACTS.field({ seed: 53, soil: '#4a3b2c', clay: '#7d6a52', turf: '#3d4e25' }), R = K.rng(2013), q = new T.Quaternion(), tilt = new T.Quaternion(), sol = k.plain; let n = 0;
+    const lay = (x, y, z, a, b, c, turn, lean, from, dark) => { const was = sol.m; tilt.setFromAxisAngle(V(-sin(from), 0, cos(from)), -lean); q.setFromAxisAngle(V(0, 1, 0), turn).premultiply(tilt); sol.m = new T.Matrix4().compose(V(x, y, z), q, V(1, 1, 1)); sol.tint('#7f7a70', dark); sol.box(-a / 2, -b / 2, -c / 2, a / 2, b / 2, c / 2, ''); sol.m = was; };
+    for (const h of Array.isArray(list) ? list : []) {
+      if (!h || ![h.x, h.z, h.r].every(Number.isFinite) || h.r <= 0) { console.error('Greenwich event: a hit needs x, z and r; it is left out'); continue; }
+      const p = clamp((h.power ?? 1) * amount, 0, 1.5), r = h.r * sqrt(p); if (p < .05) continue; n++; const v = uv(h.x, h.z)[1], stone = h.stone ?? abs(v - AX) < 3.4; I.crater({ x: h.x, z: h.z, r, depth: (h.depth ?? .5) * p, lip: (stone ? .16 : .3) * p, flaps: stone ? 0 : Math.round(13 * p) }); I.clods({ x: h.x, z: h.z, r: r * 2.6, n: Math.round((stone ? 46 : 90) * p), from: r * .5, size: stone ? .08 : .12 }); if (!stone) continue;      // on the lawn it is turf that is torn up, not flags
+      for (let i = 0; i < 30 * p; i++) { const f = (i + R()) / (30 * p) * 2 * PI, d = r * (.82 + .5 * R()), x = h.x + cos(f) * d, z = h.z + sin(f) * d, a = .5 + .5 * R(); lay(x, G.y(x, z) + .1 + .2 * R() * p, z, a, .065, a * (.55 + .4 * R()), R() * 6.3, (.2 + .75 * R()) * p, f, .5 + .3 * R()); }
+      for (let i = 0; i < 44 * p; i++) { const f = R() * 2 * PI, d = r * (1.3 + 2.6 * R() ** 1.6), x = h.x + cos(f) * d, z = h.z + sin(f) * d, a = .1 + .42 * R() ** 2; lay(x, G.y(x, z) + .03 + a * .12, z, a, .07 + .03 * R(), a * (.5 + .5 * R()), R() * 6.3, (R() - .5) * .7, f, .5 + .4 * R()); }
+    }
+    if (n) I.finish(k.S, { ground: G.y, sheet: { y: .01, cell: .16 }, own: t => k.S.own?.(t) });
+  }
+  function vehicles(k, G, list) {
+    if (!Array.isArray(list) || !list.length) return; const F = CARS.of(k.S);
+    for (const c of list) { if (!c || !Number.isFinite(c.x) || !Number.isFinite(c.z) || !c.kind) { console.error(`Greenwich event: vehicle '${c?.kind}' needs a kind (core/cars.js), x and z; it is left out`); continue; } const { kind, y = 0, ...o } = c; F.add(kind, { ...o, y: G.y(c.x, c.z) + y }); }
   }
 
   // ---------------------------------------------------------------- figures
   // One figure in a still, as few meshes as it has materials. The figure is posed at the origin; dress(f) may change it before it is laid.
   function still(kind, o, dress) {
-    const on = new T.Group(), ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); dress && dress(f); CH.settle(f, o.lod); on.updateWorldMatrix(true, true);
+    const on = new T.Group(), ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); dress && dress(f); CH.fit && o.view ? CH.fit(o.view, f, { view: o.view, at: o.at }) : CH.settle(f, o.lod); on.updateWorldMatrix(true, true);
     const by = new Map(), N = ['position', 'normal', 'uv', 'color'], v = V();
     f.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, { cast: 0, d: N.map(() => []) }); const b = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, M = m.matrixWorld, NM = new T.Matrix3().getNormalMatrix(M), n = g.attributes.position.count, flip = M.determinant() < 0, u = g.attributes.uv, c = g.attributes.color; b.cast ||= m.castShadow;
       for (let i = 0; i < n; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; v.fromBufferAttribute(g.attributes.position, j).applyMatrix4(M); b.d[0].push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, j).applyMatrix3(NM).normalize(); b.d[1].push(v.x, v.y, v.z); b.d[2].push(u ? u.getX(j) : 0, u ? u.getY(j) : 0); b.d[3].push(...(c ? [c.getX(j), c.getY(j), c.getZ(j)] : [1, 1, 1])); } });
@@ -155,12 +196,12 @@
   // Towards The Dark World: darker, browner leather; duller, darker mail; a deeper red cape;
   // a plate over each shoulder and banded guards on the forearms.
   // Still not right: the film's chest is built of layered plates with worked edges, not smooth leather; mail shows at the thighs too; the guards are engraved; the hair is half up with thin braids.
-  const thor = () => still('thor', { pose: 'stand', lod: 0, phase: .4 }, f => {
+  const thor = (S, s) => still('thor', { pose: 'stand', lod: 0, phase: .4, ...(S && s ? { view: S, at: [s.x, (s.y ?? 0) + 1.7, s.z] } : {}) }, f => {
     dye(f, { '#272a31': '#211f20', '#929399': '#74767b', '#971427': '#5e0d18' });
     const A = f.rig.arms; A[0].reach(-.47, -.02, .2, -1, -.2, -.7); A[1].reach(.43, -.03, .13, 1, -.2, -.8); f.rig.legs.forEach((l, i) => { l.rotation.z = (i ? 1 : -1) * .13; }); f.rig.head.rotation.y = -.12;
     // this film's heavier armour: a plate over each shoulder, and banded guards to the elbow
     f.traverse(o => { if (o.isMesh && o.material.bumpMap && o.material.metalness > .6) o.material.bumpScale = .03; });
-    const dark = new T.MeshStandardMaterial({ color: '#3a3c40', roughness: .42, metalness: .75 }), edge = new T.MeshStandardMaterial({ color: '#8b8d8c', roughness: .36, metalness: .85 }), Y = V(0, 1, 0), put = (on, g, m, p, q) => { const o = new T.Mesh(g, m); o.position.copy(p); o.quaternion.copy(q); o.castShadow = true; o.userData.keepSmall = true; on.add(o); return o; };
+    const dark = K.mat({ color: '#3a3c40', roughness: .42, metalness: .75 }), edge = K.mat({ color: '#8b8d8c', roughness: .36, metalness: .85 }), Y = V(0, 1, 0), put = (on, g, m, p, q) => { const o = new T.Mesh(g, m); o.position.copy(p); o.quaternion.copy(q); o.castShadow = true; o.userData.keepSmall = true; on.add(o); return o; };
     A.forEach((arm, i) => { const s = i ? 1 : -1, a = V(...arm.bindA), e = V(...arm.bindE), w = V(...arm.bindW), fore = w.clone().sub(e), qf = new T.Quaternion().setFromUnitVectors(Y, fore.clone().normalize()), L = fore.length(), up = e.clone().sub(a), qu = new T.Quaternion().setFromUnitVectors(V(0, -1, 0), up.clone().normalize());
       for (const [k, r, h, m] of [[.13, .075, .026, edge], [.33, .0735, .1, dark], [.51, .0685, .022, edge], [.67, .064, .078, dark], [.82, .056, .02, edge]]) put(arm.fore, new T.CylinderGeometry(r * .96, r, h, 28, 1, true), Object.assign(m, { side: T.DoubleSide }), e.clone().addScaledVector(fore, k), qf);
       for (const [k, r, m] of [[.1, .092, dark], [.24, .083, dark]]) { const c = a.clone().addScaledVector(up, k).add(V(s * .004, 0, 0)), o = put(arm.upper, new T.SphereGeometry(r, 28, 12, 0, 2 * PI, 0, PI * .5), m, c, qu); o.scale.set(1, .62, 1.02); put(arm.upper, new T.TorusGeometry(r, .0045, 6, 36), edge, c, qu.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), PI / 2))); } });
@@ -183,25 +224,28 @@
     const C = LONDON.greenwichEvent.used = join(CONF, LONDON.greenwichEvent), S = k.S; if (!C.on) return; const A = C.set, ship = C.slots.ship;
     if (!ship || !(ship.size?.foot > 0) || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) { console.error('Greenwich event: the ship\'s slot needs x, z and size, filled or not: the ground is torn up to fit it'); return; }
     const tall = innerWidth < innerHeight * .8, spot = LONDON.spot !== 'main' && C.cams[LONDON.spot]; S.cam = spot || tall && C.cams.tall || C.cams.main; k.eye = S.cam.p;
-    // SKY AND LIGHT: this line is all the event does to sky, fog, sun and exposure, and only while set.overcast is on. Nothing else here depends on it. Take the
-    // line out once the scenes' skies and light come from one table. Film: daylight, a flat grey sky, wet paving (frames and a set photograph on fxguide.com, November 2013).
-    if (A.overcast) { S._pre = { ...S._pre, weather: 'overcast', look: 'overcast' }; S.lookName = 'overcast'; }
     // whatever the sky is, the still stops before it has had a frame to draw its clouds in: let it finish them once the picture is up (as scenes/dc.js does)
     let first = true; S.up(() => { if (!first) return; first = false; S.maxPolar = 2.6; if (S.orbit) S.orbit = { ...S.orbit, polar: [S.orbit.polar[0], 2.6] }; const was = S.onStill; S.onStill = t => { was?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u && u.value) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; });
     const G = gouge(k, { ...ship, ry: ship.ry || 0 }, A.ground), has = typeof ship.figure === 'function'; let turf = null;
+    if (A.wet > 0) await step(() => soak(k, A.wet));
     if (A.ground > 0) { await step(() => clear(k, G)); await step(() => ground(k, G, has)); await step(() => { turf = rubble(k, G); }); const blades = find(S.scene, 'Grass'); if (blades) { blades.parent.remove(blades); blades.geometry.dispose(); } }
     else { G.y = k.H; }
     if (A.water > 0 && A.ground > 0) await step(() => water(k, G, A.water)); if (A.dust > 0) await step(() => dust(k, G, A.dust));
+    if (A.damage > 0) await step(() => blows(k, G, C.hits, A.damage)); await step(() => vehicles(k, G, C.vehicles));
     const there = placed(k, C, G), h = ship.size.height * (ship.scale || 1), live = { slots: there, gouge: G, lenses: [] };
     // the other worlds, and the air bent round them and the ship
     await step(() => { live.sky = PORTALS.align(S, { ...C.sky, open: A.open, bend: (C.sky.bend ?? 1) * A.distort }); live.near = C.near && PORTALS.open(S, { ...C.near, open: A.open, bend: (C.near.bend ?? 1) * A.distort });
-      const lens = (o, s) => live.lenses.push([PORTALS.lens(S, { ...o, strength: s * A.distort }), s]); lens({ x: ship.x, z: ship.z, y: 5, size: [G.R * 2.4, 13 * sqrt(G.scale)], swirl: .1, ripple: .8 }, .5); if (there.ship) { lens({ x: ship.x, z: ship.z, y: h * .52, size: [ship.size.span * .42 * (ship.scale || 1), h * .62], swirl: .12, ripple: .5 }, .55); if (ship.glow > 0) { const l = new T.PointLight('#ff3016', ship.glow * 1.6, G.R * 7, 1.6); l.position.set(ship.x + G.dir[0] * G.R, 9 * G.scale, ship.z + G.dir[1] * G.R); S.add(l); } } });
+      const lens = (o, s) => live.lenses.push([PORTALS.lens(S, { ...o, strength: s * A.distort }), s]); lens({ x: ship.x, z: ship.z, y: 5, size: [G.R * 2.4, 13 * sqrt(G.scale)], swirl: .1, ripple: .8 }, .5); if (there.ship) { lens({ x: ship.x, z: ship.z, y: h * .52, size: [ship.size.span * .42 * (ship.scale || 1), h * .62], swirl: .12, ripple: .5 }, .55); if (ship.glow > 0) { const l = K.lamp('tech', '#ff3016', ship.glow * 1.6, G.R * 7, 1.6); l.position.set(ship.x + G.dir[0] * G.R, 9 * G.scale, ship.z + G.dir[1] * G.R); S.add(l); } } });
     // where the worlds touch, broken paving and earth go up instead of down
     if (turf && A.drift >= 0) await step(() => { const R = K.rng(88), L = []; for (let i = 0; i < 150; i++) { const a = (R() - .5) * 4.6 + atan2(G.dir[1], G.dir[0]), d = G.R + .5 + 11 * R(); L.push([G.B[0] + cos(a) * d, G.B[1] + sin(a) * d, .2 + 1.5 * R() ** 3]); } const o = { floor: G.y, top: 46 * sqrt(G.scale), to: [ship.x, ship.z], gather: .25, turn: .35, spread: 2.2, amount: A.drift, sink: -.6 };
-      live.adrift = [PORTALS.adrift(S, { ...o, geo: turf.geo, mat: turf.mat, list: L.slice(0, 90), seed: 21, name: 'Earth adrift' }), PORTALS.adrift(S, { ...o, geo: new T.BoxGeometry(1, .16, .72), mat: new T.MeshStandardMaterial({ color: '#7d766a', roughness: .92 }), list: L.slice(90), seed: 22, name: 'Paving adrift' })]; });
+      live.adrift = [PORTALS.adrift(S, { ...o, geo: turf.geo, mat: turf.mat, list: L.slice(0, 90), seed: 21, name: 'Earth adrift' }), PORTALS.adrift(S, { ...o, geo: new T.BoxGeometry(1, .16, .72), mat: K.mat({ color: '#7d766a', roughness: .92 }), list: L.slice(90), seed: 22, name: 'Paving adrift' })]; });
     live.set = n => { if (n.open != null) { live.sky.set({ open: n.open }); live.near?.set({ open: n.open }); } if (n.distort != null) { live.sky.set({ bend: (C.sky.bend ?? 1) * n.distort }); live.near?.set({ bend: (C.near.bend ?? 1) * n.distort }); for (const [l, s] of live.lenses) l.set({ strength: s * n.distort }); } if (n.drift != null) live.adrift?.forEach(a => a.set({ amount: n.drift })); return live; };
     LONDON.greenwichEvent.live = live;
   }
   LONDON.greenwichEvent = LONDON.greenwichEvent || {}; Object.assign(LONDON.greenwichEvent, { defaults: CONF, thor, at, uv, UP, DOWN });
   (LONDON.events = LONDON.events || {}).greenwich = build;
+  // SKY AND LIGHT: all the event does to them is the weather of the place's own row in LOOK.WHEN, and only while set.overcast is on. The quiet morning keeps its clear sky. The light is
+  // turned down and flat: there is hardly a shadow in the film's frames.
+  // Film: daylight under a closed grey deck, wet paving (frames and a set photograph on fxguide.com, November 2013).
+  (LONDON.before = LONDON.before || {}).londonGreenwich = S => { const C = join(CONF, LONDON.greenwichEvent); if (C.on && C.set.overcast) S.when = { ...LOOK.WHEN.londonGreenwich, weather: C.set.overcast === true ? 'overcast' : C.set.overcast, light: { key: .5, fill: 1.05, exposure: .9 } }; };
 })();
