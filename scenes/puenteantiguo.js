@@ -272,7 +272,7 @@
     }
 
     S.near = .25; S.far = 14000; S.camPlanned = true; S.swing = 0; S.still = still; S.maxPolar = PI * .56; S.camFloor = .5; S.solid = () => 0;
-    const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main', c = VIEWS[v]; near = { main: 13, phone: 13, south: 16, crossing: 14, entrance: 16, street: 11, diner: 13 }[v], L = Math.hypot(...c.p.map((a, i) => a - c.t[i])), f = near ? near / L : 1; S.cam = { p: [...c.p], t: c.t.map((a, i) => lerp(c.p[i], a, f)), fov: c.fov };   // in a street the camera turns about a point close by, so that turning keeps it out of the buildings S.views = Object.keys(VIEWS);
+    const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main', c = VIEWS[v]; const near = { main: 13, phone: 13, south: 16, crossing: 14, entrance: 16, street: 11, diner: 13 }[v], L = Math.hypot(...c.p.map((a, i) => a - c.t[i])), f = near ? near / L : 1; S.cam = { p: [...c.p], t: c.t.map((a, i) => lerp(c.p[i], a, f)), fov: c.fov };   // in a street the camera turns about a point close by, so that turning keeps it out of the buildings S.views = Object.keys(VIEWS);
     S.orbit = { az: [-.8, .8], dist: [.4, 1.5], polar: [.7, 1.64] };
     S.buildings = B.stats; await pause(true); SC._h.batchScene(S);
   }
