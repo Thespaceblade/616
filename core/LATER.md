@@ -31,3 +31,5 @@ Paths and line numbers are as of that commit. Anything that changes a picture ne
 - Incursion gave a WebGL error (1281) three times early in this work and never since.
 - Never opened on a real phone; the light look was checked in a desktop browser.
 - Days, months and hours in `WHEN` are judged unless a row names a source.
+- The front page's picture has no words of its own for a failure: after the graphics card is lost three times in five minutes, or when a
+  scene cannot be fetched, the picture stays empty and only the page's text and links remain (the map says "This view could not load.").
