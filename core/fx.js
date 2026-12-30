@@ -139,12 +139,20 @@
   //   o: sun (a direction; else the scene's), few (the share of the puffs a small screen keeps: each then stands for more),
   //      key, sky, low (the colours of the three lights; else the scene's own sun and sky, followed as they change),
   //      reach (metres over which smoke shades smoke, 170), parent, name, order
+  //      Leave sun, key, sky and low out: the smoke is then lit as the scene is, for its date, hour and weather, and the lit side
+  //      and the shade move when the sun does. They are for a still that has no scene behind it.
+  //      shade: false (each puff brings its own light in .lit: smoke that moves every frame), near: true (a puff the eye is
+  //      inside fades), relief (how strongly the painted slope turns the light, .58), flame (how bright the flames, 1), step
+  //      A puff may also bring r (its turn, 0..1) and tile (which of the four pictures, 0..3), and a grey c with a tint w.
   //   -> the mesh; mesh.userData.refresh() after moving or changing the puffs (smoke that rises: K.fire): shaded and sorted
   //      again when next drawn, however many times it was asked
   // K.fx.billows.maker(R, few) -> { puffs, put, plume, burst }: the list, and the ways to fill it:
   //   put(p, size, colour, thickness, heat)   one puff; colour: a grey (0..1) or [r, g, b]
   //   plume(p, d, s0, s1, n, { tone, hot, a, curl, pale })   a column that leaves p and leans along d (metres), opening from s0 to s1; hot at its foot
   //   burst(p, r, n, { to, heat, tone })      fire at its heart, soot and dust thrown out round it, more to one side
+  //   moving()                                the emitters below, thinned by the same share
+  // K.fx.billows.emitters(few) -> { plume, flame, burst, jet, dust }: smoke and fire that move, each { n, at(puff, i, t) };
+  // K.fx.billows.play(S, [emitters], o) -> the mesh: all of them in one draw, placed anew on every tick of the scene's clock.
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = c => new T.Color(c), lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, rng = (...a) => K.rng(...a);
   let noise3 = null; const noise = (x, y, z) => (noise3 || (noise3 = (() => { const R = rng(616), P = Float32Array.from({ length: 4096 }, () => R()), h = (x, y, z) => P[(x * 374761 + y * 668265 + z * 1274126 & 0x7fffffff) % 4093]; return (x, y, z = 0) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); w *= w * (3 - 2 * w); const e = q => lerp(lerp(h(i, j, q), h(i + 1, j, q), u), lerp(h(i, j + 1, q), h(i + 1, j + 1, q), u), v); return lerp(e(k), e(k + 1), w); }; })()))(x, y, z);
   const fbm = (x, y, z = 0, n = 4) => { let s = 0, a = .5, t = 0; for (let i = 0; i < n; i++) { s += a * noise(x, y, z); t += a; a *= .5; x = x * 2.03 + 11; y = y * 2.03 + 7; z *= 2.03; } return s / t; };
@@ -160,36 +168,37 @@
     const d = new Uint8Array(n * n * 16); for (let i = 0; i < n * n * 4; i++) { d[i * 4] = im.data[i * 4]; d[i * 4 + 1] = im.data[i * 4 + 1]; d[i * 4 + 2] = im.data[i * 4 + 2]; d[i * 4 + 3] = billowsA.a[i]; }
     const t = new T.DataTexture(d, n * 2, n * 2); t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.needsUpdate = true; return K.shared(t);
   })());
+  const WARM = [1, .96, .91];
   function billows(S, puffs, o = {}) {
-    const few = o.few || 1, lit = S._sun || S.sunLight, sun = o.sun || (lit ? lit.position.clone().sub(lit.target.position).normalize() : V(-.62, .66, .3).normalize()), reach = o.reach || 170;
+    const few = o.few || 1, lit = S._sun || S.sunLight, sun = o.sun || (lit ? lit.position.clone().sub(lit.target.position).normalize() : V(-.62, .66, .3).normalize()), reach = o.reach || 170, own = o.shade === false, aim = V();
     const n = puffs.length, R = rng(8), q = new T.PlaneGeometry(1, 1), g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
-    let mesh = null, took = !!o.sun, stale = false, found = null; const inv = new T.Matrix4();
-    const sunL = sun.clone(), shade = () => { if (mesh && mesh.parent !== S.scene) { mesh.updateWorldMatrix(true, false); sunL.copy(sun).transformDirection(inv.copy(mesh.matrixWorld).invert()); } for (const e of puffs) { let t = 0; for (const f of puffs) { if (f === e) continue; const x = f.p[0] - e.p[0], y = f.p[1] - e.p[1], z = f.p[2] - e.p[2], l = x * sunL.x + y * sunL.y + z * sunL.z; if (l <= 0 || l > reach) continue; const d = x * x + y * y + z * z - l * l, r = f.s * .42; if (d < r * r) t += f.a * (1 - f.heat) * (1 - Math.sqrt(d) / r) * Math.min(1, l / (e.s * .4)); } e.lit = Math.exp(-t * .3 / few); } };
+    let mesh = null, stale = false, found = null; const inv = new T.Matrix4();
+    const sunL = sun.clone(), shade = () => { if (own) { for (const e of puffs) e.lit ??= 1; return; } sunL.copy(sun); if (mesh && mesh.parent !== S.scene) { mesh.updateWorldMatrix(true, false); sunL.transformDirection(inv.copy(mesh.matrixWorld).invert()); } for (const e of puffs) { let t = 0; for (const f of puffs) { if (f === e) continue; const x = f.p[0] - e.p[0], y = f.p[1] - e.p[1], z = f.p[2] - e.p[2], l = x * sunL.x + y * sunL.y + z * sunL.z; if (l <= 0 || l > reach) continue; const d = x * x + y * y + z * z - l * l, r = f.s * .42; if (d < r * r) t += f.a * (1 - f.heat) * (1 - Math.sqrt(d) / r) * Math.min(1, l / (e.s * .4)); } e.lit = Math.exp(-t * .3 / few); } };
     for (const e of puffs) e.k = [R(), R() * 4 | 0]; shade();
     const A = new Float32Array(n * 4), B = new Float32Array(n * 4), D = new Float32Array(n * 4), at = [A, B, D].map(a => new T.InstancedBufferAttribute(a, 4)); ['iP', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, at[i])); g.instanceCount = n;
-    const m = fx.shader('smoke', { transparent: true, depthWrite: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { map: { value: billowMap() }, sun: { value: sun.clone() }, key: { value: C(o.key || '#000000') }, sky: { value: C(o.sky || '#000000') }, low: { value: C(o.low || '#000000') }, fire: { value: C(o.fire || '#ff8a3a').multiplyScalar(o.fireGain ?? 2.4) } },
-      vertexShader: `attribute vec4 iP, iC, iD; varying vec2 vUv; varying vec4 vC; varying vec3 vL, vU, vK; uniform vec3 sun;
-        void main() { vec4 mv = modelViewMatrix * vec4(iP.xyz, 1.); float r = iD.x * 6.2832; mat2 m = mat2(cos(r), sin(r), -sin(r), cos(r)); vec3 l = (viewMatrix * vec4(sun, 0.)).xyz, u = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; vL = vec3(l.xy * m, l.z); vU = vec3(u.xy * m, u.z);
+    const m = fx.shader('smoke', { transparent: true, depthWrite: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { map: { value: billowMap() }, sun: { value: sun.clone() }, shape: { value: V(o.relief ?? .58, o.near ? 1 : 0, o.flame ?? 1) }, key: { value: C(o.key || '#000000') }, sky: { value: C(o.sky || '#000000') }, low: { value: C(o.low || '#000000') }, fire: { value: C(o.fire || '#ff8a3a').multiplyScalar(o.fireGain ?? 2.4) } },
+      vertexShader: `attribute vec4 iP, iC, iD; varying vec2 vUv; varying vec4 vC; varying vec3 vL, vU, vK; uniform vec3 sun, shape;
+        void main() { vec4 mv = modelViewMatrix * vec4(iP.xyz, 1.); float far = length(mv.xyz), r = iD.x * 6.2832; mat2 m = mat2(cos(r), sin(r), -sin(r), cos(r)); vec3 l = (viewMatrix * vec4(sun, 0.)).xyz, u = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; vL = vec3(l.xy * m, l.z); vU = vec3(u.xy * m, u.z);
           vec4 near = mv; near.xyz *= 1. - min(.5, iP.w * .34 / max(1., length(mv.xyz))); mv.xy += m * position.xy * iP.w; near = projectionMatrix * near; gl_Position = projectionMatrix * mv; gl_Position.z = near.z / near.w * gl_Position.w;
-          float tile = mod(iD.y, 4.); vUv = (uv + vec2(mod(tile, 2.), floor(tile / 2.))) * .5; vC = iC; vK = vec3(iD.z, iD.w, floor(iD.y / 4.) / 63.); }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 key, sky, low, fire; varying vec2 vUv; varying vec4 vC; varying vec3 vL, vU, vK;
-        void main() { vec4 t = texture2D(map, vUv); vec2 q = (t.xy * 2. - 1.) * .58; vec3 n = normalize(vec3(q.x, -q.y, .85)); float a = t.a * vC.a, w = max(0., dot(n, vL) * .62 + .38);
+          float tile = mod(iD.y, 4.); vUv = (uv + vec2(mod(tile, 2.), floor(tile / 2.))) * .5; vC = iC; vC.a *= mix(1., smoothstep(iP.w * .3, iP.w * .9 + .6, far), shape.y); vK = vec3(iD.z, iD.w, floor(iD.y / 4.) / 63.); }`,
+      fragmentShader: `uniform sampler2D map; uniform vec3 key, sky, low, fire, shape; varying vec2 vUv; varying vec4 vC; varying vec3 vL, vU, vK;
+        void main() { vec4 t = texture2D(map, vUv); vec2 q = (t.xy * 2. - 1.) * shape.x; vec3 n = normalize(vec3(q.x, -q.y, .85)); float a = t.a * vC.a, w = max(0., dot(n, vL) * .62 + .38);
           vec3 c = vC.rgb * (key * w * w * vK.y + mix(low, sky, dot(n, vU) * .5 + .5) * (.35 + .65 * vK.y) + fire * vK.z * (.75 - .25 * dot(n, vU)));
           float h = clamp(vK.x * 1.5 - .75 + t.b * .95 * step(.01, vK.x) - (1. - t.a) * .25, 0., 1.); vec3 f = mix(mix(vec3(.5, .035, .004), vec3(3.4, .75, .07), smoothstep(.08, .45, h)), vec3(9., 4.6, 1.3), smoothstep(.45, .95, h)); float k = smoothstep(.03, .3, h);
-          c = mix(c, f, k); gl_FragColor = vec4(c, a);
+          c = mix(c, f * shape.z, k); gl_FragColor = vec4(c, a);
           #include <tonemapping_fragment>
           #include <encodings_fragment>
           gl_FragColor.rgb *= a;
         }` });
     mesh = new T.Mesh(g, m); mesh.name = o.name || 'Smoke and fire'; mesh.frustumCulled = false; mesh.renderOrder = o.order ?? 6; mesh.castShadow = mesh.receiveShadow = false; mesh.userData.noContact = true; (o.parent || S).add(mesh);
     // far to near, for wherever the eye is: again when it has moved
-    const was = V(1e9), eye = V(), order = puffs.map((e, i) => i), dist = new Float32Array(n), sort = () => { for (let i = 0; i < n; i++) dist[i] = Math.hypot(puffs[i].p[0] - was.x, puffs[i].p[1] - was.y, puffs[i].p[2] - was.z); order.sort((i, j) => dist[j] - dist[i]); order.forEach((e, i) => { const f = puffs[e]; A.set([...f.p, f.s], i * 4); B.set([...f.c, f.a], i * 4); D.set([f.k[0], f.k[1] + 4 * Math.round(Math.min(1, Math.max(0, f.glow || 0)) * 63), f.heat, f.lit], i * 4); }); at.forEach(a => { a.needsUpdate = true; }); };
+    const was = V(1e9), eye = V(), order = puffs.map((e, i) => i), dist = new Float32Array(n), sort = () => { for (let i = 0; i < n; i++) dist[i] = Math.hypot(puffs[i].p[0] - was.x, puffs[i].p[1] - was.y, puffs[i].p[2] - was.z); order.sort((i, j) => dist[j] - dist[i]); order.forEach((e, i) => { const f = puffs[e], c = f.c, w = f.w || WARM; A.set([f.p[0], f.p[1], f.p[2], f.s], i * 4); c.length ? B.set([c[0], c[1], c[2], f.a], i * 4) : B.set([c * w[0], c * w[1], c * w[2], f.a], i * 4); D.set([f.r ?? f.k[0], (f.tile ?? f.k[1]) + 4 * Math.round(Math.min(1, Math.max(0, f.glow || 0)) * 63), f.heat, f.lit], i * 4); }); at.forEach(a => { a.needsUpdate = true; }); };
     // The mesh's own hook, not the scene's (lib.js and water.js each keep that one for themselves). The order then reaches the
     // card one frame after the eye has moved, so another frame is asked for. What water mirrors keeps the order of the eye.
     if (Array.isArray(S.cam?.p)) was.set(...S.cam.p); sort(); was.setScalar(1e9);
     mesh.onBeforeRender = function (r, sc, cam) { if (!cam.isPerspectiveCamera || cam.userData.mirror || !(cam.layers.mask & 1)) return; eye.setFromMatrixPosition(cam.matrixWorld); if (mesh.parent !== S.scene) mesh.worldToLocal(eye); if (stale) { stale = false; const t = performance.now(); shade(); was.copy(eye); sort(); billows.spent += performance.now() - t; billows.calls++; window.NYC?.redraw?.(2); } else if (eye.distanceTo(was) > (o.step || 6)) { was.copy(eye); sort(); billows.sorts++; window.NYC?.redraw?.(2); }
-      // the sun as the scene's look has set it, once that is known
-      const sl = S._sun || found?.d; if (!took && sl) { took = true; sun.copy(sl.position).sub(sl.target.position).normalize(); m.uniforms.sun.value.copy(sun); shade(); sort(); window.NYC?.redraw?.(2); }
+      // the sun (or moon) where the scene's look has it now, for its date, hour and weather: the lit side and the shade follow it
+      const sl = !o.sun && (S._sun || S.sunLight || found?.d); if (sl && aim.copy(sl.position).sub(sl.target.position).lengthSq() > 0 && aim.normalize().distanceToSquared(sun) > 1e-5) { sun.copy(aim); m.uniforms.sun.value.copy(sun); shade(); sort(); window.NYC?.redraw?.(2); }
       // without colours of its own it takes the scene's light as it is now: the sun (or moon), the sky above and the ground below
       // (a kit may be given a stand-in for the scene, with no lights of its own named on it: then they are looked for, once)
       if (!found && !(S._sun || S.sunLight) && !S.hemiLight) { found = {}; sc.traverse(q => { if (q.isHemisphereLight && !found.h) found.h = q; if (q.isDirectionalLight && (!found.d || q.castShadow && !found.d.castShadow)) found.d = q; }); if (!found.d && !found.h) found = null; }
@@ -204,8 +213,29 @@
     const puffs = [], rnd = a => (R() - .5) * 2 * a, put = (p, s, c, a, heat = 0) => puffs.push({ p, s, c: c.length ? c : [c, c * .97, c * .93], a, heat });
     const plume = (p, d, s0, s1, n, { tone = .13, hot = .1, a = .62, curl = .42, pale = .34 } = {}) => { n = n * few | 0; for (let i = 0; i < n; i++) { const u = Math.pow((i + R()) / n, 1.15), s = lerp(s0, s1, Math.pow(u, .8)), b = s * curl, e = u * 6, q = [p[0] + d[0] * u + rnd(b) + (fbm(e, 1, p[0]) - .5) * d[1] * .3 * u, p[1] + d[1] * Math.pow(u, .85) + rnd(b * .7), p[2] + d[2] * u + rnd(b) + (fbm(e, 5, p[0]) - .5) * d[1] * .3 * u]; put(q, s * (.75 + R() * .6), lerp(tone, pale, u) * (.8 + R() * .5), a * (1 - sm(.4, 1, u) * .88), u < hot ? (1 - u / hot) * (.55 + R() * .45) : 0); } };
     const burst = (p, r, n, { to = [0, 0, 0], heat = 1, tone = .13 } = {}) => { n = n * few | 0; for (let i = 0; i < n; i++) { const v = V(rnd(1), rnd(1), rnd(1)).normalize(), u = Math.pow(R(), .6), q = [0, 1, 2].map(k => p[k] + (v.getComponent(k) + to[k]) * r * u); put(q, r * lerp(.5, .85, u) * (.7 + R() * .6), tone * (.8 + R() * .8), .92, heat * clamp(1.15 - u * .75 - R() * .35, 0, 1)); } };
-    return { puffs, put, plume, burst, rnd };
+    return { puffs, put, plume, burst, rnd, moving: (seed = 101) => emitters(few, seed) };
   };
+  // Smoke and fire that move (grown in scenes/caveescape.js). An emitter is { n, at(puff, i, t) }: it says where its i-th puff is at
+  // the clock t, how large, how dark, how thick, how hot and how lit. billows.play draws any list of them as one set.
+  const fr = x => x - Math.floor(x), PI = Math.PI;
+  function emitters(few = 1, seed = 101) {
+    const pre = (n, f) => { n = Math.max(3, n * few | 0); const R = rng(seed++); return [n, Array.from({ length: n }, (_, i) => f(R, i, n))]; }, r2 = R => (R() - .5) * 2;
+    // a column: up from p along d, opening from s0 to s1, hot at its foot
+    const plume = (p, d, s0, s1, n0, { life = 9, hot = .12, tone = .1, pale = .3, a = .7, curl = .42 } = {}) => { const [n, q] = pre(n0, (R, i, n) => ({ u: (i + R()) / n, x: r2(R), y: r2(R), z: r2(R), s: .75 + R() * .6, c: .8 + R() * .5, r: R(), k: R() * 4 | 0, h: .55 + R() * .45, w: r2(R) })); return { n, at(o, i, t) { const e = q[i], u = Math.pow(fr(e.u + t / life), 1.12), s = lerp(s0, s1, Math.pow(u, .8)), b = s * curl, m = Math.sin(u * 7 - t * .5 + p[0]) * d[1] * .05 * u; o.p[0] = p[0] + d[0] * u * u ** .3 + e.x * b + m; o.p[1] = p[1] + d[1] * Math.pow(u, .85) + e.y * b * .7; o.p[2] = p[2] + d[2] * u * u ** .3 + e.z * b + m * .6; o.s = s * e.s; o.c = lerp(tone, pale, u) * e.c; o.a = a * sm(0, .03, u) * (1 - sm(.4, 1, u) * .95); o.heat = u < hot ? (1 - u / hot) * e.h : 0; o.lit = clamp(.62 - e.x * .42 + u * .2, .15, 1); o.r = e.r + t * .02 * e.w; o.tile = e.k; } }; };
+    // flames: short tongues over something that burns
+    const flame = (p, w, d, h, n0, s = 1) => { const [n, q] = pre(n0, R => ({ u: R(), x: r2(R), z: r2(R), s: .7 + R() * .6, r: R(), k: R() * 4 | 0, v: .7 + R() * .6 })); return { n, at(o, i, t) { const e = q[i], u = fr(e.u + t * e.v * .9), tight = 1 - u * .55; o.p[0] = p[0] + e.x * w * tight + Math.sin(t * 3 + e.r * 9) * .12 * u + u * h * .12; o.p[1] = p[1] + u * h * e.s; o.p[2] = p[2] + e.z * d * tight; o.s = s * lerp(1.05, .6, u) * e.s; o.c = .1; o.a = .8 * sm(0, .08, u) * (1 - sm(.55, 1, u)); o.heat = lerp(1, .42, u); o.lit = .7; o.r = e.r + t * .1; o.tile = e.k; } }; };
+    // a burst every `every` seconds, first at t0: fire at its heart, soot and dust thrown out round it
+    const burst = (p, rad, n0, { every = 7, t0 = 0, to = [0, .35, 0], tone = .1, heat = 1 } = {}) => { const [n, q] = pre(n0, R => { const v = V(r2(R), r2(R), r2(R)).normalize(); return { v: [v.x + to[0], v.y + to[1], v.z + to[2]], u: Math.pow(R(), .55), s: .7 + R() * .6, c: .8 + R() * .8, r: R(), k: R() * 4 | 0, h: R() * .35 }; }); return { n, at(o, i, t) { const e = q[i], g = t < t0 ? -1 : (t - t0) % every, x = Math.max(0, g), grow = 1 - Math.exp(-x * 2.6), u = e.u * grow; for (let j = 0; j < 3; j++) o.p[j] = p[j] + e.v[j] * rad * u; o.p[1] = Math.max(o.s * .2, o.p[1]) + x * x * .35 + x * 1.1 * e.u; o.s = rad * lerp(.42, .8, e.u) * e.s * (.35 + .75 * grow) * (1 + x * .07); o.c = tone * e.c * (1 + x * .3); o.a = g < 0 ? 0 : .93 * sm(0, .05, g) * (1 - sm(every * .35, every * .95, x)); o.heat = heat * clamp(1.2 - e.u * .72 - e.h - x * .42, 0, 1); o.lit = clamp(.5 - e.v[0] * .35 + e.v[1] * .2, .15, 1); o.r = e.r + x * .03; o.tile = e.k; } }; };
+    // a flamethrower: burning fuel from a to b, drooping, breaking on what it hits
+    const jet = (a, b, n0) => { const [n, q] = pre(n0, (R, i, n) => ({ u: (i + R()) / n, x: r2(R), y: r2(R), z: r2(R), s: .75 + R() * .5, r: R(), k: R() * 4 | 0, h: R() })); return { n, at(o, i, t) { const e = q[i], v = fr(e.u + t * 1.15), u = Math.min(1, v / .84), w = clamp((v - .84) / .16, 0, 1), sp = .04 + .62 * u * u; for (let j = 0; j < 3; j++) o.p[j] = lerp(a[j], b[j], u) + [e.x, e.y, e.z][j] * (sp + w * 1.5); o.p[1] += Math.sin(u * PI) * .42 + w * 1.7 * Math.abs(e.y) + Math.sin(u * 9 - t * 11) * .1 * u; o.p[1] = Math.max(.15, o.p[1]); o.s = (lerp(.24, 1.7, u ** .85) + w * .7) * e.s; o.c = .1; o.a = .92 * (1 - w * .6) * sm(0, .02, u + .02); o.heat = clamp(1.08 - u * .28 - w * .35 - e.h * .2, .2, 1); o.lit = .7; o.r = e.r + t * .3; o.tile = e.k; } }; };
+    // dust hanging low over a patch w by d round (x, z), h high, in the colour of dry ground
+    const dust = (x, z, w, d, h, s, n0, a = .16, tone = .52) => { const [n, q] = pre(n0, R => ({ x: r2(R), y: R(), z: r2(R), s: .7 + R() * .7, r: R(), k: R() * 4 | 0, c: .85 + R() * .3 })); return { n, at(o, i, t) { const e = q[i]; o.p[0] = x + e.x * w + Math.sin(t * .15 + e.r * 9) * .8; o.p[1] = .3 + e.y * h; o.p[2] = z + e.z * d; o.s = s * e.s; o.c = tone * e.c; o.w = [1, .84, .66]; o.a = a; o.heat = 0; o.lit = .75; o.r = e.r + t * .01; o.tile = e.k; } }; };
+    return { plume, flame, burst, jet, dust };
+  }
+  // E: emitters. Every puff is placed by its emitter on each tick of the scene's clock and brings its own light (no shading of
+  // one by another: that is for smoke that stands). Options as for billows; near: true fades a puff the eye is inside.
+  billows.emitters = emitters;
+  billows.play = (S, E, o = {}) => { const list = []; E.forEach(e => { for (let i = 0; i < e.n; i++) list.push([e, i]); }); const st = list.map(() => ({ p: [0, 0, 0], s: 0, c: 0, a: 0, heat: 0, lit: 1, r: 0, tile: 0, w: null })), mesh = billows(S, st, { shade: false, step: .5, ...o }); S.up(t => { list.forEach(([e, i], j) => e.at(st[j], i, t)); mesh.userData.refresh(); }); mesh.userData.count = st.length; return mesh; };
   const fx = {
     kinds: FX,
     points: (kind, { even, ...o }) => { const m = tag(new T.PointsMaterial(o), 'fx', named(FX, kind, 'effect')); return SOFT[kind] && o.map && !even ? uneven(m) : m; },

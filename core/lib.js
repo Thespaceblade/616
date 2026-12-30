@@ -881,7 +881,7 @@ window.K = (() => {
         sm = B(S, P, { name: 'Smoke of a fire', reach: 90 * k, fire: o.glow || '#ff7a2a' });
         S.up(t => { for (let i = 0; i < sn; i++) { const [p, a, b] = sl[i], u = (p + t * .05) % 1, e = P[i], w = Math.pow(u, .8), g = (.15 + .2 * u) * (.65 + .3 * sz[i]);
           e.p[0] = x + a * (.35 + u * 5) * k + u * 30 * k; e.p[1] = y + (3 + u * 70) * k; e.p[2] = z + b * (.35 + u * 5) * k; e.s = k * (3 + 11 * w) * sz[i]; e.c[0] = g * base[0]; e.c[1] = g * base[1]; e.c[2] = g * base[2];
-          e.a = .5 * Math.min(1, u * 14) * Math.pow(1 - u, 1.8); e.glow = .7 * Math.exp(-u * 11); /* the fire lights the foot of its own smoke */ e.heat = u < .07 ? (1 - u / .07) * (.2 + .45 * sz[i]) : 0; } sm.userData.refresh(); });
+          e.a = .5 * Math.min(1, u * 14) * Math.pow(1 - u, 1.8); e.glow = u < .05 ? .6 * (1 - u / .05) ** 2 : 0; /* the fire lights the foot of its own smoke, the first few metres; above that the sun or the moon alone */ e.heat = 0; /* the flames are the tongues above: no loose curl of flame in the smoke beside them */ } sm.userData.refresh(); });
       } else {
         const sp = new Float32Array(sn * 3), sc = new Float32Array(sn * 4).fill(1);
         const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('color', new T.BufferAttribute(sc, 4));
