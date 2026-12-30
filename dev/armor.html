@@ -72,7 +72,7 @@
   else for (let i = 0; i < 8; i++) shot((i % 4) * W / 4, i < 4 ? 0 : Hh / 2, W / 4, Hh / 2, [0, .7, Math.PI / 2, 2.4, Math.PI, -2.4, -Math.PI / 2, -.7][i], i === 7 ? .5 : .06, mid, Math.max(H, (box.max.x - box.min.x) * Hh / W * 2, (box.max.z - box.min.z) * Hh / W * 2) * 1.1);
   const go = (k, v) => { const p = new URLSearchParams(q); v ? p.set(k, v) : p.delete(k); return 'dev/armor.html?' + p; };
   document.querySelector('nav').innerHTML = [...Object.keys(A?.SUITS || {}), 'ironman'].map(k => `<a href="${go('suit', k)}"${k === suit ? ' aria-current="page"' : ''}>${A?.SUITS[k]?.label || k}</a>`).join('') + Object.keys(A?.POSES || {}).map(k => `<a href="${go('pose', k)}"${k === pose ? ' aria-current="page"' : ''}>${k}</a>`).join('');
-  document.getElementById('note').textContent = `${drone ? 'Hammer drone, ' + drone : A?.SUITS[suit]?.label || suit}: ${H.toFixed(2)} m, ${Math.round(tris).toLocaleString()} triangles, ${draws} draws`; window.FIG = fig; window.READY = { suit, pose, H, low: +box.min.y.toFixed(3), tris: Math.round(tris), draws };
+  document.getElementById('note').textContent = `${drone ? 'Hammer drone, ' + drone : A?.SUITS[suit]?.label || suit}: ${H.toFixed(2)} m, ${Math.round(tris).toLocaleString()} triangles, ${draws} draws`; if (q.get('ui') === '0') document.querySelector('nav').hidden = document.getElementById('note').hidden = true; window.FIG = fig; window.READY = { suit, pose, H, low: +box.min.y.toFixed(3), tris: Math.round(tris), draws };
 })().catch(e => { console.error(e.stack || e); window.READY = { error: String(e.stack || e) }; });
 </script>
 </body>
