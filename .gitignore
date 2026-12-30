@@ -32,6 +32,8 @@ dev/*
 !dev/airforceone.html
 !dev/army.html
 !dev/army.js
+!dev/ships.html
+!dev/ships.js
 !dev/wreck.html
 !dev/towerbridge.html
 !dev/whitehouse.html
