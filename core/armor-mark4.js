@@ -34,8 +34,10 @@
   }
   ARMOR.SUITS.mark4 = { label: 'Iron Man, Mark IV', family: 'articulated', make, poses: {} };
 
+  // The dark parts without the neck between them, which stays with the suit.
+  function noNeck(g) { const p = g.attributes.position, ix = g.index, keep = [], n = ix ? ix.count : p.count, out = g.clone(); for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map(k => (ix ? ix.getX(i + k) : i + k)); if (t.every(k => Math.abs(p.getX(k)) > .1)) keep.push(...t); } out.setIndex(keep); return out; }
   function helmet(fig) {
-    const g = new T.Group(), inner = new T.Group(), H = fig.rig.head; g.name = 'Mark IV helmet'; for (const c of H.children) if (c.isMesh) { const o = c.clone(); o.castShadow = o.receiveShadow = true; inner.add(o); } g.add(inner); const b = new T.Box3().setFromObject(inner); inner.position.y = -b.min.y; g.userData.tall = b.max.y - b.min.y;
+    const g = new T.Group(), inner = new T.Group(), H = fig.rig.head; g.name = 'Mark IV helmet'; for (const c of H.children) if (c.isMesh) { const o = c.clone(); if (o.material.color?.getHexString() === '3d454e') o.geometry = noNeck(c.geometry); o.castShadow = o.receiveShadow = true; inner.add(o); } g.add(inner); const b = new T.Box3().setFromObject(inner); inner.position.y = -b.min.y; g.userData.tall = b.max.y - b.min.y;
     return g;
   }
   const nowhere = { add() {}, up() {}, label() {}, labelObj() {} };

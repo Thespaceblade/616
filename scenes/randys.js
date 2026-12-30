@@ -13,19 +13,20 @@
   const SUN = [.983, .186, -.012], LIGHT = { fair: { tod: 'morning', weather: 'fair', look: 'morning', lit: 0, exp: 1, sky: { top: '#5d8cc0', mid: '#dfe3e2', bot: '#a7a79f', sun: SUN, sunCol: '#fff0d0', fog: '#cfd3d2', near: 400, far: 9000 }, li: { sky: '#d3e0ee', ground: '#7d7463', hemi: 1.1, sunCol: '#ffe2b8', sun: 2.8, dir: SUN } } };
   // A place by the donut: p metres along its plane to the north-east, q up from its middle, n out of its lettered face.
   const at = (p, q, n) => D.world([p, q, n]).toArray();
-  const FURY_AT = [6.5, 6.9], CAMS = {
-    main: { p: [11.6, 2, 22.6], t: [.6, 5.9, -.6], fov: 40 }, mainTall: { p: [12.4, 2, 24.6], t: [.3, 5.8, -.6], fov: 50 },
-    donut: { p: at(-1.25, -.98, -2.25), t: at(-.08, -1.18, 0), fov: 40 }, donutTall: { p: at(-1.35, -.9, -2.5), t: at(-.24, -1.12, 0), fov: 56 },
-    fury: { p: [9.4, 1.75, 9.9], t: [2.4, 4.6, 1.6], fov: 58 }, furyTall: { p: [9.6, 1.75, 11.2], t: [2.6, 4.6, 1.6], fov: 72 }, lot: { p: [-15.5, 1.7, 9.6], t: [.4, 5.2, -1.2], fov: 56 }, lotTall: { p: [-15.5, 1.7, 11.6], t: [-.2, 5.2, -1.2], fov: 66 },
-    wide: { p: [33, 9, 37], t: [-6, 4.5, -6], fov: 46 }, air: { p: [-46, 34, 44], t: [8, 2, -8], fov: 48 },
+  const FURY_AT = [5.4, 7.3], CAMS = {
+    main: { p: [7.5, 4, 20.5], t: [1.1, 5.1, -.6], fov: 44 }, mainTall: { p: [8.6, 3.6, 23], t: [.9, 5.1, -.6], fov: 52 },
+    donut: { p: at(-1.42, -1.17, -2.15), t: at(-.12, -1.14, 0), fov: 40 }, donutTall: { p: at(-1.35, -1.15, -2.6), t: at(-.3, -1.12, 0), fov: 62 },
+    fury: { p: [7.9, 2, 11.2], t: [1.5, 4.7, 1], fov: 54 }, furyTall: { p: [7.9, 2, 11.2], t: [2.1, 4.6, 1], fov: 66 },
+    back: { p: [-13, 6.2, -15], t: [0, 5.7, -.8], fov: 46 }, backTall: { p: [-14, 6.4, -16], t: [0, 5.7, -.8], fov: 56 },
+    wide: { p: [20, 6, 38], t: [-2, 4.8, -5], fov: 38 }, air: { p: [-46, 34, 44], t: [8, 2, -8], fov: 48 },
   };
-  const CLOSE = { orbit: { az: [-.35, .35], dist: [.75, 1.35], polar: [1.25, 1.72] }, camFloor: 6 }, POINTS = [['donut', 'In the donut', CLOSE], ['fury', 'By Fury', { orbit: { az: [-.5, .5], dist: [.7, 1.3], polar: [1.3, 2.2] }, maxPolar: 2.2 }], ['lot', 'From the lot'], ['wide', 'Across the junction'], ['air', 'From above']];
+  const CLOSE = { orbit: { az: [-.35, .35], dist: [.75, 1.35], polar: [1.25, 1.72] }, camFloor: 6 }, POINTS = [['donut', 'In the donut', CLOSE], ['fury', 'By Fury', { orbit: { az: [-.5, .5], dist: [.7, 1.3], polar: [1.3, 2.2] }, maxPolar: 2.2 }], ['back', 'Behind the donut'], ['wide', 'Across the junction'], ['air', 'From above']];
   const upright = () => innerWidth < innerHeight * .8, pick = n => (upright() && CAMS[n + 'Tall']) || CAMS[n], points = () => [{ id: '', name: 'From the street' }, ...POINTS.map(([id, name, o]) => ({ id, name, ...pick(id), ...o }))];
 
   // ------------------------------------------------------------------ how he lies: hips at the bottom of the hole, back against the south-west
   // side, facing the morning. tilt: the whole body back; at: the hips, along the plane, up and out. The rest is a pose of core/armor.js.
   // leg: thigh forward, thigh outward, turned about its own length, knee, and the foot down and in; right, then left.
-  const LIE = { at: [-.403, -1.545, .036], tilt: -.72, turn: .646, bend: .14, twist: .08, nod: .36, look: .25,
+  const LIE = { at: [-.403, -1.545, .036], tilt: -.72, turn: .646, bend: .14, twist: .08, nod: .3, look: .6,
     leg: [[-1.351, -.095, 0, 1.236, .824, 0], [-.908, .391, 1.248, 1.666, .496, 0]],
     hand: [[.13, .715, .215], [.394, .001, .029]], pole: [[.9, -1, .3], [.6, -.5, -1]], palm: [[-.95, .15, .4], [-.2, -1, .2]] };
   const _y = V(0, 1, 0), _x = V(1, 0, 0), quat = (v, a) => new T.Quaternion().setFromAxisAngle(v, a);
