@@ -46,7 +46,7 @@
   const SKIN = new Set(['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e', '#774835', '#bd805f']);
   // born: core/characters.js draws a civilian's face from the spot he is made at, so the spot chooses the face.
   function head({ shades = true, born = [7, 6], hair = 'messy' } = {}) {
-    const d = CH.figure(nowhere, 'civilian', born[0], born[1], { outfit: 'tailored', beard: 'goatee', hair, lod: 0 }); if (CH.settle) CH.settle(d, 0); const g = new T.Group(); g.name = 'Head';
+    const d = CH.figure(nowhere, 'civilian', born[0], born[1], { outfit: 'tailored', beard: 'goatee', hair, head: 'tony', lod: 0 }); if (CH.settle) CH.settle(d, 0); const g = new T.Group(); g.name = 'Head';
     const dye = { '#513227': '#3a261b' }; for (const c of SKIN) dye[c] = '#d9a07c'; STK.dress(d.rig.head, dye); g.userData.levels = d.rig.levels.filter(l => l.m.parent === d.rig.head); for (const c of [...d.rig.head.children]) g.add(c);
     const v = V(), neck = d.rig.trunk.children.find(m => { if (!m.isMesh || !SKIN.has('#' + m.material.color?.getHexString())) return false; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; return b.max.y > .7 && b.getSize(v).x < .2; });   // his neck, for the trunk of the suit
     if (neck) { const o = new T.Group(); o.name = 'Neck'; o.add(neck); STK.dress(o, dye); neck.scale.multiply(V(.985, 1, .985)); g.userData.neck = o; }
