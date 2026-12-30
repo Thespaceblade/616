@@ -75,7 +75,7 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 | close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | 3,800 long locks to 9,500 short hairs |
 | 0 | the next largest, sixteen in all | the whole mesh, 9,000 | 800 long locks, 3,200 of middle length or 2,600 short hairs |
 | 0, `rig.mid` | those of level 0 whose head is under 80 px | from the 7,200 body, 2,000 | four in ten of them, each nearly twice as wide; under 40 px a quarter, wider still |
-| 1 | the middle distance | 750 | 110 broad locks over a cap |
+| 1 | the middle distance | 750 | 70 to 85 broad locks over a cap |
 | 2 | the far crowd | 260 | 32 |
 
 **A scene that welds a figure into its own meshes** (Venice's Peter Parker, Monaco's three, the Triskelion's three) takes it out of `settleAll`'s sight. It calls `CH.fit(S, fig, { view, at })` first, which applies the same rule: as fine as the view shows it, never finer than its `lod`. `view` is `{ cam: { p, t, fov }, orbit }` when `S.cam` is not set yet; `at` is where the head will be when the figure is not in its place yet. `CH.settle(fig, 0)` there means full detail at any distance, drawn again for every shadow map and reflection: that alone put four events over their triangle budget.

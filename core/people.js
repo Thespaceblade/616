@@ -230,7 +230,7 @@ window.PEOPLE = (() => {
   }
   // Two balls with a cornea, looking ahead; u runs over a strip of painted irises (characters.js shifts it to the right one).
   function eyes(P, lod) {
-    const n = lod > 1 ? 6 : lod >= 1 ? 10 : lod > 0 ? 14 : 20, m = lod > 1 ? 3 : lod >= 1 ? 5 : lod > 0 ? 7 : 11, pos = [], uv = [], idx = [], nor = [];
+    const n = lod > 1 ? 6 : lod >= 1 ? 8 : lod > 0 ? 14 : 20, m = lod > 1 ? 3 : lod >= 1 ? 4 : lod > 0 ? 7 : 11, pos = [], uv = [], idx = [], nor = [];
     for (const s of ['eyeL', 'eyeR']) {
       const V = balls(s), lo = [9, 9, 9], hi = [-9, -9, -9]; for (const v of V) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[v * 3 + k]); hi[k] = Math.max(hi[k], P[v * 3 + k]); }
       const c = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2), r = [0, 1, 2].map(k => (hi[k] - lo[k]) / 2 * .985), o = pos.length / 3; pos.push(c[0], c[1], c[2] + r[2] * 1.035); nor.push(0, 0, 1); uv.push(.5, .5);
