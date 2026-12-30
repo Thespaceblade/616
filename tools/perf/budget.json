@@ -45,7 +45,7 @@
   "battleworld": { "local": { "tris": 369392, "calls": 19, "secs": 7 }, "ci": { "tris": 387324, "calls": 20, "secs": 553.6 } },
   "triskelion": { "ci": { "tris": 1617056, "calls": 404, "secs": 241.9 } },
   "veniceRialto": { "ci": { "tris": 2326478, "calls": 328, "secs": 474.4 } },
-  "culver": { "ci": { "tris": 1423378, "calls": 113, "secs": 143.2, "views": { "hulk": { "tris": 1410659, "calls": 101 }, "cannon": { "tris": 1371159, "calls": 102 }, "ross": { "tris": 1193790, "calls": 84 }, "quad": { "tris": 1186390, "calls": 75 }, "wreck": { "tris": 1330092, "calls": 85 }, "air": { "tris": 1446980, "calls": 139 } } } }
+  "culver": { "ci": { "tris": 1423430, "calls": 114, "secs": 292.9, "views": { "hulk": { "tris": 1410711, "calls": 102 }, "cannon": { "tris": 1371211, "calls": 103 }, "ross": { "tris": 1193790, "calls": 84 }, "quad": { "tris": 1186390, "calls": 75 }, "wreck": { "tris": 1330092, "calls": 85 }, "air": { "tris": 1447032, "calls": 140 } } } }
  },
  "environments": {
   "local": { "renderer": "a Mac's GPU (Metal)" },
@@ -99,6 +99,6 @@
   "caveescape": 63,
   "monaco": 188,
   "malibuFlight": 72,
-  "culver": 243
+  "culver": 427
  }
 }
