@@ -5,14 +5,14 @@
 // The place is districts/inglewood.js, from survey. The armor is core/armor-mark4.js on core/armor.js, Fury is core/fury.js.
 // How he lies, what he holds and where the light comes from follow the film's picture of him from behind the donut; where Fury stands is judged.
 // Not as in the film: his head is the site's plain one, the hand at his glasses has straight fingers, the box is plain, the sun stands just
-// outside or behind the rim in the close view, and nobody else is in the lot. The PR has the full table.
+// higher than in the picture, and nobody else is in the lot. The PR has the full table.
 // SC.randys.points lists the other places to stand (core/viewpoints.js draws the buttons for them). dev/randys.html#<id> opens at one.
 (() => {
   'use strict';
   const T = THREE, { PI, sin, cos } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = INGLEWOOD.donut;
-  // Real sun at 33.96 N, 118.37 W, about half past 7 in the morning in early April: 89 degrees east of north, 11 degrees up. The film dates
-  // the morning nowhere; the day and hour are the ones that put the sun in the hole of the donut, low on the left of him, as in the picture.
-  const SUN = [.983, .186, -.012], PRE = { tod: 'morning', weather: 'clear', look: 'midday', lit: 0, exp: 1, sky: { top: '#5d8cc0', mid: '#dfe3e2', bot: '#a7a79f', sun: SUN, sunCol: '#fff0d0', fog: '#cfd3d2', near: 400, far: 9000 }, li: { sky: '#d3e0ee', ground: '#7d7463', hemi: 1.1, sunCol: '#ffe2b8', sun: 2.8, dir: SUN } };
+  // Real sun at 33.96 N, 118.37 W, about 9 in the morning (PDT) on 6 April: 103 degrees east of north, 29 degrees up. The film dates
+  // the morning nowhere. The picture has a lower sun; 9 was chosen because it gives clear daylight.
+  const SUN = [.851, .489, .191], PRE = { tod: 'morning', weather: 'clear', look: 'midday', lit: 0, exp: 1, sky: { top: '#5d8cc0', mid: '#dfe3e2', bot: '#a7a79f', sun: SUN, sunCol: '#fff0d0', fog: '#cfd3d2', near: 400, far: 9000 }, li: { sky: '#d3e0ee', ground: '#7d7463', hemi: 1.1, sunCol: '#ffe2b8', sun: 2.8, dir: SUN } };
   // A place by the donut: p metres along its plane to the north-east, q up from its middle, n out of its lettered face.
   const at = (p, q, n) => D.world([p, q, n]).toArray();
   const FURY_AT = [5.4, 7.3], CAMS = {
@@ -29,7 +29,7 @@
   // side, facing the morning. tilt: the whole body back; at: the hips, along the plane, up and out. The rest is a pose of core/armor.js.
   // leg: thigh forward, thigh outward, turned about its own length, knee, and the foot down and in; right, then left.
   const LIE = { at: [-.403, -1.545, .036], tilt: -.72, turn: .646, bend: .14, twist: .08, nod: .3, look: .6,
-    leg: [[-1.351, -.095, 0, 1.236, .824, 0], [-.908, .391, 1.248, 1.666, .496, 0]],
+    leg: [[-1.351, -.095, 0, 1.236, .824, 0], [-.8, .54, 1.23, 1.867, .496, 0]],
     hand: [[.04, .66, .2], [.42, -.08, .06]], pole: [[.9, -1, .3], [.6, -.5, -1]], palm: [[-.95, 0, .2], [-.6, -1, .2]] };
   const _y = V(0, 1, 0), _x = V(1, 0, 0), quat = (v, a) => new T.Quaternion().setFromAxisAngle(v, a);
   function place(f, L) {
@@ -56,12 +56,12 @@
 
   async function build(S) {
     S.key = 'randys'; S.year = 2010; S.anchors = S.anchors || {}; const c = pick('main');
-    S.lookAs = 'midday'; LOOK.pick(S, 'randys', { randys: PRE }); S._pre = PRE; K.sky(S, PRE.sky); K.lights(S, { ...PRE.li, size: 190 }); S.exposure = PRE.exp;   // core/look.js sets the light from the hour; the day's grade, not the dusk one a sun this low would bring await K.slice();
+    LOOK.pick(S, 'randys', { randys: PRE }); S._pre = PRE; K.sky(S, PRE.sky); K.lights(S, { ...PRE.li, size: 190 }); S.exposure = PRE.exp; await K.slice();   // core/look.js then sets the light from the hour
     const W = await INGLEWOOD.build(S); await K.slice();
 
     const { f: tony, off } = lie(S), stand = new T.Group(); await K.slice();
     off.name = 'Mark IV helmet'; stand.add(off); rest(stand, 0, -.6, D.turn + PI + .25, .3); S.add(stand);
-    const b = box(); b.name = 'Box of donuts'; b.scale.setScalar(.85); b.position.set(...at(-.26, -1.479, -.33)); b.rotation.set(-.1, D.turn + PI + .3, .02, 'YXZ'); S.add(b); { const d = donut('#c08345'); rest(d, -.12, -.62, 0, 1); d.position.y += .016; S.add(d); }
+    const b = box(); b.name = 'Box of donuts'; b.scale.setScalar(.85); b.position.set(...at(-.26, -1.521, -.33)); b.rotation.set(-.1, D.turn + PI + .3, .02, 'YXZ'); S.add(b); { const d = donut('#c08345'); rest(d, -.12, -.62, 0, 1); d.position.y += .016; S.add(d); }
     { const palm = tony.getObjectByName('repulsor_right'), m = new T.Sprite(new T.SpriteMaterial({ map: K.glowTex, color: '#dff3ff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); m.scale.setScalar(.13); m.position.z = .012; if (palm && K.glowTex) palm.add(m); }
 
     const [fx, fz] = FURY_AT, fury = FURY.build(S, { x: fx, z: fz, y: W.H(fx, fz), ry: Math.atan2(D.mid.x - fx, D.mid.z - fz), lod: 0 }); FURY.look(fury, .5, 0); fury.rig.trunk.rotation.x = -.06; await K.slice();

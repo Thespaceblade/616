@@ -197,7 +197,7 @@ window.LOOK = (() => {
     caveescape: [17.5, 'clear'],                                        // low sun raking across the cliff, dark enough for the fires to show
     malibuFlight: [N, 'clear'],                                        // Iron Man (2008): the flight is at night
     starkroof: [N, 'clear'],                                           // Iron Man (2008): the fight is at night
-    randys: [7.51, 'clear', 7.5 * Math.PI / 180],                       // the morning after: the real sun at Inglewood about half past 7 in early April, 89 degrees east of north, 11 up (day and hour judged)
+    randys: [9.01, 'clear', 10 * Math.PI / 180],                        // the morning after: the real sun at Inglewood about 9:00 PDT on 6 April, 103 degrees east of north, 29 up (day and hour judged)
     leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night
