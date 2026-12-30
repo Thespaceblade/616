@@ -204,6 +204,7 @@ window.LONDON = (() => {
           diffuseColor.rgb *= mix(vec3(1.), tf * mix(.9, 1.1, mow), green); }`)
         .replace('#include <emissivemap_fragment>', pools ? 'totalEmissiveRadiance = diffuseColor.rgb * texture2D(uP, vUv).rgb * 3.2;' : ''); };
     m.customProgramCacheKey = () => 'london-ground' + (pools ? 'n' : '') + (P.mow || '');
+    S.own?.(mt); if (pools) S.own?.(pools);   // only the shader holds these
     const mesh = new T.Mesh(geo, m); mesh.receiveShadow = true; mesh.name = 'Ground'; mesh.userData.keep = true; S.add(mesh);
   }
   // Water is the engine's (core/water.js): the tideway its harbour in London's colour, the canal its still kind, one sheet for each

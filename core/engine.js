@@ -25,7 +25,7 @@ engine: {
   // ever cast one, and has no way to let one go. The copies are listed here, and dropped with the picture they cut their holes by.
   const cutouts = new Set();
   for (const M of [T.MeshDepthMaterial, T.MeshDistanceMaterial]) { const copy = M.prototype.copy; M.prototype.copy = function (s) { cutouts.add(this); return copy.call(this, s); }; }
-  function uncut(gone) { for (const c of cutouts) if (gone(c.map) || gone(c.alphaMap)) { c.dispose(); c.map = c.alphaMap = null; cutouts.delete(c); } }
+  function uncut(gone) { for (const c of cutouts) if (gone(c.map) || gone(c.alphaMap)) { c.dispose(); c.map = c.alphaMap = null; } }   // (three fills it in again if its material casts once more)
   { const Base = T.WebGLRenderTarget;
     try { T.WebGLRenderTarget = class extends Base { constructor(...a) { super(...a); targets.add(this); this.addEventListener('dispose', () => targets.delete(this)); } }; } catch (e) { console.warn(e); } }
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -302,7 +302,7 @@ engine: {
     S.dropped = true;
     // Its sky first (sky.js): the cloud panorama and the reflection map it holds are counted, and freed when no other scene has them.
     try { S._sky?.dispose?.(); } catch (e) { console.warn(e); } S.scene.environment = null;
-    const cut = new Set(); S.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m && !K.lent(m)) for (const t of [m.map, m.alphaMap]) if (t) cut.add(t); });
+    const cut = new Set(); S.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m) for (const t of [m.map, m.alphaMap]) if (t) cut.add(t); });
     if (S.dispose) S.dispose();   // (lib.js: materials, textures, shadow maps, and what the scene asked to have let go, S.onDrop: water's mirrors)
     window.LOOK?.forget?.(S);
     const keep = new Set(); for (const L of built.values()) L.scene.traverse(o => { if (o.geometry) keep.add(o.geometry); for (const m of [].concat(o.material || [])) if (m) { cut.delete(m.map); cut.delete(m.alphaMap); } });
