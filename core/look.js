@@ -92,6 +92,8 @@ window.LOOK = (() => {
     newavengers: { at: 'nyc', date: '2026-08-22', hour: .5, weather: 'clear' },                 // the front page's tower, lit up: half past midnight, the moon just down
     rebirth: { at: 'nyc', date: '1943-06-22', hour: 18.2, weather: 'clear', see: [70, 5900] },   // moved: a low evening sun down the street (war time, an hour ahead)
     // The First Avenger: the site has February 1945 for the train and the year alone for the flight (days and hours judged).
+    // The factory is freed by night, in November 1943 in the film; the date only places the moon where the yard was composed, high in the south-west.
+    hydraFactory: { at: [47.2, 12.6], tz: 'Europe/Vienna', glow: .1, date: '1943-11-11', hour: 1, weather: 'clear', see: [220, 5200], light: { key: 1.9, fill: 1.6 } },
     hydraTrain: { at: [47.1, 12.7], tz: 'Europe/Vienna', glow: 0, date: '1945-02-24', hour: 11, weather: 'flurry', see: [260, 5600] },   // the sun where the scene was composed: 30 degrees up in the south-south-east
     valkyrie: { at: [79, -8], tz: 'Etc/GMT+1', glow: 0, air: 1, facing: 255, date: '1945-03-30', hour: 12.3, weather: 'cloud:.3', see: [2600, 27000] },   // flying to New York; the low midday sun of the Arctic spring off the left bow
     expo43: { at: 'nyc', date: '1943-06-14', hour: 22, weather: 'clear' },   // moved: full night needs 22 h in June
@@ -311,7 +313,7 @@ window.LOOK = (() => {
     return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post
