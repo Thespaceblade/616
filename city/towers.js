@@ -168,7 +168,7 @@
       return m;
     }
     function glass(name, color, k, power, pattern=true, daylight=0) {
-      const m = named(name,new T.MeshPhysicalMaterial({
+      const m = named(name,K.mat.physical({
         color, metalness:k, roughness:.145, clearcoat:.3, clearcoatRoughness:.11,
         ...(pattern ? windows() : {}), emissive:0xffffff, envMapIntensity:watch ? .74 : 1
       }));
@@ -617,7 +617,7 @@
           const a=j*TAU/24;
           box(edge,-2+4.05*cos(a),268.92,4.05*sin(a),1.1,.42,.36,a);
         }
-        const halo = new T.Sprite(new T.SpriteMaterial({map:K.glowTex,color:'#74d9ff',opacity:.72,
+        const halo = new T.Sprite(K.fx.sprite('glow',{map:K.glowTex,color:'#74d9ff',opacity:.72,
           blending:T.AdditiveBlending,depthWrite:false}));
         halo.position.set(-2,270,0);
         halo.scale.set(16,16,1);

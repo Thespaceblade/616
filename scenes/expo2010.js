@@ -47,35 +47,24 @@
     out.computeBoundingSphere(); out.computeBoundingBox();
     return out;
   }
-  const BOX = new T.BoxGeometry(1, 1, 1), SPH = new T.SphereGeometry(1, 14, 10), CONE4 = new T.ConeGeometry(1, 1, 4, 1);
-  const cyls = new Map();
-  const CYL = (seg = 16, top = 1, open = false) => { const k = seg + ':' + top + open; if (!cyls.has(k)) cyls.set(k, new T.CylinderGeometry(top, 1, 1, seg, 1, open)); return cyls.get(k); };
+  const SH = K.kit.shape, BOX = SH.cube, SPH = SH.ball(14, 10), CONE4 = SH.cone(4);
+  const CYL = (seg = 16, top = 1, open = false) => SH.cone(seg, !!open, top);
   const WHITE = new T.Color('#ffffff');
 
-  // Static parts, merged into one draw per material. push/pop nest local frames.
+  // Static parts, merged into one draw per material (core/kit.js, merge). push/pop nest local frames.
   class Kit {
-    constructor() { this.parts = new Map(); this.stack = [new T.Matrix4()]; }
-    get top() { return this.stack[this.stack.length - 1]; }
-    push(x, y, z, ry = 0, rx = 0, rz = 0, s = 1) { this.stack.push(this.top.clone().multiply(M(x, y, z, rx, ry, rz, s, s, s))); }
-    pop() { this.stack.pop(); }
-    add(geo, mat, m, col) { if (!this.parts.has(mat)) this.parts.set(mat, []); this.parts.get(mat).push({ geo, m: this.top.clone().multiply(m), c: col ? new T.Color(col) : WHITE }); }
+    constructor() { this.k = K.kit({ merge: true, cast: m => !m.userData.noCast, receive: m => !m.userData.noRecv, each: (mesh, m) => { if (m.userData.order) mesh.renderOrder = m.userData.order; } }); }
+    push(x, y, z, ry = 0, rx = 0, rz = 0, s = 1) { this.k.push(M(x, y, z, rx, ry, rz, s, s, s)); }
+    pop() { this.k.pop(); }
+    add(geo, mat, m, col) { this.k.part(geo, mat, col ? new T.Color(col) : WHITE, m); }
     box(mat, x, y, z, w, h, d, col, ry = 0, rx = 0, rz = 0) { this.add(BOX, mat, M(x, y, z, rx, ry, rz, w, h, d), col); }
     cyl(mat, x, y, z, r, h, col, o = {}) { this.add(CYL(o.seg || 16, o.top ?? 1, o.open), mat, M(x, y, z, o.rx || 0, o.ry || 0, o.rz || 0, r * (o.sx || 1), h, r * (o.sz || 1)), col); }
     ball(mat, x, y, z, rx, ry, rz, col) { this.add(SPH, mat, M(x, y, z, 0, 0, 0, rx, ry, rz), col); }
     rod(mat, a, b, r, col, seg = 6) { const d = b.clone().sub(a), L = d.length(); Q.setFromUnitVectors(V(0, 1, 0), d.normalize()); const m = new T.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), Q, V(r, L, r)); this.add(CYL(seg), mat, m, col); }
-    build(S) {
-      const out = [];
-      for (const [mat, list] of this.parts) {
-        const mesh = new T.Mesh(merge(list), mat);
-        mesh.castShadow = !mat.userData.noCast; mesh.receiveShadow = !mat.userData.noRecv;
-        if (mat.userData.order) mesh.renderOrder = mat.userData.order;
-        S.add(mesh); out.push(mesh);
-      }
-      this.parts.clear(); return out;
-    }
+    build(S) { return this.k.finish(S); }
   }
-  const mat = (o, ud = {}) => { const m = new T.MeshStandardMaterial({ vertexColors: true, ...o }); Object.assign(m.userData, ud); return m; };
-  const neonMat = (o = {}) => { const m = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, ...o }); m.userData.noCast = m.userData.noRecv = true; return m; };
+  const mat = (o, ud = {}) => { const m = K.mat({ vertexColors: true, ...o }); Object.assign(m.userData, ud); return m; };
+  const neonMat = (o = {}) => { const m = K.mat.basic({ vertexColors: true, toneMapped: false, ...o }); m.userData.noCast = m.userData.noRecv = true; return m; };
 
   // ------------------------------------------------------------------ billboard effects (2 draws in all)
   // Immediate mode: every frame the simulations push sprites (p) and velocity-aligned streaks (s).
@@ -102,7 +91,7 @@
     const aA = new T.InstancedBufferAttribute(A, 4), aB = new T.InstancedBufferAttribute(B, 4), aD = new T.InstancedBufferAttribute(D, 4);
     for (const a of [aA, aB, aD]) a.setUsage(T.DynamicDrawUsage);
     g.setAttribute('iP', aA); g.setAttribute('iC', aB); g.setAttribute('iD', aD); g.instanceCount = 0;
-    const m = new T.ShaderMaterial({
+    const m = K.mat.shader({
       uniforms: { map: { value: fxAtlas() } }, transparent: true, depthWrite: false,
       blending: additive ? T.AdditiveBlending : T.NormalBlending,
       vertexShader: `attribute vec4 iP;attribute vec4 iC;attribute vec4 iD;varying vec2 vUv;varying vec4 vC;
@@ -451,7 +440,7 @@
     kit.build(S);
     // continents: one alpha-cut shell
     const am = tex(cv(1024, 512, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#fff'; for (const k in LAND) { g.beginPath(); LAND[k].forEach(([lo, la], i) => { const px = (lo + 180) / 360 * 1024, py = (90 - la) / 180 * 512; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.fill(); } }), false);
-    const shell = new T.Mesh(new T.SphereGeometry(R * .995, 96, 48), new T.MeshStandardMaterial({ color: '#b4bcc3', metalness: .75, roughness: .3, alphaMap: am, alphaTest: .5, side: T.DoubleSide, envMapIntensity: 1.3 }));
+    const shell = new T.Mesh(new T.SphereGeometry(R * .995, 96, 48), K.mat({ color: '#b4bcc3', metalness: .75, roughness: .3, alphaMap: am, alphaTest: .5, side: T.DoubleSide, envMapIntensity: 1.3 }));
     shell.position.set(x, cy, z); shell.rotation.z = tilt; shell.rotation.y = .9; shell.castShadow = shell.receiveShadow = true; S.add(shell);
     return { cy, R };
   }
@@ -462,15 +451,15 @@
     const curve = new T.QuadraticBezierCurve3(V(0, .3, 0), V(0, hgt * 2, -reach / 2), V(0, .4, -reach));
     const geo = new T.TubeGeometry(curve, 24, .1, 5, false);
     { const q = geo.attributes.position, n0 = q.count; for (let i = 0; i < n0; i++) { const seg = Math.floor(i / 6) / 24, c = curve.getPoint(seg), k = .6 + seg * 1.8; q.setXYZ(i, c.x + (q.getX(i) - c.x) * k, c.y + (q.getY(i) - c.y) * k, c.z + (q.getZ(i) - c.z) * k); } geo.computeVertexNormals(); }
-    const m = new T.MeshStandardMaterial({ color: '#d9ecff', emissive: '#9ccfff', emissiveIntensity: .7, transparent: true, opacity: .26, roughness: .1, depthWrite: false });
-    const im = new T.InstancedMesh(geo, m, n); im.renderOrder = 3;
+    const m = K.mat({ color: '#d9ecff', emissive: '#9ccfff', emissiveIntensity: .7, transparent: true, opacity: .26, roughness: .1, depthWrite: false });
+    const im = K.kit({ tint: false, cast: () => false, receive: () => false, each: x => { x.renderOrder = 3; } });
     const jets = [];
     for (let i = 0; i < n; i++) {
       const a = (Math.floor(i / 2) + (i % 2) * .22) / 48 * TAU, px = x + Math.cos(a) * r0, pz = z + Math.sin(a) * r0;
       const ry = Math.atan2(-(x - px), -(z - pz));
-      im.setMatrixAt(i, M(px, 0, pz, 0, ry, 0, 1, .92 + (i % 2) * .16, 1)); jets.push([px, pz, ry]);
+      im.part(geo, m, null, M(px, 0, pz, 0, ry, 0, 1, .92 + (i % 2) * .16, 1)); jets.push([px, pz, ry]);
     }
-    S.add(im);
+    im.finish({ add: x => S.add(x) }, false);
     const P = V();
     sims.push((T, t) => {
       for (let i = 0; i < n; i++) {
@@ -503,7 +492,7 @@
     // ILM rebuilt the fairground digitally: drop the real park buildings inside the Expo and anything built after 2010.
     // street trees more than a mile off are lost in the night: leave them out
     if (D.tr) { const tr = []; for (let i = 0; i < D.tr.length; i += 4) if (near(D.tr[i], D.tr[i + 1], 1600)) tr.push(D.tr[i], D.tr[i + 1], D.tr[i + 2], D.tr[i + 3]); D.tr = tr; }
-    await SC._h.baseA(S, D, 'night', { land: { park: '#1b2719' }, shadow: 260, at: [ux, 0, uz + 30], filter: (x, z, h, y) => !near(x, z, 330) && !(y > 2010) });
+    await SC._h.baseA(S, D, { land: { park: '#1b2719' }, shadow: 260, at: [ux, 0, uz + 30], filter: (x, z, h, y) => !near(x, z, 330) && !(y > 2010) });
     await SC._h.pause();
     // The scene brings its own Unisphere (lit for the show), fountains, crowd and lamps; ILM's fairground covers the museum's ground.
     const FM = K.districts.use(S, D, 'flushing', { without: ['crowd', 'unisphere', 'fountain', 'museum', 'train'], clear: [[ux, uz, 300]] }), GY = FM.ctx.groundY;
@@ -559,7 +548,7 @@
         pool(HALL[0], HALL[1], 55, 'rgba(70,110,230,.3)'); pool(MAIN[0], MAIN[1], 75, 'rgba(170,200,255,.22)'); pool(NYS[0], NYS[1], 70, 'rgba(110,140,255,.2)');
       });
       // the Expo's light on the real ground: pools under the masts and pavilions, laid over the park's own paving and lawns
-      const ground = new T.Mesh(new T.CircleGeometry(GR, 64), new T.MeshBasicMaterial({ map: tex(em), transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      const ground = new T.Mesh(new T.CircleGeometry(GR, 64), K.mat.basic({ map: tex(em), transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
       ground.rotation.x = -PI / 2; ground.position.set(ux, GY + .12, uz); ground.renderOrder = 1; S.add(ground);
       // close-up paving on the plaza: 1 x 2 m granite slabs in running bond
       const pv = tex(cv(256, 256, g => {
@@ -567,7 +556,7 @@
         for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) { const v = 92 + Rn() * 26 | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 7})`; g.fillRect(c * 128 + (r % 2) * 64 + 2, r * 64 + 2, 124, 60); for (let k = 0; k < 40; k++) { g.fillStyle = Rn() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'; g.fillRect(c * 128 + (r % 2) * 64 + Rn() * 124, r * 64 + Rn() * 60, 3, 3); } }
       }), true);
       pv.wrapS = pv.wrapT = T.RepeatWrapping; pv.repeat.set(93 * 2 / 4, 93 * 2 / 4);
-      const plz = new T.Mesh(new T.RingGeometry(47.8, 93, 160, 1), new T.MeshStandardMaterial({ map: pv, roughness: .82, transparent: true, opacity: .62, depthWrite: false }));
+      const plz = new T.Mesh(new T.RingGeometry(47.8, 93, 160, 1), K.ground.grain(K.mat({ map: pv, roughness: .82, transparent: true, opacity: .62, depthWrite: false }), .2, 1.3));
       plz.rotation.x = -PI / 2; plz.position.set(ux, GY + .09, uz); plz.receiveShadow = true; plz.renderOrder = 1; S.add(plz);
     }
 
@@ -578,7 +567,7 @@
       kit.add(new T.TorusGeometry(46, .12, 4, 120), neon, M(ux, .3, uz, PI / 2), '#6fbcff');
       for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, x = ux + Math.cos(a) * 14, z = uz + Math.sin(a) * 14; kit.cyl(neon, x, .32, z, .45, .1, '#d6ecff', { seg: 8 }); glowAt(x, 1, z, 5, '#cfe6ff', .4); }
       for (let i = 0; i < 2; i++) {
-        const a = a0 + (i ? -1.1 : 1.1), sp = new T.SpotLight('#dfe9ff', 5, 140, .55, .7, 1.2);
+        const a = a0 + (i ? -1.1 : 1.1), sp = K.lamp.spot('search', '#dfe9ff', 5, 140, .55, .7, 1.2);
         sp.position.set(ux + Math.sin(a) * 34, 1.5, uz + Math.cos(a) * 34); sp.target.position.set(ux, US.cy, uz); S.add(sp, sp.target);
       }
       fountains(S, ux, uz, sims, fxA);
@@ -589,38 +578,38 @@
     const banner = K.sign('STARK EXPO', { w: 128, h: 1024, vertical: true, col: '#ffffff', bg: '#b3121c', size: 104 });
     const people = [];
     {
-      const n = 12, bm = new T.MeshStandardMaterial({ map: banner, emissiveMap: banner, emissive: '#ffffff', emissiveIntensity: .7, roughness: .6 });
-      const bi = new T.InstancedMesh(new T.PlaneGeometry(2.4, 15), bm, n * 4);
+      const n = 12, bm = K.mat({ map: banner, emissiveMap: banner, emissive: '#ffffff', emissiveIntensity: .7, roughness: .6 });
+      const bi = K.kit({ tint: false, cast: () => false, receive: () => false }), bg0 = new T.PlaneGeometry(2.4, 15), bl = [];
       for (let i = 0; i < n; i++) {
         const a = (i + .5) / n * TAU, x = ux + Math.sin(a) * 64, z = uz + Math.cos(a) * 64;
         kit.cyl(white, x, 14, z, .55, 28, '#e9ecef', { seg: 10, top: .55 });
         kit.cyl(white, x, .6, z, 1.2, 1.2, '#cfd3d6', { seg: 10 });
         for (const h of [9, 18, 26.5]) kit.cyl(neon, x, h, z, .62, .35, i % 2 ? '#ff4038' : '#ffffff', { seg: 10 });
         kit.ball(neon, x, 28.6, z, .7, .7, .7, '#ffffff'); glowAt(x, 28.6, z, 8, '#ffe6c8', .8);
-        for (const s of sides) for (const b of [0, 1]) bi.setMatrixAt(i * 4 + (s > 0 ? 2 : 0) + b, M(x + Math.cos(a) * s * 1.6 + Math.sin(a) * (b - .5) * .02, 15, z - Math.sin(a) * s * 1.6 + Math.cos(a) * (b - .5) * .02, 0, a + b * PI, 0));
+        for (const s of sides) for (const b of [0, 1]) bl[i * 4 + (s > 0 ? 2 : 0) + b] = (M(x + Math.cos(a) * s * 1.6 + Math.sin(a) * (b - .5) * .02, 15, z - Math.sin(a) * s * 1.6 + Math.cos(a) * (b - .5) * .02, 0, a + b * PI, 0));
       }
-      S.add(bi);
+      bl.forEach(m => bi.part(bg0, bm, null, m)); bi.finish({ add: x => S.add(x) }, false);
       // lamp posts along every avenue (6 m, twin globes)
       const lp = [];
       for (const a of AV) for (let d = 60; d < 290; d += 18) for (const s of sides) { const x = ux + Math.sin(a) * d + Math.cos(a) * s * 11, z = uz + Math.cos(a) * d - Math.sin(a) * s * 11; if (Math.hypot(x - DOME[0], z - DOME[1]) > 33) lp.push([x, z]); }
       const pole = new T.CylinderGeometry(.07, .11, 5.6, 6); pole.translate(0, 2.8, 0);
       const head = new T.SphereGeometry(.28, 10, 6); head.translate(0, 5.8, 0);
-      const ip = new T.InstancedMesh(pole, std('#2c3036', .5, .6), lp.length), ih = new T.InstancedMesh(head, new T.MeshBasicMaterial({ color: '#ffe0b8', toneMapped: false }), lp.length);
-      lp.forEach(([x, z], i) => { const m = M(x, 0, z); ip.setMatrixAt(i, m); ih.setMatrixAt(i, m); glowAt(x, 5.8, z, 3, '#ffcf9a', .5); });
-      ip.castShadow = true; S.add(ip, ih);
+      const lk = K.kit({ tint: false, cast: m => m === pm, receive: () => false }), pm = std('#2c3036', .5, .6), hm = K.mat.basic({ color: '#ffe0b8', toneMapped: false });
+      lp.forEach(([x, z]) => { const m = M(x, 0, z); lk.part(pole, pm, null, m); lk.part(head, hm, null, m); glowAt(x, 5.8, z, 3, '#ffcf9a', .5); });
+      lk.finish({ add: o => S.add(o) }, true);
       // exhibitor kiosks along the avenues: 4 m booths with lit fascias (some knocked over and burning)
       const tents = [];
       for (const a of AV) for (let d = 100; d < 230; d += 26) for (const s of sides) if (R() < .7 && Math.hypot(ux + Math.sin(a) * d + Math.cos(a) * s * 19 - DOME[0], uz + Math.cos(a) * d - Math.sin(a) * s * 19 - DOME[1]) > 36) tents.push([ux + Math.sin(a) * d + Math.cos(a) * s * 19, uz + Math.cos(a) * d - Math.sin(a) * s * 19, a]);
       const tg = new T.ConeGeometry(2.6, 1.6, 6); tg.translate(0, 3.6, 0); const tb = new T.CylinderGeometry(2.3, 2.3, 2.8, 6); tb.translate(0, 1.4, 0);
-      const it = new T.InstancedMesh(tg, std('#f2efe8', .6), tents.length), ib = new T.InstancedMesh(tb, std('#ffffff', .5), tents.length);
+      const tk = K.kit({ tint: false }), tk2 = K.kit({ receive: () => false }), tm = std('#f2efe8', .6), tbm = std('#ffffff', .5);
       const tc = ['#2a6fd6', '#d22d2d', '#e0a92a', '#22a37a', '#7a4cc9'];
-      tents.forEach(([x, z, a], i) => { const m = M(x, 0, z, 0, a, 0); it.setMatrixAt(i, m); ib.setMatrixAt(i, m); ib.setColorAt(i, new T.Color(tc[i % tc.length])); glowAt(x, 2.6, z, 5, tc[i % tc.length], .3); });
-      it.castShadow = ib.castShadow = true; it.receiveShadow = true; S.add(it, ib);
+      tents.forEach(([x, z, a], i) => { const m = M(x, 0, z, 0, a, 0); tk.part(tg, tm, null, m); tk2.part(tb, tbm, tc[i % tc.length], m); glowAt(x, 2.6, z, 5, tc[i % tc.length], .3); });
+      tk.finish({ add: x => S.add(x) }, true); tk2.finish({ add: x => S.add(x) }, true);
       // crowd barriers (1.1 m steel bike racks) round the pool, some knocked flat
       const bg = new T.BoxGeometry(2.4, 1.1, .06); bg.translate(0, .55, 0);
-      const nb = 90, br = new T.InstancedMesh(bg, std('#9aa0a6', .4, .7), nb);
+      const nb = 90, bk = K.kit({ tint: false, receive: () => false }), bm2 = std('#9aa0a6', .4, .7), br = { setMatrixAt: (i, m) => bk.part(bg, bm2, null, m) };
       for (let i = 0; i < nb; i++) { const a = i / nb * TAU, x = ux + Math.sin(a) * 50, z = uz + Math.cos(a) * 50, down = hash(i) < .22; br.setMatrixAt(i, down ? M(x + Math.sin(a) * .7, .03, z + Math.cos(a) * .7, PI / 2 - .05, a + PI / 2 + hash(i + 3) * .6, 0, 1, 1, 1) : M(x, 0, z, 0, a + PI / 2 + (hash(i + 5) - .5) * .25, 0)); }
-      br.castShadow = true; S.add(br);
+      bk.finish({ add: o => S.add(o) }, true);
     }
 
     await SC._h.pause();
@@ -743,9 +732,9 @@
       let p = fx(0, 12, -d / 2 + .8); K.panel(S, screen, 40, 15, p[0], p[1], p[2], ry, 1.3);
       const fas = K.sign('HAMMER INDUSTRIES', { w: 1024, h: 96, col: '#ffffff', size: 70 });
       p = fx(0, h - 2.5, d / 2 + .8); K.panel(S, fas, 44, 4.1, p[0], p[1], p[2], ry, 1.8);
-      const pl = new T.PointLight('#5f8cff', 5, 90, 1.4); pl.position.set(...fx(0, 14, -2)); S.add(pl);
+      const pl = K.lamp('tech', '#5f8cff', 5, 90, 1.4); pl.position.set(...fx(0, 14, -2)); S.add(pl);
       glowAt(...fx(0, 12, -18), 40, '#3d6dff', .3);
-      const bm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color('#6f9bff') } },
+      const bm = K.mat.shader({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color('#6f9bff') } },
         vertexShader: 'varying float v;void main(){v=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader: `uniform vec3 c;varying float v;void main(){gl_FragColor=vec4(c*pow(v,1.6)*.2,1.);${OUT}}` });
       const cg = new T.CylinderGeometry(.4, 4.5, 17, 16, 1, true); cg.translate(0, -8.5, 0);
@@ -775,7 +764,7 @@
           for (const v of [q[0], q[1], q[2], q[0], q[2], q[3]]) { pos.push(...v); col.push(c.r, c.g, c.b); }
         }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-        const roof = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .42, side: T.DoubleSide, depthWrite: false, toneMapped: false }));
+        const roof = new T.Mesh(g, K.mat.basic({ vertexColors: true, transparent: true, opacity: .42, side: T.DoubleSide, depthWrite: false, toneMapped: false }));
         roof.position.set(cx, 0, cz); roof.rotation.y = -ang; roof.renderOrder = 2; S.add(roof);
         glowAt(cx, 24, cz, 50, '#ff9a6a', .15);
       }
@@ -830,14 +819,14 @@
       gravel.wrapS = gravel.wrapT = gbump.wrapS = gbump.wrapT = T.ClampToEdgeWrapping;
       const cgeo = new T.CircleGeometry(12.5, 64), cu = cgeo.attributes.uv, cp = cgeo.attributes.position;
       for (let i = 0; i < cu.count; i++) cu.setXY(i, .5 + cp.getX(i) / 25, .5 + cp.getY(i) / 25);
-      const court = new T.Mesh(cgeo, new T.MeshStandardMaterial({ map: gravel, bumpMap: gbump, bumpScale: .07, roughness: .95 })); court.rotation.x = -PI / 2; court.position.set(GC.x, .26, GC.z); court.receiveShadow = true; S.add(court);
+      const court = new T.Mesh(cgeo, K.mat({ map: gravel, bumpMap: gbump, bumpScale: .07, roughness: .95 })); court.rotation.x = -PI / 2; court.position.set(GC.x, .26, GC.z); court.receiveShadow = true; S.add(court);
       for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; kit.box(conc, GC.x + Math.cos(a) * 12.7, .3, GC.z + Math.sin(a) * 12.7, 2, .22, .5, '#6f6c64', -a + PI / 2); }
       await SC._h.pause();
       // set stones on the court
       stones.forEach(([dx, dz, s], k) => kit.ball(conc, GC.x + dx, .35, GC.z + dz, s * 1.3, s * .7, s, '#5c5a54'));
       await SC._h.pause();
       // pond and bridge
-      const pond = new T.Mesh(new T.CircleGeometry(1, 40), new T.MeshStandardMaterial({ color: '#061217', roughness: .04, metalness: .4, envMapIntensity: 1.5 }));
+      const pond = new T.Mesh(new T.CircleGeometry(1, 40), K.mat({ color: '#061217', roughness: .04, metalness: .4, envMapIntensity: 1.5 }));
       pond.rotation.x = -PI / 2; pond.scale.set(10, 6.5, 1); pond.rotation.z = Math.atan2(toU.z, toU.x); pond.position.set(POND[0], .3, POND[1]); S.add(pond);
       const pa = Math.atan2(toU.z, toU.x);
       for (let k = 0; k < 30; k++) { const a = k / 30 * TAU, ex = Math.cos(a) * 10.3, ez = Math.sin(a) * 6.8; kit.ball(conc, POND[0] + ex * Math.cos(pa) - ez * Math.sin(pa), .32, POND[1] + ex * Math.sin(pa) + ez * Math.cos(pa), .5 + hash(k) * .4, .38, .45, '#55534e'); }
@@ -863,8 +852,8 @@
       await SC._h.pause();
       // night garden light: warm lantern pool low round the court, and the dome's floods on the frame
       // shining in from the rim, so the drones' outward faces are not black against the court
-      const gl = new T.PointLight('#ffb36e', 1.1, 26, 1.6); gl.position.set(GC.x, 4.2, GC.z); S.add(gl);
-      [0, 1, 2].forEach(k => { const a = Math.atan2(toU.x, toU.z) + .9 + k * TAU / 3, l = new T.PointLight(k ? '#b9c8ff' : '#d6dcff', 1.25, 34, 1.4); l.position.set(GC.x + Math.sin(a) * 19, 9, GC.z + Math.cos(a) * 19); S.add(l); glowAt(l.position.x, l.position.y, l.position.z, 2.2, '#e6ecff', .8); });
+      const gl = K.lamp('fill', '#ffb36e', 1.1, 26, 1.6); gl.position.set(GC.x, 4.2, GC.z); S.add(gl);
+      [0, 1, 2].forEach(k => { const a = Math.atan2(toU.x, toU.z) + .9 + k * TAU / 3, l = K.lamp('fill', k ? '#b9c8ff' : '#d6dcff', 1.25, 34, 1.4); l.position.set(GC.x + Math.sin(a) * 19, 9, GC.z + Math.cos(a) * 19); S.add(l); glowAt(l.position.x, l.position.y, l.position.z, 2.2, '#e6ecff', .8); });
       await SC._h.pause();
       // tea house (4.5 m), engawa porch, hip roof
       kit.push(DOME[0] + side.x * 18 - toU.x * 4, 0, DOME[1] + side.z * 18 - toU.z * 4, Math.atan2(-side.x, -side.z));
@@ -967,7 +956,7 @@
     await SC._h.pause();
     // ---------------------------------------------------------------- searchlights
     {
-      const bm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color('#cfdfff') } },
+      const bm = K.mat.shader({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color('#cfdfff') } },
         vertexShader: 'varying float v;void main(){v=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader: `uniform vec3 c;varying float v;void main(){gl_FragColor=vec4(c*pow(v,3.)*.13,1.);${OUT}}` });
       const g = new T.CylinderGeometry(1, 14, 520, 16, 1, true); g.translate(0, -260, 0); g.rotateX(PI);
@@ -988,7 +977,7 @@
       v.userData.fire = v.userData.mk.hands[hs[0].z > hs[1].z ? 0 : 1];
     }
     S.labelObj('Iron Man, Mark VI', IM.g, 2.6); S.labelObj('War Machine', WM.g, 2.8); S.labelObj('Whiplash', WH.g, 2.9);
-    const imL = new T.PointLight('#cfe6ff', 2.2, 18, 1.6), wmL = new T.PointLight('#ffe2c0', 1.6, 16, 1.6); S.add(imL, wmL);
+    const imL = K.lamp('tech', '#cfe6ff', 2.2, 18, 1.6), wmL = K.lamp('tech', '#ffe2c0', 1.6, 16, 1.6); S.add(imL, wmL);
 
     await SC._h.pause();
     // Paths: timed Hermite splines through key positions (holds have zero tangent), closed over the loop.
@@ -1031,7 +1020,7 @@
     await SC._h.pause();
     // ---------------------------------------------------------------- drones (true scale: ~2.3 m)
     const DS = .96, DY = 1.25 * DS, types = ['army', 'navy', 'air', 'marine'];
-    const dmat = new T.MeshStandardMaterial({ vertexColors: true, map: PANEL.map, bumpMap: PANEL.bump, bumpScale: .12, metalness: .34, roughness: .4, envMapIntensity: 1.3 }), lmat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    const dmat = K.mat({ vertexColors: true, map: PANEL.map, bumpMap: PANEL.bump, bumpScale: .12, metalness: .34, roughness: .4, envMapIntensity: 1.3 }), lmat = K.mat.basic({ vertexColors: true, toneMapped: false });
     const banks = {};
     const bank = (k, cap) => {
       const [ty, pose, part] = k.split(':'), g = droneGeo(ty, pose, part);
@@ -1043,7 +1032,7 @@
     for (const ty of types) { bank(ty + ':fly', 16); bank(ty + ':hover', 24); bank(ty + ':hover:lo', 8); bank(ty + ':hover:hi', 8); }
     await SC._h.pause();
     // the laser's cut faces: white-hot slabs on both halves that cool to a dull red over a few seconds
-    const capIM = new T.InstancedMesh(RAGGED, new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, toneMapped: false, side: T.DoubleSide }), 32), qCap = new T.Quaternion(), YA = V(0, 1, 0);
+    const capIM = new T.InstancedMesh(RAGGED, K.mat.basic({ color: '#ffffff', vertexColors: true, toneMapped: false, side: T.DoubleSide }), 32), qCap = new T.Quaternion(), YA = V(0, 1, 0);
     capIM.frustumCulled = false; capIM.count = 0; for (let i = 0; i < 32; i++) capIM.setColorAt(i, WHITE); S.add(capIM);
     const capM = new T.Matrix4(), capL = new T.Matrix4(), capC = new T.Color(), DW = { marine: 1.12, air: .94, army: 1, navy: 1 };
     const HEAT = [[0, 1, .96, .85], [.35, 1, .62, .22], [1.6, 1, .32, .06], [4, .7, .12, .03], [7, .28, .06, .03]];
@@ -1217,7 +1206,7 @@
 
     await SC._h.pause();
     // ---------------------------------------------------------------- explosions: fireball, sparks, debris, smoke, flash
-    const lights = [0, 1, 2].map(() => { const l = new T.PointLight('#ff8a3a', 0, 70, 1.6); S.add(l); return l; });
+    const lights = [0, 1, 2].map(() => { const l = K.lamp('fire', '#ff8a3a', 0, 70, 1.6); S.add(l); return l; });
     const nDeb = 10 * 10, debris = new T.InstancedMesh(new T.TetrahedronGeometry(.22, 0), std('#3a3d42', .45, .75), nDeb); debris.castShadow = true; debris.frustumCulled = false; S.add(debris);
     const dirs = [];
     for (let i = 0; i < 48; i++) { const a = hash(i) * TAU, c = hash(i + 50) * 2 - 1, s = Math.sqrt(1 - c * c); dirs.push([Math.cos(a) * s, c, Math.sin(a) * s]); }
@@ -1269,7 +1258,7 @@
     await SC._h.pause();
     // burning kiosks on the plaza where drones have hit
     plaza.slice(0, 4).forEach((p, k) => fires.push([p.x + Math.sin(k * 2) * 14, .4, p.z + Math.cos(k * 2) * 14, .55]));
-    const fireLights = fires.slice(0, 4).map(([x, y, z, s]) => { const l = new T.PointLight('#ff7a2a', 2.5 * s, 30 * s, 1.6); l.position.set(x, y + 2, z); S.add(l); return l; });
+    const fireLights = fires.slice(0, 4).map(([x, y, z, s]) => { const l = K.lamp('fire', '#ff7a2a', 2.5 * s, 30 * s, 1.6); l.position.set(x, y + 2, z); S.add(l); return l; });
 
     await SC._h.pause();
     // ---------------------------------------------------------------- the boy in the toy Iron Man mask
@@ -1306,7 +1295,7 @@
       const OUTFITS = [['#2e4a6b', '#24314c', '#1a1410', 11, 3], ['#8f2c2c', '#1c1d21', '#3b2a1e', 23, 7], ['#d9d4c8', '#6b6150', '#704834', 41, 13], ['#3b3f47', '#3a4a66', '#1a1410', 67, 29], ['#55603f', '#2a2c30', '#b08a50', 83, 31], ['#6a4c7a', '#24314c', '#2a201a', 5, 47]], NV = OUTFITS.length, NF = 6;
       const STILL = ['crouch', 'watch', 'stand'];
       const LOD = [[.036, 26], [.085, 80], [.15, 1e9]], NL = LOD.length;
-      const mat0 = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78 });
+      const mat0 = K.mat({ vertexColors: true, roughness: .78 });
       const banksC = [];   // [lod][variant*NF+frame | NV*NF+still]
       for (let l = 0; l < NL; l++) banksC.push([]);
       const cap = new Array(NV * NF + STILL.length).fill(0);

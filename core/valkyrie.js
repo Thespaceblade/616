@@ -168,7 +168,7 @@
   function energyMat(kind, U) {
     const body = { core: `vec3 q=vec3(vP.x*2.2,vP.y*1.1-t*.35,vP.z*2.2);float a=n3(q+n3(q*1.7+t*.12)*1.6),f=smoothstep(.34,.0,abs(a-.5))*1.;float rim=1.-abs(dot(normalize(vN),normalize(vV)));k=(.35+1.5*f*f)*(1.-.55*rim);g=a;al=.35+.5*f;`,
       line: `float a=n3(vec3(vP*1.3)-vec3(t*.5,0.,t*.3));k=.55+.8*a;g=a;al=1.;` }[kind];
-    return new T.ShaderMaterial({ uniforms: { t: U.t, e: U.e }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+    return K.mat.shader({ uniforms: { t: U.t, e: U.e }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
       vertexShader: `varying vec3 vP,vN,vV;varying vec2 vUv;uniform float t;void main(){vP=position;vUv=uv;vec3 p=position;vec4 m=modelViewMatrix*vec4(p,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}`,
       fragmentShader: `varying vec3 vP,vN,vV;varying vec2 vUv;uniform float t,e;${NOISE}void main(){float k,g,al;${body}vec3 c=mix(vec3(.05,.36,1.),vec3(.62,.9,1.),smoothstep(.42,.75,g));gl_FragColor=vec4(c*k*${{ core: '.72', line: '.95' }[kind]}*e,al*min(e*1.4,1.));\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}` });
   }
@@ -195,21 +195,21 @@
       patch(-4.02, -2.55, .32, -.32, .52, .98, 1 - (name * 170 + 170) / 512, 1 - name * 170 / 512); patch(-1.75, -.65, .55, -.55, 0, .5, 0, 1);
     }
   }
-  const paints = () => { const std = o => new T.MeshStandardMaterial({ vertexColors: true, ...o }); return { metal: std({ map: paintMap(), metalness: .75, roughness: .38 }), paint: std({ map: paintMap(), metalness: .08, roughness: .62, envMapIntensity: .3 }), lining: std({ map: paintMap(), metalness: .05, roughness: .72, envMapIntensity: .25, side: T.DoubleSide }), brass: std({ metalness: .85, roughness: .32, envMapIntensity: .6 }), decal: new T.MeshStandardMaterial({ map: markMap(), transparent: true, roughness: .6, metalness: .1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }) }; };
+  const paints = () => { const std = o => K.mat({ vertexColors: true, ...o }); return { metal: std({ map: paintMap(), metalness: .75, roughness: .38 }), paint: std({ map: paintMap(), metalness: .08, roughness: .62, envMapIntensity: .3 }), lining: std({ map: paintMap(), metalness: .05, roughness: .72, envMapIntensity: .25, side: T.DoubleSide }), brass: std({ metalness: .85, roughness: .32, envMapIntensity: .6 }), decal: K.mat({ map: markMap(), transparent: true, roughness: .6, metalness: .1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }) }; };
   function parasit(S, { name = 0, fold = 0 } = {}) { const g = new T.Group(), B = bag(); bomb(B, M4(0, 0, 0), { name }); blades(B, M4(0, 0, 0), fold); B.flush(g, paints()); S.add(g); return g; }
 
   function build(S, opts = {}) {
     const G = new T.Group(); G.name = 'valkyrie'; G.rotation.order = 'YXZ'; G.userData.keep = true;
     const U = { t: { value: 0 }, e: { value: 1 } }, R = rng(907);
-    const std = o => new T.MeshStandardMaterial({ vertexColors: true, ...o });
+    const std = o => K.mat({ vertexColors: true, ...o });
     const mats = {
       skin: std({ map: skinMap(), metalness: .72, roughness: .4 }), metal: std({ map: paintMap(), metalness: .75, roughness: .38 }),
       paint: std({ map: paintMap(), metalness: .08, roughness: .62, envMapIntensity: .3 }), lining: std({ map: paintMap(), metalness: .05, roughness: .72, envMapIntensity: .25, side: T.DoubleSide }),
       tread: std({ map: treadMap(), metalness: .35, roughness: .55, envMapIntensity: .3 }), rubber: std({ roughness: .85, metalness: 0, envMapIntensity: .3 }),
-      brass: std({ metalness: .85, roughness: .32, envMapIntensity: .6 }), glass: new T.MeshStandardMaterial({ color: '#cfe4e6', transparent: true, opacity: .07, roughness: .04, metalness: 0, envMapIntensity: 1, depthWrite: false, side: T.DoubleSide }),
-      dials: new T.MeshStandardMaterial({ map: dialMap(), emissiveMap: dialMap(), emissive: C('#fff3d6'), emissiveIntensity: .55, roughness: .5, vertexColors: true }),
-      lamp: new T.MeshStandardMaterial({ color: '#000', emissive: C('#ffd9a0'), emissiveIntensity: 2.4 }), decal: new T.MeshStandardMaterial({ map: markMap(), transparent: true, roughness: .6, metalness: .1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
-      energyCore: energyMat('core', U), energyLine: energyMat('line', U), jet: new T.MeshStandardMaterial({ color: '#000', emissive: C('#9fd2ff'), emissiveIntensity: 2 }), ice: new T.MeshBasicMaterial({ color: '#b9cbd8' }),
+      brass: std({ metalness: .85, roughness: .32, envMapIntensity: .6 }), glass: K.mat({ color: '#cfe4e6', transparent: true, opacity: .07, roughness: .04, metalness: 0, envMapIntensity: 1, depthWrite: false, side: T.DoubleSide }),
+      dials: K.mat({ map: dialMap(), emissiveMap: dialMap(), emissive: C('#fff3d6'), emissiveIntensity: .55, roughness: .5, vertexColors: true }),
+      lamp: K.mat({ color: '#000', emissive: C('#ffd9a0'), emissiveIntensity: 2.4 }), decal: K.mat({ map: markMap(), transparent: true, roughness: .6, metalness: .1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+      energyCore: energyMat('core', U), energyLine: energyMat('line', U), jet: K.mat({ color: '#000', emissive: C('#9fd2ff'), emissiveIntensity: 2 }), ice: K.mat.basic({ color: '#b9cbd8' }),
     };
     const B = bag();                                                                  // everything that stands still
     const ALU = C('#7b8184'), RING = C(BANDS), BOOT = C('#3a3f42'), DARK = C('#4a5053'), CREAM = '#a7a893', RIB = '#66705f', STEEL = '#7d8385', OCHRE = '#b9822c', RED = '#a63a22', COPPER = '#b8683a';
@@ -261,7 +261,7 @@
       for (const d of DOCK) {
         const X0 = sd * d, [, t1, y1] = plan(d), m = M4(X0, y1 + .05, t1 - 1.7); bomb(B, m, { docked: true });
         const g = new T.Group(), bl = new T.Group(), b2 = bag(); g.position.set(X0, y1 + .05, t1 - 1.7); blades(b2, M4(0, 0, 0), 0); b2.flush(bl, mats, { keep: true }); g.add(bl);
-        const disc = new T.Mesh(new T.CircleGeometry(3.3, 48), new T.MeshStandardMaterial({ map: propMap(), transparent: true, depthWrite: false, side: T.DoubleSide, roughness: .5 })); disc.position.z = 4.15; disc.userData.keep = disc.userData.noContact = true; disc.renderOrder = 5; g.add(disc); G.add(g); props.push({ g, bl, disc, dir: sd, a: d * 1.7 });
+        const disc = new T.Mesh(new T.CircleGeometry(3.3, 48), K.mat({ map: propMap(), transparent: true, depthWrite: false, side: T.DoubleSide, roughness: .5 })); disc.position.z = 4.15; disc.userData.keep = disc.userData.noContact = true; disc.renderOrder = 5; g.add(disc); G.add(g); props.push({ g, bl, disc, dir: sd, a: d * 1.7 });
       }
     }
 
@@ -309,8 +309,8 @@
     // ---------- lamps
     const lamp = (x, y, z, rx = 0, rz = 0) => { B.add('lamp', new T.SphereGeometry(.11, 10, 6), M4(x, y - .05, z, 0, 0, 0, 1, .6, 1)); B.add('paint', cylG(.15, .19, .08, 12), M4(x, y + .03, z, rx, 0, rz), RIB); };
     for (const z of [-17, -13.6, -7.8, -4.6, -.1, 3.1, 6]) for (const s of z < -10 ? [0] : [-1, 1]) { const q = pod(z, s * .62, .5); lamp(q.x, q.y, z); }
-    const bulbs = [[0, 1.5, -21.2, '#ffd6a0', .5, 6], [0, 1.6, -4, '#ffd9a8', 1, 15], [0, 1.2, 3.8, '#ffd9a8', .8, 12], [8, 1, -1.9, '#ffd9a8', .7, 9]].map(([x, y, z, c, k, d]) => { const l = new T.PointLight(c, k, d, 1.6); l.position.set(x, y, z); l.userData.k = k; G.add(l); return l; });
-    const glowLight = new T.PointLight('#8fc4ff', 1, 13, 1.5); glowLight.position.set(0, .4, -14.5); G.add(glowLight);
+    const bulbs = [[0, 1.5, -21.2, '#ffd6a0', .5, 6], [0, 1.6, -4, '#ffd9a8', 1, 15], [0, 1.2, 3.8, '#ffd9a8', .8, 12], [8, 1, -1.9, '#ffd9a8', .7, 9]].map(([x, y, z, c, k, d]) => { const l = K.lamp('lamp', c, k, d, 1.6); l.position.set(x, y, z); l.userData.k = k; G.add(l); return l; });
+    const glowLight = K.lamp('tech', '#8fc4ff', 1, 13, 1.5); glowLight.position.set(0, .4, -14.5); G.add(glowLight);
 
     // ---------- the flight deck
     const needles = [], dialAt = (i, x, y, z, r, rx, ry = 0, val) => {   // a dial at a point of a panel, its needle, its rim
@@ -367,7 +367,7 @@
     const cube = new T.Group(), burnt = new T.Group(); { const z = -14.4, y = FLOOR; B.add('paint', cylG(.42, .55, .5, 20), M4(0, y + .25, z), '#4a544d'); B.add('metal', cylG(.36, .4, .4, 20), M4(0, y + .7, z), STEEL); for (const k of [.52, .92]) B.add('brass', new T.TorusGeometry(.41, .03, 6, 26), M4(0, y + k, z, PI / 2), COPPER);
       for (const s of [-1, 1]) hollow([[s * .3, y + .75, z], [s * .62, y + .62, z], [s * .95, y + .5, z]], .06);
       const claws = (G2, open) => { const bb = bag(); for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4, o = open ? [.5, .85, .6, 1.1][k] : 0, at = (r, h) => V(Math.cos(a) * r, y + h, z + Math.sin(a) * r); pipe(bb, 'metal', [at(.3, .88), at(.36 + o * .1, 1.08), at(.3 + o * .3, 1.32), at(.15 + o * .55, 1.46 - o * .1)], .035, open ? '#3d3a38' : STEEL); } bb.flush(G2, mats, { keep: true }); G2.userData.keep = true; G.add(G2); };
-      claws(cube, false); claws(burnt, true); const c = new T.Mesh(boxG(.17, .17, .17), new T.MeshStandardMaterial({ color: '#0a2a55', emissive: C('#5fb4ff'), emissiveIntensity: 2.6 })); c.position.set(0, y + 1.2, z); c.rotation.set(.6, .7, 0); c.userData.keep = c.userData.noContact = true; cube.add(c);
+      claws(cube, false); claws(burnt, true); const c = new T.Mesh(boxG(.17, .17, .17), K.mat({ color: '#0a2a55', emissive: C('#5fb4ff'), emissiveIntensity: 2.6 })); c.position.set(0, y + 1.2, z); c.rotation.set(.6, .7, 0); c.userData.keep = c.userData.noContact = true; cube.add(c);
       const cb = bag(); cb.add('energyCore', new T.SphereGeometry(.34, 20, 14), M4(0, y + 1.2, z)); cb.flush(cube, mats, { keep: true });
       const hb = bag(), n = 48, edge = k => HR * (.68 + .1 * Math.sin(k * 2.1) + .07 * Math.sin(k * 5.3 + 1) + .05 * Math.sin(k * 11)), rim = (k, q, h) => { const a = k / n * 2 * PI, r = edge(a) * q; return V(Math.cos(a) * r, y + h, HZ + Math.sin(a) * r); };
       hb.add('tread', sheet(n, 1, (i, j) => { if (!j) return rim(i, 1, .004); const a = i / n * 2 * PI, d = HR / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return V(Math.cos(a) * d, y, HZ + Math.sin(a) * d); }, { flip: false, uv: q => [q.x / 1.2, q.z / 1.2], col: (q, i, j) => C(j ? '#7f8580' : '#0c0c0d') }));
@@ -416,12 +416,12 @@
     }
 
     cond.flush(G, mats, { keep: true }); G.traverse(o => { if (/^energy/.test(o.name)) { o.renderOrder = 4; o.castShadow = o.receiveShadow = false; } }); G.add(cube, burnt);
-    for (const [x, c] of [[-81.6, '#ff3a26'], [81.6, '#37ff7a']]) { const q = wing(x, .3, 1), m = new T.Mesh(new T.SphereGeometry(.2, 10, 8), new T.MeshStandardMaterial({ color: '#000', emissive: C(c), emissiveIntensity: 3 })); m.position.copy(q); m.userData.keep = m.userData.noContact = true; G.add(m); }
+    for (const [x, c] of [[-81.6, '#ff3a26'], [81.6, '#37ff7a']]) { const q = wing(x, .3, 1), m = new T.Mesh(new T.SphereGeometry(.2, 10, 8), K.mat({ color: '#000', emissive: C(c), emissiveIntensity: 3 })); m.position.copy(q); m.userData.keep = m.userData.noContact = true; G.add(m); }
     const fixed = B.flush(G, mats, { keep: true });
 
     // the needles, one draw for all of them
     const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute([-.045, -.2, 0, .045, -.2, 0, .03, .1, 0, -.03, .1, 0, 0, .84, 0], 3)); ng.setAttribute('normal', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); ng.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
-    const needle = new T.InstancedMesh(ng, new T.MeshStandardMaterial({ color: '#f3ecd2', emissive: C('#ffe9b8'), emissiveIntensity: .7, side: T.DoubleSide }), needles.length); needle.frustumCulled = false; needle.userData.keep = needle.userData.noContact = true; G.add(needle);
+    const needle = new T.InstancedMesh(ng, K.mat({ color: '#f3ecd2', emissive: C('#ffe9b8'), emissiveIntensity: .7, side: T.DoubleSide }), needles.length); needle.frustumCulled = false; needle.userData.keep = needle.userData.noContact = true; G.add(needle);
 
     // ---------- where people and things go
     const slot = (x, y, z, ry = 0) => { const o = new T.Object3D(); o.position.set(x, y, z); o.rotation.y = ry; G.add(o); return o; };

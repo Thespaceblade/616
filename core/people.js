@@ -253,7 +253,7 @@ if (q < er * 2.4) { d = smin(d, q - er - .0019, .009); const cut = Math.max(y - 
 
   // ------------------------------------------------------------ materials
   const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key); };
-  const lend = o => window.K && K.lend ? K.lend(o) : o;
+  const lend = o => window.K && K.lend ? K.lend(o) : o, mat = o => window.K && K.mat ? K.mat(o) : new T.MeshStandardMaterial(o);   // the kit's (surfaces.js), kept from scene to scene
   // Small relief as a normal map: h(u, v) in 0..1 over a square that repeats.
   function relief(key, h, k, size = 128) {
     return once('relief/' + key, () => { const H = new Float32Array(size * size), D = new Uint8Array(size * size * 4), g = (i, j) => H[((j + size) % size) * size + (i + size) % size]; for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) H[j * size + i] = h(i / size, j / size);
@@ -268,14 +268,14 @@ if (q < er * 2.4) { d = smin(d, q - er - .0019, .009); const cut = Math.max(y - 
   };
   function material(kind, color, rough, both) {
     return once(['mat', kind, color, rough, both].join('/'), () => { const f = FINISH[kind], t = relief(kind, f.h(), f.k * 2), map = once('rep/' + kind, () => { const c = t.clone(); c.repeat.set(f.rep / 4, f.rep / 4); c.needsUpdate = true; return lend(c); });
-      const m = new T.MeshStandardMaterial({ color, roughness: rough ?? f.rough, metalness: f.metal || 0, normalMap: map, vertexColors: true, side: both ? T.DoubleSide : T.FrontSide }); m.normalScale.setScalar({ skin: .07, hair: .12, armor: .2, metal: .15, cloth: .22, knit: .22 }[kind] || .35); m.name = kind; return lend(m); });
+      const m = mat({ color, roughness: rough ?? f.rough, metalness: f.metal || 0, normalMap: map, vertexColors: true, side: both ? T.DoubleSide : T.FrontSide }); m.normalScale.setScalar({ skin: .07, hair: .12, armor: .2, metal: .15, cloth: .22, knit: .22 }[kind] || .35); m.name = kind; return lend(m); });
   }
   function eyeGeometry() {   // white, iris, pupil and its dark rim, painted in the points; the front is +z
     return once('eye', () => { const g = new T.SphereGeometry(1, 28, 28); g.rotateX(pi / 2); const P = g.attributes.position, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) C.set([1, 1, 1], i * 3); g.setAttribute('color', new T.BufferAttribute(C, 3)); return lend(g); });
   }
   function eyeMaterial(color) {
     return once('iris/' + color, () => { const n = 128, D = new Uint8Array(n * n * 4), c = new T.Color(color).convertLinearToSRGB(); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = i / n, t = 1 - j / n, r = t * pi, o = (j * n + i) * 4; let p; if (r < .2) p = [6, 6, 8]; else if (r < .5) { const s = (.75 + .35 * hash(Math.floor(a * 90), 3)) * (r > .44 ? .45 : .8 + .5 * (r - .2)); p = [c.r * 255 * s, c.g * 255 * s, c.b * 255 * s]; } else { const s = 1 - .12 * smooth(.9, 1.6, r); p = [226 * s, 218 * s, 212 * s]; } for (let q = 0; q < 3; q++) D[o + q] = clamp(p[q], 0, 255); D[o + 3] = 255; }
-      const t = new T.DataTexture(D, n, n); t.encoding = T.sRGBEncoding; t.magFilter = t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; lend(t); return lend(new T.MeshStandardMaterial({ map: t, roughness: .12 })); });
+      const t = new T.DataTexture(D, n, n); t.encoding = T.sRGBEncoding; t.magFilter = t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; lend(t); return lend(mat({ map: t, roughness: .12 })); });
   }
 
   // ------------------------------------------------------------ people to test with: original, of no film
