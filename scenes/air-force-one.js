@@ -142,7 +142,7 @@
   }
 
   // ---------------------------------------------------------------- where to stand
-  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-5.2, 2.2, 15.2], [.9, 3.1, 0], 50), tall: cam([-1.5, -2.6, 28], [.6, 4.6, 0], 56) };
+  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-5.2, 2.2, 15.2], [.9, 3.1, 0], 50), tall: cam([-.6, 2.6, 31], [.2, 4.4, 0], 62) };
   const POINTS = [
     { id: '', name: 'The thirteen, hand in hand' },
     { id: 'hole', name: 'The hole in the side of Air Force One', site: true, craft: true, ...cam([26, -5.5, 33], [5, -.6, 14], 44) },
@@ -180,7 +180,7 @@
       const { r, body } = w, h0 = local(H.p, r.out), far = body.p.clone().multiplyScalar(2.1).add(V((RP() - .5) * 9, (RP() - .3) * 9 - 2, (RP() - .5) * 13)); w.spin = V(RP() - .5, RP() - .5, RP() - .5).normalize(); w.rate = 1.1 + RP() * 1.4; w.free = [V((RP() - .5) * .5, .1 + RP() * .3, .1), V((RP() - .5) * .5, .1 + RP() * .3, .1)];
       const mid = far.clone().lerp(body.p, .35).add(V(RP() * 3 - 1.5, RP() * 3 - 1.5, 2)); w.path = FLIGHT.path([{ t: r.out, p: h0.toArray() }, { t: r.out + 2.2, p: h0.clone().lerp(far, .42).add(V(-3, -1, 5)).toArray() }, { t: r.out + 6, p: far.toArray() }, { t: r.on - 5, p: mid.toArray() }, { t: r.on, p: body.p.toArray(), still: true }]);
     }
-    const tails = []; for (const w of who) { const l = w.r.look; if (l.suit) for (const [a, y, wd, ln] of [[-.5, .09, .17, .2], [.5, .09, .17, .2], [2.5, .07, .2, .24], [-2.5, .07, .2, .24]]) tails.push({ w, a, y, wd, ln, c: l.suit, out: .34 }); if (l.suit || l.tie || l.uniform) tails.push({ w, a: 0, y: .5, wd: .075, ln: .42, c: l.tie || ['#4a1f28', '#23304e', '#3b3f45', '#5a4a2c'][w.r.n % 4], out: .3, tie: true }); }
+    const tails = []; for (const w of who) { const l = w.r.look; if (l.suit) for (const [a, y, wd, ln] of [[-.5, .09, .17, .2], [.5, .09, .17, .2], [2.5, .07, .2, .24], [-2.5, .07, .2, .24]]) tails.push({ w, a, y, wd, ln, c: l.suit, out: .34 }); if (l.suit || l.tie || l.uniform) tails.push({ w, a: 0, y: .5, wd: .075, ln: .36, c: l.tie || ['#4a1f28', '#23304e', '#3b3f45', '#5a4a2c'][w.r.n % 4], out: .3, tie: true }); }
     const loose = cloth(S, tails.length); tails.forEach((e, i) => { loose.o.setColorAt(i, C(e.c)); const p = CH.surface(e.w.f, e.a, e.y, .012); e.p = p.isVector3 ? p.clone() : V(...p); });
 
     // ---------- the armors, when there are any
@@ -210,7 +210,7 @@
       // loose cloth: the root on the body, the length along the wind, which blows up past everybody
       tails.forEach((e, i) => {
         const { w } = e; if (!w.g.visible) { loose.o.setMatrixAt(i, M4.makeScale(0, 0, 0)); return; } const T0 = w.rig.trunk; P.copy(e.p).applyMatrix4(T0.matrixWorld); T0.getWorldQuaternion(Q); Z.set(sin(e.a), 0, cos(e.a)).applyQuaternion(Q); X.set(cos(e.a), 0, -sin(e.a)).applyQuaternion(Q);
-        Y.copy(UP).addScaledVector(Z, e.out + max(0, -Z.y) * .9); if (e.tie) { X.set(1, 0, 0).applyQuaternion(Q); Y.addScaledVector(X, .25 * sin(t * 1.7 + i)); } Y.normalize(); X.addScaledVector(Y, -X.dot(Y)); if (X.lengthSq() < .01) X.set(1, 0, 0).addScaledVector(Y, -Y.x); X.normalize(); Z.crossVectors(X, Y); loose.o.setMatrixAt(i, M4.makeBasis(X.multiplyScalar(e.wd * w.k), Y.multiplyScalar(e.ln * w.k), Z.multiplyScalar(e.ln * w.k)).setPosition(P));
+        Y.copy(UP).addScaledVector(Z, e.out + max(0, -Z.y) * .9); if (e.tie) { X.set(1, 0, 0).applyQuaternion(Q); Y.multiplyScalar(.55).addScaledVector(Z, .55).addScaledVector(X, (w.r.n % 2 ? 1 : -1) * (1.05 + .2 * sin(t * 1.7 + i))); }   // off over a shoulder, clear of the face Y.normalize(); X.addScaledVector(Y, -X.dot(Y)); if (X.lengthSq() < .01) X.set(1, 0, 0).addScaledVector(Y, -Y.x); X.normalize(); Z.crossVectors(X, Y); loose.o.setMatrixAt(i, M4.makeBasis(X.multiplyScalar(e.wd * w.k), Y.multiplyScalar(e.ln * w.k), Z.multiplyScalar(e.ln * w.k)).setPosition(P));
       }); loose.o.instanceMatrix.needsUpdate = true;
     }
     // paper out of the hole that falls slower than they do: it goes up past them. And thin vapour, torn upward
@@ -219,7 +219,7 @@
     // the loop ends and begins inside a cloud
     const veil = { n: 14, at(o, i, t) { const [a, b, c, d, k] = W[i % W.length], s = max(ss(LOOP - 4, LOOP - .8, t), 1 - ss(.4, 3.2, t)); o.p[0] = (a - .5) * 26; o.p[1] = 2 + (b - .5) * 26 + (t > 60 ? (t - LOOP) * 5 : t * 9); o.p[2] = 10 - c * 14; o.s = 24 + 8 * d; o.c = 1; o.w = [1, 1, 1]; o.a = s; o.heat = 0; o.lit = .8; o.r = d; o.tile = k; } };
     K.fx.billows.play(S, [shifted(wisp), ...(run ? [shifted(veil)] : [])], { name: 'Vapour', order: 7, near: true });
-    S.up(s => at(clock(s))); at(hold); await pause();
+    S.up(s => at(clock(s))); at(hold); await pause(); if (!run) { S.scene.updateMatrixWorld(true); SC._h.batchScene(S); }   // nobody moves in a still: the people are drawn together
 
     const tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(AFO.spot || ''), n = m && m[1].split(',').map(Number), spot = POINTS.find(p => p.id === AFO.spot && p.p); S.cam = n ? cam(n.slice(0, 3), n.slice(3, 6), n[6] || 45) : spot ? ride(spot, craft) : tall ? CAMS.tall : CAMS.main;
     S.camPlanned = true; S.still = .1; S.stillFrom = 0; S.swing = 0; S.spin = .12; S.maxPolar = PI * .86; S.camFloor = -400; S.orbit = { az: [-1.1, 1.1], dist: [.35, 2.6], polar: [.5, 2.4] };
