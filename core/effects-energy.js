@@ -67,7 +67,7 @@
           float fmPx = max( length( fmX ), length( fmY ) ) / fmScale; fmSee = 1. - smoothstep( .12, .45, fmPx );   // plates to a pixel: far off, seams melt into the metal
           vec3 fmG = ( vFx - fmAt ) / fmScale; vec4 fm1 = texture( fxN, fmG * .21 ), fm2 = texture( fxN, vec3( dot( fmG, fmA ) * .35, dot( fmG, fmB ) * 3.1, dot( fmG, fmC ) * 3.1 ) );
           float fmW = .021 * fmSeam, fmCut = ( 1. - smoothstep( fmW, fmW + max( .035, fmPx ), fmD ) ) * clamp( .06 / max( fmPx, .06 ), .25, 1. );
-          diffuseColor.rgb *= ( .72 + .5 * fmId ) * ( .8 + .4 * fm1.r ) * mix( 1., .5, smoothstep( .16, .0, fmD ) * fmSee ) * ( 1. - .92 * fmCut );`)
+          diffuseColor.rgb *= ( 1. - .7 * clamp( fmHeat - 1., 0., 1. ) ) * ( .72 + .5 * fmId ) * ( .8 + .4 * fm1.r ) * mix( 1., .5, smoothstep( .16, .0, fmD ) * fmSee ) * ( 1. - .92 * fmCut );`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp( fmRough * ( .7 + .55 * fmId ) + ( fm2.a - .5 ) * .22 + ( fm1.g - .5 ) * .25 + .4 * fmCut, .12, 1. );')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           { float hx = plateUp( vFx + fmX, fmN ), hy = plateUp( vFx + fmY, fmN ), h0 = plateUp( vFx, fmN ), k = fmScale * .035 * fmSee * length( dFdx( vViewPosition ) ) / max( length( fmX ), 1e-6 );
@@ -79,8 +79,8 @@
             float s = fmOut > .5 ? length( fmG ) : dot( fmG, fmA ), sf = fmOut > .5 ? floor( s ) + .5 : fmE.z + .5; s += ( fm1.r - .5 ) * .9; float there = smoothstep( - .6, .2, s ) * smoothstep( fmReach / fmScale + .4, fmReach / fmScale - .4, s ), front = exp( - pow( ( s - fmReach / fmScale ) * .9, 2. ) );
             float x = fract( ( fxT * fmFlow - s ) / fmGap ), y = fract( ( fxT * fmFlow - sf - ( fmId - .5 ) * 1.2 ) / fmGap ), wave = exp( - x * 4.5 ) * smoothstep( 0., .05, x ) + smoothstep( .94, 1., x ) * .6, face = exp( - y * 5. ) * smoothstep( 0., .06, y );
             float g = ( mix( 1., .16 + wave * 2.1, fmPulse ) * ( .72 + .56 * fm1.b ) + front ) * there, hot = clamp( fmHeat * g, 0., 2.2 ), over = max( fmHeat - 1., 0. ), near = exp( - fmD * 8. ), line = ( 1. - smoothstep( fmW * .55, fmW * .55 + max( .028, fmPx ), fmD ) ) * clamp( .06 / max( fmPx, .06 ), .3, 1. );
-            vec3 deep = fxC * fxC * .9 + fxC * .1;
-            totalEmissiveRadiance += ( fxC * 2.3 + vec3( 1. ) * smoothstep( .75, 2., hot ) * 2.6 ) * line * hot * 1.7 + deep * near * hot * .42 * ( .5 + fmRough ) + deep * ( .06 + over * ( .3 + .45 * fmId * fm1.r ) ) * face * there * fmHeat * 1.4 + deep * over * ( .3 + .55 * near ) * ( .5 + .9 * fm1.r ) * there * .7;
+            vec3 deep = fxC * ( fxC * .3 + .7 ), white = .3 + .7 * sqrt( fxC );
+            totalEmissiveRadiance += ( fxC * 2.3 + white * smoothstep( .75, 2., hot ) * 2.4 ) * line * hot * 1.7 + deep * near * hot * .42 * ( .5 + fmRough ) + deep * ( .06 + over * ( .3 + .45 * fmId * fm1.r ) ) * face * there * fmHeat * 1.4 + deep * over * ( .16 + .5 * near ) * ( .2 + 1.3 * fm1.r * fm1.r + .35 * fmId ) * there * .75;
           }`);
     };
     m.customProgramCacheKey = () => 'fx-metal' + kind + (baked ? 'b' : ''); return m;

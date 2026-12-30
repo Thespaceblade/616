@@ -28,7 +28,7 @@
   const THREAD = {
     fpars: 'uniform float fxK, fxGo, fxGlow;',
     frag: `float d = abs( vR.x ), k = vR.w * fxK * smoothstep( 0., .02, fxGo - vR.z ); if ( k < .002 ) discard; vec3 c; float al;
-      if ( vK.x > .5 ) { float g = 1. - d; g = g * g * g; float n = .75 + .5 * n3( vec3( vR.z * 1.7, fxSeed, fxT * .4 ) ).r; k *= n * fxGlow; c = fxC * g * k * mix( .3, .85, fxDay ); al = g * min( k, 1. ) * .8 * fxDay; }
+      if ( vK.x > .5 ) { float g = 1. - d; g = g * g * g; float n = .75 + .5 * n3( vec3( vR.z * 1.7, fxSeed, fxT * .4 ) ).r; k *= n * fxGlow; c = fxC * fxC * g * k * .7 * fxDay + fxC * g * k * .3; al = g * min( k, 1. ) * .75 * fxDay; }
       else { float w = clamp( .2 / max( vK.z, .2 ), .2, .8 ), core = 1. - smoothstep( w * .45, w * 1.05, d ), sh = exp( - d * d * 6.5 ) * ( 1. - d ), e = mix( .75, 1., vK.z );
         c = ( vec3( 1. ) * core * 4.6 + hotC( fxC, .25 ) * core * 2. + fxC * sh * 1.9 ) * k * e; al = ( core + sh * mix( .12, .96, fxDay ) ) * min( k * e, 1. ); }
       put( c, al ); ${OUT}`,
