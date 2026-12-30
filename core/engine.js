@@ -19,7 +19,7 @@
   const LDN = ['districts/london.js', 'districts/london-spots.js', 'districts/london-light.js', 'scenes/london.js'];
   const DC = ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/dc.js'];
   const SFO = ['districts/london.js', 'districts/london-light.js', 'districts/sf.js', 'districts/sf-houses.js', 'districts/sf-street.js', 'districts/sf-places.js', 'scenes/sf.js'];
-  const VEN = ['core/waterbody.js', 'core/hydro.js', 'districts/london.js', 'districts/london-light.js', 'districts/venice.js', 'scenes/venice-attack.js'];
+  const VEN = ['core/waterbody.js', 'core/hydro.js', 'districts/london.js', 'districts/london-light.js', 'districts/venice.js', 'core/mysterio.js', 'scenes/venice-attack.js'];
   const NEED = {
     rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
