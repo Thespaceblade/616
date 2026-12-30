@@ -2,14 +2,15 @@
 // darker city, its guns, and a way to break, scorch and burn whatever is built there. No event is in here: scenes/asgard-attack.js is one.
 //
 //   ASGARD.layout = ASGARD_WAR.layout({ ... });      or, in a scene of its own: ASGARD.build(S, { key, layout: ASGARD_WAR.layout({ ... }), shots })
-//     film    true (as it comes): the city of The Dark World. The golden gate walls give way to two blades on round moles; quays, houses, ribbed domes
+//     film    (false is a demonstration that the parts can be used elsewhere: no attack on the evening city of 2011 is an event of any film)
+//             true (as it comes): the city of The Dark World. The golden gate walls give way to two blades on round moles; quays, houses, ribbed domes
 //             and bullet towers fill the shore and the terraces. false: the city of Thor (2011), with only the war added. Its parts are props, so
 //             `props` changes them as in scenes/asgard.js: ids blades-left, blades-right, quarters, infill, citadel-1.., dome-1.., bullet-1..
 //     light   as in scenes/asgard.js; { day: 1 } unless given
 //     guns    [{ id, x, z, y?, ry, tower, scale, aim: [turn, up], damaged }]   a mount with a gun of six barrels. ry: the way it faces; aim: from there, radians;
 //             tower: metres of round tower under it (0: it stands on the ground); damaged 0..1: soot and bent barrels, and from .7 it lies beside its mount
 //     damage  [{ kind, at | target, near, severity, seed, fire, smoke, radius, ... }]          severity 0: untouched. All of it is cut from the city's own mesh
-//               kind 'breach'  a hole torn in a front. at: [x, y, z], radius: metres, shape: [wide, high, deep], facing: radians, floors: true shows them inside
+//               kind 'breach'  a hole torn in a front; below severity .3 only a dent and scorch. at: [x, y, z], radius: metres, shape: [wide, high, deep], facing: radians, floors: true shows them inside
 //               kind 'break'   the top off a tower. near: [x, z] finds the tallest building there, or at: [x, y of its foot, z] with height and radius
 //               kind 'scorch'  burnt ground. at: [x, z] or [x, y, z]
 //               target         'palace' (a breach in its front; x: metres from its middle, up: metres above its foot) or 'gun:<id>' (that gun is hit)
@@ -35,7 +36,8 @@
 //   quay walls; daylight, white cloud behind the mountains, pink and blue star clouds high up.
 //   Said by its makers (fxguide, 18 November 2013): "Gatling-like guns and skiffs"; ships shaped like a blade that "knock out artillery installations"; one goes
 //   through the palace into the Throne Room, "a sea of columns with very high ceilings".
-//   Judged: every size and place, the number of guns and all of their design beyond the turning barrels, where the damage is and how it looks.
+//   Judged: every size and place, the number of guns and their whole shape: the makers say no more than "Gatling-like", so there is a ring of barrels, and the
+//   rest is dressed in the city's own bronze, gold and stone, where the damage is and how it looks.
 (() => {
   'use strict';
   const T = THREE, W = ASGARD_WORLD, A = ASGARD_CITY, { M } = A, { rng } = K, { PI, sin, cos, hypot, atan2, abs, min, max, round, sqrt, exp, asin } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -45,7 +47,7 @@
   const S_ = {
     blade: [[.62, .50, .36], .5, .52, 0], blade2: [[.40, .30, .21], .72, .48, 0], plinth: [[.62, .54, .43], .1, .68, .16], plinth2: [[.46, .37, .27], .5, .52, .1], quay: [[.42, .36, .29], 0, .82, 11], low: [[.42, .36, .29], 0, .82, 0], sand: [[.33, .265, .195], 0, .8, .42], umber: [[.24, .185, .14], 0, .78, .5], clay: [[.31, .235, .17], 0, .8, 0],
     roof: [[.17, .11, .07], .75, .5, 0], roof2: [[.115, .10, .085], .4, .55, 0], roof3: [[.36, .22, .10], .92, .4, 0], roof4: [[.10, .125, .115], .3, .6, 0], turf: [[.050, .066, .024], 0, .95, -2], bark: [[.075, .055, .04], 0, .95, 0],
-    steel: [[.21, .19, .17], .95, .34, 0], barrel: [[.13, .115, .105], .96, .30, 0], brass: [[.62, .40, .17], .96, .28, 0], char: [[.022, .019, .017], .05, .95, 0], ash: [[.16, .145, .13], 0, .95, 0], ember: [[1.01, .15, .015], 0, .8, 0], glow: [[6.5, 2.2, .5], 0, .8, 0],
+    steel: [[.21, .19, .17], .95, .34, 0], barrel: [[.50, .33, .19], .95, .34, 0], gunmetal: [[.74, .47, .23], .95, .36, 0], brass: [[.98, .68, .31], .96, .28, 0], char: [[.022, .019, .017], .05, .95, 0], ash: [[.16, .145, .13], 0, .95, 0], ember: [[1.01, .15, .015], 0, .8, 0], glow: [[6.5, 2.2, .5], 0, .8, 0],
   };
   const turned = (B, m, f) => { B.push(0, 0, 0); B.m.multiply(m); B.push(0, 0, 0); f(); B.pop(); B.pop(); }, rotX = a => new T.Matrix4().makeRotationX(a), rotZ = a => new T.Matrix4().makeRotationZ(a), moved = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
   const along_z = (B, x, y, z, prof, n, k, o) => turned(B, moved(x, y, z).multiply(rotX(PI / 2)), () => B.lathe(prof, n, k, o));   // a lathe whose axis lies along +z
@@ -158,14 +160,16 @@
     // the gun on its pivot. Hit hard, it is thrown off and lies beside the mount
     const off = ss(.68, .9, d), piv = 3.35, tip = off > .5; let m = tip ? moved(r * 1.35, .5 - (t ? t * .0 : 0), 1).multiply(rotZ(-1.75)).multiply(new T.Matrix4().makeRotationY(turn + 1)) : new T.Matrix4().makeRotationY(turn + d * .9 * (R() - .5)).multiply(rotZ(d * .28)); B.tint(soot);
     turned(B, m, () => {
-      for (const s of [-1, 1]) { B.push(s * 1.45, 0, 0); B.blade([[-1.9, top + .7], [1.7, top + .7], [1.0, top + 2.2], [.62, top + piv - .3], [-.62, top + piv - .3], [-1.2, top + 2]], .34, S_.steel, S_.brass); B.pop(); turned(B, moved(s * 1.8, top + piv - .75, 0).multiply(rotZ(PI / 2)), () => B.lathe([[.0, -.35], [.62, -.35, S_.brass], [.62, .35, S_.brass], [0, .35, S_.brass]], 10, S_.brass)); }
+      for (const s of [-1, 1]) { B.push(s * 1.45, 0, 0); B.blade([[-1.9, top + .7], [1.7, top + .7], [1.0, top + 2.2], [.62, top + piv - .3], [-.62, top + piv - .3], [-1.2, top + 2]], .34, S_.gunmetal, S_.brass); B.pop(); turned(B, moved(s * 1.8, top + piv - .75, 0).multiply(rotZ(PI / 2)), () => B.lathe([[.0, -.35], [.62, -.35, S_.brass], [.62, .35, S_.brass], [0, .35, S_.brass]], 10, S_.brass)); }
       turned(B, moved(0, top + piv - .75, 0).multiply(rotX(-lerp(up, -.32, tip ? 0 : ss(.25, .7, d)))), () => {
-        along_z(B, 0, 0, -3.1, [[0, 0], [.7, .1], [1.05, .5], [1.05, 2.0], [1.22, 2.05, S_.brass], [1.22, 2.35, S_.brass], [1.1, 2.4], [1.1, 4.0], [1.3, 4.05, S_.brass], [1.3, 4.4, S_.brass], [.95, 4.5], [0, 4.5]], 16, S_.steel);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + .2, bend = d > .45 && R() < d * .7 ? (R() - .5) * 2.4 * d : 0, l = d > .5 && R() < d * .4 ? 3 + 3 * R() : 8.6, x = cos(a) * .68, y = sin(a) * .68; if (bend) B.tube([[x, y, 1.2], [x, y, 3.5], [x + bend * .25, y - abs(bend) * .2, 6], [x + bend, y - abs(bend) * .7, 1.2 + l]], .2, 7, S_.barrel); else along_z(B, x, y, 1.2, [[.21, 0], [.19, l - .5], [.25, l - .45], [.25, l], [.13, l], [.13, l - .7, S_.char], [0, l - .7, S_.char]], 8, S_.barrel); }
-        along_z(B, 0, 0, 1.2, [[.3, 0], [.3, 7.6], [0, 7.7]], 6, S_.steel); for (const z of d > .6 ? [2.6] : [2.6, 5.4, 8.2]) along_z(B, 0, 0, z, [[.0, 0], [1.0, 0], [1.04, .08, S_.brass], [1.04, .34, S_.brass], [1.0, .42], [0, .42]], 16, S_.steel);
-        for (const s of [-1, 1]) { turned(B, moved(s * 1.7, .1, -1.5).multiply(rotZ(PI / 2)), () => B.lathe([[0, -.6], [1.0, -.6], [1.1, -.5, S_.brass], [1.1, .5, S_.brass], [1.0, .6], [0, .6]], 14, S_.steel)); }
-        // the shield before the gunners, with a slot for the barrels
-        for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = (.38 + i * .3), b = a + .3, q = 3.1, y0 = -1.5, y1 = 1.9 - i * .35, y2 = 1.9 - (i + 1) * .35, P = (an, y, e) => [s * sin(an) * (q + e), y, cos(an) * (q + e) - 1.3]; for (const e of [0, .14]) { const c = [P(a, y0, e), P(b, y0 + .2, e), P(b, y2, e), P(a, y1, e)]; (e > 0) === (s > 0) ? B.quad(...c, M.bronze) : B.quad(c[1], c[0], c[3], c[2], M.bronze); } }
+        // the housing: a fluted drum with collars, as the palace's pipes have, and a point behind
+        along_z(B, 0, 0, -4.3, [[0, 0], [.34, .55, S_.brass], [.95, 1.1, S_.brass], [1.06, 1.3], [1.06, 2.9], [1.34, 3.0, S_.brass], [1.34, 3.4, S_.brass], [1.12, 3.5], [1.12, 5.0], [1.46, 5.15, S_.brass], [1.46, 5.6, S_.brass], [1.0, 5.8, S_.brass], [0, 5.8]], 18, S_.gunmetal);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + PI / 6; B.push(0, 0, 0); turned(B, rotZ(a), () => B.blade([[-2.9, 1.0], [-1.4, 1.5], [.7, 1.62], [.7, 1.0]], .16, S_.brass)); B.pop(); }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + .2, bend = d > .45 && R() < d * .7 ? (R() - .5) * 2.4 * d : 0, l = d > .5 && R() < d * .4 ? 3 + 2 * R() : 7.0, x = cos(a) * .76, y = sin(a) * .76; if (bend) B.tube([[x, y, 1.2], [x, y, 3.2], [x + bend * .25, y - abs(bend) * .2, 5.4], [x + bend, y - abs(bend) * .7, 1.2 + l]], .27, 7, S_.barrel); else along_z(B, x, y, 1.2, [[.30, 0], [.25, l - 1.1], [.36, l - 1.0, S_.brass], [.36, l - .7, S_.brass], [.28, l - .6], [.40, l, S_.brass], [.24, l, S_.brass], [.2, l - .8, S_.char], [0, l - .8, S_.char]], 10, S_.barrel); }
+        along_z(B, 0, 0, 1.2, [[.34, 0], [.3, 5.4], [.42, 5.5, S_.brass], [0, 7.4, S_.brass]], 6, S_.gunmetal, { flat: true }); for (const z of d > .6 ? [2.4] : [2.4, 4.6]) along_z(B, 0, 0, z, [[0, 0], [1.02, 0], [1.2, .12, S_.brass], [1.2, .42, S_.brass], [1.02, .54], [0, .54]], 18, S_.gunmetal);
+        for (const s of [-1, 1]) turned(B, moved(s * 1.75, .1, -1.9).multiply(rotZ(PI / 2)), () => B.lathe([[0, -.62], [.7, -.62, S_.brass], [1.05, -.5, S_.gunmetal], [1.12, -.4, S_.brass], [1.12, .4, S_.brass], [1.05, .5], [.7, .62, S_.brass], [0, .62]], 16, S_.gunmetal));
+        // the shield: upright leaves of bronze edged with gold, tallest beside the barrels, as the city's blades are
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = s * (.44 + i * .25), h = 2.7 - i * .42; if (d > .5 && R() < d * .4) continue; B.push(sin(a) * 3.0, -1.35, cos(a) * 3.0 - 1.2, a + PI / 2); B.blade([[-.44, 0], [.44, 0], [.50, h * .62], [s * -.16, h + .7], [-.50, h * .62]], .14, i % 2 ? M.bronze : S_.gunmetal, S_.brass); B.pop(); }
         B.box(0, -3.9, 1.5, 1.2, -1.15, .3, S_.steel); for (const s of [-1, 1]) B.box(s * .55, -3.5, .16, 1.4, -.5, .16, S_.brass);
       });
     });
@@ -186,8 +190,9 @@
     const put = v => { p.push(v[0], v[1], v[2]); n.push(v[3], v[4], v[5]); u.push(v[6], v[7]); c.push(v[8], v[9], v[10]); a.push(v[11], v[12], v[13]); }, mid = (A_, C_) => { const o = new Array(N_); for (let i = 0; i < N_; i++) o[i] = (A_[i] + C_[i]) / 2; o[11 + 2] = A_[13]; return o; }, len = (A_, C_) => hypot(A_[0] - C_[0], A_[1] - C_[1], A_[2] - C_[2]);
     const cut = new Set(), kept = [], ek = (A_, C_) => { const f = v => round(v * 8); return f(A_[0] + C_[0]) + '|' + f(A_[1] + C_[1]) + '|' + f(A_[2] + C_[2]); };
     const finish = (v, q, f) => {   // soot, heat and bending at one point
-      const o = v.slice(), [x, y, z] = v, high = clamp((y - q.c[1]) / q.reach, -1, 1.4), k = clamp(max(q.dark ? q.dark(x, y, z) : 0, exp(-max(0, f) / (q.soot * (1 + .7 * high))) * (.72 + 1.5 * n3(x * .07, y * .05, z * .07) + .8 * n3(x * .4, y * .3, z * .4)) * 1.25), 0, 1) * q.black * ss(q.soot * 2.4, q.soot * 1.4, f);
+      const o = v.slice(), [x, y, z] = v, high = clamp((y - q.c[1]) / q.reach, -1, 1.4), k = clamp(max(q.dark ? q.dark(x, y, z) : 0, exp(-max(0, f) / (q.soot * (1 + .7 * high))) * (1.02 + 1.0 * n3(x * .07, y * .05, z * .07) + .8 * n3(x * .4, y * .3, z * .4)) * 1.25), 0, 1) * q.black * ss(q.soot * 2.4, q.soot * 1.4, f);
       if (v[8] <= 1) { for (let i = 0; i < 3; i++) o[8 + i] = lerp(v[8 + i], [.020, .017, .015][i], k * .95); o[11] = v[11] * (1 - .8 * k); o[12] = lerp(v[12], .92, k); if (k > .4 && v[13] > 0) o[13] = 0; }
+      if (q.dent) { const [sf, cf, deep, r] = q.dent, e = deep * exp(-(((x - q.c[0]) ** 2 + (y - q.c[1]) ** 2 + (z - q.c[2]) ** 2) / (r * r)) * 2.2) * (1 + 1.4 * n3(x * .12, y * .1, z * .12)); o[0] -= sf * e; o[2] -= cf * e; }
       if (q.bend && f < q.bend * 3) { const e = exp(-max(0, f) / q.bend) * q.bend * ss(q.bend * 3, q.bend, f), s = n3(x * .11, y * .09, z * .11) * 2.2; o[0] += e * (q.out[0] * (.35 + s) + n3(x * .13 + 9, y * .1, z * .13) * 1.2); o[1] += e * (n3(x * .1 + 5, y * .1, z * .1 + 3) - .15) * 1.1; o[2] += e * (q.out[1] * (.35 + s) + n3(x * .13 + 3, y * .1, z * .13 + 7) * 1.2); }
       return o; };
     const go = (A_, C_, D_, near, depth) => {
@@ -213,7 +218,9 @@
   // What a list of damage comes to, on the city that is standing: wounds to cut, and what lies, burns and smokes there.
   function wreck(ctx, O) {
     const { B, ground, taken } = ctx, wounds = [], later = [], sources = ctx.sources = [], stone = [M.stone, S_.sand, S_.umber, M.bronze, S_.ash];
-    (O.damage || []).forEach((q, i) => {
+    (O.damage || []).forEach((q, i) => { try { wound(q, i); } catch (e) { console.error(`Asgard war: damage ${i + 1} could not be built (${e.message}). It is left out.`); } });
+    function wound(q, i) {
+      if (!q || typeof q !== 'object') return console.error(`Asgard war: damage ${i + 1} is not a description. It is left out.`);
       const s = clamp(q.severity ?? 1, 0, 1), seed = q.seed ?? i + 3; if (!(s > 0)) return; const fire = q.fire ?? ss(.3, 1, s), smoke = q.smoke ?? s, rag = (x, y, z, k, a) => (n3(x * k + seed * 7, y * k, z * k) * 2 + n3(x * k * 3.1, y * k * 3.1 + seed, z * k * 3.1) * .9) * a;
       const box = (x, y, z, rx, ry = rx, rz = rx) => [x - rx, y - ry, z - rz, x + rx, y + ry, z + rz], say = why => console.error(`Asgard war: damage ${i + 1} ${why}. It is left out.`);
       if (typeof q.target === 'string' && q.target.startsWith('gun:')) { const g = (O.guns || []).find(g => g.id === q.target.slice(4)); if (!g) return say(`has a gun nobody knows, "${q.target}"`); const y = (g.y ?? ctx.gunFoot[g.id]) + (g.tower || 0), k = g.scale || 1; if (s > .25) wounds.push({ c: [g.x, y, g.z], f: (x, yy, z) => hypot(x - g.x, (yy - y) * 1.6, z - g.z) * .6 + 1, reach: 14 * k, soot: 5 * k * s, black: .4 + .6 * s, cuts: false, fine: 1.4, rag: 0, box: box(g.x, y, g.z, 22 * k * s + 4) }); later.push(() => heap(ctx, g.x, g.z, 15 * k * s, 60 * s * k | 0, { what: [S_.plinth, S_.steel, M.bronze, S_.plinth], big: 1.7 * k, pile: .8, seed, burn: fire })); sources.push({ p: [g.x, y + 3 * k, g.z], r: 3.4 * k * (.5 + s), s, fire, smoke: smoke * .62, h: .55 }); return; }
@@ -226,17 +233,18 @@
       let at = q.at, r = q.radius || 24, shape = q.shape || [1.25, .82, 1.5], face = q.facing ?? 0, pal = q.target === 'palace'; if (pal) { const x = q.x ?? -44; at = [CX + x, 64 + (q.up ?? 74), CZ + 104 * sqrt(max(0, 1 - (x / 214) ** 2 * .96)) - 2]; } if (!at) return say(`has no place${q.target ? ` and a target nobody knows, "${q.target}"` : ''}`); if (at.length < 3) at = [at[0], ground(...at), at[1]];
       const [x, y, z] = at, k = .28 + .72 * s, rx = r * shape[0] * k, ry = r * shape[1] * k, rz = r * shape[2] * k, sf = sin(face), cf = cos(face), mn = min(rx, ry), amp = mn * .30;
       if (q.floors ?? pal) { B.push(x, 0, z, face); for (let l = -2; l <= 2; l++) { const yy = y + l * 9.5 - 3; if (abs(yy - y) < ry * 1.25) B.box(0, -rz * .62 - 6, rx * 2.5, rz * 1.15, yy, 1.1, S_.umber, 1, S_.char); } for (let c = -3; c <= 3; c++) { B.push(c * rx * .36 + 2, y - ry * 1.4, -rz * .52 - (c & 1) * 5); B.lathe([[2.1, 0], [1.9, ry * 2.8]], 10, M.gold); B.pop(); } B.pop(); }
-      wounds.push({ c: [x, y, z], f: (a, b, c) => { const dx = a - x, dz = c - z, u = dx * cf - dz * sf, w = dx * sf + dz * cf, e = hypot(u / rx, (b - y) / ry, w / rz); return (e - 1) * mn * (e > 1 ? 1.25 : 1) + rag(a, b, c, 2.4 / mn, amp); }, reach: ry, dark: (a, b, c) => { const dx = a - x, dz = c - z; return abs(dx * cf - dz * sf) < rx * 1.25 && abs(b - y) < ry * 1.3 ? .97 * ss(-rz * .12, -rz * .42, dx * sf + dz * cf) : 0; }, soot: mn * (.34 + .22 * s), black: .5 + .5 * s, cuts: true, fine: q.fine || clamp(mn * .085, .7, 2.4), rag: amp * .8, inner: mn * .45, thick: pal ? .7 : 1.1, bend: mn * (pal ? .16 : .06), out: [sf, cf], fire, box: box(x, y, z, max(rx, rz) * 2.6, ry * 3, max(rx, rz) * 2.6) });
+      wounds.push({ c: [x, y, z], f: (a, b, c) => { const dx = a - x, dz = c - z, u = dx * cf - dz * sf, w = dx * sf + dz * cf, e = hypot(u / rx, (b - y) / ry, w / rz); return (e - 1) * mn * (e > 1 ? 1.25 : 1) + rag(a, b, c, 2.4 / mn, amp); }, reach: ry, dark: (a, b, c) => { const dx = a - x, dz = c - z; return abs(dx * cf - dz * sf) < rx * 1.25 && abs(b - y) < ry * 1.3 ? (.62 + .33 * s) * ss(-rz * .2, -rz * .62, dx * sf + dz * cf) : 0; }, soot: mn * (.34 + .22 * s), black: .5 + .5 * s, cuts: true, fine: q.fine || clamp(mn * .085, .7, 2.4), rag: amp * .8, inner: mn * .45, thick: pal ? .7 : 1.1, bend: mn * (pal ? .10 + .07 * s : .06), out: [sf, cf], fire, box: box(x, y, z, max(rx, rz) * 2.6, ry * 3, max(rx, rz) * 2.6) });
+      if (s < .3) { const w = wounds[wounds.length - 1], R0 = mn * 1.25; Object.assign(w, { cuts: false, dark: null, bend: 0, f: (a, b, c) => hypot(a - x, b - y, c - z) + .1, soot: mn * .55, fine: 1.0, dent: [sf, cf, mn * (.12 + .7 * s), R0] }); later.push(() => heap(ctx, x + sf * 6, pal ? CZ + 128 : z + cf * r * .4, r * .5, 40 * s | 0, { what: pal ? [M.gold, M.bronze] : stone, big: 2, pile: .3, seed })); if (smoke > .1) sources.push({ p: [x, y, z], r: mn * .3, s, fire: 0, smoke: smoke * .5, h: .6 }); return; }
       const metal = pal ? [M.gold, M.pipe, M.rose, M.bronze, M.pipe, S_.sand] : stone;
       later.push(() => {
         const R = rng(seed * 13 + 1); B.push(x, y, z, face);
         // tubes left hanging into the hole and bent out of the front
-        if (pal) for (let j = 0, m = round(22 * s); j < m; j++) { const a = R() * 2 * PI, e = .92 + .2 * R(), px = cos(a) * rx * e, py = sin(a) * ry * e, up = py > 0 ? -1 : 1, l = ry * (.35 + .55 * R()), o = mn * (.15 + .5 * R()); B.tint(.35 + .5 * R()); B.tube([[px, py - up * 6, 1], [px, py, 2], [px + (R() - .5) * 4, py + up * l * .5, 2 + o * .5], [px + (R() - .5) * 11, py + up * l * .8, 3 + o]], .7 + 1.6 * R() ** 2, 7, R() < .5 ? M.pipe : M.bronze); B.tint(1); }
+        if (pal) for (let j = 0, m = round(8 + 15 * s); j < m; j++) { const a = R() * 2 * PI, e = .92 + .2 * R(), px = cos(a) * rx * e, py = sin(a) * ry * e, up = py > 0 ? -1 : 1, l = ry * (.35 + .55 * R()), o = mn * (.15 + .5 * R()); B.tint(.35 + .5 * R()); B.tube([[px, py - up * 6, 1], [px, py, 2], [px + (R() - .5) * 4, py + up * l * .5, 2 + o * .5], [px + (R() - .5) * 11, py + up * l * .8, 3 + o]], (.7 + 1.6 * R() ** 2) * (.5 + .5 * s), 7, R() < .5 ? M.pipe : M.bronze); B.tint(1); }
         // light of the fire inside, on what is left of its floors
         if (fire > 0) for (let j = 0, m = round(26 * fire); j < m; j++) { B.push((R() - .5) * rx * 1.7, (R() * 4 - 2.4 | 0) * 9.5 - 1.6, -rz * (.25 + .6 * R())); chunk(B, R, .5 + 1.2 * R() ** 2, S_.ember); B.pop(); } B.pop();
         const spill = pal ? CZ + 128 : null; heap(ctx, x + sf * 6, pal ? spill : z + cf * r * .4, r * (pal ? 1.5 : 1.25) * k, (pal ? 330 : 130) * s | 0, { what: metal, pipe: pal ? 7 : 0, big: r * (pal ? .26 : .2) * k, pile: r * .32 * k, seed, dir: face, burn: fire }); });
       sources.push({ p: [x + sf * rz * .1, y + ry * .2, z + cf * rz * .1], r: mn * .5, s, fire, smoke, h: pal ? 1.5 : .9, wide: rx * .7, low: ry * 1.12, face, breach: true });
-    });
+    }
     ctx.wounds = wounds; if (wounds.length) tear(B, wounds); later.forEach(f => f());
   }
 
@@ -279,7 +287,7 @@
   }
   function layout(O = {}) {
     return l => {
-      const guns = (O.guns || []).map(g => ({ ...g })); for (const q of O.damage || []) if (typeof q.target === 'string' && q.target.startsWith('gun:')) { const g = guns.find(g => g.id === q.target.slice(4)); if (g) g.damaged = max(g.damaged || 0, clamp(q.severity ?? 1, 0, 1)); }
+      const guns = (O.guns || []).map(g => ({ ...g })); for (const q of O.damage || []) if (typeof q?.target === 'string' && q.target.startsWith('gun:')) { const g = guns.find(g => g.id === q.target.slice(4)); if (g) g.damaged = max(g.damaged || 0, clamp(q.severity ?? 1, 0, 1)); }
       if (O.film !== false) film(l, guns.map(g => [g.x, g.z, 10 * (g.scale || 1)])); else { const c = l.props.find(q => q.id === 'city'); if (c && guns.length) c.options = { ...c.options, keep: guns.map(g => [g.x - CX, g.z - CZ, 10 * (g.scale || 1)]) }; }
       guns.forEach((g, i) => { g.id ??= 'gun-' + (i + 1); l.props.push({ id: g.id, type: 'gun', x: g.x, z: g.z, ...(g.y == null ? {} : { y: g.y }), ry: g.ry || 0, scale: g.scale || 1, options: { id: g.id, tower: (g.tower || 0) / (g.scale || 1), aim: g.aim, damaged: g.damaged, seed: 20 + i } }); });
       const air = {}; for (const [n, a] of Object.entries(O.air || {})) air[n] = { figure: null, ...a, ry: a.heading || 0 };
@@ -293,7 +301,7 @@
 
   function along(points, o = {}) { const c = new T.CatmullRomCurve3(points.map(q => V(...q))), n = o.n || 3, out = {}; for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : .5, p = c.getPointAt(t), d = c.getTangentAt(t), e = c.getTangentAt(min(1, t + .04)), s = (i % 2 ? 1 : -1) * (i ? 1 : 0) * (o.side || 0), turn = atan2(d.x * e.z - d.z * e.x, d.x * e.x + d.z * e.z); out[(o.name || 'air') + (i + 1)] = { x: p.x + d.z * s, y: p.y + (o.spread || 0) * ((i * .618) % 1 - .5), z: p.z - d.x * s, heading: atan2(d.x, d.z), pitch: asin(clamp(d.y, -1, 1)), bank: clamp(turn * 6, -1.1, 1.1) + (o.bank || 0), size: o.size, what: o.what, figure: null }; } return out; }
   // Settings for a city on fire from end to end. See the recipe at the top.
-  function burning(k = 1) { const R = rng(17), damage = [{ target: 'palace', x: -44, up: 74, severity: k, radius: 28 }, { target: 'palace', x: 92, up: 30, severity: .8 * k, radius: 20 }, { target: 'palace', x: 26, up: 190, severity: .7 * k, radius: 24 }]; for (const [a, r] of [[-.6, 440], [.4, 480], [-.31, 496], [.74, 420], [-.9, 420], [.62, 430], [-.5, 470], [.3, 380], [1.0, 440]]) damage.push({ kind: 'break', near: polar(a, r), severity: k * (.55 + .4 * R()) }); for (let i = 0; i < 9; i++) { const a = (i - 4) * .19 + .05; damage.push({ kind: 'scorch', at: polar(a, 480 - 150 * R()), radius: 30, severity: k, fire: k, smoke: .8 * k }); } for (const a of [-.35, .3, .7]) { const [x, z] = polar(a, 564); damage.push({ kind: 'breach', at: [x, 16, z], facing: a, radius: 15, severity: k }); } return { damage, fire: 1 + .8 * k, smoke: { amount: 1 + .5 * k, tone: .035 }, light: { day: 1, colour: '#ff9a58', strength: 1.9, sky: .34, look: { grade: { sat: 1.05, con: 1.12, gain: [1.04, .95, .88], lift: [.008, .004, .004] } } } }; }
+  function burning(k = 1) { const R = rng(17), damage = [{ target: 'palace', x: -44, up: 74, severity: k, radius: 28 }, { target: 'palace', x: 92, up: 30, severity: .8 * k, radius: 20 }, { target: 'palace', x: 26, up: 190, severity: .7 * k, radius: 24 }]; for (const [a, r] of [[-.6, 440], [.4, 480], [-.31, 496], [.74, 420], [-.9, 420], [.62, 430], [-.5, 470], [.3, 380], [1.0, 440]]) damage.push({ kind: 'break', near: polar(a, r), severity: k * (.55 + .4 * R()) }); for (let i = 0; i < 9; i++) { const a = (i - 4) * .19 + .05; damage.push({ kind: 'scorch', at: polar(a, 480 - 150 * R()), radius: 30, severity: k, fire: k, smoke: .8 * k }); } for (const a of [-.35, .3, .7]) { const [x, z] = polar(a, 564); damage.push({ kind: 'breach', at: [x, 16, z], facing: a, radius: 15, severity: k }); } return { damage, fire: 1 + .8 * k, smoke: { amount: .8 + .3 * k, tone: .21 }, light: { day: 1, colour: '#ff9a58', strength: 1.9, sky: .34, look: { grade: { sat: 1.05, con: 1.12, gain: [1.04, .95, .88], lift: [.008, .004, .004] } } } }; }
 
   window.ASGARD_WAR = { layout, along, burning, polar, GUN, SURFACES: S_, parts: { gun, blade, mole, house, bullet, ribdome, planter, citadel, oak, tear } };
 })();

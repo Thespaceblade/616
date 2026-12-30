@@ -9,6 +9,7 @@
      ?damage=<0..1> ?smoke=<0..2> ?fire=<0..2> ?guns=<0..1> over all of the event's own        ?shield=<0..1> the golden dome (unverified, off)
      ?fill=all, or names: plain labelled blocks in the empty places, in the size each place says      ?ui=0 hides the controls
      ?still=0 runs the loop         ?film=0 the guns and damage on the city of Thor (2011)
+     ?test=bad  entries that are wrong: each is reported in the console and left out
      ?test=burning&k=<0..1>  the module's settings for a city on fire: a test of the settings, not an event (see the top of asgard-war.js) -->
 <base href="../">
 <link rel="icon" href="assets/icon-32.png">
@@ -76,12 +77,13 @@
   for (const n of Object.keys(A.set)) if (num(n) !== undefined) A.set[n] = num(n);
 
   // Test blocks: as large as the place says, with a label and a lighter nose at the front. They stand for nothing but the place.
-  const label = (t, w) => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#15181c'; x.textAlign = 'center'; x.font = 'bold 44px sans-serif'; x.fillText(t, 256, 56, 490); x.font = '32px sans-serif'; x.fillText('TEST BLOCK', 256, 104); const m = new T.CanvasTexture(c); m.encoding = T.sRGBEncoding; const o = new T.Mesh(new T.PlaneGeometry(w, w / 4), K.mat({ map: m, roughness: .8, side: T.DoubleSide })); return o; };
-  const block = (name, s) => () => { const g = new T.Group(), [w, y, l] = s.size || [.55, 1.85, .4], ship = !!s.size, body = new T.Mesh(new T.BoxGeometry(w, y, l), K.mat({ color: '#77808a', roughness: .75 })), nose = new T.Mesh(new T.BoxGeometry(w * .5, y * .3, l * .12), K.mat({ color: '#e2ddd0', roughness: .8 })); body.position.y = ship ? 0 : y / 2; nose.position.set(0, body.position.y + (ship ? 0 : y * .3), l * .55); g.add(body, nose);
-    const t = label(name, ship ? Math.max(w, l) * .9 : 1.5); t.position.y = ship ? y * .5 + l * .16 + 1 : 2.15; if (ship && l > w) t.rotation.y = Math.PI / 2; g.add(t); return g; };
+  const label = (t, w) => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#15181c'; x.textAlign = 'center'; x.font = 'bold 44px sans-serif'; x.fillText(t, 256, 56, 490); x.font = '32px sans-serif'; x.fillText('TEST BLOCK', 256, 104); const m = new T.CanvasTexture(c); m.encoding = T.sRGBEncoding; const o = new T.Mesh(new T.PlaneGeometry(w, w / 4), K.mat({ map: m, roughness: .8, side: T.FrontSide })); return o; };
+  const block = (name, s) => () => { const g = new T.Group(), [w, y, l] = s.size || [.55, 1.85, .4], ship = !!s.size, body = new T.Mesh(new T.BoxGeometry(w, y, l), K.mat({ color: '#77808a', roughness: .75 })), nose = new T.Mesh(new T.BoxGeometry(w * .5, y * (y > l * 2 ? .04 : .3), l * .12), K.mat({ color: '#e2ddd0', roughness: .8 })); body.position.y = ship ? 0 : y / 2; nose.position.set(0, body.position.y + (ship ? 0 : y * .3), l * .55); g.add(body, nose);
+    const tower = ship && y > l * 2, t = new T.Group(), f = label(name, ship ? (tower ? w * .9 : Math.max(w, l) * .9) : 1.5), b = f.clone(); b.rotation.y = Math.PI; t.add(f, b); if (tower) t.position.set(0, -y * .3, l * .62); else t.position.y = ship ? y * .5 + l * .16 + 1 : 2.15; if (ship && l > w) t.rotation.y = Math.PI / 2; g.add(t); return g; };
   const names = q.get('fill'); A.change = o => {
     if (test) { const k = num('k') ?? 1, b = ASGARD_WAR.burning(k); Object.assign(o, b, { guns: [], air: {} }); for (const n in o.slots) o.slots[n] = null; if (num('smoke') !== undefined) o.smoke = { ...o.smoke, amount: num('smoke') }; }
     if (q.get('film') === '0') { o.film = false; o.light = { day: 0 }; o.props = []; }
+    if (q.get('test') === 'bad') { o.damage = [null, { target: 'gun:nobody' }, { kind: 'breach' }, { kind: 'break', at: 5 }, { target: 'nowhere' }, ...o.damage]; o.guns = [...o.guns, { id: 'gun-lost', z: 3 }]; o.props = [...o.props, { id: 'odd', type: 'castle', x: 0, z: 0 }]; }
     if (names) for (const set of [o.slots, o.air]) for (const n in set) if (set[n] && (names === 'all' || names.split(',').includes(n))) set[n] = { ...set[n], figure: block(n, set[n]) };
     return o; };
   const dial = [['damage', 0, 1, .05, 'Damage'], ['smoke', 0, 2, .05, 'Smoke'], ['fire', 0, 2, .05, 'Fire'], ['guns', 0, 1, .1, 'Guns'], ['shield', 0, 1, .05, 'Golden dome (unverified)']];

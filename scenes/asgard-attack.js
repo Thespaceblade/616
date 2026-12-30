@@ -14,7 +14,8 @@
 //   The view up the bridge between two blades is still ASG0004, which shows the city before the attack; smoke and damage in it are this file's.
 // ---------- judged here
 //   The height of the breach and which side of the door it is on; which guns are hit; the two broken towers, the hole in the terrace wall and the burnt quays; where the
-//   ships' paths run and how large they are (Harrow 70 m, skiff 13 m, Ark 900 m high); where Heimdall stands on the bridge.
+//   ships' paths run and how large they are (Harrow 70 m, skiff 13 m, Ark 900 m high); where Heimdall stands on the bridge;
+//   the shape of the guns ("Gatling-like" is all that is said: a ring of barrels, dressed as the city is).
 // ---------- missing: every one of these is an empty place
 //   in the film                          place                                          still to be made
 //   the Ark                              ark (air)                                      model
@@ -43,23 +44,23 @@
   ];
   const HARROW = { size: [9, 15, 70], what: 'Harrow' }, SKIFF = { size: [5, 3, 13], what: 'skiff' };
   const AIR = () => ({
-    ark: { x: 330, y: 330, z: 2150, heading: PI, size: [430, 900, 150], what: 'the Ark' }, 'harrow-upright-1': { x: 40, y: 300, z: 1960, heading: PI, pitch: PI / 2, ...HARROW }, 'harrow-upright-2': { x: 640, y: 320, z: 1990, heading: PI, pitch: PI / 2, ...HARROW },
-    ...ASGARD_WAR.along([[210, 250, 900], [96, 150, 300], [40, 104, 10], [-14, 128, -250], [-40, 146, -430]], { name: 'harrow-', n: 5, side: 26, spread: 18, ...HARROW }),
+    ark: { x: -330, y: 330, z: 2150, heading: PI, size: [430, 900, 150], what: 'the Ark' }, 'harrow-upright-1': { x: -20, y: 300, z: 1960, heading: PI, pitch: PI / 2, ...HARROW }, 'harrow-upright-2': { x: -620, y: 320, z: 1990, heading: PI, pitch: PI / 2, ...HARROW },
+    ...ASGARD_WAR.along([[-190, 250, 900], [-92, 150, 300], [30, 104, 10], [-14, 128, -250], [-40, 146, -430]], { name: 'harrow-', n: 5, side: 26, spread: 18, ...HARROW }),
     'harrow-palace': { x: -46, y: 144, z: -560, heading: PI + .1, pitch: -.06, bank: .25, ...HARROW },
     ...ASGARD_WAR.along([[-230, 74, 60], [-120, 84, 40], [-20, 92, -40], [70, 96, -170]], { name: 'skiff-', n: 4, side: 9, spread: 10, ...SKIFF }),
   });
   const SHOTS = {
-    main: { name: 'Up the bridge', p: [17, 126, 392], t: [-3, 150, -300], fov: 50, orbit: [-.5, .5], tall: { p: [10, 128, 430], t: [-2, 122, -300], fov: 66 } },
+    main: { name: 'Up the bridge', p: [17, 126, 392], t: [-3, 160, -300], fov: 51, orbit: [-.5, .5], tall: { p: [10, 128, 430], t: [-2, 122, -300], fov: 66 } },
     gun: { name: 'A gun', p: [-131, 29.5, 154], t: [-97, 26.5, 113], fov: 52, near: .3, orbit: [-1, 1] },
     breach: { name: 'The breach', p: [-168, 176, -392], t: [-42, 132, -556], fov: 46, orbit: [-.7, .9] },
     street: { name: 'From the terrace', p: [-15, D + 1.8, 3], t: [2, D + 42, -160], fov: 64, near: .2, orbit: [-.6, .6] },
     air: { name: 'Over the bay', p: [-404, 236, 214], t: [30, 62, -330], fov: 46, orbit: [-.9, .9] },
-    ark: { name: 'From the bridge', p: [3.6, D + 2.3, 1318], t: [-1.4, D + 26, 1450], fov: 58, near: .2, orbit: [-.6, .6] },
+    ark: { name: 'From the bridge', p: [2.6, D + 2.2, 1308], t: [-17, D + 27, 1450], fov: 56, near: .2, orbit: [-.6, .6] },
   };
   const API = window.ASGARD_ATTACK = { set: { damage: 1, smoke: 1, fire: 1, guns: 1, shield: 0 }, shot: 'main', SHOTS, GUNS, DAMAGE, change: null,
     options() {
       const s = API.set, guns = GUNS.slice(0, Math.round(GUNS.length * s.guns)), has = new Set(guns.map(g => 'gun:' + g.id)), slots = {}; for (const n of Object.keys(ASGARD.LAYOUT().slots)) slots[n] = null;
-      slots.heimdall = { along: 1318, across: -2.2, ry: 0, figure: null }; slots['guard-gate-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-gate-right'] = { x: 9, z: -12, ry: 0, figure: null };
+      slots.heimdall = { along: 1310, across: -1.4, ry: 0, figure: null }; slots['guard-gate-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-gate-right'] = { x: 9, z: -12, ry: 0, figure: null };
       for (const g of guns) { const k = (g.scale || 1) * 4.6, d = DAMAGE.find(q => q.target === 'gun:' + g.id); if (d) continue; slots['guard-' + g.id.slice(4)] = { x: g.x - Math.sin(g.ry) * k + 1.5, z: g.z - Math.cos(g.ry) * k, ry: g.ry, figure: null }; }
       const o = { light: { day: 1 }, guns, damage: DAMAGE.filter(q => !q.target?.startsWith('gun:') || has.has(q.target)).map(q => ({ ...q, severity: q.severity * s.damage })), smoke: { amount: s.smoke, drift: [.62, .14] }, fire: s.fire, shield: { strength: s.shield }, air: AIR(), slots, props: [{ id: 'pylon-2', remove: true }] };
       return API.change ? API.change(o) || o : o;
