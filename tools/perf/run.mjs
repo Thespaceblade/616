@@ -6,7 +6,7 @@
 //   node tools/perf/run.mjs                    every scene, compare with the budget
 //   node tools/perf/run.mjs grc expo           some scenes
 //   node tools/perf/run.mjs --update           write the measured numbers (plus margins) as the new budget
-//   node tools/perf/run.mjs --update --from a.json b.json   the same from saved --out files, without a run: the
+//   node tools/perf/run.mjs --update [keys] --from a.json b.json   the same from saved --out files, without a run: the
 //                                              highest number of each scene counts (how CI's budget is set)
 //   options: --ci (software GL, the GitHub runner), --chrome <path>, --out <file.json>, --keep (no budget check),
 //            --shard 2/10 (the second of ten shares that should take about equally long)
@@ -84,7 +84,9 @@ if (from.length) {
   if (!flag('--update')) { console.error('--from goes with --update'); process.exit(2); }
   const files = from.map(f => JSON.parse(readFileSync(f, 'utf8'))), envs = [...new Set(files.map(f => f.env))];
   if (envs.length > 1) { console.error('--from files mix environments: ' + envs.join(', ')); process.exit(2); }
-  update(envs[0], files.flatMap(f => f.results), files.find(f => f.renderer)?.renderer);
+  // With scenes named, only theirs: a pull request's run has the smoke tests in it too, whose budgets are not its own.
+  const lost = keys.filter(k => !files.some(f => f.results.some(r => r.key === k))); if (lost.length) { console.error('not in these files: ' + lost.join(' ')); process.exit(2); }
+  update(envs[0], files.flatMap(f => f.results).filter(r => !keys.length || keys.includes(r.key)), files.find(f => f.renderer)?.renderer);
   process.exit(0);
 }
 
