@@ -46,13 +46,14 @@
     const d = donut('#c08345', '#5b3320', HELD.arc), h = f.rig.arms[0].palm, o = V(...HELD.out).normalize(), n = V(...HELD.up).cross(o).normalize(); d.name = 'Donut in his hand'; d.position.set(...HELD.p);
     d.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(o, n, o.clone().cross(n))).multiply(quat(_y, (HELD.arc + 2 * PI) / 2)); h.add(d); f.updateMatrixWorld(true); return d;
   }
+  const BOX = [-.66, -.52, D.turn - .25];   // the box of donuts, on the donut in front of him: along, out, turned
   // The height of the donut's inner side under a place in the hole.
   function floor(p, n) { let a = -.2, b = -3.2; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; D.gap(D.world([-p, m, -n])) > 0 ? a = m : b = m; } return (a + b) / 2; }
   // Puts a thing on it, leaning with the slope by k.
   function rest(o, p, n, ry = 0, k = .5) { const q = floor(p, n), e = .05, dp = (floor(p + e, n) - floor(p - e, n)) / (2 * e), dn = (floor(p, n + e) - floor(p, n - e)) / (2 * e), up = V(...at(-dp * k, 1, -dn * k)).sub(V(...at(0, 0, 0))).normalize(); o.quaternion.setFromUnitVectors(V(0, 1, 0), up).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), ry)); o.position.set(...at(p, q, n)); return o; }
 
   // ------------------------------------------------------------------ an open box of a dozen, and donuts
-  const card = () => K.std('#eceae3', .82, 0, { side: T.DoubleSide });
+  const card = () => K.std('#cbc3b2', .9, 0, { side: T.DoubleSide });
   function box() {
     const g = new T.Group(), m = card(), w = .37, d = .27, h = .07, side = (x, y, z, sx, sy, rx, ry, rz = 0) => { const o = new T.Mesh(new T.PlaneGeometry(sx, sy), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     side(0, .002, 0, w, d, -PI / 2, 0); side(0, h / 2, d / 2, w, h, 0, 0); side(0, h / 2, -d / 2, w, h, 0, 0); side(w / 2, h / 2, 0, d, h, 0, PI / 2); side(-w / 2, h / 2, 0, d, h, 0, PI / 2);
@@ -70,7 +71,7 @@
 
     const { f: tony, off } = lie(S), stand = new T.Group(); await K.slice();
     off.name = 'Mark IV helmet'; stand.add(off); rest(stand, 0, -.6, D.turn + .25, .3); S.add(stand);
-    const b = box(); b.name = 'Box of donuts'; b.scale.setScalar(.85); b.position.set(...at(-.26, -1.521, -.33)); b.rotation.set(-.1, D.turn + .3, .02, 'YXZ'); S.add(b); { const d = donut('#c08345'); rest(d, -.12, -.62, 0, 1); d.position.y += .016; S.add(d); }
+    const b = box(); b.name = 'Box of donuts'; b.scale.setScalar(.85); rest(b, ...BOX, 1); S.add(b); { const d = donut('#c08345'); rest(d, .2, -.56, 0, 1); d.position.y += .016; S.add(d); }
     { const palm = tony.getObjectByName('repulsor_right'), m = new T.Sprite(new T.SpriteMaterial({ map: K.glowTex, color: '#dff3ff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); m.scale.setScalar(.13); m.position.z = .012; if (palm && K.glowTex) palm.add(m); }
 
     const [fx, fz] = FURY_AT, fury = FURY.build(S, { x: fx, z: fz, y: W.H(fx, fz), ry: Math.atan2(D.mid.x - fx, D.mid.z - fz), lod: 0 }); FURY.look(fury, .5, 0); fury.rig.trunk.rotation.x = -.06; await K.slice();

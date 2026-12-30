@@ -1,7 +1,7 @@
 // 616 | The Mark IV, the suit Tony Stark wears at the start of Iron Man 2 (2010): a variant of core/armor.js's Mark III.
 //
 //   ARMOR.build(S, 'mark4', { x, y, z, ry, pose })          the suit closed, like any other in the library
-//   ARMOR.MARK4.bare(fig, { shades })                       takes the helmet off: his own head on the same neck. Gives back the helmet
+//   ARMOR.MARK4.bare(fig, { shades })                       takes the helmet off: his own head and neck, down to the collar. Gives back the helmet
 //   ARMOR.MARK4.helmet(fig)                                 the helmet alone, to stand somewhere: y = 0 at its rim, looking along +z
 //   ARMOR.MARK4.head(S, { shades })                         the bare head alone, for the neck of another suit
 //
@@ -43,10 +43,13 @@
     return g;
   }
   const nowhere = { add() {}, up() {}, label() {}, labelObj() {} };
+  const SKIN = new Set(['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e', '#774835', '#bd805f']);
   // born: core/characters.js draws a civilian's face from the spot he is made at, so the spot chooses the face.
   function head({ shades = true, born = [7, 6], hair = 'messy' } = {}) {
     const d = CH.figure(nowhere, 'civilian', born[0], born[1], { outfit: 'tailored', beard: 'goatee', hair, lod: 0 }); if (CH.settle) CH.settle(d, 0); const g = new T.Group(); g.name = 'Head';
-    const dye = { '#513227': '#3a261b' }; for (const c of ['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e', '#774835', '#bd805f']) dye[c] = '#d9a07c'; STK.dress(d.rig.head, dye); g.userData.levels = d.rig.levels.filter(l => l.m.parent === d.rig.head); for (const c of [...d.rig.head.children]) g.add(c);
+    const dye = { '#513227': '#3a261b' }; for (const c of SKIN) dye[c] = '#d9a07c'; STK.dress(d.rig.head, dye); g.userData.levels = d.rig.levels.filter(l => l.m.parent === d.rig.head); for (const c of [...d.rig.head.children]) g.add(c);
+    const v = V(), neck = d.rig.trunk.children.find(m => { if (!m.isMesh || !SKIN.has('#' + m.material.color?.getHexString())) return false; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; return b.max.y > .7 && b.getSize(v).x < .2; });   // his neck, for the trunk of the suit
+    if (neck) { const o = new T.Group(); o.name = 'Neck'; o.add(neck); STK.dress(o, dye); neck.scale.multiply(V(.985, 1, .985)); g.userData.neck = o; }
     if (shades) glasses(g); return g;
   }
   function glasses(g) {
@@ -55,6 +58,13 @@
       part(s, once('arm', () => new T.BoxGeometry(.004, .006, .12)), wire, [q * .072, .012, -.066], [1, 1, 1], [0, -q * .06, 0]); }
     part(s, once('bridge', () => new T.CylinderGeometry(.0025, .0025, .016, 6)), wire, [0, .008, .004], [1, 1, 1], [0, 0, PI / 2]); s.position.set(0, .012, .126); g.add(s); g.userData.shades = s; return s;
   }
-  function bare(fig, o = {}) { const off = helmet(fig), H = fig.rig.head, g = head(o); for (const c of [...H.children]) H.remove(c); H.add(g); if (fig.rig.levels) fig.rig.levels = fig.rig.levels.filter(l => l.m.parent).concat(g.userData.levels); fig.userData.head = g; return off; }
+  // The undersuit's dark neck, which the helmet hides: cut off at the collar, on a copy.
+  function noThroat(trunk) {
+    for (const m of trunk.children) { if (!m.isMesh || !(m.material.name === 'suit dark' || m.material.color?.getHexString() === '3d454e')) continue; const g = m.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, keep = [];
+      for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map(k => (ix ? ix.getX(i + k) : i + k)); if (!t.some(k => p.getY(k) > .645 && Math.hypot(p.getX(k), p.getZ(k)) < .12)) keep.push(...t); }
+      if (keep.length < n) { m.geometry = g.clone(); m.geometry.setIndex(keep); } }
+  }
+  function bare(fig, o = {}) { const off = helmet(fig), H = fig.rig.head, g = head(o); noThroat(fig.rig.trunk); delete H.updateMatrix;   // his own head turns about its middle, not where a helmet turns
+    if (g.userData.neck) fig.rig.trunk.add(g.userData.neck); for (const c of [...H.children]) H.remove(c); H.add(g); if (fig.rig.levels) fig.rig.levels = fig.rig.levels.filter(l => l.m.parent).concat(g.userData.levels); fig.userData.head = g; return off; }
   ARMOR.MARK4 = { bare, helmet, head, glasses };
 })();
