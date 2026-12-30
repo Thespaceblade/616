@@ -31,6 +31,16 @@
 //        whirlwind { scale, colour, dustColour ... }: EFFECTS.wind of core/effects-ground.js
 //        pole { h, arms, to, lean, dir, broken, box }   wire { h, to: [x, z], h2 }   and small things: see SMALL below
 //
+// A DELIBERATE DIFFERENCE FROM THE FILM. The film's town has signs of real companies. This one has plain words for what each place is, and none of
+// the companies' colours or stripes. The names of the film's own town (Smith Motors, Isabela's Diner, Pet Palace ...) are kept.
+//   7-Eleven           FOOD MART         the shop, canopy and sign of the filling station; its orange, green and red bands are brown and sand
+//   State Farm         INSURANCE         its red awning and window hoods are grey-blue
+//   Greyhound          BUS DEPOT
+//   Bank of America    BANK              its red cornice and board are green
+//   Burger King, Whopper   BURGERS & FRIES
+//   U-Save             DISCOUNT STORE    what it sold is our guess: the still shows only the sign
+//   Donut Land         DONUTS            known only from a list of the town's businesses, and close to a real chain's name
+//
 // WHAT IS MISSING. Who and what the film has here, the slot meant for it, and what the repository has that is nearest (CH: core/characters.js):
 //   The Destroyer                    street-south, crossing     nothing: no such model. Its heated plates could use EFFECTS.metal, its fire
 //                                                               EFFECTS.plasma (core/effects-energy.js, -bolt.js)

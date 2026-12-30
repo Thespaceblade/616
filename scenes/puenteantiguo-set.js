@@ -68,16 +68,16 @@ window.PUENTE = window.PUENTE || {};
       },
 
       station(e, y) {
-        const o = { text: '7-ELEVEN', w: 11, d: 8, h: 4.7, fall: 0, ...e.options }, { w, d, h } = o, X = w / 2, f = clamp(o.fall), R = rng(seedOf(e.id)), tilt = Math.asin(Math.min(1, (h - .25) / d)) * f, STR = ['#d9772f', '#2f6a4a', '#b8372e'];
+        const o = { text: 'FOOD MART', w: 11, d: 8, h: 4.7, fall: 0, ...e.options }, { w, d, h } = o, X = w / 2, f = clamp(o.fall), R = rng(seedOf(e.id)), tilt = Math.asin(Math.min(1, (h - .25) / d)) * f, STR = ['#7a5a3e', '#c9a86a', '#7a5a3e'];
         P.at(e.x, y, e.z, e.ry || 0);
         P.box('concrete', C('#c1b8a6'), 0, .08, 1.2 - d / 2, w * .62, .16, 1.5);
-        for (const s of [-1, 1]) { const x = s * 1.9, z = 1.2 - d / 2, lie = f > .5 && s > 0; P.by(new T.Matrix4().makeRotationFromEuler(new T.Euler(0, .3 * f, lie ? 1.35 : 0)).setPosition(x, .16, z)); P.box('paint', C('#e6e2d4'), 0, .8, 0, .7, 1.6, .5); P.box('paint', C('#2f6a4a'), 0, 1.5, 0, .72, .3, .52); for (const q of [-1, 1]) { P.box('dark', C('#26302f'), 0, 1.1, q * .26, .46, .34, .02); P.box('steel', C('#8a8d8c'), 0, .5, q * .26, .5, .4, .02); P.rod('paint', C('#1b1b1c'), [.36, 1.1, q * .1], [.5, .3, q * .18], .022, 5); } P.pop(); }
+        for (const s of [-1, 1]) { const x = s * 1.9, z = 1.2 - d / 2, lie = f > .5 && s > 0; P.by(new T.Matrix4().makeRotationFromEuler(new T.Euler(0, .3 * f, lie ? 1.35 : 0)).setPosition(x, .16, z)); P.box('paint', C('#e6e2d4'), 0, .8, 0, .7, 1.6, .5); P.box('paint', C('#7a5a3e'), 0, 1.5, 0, .72, .3, .52); for (const q of [-1, 1]) { P.box('dark', C('#26302f'), 0, 1.1, q * .26, .46, .34, .02); P.box('steel', C('#8a8d8c'), 0, .5, q * .26, .5, .4, .02); P.rod('paint', C('#1b1b1c'), [.36, 1.1, q * .1], [.5, .3, q * .18], .022, 5); } P.pop(); }
         // the roof hangs on its back edge: when the front posts go it swings down there
         P.by(new T.Matrix4().makeRotationX(tilt).setPosition(0, h, -d));
         P.box('roof', C('#b9b4a6'), 0, .34, d / 2, w - .1, .06, d - .1); P.box('stucco', mul(C('#dcd9cc'), 2.4), 0, -.04, d / 2, w - .1, .05, d - .1);
         const face = (len, m) => { P.by(m); const n = Math.max(3, Math.round(len / 1.1)); for (let i = 0; i < n; i++) { const x = lerp(-len / 2, len / 2, (i + .5) / n), bend = f ? (noise(i * 2.1, len) - .5) * .16 * f : 0; P.box('paint', C('#ebe7da'), x, .16, bend, len / n + .004, .84, .08); STR.forEach((c, j) => P.box('paint', C(c), x, .33 - j * .2, bend + .05, len / n + .004, .13, .02)); } P.pop(); };
         face(w, new T.Matrix4().makeTranslation(0, 0, d)); for (const s of [-1, 1]) face(d, new T.Matrix4().makeRotationY(s * PI / 2).setPosition(s * X, 0, d / 2));
-        P.box('paint', C('#f2efe4'), -X + 1.25, .16, d + .07, 1.9, .8, .05); B.label(o.text, { col: '#2f6a4a', font: '900 84px Arial, sans-serif', worn: .1 }, -X + 1.25, .17, d + .1, .42, 1.75);
+        P.box('paint', C('#f2efe4'), -X + 1.25, .16, d + .07, 1.9, .8, .05); B.label(o.text, { col: '#5f452f', font: '900 84px Arial, sans-serif', worn: .1 }, -X + 1.25, .17, d + .1, .42, 1.75);
         for (let i = 0; i < 3; i++) for (const z of [.3, .7]) P.box('paint', C('#f4f1e6'), (i - 1) * w * .3, -.09, d * z, 1.1, .05, .35);
         P.pop();
         const post = (x, z, down) => down ? P.rod('steel', C('#c9c6ba'), [x, .12, z + .4], [x + (R() - .5) * 1.4, h * .32, z + h * .8], .1, 8) : P.rod('steel', C('#c9c6ba'), [x, .1, z], [x, h, z], .1, 8);
