@@ -14,7 +14,7 @@
   "londonBridge": { "local": { "tris": 1539227, "calls": 231, "secs": 18.4 }, "ci": { "tris": 1613947, "calls": 242, "secs": 343.3 } },
   "londonCamden": { "local": { "tris": 1121583, "calls": 106, "secs": 8.2 }, "ci": { "tris": 1175707, "calls": 110, "secs": 152.8 } },
   "dcmonument": { "local": { "tris": 1258500, "calls": 392, "secs": 10.4 }, "ci": { "tris": 750254, "calls": 262, "secs": 295 } },
-  "dcwhitehouse": { "local": { "tris": 1899003, "calls": 474, "secs": 13.6 }, "ci": { "tris": 1954160, "calls": 397, "secs": 252.4 } },
+  "dcwhitehouse": { "local": { "tris": 1899003, "calls": 474, "secs": 13.6 }, "ci": { "tris": 1954160, "calls": 448, "secs": 252.4 } },
   "dchains": { "local": { "tris": 1604437, "calls": 347, "secs": 12.6 }, "ci": { "tris": 1574434, "calls": 368, "secs": 304.9 } },
   "malibuFlight": { "local": { "tris": 1442351, "calls": 265, "secs": 12.8 }, "ci": { "tris": 1512368, "calls": 278, "secs": 115.6 } },
   "sfCalifornia": { "local": { "tris": 1660962, "calls": 77, "secs": 36.8 }, "ci": { "tris": 1741176, "calls": 80, "secs": 146.8 } },

@@ -34,7 +34,7 @@
     veniceRialto: VEN,
     valkyrie: ['core/valkyrie.js', 'scenes/valkyrie.js'],
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
-    dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
+    dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: [...DC, 'core/brave.js', 'scenes/hains.js', 'scenes/whitehouse-event.js'], dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof.js'],
