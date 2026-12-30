@@ -1,0 +1,54 @@
+name: Performance on Jason-PC
+
+# The same scenes on a real GPU, against a budget of their own (jason-pc in tools/perf/budget.json). By hand only, and never
+# for a pull request: the repository is public, and a runner at home must not run code that anyone can send in.
+#
+# It does nothing until that PC is registered as a self-hosted runner with the label jason-pc and the repository variable
+# JASON_PC_RUNNER is set to on. Without a budget it checks for uncaught errors only; `update` writes one, to be committed.
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: Scenes to open (empty for every scene)
+        required: false
+        default: ''
+      update:
+        description: Write the numbers as the PC's budget and attach the file
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-jason-pc
+  cancel-in-progress: false
+
+jobs:
+  scenes:
+    name: Scenes on Jason-PC
+    if: vars.JASON_PC_RUNNER == 'on' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, jason-pc]
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Scenes within the PC's budget
+        env:
+          KEYS: ${{ inputs.scenes }}
+          UPDATE: ${{ inputs.update && '--update' || '' }}
+        run: node tools/perf/run.mjs --env=jason-pc $UPDATE --out perf-gpu.json $KEYS
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: perf-gpu
+          path: |
+            perf-gpu.json
+            tools/perf/budget.json
