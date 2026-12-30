@@ -36,3 +36,4 @@ Paths and line numbers are as of that commit. Anything that changes a picture ne
 - Malibu's sea is still a shader of its own (surf on the rocks, swell, lamps in the water); it takes the moon from `WHEN` but its sky colours are
   written in it. `K.water` would need surf along a shore first.
 - The Stark roof's fires and smoke, the drones' smoke (`DRONES.clouds`) and the flames of `core/flight.js` are their own effects, beside `K.fx.billows`.
+- Malibu's night sky has a very faint fan of rays above the ridge (core/sky.js), seen in the picture of 30 December. Hard to see unless the picture is brightened; check that it starts at the moon.
