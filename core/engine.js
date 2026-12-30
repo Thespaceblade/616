@@ -257,6 +257,7 @@
   }
   function resetView(v) {
     if (!v.home || !v.controls) return;
+    if (v.points) { v.controls.enableDamping = false; v.controls.update(); v.controls.enableDamping = true; }   // what is left of the last drag would carry it off again
     v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t);
     v.swing = v.S.frozen ? 0 : v.S.swing; v.swingStart = v.S.t;
     v.controls.autoRotate = !reduce && !v.swing && !v.S.frozen; v.fly = null;
