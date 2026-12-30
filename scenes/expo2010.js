@@ -137,6 +137,23 @@
     return { g, vars, get cur() { return cur; }, set(p) { if (cur === vars[p]) return; if (cur) cur.visible = false; cur = vars[p]; cur.visible = true; } };
   }
 
+  function crowdStill(S, levels, mat) {
+    const m = new T.Matrix4(), n = new T.Matrix3(), v = V(), c = new T.Color();
+    for (const banks of levels) {
+      const on = banks.filter(b => b.count > 0); if (on.length < 2) continue;
+      let nv = 0, ni = 0; for (const b of on) { const g = b.geometry, q = g.attributes.position.count; nv += q * b.count; ni += (g.index ? g.index.count : q) * b.count; }
+      const P = new Float32Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint16Array(nv * 3), I = new Uint32Array(ni); let iv = 0, ii = 0;
+      for (const b of on) { const { position: p, normal: o, color: k } = b.geometry.attributes, ix = b.geometry.index, q = p.count, w = ix ? ix.count : q;
+        for (let e = 0; e < b.count; e++) { b.getMatrixAt(e, m); n.getNormalMatrix(m); b.getColorAt(e, c);
+          for (let i = 0, j = iv * 3; i < q; i++, j += 3) { v.fromBufferAttribute(p, i).applyMatrix4(m); P[j] = v.x; P[j + 1] = v.y; P[j + 2] = v.z; v.fromBufferAttribute(o, i).applyMatrix3(n).normalize(); N[j] = v.x * 127; N[j + 1] = v.y * 127; N[j + 2] = v.z * 127;
+            C[j] = Math.min(1, k.getX(i) * c.r) * 65535; C[j + 1] = Math.min(1, k.getY(i) * c.g) * 65535; C[j + 2] = Math.min(1, k.getZ(i) * c.b) * 65535; }
+          for (let i = 0; i < w; i++) I[ii++] = iv + (ix ? ix.getX(i) : i); iv += q; }
+        b.visible = false; }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3, true)); g.setIndex(new T.BufferAttribute(I, 1));
+      const o = new T.Mesh(g, mat); o.name = 'Expo crowd, still'; o.castShadow = on[0].castShadow; o.receiveShadow = true; o.frustumCulled = false; o.userData.keep = true; S.add(o); S.own?.(g);
+    }
+  }
+
   // ------------------------------------------------------------------ crowd: characters.js civilians, baked
   // Each civilian outfit is baked from CH.figure (same body, proportions and finish as the heroes) at six
   // phases of its run cycle, then thinned by vertex clustering for the far level of detail.
@@ -799,7 +816,7 @@
     for (const t of [23.6, 24.6, 25.6, 26.6, 27.6]) wk.push([t, wing(t, 3.6, 1.6, 2)]);
     wk.push([29, GCU.clone().addScaledVector(toU, 16).addScaledVector(side, 6).setY(14)], [31.8, WMH, 1], [60, WMH, 1], [62.6, GCU.clone().setY(18)], [66, GCU.clone().setY(28).addScaledVector(toU, 10)]);
     const wmAt = track(wk);
-    const WL0 = GCU.clone().addScaledVector(side, 3.3).addScaledVector(toU, -2.2);
+    const WL0 = GCU.clone().addScaledVector(side, innerWidth < innerHeight ? 1.3 : 3.3).addScaledVector(toU, innerWidth < innerHeight ? -3.3 : -2.2);   // on a phone, nearer the middle of the picture
 
     await SC._h.pause();
     // ---------------------------------------------------------------- drones (true scale: ~2.3 m)
@@ -1121,6 +1138,8 @@
         for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       };
       S._expoCrowd = crowd;
+      // Once the still is frozen nobody moves, so all who are drawn become one mesh for the near level (it casts shadows) and one for the rest.
+      if (K.still) { const prev = S.onStill; S.onStill = t => { if (prev) prev(t); crowdStill(S, [banksC[0], [...banksC[1], ...banksC[2]]], mat0); }; }
     }
 
     await SC._h.pause();
