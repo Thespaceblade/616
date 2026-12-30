@@ -6,6 +6,7 @@
   // each row: the setting, and what the five samples have
   const ROWS = [
     ['glow', [0, .5, 1, 1.7, 2.6], v => ({ glow: v })], ['clarity', [0, .25, .5, .75, 1], v => ({ clarity: v })], ['facet', [.12, .25, .5, 1, 2], v => ({ facet: v })], ['crack', [0, .25, .5, .75, 1], v => ({ crack: v })],
+    ['grain', [1, 2, 4, 8, 16], v => ({ grain: v, facet: .22, flow: { dir: [0, 1, 0] } })],
     ['colour', ['ice', 'amber', 'emerald', 'violet', 'rose'], v => ({ ice: {}, amber: { color: '#ffd9a0', spectrum: ['#ff7a1f', '#ffb347', '#fff0b0', '#ff9a3c', '#ff5a2a', '#ffd070'] }, emerald: { color: '#a8f0c4', spectrum: ['#0fd07a', '#7dffb0', '#d8ffe0', '#1fb0a0', '#38e070', '#a0ff90'] }, violet: { color: '#d0b8ff', spectrum: ['#6a3cff', '#b070ff', '#ffc8ff', '#4a5cff', '#e060ff', '#8a50ff'] }, rose: { color: '#ffc4d0', spectrum: ['#ff3f6e', '#ff9ab0', '#fff0e8', '#ff6a50', '#d84090', '#ffb0a0'] } })[v]],
     ['flow', ['up', 'down', 'across', 'fast', 'surging'], v => ({ flow: { up: { dir: [0, 1, 0] }, down: { dir: [0, 1, 0], speed: -1.5 }, across: { dir: [1, 0, 0] }, fast: { dir: [0, 1, 0], speed: 9 }, surging: { dir: [0, 1, 0], pulse: 1, speed: 4 } }[v] })],
   ];

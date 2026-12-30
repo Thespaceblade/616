@@ -83,7 +83,7 @@
   if (num('t') !== undefined) SC.asgard.still = num('t');
 
   const dial = [['severity', 0, 1, .01, 'Broken'], ['at', 0, L.bridge.length, 1, 'At, m'], ['spread', 3, 60, 1, 'Spread, m'], ['fall', 0, 1, .01, 'Far side falls'], ['moment', .1, 6, .05, 'Seconds since'], ['glow', 0, 3, .05, 'Glow']], val = { ...L.broken, glow: L.bridge.glow, ...set, ...(num('glow') !== undefined ? { glow: num('glow') } : {}) };
-  $('about').textContent = shape ? 'core/crystal.js on simple shapes, one setting to a row, front to back: glow, clarity, facet, crack, colour, flow. Rest the pointer on one for its value.' : 'An environment with empty places for figures. Not an event, and not shown on the site.' + (names ? ' The blocks only test the slots.' : '');
+  $('about').textContent = shape ? 'core/crystal.js on simple shapes, one setting to a row, front to back: glow, clarity, facet, crack, grain, colour, flow. Rest the pointer on one for its value.' : 'An environment with empty places for figures. Not an event, and not shown on the site.' + (names ? ' The blocks only test the slots.' : '');
   if (!shape) $('dials').innerHTML = dial.map(([n, a, b, s, t]) => `<label>${t} <input type="range" name="${n}" min="${a}" max="${b}" step="${s}" value="${val[n]}"><output>${val[n]}</output></label>`).join('');
   $('fill').checked = !!names; $('fill').parentElement.hidden = shape; $('run').checked = q.get('still') === '0';
   const go = (n, v) => { v == null ? q.delete(n) : q.set(n, v); location.search = q; };

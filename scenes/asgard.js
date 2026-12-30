@@ -60,7 +60,7 @@
 // ---------- what is missing. Nobody is in the scene; every slot is empty. Models named here are Avengers-era (2012) and would need the 2011 clothes.
 //   in the film                          slot meant for it                      in the repository                    still to be made
 //   Heimdall, with his sword             observatoryCentre, observatoryDoor     -                                    figure, armour, horned helmet, sword
-//   Thor                                 bridgeFar, bridgeMiddle                CH.figure 'thor' (core/characters)   2011 armour; Mjolnir is made by the hammer crater
+//   Thor                                 bridgeFar, bridgeMiddle                CH.figure 'thor' (core/characters)   2011 armour. Mjolnir: the hammer crater's own branch, and scenes/ultron.js
 //   Loki                                 bridgeFarFacing, observatoryWindow     CH.figure 'loki' (core/characters)   2011 armour, Odin's spear
 //   Odin                                 bridgeEnd, observatoryLeft             -                                    figure, armour, eye patch, spear
 //   Sif, Volstagg, Hogun, Fandral        bridgeStart, bridgeNear, middle L/R    -                                    four figures
@@ -127,7 +127,7 @@
 
   // ---------- where to look from. The far side of the scene is out in space, so a camera may stand off the edge.
   const SHOTS = {
-    main: { name: 'From off the edge', p: [238, 98, 1850], t: [-20, 116, 640], fov: 40, tall: { p: [150, 96, 1790], t: [-6, 120, 640], fov: 56 }, orbit: [-1.1, 1.1] },
+    main: { name: 'From off the edge', p: [238, 98, 1850], t: [-20, 116, 640], fov: 40, tall: { p: [90, 96, 1790], t: [-80, 120, 640], fov: 56 }, orbit: [-1.1, 1.1] },
     city: { name: 'The city', p: [306, 128, 262], t: [6, 214, -640], fov: 42, orbit: [-.95, .95], tall: { p: [200, 128, 420], t: [0, 230, -640], fov: 60 } },
     bridge: { name: 'On the deck', p: [3.4, DECK + 1.75, 566], t: [-2.2, DECK + 9.4, 470], fov: 50, near: .15, orbit: [-1, 1] },
     deck: { name: 'The crystal', p: [4.6, DECK + 1.5, 712], t: [.2, DECK - .6, 702.5], fov: 44, near: .08 },
