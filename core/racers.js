@@ -1,5 +1,6 @@
 // 616 | racers: an open-wheel Grand Prix car of the middle seventies, and what is left of one. Any scene can call this file; it needs only
-// core/lib.js. The shape is a general one of the period (a riveted aluminium tub, side radiators, a V8 with its pipes in the open, wide
+// core/lib.js. Not as in the film: no car copies one chassis (the film built its cars from moulds of a 1970s Wolf), and there are no
+// sponsors, mirrors or cockpit dials. The shape is a general one of the period (a riveted aluminium tub, side radiators, a V8 with its pipes in the open, wide
 // slicks, a full-width nose wing and a rear wing on a pillar), measured in metres, with no maker's or sponsor's mark. The number is an option.
 //
 //   RACERS.car(S, { x, y, z, ry, rx, rz, col, col2, trim, number, driver, off, damage, hit, cut, side, heat, seed })  -> a Group, forward +z
