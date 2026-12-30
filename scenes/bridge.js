@@ -335,7 +335,6 @@
     const corr = (P0, P1, half, x, z) => { const dx = P1[0] - P0[0], dz = P1[1] - P0[1], Lc = Math.hypot(dx, dz), u = ((x - P0[0]) * dx + (z - P0[1]) * dz) / Lc; return u > -30 && u < Lc + 30 && Math.abs(((x - P0[0]) * dz - (z - P0[1]) * dx) / Lc) < half; };
     const keep = (x, z) => { const [lx, lz] = L2(x, z); return !inQuad(lx, lz) && !(Math.abs(lz) < 26 && Math.abs(lx) < 430) && !corr(WBa, WBb, 16, x, z) && !corr(HBa, HBb, 9, x, z); };
 
-    S.lookAs = 'overcast';   // the film's grey autumn daylight; look.js lights it
     await SC._h.baseA(S, D, { shadow: 90, at: toW([-4, DY, 10]), land: { wy: WY, kind: 'river' }, filter: (x, z) => keep(x, z) });
     S.near = .2; S.add(root);
     await SC._h.pause();

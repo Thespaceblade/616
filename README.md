@@ -167,7 +167,7 @@ Then open http://localhost:8616.
   exposure and reflections. The builder calls `SC._h.baseA(S, D, { ... })`, or `LOOK.start(S, key)` if it lays its own ground,
   and then hangs only its lamps. `see: [near, far]` in the row says how far one sees where the weather's own range does not
   fit (open water, an airfield), and `light: { key, fill, exposure, mist }` gives factors on the hour's light for a place the usual
-  light does not suit (a bare coast at night). A row for something with a heading of its own (an aircraft) says `facing`: the bearing the scene's -z looks along. In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
+  light does not suit (a bare coast at night). `air: 1` is for air cleaner than a city's (the poles, high mountains), where a low sun reddens less. A row for something with a heading of its own (an aircraft) says `facing`: the bearing the scene's -z looks along. In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
   `LOOK.skyOf('battle')` in the console says where its sun and moon stand. Not under this sky, by design: the Void, the
   Incursion, Battleworld and the globe.
 - **Surfaces.** What things are made of (concrete, steelwork, paint, glass, cloth...) comes from `K.surface(name)` in `core/surfaces.js`:

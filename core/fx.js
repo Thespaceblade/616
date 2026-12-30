@@ -205,7 +205,8 @@
       const d = S._sun || S.sunLight || found?.d, h = S.hemiLight || found?.h, u = m.uniforms; if (!o.key) d ? u.key.value.copy(d.color).multiplyScalar(d.intensity * .72) : u.key.value.setScalar(0);
       if (!o.sky && h) u.sky.value.copy(h.color).multiplyScalar(h.intensity * .9); if (!o.low && h) u.low.value.copy(h.groundColor).multiplyScalar(h.intensity * .5); };
     // for smoke that moves: after changing the puffs (p, s, c, a, heat), refresh() shades, sorts and sends them again
-    mesh.userData.refresh = () => { stale = true; };   // done once, when it is next drawn: a scene opening runs its clock a thousand ticks ahead without drawing mesh.userData.puffs = puffs;
+    mesh.userData.refresh = () => { stale = true; };   // done once, when it is next drawn: a scene opening runs its clock a thousand ticks ahead without drawing
+    mesh.userData.puffs = puffs;
     return mesh;
   }
   billows.sorts = 0; billows.spent = 0; billows.calls = 0;   // milliseconds in refresh() so far, and how often: for a check of what moving smoke costs

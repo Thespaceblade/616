@@ -70,6 +70,7 @@ window.LOOK = (() => {
   //   see: [near, far] metres one sees through the haze, where the weather's own range does not fit (open water, an airfield)
   //   light: { key, fill, exposure, mist }: factors on what the hour gives (1 unsaid), for a scene without the lamps a night or a
   //        dark street here is set for (a bare coast). The sun and the moon stay where they stand.
+  //   air: how much cleaner the air is than over a city, 0 (unsaid) to 1 (the poles, high mountains): a low sun reddens less there
   //   facing: the bearing a scene's -z looks along, for one laid out along something that has a heading, an aircraft (0, north, unsaid)
   //   sun: [bearing, height] in degrees: the last resort, for a picture that cannot do without the light it was composed
   //        in. The sun stands there whatever the date and hour say. Not in use: list any scene that takes it in the README.
@@ -92,7 +93,7 @@ window.LOOK = (() => {
     rebirth: { at: 'nyc', date: '1943-06-22', hour: 18.2, weather: 'clear', see: [70, 5900] },   // moved: a low evening sun down the street (war time, an hour ahead)
     // The First Avenger: the site has February 1945 for the train and the year alone for the flight (days and hours judged).
     hydraTrain: { at: [47.1, 12.7], tz: 'Europe/Vienna', glow: 0, date: '1945-02-24', hour: 11, weather: 'flurry', see: [260, 5600] },   // the sun where the scene was composed: 30 degrees up in the south-south-east
-    valkyrie: { at: [79, -8], tz: 'Etc/GMT+1', glow: 0, facing: 255, date: '1945-03-30', hour: 12.3, weather: 'cloud:.3', see: [2600, 27000] },   // flying to New York; the low midday sun of the Arctic spring off the left bow
+    valkyrie: { at: [79, -8], tz: 'Etc/GMT+1', glow: 0, air: 1, facing: 255, date: '1945-03-30', hour: 12.3, weather: 'cloud:.3', see: [2600, 27000] },   // flying to New York; the low midday sun of the Arctic spring off the left bow
     expo43: { at: 'nyc', date: '1943-06-14', hour: 22, weather: 'clear' },   // moved: full night needs 22 h in June
     expo: { at: 'nyc', date: '2010-06-05', hour: 22.5, weather: 'clear' },   // moved likewise; no moon until after midnight: the fair's own light
     harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear' },   // the moon not yet up: the street's own lamps and the city's glow
@@ -224,7 +225,8 @@ window.LOOK = (() => {
   const GLOW = new T.Vector3(.3, .6, -.5).normalize();
   // Colour keys against the sun's elevation in degrees: night, dusk, golden hour, day.
   // The golden key is the front-page hero's light (sun 18 degrees up): every day scene leans to it as its sun drops.
-  const KEYS = [-8, 3, 18, 32], AIR = KEYS;
+  // In clean air (a row's air) the colours are those of a sun CLEAN degrees higher; the sun itself stays where it is.
+  const KEYS = [-8, 3, 18, 32], AIR = KEYS, CLEAN = 13;
   const TABLE = {
     top: ['#03050b', '#1c2850', '#24345c', '#4f7fb5'], mid: ['#1a2333', '#e8825a', '#f19a6a', '#bdd0e4'], bot: ['#0b0f16', '#4c3a48', '#5c4652', '#9aa4ab'],
     fog: ['#121925', '#96746e', '#b98a7c', '#b9c8d8'], disc: ['#1a2233', '#ff9a5c', '#ffb070', '#fff1d6'],
@@ -260,10 +262,10 @@ window.LOOK = (() => {
       top: new T.Color(), mid: new T.Color(), bot: new T.Color(), fog: new T.Color(), disc: new T.Color() };
     const x = typeof wx === 'string' ? weights(wx) : wx || {}, oc = x.overcast || 0, rain = x.rain || 0, snow = x.snow || 0, smoke = x.smoke || 0, brood = x.brood || 0, haze = x.haze || 0;
     w.moonLit = sight(W, t, w.sunDir, w.moonDir);
-    const e = Math.asin(w.sunDir.y) / RAD, [si, sk] = keyAt(e), [i, k] = keyAt(e, AIR), day = ss(-6, 6, e), deck = Math.max(oc, rain, snow);
+    const e = Math.asin(w.sunDir.y) / RAD, tone = e + CLEAN * (W.row.air || 0) * ss(0, 8, e), [si, sk] = keyAt(tone), [i, k] = keyAt(tone, AIR), day = ss(-6, 6, e), deck = Math.max(oc, rain, snow);
     for (const n in tc) { if (SUNLIT[n]) w[n].copy(tc[n][si]).lerp(tc[n][si + 1], sk); else w[n].copy(tc[n][i]).lerp(tc[n][i + 1], k); }
     w.t = t; w.weather = { overcast: oc, rain, snow, smoke, haze }; if (brood) w.weather.brood = brood; if (x.veil) w.weather.veil = x.veil; if (x.flurry) w.weather.flurry = x.flurry; if (x.cloud != null) w.weather.cloud = x.cloud;
-    w.elevation = e; w.day = day; w.haze = 1 + 3 * haze;
+    w.elevation = e; w.tone = tone; w.day = day; w.haze = 1 + 3 * haze;
     w.hemi = NUM.hemi[i] + (NUM.hemi[i + 1] - NUM.hemi[i]) * k; w.exposure = NUM.exp[i] + (NUM.exp[i + 1] - NUM.exp[i]) * k;
     // moonlight on the ground: the lit share of the disc (a half moon gives far less than half a full one), its height, the cloud
     const me = Math.asin(w.moonDir.y) / RAD, ml = Math.pow(w.moonLit, 1.5) * ss(-1, 14, me) * (1 - .85 * deck);
@@ -289,7 +291,7 @@ window.LOOK = (() => {
   }
   // The kind (window lights, bloom rules, grade) that goes with a place's hour and weather.
   function nameOf(W) {
-    sight(W, W.t, v0); const e = Math.asin(v0.y) / RAD, x = weights(W.wx), deck = Math.max(x.overcast || 0, x.rain || 0, x.snow || 0);
+    sight(W, W.t, v0); const low = Math.asin(v0.y) / RAD, e = low > 0 ? low + CLEAN * (W.row.air || 0) * ss(0, 8, low) : low, x = weights(W.wx), deck = Math.max(x.overcast || 0, x.rain || 0, x.snow || 0);
     if (e < 0) return x.rain > .5 ? 'wetNight' : x.snow > .5 ? 'snow' : 'night';
     return deck >= .5 ? 'overcast' : x.smoke > .5 ? 'smoke' : e < 20 ? 'dusk' : e < 28 ? 'golden' : 'midday';
   }

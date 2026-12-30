@@ -22,7 +22,7 @@ const root = normalize(join(fileURLToPath(new URL('.', import.meta.url)), '../..
 const args = process.argv.slice(2), VALUE = ['--before', '--angles', '--out', '--q', '--jobs', '--wait'];
 const flag = n => args.includes(n), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const DC = ['dcmonument', 'dcwhitehouse', 'dchains'];      // on their own page, dev/dc.html
-const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'triskelion', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', ...DC];
+const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'triskelion', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', 'valkyrie', 'hydraTrain', 'caveescape', 'malibuFlight', 'starkroof', ...DC];
 const named = args.filter((a, i) => !a.startsWith('--') && !VALUE.includes(args[i - 1])), scenes = named.length ? named : ALL;
 // turn and tilt in radians from the scene's own opening view, dist times its distance
 const ANGLES = { home: {}, left: { turn: -.45 }, right: { turn: .45 }, close: { dist: .6 } };
@@ -63,7 +63,7 @@ async function browser() {
   const prof = mkdtempSync(join(temp, 'chrome-'));
   const chrome = spawn(chromePath, ['--headless=new', ...(process.env.ANGLE || process.platform === 'darwin' ? [`--use-angle=${process.env.ANGLE || 'metal'}`] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
     `--window-size=${W},${H}`, '--remote-debugging-port=0', `--user-data-dir=${prof}`, 'about:blank'], { stdio: 'ignore' }); children.add(chrome);
-  let tabs; for (let i = 0; i < 100 && !tabs; i++) { await sleep(200); try { const port = readFileSync(join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch {} }
+  let tabs; for (let i = 0; i < 100 && !tabs; i++) { await sleep(200); try { const port = readFileSync(join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (!tabs.some(t => t.type === 'page')) tabs = null; } catch {} }
   if (!tabs) throw new Error('Chrome did not start');
   const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
   let id = 0; const pending = new Map(), b = { errs: [] };

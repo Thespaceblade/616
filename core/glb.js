@@ -35,6 +35,6 @@ window.GLB = (() => {
     const g = new T.Group(); (J.scenes[J.scene || 0].nodes || []).forEach(i => g.add(node(i))); return g;
   }
 
-  const load = async url => { const r = await fetch(url); if (!r.ok) throw new Error('did not load (' + r.status + ')'); return read(await r.arrayBuffer()); };
+  const load = async url => { const b = await K.data(url); return read(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
   return { load, read };
 })();

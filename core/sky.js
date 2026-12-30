@@ -77,7 +77,7 @@
   }
   const ELEV = [-8, 3, 12, 35], NAMES = ['night', 'dusk', 'golden', 'day'];
   function fromWorld(w, extra = {}) {
-    const e = w.elevation, x = w.weather || {}, ss = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const e = w.tone ?? w.elevation, x = w.weather || {}, ss = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
     let i = 0; while (i < 2 && e > ELEV[i + 1]) i++;
     const k = ss(ELEV[i], ELEV[i + 1], e), day = w.day ?? ss(-6, 6, e);
     let p = blend(TIME[NAMES[i]], TIME[NAMES[i + 1]], k);

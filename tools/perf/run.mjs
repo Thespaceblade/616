@@ -308,7 +308,9 @@ for (const r of results) {
       else { if (w.tris > c.tris) why.push(`viewpoint ${w.id}: triangles ${w.tris} > budget ${c.tris}`); if (w.calls > c.calls) why.push(`viewpoint ${w.id}: draw calls ${w.calls} > budget ${c.calls}`); }
     }
   } else if (!r.key.startsWith('page:')) console.log(`(no ${ENV} budget for ${r.key}, so only its errors were checked: node tools/perf/run.mjs --update${ENV === 'local' ? '' : ' --env=' + ENV} ${r.key})`);
-  // Uncaught exceptions fail; console errors are listed only (main already logs one from three's texture upload).
+  // Uncaught exceptions fail, and so does a scene that says it left out a figure or a part, or could not make a shader. Other console
+  // errors are listed only (main already logs one from three's texture upload).
+  const holes = (r.logs || []).filter(l => /stays empty|left out|Shader Error/i.test(l)); if (holes.length) why.push('incomplete: ' + holes.slice(0, 2).join(' | '));
   if (r.errors && r.errors.length) why.push('uncaught: ' + r.errors.slice(0, 2).join(' | '));
   if (why.length) { bad++; console.log(`OVER  ${r.key}: ${why.join('; ')}`); if (process.env.GITHUB_ACTIONS) console.log(`::error title=${r.key}::${why.join('; ')}`); }
 }

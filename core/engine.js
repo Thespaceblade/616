@@ -35,10 +35,11 @@ engine: {
   // The browser can take the graphics card away (a driver that restarts, too little memory). three.js starts again with what it
   // uploads, but not with what was drawn once and kept (reflections, the painted sky, still shadows): the page is opened anew at the
   // same place. The second time within five minutes it opens in the light look (look.js), and the third time it says so and stops.
+  let gone = false;   // for good: a view still being built must not cover the words with an empty picture
   canvas.addEventListener('webglcontextlost', e => {
     console.error('Graphics context lost', e.statusMessage || ''); if (/[?&]bench=/.test(location.search)) return;
     let was = []; try { was = JSON.parse(sessionStorage.getItem('nycLost') || '[]').filter(t => Date.now() - t < 3e5); was.push(Date.now()); sessionStorage.setItem('nycLost', JSON.stringify(was)); if (was.length > 1) sessionStorage.setItem('nycLite', '1'); } catch { was = [0, 0, 0]; }
-    if (was.length > 2) { for (const v of views) if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } return; }
+    if (was.length > 2) { gone = true; for (const v of views) if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } return; }
     const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); setTimeout(() => location.reload(), 1000); };
     document.addEventListener('visibilitychange', again); again();
   });
@@ -406,7 +407,7 @@ engine: {
     // A cached city may have been left mid close-up with its pins hidden.
     v.labels.classList.remove('close'); if (S.pins) S.pins.visible = true;
     S.choose?.(marked);
-    if (v.load) v.load.hidden = true; v.state = 'ready';
+    if (v.load && !gone) v.load.hidden = true; v.state = 'ready';
     if (v.mist) { v.mist.open = true; v.mist.from = v.mist.veil; }
     if (S.flys) { v.controls.minDistance = 40; v.controls.maxDistance = 40000; }
     if (S.dist) [v.controls.minDistance, v.controls.maxDistance] = S.dist;

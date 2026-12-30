@@ -139,11 +139,11 @@
   }
 
   async function figure(W, S, key, s) {
-    if (!s || s.figure == null) return null;
+    if (!s || s.figure == null) return null; const was = new Set(S.scene.children);
     try {
       num(s, ['x', 'z']); if (typeof s.figure !== 'function') throw new Error('figure is not a function'); const o = await s.figure(S, W); if (!o?.isObject3D) throw new Error('figure gave no Object3D');
       const g = new T.Group(); g.name = 'Slot ' + key; g.position.set(s.x, W.ground(s.x, s.z) + (s.y || 0), s.z); g.rotation.y = s.ry || 0; g.scale.setScalar(s.scale ?? 1); g.add(o); S.add(g); if (s.label) S.labelObj(s.label[0], g, s.label[1]); return g;
-    } catch (e) { console.error(`White House slot ${key}: ${e.message}. It stays empty.`); return null; }
+    } catch (e) { console.error(`White House slot ${key}: ${e.message}. It stays empty.`); for (const o of [...S.scene.children]) if (!was.has(o)) S.release(o); return null; }
   }
 
   async function event(W, S) {

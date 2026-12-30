@@ -83,7 +83,7 @@ window.STARK_ARMOR = (() => {
     // STARK_ARMOR_TEST: dev/starkroof.html on this machine only, to try the slots
     const slot = { ...SLOTS[key], ...window.STARK_ARMOR_TEST?.[key] }, who = `Armor slot ${key}:`, { file, figure } = slot; if (!file && !figure) return null;
     try {
-      let g; if (figure) g = await figure(S); else { const r = await fetch(file); if (!r.ok) throw new Error(`did not load (${r.status})`); g = await read(await r.arrayBuffer()); }
+      let g; if (figure) g = await figure(S); else { const b = await K.data(file); g = await read(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
       if (!g?.isObject3D) throw new Error('gave no Object3D');
       const root = new T.Group(); root.name = slot.label; root.add(g); if (!figure) g.scale.setScalar(slot.scale); else if (slot.scale !== 1) g.scale.multiplyScalar(slot.scale); root.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(root), h = box.max.y - box.min.y; if (!(h > slot.tall[0] && h < slot.tall[1])) console.warn(who, `${h.toFixed(2)} m tall; is it in metres?`); if (Math.abs(box.min.y) > .15) console.warn(who, `its lowest point is ${box.min.y.toFixed(2)} m from the ground.`);

@@ -13,7 +13,7 @@
 // height, the exact colours, how far the grey runs in the hair.
 window.BNW = (() => {
   'use strict';
-  const T = THREE, made = new WeakMap();
+  const T = THREE, made = new WeakMap(), charges = new Map();   // recoloured copies by what they were copied from; charged wings by strength and finish (a handful)
   // Other colours on a figure: one copy of each material, kept, so that its parts still draw together.
   const dye = (fig, to) => fig.traverse(o => {
     const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return;
@@ -86,7 +86,7 @@ window.BNW = (() => {
     }
   }
   function lit(from, finish, power) {
-    const key = 'charge' + power.toFixed(2) + finish; if (made.has(key)) return made.get(key);
+    const key = 'charge' + power.toFixed(2) + finish; if (charges.has(key)) return charges.get(key);
     const m = from.clone(), was = from.onBeforeCompile, k = from.customProgramCacheKey(); m.defines = { ...from.defines }; m.color.set('#ffffff'); m.vertexColors = true;
     m.onBeforeCompile = function (sh, r) { was.call(this, sh, r); sh.uniforms.bnwCharge = { value: power };
       sh.vertexShader = 'attribute vec2 bnwAt; varying vec2 vBnw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBnw = bnwAt;');
@@ -94,7 +94,7 @@ window.BNW = (() => {
           { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .02, .16), .92 * bnwCharge); vec2 q = vBnw * 15., s = vec2(1., 1.7320508), a = mod(q, s) - s * .5, b = mod(q - s * .5, s) - s * .5, h = abs(dot(a, a) < dot(b, b) ? a : b);
             float e = .5 - max(h.x, dot(h, s * .5)), line = 1. - smoothstep(.02, .09, e), root = exp(-abs(vBnw.x) * .55);
             totalEmissiveRadiance += bnwCharge * (vec3(.04, .016, .27) * (.25 + .75 * root) + vec3(.2, .15, .7) * line * (.15 + .85 * root)); }`); };
-    m.customProgramCacheKey = () => k + '|bnw-charge'; made.set(key, K.shared ? K.shared(m) : m); return made.get(key);
+    m.customProgramCacheKey = () => k + '|bnw-charge'; charges.set(key, K.shared(m)); return m;
   }
   const isShield = g => g.isGroup && g.children.length > 4 && g.children[0].geometry?.type === 'LatheGeometry';
   function sam(S, x, z, { wings = [true, true], shield = true, charge = 0, ...o } = {}) {

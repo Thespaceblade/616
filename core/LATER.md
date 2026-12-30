@@ -37,5 +37,7 @@ Paths and line numbers are as of that commit. Anything that changes a picture ne
   written in it. `K.water` would need surf along a shore first.
 - The Stark roof's fires and smoke, the drones' smoke (`DRONES.clouds`) and the flames of `core/flight.js` are their own effects, beside `K.fx.billows`.
 - Malibu's night sky has a very faint fan of rays above the ridge (core/sky.js), seen in the picture of 30 December. Hard to see unless the picture is brightened; check that it starts at the moon.
+- The mirror of flat water (`core/water.js:172`) uses the scene's one `onBeforeRender`: a second mirrored water in a scene would replace the first. No scene has two.
+- The night forest (`core/forest.js`) makes a sky of its own only on its test page; in a scene that has called `LOOK.start` it stands in that scene's light. No scene uses it yet.
 - NOT YET RUN IN A BROWSER: the commit "Let go of what scenes leave on the graphics card". Before merging: the memory tour (two laps, 37 scenes), The Void opened twice
   with other scenes between, and pictures of The Void, Hell's Kitchen, Liberty, the heist and the city map beside the earlier ones.
