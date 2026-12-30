@@ -183,7 +183,7 @@
     // ---------- pins: one for each place, all drawn together (a stem, a head and a ring, however many places there are)
     S.pins = S.add(new T.Group());
     const red = new T.MeshBasicMaterial({ color: new T.Color('#f0161f'), toneMapped: false }), dark = new T.MeshBasicMaterial({ color: new T.Color('#a50d14'), toneMapped: false, side: T.DoubleSide });
-    const spots = [];
+    const spots = [], held = [];   // held: the places whose pins stand, all of them until the page chooses (engine.js only)
     const Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
     for (const [id, P] of Object.entries(window.PLACES || {})) {
       const here = (window.EVENTS || []).filter(e => (e.where || 'nyc') === id); if (!here.length) continue;
@@ -195,7 +195,7 @@
         S.labels.push({ t: name, p, href: '@' + id, pin: 1, sky: 1 });
         continue;
       }
-      const n = at(...P.at).normalize(); spots.push(n);
+      const n = at(...P.at).normalize(); n.id = '@' + id; spots.push(n); held.push(true);
       S.labels.push({ t: name, p: n.clone().multiplyScalar(R + 112), href: '@' + id, pin: 1, left: P.left });
     }
     // The way to the other world, and back from it.
@@ -211,11 +211,12 @@
     spots.forEach((n, i) => put(stems, i, 46, Y, 1));
     // Coming down toward the ground they shrink away: up close they would be columns across the picture.
     let size = -1;
+    S.choose = f => { spots.forEach((n, i) => { held[i] = f(n.id); }); size = -1; };
     S.cull = cam => {
       const d = cam.position.length(), k = Math.min(1, Math.max(.16, (d - R) / 2600)) * T.MathUtils.smoothstep(d, 1350, 1900) * (S.pinned ?? 1);
       sky.material.uniforms.dpr.value = N616.dpr(); beside(cam);
       if (Math.abs(k - size) < 1e-4) return; size = k; S.pins.visible = k > .01;
-      spots.forEach((n, i) => { put(stems, i, 46 * Math.max(k, .01), Y, k); put(heads, i, 96 * k, null, k); put(rings, i, 2.5, Z, k); });
+      spots.forEach((n, i) => { const q = held[i] ? k : 0; put(stems, i, 46 * Math.max(k, .01), Y, q); put(heads, i, 96 * k, null, q); put(rings, i, 2.5, Z, q); });
     };
     // Is a spot in sight, or behind the globe?
     S.sees = (l, cam) => l.sky ? true : l.p.dot(cam.position) / l.p.length() > R * .97;
