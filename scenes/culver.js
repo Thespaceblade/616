@@ -30,7 +30,7 @@
   // ry turns the figure from facing +z. All are filled, by the site's own figures in this film's clothes; core/cast2008.js lists what is not as in the film
   const at = (x, z, tx, tz) => atan2(tx - x, tz - z), HX = 34.5, HZ = -1.4;
   const SLOTS = [
-    { id: 'hulk', name: 'The Hulk', x: HX, z: HZ, ry: .3, make: (S, s) => CAST08.hulk(S, s.x, s.z, { ...s.o }), o: { pose: 'fight' } },
+    { id: 'hulk', name: 'The Hulk', x: HX, z: HZ, ry: .3, make: (S, s) => CAST08.hulk(S, s.x, s.z, { ...s.o }), o: { pose: 'fight', hands: 'grip' } },
     { id: 'blonsky', name: 'Emil Blonsky', x: 38.55, z: 3.9, ry: at(38.55, 3.9, HX, HZ), make: (S, s) => CAST08.blonsky(S, s.x, s.z, { ...s.o }), o: { pose: 'stand', stance: 'low' } },
     { id: 'ross', name: 'General Ross', x: -30.4, z: -3.2, ry: 1.25, make: (S, s) => CAST08.ross(S, s.x, s.z, { ...s.o }), o: {} },
     { id: 'betty', name: 'Betty Ross', x: -28.5, z: -3.0, ry: 1.55, make: (S, s) => CAST08.betty(S, s.x, s.z, { ...s.o }), o: { pose: 'watch' } },
@@ -71,10 +71,21 @@
   function cast(S, k, cars) {
     const who = S.anchors; for (const s of SLOTS) { const f = who[s.id] = s.make(S, { ...s, o: { y: k.top(s.x, s.z) - .01, ry: s.ry, ...s.o } }); if (s.name !== 'Soldier' && s.name !== 'Student') S.labelObj(s.name, f, s.id === 'hulk' ? 3 : 2.1); }
     who.betty.rig.head.rotation.y = -.15; const h = who.hulk, r = h.rig;
-    // the Hulk: feet apart and leaning in, a steel sheet up in each fist against a cannon each, held by a rib on its back
-    S.up(() => { r.trunk.rotation.x = .16; r.arms[0].reach(-.52, .5, .3, -1, -.6, -.5); r.arms[1].reach(.55, .42, .26, 1, -.6, -.5); r.head.rotation.x = -.14; r.head.rotation.y = -.1; });
-    const shield = [-1, 1].map((s, i) => { const [x, z] = i ? [42.5, -4.9] : [27.3, -5.8], g = steel(S, { rows: 16, cols: 12, centre: v => [0, lerp(-1.0, .95, v), -.28 * (2 * v - 1) ** 2], across: () => [1, 0, 0], width: v => 1.35 - .3 * v * i, bow: .2, torn: [.16, .2, .05, .12], seed: 3 + i }), b = new LONDON.Solid(); b.tint('#6b4635'); [[-.42, -.03, -.36, -.2], [-.38, -.2, .38, -.2], [.36, -.2, .42, -.03]].forEach(([x0, z0, x1, z1]) => b.bar([x0, -.1, z0], [x1, -.1, z1], .06, .06)); g.add(b.mesh(K.mat({ vertexColors: true, roughness: .8, metalness: .25 }), { name: 'Rib' })); return { g, s, y: at(HX, HZ, x, z) }; }), P = V();
-    S.up(() => { h.updateMatrixWorld(true); shield.forEach((q, i) => { h.slots[i ? 'left' : 'right'].getWorldPosition(P); q.g.position.set(P.x + sin(q.y) * .2, P.y + .1, P.z + cos(q.y) * .2); q.g.rotation.set(.08, q.y, q.s * -.1); }); });
+    // the Hulk: feet apart and leaning in, an arm out against either cannon with a steel sheet on it. He holds a sheet as a shield is held: an
+    // upright rib stands off its back and the fist is closed round it, knuckles to the plate. GRIP is the middle of the closed hand in the palm's own frame
+    const GRIP = V(0, -.07, .022), OFF = .2, shield = [[27.3, -5.8], [42.5, -4.9]].map(([x, z], i) => {
+      const g = steel(S, { rows: 16, cols: 12, centre: v => [0, lerp(-1.0, .95, v), -.28 * (2 * v - 1) ** 2], across: () => [1, 0, 0], width: v => 1.35 - .3 * v * i, bow: .2, torn: [.16, .2, .05, .12], seed: 3 + i }), b = new LONDON.Solid(); b.tint('#6b4635');
+      [[-.52, -.05, -.3, -OFF], [-.32, -OFF, .32, -OFF], [.3, -OFF, .52, -.05]].forEach(([y0, z0, y1, z1]) => b.bar([0, y0, z0], [0, y1, z1], .085, .085)); g.add(b.mesh(K.mat({ vertexColors: true, roughness: .8, metalness: .25 }), { name: 'Rib' }));
+      g.rotation.set(.05, at(HX, HZ, x, z), i ? .07 : -.07, 'YXZ'); return { g, arm: r.arms[i], s: i ? 1 : -1, out: i ? [.5, -.06, .06] : [-.5, -.02, -.1] };
+    }), M4 = new T.Matrix4(), QT = new T.Quaternion(), X = V(), Y = V(), Z = V(), P = V();
+    S.up(() => {
+      r.trunk.rotation.x = .16; r.head.rotation.x = -.14; r.head.rotation.y = -.1; h.updateMatrixWorld(true); r.trunk.getWorldQuaternion(QT).invert();
+      for (const { g, arm, s, out } of shield) {
+        const a = arm.shoulder.position, palm = arm.palm; arm.reach(a.x + out[0], a.y + out[1], a.z + out[2], s * .25, -1, -.2);
+        X.set(0, s, 0).applyQuaternion(g.quaternion).applyQuaternion(QT); Y.set(0, 0, -1).applyQuaternion(g.quaternion).applyQuaternion(QT); Z.crossVectors(X, Y); palm.quaternion.setFromRotationMatrix(M4.makeBasis(X, Y, Z)); palm.position.copy(Y).multiplyScalar(.035);
+        arm.hand.updateWorldMatrix(true, true); palm.localToWorld(P.copy(GRIP)); g.position.copy(Z.set(0, 0, OFF).applyQuaternion(g.quaternion)).add(P);
+      }
+    });
     // what the cannons send: rings of pressed air, just to be seen against the trees
     const pic = document.createElement('canvas'); pic.width = pic.height = 128; const g2 = pic.getContext('2d'), rg = g2.createRadialGradient(64, 64, 34, 64, 64, 63); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(.72, 'rgba(255,255,255,.55)'); rg.addColorStop(.86, 'rgba(255,255,255,1)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = rg; g2.fillRect(0, 0, 128, 128); const tx = K.tex(pic, true); S.own(tx);
     const geo = new T.PlaneGeometry(2.3, 2.3), mat = K.mat.basic({ map: tx, color: '#e4ecee', transparent: true, opacity: .13, depthWrite: false, side: T.DoubleSide }), im = new T.InstancedMesh(geo, mat, 14), M = new T.Matrix4(), Q = new T.Quaternion(), H = V(HX, k.H(HX, HZ) + 1.7, HZ); let n = 0; for (const c of cars) { c.updateMatrixWorld(true); const a = (c.muzzle.isObject3D ? c.muzzle.getWorldPosition(V()) : c.muzzle.clone()), d = H.clone().sub(a); Q.setFromUnitVectors(V(0, 0, 1), d.clone().normalize()); for (let i = 0; i < 7; i++) { const t = .08 + i * .105, s = .5 + .55 * t; im.setMatrixAt(n++, M.compose(a.clone().addScaledVector(d, t), Q, V(s, s, 1))); } } im.frustumCulled = false; im.name = 'Sound'; im.userData.keep = true; S.add(im);
