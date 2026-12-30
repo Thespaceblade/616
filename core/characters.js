@@ -2313,7 +2313,11 @@ window.CH = (() => {
   const STATURE={cap:1.86,'cap-ww2':1.86,ironman:1.93,'ironman-mk50':1.87,thor:1.93,'thor-street':1.93,loki:1.88,'loki-muzzled':1.88,'loki-suit':1.88,blackwidow:1.65,katebishop:1.68,
     hawkeye:1.76,'hawkeye-2021':1.76,strange:1.84,wong:1.76,docock:1.76,falcon:1.79,daredevil:1.79,bullseye:1.79,sentry:1.86,kingpin:1.97,'spiderman-tasm':1.79};
   function figure(S,kind,x,z,{ry=0,y=0,scale=1,pose='stand',phase=0,carry=false,armor='',outfit='',
-    externalArms=false,spiderLegs=false,targets=[],build:buildOpt='',hair:hairOpt='',beard:beardOpt,hands:handOpt='',hood=true,lod}={}){
+    externalArms=false,spiderLegs=false,targets=[],build:buildOpt='',hair:hairOpt='',beard:beardOpt,hands:handOpt='',hood=true,hatted=false,sleeves='',coat=null,skirt:gown=null,lod}={}){
+    // Clothes a scene may ask for on a civilian: sleeves:'short' (bare arms below a T-shirt's sleeve), coat:{len,open,flare} (a
+    // suit's jacket goes on down as an overcoat; outfit 'longcoat' is one in leather over a roll-neck), skirt:{len,color,hose} (on a female build).
+    // hatted: true grows no hair where a hat will sit (WEAR.hat).
+    const tees=kind==='civilian'&&sleeves==='short',roll=outfit==='longcoat';if(kind!=='civilian')coat=gown=null;else if(roll)coat={len:.7,open:.2,flare:.2,...coat};
     if(!kinds.includes(kind))throw new RangeError('Unknown figure '+kind);
     // Crowds: past CH.autoLod civilians in one scene, the rest use the light build.
     if(lod===undefined&&kind==='civilian'&&S){const n=(crowdCount.get(S)||0)+1;crowdCount.set(S,n);lod=K.still||n>api.autoLod?1:0;}
@@ -2355,9 +2359,9 @@ window.CH = (() => {
       'hawkeye-2021':finish('#17161b'),katebishop:finish('#1b1920'),
       strange:finish('#152e4a'),wong:finish('#5a2833'),docock:finish('#30352f','leather'),falcon:finish('#f2eee9'),
       daredevil:finish('#7a1019'),bullseye:finish('#0d0f12'),kingpin:'#f3eee2',sentry:finish('#c08a1c'),void:skin,
-      civilian:outfit?finish(({mj:'#282b39',student:'#747b89',casual:'#e4e0d8',tailored:'#323541',crew:'#be6e1f',uniform:'#645e48',tactical:'#1d2026'})[outfit]||'#39353c'):pick(['#ac5237','#c59949','#58848b','#43556f','#927593','#383b40'])
+      civilian:roll?finish('#17171a','leather'):outfit?finish(({mj:'#282b39',student:'#747b89',casual:'#e4e0d8',tailored:'#323541',crew:'#be6e1f',uniform:'#645e48',tactical:'#1d2026',longcoat:'#17171a'})[outfit]||'#39353c'):pick(['#ac5237','#c59949','#58848b','#43556f','#927593','#383b40'])
     })[kind];
-    const legs=is('hulk')?finish('#392745'):spidey?spiderBase:is('falcon')?navy:
+    const legs=gown?finish(gown.hose||'#a97f66'):is('hulk')?finish('#392745'):spidey?spiderBase:is('falcon')?navy:
       is('thor-street')?finish('#314057'):is('strange')?'#1a2233':is('wong')?'#382226':
       civ&&outfit==='casual'?finish(DENIM,'denim'):lokian||archer||is('thor','docock','civilian')?black:suit;
     const boot=monster||voided?skin:iron?shell:cap?(ww?hide:finish('#7d1c28','leather')):spidey?web:
@@ -2386,10 +2390,10 @@ window.CH = (() => {
     // The torso and mask have their own raised radial pattern. Reserve the
     // tiled relief for small panels so the two web patterns never overlap.
     const fabric=spidey&&!homemade?finish(scarlet,ironSpider?'nano':'knit'):suit;
-    const garb=!civ?'':outfit==='tailored'?'suit':outfit==='uniform'?'uniform':tac?'tactical':outfit==='student'?'hoodie':outfit==='casual'?'tee':
+    const garb=!civ?'':outfit==='tailored'||roll?'suit':outfit==='uniform'?'uniform':tac?'tactical':outfit==='student'?'hoodie':outfit==='casual'?'tee':
       outfit==='mj'?'top':outfit==='crew'?'crew':outfit?'plain':pick2(['suit','sweater','sweater','polo','tee']);
-    const weave=civ||is('kingpin','loki-suit','docock','wong','strange','thor-street')?'cloth':is('blackwidow','hawkeye','thor','loki','loki-muzzled')?'leather':'tight';
-    const jeans=civ&&outfit==='casual',baggy=civ||is('kingpin','loki-suit','docock','thor-street','wong','strange');
+    const weave=roll?'leather':civ||is('kingpin','loki-suit','docock','wong','strange','thor-street')?'cloth':is('blackwidow','hawkeye','thor','loki','loki-muzzled')?'leather':'tight';
+    const jeans=civ&&outfit==='casual',baggy=civ&&!gown||is('kingpin','loki-suit','docock','thor-street','wong','strange');
     const top=iron?plated:monster?pelt:cloth(fabric,weave),trews=iron?plated:brute?pelt:cloth(legs,jeans?'denim':monster?'cloth':weave),raw=monster?{tint:hideTint(brute)}:{};
     const seamed=is('thor','cap','cap-ww2','falcon','hawkeye')||spidey;
     const torso=monster?lay(trunk,top,{k:'torso',y1:brute?.755:.785,y0:.03,...raw}):lay(trunk,top,{k:'torso',y1:garb==='suit'||king?.6:civ?.624:mk50?.617:.644,y0:.05,dip:garb==='suit'||king?.03:civ?.022:mk50?.02:0,seam:seamed?4:1});
@@ -2486,14 +2490,14 @@ window.CH = (() => {
       arm.bindA=a.slice();arm.bindE=e.slice();arm.bindW=w.slice();
       arms.push(arm);hands.push(hand);
       const bulky=(monster?1.34:woman?.85:spidey?.89:B.arm)*(monster||iron?1:.86);
-      const sleeve=is('thor')?finish('#929399','mail'):is('wong')?finish('#2d2a4c'):spidey?(homemade||ffh||integrated?spiderBase:web):is('hawkeye')?skin:is('hawkeye-2021')?finish('#2c1f42'):is('katebishop')?finish('#45286a'):suit;
+      const sleeve=is('thor')?finish('#929399','mail'):is('wong')?finish('#2d2a4c'):spidey?(homemade||ffh||integrated?spiderBase:web):is('hawkeye')||tees?skin:is('hawkeye-2021')?finish('#2c1f42'):is('katebishop')?finish('#45286a'):suit;
       // A small round fills the socket when the arm lifts; the deltoid rides on the arm.
       const blended=!monster&&!iron&&!spidey&&!is('thor');
       plug(ball(trunk,suit,a[0]-s*(blended?.022:.012),a[1]-(blended?.02:.006),a[2],.074*bulky,.074*bulky,.08*bulky,8)).scale.multiplyScalar(.8);
-      const foreM=sam?navy:homemade||ffh||integrated?spiderBase:is('sentry')?navy:is('hawkeye-2021','katebishop','wong')?sleeve:cap||spidey?boot:is('thor')?gun:is('hawkeye')?skin:suit;
+      const foreM=sam?navy:homemade||ffh||integrated?spiderBase:is('sentry')?navy:is('hawkeye-2021','katebishop','wong')?sleeve:cap||spidey?boot:is('thor')?gun:is('hawkeye')||tees?skin:suit;
       const ai=+(s>0),dressed=m=>m===skin?skinMat(skin):cloth(m,weave),bare=m=>m===skin?{skin:true,tint:flesh}:{},skinArm=sleeve===skin&&foreM===skin&&!monster&&folk();
       if(!skinArm)lay(upper,monster?pelt:iron?plated:dressed(sleeve===suit&&!spidey?fabric:sleeve),{k:'upper',i:ai,webbed:sleeve===web,seam:seamed?4:1,...bare(sleeve),...raw});if(!skinArm)lay(fore,monster?pelt:iron?plated:dressed(foreM),{k:'fore',i:ai,...bare(foreM),...raw});
-      if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey});
+      if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey,...(tees?{s1:.5,off:.0075}:{})});
       // The dark cloth of the sides runs on down the inside of the sleeve.
       const inside=(m,s0,s1,mid,half)=>lay(upper,cloth(m,weave),{k:'cuff',limb:'arm',i:ai,s0,s1,off:.002,arc:[mid-half,mid+half]});
       if(spidey&&!homemade&&!ffh&&!integrated)inside(spiderBase,.3,1,s*1.45,.8);
@@ -2596,8 +2600,8 @@ window.CH = (() => {
     // The joints as they were built, in the trunk's frame: the pose the shared patches are laid on.
     const restJ={arms:arms.map(q=>({p:[q.bindA,q.bindE,q.bindW],z:[0,0,1]})),legs:hips.map((h,i)=>({p:[h.position.toArray(),knees[i].position.toArray(),feet[i].position.toArray()],z:[0,0,1]}))};
     const loose=garb==='hoodie'||garb==='sweater'||garb==='plain'||garb==='top'&&0||garb==='crew'?.0075:garb==='tee'?.0055:0,cl=weave==='cloth'||baggy;
-    const spec={B,top:{trunk:loose},sleeve:{fold:civ||king||is('loki-suit','docock','wong','strange','thor-street')?garb==='suit'?.0026:.0036:is('thor','loki','loki-muzzled','hawkeye')?.0012:.0006},trouser:{fold:baggy?garb==='suit'||king?.0026:.0036:.0008},armForm:mk50?'armNano':iron?'armPlate':monster?'armGiant':weave==='cloth'?'armCloth':'armSkin',legForm:mk50?'legNano':iron?'legPlate':monster?'legGiant':baggy?'legCloth':'legSkin',
-      armBulk:B.arm*(woman?.79:weave==='cloth'?.81:btype==='heroic'?.88:.82)*(king?1.25:1),legBulk:B.leg*(baggy?.9:btype==='heroic'?.94:.9)*(king?1.12:1),seed:R3()*6|0};
+    const spec={B,top:{trunk:loose},sleeve:{fold:tees?.0006:civ||king||is('loki-suit','docock','wong','strange','thor-street')?garb==='suit'?.0026:.0036:is('thor','loki','loki-muzzled','hawkeye')?.0012:.0006},trouser:{fold:baggy?garb==='suit'||king?.0026:.0036:.0008},armForm:mk50?'armNano':iron?'armPlate':monster?'armGiant':weave==='cloth'&&!tees?'armCloth':'armSkin',legForm:mk50?'legNano':iron?'legPlate':monster?'legGiant':baggy?'legCloth':'legSkin',
+      armBulk:B.arm*(woman?.79:weave==='cloth'&&!tees?.81:btype==='heroic'?.88:.82)*(king?1.25:1),legBulk:B.leg*(baggy?.9:btype==='heroic'?.94:.9)*(king?1.12:1),seed:R3()*6|0};
     if(iron)Object.assign(spec,{sleeve:{fold:0},trouser:{fold:0},armBulk:B.arm,legBulk:B.leg,shoulderK:.05});
     if(monster){
       Object.assign(spec,{bare:brute,top:{trunk:0},sleeve:{fold:0},trouser:{fold:brute?0:.0045,to:1.02},armBulk:1,legBulk:1,shoulderK:.07,extraK:.055,
@@ -2623,6 +2627,8 @@ window.CH = (() => {
       if(trim)lay(trunk,trim,{k:'skirt',...p,trim:true});
       return o;
     };
+    if(coat)skirt(cloth(suit,weave),{open:.12,len:.6,flare:.16,...coat});
+    if(gown)skirt(cloth(finish(gown.color||'#4a4f5c')),{open:.0,len:gown.len||.52,flare:gown.flare??.16,wave:.016});
     const cut=(m,rows,off,depth=.007,side=1,cols=6)=>{
       const out=[rows[0]];
       for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i],n=Math.max(1,Math.ceil(Math.abs(b[0]-a[0])/(lod?.09:.035)));for(let k=1;k<=n;k++)out.push(a.map((v,q)=>v+(b[q]-v)*k/n));}
@@ -2748,7 +2754,7 @@ window.CH = (() => {
       const S=hairStyles[style];
       if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;if(!real)visage.geometry=faceGeo(htype,who,scalpLine);}
       const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
-      if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?-7.95:0,...(is('strange')?{grey:7}:{})});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
+      if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?-7.95:0,brim:hatted?7.72:0,...(is('strange')?{grey:7}:{})});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
       if(is('strange')&&!real){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
       const beard=beardOpt!==undefined?beardOpt:is('thor','thor-street')?'full':is('strange')?'goatee':civ&&!outfit&&!woman&&R2()<.18?'short':'';
@@ -3114,7 +3120,7 @@ window.CH = (() => {
     // Civilian clothes cut to the body: lapels, shirt and tie, collars,
     // pockets, ribbing, hems and belts on top of the base garment.
     function dress(){
-      const shirt='#e9e7e1',fz=(x,y,o=0)=>frontZ(B,x,y,o);
+      const shirt=roll?'#0c0c0e':'#e9e7e1',fz=(x,y,o=0)=>frontZ(B,x,y,o);
       // Rows are resampled every 1.5 cm so a panel never dips under the chest.
       const fine=rows=>{const out=[rows[0]];for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i],n=Math.max(1,Math.ceil(Math.abs(b[0]-a[0])/.028));
         for(let k=1;k<=n;k++){const t=k/n;out.push(a.map((v,j)=>v+(b[j]-v)*t));}}return out;};
@@ -3129,8 +3135,8 @@ window.CH = (() => {
         const tie=pick2(['#22252e','#22252e','#5a1d24','#1f3352','#3a3d44']);
         panel(shirt,[[.255,-.004,.004],[.33,-.015,.015],[.42,-.038,.038],[.5,-.056,.056],[.56,-.067,.067],[.6,-.073,.073],[.632,-.075,.075]],.0025,.003);
         collar(cloth(shirt),{gap:.13,r:.002,lean:.003,fall:.028});
-        panel(tie,[[.272,0,0],[.29,-.0125,.0125],[.45,-.0125,.0125],[.58,-.0092,.0092],[.612,-.0085,.0085]],.0085,.005,1,2);
-        panel(tie,[[.604,-.0095,.0095],[.618,-.0125,.0125],[.636,-.0145,.0145]],.0125,.008,1,2);
+        if(roll)rib(cloth(shirt),.05,.004);else panel(tie,[[.272,0,0],[.29,-.0125,.0125],[.45,-.0125,.0125],[.58,-.0092,.0092],[.612,-.0085,.0085]],.0085,.005,1,2);
+        if(!roll)panel(tie,[[.604,-.0095,.0095],[.618,-.0125,.0125],[.636,-.0145,.0145]],.0125,.008,1,2);
         for(const s of sides){
           cut(cloth(suit),[[.25,0,.03],[.33,.008,.052],[.42,.031,.082],[.472,.044,.103],[.488,.047,.083],[.5,.049,.094],[.56,.06,.1],[.59,.062,.088]],.0075,.006,s);
         }
@@ -3302,7 +3308,7 @@ window.CH = (() => {
     // snap an effect to a joint after this update. Time is in seconds, including t=0.
     const rig={skull:headShape(htype,who),hands,head,trunk,body:g,legs:hips,knees,feet,arms,wings,tentacles,spiderLegs:waldoes,build:B,lod:lod||0,laid,plugs,levels,patch};
     rig.spec=spec;rig.face=given.face;mine=rig;
-    rig.restKey=[B.key,JSON.stringify(rig.spec.sleeve),rig.spec.seed%2,garb,weave,baggy,pose,scale<.8].join('|');
+    rig.restKey=[B.key,JSON.stringify(rig.spec.sleeve),rig.spec.seed%2,garb,weave,baggy,pose,scale<.8,tees].join('|');
     Object.defineProperty(root,'rig',{value:rig});
     const links=[];
     for(let i=0;i<2;i++){

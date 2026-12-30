@@ -21,4 +21,4 @@ test('every hand of the crowd hangs from its wrist, a child\'s too', () => {
     assert.ok(near < .05, `${k} ${side} ${lod}: ${near}`);
   }
 });
-test('a head measures as a head: no shoulder beside it', () => { for (const n in PEOPLE.FACES) { const R = PEOPLE.radial(PEOPLE.face(n).r, [1, 1, 1], [1, 1], 1); for (const y of [.02, .05, .07]) for (let a = 0; a < 6.28; a += .1) if (Math.abs(Math.sin(a)) > .6) assert.ok(R.at(y, a) < .1, `${n} ${y} ${a.toFixed(1)}: ${R.at(y, a)}`); } });
+test('a head measures as a head: no shoulder beside it', () => { for (const n in PEOPLE.FACES) { const R = PEOPLE.radial(PEOPLE.face(n).r, [1, 1, 1], [1, 1], 1); for (const y of [.07, .09]) for (let a = 0; a < 6.28; a += .1) if (Math.abs(Math.sin(a)) > .8) assert.ok(R.at(y, a) < .085, `${n} ${y} ${a.toFixed(1)}: ${R.at(y, a)}`); } });

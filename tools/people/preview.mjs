@@ -1,10 +1,10 @@
 // A quick shaded look at a figure in plain Node, no browser and no graphics card: shapes and proportions, not materials.
 //   node tools/people/preview.mjs out.png "who=hulk&pose=punch&at=hand0&high=.5&turn=20" "who=thor&at=head&high=.45&lod=-1" ...
 //   at: body, head, chest, waist, hand0, hand1, foot0, foot1; high: metres from top to bottom; turn, tilt: degrees; face: an expression; o: more options of CH.figure as JSON
-//   js: a file and what it makes, for the libraries built on CH.figure: "js=core/fury.js:FURY.build(S, o)"
+//   js: a file and what it makes, for the libraries built on CH.figure: "js=core/fury.js:FURY.build(S, o)"; several files with commas between
 import { env } from './env.mjs'; import { deflateSync, crc32 } from 'node:zlib'; import { readFileSync, writeFileSync } from 'node:fs'; import vm from 'node:vm';
 const { THREE: T, CH, stage } = await env(), [out, ...asks] = process.argv.slice(2), N = 460, cols = Math.min(4, asks.length), rows = Math.ceil(asks.length / cols), W = N * cols, H = N * rows, IMG = new Uint8Array(W * H * 3).fill(205);
-const read = new Set(), make = q => { const [file, ...x] = q.get('js').split(':'); if (!read.has(file)) { read.add(file); vm.runInThisContext(readFileSync(new URL('../../' + file, import.meta.url), 'utf8'), { filename: file }); } return vm.runInThisContext(`(S, o) => (${x.join(':')})`); };
+const read = new Set(), make = q => { const [file, ...x] = q.get('js').split(':'); for (const one of file.split(',')) if (!read.has(one)) { read.add(one); vm.runInThisContext(readFileSync(new URL('../../' + one, import.meta.url), 'utf8'), { filename: one }); } return vm.runInThisContext(`(S, o) => (${x.join(':')})`); };
 asks.forEach((ask, n) => {
   const q = new URLSearchParams(ask), S = stage(), o = { ...(q.get('pose') ? { pose: q.get('pose') } : {}), ...(q.get('face') ? { face: q.get('face') } : {}), ...JSON.parse(q.get('o') || '{}') }, f = q.get('js') ? make(q)(S, o) : CH.figure(S, q.get('who') || 'hulk', 0, 0, o), lod = +(q.get('lod') || 0);
   f.traverse(g => { if (g.rig?.levels) CH.settle(g, Math.max(0, lod), undefined, lod < 0); }); S.updateMatrixWorld(true);
