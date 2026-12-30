@@ -9,7 +9,6 @@
     ${UI.script(e.title, 20)}
     ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
-    <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
     <a class="btn" href="map.html#${e.id}">See it on the map</a>`;
 

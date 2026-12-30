@@ -78,6 +78,7 @@
       await step(() => LONDON.river(k)); await step(() => LONDON.banks(k, { rail: 'black', skip: (x, z) => { const [u, v] = k.onBridge(x, z); return Math.abs(u) < 60 && Math.abs(v) < 32; } })); await step(() => LONDON.lamps(k, { r: 420, step: 34 })); await step(() => LONDON.furniture(k));
       await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k, { skip: k.offBridge }));
       await step(() => LONDON.trees(k, { near: 190, cols: ['#42532c', '#3b4d28', '#4a5930', '#374925'] })); await step(() => LONDON.backdrop(k, BRIDGE));
+      await LONDON.events?.londonBridge?.(k, step);      // what happened here (scenes/towerbridge-event.js)
     },
   });
 

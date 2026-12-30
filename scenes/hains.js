@@ -6,6 +6,7 @@
 // have done to the park. The film's street was a set, so where each blow landed here is staged, not copied.
 //   K.dc.hains.felled / dug / hit / rails   what of the park is no longer standing, asked by scenes/dc.js as it dresses the place
 //   K.dc.hains.stage(W, S)             the damage, the petals in the air and the figures (core/brave.js)
+//   K.dc.hains.pit / furrow / soil / plant   broken ground, the earth's texture and a figure's stance, also used by scenes/whitehouse-event.js
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, TAU = PI * 2, { rng, std, C } = K, D = K.dc, { V, clamp } = D;
@@ -105,7 +106,7 @@
   // Bends the legs, sets the soles level and stands the lower foot on the ground. L: hip and knee of the -x leg, then of the +x leg.
   function plant(f, L, foot = [0, 0]) {
     const r = f.rig, p = V(), q = V(); [0, 1].forEach(i => { r.legs[i].rotation.x = L[i * 3]; r.legs[i].rotation.z = L[i * 3 + 2]; r.knees[i].rotation.x = L[i * 3 + 1]; r.feet[i].rotation.x = -L[i * 3] - L[i * 3 + 1] + foot[i]; });
-    r.body.position.y = 0; f.updateMatrixWorld(true); f.getWorldPosition(p); const low = Math.min(...r.feet.map(e => e.getWorldPosition(q).y)); r.body.position.y = (p.y - low) / f.scale.y + .092;
+    r.body.position.y = 0; f.updateMatrixWorld(true); f.getWorldPosition(p); const low = Math.min(...r.feet.map(e => e.getWorldPosition(q).y)); r.body.position.y = (p.y - low) / (f.scale.y * f.parent.getWorldScale(q).y) + .092;
   }
   // A loose thing of many parts as one mesh a material.
   function whole(S, o) {
@@ -133,5 +134,5 @@
     return { red, sam, wing, disc };
   }
 
-  D.hains = { felled, dug, hit, rails, stage(W, S) { wreck(W, S); air(W, S); S.hains = people(W, S); STK.hold(S); } };
+  D.hains = { felled, dug, hit, rails, pit, furrow, soil, plant, stage(W, S) { wreck(W, S); air(W, S); S.hains = people(W, S); STK.hold(S); } };
 })();
