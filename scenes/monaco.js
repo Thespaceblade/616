@@ -58,12 +58,12 @@
   // The car, tail to the rail, its open side to the fight; he is at the wheel, she is behind him.
   const LIMOUSINE = { x: -79.65, z: -38.7, ry: .82, seed: 4 };
   function limousine(S, r) {
-    const { x, z } = LIMOUSINE, y = r.top(x, z), car = LIMO.car(S, { ...LIMOUSINE, y, wreck: true, heat: .85 }); LIMO.doors(S, { x: -78.3, z: -39.8, y: r.top(-78.3, -39.8), ry: 1.05 });
+    const { x, z } = LIMOUSINE, y = r.top(x, z), car = LIMO.car(S, { ...LIMOUSINE, y, wreck: true, heat: .85 }), doors = LIMO.doors(S, { x: -78.3, z: -39.8, y: r.top(-78.3, -39.8), ry: 1.05 });
     const [hx, hy, hz] = LIMO.SEATS.driver, [px, py, pz] = LIMO.SEATS.rear;
     aboard(car, [hx, hy, hz], { name: 'Happy Hogan', born: [3, 4], o: { outfit: 'tailored', build: 'heavy', hair: 'crew' }, dye: { '#323541': '#1a1b1f', '#513227': '#2a1c14' }, lean: .02, look: .75, nod: .02, hands: [[-.17, .3, .44], [.2, .34, .42]], pole: [[-1, -.8, -.2], [1, -.8, -.2]] });
     aboard(car, [px, py, pz], { name: 'Pepper Potts', born: [3, 4], o: { outfit: 'plain', build: 'female', hair: 'long' }, dye: { '#39353c': '#5a1420', '#161922': '#5a1420', '#513227': '#a4562a' }, lean: -.06, look: .85, nod: .06, hands: [[-.2, .2, .42], [.1, .47, .24]], pole: [[-1, -.6, -.3], [1, -.9, 0]] });
     EFFECTS.sparks(S, { position: car.localToWorld(V(.6, 1, 1.5)).toArray(), direction: [.2, 1, -.5], n: 40, speed: 2.6, spread: .9, floor: y, seed: 14 }); RACERS.smoke(S, { x: x + 1.6, y: y + .9, z: z + 1.5, h: 5, r: .4, n: 18, a: .3, rate: .08, seed: 9, col: '#c2beb7', drift: [-.3, 0, .3] });
-    RACERS.debris(S, { x: x + 1.5, z: z - .9, y: r.Y + .03, n: 46, r: 2.6, seed: 11, col: ['#0b0c10', '#0b0c10', '#d9cdb4', '#c3c7ca', '#d4d8db'] }); S.label('Happy Hogan and Pepper Potts', x, y + 2.1, z); S.anchors.limousine = car;
+    const bits = RACERS.debris(S, { x: x + 1.5, z: z - .9, y: r.Y + .03, n: 46, r: 2.6, seed: 11, col: ['#0b0c10', '#0b0c10', '#d9cdb4', '#c3c7ca', '#d4d8db'] }); S.label('Happy Hogan and Pepper Potts', x, y + 2.1, z); S.anchors.limousine = car; RACERS.join(S, [car, doors, r.loose, bits]);
   }
   // Somebody in a seat: hips at `seat` in the car's frame, hands and elbows in the trunk's.
   function aboard(car, seat, { name, born, o, dye, lean, look, nod, hands, pole }) {
@@ -75,11 +75,11 @@
   function wrecks(S, r) {
     const { top } = r, cut = { n: [.14, .12, 1], d: .1 }, put = (x, z, o) => RACERS.car(S, { x, z, y: top(x, z) + (o.dy || 0), ...o }), Y = r.Y + .03;
     // Tony's car, blue and white with the 11, in two halves
-    put(-75.3, -32.6, { ry: .75, rz: -.05, dy: .03, number: '11', cut, side: -1, damage: .28, heat: .9, seed: 5, off: ['fr'] }); put(-77.9, -32.3, { ry: 2.15, rz: .1, rx: -.03, dy: .05, number: '11', cut, side: 1, damage: .3, heat: 1, seed: 6 });
+    const half = put(-75.3, -32.6, { ry: .75, rz: -.05, dy: .03, number: '11', cut, side: -1, damage: .28, heat: .9, seed: 5, off: ['fr'] }), rest = put(-77.9, -32.3, { ry: 2.15, rz: .1, rx: -.03, dy: .05, number: '11', cut, side: 1, damage: .3, heat: 1, seed: 6 });
     // the others he has cut or stopped, in plain colours
     put(-80.9, -27.6, { ry: .7, rz: .05, col: '#e0b52c', col2: '#1b1b1d', trim: '#1b1b1d', number: '7', damage: .75, hit: [.3, .3, 2], off: ['fl'], seed: 3 }); put(-71.9, -23.6, { ry: 2.6, col: '#141416', col2: '#c9a24c', trim: '#c9a24c', number: '5', damage: .5, hit: [-.5, .3, 1.4], seed: 8 }); put(-77.6, -15, { ry: -.35, col: '#a9242a', number: '3', damage: .15, seed: 9, driver: '#e8e6de' });
-    RACERS.wheel(S, { x: -73.0, z: -35.4, y: top(-73, -35.4) + .23, rz: PI / 2 - .05, ry: .4 }); RACERS.wheel(S, { x: -80.6, z: -36.2, y: top(-80.6, -36.2) + .335, ry: .9, rear: true }); RACERS.wheel(S, { x: -78.6, z: -24, y: top(-78.6, -24) + .26, ry: -.6, rz: .1 });
-    RACERS.debris(S, { x: -76.2, z: -33.6, y: Y, n: 90, r: 5, seed: 2 }); RACERS.debris(S, { x: -78.5, z: -26.5, y: Y, n: 60, r: 5, seed: 4, col: ['#e0b52c', '#1b1b1d', '#c3c7ca', '#8b9094'] });
+    const loose = RACERS.wheel(S, { x: -73.0, z: -35.4, y: top(-73, -35.4) + .23, rz: PI / 2 - .05, ry: .4 }); r.loose = RACERS.wheel(S, { x: -80.6, z: -36.2, y: top(-80.6, -36.2) + .335, ry: .9, rear: true }); RACERS.wheel(S, { x: -78.6, z: -24, y: top(-78.6, -24) + .26, ry: -.6, rz: .1 });
+    RACERS.join(S, [half, rest, loose, RACERS.debris(S, { x: -76.2, z: -33.6, y: Y, n: 90, r: 5, seed: 2 })]); RACERS.debris(S, { x: -78.5, z: -26.5, y: Y, n: 60, r: 5, seed: 4, col: ['#e0b52c', '#1b1b1d', '#c3c7ca', '#8b9094'] });
     RACERS.scorch(S, { x: -76.3, z: -32.4, y: Y, r: 2.6, stretch: 1.3, seed: 2 }); RACERS.scorch(S, { x: -80.2, z: -27, y: Y, r: 1.8, seed: 5 }); RACERS.skid(S, [[-73.4, -8], [-74.6, -16], [-75.2, -24], [-77.6, -32]], { y: Y }); RACERS.skid(S, [[-76, -6], [-78.4, -14], [-79, -21], [-80.7, -26.6]], { y: Y }); RACERS.skid(S, [[-73.2, -12], [-72.2, -18], [-72, -23]], { y: Y });
     RACERS.smoke(S, { x: -77, y: Y + .3, z: -32.4, h: 7, r: .6, n: 30, a: .42, rate: .08, seed: 2, col: '#b3aea6', drift: [-.35, 0, .3] }); RACERS.smoke(S, { x: -81, y: Y + .5, z: -28, h: 5, r: .45, n: 22, a: .36, rate: .08, seed: 5, col: '#bdb8b0', drift: [-.3, 0, .3] });
     EFFECTS.sparks(S, { position: [-77.5, Y + .4, -33.2], direction: [-.2, 1, -.4], n: 50, speed: 2.8, spread: .8, floor: Y, seed: 11 });

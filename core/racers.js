@@ -16,6 +16,7 @@
 //   RACERS.debris(S, { x, y, z, n, r, dir, spread, seed, col, t })        torn plate, bolts, pipes and glass on the ground (or, with t, on their way)
 //   RACERS.skid(S, points, { w, two, a })      tyre marks along points [[x, z], ...] at height y          RACERS.scorch(S, { x, y, z, r, seed, a })
 //   RACERS.smoke(S, { x, y, z, h, r, n, a, col, drift, rate, seed })      smoke off a wreck, h metres high from a source r across; runs by itself
+//   RACERS.join(S, [G, ...])     wrecks and pieces that lie together and will not move again: one mesh for each surface. The groups stay where they were
 //   RACERS.kit { Soup, slice, crumple, finish, place }     the tools the cars are made and cut with, for another body (core/limousine.js)
 // Marks lie `y` above nothing: give the height of the road. Nothing else here moves unless the scene calls set(t).
 window.RACERS = (() => {
@@ -133,6 +134,25 @@ window.RACERS = (() => {
       else if (kind < .75) { q.on('metal', '#a4a9ad'); q.bar([-s * 1.6, .015, 0], [s * 1.2, .015 + s * .2, s * .4], .012, 5); } else if (kind < .92) { q.on('dark', '#1a1b1d'); q.box(0, s * .15, 0, s * .8, s * .3, s * .5); } else { q.on('metal', '#c4a14d'); q.spin(.03, 0, [[-.02, .04], [.02, .04]], 6); } q.m = null; }
     const G = finish(q, null, {}); G.name = 'Racer debris'; if (S) S.add(G); return G;
   }
+  // One mesh for each material of everything in `list`. Each group keeps its place, and its footprint for the shadow under it (look.js contacts).
+  function join(S, list) {
+    const by = new Map(), inv = new T.Matrix4(), rel = new T.Matrix4(), box = new T.Box3();
+    for (const G of list) {
+      G.updateMatrixWorld(true); inv.copy(G.matrixWorld).invert(); const foot = new T.Box3(), all = new T.Box3();
+      const parts = []; G.traverse(m => { if (m.isMesh && /^(Racer |Molten)/.test(m.name)) parts.push(m); }); for (const m of parts) {
+        if (m.castShadow) { m.geometry.computeBoundingBox(); foot.union(box.copy(m.geometry.boundingBox).applyMatrix4(rel.multiplyMatrices(inv, m.matrixWorld))); all.union(box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); }
+        (by.get(m.material) || by.set(m.material, []).get(m.material)).push(m); m.parent.remove(m);
+      }
+      if (!all.isEmpty() && all.max.y - all.min.y >= .3) G.userData.feet = [foot];
+    }
+    const out = new T.Group(); out.name = 'Racer wrecks'; out.userData.keep = out.userData.noContact = true;
+    for (const [mat, L] of by) {
+      const g = new T.BufferGeometry(); for (const n of Object.keys(L[0].geometry.attributes)) { const k = L[0].geometry.attributes[n].itemSize, A = new Float32Array(L.reduce((c, m) => c + m.geometry.attributes[n].array.length, 0)); let i = 0;
+        for (const m of L) { const a = m.geometry.attributes[n].clone(); if (n === 'position') a.applyMatrix4(m.matrixWorld); if (n === 'normal') a.applyNormalMatrix(new T.Matrix3().getNormalMatrix(m.matrixWorld)); A.set(a.array, i); i += a.array.length; } g.setAttribute(n, new T.BufferAttribute(A, k)); }
+      const o = new T.Mesh(g, mat); o.name = L[0].name; o.castShadow = L[0].castShadow; o.receiveShadow = L[0].receiveShadow; o.userData.keep = o.userData.noContact = true; out.add(o); L.forEach(m => m.geometry.dispose());
+    }
+    S.add(out); return out;
+  }
   let soot = null, tread = null; const sootTex = () => soot || (soot = K.shared ? K.shared(K.tex(K.cv(256, 256, burnt))) : K.tex(K.cv(256, 256, burnt)));
   function burnt(g, w) { const R = K.rng(41); g.clearRect(0, 0, w, w); for (let i = 0; i < 240; i++) { const a = R() * 7, d = w * .36 * Math.pow(R(), .8), s = w * (.03 + .1 * R()) * (1 - d / w), x = w / 2 + cos(a) * d, y = w / 2 + sin(a) * d, G = g.createRadialGradient(x, y, 0, x, y, s); G.addColorStop(0, `rgba(10,9,8,${.28 * R()})`); G.addColorStop(1, 'rgba(10,9,8,0)'); g.fillStyle = G; g.fillRect(x - s, y - s, 2 * s, 2 * s); } g.lineCap = 'round'; for (let i = 0; i < 70; i++) { const a = R() * 7, d = w * (.1 + .16 * R()), e = d + w * (.05 + .18 * R()); g.strokeStyle = `rgba(12,10,9,${.1 + .22 * R()})`; g.lineWidth = 1 + R() * 3; g.beginPath(); g.moveTo(w / 2 + cos(a) * d, w / 2 + sin(a) * d); g.lineTo(w / 2 + cos(a + .06) * e, w / 2 + sin(a + .06) * e); g.stroke(); } }
   const lay = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, roughness: .95 };
@@ -147,5 +167,5 @@ window.RACERS = (() => {
     const R = K.rng((o.seed || 1) * 53 + 3), n = Math.round((o.n || 12) * (lite() ? .6 : 1)), h = o.h || 5, r = o.r || .5, d = o.drift || [.5, 0, .2], G = new T.Group(), P = []; G.name = 'Smoke'; G.position.set(o.x || 0, o.y || 0, o.z || 0); for (let i = 0; i < n; i++) { const m = new T.Sprite(new T.SpriteMaterial({ map: K.smokeTex, color: o.col || '#6d6a66', transparent: true, depthWrite: false, opacity: 0, rotation: R() * 6.3 })); m.renderOrder = 6; m.userData.keep = m.userData.dynamic = true; G.add(m); P.push({ m, ph: (i + .6 * R()) / n, a: R() * 6.3, w: R(), turn: (R() - .5) * .5 }); }
     const set = t => { for (const p of P) { const u = ((t * (o.rate || .11) + p.ph) % 1 + 1) % 1, y = h * u * (.75 + .5 * p.w), s = r * (.9 + 4.2 * u) * (.8 + .5 * p.w); p.m.position.set(sin(p.a) * r * .5 + d[0] * y * u + sin(u * 5 + p.a) * .16 * y * .3, y + s * .2, cos(p.a) * r * .5 + d[2] * y * u); p.m.scale.set(s, s, 1); p.m.material.rotation = p.a + p.turn * u * 3; p.m.material.opacity = (o.a ?? .5) * min(1, u * 9) * (1 - u) ** 1.4; } }; set(S.still ?? 3); S.up(set); S.add(G); return G;
   }
-  return { car, wheel, crash, debris, scorch, skid, smoke, FRONT, REAR, kit: { Soup, slice, crumple, finish, place } };
+  return { car, wheel, crash, debris, scorch, skid, smoke, join, FRONT, REAR, kit: { Soup, slice, crumple, finish, place } };
 })();
