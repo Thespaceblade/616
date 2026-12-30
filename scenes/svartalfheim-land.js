@@ -27,7 +27,7 @@
   // ------------------------------------------------------------------ running water
   // n x n cells, dx metres each, centred on cx, cz. up(x, z): how fast the ground rises there (0: it does not, and is the level all water runs to).
   // hard(x, z): the steepest it can stand. Returns a function (x, z) -> height, smooth between the cells.
-  function erode({ n, dx, cx, cz, up, hard, relief, steps, seed }) {
+  function erode({ n, dx, cx, cz, up, hard, relief, steps, seed, worn = .4 }) {
     const N = n * n, h = new Float32Array(N), U = new Float32Array(N), F = new Float32Array(N), to = new Int32Array(N), run = new Float32Array(N), area = new Float32Array(N), first = new Int32Array(N), next = new Int32Array(N), order = new Int32Array(N), pile = new Int32Array(N);
     const x0 = cx - (n - 1) / 2 * dx, z0 = cz - (n - 1) / 2 * dx, off = [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1], len = off.map((o, i) => i < 4 ? 1 : Math.SQRT2);
     for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i++) { const x = x0 + k * dx, z = z0 + j * dx, e = j === 0 || k === 0 || j === n - 1 || k === n - 1; U[i] = e ? 0 : up(x, z); F[i] = hard(x, z); h[i] = U[i] > 0 ? U[i] * (3 + 9 * at(k, j, seed)) : 0; }
@@ -40,7 +40,7 @@
       for (let q = 0; q < N; q++) { const i = order[q], r = to[i]; if (U[i] <= 0) continue; if (r === i) { h[i] += U[i] * dx * .4; continue; } const l = run[i], f = 1.5 * sqrt(area[i]) / l; let v = (h[i] + U[i] * dx * relief * 1.5 + f * h[r]) / (1 + f); const top = h[r] + F[i] * l * dx; h[i] = v > top ? top : v; }
     }
     // the crests a little worn
-    const w = Float32Array.from(h); for (let i = n; i < N - n; i++) if (U[i] > 0) h[i] = w[i] * .6 + (w[i - 1] + w[i + 1] + w[i - n] + w[i + n]) * .1;
+    const w = Float32Array.from(h); for (let i = n; i < N - n; i++) if (U[i] > 0) h[i] = w[i] * (1 - worn) + (w[i - 1] + w[i + 1] + w[i - n] + w[i + n]) * worn / 4;
     const c4 = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
     return (x, z) => { const u = (x - x0) / dx, v = (z - z0) / dx, i = floor(u), j = floor(v); if (i < 1 || j < 1 || i > n - 3 || j > n - 3) return 0; const s = u - i, t = v - j, o = j * n + i, q = k => c4(h[o + k * n - 1], h[o + k * n], h[o + k * n + 1], h[o + k * n + 2], s); return max(0, c4(q(-1), q(0), q(1), q(2), t)); };
   }
@@ -55,8 +55,8 @@
     const hills = erode({ n: lite ? 288 : 560, dx: lite ? 13.6 : 7, cx: 0, cz: -240, seed: sd + 3, steps: lite ? 34 : 46, relief: lite ? .9 : 1.45,
       up: (x, z) => { const o = out(x, z), e = max(abs(x), abs(z + 240)); if (o < 0) return 0; const u = (.12 + .88 * sm(20, 520, o)) * (.18 + 1.25 * sm(.36, .74, fbm(x / 520 + 3, z / 520 + sd * .37, 11, 3))) * (1 - .75 * sm(1500, 1900, e)); return u * (.75 + .5 * noise(x / 60, z / 60, 14)); },
       hard: (x, z) => lerp(.75, 2.2, sm(.36, .62, fbm(x / 110, z / 110, 17, 3))) });
-    const ranges = erode({ n: lite ? 288 : 560, dx: lite ? 54 : 27.5, cx: 0, cz: -600, seed: sd + 5, steps: lite ? 34 : 46, relief: lite ? 1.2 : 1.9,
-      up: (x, z) => { const r = hypot(x, z + 200), a = atan2(x, -z), e = max(abs(x), abs(z + 600)); if (r < 2050) return 0; const left = exp(-(((a + .62) / .5) ** 2)), right = exp(-(((a - 1.0) / .42) ** 2)); return sm(2050, 4300, r) * (.16 + 1.25 * left + .34 * right) * (.3 + 1.1 * sm(.3, .72, fbm(x / 1700 + 7, z / 1700 + sd * .21, 23, 3))) * (1 - sm(6900, 7600, e)); },
+    const ranges = erode({ n: lite ? 288 : 560, dx: lite ? 54 : 27.5, cx: 0, cz: -600, seed: sd + 5, steps: lite ? 34 : 46, relief: lite ? 1.4 : 2.5, worn: .12,
+      up: (x, z) => { const r = hypot(x, z + 200), a = atan2(x, -z), e = max(abs(x), abs(z + 600)); if (r < 2050) return 0; const left = exp(-(((a + .62) / .36) ** 2)), right = exp(-(((a - 1.0) / .42) ** 2)); return sm(2050, 4300, r) * (.15 + 1.0 * left + .30 * right) * (.3 + 1.1 * sm(.3, .72, fbm(x / 1700 + 7, z / 1700 + sd * .21, 23, 3))) * (1 - sm(6900, 7600, e)); },
       hard: (x, z) => lerp(.9, 1.9, sm(.34, .62, fbm(x / 420, z / 420, 29, 3))) });
     const cone = (x, z) => { let b = 0; for (const [X, Z, h, w, s] of CONES) { const dx = x - X, dz = z - Z, r = hypot(dx, dz), R = h * w * 1.25; if (r > R) continue; const a = atan2(dx, dz), u = r / R, g = ridge(a / TAU * 13 + noise(r / 40, s, 31) * .9, u * .8 + s, 33 + s, 3), side = (1 - u) ** 1.28; const v = h * (side - .24 * g * sm(.03, .4, u) * (1 - u) ** .8 * 1.1) + h * .02 * (noise(x / 9, z / 9, 35) - .5); if (v > b) b = v; } return b; };
     // shallow lines where water once ran: 1 in the bed
@@ -68,7 +68,7 @@
       const r = hypot(x - MID[0], z - MID[1]); let y = flat(x, z); if (r < 1100) y -= .42 * line(x, z); if (z > 20 && z < 240 && abs(x) < 360) y += back(x, z);
       const o = out(x, z); if (o > 0) { const h = hills(x, z); y += h + (h > 1 ? (ridge(x / 44, z / 44, 61, 4) - .42) * min(13, h * .34) + (ridge(x / 11, z / 11, 65, 2) - .4) * min(3.5, h * .09) : 0); }
       const c = cone(x, z); if (c > 0) y = max(y, c + y * .25);
-      const R = hypot(x, z + 200); if (R > 2050) { const h = ranges(x, z) * 1.35; y = max(y * (1 - sm(20, 160, h)), h * 1.0) + (h > 6 ? (ridge(x / 190, z / 190, 63, 5) - .4) * min(80, h * .3) : 0); }
+      const R = hypot(x, z + 200); if (R > 2050) { const h = ranges(x, z) * 1.35; y = max(y * (1 - sm(20, 160, h)), h * 1.0) + (h > 6 ? (ridge(x / 260, z / 260, 63, 3) - .4) * min(150, h * .42) + (ridge(x / 84, z / 84, 67, 2) - .4) * min(46, h * .16) : 0); }
       return y;
     };
     const H = (x, z) => { let y = base(x, z); for (const s of shapes) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz < s.reach * s.reach) y = s.bend(y, dx, dz, x, z); } return y; };
@@ -92,7 +92,7 @@
         const slope = 1 - l, rock = clamp(sm(.075, .24, slope + (noise(x / 26, z / 26, 73) - .5) * .1), 0, 1), far = sm(1500, 4200, r), n = fbm(x / 180, z / 180, 75, 3), hue = noise(x / 900 + 2, z / 900, 77);
         st[o * 4] = 255 * sunFrom(x, y + .4, z); st[o * 4 + 1] = 255 * ao; st[o * 4 + 2] = 255 * wet(x, z); st[o * 4 + 3] = 255 * rock;
         // the colour's lean: burnt red-brown and pale ash on the hills, colder the farther
-        const warm = sm(.55, .8, hue) * sm(30, 200, y) * (1 - .5 * far), pale = sm(.5, .78, n) * (1 - rock * .6), q = .82 + .36 * n; col[o * 4] = 255 * clamp((q * .61 + warm * .05 + pale * .08), 0, 1); col[o * 4 + 1] = 255 * clamp(q * .62 + warm * .01 + pale * .08, 0, 1); col[o * 4 + 2] = 255 * clamp(q * .635 - warm * .02 + pale * .08, 0, 1); col[o * 4 + 3] = 255 * far;
+        const warm = sm(.55, .8, hue) * sm(30, 200, y) * (1 - .5 * far), pale = sm(.5, .78, n) * (1 - rock * .6) * .35, q = .82 + .36 * n; col[o * 4] = 255 * clamp((q * .61 + warm * .05 + pale * .08), 0, 1); col[o * 4 + 1] = 255 * clamp(q * .62 + warm * .01 + pale * .08, 0, 1); col[o * 4 + 2] = 255 * clamp(q * .635 - warm * .02 + pale * .08, 0, 1); col[o * 4 + 3] = 255 * far;
       } if (j % 24 === 0) await rest(); }
       const per = w / SEC; for (let s = 0; s < SEC; s++) {
         const W2 = per + 1, P = new Float32Array(M * W2 * 3), Q = new Float32Array(M * W2 * 3), E = new Uint8Array(M * W2 * 4), L = new Uint8Array(M * W2 * 4), I = new Uint32Array((M - 1) * per * 6); let q = 0;
@@ -119,8 +119,8 @@
     for (let i = 0; i < 1500; i++) { const x = R() * n, y = R() * n, a = (R() - .5) * .42, c = cos(a), s = sin(a), k = TAU / (25 + R() * 6), ph = R() * TAU, lx = 26, ly = 46; for (let j = -110; j <= 110; j += 1) for (let q = -64; q <= 64; q += 1) { const g = exp(-(q * q) / (2 * lx * lx) - (j * j) / (2 * ly * ly)); if (g < .02) continue; const u = q * c + j * s; rip[((floor(y) + j + 2 * n) % n) * n + (floor(x) + q + 2 * n) % n] += g * cos(u * k + ph); } }
     let top = 0; for (const v of rip) top = max(top, abs(v)); for (let i = 0; i < rip.length; i++) { const v = rip[i] / top * 2.6; rip[i] = (v > 0 ? v ** .8 : -((-v) ** 1.0) * .7) * 3.2 + fine[i] * .8; }
     // basalt: flakes broken at their own angles, cracks between them, pits
-    const cells = (f, s) => { const h = new Float32Array(n * n), P = []; for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) P.push([i + at(i, j, s), j + at(i, j, s + 1), (at(i, j, s + 2) - .5) * 1.7, (at(i, j, s + 3) - .5) * 1.7, at(i, j, s + 4)]); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n * f, v = y / n * f, i = floor(u), j = floor(v); let a = 9, b = 9, best = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const I = (i + p + f) % f, J = (j + q + f) % f, c = P[J * f + I], dx = u - (c[0] + (i + p - I)), dy = v - (c[1] + (j + q - J)), d = dx * dx + dy * dy * 1.7; if (d < a) { b = a; a = d; best = c[4] * .8 + dx * c[2] + dy * c[3]; } else if (d < b) b = d; } h[y * n + x] = best - .55 * (1 - sm(0, .12, sqrt(b) - sqrt(a))); } return h; };
-    const c1 = cells(6, 401), c2 = cells(15, 421), c3 = cells(38, 441), stone = new Float32Array(n * n); for (let i = 0; i < n * n; i++) stone[i] = c1[i] * 26 + c2[i] * 11 + c3[i] * 4 + fine[i] * 4 + soft[i] * 16;
+    const cells = (f, s) => { const h = new Float32Array(n * n), P = []; for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) P.push([i + at(i, j, s), j + at(i, j, s + 1), (at(i, j, s + 2) - .5) * 1.7, (at(i, j, s + 3) - .5) * 1.7, at(i, j, s + 4)]); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n * f, v = y / n * f, i = floor(u), j = floor(v); let a = 9, b = 9, best = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const I = (i + p + f) % f, J = (j + q + f) % f, c = P[J * f + I], dx = u - (c[0] + (i + p - I)), dy = v - (c[1] + (j + q - J)), d = dx * dx + dy * dy * 1.7; if (d < a) { b = a; a = d; best = c[4] * .8 + dx * c[2] + dy * c[3]; } else if (d < b) b = d; } h[y * n + x] = best - .16 * (1 - sm(0, .09, sqrt(b) - sqrt(a))); } return h; };
+    const c1 = cells(6, 401), c2 = cells(15, 421), c3 = cells(38, 441), stone = new Float32Array(n * n); for (let i = 0; i < n * n; i++) stone[i] = c1[i] * 24 + c2[i] * 13 + c3[i] * 6 + fine[i] * 9 + soft[i] * 16;
     const slope = (h, k) => { const o = new Float32Array(n * n * 2); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; o[i * 2] = clamp((h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n]) * k, -1, 1); o[i * 2 + 1] = clamp((h[(y + 1) % n * n + x] - h[(y + n - 1) % n * n + x]) * k, -1, 1); } return o; };
     const a = slope(grit, .22), b = slope(rip, .3), c = slope(stone, .16), A = new Uint8Array(n * n * 4), B = new Uint8Array(n * n * 4), D = new Uint8Array(n * n * 4), b8 = v => 127.5 + 127.5 * v;
     const span = h => { let lo = 1e9, hi = -1e9; for (const v of h) { lo = min(lo, v); hi = max(hi, v); } return v => 255 * (v - lo) / (hi - lo); }, sg = span(grit), sr = span(rip), ss = span(stone), sf = span(soft);
@@ -150,34 +150,34 @@
           float m1 = texture2D( svH, svT( p.xz, .5 ) / 163. ).b, m2 = texture2D( svH, svT( p.xz, 1.9 ) / 47. + .31 ).b, m3 = texture2D( svH, svT( p.xz, 2.7 ) / 11.3 + .13 ).b, mix3 = m1 * .45 + m2 * .33 + m3 * .22;
           ${G ? `
           float rock = vSt.w, damp = vSt.z * smoothstep( .34, .56, m2 * .6 + m3 * .4 + vSt.z * .22 ) * ( 1. - rock );
-          vec4 r1 = svRock( p, n, 6.7 ), r2 = svRock( p, n, ${lo ? '53.' : 'mix( 41., 260., vCol.w )'} ); rock = clamp( rock + ( r2.w - .5 ) * .9 * smoothstep( .02, .3, rock ) * ( 1. - smoothstep( .8, 1., rock ) ), 0., 1. );
+          vec4 r1 = svRock( p, n, 6.7 ), r2 = svRock( p, n, ${lo ? '53.' : 'mix( 41., 260., vCol.w )'} ); vec4 r4 = vCol.w > .01 ? svRock( p + 71., n, 97. ) : vec4( 0. ); rock = clamp( rock + ( r2.w - .5 ) * .9 * smoothstep( .02, .3, rock ) * ( 1. - smoothstep( .8, 1., rock ) ), 0., 1. );
           // ripples lie across the wind, in patches; two sizes, so that no tile is seen to come back
           vec2 q = vec2( dot( p.xz, svW ), dot( p.xz, vec2( -svW.y, svW.x ) ) ); vec2 q2 = svT( q, .07 );
           float where = smoothstep( .47, .56, m1 * .5 + m2 * .5 + ( m3 - .5 ) * .25 ) * ( 1. - damp ) * ( 1. - rock );
           vec4 s1 = texture2D( svS, q / 3.1 ), s2 = texture2D( svS, q2 / 4.3 + .43 ), s3 = texture2D( svS, svT( p.xz, 1.1 ) / 1.2 ), s4 = texture2D( svS, q2 / 33. + .2 ), h1 = texture2D( svH, svT( p.xz, 1.1 ) / 1.2 ), h2 = texture2D( svH, q / 3.1 ), h3 = texture2D( svH, svT( p.xz, 2.2 ) / 6.1 + .5 );
           float two = smoothstep( .42, .58, m3 );
           vec2 rp = mix( s1.ba, s2.ba, two ) * 2. - 1., rl = s4.ba * 2. - 1., g = s3.rg * 2. - 1.; vec2 a1 = svW, a2 = vec2( -svW.y, svW.x ); float c2 = cos( .07 ), t2 = sin( .07 );
-          vec2 d2 = rp * where * .75 + rl * .045 * ( 1. - rock ); vec2 slope = a1 * d2.x + a2 * d2.y + vec2( cos( 1.1 ) * g.x + sin( 1.1 ) * g.y, cos( 1.1 ) * g.y - sin( 1.1 ) * g.x ) * mix( .85, .22, where ) * ( 1. - damp * .55 );
-          float bare = smoothstep( .1, .5, rock ); svG = vec3( slope.x, 0., slope.y ) * ( 1. - bare ) + ( r1.xyz * .6 + r2.xyz * .85 ) * bare;
-          vec3 sand = mix( vec3( .0098, .0122, .0134 ), vec3( .0165, .0195, .0205 ), smoothstep( .3, .7, h2.g ) ), grit = mix( vec3( .0052, .0062, .0070 ), vec3( .024, .0265, .0270 ), pow( h1.r, 1.3 ) * ( .35 + .9 * h3.a ) );
+          vec2 d2 = rp * where * .75 + rl * .045 * ( 1. - rock ); vec2 slope = a1 * d2.x + a2 * d2.y + vec2( cos( 1.1 ) * g.x + sin( 1.1 ) * g.y, cos( 1.1 ) * g.y - sin( 1.1 ) * g.x ) * mix( .42, .16, where ) * ( 1. - damp * .55 );
+          float bare = smoothstep( .1, .5, rock ); svG = vec3( slope.x, 0., slope.y ) * ( 1. - bare ) + ( r1.xyz * .6 * ( 1. - vCol.w ) + r2.xyz * mix( .85, 1.35, vCol.w ) + r4.xyz * .9 * vCol.w ) * bare;
+          vec3 sand = mix( vec3( .0110, .0150, .0162 ), vec3( .0230, .0290, .0305 ), smoothstep( .3, .7, h2.g ) ), grit = mix( vec3( .0068, .0090, .0100 ), vec3( .0290, .0350, .0360 ), pow( h1.r, 1.3 ) * ( .35 + .9 * h3.a ) );
           vec3 c = mix( grit, sand, where ); c = mix( c, vec3( .036, .040, .041 ), smoothstep( .57, .70, mix3 + ( h3.b - .5 ) * .18 ) * .42 * ( 1. - damp ) * smoothstep( .8, .97, up ) );
           c = mix( c, c * vec3( .42, .46, .50 ), damp );
           vec3 stone = mix( vec3( .0062, .0068, .0078 ), vec3( .034, .0355, .037 ), smoothstep( .2, .85, r1.w * .45 + r2.w * .55 ) ); stone = mix( stone, vec3( .034, .0365, .037 ), smoothstep( .72, .93, up + ( m3 - .5 ) * .3 ) * .6 );
-          c = mix( c, stone, bare ); c *= vCol.rgb * 1.62 * ( .72 + .56 * m1 ) * ( .84 + .32 * m2 ); float occ = vSt.y; svRough = mix( .96, .7, damp * ( 1. - bare ) );`
+          c = mix( c, stone, bare ); c *= vCol.rgb * vec3( 1.42, 1.60, 1.70 ) * ( .72 + .56 * m1 ) * ( .84 + .32 * m2 ); float occ = vSt.y; svRough = mix( .97, .84, damp * ( 1. - bare ) );`
           : `
           vec4 r1 = svRock( p, n, 2.3 ), r2 = svRock( p.zyx + 3.1, n.zyx, 7.9 ), r3 = svRock( p, n, .62 ); float near = 1. - smoothstep( 6., 40., far );
           svG = r1.xyz * .62 + r2.zyx * .5 + r3.xyz * .42 * near; float h = r1.w * .45 + r2.w * .35 + r3.w * .2;
-          vec3 c = mix( vec3( .0052, .0056, .0064 ), vec3( .040, .0405, .041 ), smoothstep( .22, .8, h ) ); c = mix( c, c * vec3( 1.18, 1.0, .9 ), smoothstep( .56, .7, m3 ) * .5 );
-          float dust = smoothstep( .45, .9, normalize( n - svG * .55 ).y + ( h - .5 ) * .35 ); c = mix( c, mix( vec3( .017, .0190, .0195 ), vec3( .040, .0420, .0415 ), h ), dust * .6 ); float occ = 1.; svRough = mix( .8, .97, dust );` }
+          vec3 c = mix( vec3( .0036, .0041, .0048 ), vec3( .0215, .0228, .0240 ), smoothstep( .22, .8, h ) ); c = mix( c, c * vec3( 1.18, 1.0, .9 ), smoothstep( .56, .7, m3 ) * .5 );
+          float dust = smoothstep( .45, .9, normalize( n - svG * .55 ).y + ( h - .5 ) * .35 ); c = mix( c, mix( vec3( .0105, .0125, .0132 ), vec3( .0230, .0258, .0262 ), h ), dust * .55 ); float occ = 1.; svRough = mix( .8, .97, dust );` }
           diffuseColor.rgb = c * occ; }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = svRough;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 w = normalize( svN ), d = svG - w * dot( svG, w ); normal = normalize( normal - ( viewMatrix * vec4( d, 0. ) ).xyz * ${G ? '.8' : '.9'} ); }`)
-        .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, geometry, directLight );', `getDirectionalLightInfo( directionalLight, geometry, directLight ); directLight.color *= ${G ? 'vSt.x' : 'vSun'} * smoothstep( -.03, .13, dot( normalize( svN ), inverseTransformDirection( directLight.direction, viewMatrix ) ) );`))
+        { ${G ? '' : 'normal = normalize( mix( normal, normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ) * -1., .55 ) );'} vec3 w = normalize( svN ), d = svG - w * dot( svG, w ); normal = normalize( normal - ( viewMatrix * vec4( d, 0. ) ).xyz * ${G ? '.8' : '.9'} ); }`)
+        .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, geometry, directLight );', `getDirectionalLightInfo( directionalLight, geometry, directLight ); directLight.color *= ${G ? 'vec3( .46, .56, .64 ) * vSt.x' : 'vec3( .86, .94, 1. ) * vSun'} * smoothstep( -.03, .13, dot( normalize( svN ), inverseTransformDirection( directLight.direction, viewMatrix ) ) );`))
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${G ? 'reflectedLight.indirectDiffuse *= vSt.y; reflectedLight.indirectSpecular *= vSt.y;' : ''}`);
     };
     // the haze here is dark and blue: far mountains stand as shapes before the paler sky low down, not as pale paper
-    const fog = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { fog(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace('vec3 skyFogCol = fogColor;', `vec3 skyFogCol = fogColor * vec3( ${HAZE.join(', ')} );`)); };
+    const fog = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { fog(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace(/gl_FragColor\.rgb = mix\( gl_FragColor\.rgb, ([^,]+), fogFactor \)/, 'gl_FragColor.rgb = mix( gl_FragColor.rgb, $1, fogFactor * mix( 1., .58, smoothstep( 30., 420., svP.y ) ) )').replace('vec3 skyFogCol = fogColor;', `vec3 skyFogCol = fogColor * vec3( ${HAZE.join(', ')} );`)); };
     m.customProgramCacheKey = () => 'svart ' + kind + lo; return m;
   }
 

@@ -53,14 +53,14 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const at = (x, z, ry = 0, figure = null) => ({ x, z, ry, figure }), crag = (id, x, z, width, height, seed, ry = 0, more = {}) => ({ id, type: 'crag', x, z, ry, options: { width, height, seed, ...more } });
     // the line of still 1: where each soldier is in the picture, at the distance his height gives
     const LINE = [[-12.6, -51], [-11.3, -53.4], [-8.2, -52], [-5.1, -52.6], [-4.1, -51.2], [-2.9, -53], [-.2, -52.2], [1.3, -51], [2.7, -53.2], [3.6, -51.8]];
-    const slots = { malekith: at(.8, -5.4), kurse: at(-1.5, -7.2, .1), thor: at(-1.5, 8.2, PI + .06, S => CH.figure(S, 'thor', 0, 0, { pose: 'stand' })), loki: at(1.2, 9.4, PI - .1, S => CH.figure(S, 'loki', 0, 0, { pose: 'stand' })), jane: at(.1, 10.6, PI) };
+    const slots = { malekith: at(.8, -5.4), kurse: at(-1.5, -7.2, .1), thor: at(-1.5, 8.2, PI + .06, S => gloom(CH.figure(S, 'thor', 0, 0, { pose: 'stand' }), { '#971427': '#5e0d18', '#272a31': '#211f20' })), loki: at(1.2, 9.4, PI - .1, S => gloom(CH.figure(S, 'loki-suit', 0, 0, { pose: 'stand' }))), jane: at(.1, 10.6, PI) };
     LINE.forEach(([x, z], i) => { slots['elf' + (i + 1)] = at(x, z, (noise(i * 3.3, 1, 3) - .5) * .3); });
     return {
       set: { haze: 1, sand: 1, glow: 1, wind: [.92, .38], seed: 616 },
       props: [
         // close by: the ragged rocks of still 2, to both sides of where they meet
-        crag('crag-1', -11.4, -19.5, 7.4, 3.3, 11, .4, { lean: .6 }), crag('crag-2', -15.2, -17.4, 7.6, 4.8, 12, 1.2, { lean: .75, wedges: 11 }), crag('crag-3', -19.5, -23, 11, 4.4, 13, 0, { lean: .6, wedges: 11 }), crag('crag-4', -8.6, -22.4, 2.2, 1.5, 14),
-        crag('crag-5', 14.6, -26, 7, 2.8, 15, .7, { lean: .6 }), crag('crag-6', 19, -24.5, 8, 5, 16, 2, { lean: .75, wedges: 11 }), crag('crag-7', 24.5, -30, 12, 4.6, 17, 0, { lean: .6, wedges: 11 }), crag('crag-8', 11.4, -28.8, 2.1, 1.2, 18), crag('crag-9', 18.4, -35, 5.2, 2.8, 19),
+        crag('crag-1', -10.6, -25.5, 8.4, 3.7, 11, .4, { lean: .6 }), crag('crag-2', -15.6, -22.4, 8.6, 5, 12, 1.2, { lean: .75, wedges: 11 }), crag('crag-3', -20.5, -29, 11, 4.4, 13, 0, { lean: .6, wedges: 11 }), crag('crag-4', -6.4, -28.4, 2.2, 1.5, 14),
+        crag('crag-5', 13.2, -29, 8, 2.9, 15, .7, { lean: .6 }), crag('crag-6', 19, -24.5, 8, 5, 16, 2, { lean: .75, wedges: 11 }), crag('crag-7', 24.5, -30, 12, 4.6, 17, 0, { lean: .6, wedges: 11 }), crag('crag-8', 11.4, -28.8, 2.1, 1.2, 18), crag('crag-9', 18.4, -35, 5.2, 2.8, 19),
         crag('crag-10', -31, 14, 4.4, 2.8, 20), crag('crag-11', 24, 19, 3.8, 2.4, 21), crag('crag-12', 29, 24, 5.4, 4.2, 22, .9),
         // out on the plain, for scale
         crag('crag-13', 62, -118, 8, 6.5, 23), crag('crag-14', 71, -126, 11, 9.5, 24, 1, { lean: .5 }), crag('crag-15', 84, -119, 9, 5, 25), crag('crag-16', -118, -150, 11, 7.5, 26), crag('crag-17', -131, -160, 13, 11, 27, 2, { lean: .5 }), crag('crag-18', 148, -300, 22, 17, 28), crag('crag-19', 172, -318, 18, 24, 29, 1, { lean: .45 }), crag('crag-20', -205, -330, 24, 19, 30), crag('crag-21', 34, -430, 18, 10, 31),
@@ -103,7 +103,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
       if (p.type === 'field') { const r = (o.radius || 40) * k, a = min(3.4, (o.size || 3) * .55); out.push({ x: p.x, z: p.z, reach: r * 1.3, bend(y, dx, dz, x, z) { const e = hypot(dx, dz) / r + (fbm(x / (r * .5), z / (r * .5), 93, 2) - .5) * .8, m = sm(1, .62, e); return m <= 0 ? y : y + m * a * (.35 + 1.1 * ridge(x / 13, z / 13, 95, 3) ** 1.5 + .5 * ridge(x / 3.6, z / 3.6, 97, 2)); } }); }
     }
     for (const s of Object.values(L.ships)) { const k = s.scale ?? 1, { height, span, foot } = s.size, c = cos(s.ry || 0), n = sin(s.ry || 0);
-      if (s.ground === 'torn') { const big = foot * k / 17, R = foot * k / 2 + 2.5 * big; out.push({ x: s.x, z: s.z, reach: 95 * big, bend(y, dx, dz) { const r = hypot(dx, dz), a = atan2(dx, dz), u = cos(a) * 2.4 + 5, v = sin(a) * 2.4 + 5, jag = .35 + 1.3 * ridge(u * 1.7 + r / (30 * big), v * 1.7, 101, 3), split = sm(.7, .95, 1 - abs(noise(u * 3.1 + r / (90 * big), v * 3.1, 103) * 2 - 1)), q = r + (noise(u * 2.2, v * 2.2, 105) - .5) * 9 * big; return y + big * (3.0 * exp(-((r / (30 * big)) ** 2)) + 3.1 * jag * exp(-(((q - R - 4.4 * big) / (4.6 * big)) ** 2)) + .9 * exp(-(((q - R - 21 * big) / (6 * big)) ** 2)) * jag - 2.4 * split * sm(R, R + 6 * big, r) * sm(62 * big, 14 * big, r) - 7.5 * sm(R + .5 * big, R - 3.5 * big, r)); } }); }
+      if (s.ground === 'torn') { const big = foot * k / 17, R = foot * k / 2 + 2.5 * big; out.push({ x: s.x, z: s.z, reach: 95 * big, bend(y, dx, dz) { const r = hypot(dx, dz), a = atan2(dx, dz), u = cos(a) * 2.4 + 5, v = sin(a) * 2.4 + 5, jag = .3 + 1.15 * ridge(dx / (15 * big) + 9, dz / (15 * big), 101, 4) + .5 * noise(u * .9, v * .9, 102), split = sm(.7, .95, 1 - abs(noise(u * 3.1 + r / (90 * big), v * 3.1, 103) * 2 - 1)), q = r + (noise(u * 2.2, v * 2.2, 105) - .5) * 9 * big; return y + big * (3.0 * exp(-((r / (30 * big)) ** 2)) + 2.7 * jag * exp(-(((q - R - 4.4 * big) / (4.6 * big)) ** 2)) + .9 * exp(-(((q - R - 21 * big) / (6 * big)) ** 2)) * jag - 2.4 * split * sm(R, R + 6 * big, r) * sm(62 * big, 14 * big, r) - 7.5 * sm(R + .5 * big, R - 3.5 * big, r)); } }); }
       if (s.ground === 'buried') { const A = span * k / 2, B = foot * k / 2, h = height * k; out.push({ x: s.x, z: s.z, reach: A + h * 6 + B, bend(y, dx, dz, x, z) { const lx = dx * c - dz * n, lz = dx * n + dz * c, u = dx * wx + dz * wz, e = hypot(lx / B, lz / A), o = max(0, (e - 1) * min(A, B)), lee = u > 0 ? 2.6 : 1; const m = exp(-((o / (h * .85 * lee)) ** 1.6)), sag = (fbm(x / 26, z / 26, 107, 3) - .5); return y + h * (.36 * m * (1 + sag * .7) + .10 * m * (fbm(x / 60 + 5, z / 60, 109, 2) - .5) - (u < 0 ? .06 * exp(-(((o - h * .9) / (h * .5)) ** 2)) : 0)); } }); }
     }
     return out;
@@ -116,12 +116,12 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const add = (key, geo, e, o) => { let q = sets.get(key); if (!q) sets.set(key, q = { geo, L: [], o }); q.L.push(e); };
     // A shape is drawn at the detail its size on the screen asks for
     const put = (kind, x, z, s, R, { squash = 1, sink = .22, tilt = .5, c = 1, cell = '', big = false, shape, ry } = {}) => {
-      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 32 : px > .035 ? 14 : px > .014 ? 6 : px > .005 ? 3 : 1, v = shape ?? R() * (big ? 3 : 3) | 0, tall = [1.1, .8, 1.5, .7, 1, 1.9, 1.3][v % 7], y = H(x, z);
-      add(kind + v + '/' + fine + cell, LAND.crag(v + 40, { tall, wedges: 5 + v % 3, fine, lean: .45 }), { x, y: y - s * sink * squash, z, s: [s * (.8 + R() * .5), s * squash * (.75 + R() * .5), s * (.8 + R() * .5)], r: [(R() - .5) * tilt, ry ?? R() * TAU, (R() - .5) * tilt], c: c * (.75 + R() * .5), w: .94 + R() * .08, sun: land.sunAt(x, z) }, { name: kind, cast: s > .16 && d < 90 });
+      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 20 : px > .035 ? 11 : px > .012 ? 5 : 2, v = shape ?? R() * (big || s < .4 ? 2 : 3) | 0, tall = [.85, .6, 1.15, .55, .75][v % 5], y = H(x, z);
+      add(kind + v + '/' + fine + cell, LAND.crag(v + 40, { tall, wedges: 5 + v % 3, fine, lean: .45 }), { x, y: y - s * sink * squash, z, s: [s * (.8 + R() * .5), s * squash * (.75 + R() * .5), s * (.8 + R() * .5)], r: [(R() - .5) * tilt, ry ?? R() * TAU, (R() - .5) * tilt], c: c * (.75 + R() * .5), w: .94 + R() * .08, sun: land.sunAt(x, z) }, { name: kind, cast: s > .2 && d < 60 });
     };
     for (const p of L.props) { const o = p.options || {}, k = p.scale ?? 1, R = K.rng((o.seed || 1) * 613 + L.set.seed);
-      if (p.type === 'crag') { const w = (o.width || 4) * k / 2, h = (o.height || 3) * k, d = max(2, near(p.x, p.z)), px = w * 2 / d, fine = lite ? (px > .15 ? 26 : 12) : px > .2 ? 38 : px > .08 ? 25 : px > .03 ? 14 : 9, tall = clamp(h / w, .5, 2.6), geo = LAND.crag(o.seed || 1, { tall, wedges: o.wedges || 8, lean: o.lean ?? .4, fine, spread: .75 }), b = geo.boundingBox, sx = w * 2 / (b.max.x - b.min.x), sy = (h * 1.12) / b.max.y, y = H(p.x, p.z);
-        add('crag ' + p.id, geo, { x: p.x, y: y - h * .12, z: p.z, s: [sx, sy, sx], r: [0, p.ry || 0, 0], c: 1, sun: land.sunAt(p.x, p.z) }, { name: 'Lava rock ' + p.id, cast: d < 170 });
+      if (p.type === 'crag') { const w = (o.width || 4) * k / 2, h = (o.height || 3) * k, d = max(2, near(p.x, p.z)), px = w * 2 / d, fine = lite ? (px > .15 ? 26 : 12) : px > .2 ? 32 : px > .08 ? 21 : px > .03 ? 12 : 8, tall = clamp(h / w, .5, 2.6), geo = LAND.crag(o.seed || 1, { tall, wedges: o.wedges || 8, lean: o.lean ?? .4, fine, spread: .75 }), b = geo.boundingBox, sx = w * 2 / (b.max.x - b.min.x), sy = (h * 1.12) / b.max.y, y = H(p.x, p.z);
+        add('crag ' + p.id, geo, { x: p.x, y: y - h * .12, z: p.z, s: [sx, sy, sx], r: [0, p.ry || 0, 0], c: 1, sun: land.sunAt(p.x, p.z) }, { name: 'Lava rock ' + p.id, cast: d < 130 });
         // what has come off it lies at its foot
         for (let i = 0; i < (d > 200 ? 10 : 26) * few; i++) { const a = R() * TAU, r = w * (.85 + 1.1 * R() ** 1.6), s = w * (.05 + .42 * R() ** 4); put('Broken rock', p.x + cos(a) * r, p.z + sin(a) * r, s, R, { cell: d > 200 ? 'far' : d > 60 ? 'mid' : '' }); } }
       if (p.type === 'field') { const r = (o.radius || 40) * k, big = (o.size || 3) * k; for (let i = 0; i < (o.count || 100) * few; i++) { const a = R() * TAU, q = r * 1.05 * sqrt(R()), x = p.x + cos(a) * q, z = p.z + sin(a) * q; if (hypot(x - p.x, z - p.z) / r + (fbm(x / (r * .5), z / (r * .5), 93, 2) - .5) * .8 > 1) continue; const s = big * .5 * (.12 + .88 * R() ** 3.2); if (clear(x, z, s)) continue; put('Lava field', x, z, s, R, { cell: p.id, big: true, tilt: .8, squash: .8 + R() * .6, sink: .25 }); } }
@@ -130,7 +130,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     // round a ship's foot: plates of the crust stood on edge and thrown outward, and what broke off them
     for (const s of Object.values(L.ships)) if (s.ground === 'torn') { const big = s.size.foot * (s.scale ?? 1) / 17, R0 = s.size.foot * (s.scale ?? 1) / 2 + 3 * big, R = K.rng(77);
       for (let i = 0; i < 250 * few; i++) { const a = R() * TAU, u = R() ** 1.7, r = R0 + big * (1 + 44 * u), x = s.x + sin(a) * r, z = s.z + cos(a) * r, q = big * lerp(4.4, .7, sqrt(u)) * (.35 + .9 * R()), v = R() * 5 | 0, y = H(x, z), out = i % 9 === 0;
-        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .8, wedges: 2, spread: .2, rough: .6, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 4, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .6, q * .8, q * .5] : [q, q * .3, q * .8], r: [out ? .3 + R() * .4 : -.25 - R() * .6, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground' }); } }
+        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 4, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .8, q * 1.1, q * .6] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
     for (const [, q] of sets) LAND.rocks(S, q.geo, rock, q.L, q.o);
   }
 
@@ -169,17 +169,21 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
       fragmentShader: `varying vec3 v; uniform sampler2D map; uniform vec3 sun, haze; uniform vec2 off, wind; uniform float t;
         vec2 turn( vec2 p, float a ) { float c = cos( a ), s = sin( a ); return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
         float n1( vec2 p ) { return texture2D( map, p ).b * 2.2 - .6; }
+        // low down a flat deck is seen edge on and would smear to lines: there the clouds are banks with a height of their own, laid out by angle
+        float lump( vec2 p ); float bank( vec2 a ) { vec2 q = vec2( a.x / 6.2831853, a.y * .40 ); q.y += ( texture2D( map, q * 5. + .3 ).b - .5 ) * .035; return ( n1( q * 3. + off ) - .5 ) * .95 + ( n1( q * 8. + off.yx ) - .5 ) * .50 + ( lump( q * 17. ) - .5 ) * .20 + ( n1( q * 41. ) - .5 ) * .15 + ( texture2D( map, q * 23. ).a - .5 ) * .10; }
         float lump( vec2 p ) { float a = texture2D( map, p ).b; return 1. - abs( a * 2.4 - 1.2 ) * 1.6; }
         // how thick the cloud is over a place, kilometres
         float deck( vec2 p ) { vec2 w = vec2( n1( turn( p, .4 ) / 31. ), n1( turn( p, 1.3 ) / 27. + .4 ) ) - .5; p += w * 1.1;
-          return ( n1( p / 38. + off ) - .5 ) * .8 + ( n1( turn( p, .9 ) / 13.5 + off.yx ) - .5 ) * .55 + ( lump( turn( p, 2.1 ) / 8.3 ) - .5 ) * .26 + ( lump( turn( p, .3 ) / 3.7 ) - .5 ) * .19 + ( n1( turn( p, 1.7 ) / 1.9 ) - .5 ) * .15; }
+          return ( n1( p / 38. + off ) - .5 ) * .8 + ( n1( turn( p, .9 ) / 13.5 + off.yx ) - .5 ) * .55 + ( lump( turn( p, 2.1 ) / 8.3 ) - .5 ) * .26 + ( lump( turn( p, .3 ) / 3.7 ) - .5 ) * .19 + ( n1( turn( p, 1.7 ) / 1.9 ) - .5 ) * .15 + ( texture2D( map, turn( p, .8 ) / 5.3 ).a - .5 ) * .12; }
         void main() { vec3 d = normalize( v ); float y = max( d.y, 0. ), R = 900., h = 1.5, k = R * y, far = sqrt( k * k + 2. * R * h ) - k; vec2 p = d.xz * far + wind * t * .012;
-          vec2 s = normalize( sun.xz ); float low = exp( -y * 6.5 ), side = dot( normalize( d.xz + 1e-5 ), s ) * .5 + .5, c = deck( p ), c1 = deck( p + s * .55 ), c2 = deck( p + s * 1.7 );
-          float cover = .36 - .46 * low * ( .45 + .55 * side ), a = smoothstep( -.02, .16, c + cover ), thick = smoothstep( .0, .62, c + cover );
+          vec2 s = normalize( sun.xz ); float low = exp( -y * 6.5 ), side = dot( normalize( d.xz + 1e-5 ), s ) * .5 + .5, w = smoothstep( .10, .34, y ), az = atan( d.x, d.z ), el = asin( clamp( d.y, 0., 1. ) ), up = sin( az - atan( s.x, s.y ) ) * -.03;
+          // thick cloud hangs lower: look the place up again where the eye meets its underside
+          float c0 = deck( p ); p -= d.xz / max( y, .12 ) * clamp( c0 + .4, 0., 1. ) * .42; float c = mix( bank( vec2( az, el ) ), deck( p ), w ), c1 = mix( bank( vec2( az + up, el - .012 ) ), deck( p + s * .45 ), w ), c2 = mix( bank( vec2( az + up * 3., el - .04 ) ), deck( p + s * 1.5 ), w );
+          float cover = mix( .02 - .16 * side, .62, smoothstep( .10, .36, y ) ) + .22 * smoothstep( .05, .0, y ) * ( 1. - side ), a = smoothstep( -.05, .17, c + cover ), thick = smoothstep( -.02, .60, c + cover );
           // the pale air behind and over it
           vec3 gap = mix( vec3( .060, .078, .102 ), mix( vec3( .165, .128, .140 ), vec3( .32, .222, .215 ), side * side ), low );
           vec3 dark = mix( vec3( .0125, .0185, .0265 ), vec3( .058, .056, .066 ), low ), pale = mix( vec3( .062, .078, .098 ), mix( vec3( .15, .125, .135 ), vec3( .30, .215, .20 ), side ), low );
-          float relief = clamp( .5 + ( c - c1 ) * 2.1 + ( c - c2 ) * .8, 0., 1. ); vec3 cloud = mix( pale, dark, thick * .86 + .08 ) * ( .52 + .96 * relief );
+          float relief = clamp( .5 + ( c - c1 ) * 1.7 + ( c - c2 ) * .8, 0., 1. ); vec3 cloud = mix( pale, dark, thick * .80 + .10 ) * ( .50 + 1.0 * relief );
           cloud += vec3( .36, .235, .20 ) * low * side * ( 1. - thick ) * a * .22; vec3 o = mix( gap, cloud, a );
           o = mix( haze, o, smoothstep( -.004, .055, d.y ) ); gl_FragColor = vec4( o, 1. );
           #include <tonemapping_fragment>
@@ -188,6 +192,13 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const mesh = new T.Mesh(new T.SphereGeometry(1, 48, 24), m); mesh.name = 'Cloud deck'; mesh.frustumCulled = false; mesh.renderOrder = -900; mesh.castShadow = mesh.receiveShadow = false; mesh.userData.noContact = mesh.userData.keep = true; S.add(mesh);
     mesh.onBeforeRender = () => { const d = S._sun || S.sunLight; if (d) u.sun.value.copy(d.position).sub(d.target.position).normalize(); if (S.scene.fog) u.haze.value.copy(S.scene.fog.color).multiply(new T.Color(.62, .56, .58)); };
     S.up(t => { u.t.value = t; });
+  }
+
+  // The site's figures are made for daylight: here their cloth and gold would shine out of the gloom. Every material is taken down to what the light leaves
+  // of it, on copies of its own; `dye` changes a colour first (from: to).
+  const dim = new Map(); function gloom(f, dye = {}, k = .42) {
+    f.traverse(o => { if (!o.isMesh || !o.material?.color) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); m.color.multiplyScalar(k); if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
+    return f;
   }
 
   // ------------------------------------------------------------------ the empty places
