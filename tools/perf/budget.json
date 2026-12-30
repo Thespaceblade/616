@@ -47,6 +47,7 @@
   "veniceRialto": { "ci": { "tris": 2326478, "calls": 328, "secs": 474.4 } },
   "asgard": { "ci": { "tris": 750450, "calls": 36, "secs": 55.9 } },
   "culver": { "ci": { "tris": 1470844, "calls": 117, "secs": 292.9, "views": { "quad": { "tris": 1162593, "calls": 79 }, "air": { "tris": 1500000, "calls": 147 } } } },
+  "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } },
   "houseParty": { "ci": { "tris": 582074, "calls": 237, "secs": 89.8, "views": { "walkway": { "tris": 479123, "calls": 241 } } } }
  },
  "environments": {
@@ -103,6 +104,7 @@
   "malibuFlight": 72,
   "asgard": 40,
   "culver": 427,
+  "malibuAttack": 116,
   "houseParty": 65
  }
 }

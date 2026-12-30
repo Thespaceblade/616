@@ -33,8 +33,9 @@
 window.MALIBU_ARMOR = (() => {
   const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), slot = { file: null, figure: markII, scale: 1 };
   // one flame under each boot, along the shin, and one from each palm
-  function markII(S) {
-    const fig = ARMOR.figure(S, 'mark2'), r = fig.rig, sole = n => fig.getObjectByName('thruster_' + n);
+  function markII(S) { return worn(S, 'mark2'); }
+  function worn(S, id) {   // any suit of the armor library, ready to fly
+    const fig = ARMOR.figure(S, id), r = fig.rig, sole = n => fig.getObjectByName('thruster_' + n);
     return { fig, reactor: fig.getObjectByName('reactor'), jets: [...['right', 'left'].map((n, side) => ({ on: sole(n), from: r.knees[side], dir: [0, -1, 0], like: 'boot', side, size: 1 })), ...r.hands.map((on, palm) => ({ on, palm, like: 'palm', size: 1 }))] };
   }
   const PAIRS = ['shoulder', 'elbow', 'hand', 'hip', 'knee', 'foot'], SIDES = ['right', 'left'], NEEDED = ['trunk', 'head', ...PAIRS.flatMap(n => SIDES.map(s => n + '_' + s))];
@@ -85,5 +86,5 @@ window.MALIBU_ARMOR = (() => {
       return r;
     } catch (e) { console.error(`Armor slot: ${name} ${e.message}. The slot stays empty.`); return null; }
   };
-  return slot;
+  slot.worn = worn; return slot;
 })();
