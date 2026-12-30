@@ -97,7 +97,7 @@ window.CLIFFHOUSE = (() => {
   }
 
   // ------------------------------------------------------------------ smoke, fire, dust and splashes, all in one draw
-  const FIRES = [[-7, F1 + .6, 17, 2.6, 4.2, .26], [-22, F1 + .6, 11, 2.2, 3.6, .4], [2.5, F2 + .5, 19, 2, 3.4, .3], [13, F2 + .4, 15, 1.6, 2.8, .46], [-4, F1 + .3, -4, 1.4, 2.4, .56]];   // site axes: x, y, z, how wide, how high, from which damage
+  const FIRES = [[-7, F1 + .6, 17, 2.6, 4.2, .26], [-22, F1 + .6, 11, 2.2, 3.6, .4], [2.5, F2 + .5, 19, 2, 3.4, .3], [13, F2 + .4, 15, 1.6, 2.8, .46], [-6.5, F1 - .1, 10.4, 1.5, 2.6, .56]];   // site axes: x, y, z, how wide, how high, from which damage
   function effects(S, parts, o, lite) {
     const few = lite ? .45 : 1, E = K.fx.billows.emitters(few, 300), [wx, wz] = o.wind || [7, 3], L = [], gate = (e, f) => L.push({ n: e.n, at(q, i, t, k) { e.at(q, i, t); const g = f(k); q.a *= g; if (e.hot) q.heat *= g; } });
     for (const [x, y, z, w, h, from] of FIRES) { const p = turned([x, y, z]), on = k => ss(from, from + .1, k); gate({ ...E.flame(p, w, w * .7, h, 20, 1.5), hot: 1 }, on); gate(E.plume([p[0], p[1] + h * .5, p[2]], [wx * (1.4 + w * .4), 21 + w * 5, wz * 1.6], w * 1.5, 12 + w * 4, 84, { life: 17, hot: .035, tone: .05, pale: .19, a: .52, curl: .3 }), on); }
