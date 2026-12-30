@@ -125,9 +125,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      # The plan by its name: a run that opens no scene has no other file, and a lone file is put in results/ itself, not in results/plan/.
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
-          path: results
+          name: plan
+          path: results/plan
+      - uses: actions/download-artifact@v8
+        if: needs.scenes.result != 'skipped'
+        continue-on-error: true
+        with:
+          pattern: perf-*
+          path: results/perf
       - name: Everything asked for ran and passed
         run: node tools/ci/report.mjs results/plan/plan.json results --plan ${{ needs.plan.result }} --scenes ${{ needs.scenes.result }}
