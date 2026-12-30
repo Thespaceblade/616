@@ -61,7 +61,7 @@
   const T = THREE, E = LONDON.greenwichEvent, D = E.defaults, Q = new URLSearchParams(location.search), spot = location.hash.slice(1) || 'main', NAMES = { main: 'Main view', tall: 'Main view, phone', thor: 'Thor', ship: 'Where the ship stands', square: 'From behind Malekith', colonnade: 'In the colonnade', sky: 'The openings', river: 'From the river', air: 'From above' };
   function label(text, w, y) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#111c'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff'; g.font = '600 88px system-ui'; g.textAlign = 'center'; text.split('\n').forEach((t, i) => g.fillText(t, 512, 108 + i * 100));
-    const s = new T.Mesh(new T.PlaneGeometry(w, w / 4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide })); s.position.y = y; s.userData.keep = true; return s;
+    const s = new T.Mesh(new T.PlaneGeometry(w, w / 4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide })); s.userData.keep = true; s.material.side = T.FrontSide; const b = s.clone(), g2 = new T.Group(); b.rotation.y = Math.PI; g2.add(s, b); g2.position.y = y; return g2;
   }
   // The ship as blocks in the proportions of its slot: shaft, wider under the arms than at the foot, four arms, a point on top. A test of the place, not a design.
   function shipBlock(S, s) {
