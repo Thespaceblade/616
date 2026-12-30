@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Carrier kit test scene · development</title>
+<!-- core/carrier.js on its own page: dev/carrier.html#whole, #engine, #damage, #deck, #anchors, and #engine.inside and the like for other
+     places to stand (dev/carrier.js SETS). Options: ?light=day|golden|dusk|night  ?t=6 (the second the still stops at)  ?still=0 (let it run)
+     ?damage= (aft port engine) ?smoke= ?fire= ?debris= ?cloud= (density, 0 none) ?height= ?banks= ?haze= ?lost=aftPort,... ?spin= ?sway= ?seed=
+     ?pitch= ?roll= ?yaw= (degrees) ?nobody=1 ?marks=0 ?ui=0 -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  .dev{position:fixed;left:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  nav.dev{top:12px;right:12px}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  details.dev{bottom:12px;display:block;background:#000b;padding:8px 12px;border-radius:6px;max-width:calc(100vw - 48px)}
+  details.dev summary{cursor:pointer;min-height:24px}
+  details.dev form{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  details.dev label{display:flex;gap:7px;align-items:center;min-height:28px}
+  details.dev input[type=range]{width:120px}
+  details.dev p{flex-basis:100%;margin:4px 0 0}
+  @media (max-width:700px){ nav.dev a{padding:6px 9px;font-size:13px} details.dev input[type=range]{width:92px} }
+  .bare .dev{display:none}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Test sets"></nav>
+<details class="dev"><summary>Controls</summary><form><p id="about"></p>
+  <label>Damage <input type="range" id="damage" min="0" max="1" step="0.05" value="0.7"></label>
+  <label>Smoke <input type="range" id="smoke" min="0" max="2" step="0.05" value="1"></label>
+  <label>Fire <input type="range" id="fire" min="0" max="2" step="0.05" value="1"></label>
+  <label>Debris <input type="range" id="debris" min="0" max="2" step="0.05" value="1"></label>
+  <label>Cloud <input type="range" id="cloud" min="0" max="1" step="0.02" value="0.72"></label>
+  <label>Time <input type="range" id="time" min="0" max="20" step="0.05" value="6"></label>
+  <label>Light <select id="light"><option>day</option><option>golden</option><option>dusk</option><option>night</option></select></label>
+  <label><input type="checkbox" id="run"> Let it run</label>
+</form></details>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/pile.js"></script>
+<script src="core/smoke.js"></script>
+<script src="core/cloudsea.js"></script>
+<script src="core/carrier.js"></script>
+<script src="dev/carrier.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const { SETS } = CARRIER_TEST, [a, spot] = location.hash.slice(1).split('.'), here = SETS[a] ? a : 'whole', set = SETS[here], q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+  CARRIER_TEST.set = set; CARRIER_TEST.spot = spot;
+  const link = (h, t, on) => `<a href="dev/carrier.html${location.search}#${h}"${on ? ' aria-current="true"' : ''}>${t}</a>`;
+  document.querySelector('nav.dev').innerHTML = Object.entries(SETS).map(([k, v]) => link(k, v.name, k === here)).join('') + '<span style="flex-basis:100%"></span>' + ['', ...Object.keys(set.spots)].map(n => link(here + (n && '.' + n), n || 'main view', n === (set.spots[spot] ? spot : ''))).join('');
+  $('about').textContent = set.about; requestAnimationFrame(() => { if (innerWidth >= 700) document.querySelector('details.dev').open = true; });
+  addEventListener('hashchange', () => location.reload());
+  const go = (k, v) => { q.set(k, v); location.search = q; }, first = { damage: Array.isArray(set.engines) ? set.engines[3] : set.engines?.aftPort || 0, smoke: set.smoke ?? 1, fire: set.fire ?? 1, debris: 1, cloud: .72, time: 6 };
+  for (const k in first) $(k).value = q.get(k === 'time' ? 't' : k) || first[k];
+  $('light').value = q.get('light') || 'day'; $('run').checked = q.get('still') === '0'; $('time').disabled = $('run').checked;
+  if (q.get('ui') === '0') document.body.classList.add('bare');
+  const view = window.VIEW = NYC.makeView($('stage'), 'carrierTest', { wheel: true }), ship = f => { const c = view.S?.carrier; if (c) f(c); };
+  $('damage').oninput = e => ship(c => c.set({ engines: { aftPort: +e.target.value } }));
+  for (const k of ['smoke', 'fire', 'debris']) $(k).oninput = e => ship(c => c.set({ [k]: +e.target.value }));
+  $('cloud').oninput = e => ship(c => c.set({ clouds: +e.target.value ? { density: +e.target.value } : false }));
+  $('time').oninput = e => ship(c => { c.update(+e.target.value); NYC.redraw(); });
+  $('light').onchange = e => go('light', e.target.value); $('run').onchange = e => go('still', e.target.checked ? '0' : '1');
+})();
+</script>
+</body>
+</html>
