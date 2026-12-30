@@ -20,7 +20,7 @@
   // The other places to stand, in the order of their buttons (core/viewpoints.js)
   const POINTS = [
     { id: '', name: 'The confrontation' }, { id: 'vanko', name: 'Vanko', ...cam([-76.5, 3.35, -44.1], [-75.7, 3.1, -40.5], 44) }, { id: 'mark5', name: 'The Mark V', ...cam([-75.9, 3.3, -45], [-77.9, 3.15, -42], 44) },
-    { id: 'car', name: 'The cut car', ...cam([-77, 3.7, -38.6], [-77, 2.5, -33], 52) }, { id: 'stand', name: 'Over the fence', ...cam([-86.6, 7.2, -49.5], [-76.6, 2.7, -39.6], 40) },
+    { id: 'car', name: 'The cut car', ...cam([-76.3, 3.7, -40.3], [-79.7, 2.9, -38.7], 58), orbit: { az: [-.3, .3], dist: [.7, 1.15], polar: [1.2, 1.55] } }, { id: 'stand', name: 'Over the fence', ...cam([-86.6, 7.2, -49.5], [-76.6, 2.7, -39.6], 40) },
     { id: 'harbour', name: 'From the harbour wall', ...cam([-68.4, 4.0, -40.6], [-77.4, 3.1, -41], 48) }, { id: 'air', name: 'From above', ...cam([-52, 26, -76], [-78, 2, -34], 46) },
   ];
   const VAN = { x: -75.5, z: -40.5, ry: -2.62 }, TONY = { x: -78.35, z: -42, ry: 1.5 };
@@ -36,7 +36,7 @@
     for (const f of ['ground', 'sea', 'hills']) await step(() => MONACO[f](k)); await step(() => MONACO.buildings(k, { at: [-74, -38], tone: { [k.D.n.heracles]: '#dcbf98', [k.D.n.shangrila]: '#e3cba6' } })); await step(() => MONACO.trees(k));
     const r = await step(() => MONACO_RACE.build(k)); await step(() => k.finish());
     await step(() => people(S, r)); await step(() => wrecks(S, r)); await step(() => limousine(S, r));
-    S.cam = c; S.camPlanned = true; S.still = 3; S.swing = .22; S.solid = k.solid; S.camFloor = 2.5; S.maxPolar = 1.62; S.orbit = { az: [-.8, .8], dist: [.55, 2.2], polar: [.9, 1.6] }; LONDON.keepShadow(S); LONDON.sunReach(S, 90);
+    S.cam = c; S.camPlanned = true; S.still = 3; S.swing = .22; S.solid = k.solid; S.camFloor = 2.5; S.maxPolar = 1.62; S.orbit = { az: [-.8, .8], dist: [.55, 2.2], polar: [.9, 1.6] }; LONDON.keepShadow(S); LONDON.sunReach(S, 90); STK.hold(S);
   }
 
   function people(S, r) {
