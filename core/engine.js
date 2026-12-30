@@ -40,7 +40,7 @@
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
-    puenteantiguo: ['scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo.js'],   // an environment without an event: it opens on its page in dev/ only
+    puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo.js'],   // an environment without an event: it opens on its page in dev/ only
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
@@ -60,7 +60,7 @@
     triskelion: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
     malibuFlight: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
-    puenteantiguo: { at: [34.5, -106.2], r: 1400, sky: 0, bare: true, away: true },
+    puenteantiguo: { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true },
     starkroof: { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true },
     hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it
     world: { at: [0, 0], r: 1000, bare: true } };
