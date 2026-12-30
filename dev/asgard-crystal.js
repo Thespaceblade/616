@@ -13,7 +13,7 @@
   const SHAPES = [() => new T.BoxGeometry(1.7, 1.7, 1.7).translate(0, .85, 0), () => new T.SphereGeometry(1, 48, 32).translate(0, 1, 0), () => new T.CylinderGeometry(.85, .85, 2, 6).toNonIndexed().translate(0, 1, 0), () => new T.TorusGeometry(.75, .3, 24, 64).translate(0, 1.05, 0), () => new T.OctahedronGeometry(1.1).translate(0, 1.1, 0)];
   const VIEWS = { '': { p: [4.6, 8.2, 16.5], t: [-.2, .3, -2.6], fov: 40 }, close: { p: [-1.6, 2.1, 9.4], t: [-1.5, 1, 4], fov: 44 }, slab: { p: [21, 5, 12.5], t: [14.6, .6, 1], fov: 44 }, cluster: { p: [-14.4, 3.4, 9.6], t: [-11.6, 1.7, 2.6], fov: 42 } };
   async function build(S) {
-    S.when = { at: 'nyc', date: '2026-06-21', hour: q.get('light') === 'day' ? 12 : 20, weather: 'clear' }; LOOK.start(S, 'crystalTest', { size: 90 }); K.ground(S, { col: '#1d1f23', rough: .55 });
+    LOOK.start(S, 'crystalTest', { size: 90 }); K.ground(S, { col: '#1d1f23', rough: .55 });
     const mats = [], flat = (g, f) => { if (f) g.computeVertexNormals(); return g; };
     ROWS.forEach(([name, vals, f], r) => vals.forEach((v, i) => { const p = f(v), m = CRYSTAL.material({ facet: .5, depth: 1.1, glow: 1, flat: r % 5 !== 1 && r % 5 !== 3, ...p, flow: { dir: [0, 1, 0], speed: 1.5, scale: .4, spread: 2.4, pulse: .5, ...p.flow } }), o = new T.Mesh(flat(SHAPES[r % 5](), r % 5 === 2), m); o.position.set((i - 2) * 3, .02, 4 - r * 3); o.rotation.y = .5 + r * .2; o.castShadow = o.receiveShadow = true; S.add(o); mats.push(m); S.label(`${name}: ${v}`, o.position.x, 2.6, o.position.z); }));
     const cl = CRYSTAL.material({ facet: .5, depth: 1, flat: true, glow: 1.2, flow: { dir: [0, 1, 0], speed: 1.2, scale: .5, spread: 4 } }), c = new T.Mesh(CRYSTAL.cluster({ height: 4, n: 13, spread: .6 }), cl); c.position.set(-11.5, 0, 2.5); c.castShadow = c.receiveShadow = true; S.add(c); mats.push(cl); S.label('CRYSTAL.cluster', -11.5, 4.6, 2.5);
@@ -23,5 +23,6 @@
     const st = K.std('#6d6a66', .9); for (const z of [-7.4, 9.4]) { const o = new T.Mesh(new T.BoxGeometry(5.6, 1.25, 1.6), st); o.position.set(14.5, .4, z); o.castShadow = o.receiveShadow = true; S.add(o); }
     const v = VIEWS[window.ASGARD_CRYSTAL.spot] || VIEWS['']; S.cam = innerWidth < innerHeight * .8 ? { ...v, fov: v.fov * 1.6 } : v; S.camPlanned = true; S.near = .1; S.swing = 0; S.spin = 0; S.maxPolar = PI * .55; S.camFloor = .4; S.orbit = { dist: [.3, 2], az: [-1.5, 1.5] };
   }
-  window.ASGARD_CRYSTAL = { VIEWS, spot: '' }; SC.crystalTest = { at: [40.7128, -74.006], r: 600, sky: 0, bare: true, away: true, build };
+  window.ASGARD_CRYSTAL = { VIEWS, spot: '' }; SC.crystalTest = { at: [40.7128, -74.006], r: 600, sky: 0, bare: true, away: true, build,
+    when: { at: 'nyc', date: '2026-06-21', hour: q.get('light') === 'day' ? 12 : 19.2, weather: 'clear' } };   // a sun low enough to light the crystals from the side; ?light=day: noon
 })();
