@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Washington, D.C. set (development)</title>
 <!-- The D.C. views (scenes/dc.js) on their own page: dev/dc.html#dcmonument, #dcwhitehouse, #dchains, and the event there, #triskelion.
+     #triskelion.bay, .glass, .sam and .window stand close to its people (scenes/triskelion-heroes.js).
      Options: ?blossom=0|1  ?season=summer|spring  ?light=day|gold|dusk|grey -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
@@ -39,6 +40,7 @@
 <script src="districts/dc-landmarks.js"></script>
 <script src="scenes/dc.js"></script>
 <script src="scenes/triskelion.js"></script>
+<script src="scenes/triskelion-heroes.js"></script>
 <script src="scenes/monument.js"></script>
 <script src="scenes/hains.js"></script>
 <script src="core/engine.js"></script>
@@ -50,8 +52,10 @@
     dcwhitehouse: ['White House', 'The White House from the South Lawn, with the East Wing as it stood until 2025. The last fight of Captain America: Brave New World (2025) begins here.'],
     dchains: ['Hains Point', 'Sam Wilson and the Red Hulk among the cherry trees at the foot of East Potomac Park: the end of the last fight of Captain America: Brave New World (2025).'],
   };
-  const at = location.pathname + location.search, bar = document.getElementById('dcbar'), key = NOTE[location.hash.slice(1)] ? location.hash.slice(1) : 'triskelion';
+  const at = location.pathname + location.search, bar = document.getElementById('dcbar'), [name, spot] = location.hash.slice(1).split('.'), key = NOTE[name] ? name : 'triskelion';
   bar.innerHTML = Object.entries(NOTE).map(([k, [n]]) => `<a href="${at}#${k}"${k === key ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  const SPOT = { bay: 'In the glass bay', glass: 'Under its broken floor', sam: 'Beside Sam Wilson', window: 'Below the window' }, D = K.dc.triskelion;
+  if (key === 'triskelion') { D.spot = SPOT[spot] ? spot : ''; bar.innerHTML += '<span style="flex-basis:100%"></span>' + ['', ...Object.keys(D.spots)].map(n => `<a href="${at}#triskelion${n && '.' + n}"${n === D.spot ? ' aria-current="true"' : ''}>${n ? SPOT[n] : 'Main view'}</a>`).join(''); }
   document.getElementById('dcnote').textContent = NOTE[key][1];
   addEventListener('hashchange', () => location.reload());
   const v = window.dcView = NYC.makeView(document.getElementById('dc-stage'), key, { wheel: true });
