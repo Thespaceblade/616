@@ -107,7 +107,7 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there. Both sort the events by MCU phase (`phase` on each film in `pages/data.js`) |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), lawns and open ground (`ground.js`), the Earth from space and the flights between places (`world.js`), the way to Battleworld (`incursion.js`), open water pushed out of level (`waterbody.js`), creatures of molten rock (`molten.js`, test page `dev/molten.html`), the Iron Man suits of 2008 (`armor.js`), and the figures of single films (`brave.js`, `civilwar.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
@@ -149,8 +149,8 @@ Then open http://localhost:8616.
   three at once; removing the label or closing the pull request frees its place.
 - **Time and weather.** No scene has a sky or a light scheme of its own. It has one row in `WHEN` in `core/look.js` that says
   where it is, the date, the hour on the clocks there and the weather:
-  `battle: { at: 'nyc', date: '2012-05-04', hour: 14.6, weather: 'clear' }`. `at` is a place of `PLACES` (or `[latitude, longitude]`;
-  the time zone is that of the nearest place within 600 km, or the row's own `tz`), `weather` a state of `WEATHER` (`clear`, `cloudless`, `fair`, `broken`, `overcast`, `brooding`, `rain`,
+  `battle: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' }`. `at` is a place of `PLACES` (or `[latitude, longitude]`;
+  the time zone is that of the nearest place within 600 km, or the row's own `tz`), `weather` a state of `WEATHER` (`clear`, `cloudless`, `fair`, `broken`, `overcast`, `brooding`, `veiled`, `rain`,
   `snow`, `smoke`, `haze`, `mist`) or its weights. From the row come the sun and the moon where they really stood (daylight saving
   included), the moon's phase and the strength of its light, the stars, the sky's colours, clouds, haze, key and fill light,
   exposure and reflections. The builder calls `SC._h.baseA(S, D, { ... })`, or `LOOK.start(S, key)` if it lays its own ground,
@@ -187,7 +187,7 @@ Then open http://localhost:8616.
   A street lamp is `K.lamp.post(kind, o)`: `cobra`, `davit`, `park`, `mast`, `fluted`, `lantern` (1943), `torn`. It returns the parts
   (shape, finish, colour, place) and the scene's own kit draws them, so a post merges with what stands round it. A lit window is
   `K.lamp.room(i)`: the room behind the sash, four pictures on one material.
-- **Ground.** Lawns and open ground are in `core/ground.js`: `K.ground.lawn(colour, o)` is the grass of every park (blades and worn
+- **Ground.** Lawns and open ground are in `core/ground.js`: `K.ground.lawn(colour, o)` is the grass of every park in New York and Washington (London, San Francisco and Venice still draw their lawn with `LONDON.turf()` in `districts/london-light.js`) (blades and worn
   patches near the eye, mowing stripes on request; plainer on phones), `K.ground.grain(material, amount, size, relief, { far, steep })` adds
   grain in world metres to any ground (sand, a plaza, a river bank), and `turf`, `sod`, `broad`, `scaled` are the pictures and patches
   Washington's lawns were first made with. `K.landSea` uses the lawn for the city's parks.
@@ -195,7 +195,7 @@ Then open http://localhost:8616.
   nearest the opening view at full detail and the next ring at the second level, whichever file planted them, as long as they came
   from `K.nature.unit`; the city's own street trees are toned from lime to leaf green. Broken masonry is `K.kit.shape.chunk`
   with `K.surface('rubble')` (stillkit's `k.rubble`).
-- **Water.** Every water is `K.water(S, { kind, y })` in `core/water.js`: `harbour` (the city's own, from `K.landSea`), `river`, `sea`,
+- **Water.** Open water is `K.water(S, { kind, y })` in `core/water.js` (not yet: the ponds of `districts/flushing.js` and the fountain basins of `districts/greenwich.js`, which are plain glossy surfaces): `harbour` (the city's own, from `K.landSea`), `river`, `sea`,
   `surf`, `pool`, and `map` for the whole city from above. One set of ripples for all of them, laid out by place in the world, and what
   stands over the water shows in it: a second camera draws the scene mirrored, only while open water is in view (`mirror.land(x, z)`
   says where the surface is under ground). `night` gives a faint sheen so ripples read in the dark, `rain` a rougher surface; a scene

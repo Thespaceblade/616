@@ -610,7 +610,7 @@
     const reveal = spellG('#ff9a30', 2.6, 1.6); reveal.position.set(STR.x + 1.1, 2.3, STR.z); reveal.rotation.y = Math.PI / 2;
     const lift = spellG('#ffa040', 1.2, 2.5);
     const portal = new T.Group(); root.add(portal); portal.position.set(-19.5, 1.25, -2.2); portal.rotation.y = Math.PI / 2;
-    { const n = 420, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i / n * tau, r = 1.25 + (Math.random() - .5) * .1; p.set([Math.cos(a) * r, Math.sin(a) * r, 0], i * 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); portal.add(new T.Points(g, K.fx.points('magic', { color: '#ffb040', size: .09, map: K.dotTex || null, transparent: true, blending: T.AdditiveBlending, depthWrite: false }))); portal.add(K.glow({ add: o => portal.add(o) }, '#ff9a30', 4, 0, 0, 0, .5)); }
+    { const RS = K.rng(613), n = 420, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i / n * tau, r = 1.25 + (RS() - .5) * .1; p.set([Math.cos(a) * r, Math.sin(a) * r, 0], i * 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); portal.add(new T.Points(g, K.fx.points('magic', { color: '#ffb040', size: .09, map: K.dotTex || null, transparent: true, blending: T.AdditiveBlending, depthWrite: false }))); portal.add(K.glow({ add: o => portal.add(o) }, '#ff9a30', 4, 0, 0, 0, .5)); }
     await SC._h.pause();
     // spell whips: glowing tubes, rewritten every frame
     const whipM = K.mat.basic({ color: '#ffc46a', transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, fog: false });
@@ -619,11 +619,12 @@
     await SC._h.pause();
     // ichor when the pole goes in; dust and grit where arms hit the street
     const burstN = 600, burstG = new T.BufferGeometry(), burstP = new Float32Array(burstN * 3), burstV = [];
-    for (let i = 0; i < burstN; i++) burstV.push(V(Math.random() - .5, Math.random() * .8, Math.random() - .5).normalize().multiplyScalar(2 + Math.random() * 7));
+    const RB = K.rng(622);
+    for (let i = 0; i < burstN; i++) burstV.push(V(RB() - .5, RB() * .8, RB() - .5).normalize().multiplyScalar(2 + RB() * 7));
     burstG.setAttribute('position', new T.BufferAttribute(burstP, 3));
     const burst = new T.Points(burstG, K.fx.points('debris', { color: '#c7d24a', size: .3, map: K.dotTex, transparent: true, opacity: .9, depthWrite: false })); burst.frustumCulled = false; root.add(burst);
     const dustN = 900, dustG = new T.BufferGeometry(), dustP = new Float32Array(dustN * 3);
-    for (let i = 0; i < dustN; i++) { const a = Math.random() * tau, r = 3 + Math.random() * 12; dustP.set([16 + Math.cos(a) * r, Math.random() * 4, .5 + Math.sin(a) * r * .45], i * 3); }
+    for (let i = 0; i < dustN; i++) { const a = RB() * tau, r = 3 + RB() * 12; dustP.set([16 + Math.cos(a) * r, RB() * 4, .5 + Math.sin(a) * r * .45], i * 3); }
     dustG.setAttribute('position', new T.BufferAttribute(dustP, 3));
     const dust = new T.Points(dustG, K.fx.points('dust', { color: '#cfc4b0', size: 2.4, map: K.smokeTex || null, transparent: true, opacity: .22, depthWrite: false })); root.add(dust);
     await SC._h.pause();
