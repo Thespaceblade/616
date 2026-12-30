@@ -97,7 +97,8 @@ window.PEOPLE = (() => {
     const val = new Uint8Array(nv), rim = new Uint8Array(nv); for (const e of edges) { val[e[0]]++; val[e[1]]++; if (e[3] < 0) { rim[e[0]] = 1; rim[e[1]] = 1; } }
     return { V, nv, nq, quadV, edges, val, rim, idx, from, cv, points: nv + edges.length + nq };
   });
-  function finer(S, P) {
+  // hold: the open edge stays where the coarser mesh has it, so that a finer piece fits onto a coarser one.
+  function finer(S, P, hold) {
     const { V, nv, nq, quadV, edges, val, rim } = S, ne = edges.length, O = new Float32Array(S.points * 3), fo = nv + ne;
     for (let f = 0; f < nq; f++) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < 4; j++) s += P[V[quadV[f * 4 + j]] * 3 + k]; O[(fo + f) * 3 + k] = s / 4; }
     const F = new Float32Array(nv * 3), R = new Float32Array(nv * 3), nf = new Uint8Array(nv);
@@ -108,16 +109,17 @@ window.PEOPLE = (() => {
         if (g < 0 || !(rim[a])) R[a * 3 + k] += m; if (g < 0 || !(rim[b])) R[b * 3 + k] += m;
       }
     }
-    for (let v = 0; v < nv; v++) for (let k = 0; k < 3; k++) { const p = P[V[v] * 3 + k], n = val[v]; O[v * 3 + k] = rim[v] ? p * .75 + R[v * 3 + k] / 8 : (F[v * 3 + k] / nf[v] + 2 * R[v * 3 + k] / n + (n - 3) * p) / n; }
+    for (let v = 0; v < nv; v++) for (let k = 0; k < 3; k++) { const p = P[V[v] * 3 + k], n = val[v]; O[v * 3 + k] = rim[v] ? hold ? p : p * .75 + R[v * 3 + k] / 8 : (F[v * 3 + k] / nf[v] + 2 * R[v * 3 + k] / n + (n - 3) * p) / n; }
     return O;
   }
   // Geometry of a piece from the points of every vertex: normals over the whole surface, no break at the edges of the sheet. paint(v, c) gives the colour of a vertex.
-  function build(p, P, paint, { fine = false, normals } = {}) {
+  function build(p, P, paint, { fine = false, normals, hold } = {}) {
     let idx, uv, pos, nor, col, vert;
     const C = D.corner;
     if (fine && p.quads) {
-      const S = split(p), O = finer(S, P), n = S.from.length; idx = []; uv = new Float32Array(n * 2); pos = new Float32Array(n * 3); nor = new Float32Array(n * 3); col = new Float32Array(n * 3);
-      const N = facing(S.idx, S.cv, O, S.points, 4), c0 = [0, 0, 0], tone = new Float32Array(D.n * 3).fill(-1), at = v => { const o = v * 3; if (tone[o] < 0) { paint(v, c0); tone[o] = c0[0]; tone[o + 1] = c0[1]; tone[o + 2] = c0[2]; } return o; };
+      const S = split(p), O = finer(S, P, hold), n = S.from.length; idx = []; uv = new Float32Array(n * 2); pos = new Float32Array(n * 3); nor = new Float32Array(n * 3); col = new Float32Array(n * 3);
+      const N = facing(S.idx, S.cv, O, S.points, 4); if (hold) { const W = normals || whole(P), set3 = (i, a, b) => { const m = [0, 1, 2].map(k => W[a * 3 + k] + W[b * 3 + k]), l = Math.hypot(...m) || 1; for (let k = 0; k < 3; k++) N[i * 3 + k] = m[k] / l; }; for (let v = 0; v < S.nv; v++) if (S.rim[v]) set3(v, S.V[v], S.V[v]); S.edges.forEach(([a, b, , g], i) => { if (g < 0) set3(S.nv + i, S.V[a], S.V[b]); }); }
+      const c0 = [0, 0, 0], tone = new Float32Array(D.n * 3).fill(-1), at = v => { const o = v * 3; if (tone[o] < 0) { paint(v, c0); tone[o] = c0[0]; tone[o + 1] = c0[1]; tone[o + 2] = c0[2]; } return o; };
       for (let i = 0; i < n; i++) {
         const v = S.cv[i] * 3, a = S.from[i], w = 1 / a.length; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = O[v + k]; nor[i * 3 + k] = N[v + k]; }
         for (const c of a) { uv[i * 2] += D.uv[c * 2] * w; uv[i * 2 + 1] += D.uv[c * 2 + 1] * w; const o = at(C[c]); for (let k = 0; k < 3; k++) col[i * 3 + k] += tone[o + k] * w; }
@@ -153,6 +155,7 @@ window.PEOPLE = (() => {
 
   // ---------------------------------------------------------------- skin tone, vertex by vertex: what the plain colour of a figure's skin is multiplied by
   // Places are taken from the undistorted mesh, so they sit on the same lips and knuckles whoever wears them.
+  const join = (a, b) => { const g = new T.BufferGeometry(), n = a.attributes.position.count; for (const k of ['position', 'normal', 'uv', 'color']) { const A = a.attributes[k], B = b.attributes[k], q = new Float32Array(A.array.length + B.array.length); q.set(A.array); q.set(B.array, A.array.length); g.setAttribute(k, new T.BufferAttribute(q, A.itemSize)); } const i = [...a.index.array, ...Array.from(b.index.array, v => v + n)]; g.setIndex(n + b.attributes.position.count > 65535 ? new T.Uint32BufferAttribute(i, 1) : new T.Uint16BufferAttribute(i, 1)); return g; };
   const LIPS = () => keep('lips', () => { const m = new Float32Array(D.n); for (const k of ['mouth-upperlip-volume-incr', 'mouth-lowerlip-volume-incr']) { const { i, d } = D.shapes[k](), n = i.length; let top = 0; for (let j = 0; j < n; j++) top = Math.max(top, Math.hypot(d[j], d[n + j], d[2 * n + j])); for (let j = 0; j < n; j++) if (i[j] < D.n) m[i[j]] = Math.max(m[i[j]], smooth(.12, .4, Math.hypot(d[j], d[n + j], d[2 * n + j]) / top)); } return m; });
   // Hollows: how much the surface folds in at each vertex, from the smoothed body.
   const hollow = P => { const S = relax(P, 6), N = whole(P), o = new Float32Array(D.n); for (let v = 0; v < D.n; v++) { const i = v * 3; o[v] = (S[i] - P[i]) * N[i] + (S[i + 1] - P[i + 1]) * N[i + 1] + (S[i + 2] - P[i + 2]) * N[i + 2]; } return o; };
@@ -172,7 +175,7 @@ window.PEOPLE = (() => {
         if (brow) put(brow * gauss(y - (7.425 + .28 * Math.min(.36, x) - .4 * Math.max(0, x - .43)), .05) * smooth(.1, .17, x) * smooth(.66, .5, x) * face, .3, .27, .26);
       }
       // skin under hair takes the hair's colour: dark, so that a parting or a thin place looks like one
-      if (roots && y > 6.3) { const a = API.scalp(v, roots.line) * .8; put(a, ...roots.tint); } if (grown) { const a = API.beardField(v, grown.style) * .5; put(a, ...grown.tint); }
+      if (roots && y > 6.3) { const a = API.scalp(v, roots.line) * .8; put(a, ...roots.tint); } if (grown) { const a = API.beardField(v, grown.style) * .74; put(a, ...grown.tint); }
       c[0] = r * LIGHT; c[1] = g * LIGHT; c[2] = b * LIGHT;   // the painted sheet is darker than white by as much
     };
   };
@@ -234,7 +237,7 @@ window.PEOPLE = (() => {
   function brows(P, n, thick, recipe) {
     const N = whole(P), pos = [], nor = [], uv = [], col = [], idx = []; let q = 9; const R = () => (q = q * 16807 % 2147483647) / 2147483647, f = recipe.sex || 0, high = mix(.066, .036, f) * (.55 + .7 * thick), y0 = x => 7.40 + .26 * Math.min(.36, x) + mix(0, .035, f) - .45 * Math.max(0, x - .43);
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const t = Math.pow(R(), .85), x = .13 + .5 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = R() * 2 - 1, y = y0(x) + e * w * .5, l = (.075 + .05 * R()) * (1 - .25 * t), a = mix(.85, -.12, smooth(0, .28, t)) - e * .4 * smooth(.05, .4, t) + (R() - .5) * .3, o = pos.length / 3, b = (n > 100 ? .011 : .02) * (.8 + .5 * R()), shade = .8 + .45 * R(), u = (1 + (R() * 7 | 0)) / 8 + .035;
+      const t = Math.pow(R(), .85), x = .13 + .43 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = R() * 2 - 1, y = y0(x) + e * w * .5, l = (.075 + .05 * R()) * (1 - .25 * t), a = mix(.85, -.12, smooth(0, .28, t)) - e * .4 * smooth(.05, .4, t) + (R() - .5) * .3, o = pos.length / 3, b = (n > 100 ? .011 : .02) * (.8 + .5 * R()), shade = .8 + .45 * R(), u = (1 + (R() * 7 | 0)) / 8 + .035;
       for (let k = 0; k <= 2; k++) { const v = k / 2, p = on(P, s * (x + Math.cos(a) * l * v), y + Math.sin(a) * l * v, .0006 + .0022 * v, N), r = on(P, s * (x + Math.cos(a) * l * v - Math.sin(a) * b), y + Math.sin(a) * l * v + Math.cos(a) * b, .0006 + .0022 * v, N); if (!p || !r) { pos.length = o * 3; nor.length = o * 3; uv.length = o * 2; col.length = o * 3; break; } pos.push(...p, ...r); nor.push(0, .3, .95, 0, .3, .95); uv.push(u, .1 + .88 * v, u + .05, .1 + .88 * v); col.push(shade, shade, shade, shade, shade, shade); }
       if (pos.length / 3 === o + 6) for (let k = 0; k < 2; k++) { const c = o + k * 2; s > 0 ? idx.push(c, c + 2, c + 1, c + 1, c + 2, c + 3) : idx.push(c, c + 1, c + 2, c + 1, c + 3, c + 2); }
     }
@@ -364,7 +367,7 @@ window.PEOPLE = (() => {
     // Joints smooth out, and the muscles come back on top, stronger than they were: what stands out of the resting body, along its normals.
     const soft = keep('soft', () => { const f = new Float32Array(D.n), S = set(/^(root|pelvis|spine|clavicle|shoulder|upperarm|lowerarm|upperleg|lowerleg|neck01)/); for (let v = 0; v < 13380; v++) f[v] = smooth(.35, .95, share(v, S)); return f; });
     const rise = keep('rise' + stamp(recipe), () => { const N = whole(R), S = relax(R, 16, .6), Z = relax(R, 2, .5), h = new Float32Array(D.n); for (let v = 0; v < 13380; v++) { const i = v * 3; h[v] = (Z[i] - S[i]) * N[i] + (Z[i + 1] - S[i + 1]) * N[i + 1] + (Z[i + 2] - S[i + 2]) * N[i + 2]; h[v] = clamp(h[v], -.1, .16) * (1 - smooth(.1, .3, Math.abs(h[v]))); } return h; });
-    const Q = relax(P, 14, .6), Q2 = relax(Q, 40, .6), N = whole(Q), pit = keep('pit', () => { const f = new Float32Array(D.n), a = [1.42, 4.5, .02]; for (let v = 0; v < 13380; v++) { const o = v * 3; f[v] = smooth(.85, .3, Math.hypot(Math.abs(D.P[o]) - a[0], (D.P[o + 1] - a[1]) * .9, (D.P[o + 2] - a[2]) * .75)); } return f; }), wide1 = (girth.arm + girth.thigh) / 2; for (let v = 0; v < 13380; v++) { const f = soft[v]; if (!f) continue; const i = v * 3, a = pit[v], h = rise[v] * wide1 * gain * (1 - a); for (let q = 0; q < 3; q++) P[i + q] = mix(P[i + q], mix(Q[i + q], Q2[i + q], a) + N[i + q] * h, f); }
+    const Q = relax(P, 14, .6), Q2 = relax(Q, 40, .6), N = whole(Q), pit = keep('pit', () => { const f = new Float32Array(D.n), a = [1.42, 4.5, .02]; for (let v = 0; v < 13380; v++) { const o = v * 3; f[v] = smooth(.85, .3, Math.hypot(Math.abs(D.P[o]) - a[0], (D.P[o + 1] - a[1]) * .9, (D.P[o + 2] - a[2]) * .75)); } return f; }), groin = only ? null : [0, 1].map(s => { const [a, b] = j.legs[s], d = sub(b, a); return smooth(.35, 1, Math.acos(clamp(-d[1] / (len(d) || 1), -1, 1))); }), crease = keep('crease', () => { const f = new Float32Array(D.n); for (let v = 0; v < 13380; v++) { const o = v * 3; f[v] = smooth(1.5, .5, Math.hypot((Math.abs(D.P[o]) - .95) * .8, D.P[o + 1] - .55, (D.P[o + 2] - .5) * .8)); } return f; }), pecs = keep('pecs', () => { const f = new Float32Array(D.n); for (let v = 0; v < 13380; v++) { const o = v * 3; f[v] = smooth(2.5, 3.1, D.P[o + 1]) * smooth(5, 4.5, D.P[o + 1]) * smooth(.25, .7, D.P[o + 2]) * smooth(1.7, 1.3, Math.abs(D.P[o])); } return f; }), wide1 = (girth.arm + girth.thigh) / 2; for (let v = 0; v < 13380; v++) { const f = soft[v]; if (!f) continue; const i = v * 3, a = Math.max(pit[v], groin ? crease[v] * groin[D.P[i] < 0 ? 0 : 1] : 0, pecs[v] * .55), h = rise[v] * wide1 * gain * (1 - a); for (let q = 0; q < 3; q++) P[i + q] = mix(P[i + q], mix(Q[i + q], Q2[i + q], a) + N[i + q] * h, f); }
     if (o.shape) o.shape(P, N);
     for (let v = 0; v < D.all; v++) { P[v * 3] /= wide[0]; P[v * 3 + 2] /= wide[1]; } return P;
   }
@@ -381,15 +384,20 @@ window.PEOPLE = (() => {
       const w = lod > 0 ? 3 : 4, F = lod > 0 ? D.level[lod > 1 ? 2200 : 7200] : D.faces.body, q = []; for (let i = 0; i < F.length; i += w) { let n = 0; for (let k = 0; k < w; k++) if (some(D.corner[F[i + k]])) n++; if (all ? n === w : n < w) for (let k = 0; k < w; k++) q.push(F[i + k]); } return { name: `cut${name}${lod}${t ? [t.from, t.to] : ''}`, quads: w === 4 ? q : null, triangles: w === 3 ? q : null };
     });
     const paint = o.paint || tone(o.recipe, o);
-    out.skin = build(t ? cut('skin', false, cover) : cut('bare', false, () => false), P, paint, { fine: lod < 0 });
+    // Near by, the head is twice as fine as the body under it: that is where anyone looks.
+    const whole1 = t ? cut('skin', false, cover) : cut('bare', false, () => false);
+    if (lod < 0 && whole1.quads) {
+      const [top, rest] = keep('halves' + whole1.name, () => { const a = [], b = []; for (let i = 0; i < whole1.quads.length; i += 4) { const q = whole1.quads.slice(i, i + 4); (q.every(c => D.P[D.corner[c] * 3 + 1] > 5.5) ? a : b).push(...q); } return [{ name: whole1.name + 'top', quads: a }, { name: whole1.name + 'rest', quads: b }]; });
+      out.skin = join(build(top, P, paint, { fine: true, hold: true, normals: N }), build(rest, P, paint, { normals: N }));
+    } else out.skin = build(whole1, P, paint, { normals: N });
     if (t) {
       // Trousers: the legs again, a finger's breadth out, in folds that gather in the crotch, at the knee and over the torn hem.
       const C = new Float32Array(P), white = (v, c) => { const d = down(v), h = 1 - .3 * smooth(t.to - .12, t.to + .05, d); c[0] = c[1] = c[2] = h; };
       for (let v = 0; v < 13380; v++) if (L[v]) {
         const i = v * 3, d = down(v), x = D.P[i], z = D.P[i + 2], a = Math.atan2(Math.abs(x) - 1.35, z), side = x < 0 ? 1.7 : 0, f = .55 * Math.sin(d * 9 + 2.2 * a + side) + .8 * Math.exp(-((d - .06) ** 2) / .02) * Math.sin(a * 5 + d * 34 + side) + 1.1 * Math.exp(-((d - 1) ** 2) / .035) * Math.sin(d * 42 + 1.8 * a + side) + .6 * smooth(t.to - .5, t.to, d) * Math.sin(a * 6 + d * 11 + side);
-        const e = t.off * (1 + 1.1 * smooth(.25, t.to, d)) + t.fold * f; let slip = 0; if (d > t.to - .16) slip = t.rag * smooth(t.to - .16, t.to, d) * (Math.sin(a * 7 + side * 3) * .5 + Math.sin(a * 17 + 1) * .35 + Math.sin(a * 31 + side) * .25); for (let k = 0; k < 3; k++) C[i + k] = P[i + k] + N[i + k] * e; C[i + 1] -= slip;
+        const e = t.off * (1 + .5 * smooth(.25, t.to, d)) + t.fold * f; let slip = 0; if (d > t.to - .16) slip = t.rag * smooth(t.to - .16, t.to, d) * (Math.sin(a * 7 + side * 3) * .5 + Math.sin(a * 17 + 1) * .35 + Math.sin(a * 31 + side) * .25); for (let k = 0; k < 3; k++) C[i + k] = P[i + k] + N[i + k] * e; C[i + 1] -= slip;
       }
-      out.cloth = build(cut('cloth', true, wear), C, white, { fine: lod < 0 });
+      out.cloth = build(cut('cloth', true, wear), C, white);
     }
     out.eyes = eyes(P, lod); const F = faceOf(o.face); if (lod < 1) out.lash = lashes(P); if (F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true); return out;
   }

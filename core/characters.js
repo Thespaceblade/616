@@ -1332,7 +1332,7 @@ window.CH = (() => {
     const key='realskin'+color;
     if(!materials.has(key)){
       const s=shared('realsheet',()=>{const p=folk().paint.skin(LITE?1024:2048),map=tex(p.color),nor=normalFrom(p.height,LITE?1.2:2.2,false),rough=tex(p.rough,false);for(const m of [map,nor,rough]){m.wrapS=m.wrapT=T.ClampToEdgeWrapping;m.anisotropy=8;}return {map,nor,rough};});
-      const m=std(color,.64,0,{map:s.map,normalMap:s.nor,normalScale:new T.Vector2(.4,.4),roughnessMap:s.rough,vertexColors:true});m.defines.NYC_SKIN=1;materials.set(key,m);
+      const m=std(color,.8,0,{map:s.map,normalMap:s.nor,normalScale:new T.Vector2(.24,.24),roughnessMap:s.rough,vertexColors:true});m.defines.NYC_SKIN=1;materials.set(key,m);
     }
     return materials.get(key);
   }
@@ -2064,7 +2064,7 @@ window.CH = (() => {
   // the thumb on the +X side for the figure's left hand (s = 1).
   const handPoses={
     relaxed:{f:[[.32,.42,.24],[.38,.48,.28],[.44,.54,.3],[.52,.6,.34]],spread:.06,thumb:[[.55,-.75,.38],[.45,-.7,.55],[.25,-.65,.72]]},
-    fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]],wrap:[[.28,-.78,.56],[-.5,-.62,.6],[-.93,-.36,-.06]]},
+    fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]],wrap:[[.2,-.62,.76],[-.72,-.4,.56],[-.96,-.2,-.18]]},
     grip:{f:[[1.15,1.4,.8],[1.15,1.45,.85],[1.15,1.45,.85],[1.1,1.4,.8]],spread:0,thumb:[[.4,-.6,.7],[-.2,-.45,.87],[-.55,-.3,.78]],wrap:[[.42,-.66,.62],[-.2,-.62,.76],[-.78,-.5,.38]]},
     open:{f:[[.08,.1,.05],[.06,.08,.04],[.08,.1,.05],[.1,.12,.06]],spread:.13,thumb:[[.78,-.58,.22],[.82,-.52,.22],[.82,-.55,.18]]},
     flat:{f:[[0,.02,0],[0,.02,0],[0,.02,0],[0,.02,0]],spread:.02,thumb:[[.42,-.88,.2],[.32,-.94,.12],[.25,-.96,.1]]},
@@ -2643,7 +2643,7 @@ window.CH = (() => {
         const J=mine?jointsOf(mine):null,at=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray();
         const want={recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,lean:brute?.05:.02,flush:.25,lip:.35,brow:brute?0:.4,
           j:{arms:arms.map(a=>[at(a.shoulder),at(a.elbow),at(a.hand)]),legs:hips.map((h,i)=>[at(h),at(knees[i]),at(feet[i])])},front:J&&J.legs.map(l=>l.z),head:rel(head),palms:arms.map(a=>rel(a.palm)),hands:arms.map(a=>handPoses[a.style]||handPoses.relaxed),
-          soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.16,shin:.19,hand:.24,foot:.17},chest:[[.12,.135],[.182,.178]]}:{gain:1.7,girth:{arm:.24,fore:.285,thigh:.172,shin:.21,hand:.24,foot:.175},chest:[[.13,.15],[.204,.196]],trousers:{from:-.14,to:1.42,off:.02,fold:.01,rag:.05}})},key=JSON.stringify(want);
+          soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.16,shin:.19,hand:.24,foot:.17},chest:[[.12,.135],[.182,.178]]}:{gain:1.7,girth:{arm:.24,fore:.285,thigh:.172,shin:.21,hand:.24,foot:.175},chest:[[.13,.15],[.204,.196]],trousers:{from:-.14,to:1.42,off:.012,fold:.006,rag:.05}})},key=JSON.stringify(want);
         if(!last||last[0]!==key)last=[key,f.body(want)];return last[1];
       };
       const part=(name,m,fit)=>{const o=at(trunk,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};

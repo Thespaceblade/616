@@ -34,8 +34,8 @@
   const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
   const S = PE.STYLES = {
     // len: [on top, at the sides, at the nape]; lift: how steeply it leaves the skin; fall: how soon it drops; pile: how thick it lies; clump: how much it gathers into locks
-    crew: { line: 'm', len: [.017, .008, .006], lift: .6, fall: 0, pile: .005, clump: .2, flow: p => blend(down(p), [0, .3, 1], top(p)) },
-    short: { line: 'm', len: [.042, .018, .014], lift: .4, fall: .08, pile: .011, clump: .4, flow: (p, o) => blend(down(p), [.5 + .5 * o.r, .25, 1 - 1.1 * fore(p)], top(p)) },
+    crew: { line: 'm', len: [.016, .008, .006], lift: .5, fall: 0, pile: .004, clump: .08, flow: p => blend(down(p), [0, .3, 1], top(p)) },
+    short: { line: 'm', len: [.042, .018, .014], lift: .4, fall: .08, pile: .011, clump: .28, flow: (p, o) => blend(down(p), [.5 + .5 * o.r, .25, 1 - 1.1 * fore(p)], top(p)) },
     side: { line: 'm', part: 1, len: [.075, .022, .015], lift: .38, fall: .16, pile: .014, clump: .4, flow: p => blend(down(p), p[0] > PART ? [1, -.4, -.35] : [-1, .45 * fore(p), -.32 + .1 * fore(p)], top(p)) },
     swept: { line: 'm', len: [.072, .022, .016], lift: .5, fall: .03, pile: .016, clump: .4, flow: p => blend(down(p), [-.35, .75 * fore(p), -1], top(p)) },
     messy: { line: 'm', free: 1, len: [.055, .03, .024], lift: .42, fall: .22, pile: .018, clump: .5, flow: (p, o) => blend(blend(down(p), [o.a, .2, .3], .3), [o.a * 1.6, .4, .4 + o.b], top(p)) },
@@ -125,7 +125,7 @@
     const { recipe, style, lod = 0, scale = [1, 1, 1], wide = [1, 1], big = 1, seed = 0, hat = 0 } = o, St = S[style]; if (!St) return null;
     return PE.keep('hair' + nameOf({ recipe, style, lod, scale, wide, big, seed }) + hat, () => {
       const R = rng(977 + seed * 31 + style.length * 7), K = skull(recipe, big), short = Math.max(...St.len) < .04, long = Math.max(...St.len) > .12, G = start(), P0 = PE.data.P, field = hat ? v => PE.scalp(v, St.line) * smooth(hat, hat - .12, P0[v * 3 + 1] + .5 * P0[v * 3 + 2]) : v => PE.scalp(v, St.line);
-      const n = lod < 0 ? (long ? 3400 : short ? 6000 : 4200) : lod < 1 ? (long ? 800 : short ? 1500 : 1000) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 7 : short ? 1 : 3) : long ? 4 : 1, width = [.0062, .0125, .024, .04][lod + 1] * (short ? .55 : long ? 1.1 : 1);
+      const n = lod < 0 ? (long ? 3800 : short ? big > 1.02 ? 6000 : 9500 : 5000) : lod < 1 ? (long ? 800 : short ? 1500 : 1000) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 7 : short ? 1 : 3) : long ? 4 : 1, width = [.0054, .0118, .024, .04][lod + 1] * (short ? big > 1.02 ? .5 : .36 : long ? 1.1 : 1);
       // under the strands, a close cap: no skin shows between them
       { const D = PE.data, P = PE.shape(recipe), N = PE.whole(P), M = PE.middle(P), F = lod > 0 ? D.level[lod > 1 ? 700 : 2200] : D.faces.body, w = lod > 0 ? 3 : 4, C = D.corner, id = new Map(), k = .1 * big, lift = lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28); const at = v => { let i = id.get(v); if (i === undefined) { id.set(v, i = G.pos.length / 3); const e = field(v), h = .0006 + lift * smooth(.3, 1, e); for (let c = 0; c < 3; c++) G.pos.push((P[v * 3 + c] - M[c]) * k + N[v * 3 + c] * h); G.nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); G.uv.push(.0625 + .055 * Math.sin((P[v * 3] + P[v * 3 + 2] * .7) * 5), .5 + .4 * Math.sin(P[v * 3 + 1] * 3)); const s = lod > 0 ? .86 : .5; G.col.push(s, s, s); } return i; };
         for (let i = 0; i < F.length; i += w) { const q = []; let ok = true; for (let j = 0; j < w; j++) { const v = C[F[i + j]]; if (v >= 13380 || field(v) < (lod > 0 ? .3 : .55)) { ok = false; break; } q.push(v); } if (!ok) continue; const a = q.map(at); G.idx.push(a[0], a[1], a[2]); if (w === 4) G.idx.push(a[0], a[2], a[3]); } }
@@ -141,16 +141,16 @@
       return done(G, scale, wide);
     });
   };
-  const B = { short: { len: [.007, .007, .007], lift: .3, fall: .1, pile: .002, clump: .2 }, goatee: { len: [.0085, .0085, .0085], lift: .28, fall: .2, pile: .0025, clump: .25 }, moustache: { len: [.009, .009, .009], lift: .25, fall: .1, pile: .003, clump: .3 }, full: { len: [.02, .02, .02], lift: .3, fall: .3, pile: .006, clump: .4 } };
+  const B = { short: { len: [.007, .007, .007], lift: .3, fall: .1, pile: .002, clump: .06 }, goatee: { len: [.0085, .0085, .0085], lift: .28, fall: .2, pile: .0025, clump: .08 }, moustache: { len: [.009, .009, .009], lift: .25, fall: .1, pile: .003, clump: .12 }, full: { len: [.02, .02, .02], lift: .3, fall: .3, pile: .006, clump: .22 } };
   PE.beardField = (v, style) => { const f = BEARD[style]; return !f || PE.lips()[v] > .12 ? 0 : f(face(v)); };
   PE.beard = o => {
     const { recipe, style, lod = 0, scale = [1, 1, 1], wide = [1, 1], big = 1, seed = 0 } = o, s0 = B[style]; if (!s0) return null;
     return PE.keep('beard' + nameOf({ recipe, style, lod, scale, wide, big, seed }), () => {
-      const R = rng(311 + seed * 17), K = skull(recipe, big), G = start(), part = style === 'goatee' || style === 'moustache' ? .4 : 1, n = (lod < 0 ? 6500 : lod < 1 ? 1900 : lod < 2 ? 260 : 80) * part | 0, steps = style === 'full' ? (lod < 0 ? 4 : lod < 1 ? 3 : 1) : lod < 0 ? 2 : 1;
+      const R = rng(311 + seed * 17), K = skull(recipe, big), G = start(), part = style === 'goatee' || style === 'moustache' ? .4 : 1, n = (lod < 0 ? (style === 'full' ? 9000 : 17000) : lod < 1 ? 3600 : lod < 2 ? 260 : 80) * part | 0, steps = style === 'full' ? (lod < 0 ? 3 : lod < 1 ? 2 : 1) : 1;
       // hair of the lip goes to the corners of the mouth, that of the cheeks down, that of the chin down and forward
       const St = { ...s0, guides: 400, flow: p => { const lip = smooth(-.066, -.06, p[1]) * smooth(.032, .02, Math.abs(p[0])); return blend([p[0] * 2.5, -1, .12 + .35 * smooth(.03, .0, Math.abs(p[0]))], [sg(p[0]) * .9, -.75, .15], lip); } };
       const L = roots(recipe, big, v => PE.beardField(v, style), n, R); for (const r of L) if (r.o[1] > 6.66 && r.o[0] < .4 && r.o[0] > -.4) r.g *= style === 'full' ? .1 : .3;
-      strands(G, L, St, { out: p => K.out(p) }, { steps, width: [style === 'full' ? .0028 : .0017, .0042, .014, .026][lod + 1], R, part: lod < 1 ? .4 : 1 }); return done(G, scale, wide);
+      strands(G, L, St, { out: p => K.out(p) }, { steps, width: [style === 'full' ? .0019 : .0009, style === 'full' ? .0036 : .0021, .014, .026][lod + 1], R, part: lod < 1 ? .4 : 1 }); return done(G, scale, wide);
     });
   };
 })();
