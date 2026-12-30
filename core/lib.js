@@ -336,9 +336,15 @@ window.K = (() => {
     S.batchStats = B.stats;
     if (!S._watch) {
       S._watch = true;
-      const scene = S.scene; let user = scene.onBeforeRender;
-      const run = function (r, sc, cam, rt) { if (!S.warm) watch(S); user.call(this, r, sc, cam, rt); };
-      Object.defineProperty(scene, 'onBeforeRender', { configurable: true, get: () => run, set: f => { user = f || PROTO_BR; } });
+      // A hook set after this one may call the hook it found, which is `run` (smoke and fire do, when a district was
+      // batched before them): the same camera coming back in goes to the hook before it, not round again.
+      const scene = S.scene, users = [scene.onBeforeRender]; let at = -1, eye = null;
+      const run = function (r, sc, cam, rt) {
+        const a = at, e = eye, back = a >= 0 && cam === e; if (back && !a) return;
+        at = back ? a - 1 : users.length - 1; eye = cam;
+        try { if (!back && !S.warm) watch(S); users[at].call(this, r, sc, cam, rt); } finally { at = a; eye = e; }
+      };
+      Object.defineProperty(scene, 'onBeforeRender', { configurable: true, get: () => run, set: f => { users.push(f || PROTO_BR); } });
     }
     return B.stats;
   }
