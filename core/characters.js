@@ -1351,7 +1351,7 @@ window.CH = (() => {
       return {map,nor};
     });
   }
-  let CLOSE=false;const near=()=>LOD||(CLOSE?-1:0);
+  let CLOSE=false,MID=false;const near=()=>LOD||(CLOSE?-1:MID?.5:0);
   // The skin and the eyes of core/people.js: painted once (core/people-skin.js), worn in every complexion.
   function realSkin(color){
     if(typeof color!=='string')return color;
@@ -1985,7 +1985,7 @@ window.CH = (() => {
     }
     if(!rig.laid.length)for(const o of rig.plugs)o.visible=false;
     // Heads and hands of core/people.js: the neck runs from the shoulders to the head as it is held now.
-    if(rig.levels.some(l=>l.turns)){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;for(const l of rig.levels)if(l.turns)l.m.geometry=l.make();LOD=was;CLOSE=false;}
+    if(rig.levels.some(l=>l.turns)){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;MID=!!rig.mid;for(const l of rig.levels)if(l.turns||MID&&l.hand)l.m.geometry=l.make();LOD=was;CLOSE=MID=false;}
     if(rig.laid.length){fig.updateWorldMatrix(true,true);layBody(rig,jointsOf(rig),true);for(const o of rig.plugs)o.visible=false;}
     // A scene's own patterned cloth repeats over a limb, where the sheets of this file cover the figure once.
     for(const p of rig.laid)if(p.m.userData.wide){const U=p.m.geometry.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*4,U.getY(i)*2.2);}
@@ -2045,7 +2045,7 @@ window.CH = (() => {
     for(const r of Array.isArray(root)?root:[root])if(r)r.traverse(o=>{if(o.rig&&o.rig.levels&&!o.rig.settled&&(!take||take(o))){o.updateWorldMatrix(true,true);all.push([o,size(S,o)]);}});
     all.sort((a,b)=>(b[1]??99)-(a[1]??99)).forEach(([o,px],i)=>{
       const lod=px===null?o.rig.lod:px>=(i<5?22:42)&&i<FINE?0:px>=10?1:2;
-      // A head this small shows no single hair: half as many, each half as wide again.
+      // A head this small shows no single hair: half as many, each half as wide again, on a head and hands of a third of the triangles.
       o.rig.mid=lod===0&&px!==null&&px<80;
       try{settle(o,lod,live,lod===0&&i<CLOSEST&&px!==null&&px>=130);if(live)pool(S,o,lod===2);}catch(e){console.warn('settle',o.name,e);}
     });
@@ -2575,8 +2575,8 @@ window.CH = (() => {
           return f.arm({recipe:face.r,side:s,gloved:!nude,lod:mine?near():2,j:{arms:[L,L]},palms:[P,P],hands:[handPoses[style],handPoses[style]].map(p=>p||handPoses.relaxed),wide:[g.scale.x,g.scale.z],girth:{arm:q,fore:q,thigh:.1,shin:.1,hand:h,foot:.1},chest:[[.1,.1],[.1,.1]],scale:[1,1,1],gain:1.25});
         };
         at(trunk,get,realSkin(skin));levels[levels.length-1].turns=true;
-        if(!nude)at(palm,()=>f.hand({recipe:face.r,side:s,name:style,pose:handPoses[style]||handPoses.relaxed,lod:near(),gloved:true,puff:.0024}),gloves);   // the glove over it
-      }else if(!flesh)at(palm,()=>handGeo(style,s,nude,monster||iron,civ?(btype==='child'?'c0':woman?'f0':'m0'):kind),nude?(folk()&&!monster&&!iron?realSkin(skin):skinMat(skin)):gloves);
+        if(!nude)at(palm,()=>f.hand({recipe:face.r,side:s,name:style,pose:handPoses[style]||handPoses.relaxed,lod:near(),gloved:true,puff:.0024}),gloves),levels[levels.length-1].hand=true;   // the glove over it
+      }else if(!flesh)at(palm,()=>handGeo(style,s,nude,monster||iron,civ?(btype==='child'?'c0':woman?'f0':'m0'):kind),nude?(folk()&&!monster&&!iron?realSkin(skin):skinMat(skin)):gloves),levels[levels.length-1].hand=folk()&&!monster&&!iron;
       arm.palm=palm;arm.style=style;
       if(casting||fall)arm.wrist.hint=[s*.25,.1,1];
       else if(punch&&s>0||throwing)arm.wrist.hint=[0,-1,.2];
@@ -2696,7 +2696,7 @@ window.CH = (() => {
       const get=()=>{
         root.updateWorldMatrix(true,true);inv.copy(trunk.matrixWorld).invert();
         const J=mine?jointsOf(mine):null,at=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray();
-        const want={recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,lean:brute?.05:.02,flush:.25,lip:.35,brow:brute?0:.4,
+        const want={recipe:face.r,face:mine?mine.face:given.face,lod:mine?Math.floor(near()):2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,lean:brute?.05:.02,flush:.25,lip:.35,brow:brute?0:.4,
           j:{arms:arms.map(a=>[at(a.shoulder),at(a.elbow),at(a.hand)]),legs:hips.map((h,i)=>[at(h),at(knees[i]),at(feet[i])])},front:J&&J.legs.map(l=>l.z),head:rel(head),palms:arms.map(a=>rel(a.palm)),hands:arms.map(a=>{const p=handPoses[a.style]||handPoses.relaxed;return p.wrap?{...p,f:p.f.map(q=>q.map((v,k)=>v*[.94,.8,.7][k]))}:p;}),
           soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.16,shin:.19,hand:.24,foot:.17},chest:[[.112,.125],[.184,.176]]}:{gain:1.7,girth:{arm:.24,fore:.285,thigh:.172,shin:.21,hand:.24,foot:.175},chest:[[.118,.132],[.212,.192]],trousers:{from:-.14,to:1.42,off:.012,fold:.006,rag:.05}})},key=JSON.stringify(want);
         if(!last||last[0]!==key)last=[key,f.body(want)];return last[1];
@@ -2755,7 +2755,7 @@ window.CH = (() => {
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
       const S=hairStyles[style];
       if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;if(!real)visage.geometry=faceGeo(htype,who,scalpLine);}
-      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,mid:!!(mine&&mine.mid&&!LOD),...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
+      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?Math.floor(near()):2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,mid:!!(mine&&mine.mid&&!LOD),...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
       if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?-7.95:0,brim:hatted?7.72:0,...(is('strange')?{grey:7}:{})});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
       if(is('strange')&&!real){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
@@ -3485,7 +3485,7 @@ window.CH = (() => {
   function surfacePoint(fig,angle,y,off=0){return trunkShape(fig.rig.build)(angle,y,off);}
   // Another expression on a face of core/people.js: a name from PEOPLE.EXPRESSIONS, or a mix of muscles of its own.
   function express(fig,face){
-    fig.traverse(o=>{const rig=o.rig;if(!rig||!rig.levels)return;rig.face=face;if(rig.settled){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;for(const l of rig.levels)if(l.turns)l.m.geometry=l.make();LOD=was;CLOSE=false;}});return fig;
+    fig.traverse(o=>{const rig=o.rig;if(!rig||!rig.levels)return;rig.face=face;if(rig.settled){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;MID=!!rig.mid;for(const l of rig.levels)if(l.turns||MID&&l.hand)l.m.geometry=l.make();LOD=was;CLOSE=MID=false;}});return fig;
   }
   // The outline of a figure's own head, in the frame of rig.head, for what a scene puts on it (a patch, glasses, a hat):
   // skull(angle, y) is the point of the skin there, angle 0 in front and + towards +x; skull.front(x, y) is how far forward the face is. The eyes are at y = 0, x = +-.034.

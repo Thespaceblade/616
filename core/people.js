@@ -197,6 +197,8 @@ window.PEOPLE = (() => {
   // The middle of a head in the mesh: between the eyes, and over the joint it turns on.
   const middle = P => { const V = balls('eyeL'); let y = 0; for (const v of V) y += P[v * 3 + 1]; return [0, y / V.length, jointAt(P, 'head/head')[2] - .12]; };
   const balls = s => keep('ball' + s, () => [...new Set([...D.faces[s]].map(c => D.corner[c]))]);
+  // Which of the file's coarser bodies a level is cut from: .5 is between the whole mesh and the middle distance.
+  const step = lod => lod > 1 ? 700 : lod >= 1 ? 2200 : 7200;
   function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, lip, flush, neck = true, scalp, beard, collar = 0 }) {
     const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, lip, flush, neck, scalp && [scalp.line, scalp.tint], beard && [beard.style, beard.tint], collar].join('|');
     return keep(key, () => {
@@ -206,7 +208,7 @@ window.PEOPLE = (() => {
       const own = w => { for (let i = 0; i < D.all; i++) { const o = i * 3, x = P0[o], y = P0[o + 1], z = P0[o + 2], hx = x * sx, hy = (y - E) * sy, hz = (z - BACK) * sz, t = low ? w(i) : 1; if (t > .999) { P[o] = hx; P[o + 1] = hy; P[o + 2] = hz; } else { const q = low(x, y, z); P[o] = mix(q[0], hx, t); P[o + 1] = mix(q[1], hy, t); P[o + 2] = mix(q[2], hz, t); } } };
       const N = ['neck01', 'neck02', 'neck03'].map(b => D.bones.indexOf(b)), H = D.bones.indexOf('head'), J = D.bones.indexOf('jaw');
       own(i => { if (i >= D.n) return D.P[i * 3 + 1] > 6 ? 1 : 0; let t = 0; for (let j = 0; j < 4; j++) { const b = D.bone[i * 4 + j], w = D.weight[i * 4 + j] / 255; t += w * (b === H || b === J ? 1 : b === N[2] ? .78 : b === N[1] ? .5 : b === N[0] ? .2 : 0); } return t; });
-      const paint = tone(R, { stubble, brow, lip, flush, scalp, beard }), part = neck ? 'head' : 'face', piece = lod > 0 ? coarse(part, lod > 1 ? 700 : 2200) : region(part);
+      const paint = tone(R, { stubble, brow, lip, flush, scalp, beard }), part = neck ? 'head' : 'face', piece = lod > 0 ? coarse(part, step(lod)) : region(part);
       const out = { skin: build(piece, P, paint, { fine: lod < 0 }) }; out.P = P; out.eyes = eyes(P, lod); if (lod < 1) out.lash = lashes(P);
       const open = F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15; if (lod < 1) out.brow = brows(P, lod < 0 ? 170 : 60, brow || .4, R); if (open && lod < 2) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true);
       return out;
@@ -324,7 +326,7 @@ window.PEOPLE = (() => {
   const basis = (y, x) => { const X = unit(add(x, y, -dot(x, y))); return [...X, ...y, ...cross(X, y)]; };
   function hand({ recipe, side = 1, pose, name = JSON.stringify(pose), lod = 0, puff = 0, gloved = false }) {
     return keep(['hand', stamp(recipe), side, name, lod, puff, gloved].join('|'), () => {
-      const S = side > 0 ? 'L' : 'R', P0 = shape(recipe), H = handBones(P0, S, pose), P = new Float32Array(D.all * 3), p = lod > 0 ? coarse('hand' + +(side > 0), lod > 1 ? 700 : 2200) : region('hand' + +(side > 0));
+      const S = side > 0 ? 'L' : 'R', P0 = shape(recipe), H = handBones(P0, S, pose), P = new Float32Array(D.all * 3), p = lod > 0 ? coarse('hand' + +(side > 0), step(lod)) : region('hand' + +(side > 0));
       for (let v = 0; v < D.n; v++) {
         const q = mul3(H.inv, sub([P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]], H.F.o)); let x = 0, y = 0, z = 0;
         for (let j = 0; j < 4; j++) { const w = D.weight[v * 4 + j]; if (!w) continue; const B = H.bones[D.bone[v * 4 + j]]; let a = q; if (B) { a = mul3(B[0], sub(q, B[1])); a = [a[0] + B[2][0], a[1] + B[2][1], a[2] + B[2][2]]; } x += a[0] * w; y += a[1] * w; z += a[2] * w; }
@@ -393,7 +395,7 @@ window.PEOPLE = (() => {
     for (let v = 0; v < D.all; v++) { P[v * 3] /= wide[0]; P[v * 3 + 2] /= wide[1]; } return P;
   }
   // One bare arm with its hand, from under the sleeve: o as for pose(), with side -1 or 1.
-  function arm(o) { const s = +(o.side > 0), name = (o.gloved ? 'cuff' : 'arm') + s, lod = o.lod || 0, P = pose({ ...o, only: s + 1 }); return build(lod > 0 ? coarse(name, lod > 1 ? 700 : 2200) : region(name), P, tone(o.recipe, o), { fine: lod < 0 }); }
+  function arm(o) { const s = +(o.side > 0), name = (o.gloved ? 'cuff' : 'arm') + s, lod = o.lod || 0, P = pose({ ...o, only: s + 1 }); return build(lod > 0 ? coarse(name, step(lod)) : region(name), P, tone(o.recipe, o), { fine: lod < 0 }); }
   // How far down a leg a vertex is, on the undistorted body: 0 the hip, 1 the knee, 2 the ankle; above the hip it is less than nothing.
   const down = v => { const y = D.P[v * 3 + 1]; return y > -3.7 ? (.49 - y) / 4.19 : 1 + (-3.7 - y) / 3.75; };
   const legs = () => keep('legs', () => { const S = set(/^(root|pelvis|spine05|spine04|upperleg|lowerleg)/), o = new Uint8Array(D.n); for (let v = 0; v < 13380; v++) o[v] = share(v, S) > .5 && D.P[v * 3 + 1] < 1.35 ? 1 : 0; return o; });

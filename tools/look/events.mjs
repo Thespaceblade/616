@@ -8,6 +8,7 @@
 //            --figures 3      how many to zoom in on (0: none)                        --size 1600x1000
 //            --phone          390x844, touch, the light look                          --stay  one page for all of them, as a visitor goes from
 //            --q '&hour=22'   added to the address                                            event to event: name them twice to see whether memory grows
+//            --costs          list every figure's triangles in events.json
 //            --wait 240       seconds an event may take to open
 // Exits 1 when an event did not open or threw an error. For looking: nothing is compared with a budget.
 import { spawn } from 'node:child_process'; import { createServer } from 'node:http'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url';
@@ -33,8 +34,8 @@ const COUNT = `(async () => { const I = NYC.renderer.info; I.autoReset = false; 
 // Every figure with a rig in the scene, the largest on screen first: its height in pixels, its level (-1: made for a close view) and where to look.
 const LIST = `(() => { window.EVP = NYC.views[0].cam.position.clone(); const v = NYC.views[0], S = v.S, T = THREE, out = []; v.cam.updateMatrixWorld(); const all = [], h = innerHeight; for (const r of [S.scene, ...(S.inner || [])]) r.traverse(o => { if (o.rig && o.rig.head && o.rig.feet) all.push(o); });
   const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-  for (const o of all) { const a = new T.Vector3(), b = new T.Vector3(), k = new T.Vector3(); o.rig.head.getWorldPosition(a); o.rig.feet[0].getWorldPosition(b); o.rig.feet[1].getWorldPosition(k); b.lerp(k, .5); const c = a.clone().lerp(b, .5), d = c.distanceTo(v.cam.position), p = c.clone().project(v.cam), tall = Math.max(a.distanceTo(b) * 1.18, .6);
-    out.push({ lod: o.rig.settled ? (o.rig.close ? -1 : o.rig.lod) : null, name: String(o.rig.kind || o.name || ''), px: Math.round(tall / d / (2 * Math.tan(v.cam.fov * Math.PI / 360)) * h), on: seen(o) && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1, d, tall, c: c.toArray(), a: a.toArray() }); }
+  for (const o of all) { const a = new T.Vector3(), b = new T.Vector3(), k = new T.Vector3(); o.rig.head.getWorldPosition(a); o.rig.feet[0].getWorldPosition(b); o.rig.feet[1].getWorldPosition(k); b.lerp(k, .5); const c = a.clone().lerp(b, .5), d = c.distanceTo(v.cam.position), p = c.clone().project(v.cam), tall = Math.max(a.distanceTo(b) * 1.18, .6); const cost = {}; o.traverse(m => { const g = m.isMesh && m.geometry, p = g && g.attributes.position; if (!p) return; const D = [].concat(m.material)[0].defines || {}, k = D.NYC_HAIR ? 'hair' : D.NYC_SKIN ? 'skin' : 'rest'; cost[k] = (cost[k] || 0) + (g.index ? g.index.count : p.count) / 3 | 0; });
+    out.push({ lod: o.rig.settled ? (o.rig.close ? -1 : o.rig.lod) : null, mid: !!o.rig.mid, cost, name: String(o.rig.kind || o.name || ''), px: Math.round(tall / d / (2 * Math.tan(v.cam.fov * Math.PI / 360)) * h), on: seen(o) && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1, d, tall, c: c.toArray(), a: a.toArray() }); }
   return JSON.stringify(out.sort((a, b) => b.on - a.on || b.px - a.px)); })()`;
 // Is a figure in plain sight: nothing of the scene well in front of its head or its middle.
 // In plain sight: the depth the scene draws in a narrow view on the head, then on the middle, is the figure's own and not a wall's. Glass is left out.
@@ -58,7 +59,7 @@ for (const [n, e] of events.entries()) {
   const levels = {}; for (const f of list) levels[f.lod] = (levels[f.lod] || 0) + 1; const near = []; let tried = 0;
   for (const f of list) { if (near.length >= N) break; if (f.on && !near.some(o => Math.hypot(...o.c.map((v, i) => v - f.c[i])) < f.tall * .5) && tried++ < 14 && await ev(SEEN(f.a, f.c, f.d))) near.push(f); }
   for (const [i, f] of near.entries()) { await ev(AIM(f.c, f.tall, f.d, .8)); await shot(`${file}-${i + 1}.jpg`); if (i < 2) { const d = await ev(`NYC.views[0].cam.position.distanceTo(new THREE.Vector3(${f.a.join()}))`); await ev(AIM(f.a, f.tall * .2, d, .62)); await shot(`${file}-${i + 1}-face.jpg`); } }
-  const errors = [...new Set(errs)], gl = await ev('NYC.renderer.getContext().getError()'); if (errors.length || gl) bad++; rows.push({ event: e, ok, secs, ...c, figures: list.length, levels, near: near.map(f => ({ name: f.name, px: f.px, lod: f.lod })), gl, errors });
+  const errors = [...new Set(errs)], gl = await ev('NYC.renderer.getContext().getError()'); if (errors.length || gl) bad++; rows.push({ event: e, ok, secs, ...c, figures: list.length, levels, costs: args.includes('--costs') ? list.map(f => ({ name: f.name, px: f.px, on: f.on, lod: f.lod, mid: f.mid, ...f.cost })) : undefined, near: near.map(f => ({ name: f.name, px: f.px, lod: f.lod })), gl, errors });
   console.log(`${errors.length || gl ? 'FAIL' : 'ok  '} ${e.padEnd(16)} ${String(secs).padStart(6)} s ${String(c.tris).padStart(9)} tris ${String(c.calls).padStart(4)} draws  ${String(list.length).padStart(3)} figures ${JSON.stringify(levels)}  ${c.geometries} geometries ${c.textures} textures ${c.heap} MB  ${errors.slice(0, 3).join(' | ')}${gl ? ' GL ' + gl : ''}`);
 }
 writeFileSync(join(out, 'events.json'), JSON.stringify(rows, null, 1)); ws.close(); process.exit(bad ? 1 : 0);
