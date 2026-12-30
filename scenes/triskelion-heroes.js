@@ -246,19 +246,20 @@
     const M = mats(M0), at = TK.spot && spots[TK.spot], b = bay(ship, M, !!at), h = room(hq, M, !!at), frames = { bay: b, tower: hq }, tall = innerWidth < innerHeight * .8, who = {}; S.scene.updateMatrixWorld(true);
     const world = (on, p) => V(...p).applyMatrix4(frames[on].matrixWorld), yaw = on => { const d = V(0, 0, 1).transformDirection(frames[on].matrixWorld); return Math.atan2(d.x, d.z); };
     const inv = b.matrixWorld.clone().invert(), n = V(0, 1, 0).transformDirection(b.matrixWorld), o = world('bay', [0, 0, 0]), floor = p => o.y - ((p.x - o.x) * n.x + (p.z - o.z) * n.z) / n.y;
+    const eye = at && world(at.on, at.p.map((v, i) => at.t[i] + (v - at.t[i]) * (tall && at.back || 1))); if (at) TK.cam = { p: eye.toArray(), t: world(at.on, tall || at.low == null ? at.t : [at.t[0], at.low, at.t[2]]).toArray(), fov: tall ? at.tall : at.fov }; else TK.cam = null;
+    const view = { cam: TK.cam };
     for (const [name, s] of Object.entries(TK.slots)) {
       if (!s || !s.figure) continue;
       try {
         if (!frames[s.on] || ![s.x, s.z].every(Number.isFinite)) throw new Error("needs on: 'bay' or 'tower', and numbers for x and z");
         const g = new T.Group(), f = s.figure({ lod: at ? 0 : 2 }); if (!f?.isObject3D) throw new Error('figure must return an Object3D'); g.name = name; S.add(g); g.add(f); f.position.copy(world(s.on, [s.x, s.y || 0, s.z])); f.rotation.order = 'YXZ'; if (s.scale) f.scale.multiplyScalar(s.scale); f.rotation.y = yaw(s.on) + (s.ry || 0);
-        if (f.rig) { s.pose?.(f); if (s.on === 'bay' && !s.y) { plant(f, floor, n); } CH.settle(f, at ? 0 : 2); }
+        if (f.rig) { s.pose?.(f); if (s.on === 'bay' && !s.y) { plant(f, floor, n); } at ? CH.fit(S, f, { view }) : CH.settle(f, 2); }   // the two in the bay are far off from the tower, and he from them
         const head = f.rig ? f.rig.head.getWorldPosition(V()) : f.position.clone().add(V(0, 1.8, 0)); if (f.rig) { const L = join(g, f); if (!at) plain(g, L); } who[name] = head; head.ry = f.rotation.y;
       } catch (e) { console.error(`Triskelion slot "${name}": ${e.message}`); }
     }
     // light, for the close views alone: the river's under the bay, the fire's at the window
     if (at) for (const [c, i, r, k, on, p] of [['#cfe2f2', .9, 17, 1.4, 'bay', [-4.5, 1.2, -1]], ['#ffd6b4', .5, 16, 1.5, 'tower', [Math.sin(41 * RAD) * 62.5, 123.5, Math.cos(41 * RAD) * 62.5]]]) { const l = K.lamp('fill', c, i, r, k); l.position.copy(world(on, p)); S.add(l); }
-    const eye = at && world(at.on, at.p.map((v, i) => at.t[i] + (v - at.t[i]) * (tall && at.back || 1))), sam = world('tower', LEAP); TK.near = (p, name) => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (name === 'Sparks' ? 70 : at.on === 'tower' ? 26 : 14); };
-    if (at) { TK.cam = { p: eye.toArray(), t: world(at.on, tall || at.low == null ? at.t : [at.t[0], at.low, at.t[2]]).toArray(), fov: tall ? at.tall : at.fov }; } else TK.cam = null;
+    const sam = world('tower', LEAP); TK.near = (p, name) => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (name === 'Sparks' ? 70 : at.on === 'tower' ? 26 : 14); };
     TK.who = Object.fromEntries(Object.entries(who).map(([k, p]) => [k, { p, ry: p.ry }])); return who;
   }
   // Small dust and smoke of these two places. put(p, size, colour, thickness, heat) is the scene's own.

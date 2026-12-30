@@ -79,7 +79,7 @@ window.EVENTS = [
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Iron Man and War Machine fight Whiplash and the Hammer drones, at the Stark Expo in Queens." },
   { id: 'culver', where: 'toronto', y: 2010.4, year: 'c. 2010', title: 'The Hulk at Culver University', place: 'King’s College Circle, University of Toronto', boro: 'Toronto', film: 'The Incredible Hulk', rel: '2008',
-    text: "The Hulk holds off General Ross's soldiers and their sonic cannons with two sheets of torn steel, while Emil Blonsky walks up to him, on the lawn of Culver University." },
+    text: "After smashing out of a glass walkway, the Hulk holds off General Ross's soldiers and sonic cannons with two sheets of torn steel, as Emil Blonsky walks up, on the lawn of Culver University." },
   { id: 'harlem', y: 2010.5, year: 'c. 2010', title: 'The Battle of Harlem', place: 'West 125th Street', boro: 'Manhattan', film: 'The Incredible Hulk', rel: '2008',
     text: "The Hulk fights the Abomination with a police car torn in half for fists, on West 125th Street in Harlem." },
   { id: 'times', y: 2011, year: '2011', title: 'Steve Rogers wakes up', place: 'Times Square', boro: 'Manhattan', film: 'Captain America: The First Avenger', rel: '2011',
