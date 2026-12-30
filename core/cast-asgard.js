@@ -9,6 +9,8 @@
 //                                        puts on the horned helmet of 2011; o.cloak: false
 //   ASGARDIANS.sif(into, x, z, o)        o.film: 2013 (round silver shoulders, loose hair) or 2011 (bare shoulders with mail, hair tied back).
 //                                        o.armed: 'rest' (sword low, shield at her side; the default), 'ready' (both raised) or false (the arms of o.pose)
+//   ASGARDIANS.volstagg(into, x, z, o), .fandral(...), .hogun(...)   the Warriors Three. o.film: 2011 or 2013 (the default); o.armed as for Sif
+//   ASGARDIANS.axe(), .rapier(), .mace() their weapons by themselves: held at the origin, the head or blade towards +y
 //   ASGARDIANS.gungnir()                 Odin's spear by itself: upright, held at the origin, its foot 1.12 below. Loki carries it too
 //   ASGARDIANS.sifSword(), .sifShield()  the sword held at the origin, its blade towards +y; the shield faces +z
 //   ASGARDIANS.hofund()                  Heimdall's sword by itself: the middle of the hilt at the origin, the blade towards -y
@@ -18,7 +20,9 @@
 //
 // Seen in stills of the films: the shapes of both helmets, Heimdall's shoulders, back plate, belt, bracers, mail, skirt and sword; a guard's helmet, high
 // collar and yellow cloth, his spear and round shield. Odin's bosses, eyepatch, epaulettes, cloak and helmet; the head of
-// Gungnir; Sif's breastplate, collar, shoulders, bracers, maroon skirt and hair. Judged: every size, what is under the skirts, the guards below the chest, the metal's engraving.
+// Gungnir; Sif's breastplate, collar, shoulders, bracers, maroon skirt and hair. The Warriors Three: Volstagg's long red
+// beard, ribbed belly plate and round shoulders, Fandral's stand-up collar, scaled shoulders, green jacket and cloak, Hogun's topknot, brass bands, silver belt,
+// scale apron and spiked mace. Judged: every size, what is under the skirts, the guards below the chest, the metal's engraving.
 window.ASGARDIANS = (() => {
   'use strict';
   const T = THREE, { PI, sin, cos, abs, max, min, sqrt } = Math, GEO = {}, MAT = {}, V = (...a) => new T.Vector3(...a), lerp = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -253,8 +257,82 @@ window.ASGARDIANS = (() => {
       else for (const [q, m] of [[{ x0: .08, x1: .262, top: .6, low: .515, lift: 0, drop: .13, deep: .122 }, M], [{ x0: .17, x1: .282, top: .55, low: .42, lift: 0, drop: .13, deep: .112 }, M]]) { on(B, pauldron(s, { ...q, n: n / 2 | 0 }), m); on(B, rimOf(s, q, .0045), E); }
     }
     cuffs(f, 'arm', [...(old ? [[wine, .04, .2, .012], [mailOf('#a59c8c'), .16, .34, .014]] : [[wine, .1, .4, .01]]), [hide, 1.1, 1.92, .006], [M, 1.14, 1.4, .013], [M, 1.44, 1.64, .012], [M, 1.68, 1.88, .011]]); cuffs(f, 'leg', [[M, 1.2, 1.84, .007], [E, 1.16, 1.22, .011], [D, .9, 1.18, .01], [E, 1.5, 1.53, .009]]); boots(f, '#1c1817');
-    if (armed) { const up = armed === 'ready'; f.sword = up ? hold(f, 0, sifSword(), [-.27, .27, .27], [-1, -.8, -.2], [-.15, .8, .55]) : hold(f, 0, sifSword(), [-.27, .02, .14], [-1, -.3, -.8], [-.12, -.55, .8]); const g = new T.Group(), h = sifShield(), a = R.arms[1]; a.reach(...(up ? [.12, .27, .3] : [.29, .04, .13]), 1, -.7, -.4); a.wrist.axis = up ? [0, 1, 0] : [0, .5, .85]; a.orient(); g.add(h); g.position.copy(a.hand.position).add(up ? V(0, 0, .055) : V(.055, .05, 0)); g.rotation.y = up ? .15 : 1.35; B.add(g); f.disc = g; }
+    if (armed) { const up = armed === 'ready'; f.sword = up ? hold(f, 0, sifSword(), [-.27, .27, .27], [-1, -.8, -.2], [-.15, .8, .55]) : hold(f, 0, sifSword(), [-.27, .02, .14], [-1, -.3, -.8], [-.1, -.32, .94]); const g = new T.Group(), h = sifShield(), a = R.arms[1]; a.reach(...(up ? [.12, .27, .3] : [.29, .04, .13]), 1, -.7, -.4); a.wrist.axis = up ? [0, 1, 0] : [0, .5, .85]; a.orient(); g.add(h); g.position.copy(a.hand.position).add(up ? V(0, 0, .055) : V(.055, .05, 0)); g.rotation.y = up ? .15 : 1.35; B.add(g); f.disc = g; }
     weld(B); return f;
+  }
+
+  // ---------- the Warriors Three
+  function axe() { const G = new T.Group(), S = metal('#a9aaa8', .3), M = metal('#6e6455', .45), H = mat('#3b2619', .7); G.name = "Volstagg's axe"; on(G, geo('ax-haft', () => new T.CylinderGeometry(.018, .02, 1.18, 10)), H, [0, .02, 0]); for (const [y, h, k] of [[.6, .22, .026], [.2, .03, .023], [-.2, .03, .023], [-.57, .06, .026]]) on(G, geo('ax-band' + h + k, () => new T.CylinderGeometry(k, k, h, 10)), M, [0, y, 0]);
+    // two bits, each a crescent that is thick at the eye and thin at the edge
+    on(G, geo('ax-head', () => join([-1, 1].flatMap(s => [1, -1].map(q => sheet(8, 14, (u, v) => { const a = (v - .5) * 2, w = lerp(.05, .2, u ** 1.4), x = lerp(.02, .235, u) - .05 * u * a * a; return [s * x, .6 + a * w, q * lerp(.021, .001, u)]; }, [s * .1, .6, -q]))))), S); on(G, geo('ax-tip', () => blade([[[0, .7, 0], .022, .02], [[0, .74, 0], .014, .012], [[0, .82, 0], .001, .001]], [0, 0, 1], 6, 8)), S); weld(G); return G; }
+  function rapier() { const G = new T.Group(), S = metal('#c6c9cb', .2, .95), M = metal('#b7a26a', .3), H = mat('#241c18', .7); G.name = "Fandral's rapier"; on(G, geo('ra-grip', () => new T.CylinderGeometry(.011, .0125, .15, 10)), H); on(G, geo('ra-hilt', () => join([new T.SphereGeometry(.021, 10, 8).translate(0, -.09, 0), tube([[0, .085, .02], [.05, .08, .03], [.055, .0, .03], [.03, -.075, .012]], .0045, 20), tube([[-.09, .09, 0], [-.04, .083, 0], [.04, .083, 0], [.09, .09, 0]], .006, 14), tube([[0, .085, -.02], [-.03, .1, -.03], [0, .12, 0], [.03, .1, .03]], .004, 20)])), M); on(G, geo('ra-blade', () => blade([[[0, .08, 0], .012, .005], [[0, .4, 0], .0095, .0045], [[0, .8, 0], .007, .004], [[0, 1.02, 0], .001, .001]], [0, 0, 1], 12, 8)), S); weld(G); return G; }
+  function mace() { const G = new T.Group(), S = metal('#84857f', .35), H = mat('#2a211c', .7); G.name = "Hogun's mace"; on(G, geo('ma-haft', () => new T.CylinderGeometry(.015, .017, .52, 10)), H, [0, .15, 0]); on(G, geo('ma-head', () => { const L = [new T.SphereGeometry(.062, 14, 10).translate(0, .46, 0), new T.CylinderGeometry(.024, .024, .05, 10).translate(0, .39, 0), new T.CylinderGeometry(.022, .022, .04, 10).translate(0, -.11, 0)], N = 26; for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, q = sqrt(1 - y * y), a = i * 2.39996; if (y < -.86) continue; const d = V(q * cos(a), y, q * sin(a)), g = new T.ConeGeometry(.0125, .06, 5).translate(0, .085, 0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d)); L.push(g.translate(0, .46, 0)); } return join(L); }), S); weld(G); return G; }
+  // how they carry them: low at the side, or raised
+  function carry(f, h, armed, low = [[-.3, .0, .13], [-.12, -.3, .95]], high = [[-.3, .3, .28], [-.1, .86, .5]]) { const [at, dir] = armed === 'ready' ? high : low; f.weapon = hold(f, 0, h, at, armed === 'ready' ? [-1, -.8, -.2] : [-1, -.3, -.8], dir); }
+  const stand = (f, m, rim, a0, y, h, out, n) => { const p = (u, v) => { const a = lerp(a0, 2 * PI - a0, u), q = CH.surface(f, a, .6, .012 + out * v), k = h * (.7 + .3 * step(a0, a0 + 1, front(a))); return [q[0], y + k * v, q[2]]; }; on(f.rig.trunk, sheet(n, 3, p), m); if (rim) on(f.rig.trunk, tube(Array.from({ length: 21 }, (_, i) => p(i / 20, 1)), .004, 36), rim); };
+  const gloves = (f, c) => { for (const q of f.rig.hands) each(q, m => { m.material = mat(c, .6); }); };
+
+  function volstagg(into, x, z, o = {}) {
+    const { film = 2013, armed = 'rest', ...rest } = o, old = film === 2011, n = rest.lod ? 14 : 30; fine = rest.lod ? .4 : 1; const hair = '#6b2c14', L = { leather: old ? '#40130f' : '#2f1713', skirt: '#2a1d17', trews: '#1f1613' };
+    const f = CH.figure(into, 'civilian', x, z, { scale: 1.04, lod: 0, ...(armed ? { hands: 'grip' } : {}), ...rest, build: 'stocky', outfit: 'under', sleeves: '', hair: 'long', beard: 'full', head: 'volstagg', coat: { len: .5, open: .3, flare: .14 } }), R = f.rig, B = R.trunk;
+    f.name = 'volstagg'; paint(f, skin('#d49d80')); tint(f, hair); under(f, o, L);
+    const M = metal(old ? '#7c6d57' : '#77736b', .38), E = metal(old ? '#a8977a' : '#a39d90', .3), D = metal('#3a332c', .48), hide = mat('#2b1c14', .65);
+    const low = a => .34 - .03 * step(.9, 0, front(a)); plate(f, M, 0, 2 * PI, low, () => .57, .034, n + 8, 8, .004); hem(f, E, 0, 2 * PI, low, .036, .0055, 40);
+    for (const s of [-1, 1]) { hem(f, D, s * .95, s * .08, a => lerp(.36, .56, step(.05, .95, abs(a))), .04, .009, 12); hem(f, E, s * .8, s * .06, a => lerp(.33, .54, step(.05, .8, abs(a))), .039, .0045, 12); }
+    // the belly plate: broad ribs that sag to the middle, with dark grooves between
+    [[.29, .345], [.235, .29], [.18, .235], [.125, .18]].forEach(([y0, y1], i) => { const dip = a => .014 * max(0, cos(front(a))); plate(f, M, 0, 2 * PI, a => y0 - dip(a), a => y1 - dip(a) - .003, .03, n, 4, .009); hem(f, D, 0, 2 * PI, a => y0 - dip(a) - .001, .031, .0045, 36); });
+    plate(f, hide, 0, 2 * PI, () => .04, () => .125, .036, n, 2); for (const y of [.045, .12]) hem(f, E, 0, 2 * PI, () => y, .038, .005, 36); on(B, geo('box', () => new T.BoxGeometry(1, 1, 1)), E, CH.surface(f, 0, .08, .042), [.1, .085, .016]); on(B, geo('ball', () => new T.SphereGeometry(1, 14, 10)), D, CH.surface(f, 0, .08, .05), [.026, .026, .01]);
+    hips(f, L.skirt, n, .062, -.1); laid(f, D, { k: 'skirt', open: .3, len: .5, flare: .14, trim: true });
+    for (const s of [-1, 1]) { const Q = old ? [[{ x0: .1, x1: .27, top: .597, low: .57, lift: .004, drop: .11, deep: .155 }, hide]] : [[{ x0: .1, x1: .325, top: .605, low: .525, lift: 0, drop: .15, deep: .165 }, M], [{ x0: .2, x1: .35, top: .56, low: .44, lift: 0, drop: .16, deep: .15 }, D]]; for (const [q, m] of Q) { on(B, pauldron(s, { ...q, n: n / 2 | 0 }), m); on(B, rimOf(s, q, .0055), E); } }
+    const red = mat('#4a1512', .85); cuffs(f, 'arm', [...(old ? [[red, .08, .36, .026], [red, .32, .58, .022], [red, .54, .76, .017]] : [[mailOf('#7d776b'), .3, .8, .011]]), [hide, 1.08, 1.9, .012], [M, 1.2, 1.76, .017], [E, 1.16, 1.22, .02], [E, 1.74, 1.8, .02]]); boots(f, '#1f1611');
+    // the beard: locks from the chin over the breast, in two layers, and a plait hanging before each ear
+    const curl = mat(hair, .72, 0), lock = []; const K0 = K.rng(41), N = rest.lod ? 14 : 44; for (let i = 0; i < N; i++) { const q = (i + .5) / N * 2 - 1, deep = i % 2, end = .37 + .1 * q * q + .05 * K0(), x0 = q * .062, w = (rest.lod ? .017 : .0085) * (1 + .4 * K0()), j = (K0() - .5) * .02, P = []; for (let e = 0; e <= 5; e++) { const t = e / 5, y = lerp(.7 + .02 * q * q, end, t), X = x0 * (1 + .75 * sin(t * 2.2)) + .007 * sin(t * 13 + i) + j * t, base = y > .585 ? .15 : CH.surface(f, X / .17, y, .036)[2]; P.push([[X, y, max(lerp(.128, base, step(0, .45, t)), y > .585 ? 0 : base) + .012 * (1 - q * q) * sin(t * PI) - deep * .009], w * (e === 5 ? .1 : 1 - .35 * t), w * (e === 5 ? .1 : .8)]); } lock.push(blade(P, [0, 0, 1], rest.lod ? 5 : 14, rest.lod ? 4 : 5)); }
+    for (const s of [-1, 1]) for (const k of [0, 1]) lock.push(tube(Array.from({ length: 13 }, (_, i) => { const t = i / 12, y = lerp(.76, .47, t); return [s * (.092 + .012 * t) + .006 * cos(t * 20 + k * PI), y, (y > .6 ? .1 : .165) + .004 * sin(t * 20 + k * PI)]; }), .0065, 40)); on(B, join(lock), curl);
+    if (armed === 'ready') { const a = [-.2, .06, .3], b = [.17, .33, .32], d = b.map((v, i) => v - a[i]); f.weapon = hold(f, 0, axe(), a, [-1, -.7, -.3], d); f.weapon.children[0].translateY(.28); const e = R.arms[1]; e.reach(...b, 1, -.8, -.2); e.wrist.axis = V(...d).normalize().toArray(); e.orient(); } else if (armed) { const h = axe(); f.weapon = hold(f, 0, h, [-.38, .14, .2], [-1, -.4, -.7], [0, 1, 0]); planted(f, h, .6); }
+    weld(B); return f;
+  }
+
+  function fandral(into, x, z, o = {}) {
+    const { film = 2013, armed = 'rest', cloak: caped = true, ...rest } = o, old = film === 2011, n = rest.lod ? 14 : 30; fine = rest.lod ? .4 : 1; const L = old ? { leather: '#1d1d1c', skirt: '#1a1b19', trews: '#171615' } : { leather: '#1c332b', skirt: '#1a2f28', trews: '#1b1916' };
+    const f = CH.figure(into, 'civilian', x, z, { scale: 1.01, lod: 0, ...(armed ? { hands: 'grip' } : {}), ...rest, build: 'heroic', outfit: 'under', sleeves: '', hair: 'swept', beard: 'goatee', head: 'fandral', coat: { len: old ? .2 : .36, open: .3, flare: .1 } }), R = f.rig, B = R.trunk;
+    f.name = 'fandral'; paint(f, skin('#e2b496')); tint(f, '#a8773a'); under(f, o, L); gloves(f, '#1d1917');
+    const M = metal(old ? '#85847f' : '#6f6c64', .3), E = metal('#b5b2a8', .25), D = metal('#33332f', .42), hide = mat('#2a221c', .65), pale = mat('#b9b096', .85);
+    if (old) {
+      // a breastplate cut in a deep V over dark ribs, and a second plate below it
+      const low = a => { const q = front(a); return q < 1.3 ? .37 - .05 * step(0, 1.1, q) : .32; }; plate(f, M, 0, 2 * PI, low, () => .57, .024, n + 8, 8, .005); hem(f, E, 0, 2 * PI, low, .026, .005, 40); for (const s of [-1, 1]) { hem(f, D, s * .1, s * .75, a => lerp(.42, .55, (abs(a) - .1) / .65), .031, .006, 8); hem(f, D, s * .12, s * 1.1, a => lerp(.41, .37, (abs(a) - .12)), .031, .005, 8); }
+      [[.27, .34], [.21, .28], [.15, .22]].forEach(([y0, y1], i) => { plate(f, i % 2 ? D : M, 0, 2 * PI, a => y0 + .012 * max(0, cos(front(a))), () => y1, .018 + .003 * i, n, 3); hem(f, E, -1.1, 1.1, a => y0 + .012 * cos(a), .021 + .003 * i, .0035, 16); });
+    } else {
+      // the leather vest under an open jacket: tan bars across it, the jacket's edges on either side
+      plate(f, hide, -.62, .62, () => .1, () => .57, .02, n, 8); for (let i = 0; i < 6; i++) hem(f, mat('#8a7450', .7), -.42, .42, a => .17 + i * .055 - .012 * cos(a * 2), .024, .0065, 10); for (const s of [-1, 1]) on(B, sheet(4, 12, (u, v) => CH.surface(f, s * lerp(.6, 1.0, u), lerp(.09, .57, v), .024 + .014 * (1 - u))), dye(R.laid.find(l => l.k === 'skirt').m.material, '#1c332b'));
+    }
+    plate(f, hide, 0, 2 * PI, () => .065, () => .125, .034, n, 2); for (const y of [.068, .122]) hem(f, old ? E : D, 0, 2 * PI, () => y, .036, .004, 36); on(B, geo('box', () => new T.BoxGeometry(1, 1, 1)), E, CH.surface(f, 0, .095, .04), [.055, .05, .012]); hips(f, L.skirt, n, .036, old ? -.05 : -.06);
+    // the collar stands up round the jaw, pale inside
+    stand(f, old ? M : dye(R.laid.find(l => l.k === 'skirt').m.material, '#1c332b'), null, .5, .582, .085, .034, n); stand(f, pale, null, .5, .582, .09, .024, n);
+    // overlapping scales down the shoulder in 2011, one plate in 2013
+    for (const s of [-1, 1]) if (old) for (let i = 0; i < 4; i++) { const q = { x0: .11 + i * .05, x1: .195 + i * .05, top: .598 - i * .016, low: .585 - i * .036, lift: .006, drop: .12 + i * .01, deep: .15 - i * .006 }; on(B, pauldron(s, { ...q, n: n / 3 | 0 }), i % 2 ? D : M); on(B, rimOf(s, q, .0045), E); } else { const q = { x0: .12, x1: .315, top: .597, low: .53, lift: 0, drop: .12, deep: .145 }; on(B, pauldron(s, { ...q, n: n / 2 | 0 }), M); on(B, rimOf(s, q, .005), E); }
+    cuffs(f, 'arm', [[hide, 1.12, 1.95, .008], [old ? M : hide, 1.2, 1.7, .013], [E, 1.16, 1.21, .015], [E, 1.7, 1.75, .015]]); cuffs(f, 'leg', [[hide, 1.0, 1.85, .01], [D, 1.0, 1.05, .014]]); boots(f, '#1e1916');
+    if (caped) cloak(f, mat(old ? '#0f1c17' : '#10201a', .88), { w0: .225, w1: .33, len: .72, z: -.2, back: .1 });
+    if (armed) carry(f, rapier(), armed); weld(B); return f;
+  }
+
+  function hogun(into, x, z, o = {}) {
+    const { film = 2013, armed = 'rest', ...rest } = o, old = film === 2011, n = rest.lod ? 14 : 30; fine = rest.lod ? .4 : 1; const L = { leather: '#151a29', skirt: '#17181d', trews: '#17161b' };
+    const f = CH.figure(into, 'civilian', x, z, { scale: .985, lod: 0, ...(armed ? { hands: 'grip' } : {}), ...rest, build: 'heroic', outfit: 'under', sleeves: '', hair: old ? 'bun' : 'slick', beard: 'goatee', head: 'hogun', coat: { len: .46, open: .3, flare: .1 } }), R = f.rig, B = R.trunk;
+    f.name = 'hogun'; paint(f, skin('#d0a07c')); tint(f, '#0f0d0d'); under(f, o, L);
+    const M = metal('#3d4048', .36), E = metal('#8f7440', .35), D = metal('#25272d', .45), S = metal('#a9a69d', .28), hide = mat('#1d1b1e', .65);
+    const low = a => .34 + .02 * step(.2, 1.1, front(a)); plate(f, M, 0, 2 * PI, low, () => .57, .022, n + 8, 8, .004); hem(f, S, 0, 2 * PI, low, .024, .0045, 40);
+    // the sigil on the breast: a silver blade that branches to either side; brass bands with buckles down the body
+    on(B, join([blade([[CH.surface(f, 0, .5, .036), .014, .006], [CH.surface(f, 0, .455, .038), .024, .007], [CH.surface(f, 0, .39, .036), .002, .002]], [0, 0, 1], 8, 8), ...[-1, 1].map(s => blade([[CH.surface(f, 0, .47, .036), .014, .006], [CH.surface(f, s * .22, .5, .036), .014, .006], [CH.surface(f, s * .42, .535, .034), .002, .002]], [0, 0, 1], 8, 8))]), S);
+    for (const [y, m] of [[.365, E], [.3, D], [.245, E], [.19, D]]) { plate(f, m === E ? hide : D, 0, 2 * PI, () => y - .032, () => y + .024, .016, n, 2); hem(f, E, m === E ? -1.3 : -.5, m === E ? 1.3 : .5, () => y - .004, .03, .0062, 18); } on(B, geo('box', () => new T.BoxGeometry(1, 1, 1)), E, CH.surface(f, 0, .27, .03), [.05, .11, .01]);
+    plate(f, S, 0, 2 * PI, () => .09, () => .14, .034, n + 6, 2, .004); on(B, geo('ball', () => new T.SphereGeometry(1, 14, 10)), S, CH.surface(f, 0, .115, .042), [.038, .032, .012]);
+    // the apron of scales, and plates over the thighs below it
+    hips(f, L.skirt, n); const scale = mailOf('#77756f'); on(B, sheet(n, 6, (u, v) => { const a = lerp(-2.3, 2.3, u), q = CH.surface(f, a, .06, .062 + .035 * v); return [q[0], lerp(.09, -.13 - .02 * abs(sin(a * 5)), v), q[2]]; }), scale); laid(f, S, { k: 'skirt', open: .3, len: .46, flare: .1, trim: true });
+    stand(f, dye(R.laid.find(l => l.k === 'skirt').m.material, '#151a29'), null, .45, .585, .05, .02, n);
+    for (const s of [-1, 1]) for (const [q, m] of [[{ x0: .11, x1: .295, top: .594, low: .54, lift: .004, drop: .12, deep: .148 }, M], [{ x0: .19, x1: .325, top: .555, low: .45, lift: 0, drop: .14, deep: .136 }, D]]) { on(B, pauldron(s, { ...q, n: n / 2 | 0 }), m); on(B, rimOf(s, q, .0045), S); }
+    cuffs(f, 'arm', [[hide, 1.1, 1.92, .007], [D, 1.2, 1.84, .012], [E, 1.3, 1.34, .015], [E, 1.5, 1.54, .015], [E, 1.7, 1.74, .015]]); cuffs(f, 'leg', [[D, 1.15, 1.8, .01], [E, 1.12, 1.17, .014]]); boots(f, '#17151a');
+    const tufts = []; if (old) { const Q = K.rng(5); for (let i = 0; i < (rest.lod ? 7 : 22); i++) { const a = Q() * 6.3, k = .02 + Q() * .035; tufts.push(blade([[[cos(a) * .012, .145, -.09 + sin(a) * .012], .006, .005], [[cos(a) * k * .7, .185, -.095 + sin(a) * k * .7], .005, .004], [[cos(a) * k * 1.3, .2 + Q() * .035, -.1 + sin(a) * k * 1.3], .0008, .0008]], [0, 0, 1], 5, 4)); } on(R.head, join(tufts), mat('#0f0d0d', .6)).userData.keepSmall = true; }
+    else { const Q = K.rng(8); for (let i = 0; i < (rest.lod ? 40 : 190); i++) { const s = Q() < .5 ? -1 : 1, x1 = .07 + Q() * .2, zz = -.15 + Q() * .16, y = .612 - .32 * max(0, x1 - .16) - .3 * max(0, -zz - .08); tufts.push(blade([[[s * x1, y, zz], .011, .006], [[s * (x1 + .02), y - .012, zz - .02], .009, .005], [[s * (x1 + .034), y - .05 - Q() * .03, zz - .035 - Q() * .02], .001, .001]], [0, 1, .3], 4, 4)); } on(B, join(tufts), mat('#15120f', .95)); }
+    if (armed) carry(f, mace(), armed, [[-.3, .0, .13], [-.1, -.4, .9]]); weld(B); return f;
   }
 
   const MEN = [['m1', '#d9a583', '#4a3323'], ['m0', '#cf9470', '#2b1d15'], ['m5', '#e0b090', '#7a5733'], ['m4', '#b9805c', '#1d1512'], ['m2', '#dca888', '#6d6256']];
@@ -294,5 +372,5 @@ window.ASGARDIANS = (() => {
     return [...by].map(([m, b]) => { const g = new T.BufferGeometry(); ['position', 'normal', 'uv', 'color'].forEach((k, i) => g.setAttribute(k, new T.Float32BufferAttribute(b[i], i === 2 ? 2 : 3))); return [m, g]; });
   }
 
-  return { heimdall, guard, crowd, light, odin, sif, gungnir, sifSword, sifShield, hofund, spear, shield, LOOK };
+  return { heimdall, guard, crowd, light, odin, sif, volstagg, fandral, hogun, axe, rapier, mace, gungnir, sifSword, sifShield, hofund, spear, shield, LOOK };
 })();
