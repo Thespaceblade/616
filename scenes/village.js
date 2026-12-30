@@ -777,7 +777,7 @@
   // The corner at the frozen moment. Street frame st(u, y, v): u along Bleecker (east is up), v up Thompson from the
   // corner. Only ordinary people and what a Village corner has on it; everything else is the scene's own.
   function stillStreet(S, st, B, { TU, FRONT, eye }) {
-    const k = STK.kit(S, { seed: 2018 }), R = k.R, rn = k.rnd, w = (u, v) => { const p = st(u, 0, v); return [p[0], p[2]]; };
+    const k = STK.kit(S, { seed: 2018, smoke: 'billows' }), R = k.R, rn = k.rnd, w = (u, v) => { const p = st(u, 0, v); return [p[0], p[2]]; };
     const dir = (du, dv) => { const a = st(0, 0, 0), b = st(du, 0, dv); return Math.atan2(b[0] - a[0], b[2] - a[2]); };
     const up = dir(0, 1), dn = dir(0, -1), west = dir(-1, 0), east = dir(1, 0);
     const heroes = [[FRONT, -1.6], [FRONT - 1.4, 2.6], [151.75, -.9], [FRONT - 4, -5]].map(([u, v]) => V(...st(u, 0, v)));

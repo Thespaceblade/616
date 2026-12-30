@@ -176,7 +176,7 @@ window.LOOK = (() => {
   const over = {}; for (const n of ['date', 'hour', 'weather']) if (q.get(n)) over[n] = n === 'hour' ? +q.get(n) : q.get(n);
   function whenOf(key, S) {
     if (S && S._when) return S._when;
-    let W = whens[key];
+    let W = S && S.when ? null : whens[key];   // a row the scene itself declares goes before one kept from an earlier question about its key
     if (!W) {
       let row = (S && S.when) || WHEN[key] || (window.SC && SC[key] && SC[key].when);
       if (!row) { if (!SCENES[key] && !OWN[key]) console.warn('look: no place, date, hour and weather for "' + key + '" (WHEN in core/look.js); it gets the map\'s'); row = WHEN.today; }

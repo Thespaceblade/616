@@ -42,7 +42,11 @@ window.BNW = (() => {
     const ball = new T.SphereGeometry(1, 18, 12), box = new T.BoxGeometry(), low = (y, z) => swing(y, z, a);
     // the dark of the throat: a shell close behind the teeth, in front of the neck
     { const [y, z] = low(LIP, .085), throat = K.mat({ color: '#190504', roughness: .9, side: T.DoubleSide }); at(new T.SphereGeometry(1, 18, 8, 0, Math.PI), throat, 0, (LIP + y) / 2, .064, .05, (LIP - y) * .5 + .022, .022, a * .6); at(ball, gum, 0, y - .001, z + .004, .024, .008, .02, a); }
-    for (let i = -4; i <= 4; i++) { const t = i * .155, x = Math.sin(t) * .062, z = .046 + Math.cos(t) * .062, eye = Math.abs(i) === 2 ? 1.35 : 1; at(box, tooth, x, LIP + .001 - .0045 * eye, z, .0088, .0125 * eye, .006, 0, t); const [y, q] = low(LIP - .001, z - .003); at(box, tooth, x * .95, y + .003 * eye, q, .0082, .011 * eye, .006, a, t); }
+    // the teeth: eighteen of one finish, drawn as one (K.kit)
+    const k = K.kit({ to: head, tint: false, weld: 99, cast: () => false, receive: () => false, each: e => { e.userData.keepSmall = true; e.name = 'Teeth'; } }), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler();
+    const bite = (x, y, z, sx, sy, sz, rx, ry) => k.part(box, tooth, null, M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, 0)), new T.Vector3(sx, sy, sz)));
+    for (let i = -4; i <= 4; i++) { const t = i * .155, x = Math.sin(t) * .062, z = .046 + Math.cos(t) * .062, eye = Math.abs(i) === 2 ? 1.35 : 1; bite(x, LIP + .001 - .0045 * eye, z, .0088, .0125 * eye, .006, 0, t); const [y, q] = low(LIP - .001, z - .003); bite(x * .95, y + .003 * eye, q, .0082, .011 * eye, .006, a, t); }
+    k.finish(head, false);
   }
 
   function redHulk(S, x, z, { scale = 1, roar = 0, ...o } = {}) {
