@@ -141,7 +141,7 @@ window.LOOK = (() => {
     randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
     // Thor: The Dark World: another world, so no real sun. The place is where it was filmed, round Landmannalaugar in Iceland; the day is the film's first in
     // cinemas, and stands for nothing. The stills light everybody from behind, by a low, dull pink light under a broken deck: sun puts it there (judged)
-    svartalfheim: { at: [63.98, -19.06], tz: 'Atlantic/Reykjavik', glow: 0, date: '2013-10-30', hour: 14, sun: [322, 8], weather: 'overcast', see: [1500, 24000], light: { key: .42, fill: 1.05, exposure: 1 } },
+    svartalfheim: { at: [63.98, -19.06], tz: 'Atlantic/Reykjavik', glow: 0, date: '2013-10-30', hour: 14, sun: [322, 8], weather: 'overcast', see: [1500, 24000], light: { key: .42, fill: 1.05, exposure: 1.18 } },
     veniceRialto: { at: 'venice', date: '2024-06-27', hour: 12.7, weather: 'clear', see: [200, 1700] },   // a school trip in early summer; just after midday the sun stands where the scene's own light did (163 degrees), but higher
     dcmonument: { at: 'dc', date: '2016-09-17', hour: 16.4, weather: 'clear', see: [900, 8200] },
     dcwhitehouse: { at: 'dc', date: '2027-04-10', hour: 16.9, weather: 'clear', see: [900, 8200] },   // spring flower beds: pages/data.js

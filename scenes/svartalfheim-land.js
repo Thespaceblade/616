@@ -5,9 +5,9 @@
 // loose rock can lie falls (erode, below). That gives ridges that meet, gullies that branch and straight fans of scree, at two sizes: hills round
 // the plain (7 m to a cell) and high ranges behind them (27 m). Single cones stand among them. The plain itself is close to flat.
 //
-//   const L = SVART_LAND.make(set, shapes, lite)     set: { seed, wind }, shapes: what bends the ground (drifts, torn ground, lava: see `bend`)
+//   const L = SVART_LAND.make(set, shapes, lite, eye) set: { seed, wind }, shapes: what bends the ground (drifts, torn ground, lava: see `bend`)
 //     L.H(x, z)       the height of the ground, metres      L.sunAt(x, z)   1 in the sun, 0 where a mountain stands before it
-//     L.mesh(S, sun)  the ground, cut in twelve like a cake, so that what is behind the eye is not drawn
+//     L.mesh(S, sun)  the ground, finest at `eye` [x, z], cut in twelve like a cake and in four rings, so that what is behind the eye is not drawn
 //   SVART_LAND.material(kind)   'ground' | 'rock': one program each, in world metres, so nothing has to be unwrapped
 //   SVART_LAND.crag(seed, o)    a lava rock: wedges of basalt through one another, broken edges
 (() => {
@@ -49,7 +49,7 @@
   // The plain's middle, how far it reaches to each side, and the cones: x, z, height, how wide the foot is for its height.
   const MID = [-10, -250], CONES = [[-52, -1560, 62, 1.35, 1], [150, -1690, 74, 1.3, 2], [392, -1500, 66, 1.4, 3], [905, -760, 92, 1.45, 4], [-930, 420, 110, 1.4, 5]];
   const reach = (x, z) => { const a = atan2(x - MID[0], -(z - MID[1])); return 640 + 210 * (noise(cos(a) * 1.7 + 9, sin(a) * 1.7 + 9, 5) - .5) * 2 + 90 * (noise(cos(a) * 5 + 9, sin(a) * 5 + 9, 6) - .5) * 2; };
-  function make(set, shapes, lite) {
+  function make(set, shapes, lite, [ox, oz] = [0, 0]) {
     const sd = set.seed | 0, wind = set.wind, wl = hypot(...wind) || 1, W = [wind[0] / wl, wind[1] / wl];
     const out = (x, z) => hypot(x - MID[0], z - MID[1]) - reach(x, z);        // metres beyond the plain's edge
     const hills = erode({ n: lite ? 288 : 560, dx: lite ? 13.6 : 7, cx: 0, cz: -240, seed: sd + 3, steps: lite ? 34 : 46, relief: lite ? .9 : 1.45,
@@ -74,19 +74,19 @@
     const H = (x, z) => { let y = base(x, z); for (const s of shapes) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz < s.reach * s.reach) y = s.bend(y, dx, dz, x, z); } return y; };
     const wet = (x, z) => { let w = line(x, z); w = max(w, sm(.60, .74, fbm(x / 58 + 11, z / 90 + 3, 71, 3)) * .8); return w * sm(720, 480, hypot(x - MID[0], z - MID[1])); };
 
-    // ---------------- the mesh: rings round the origin, finer the nearer, so a triangle is about as large on the screen wherever it is
+    // ---------------- the mesh: rings round the eye, finer the nearer, so a triangle is about as large on the screen wherever it is
     const A = lite ? 432 : 840, SEC = 12, rs = [0]; for (let r = .6; r < 7900; r += max(lite ? .6 : .34, r * (lite ? .021 : .0112))) rs.push(r); const M = rs.length, w = A;
     const hs = new Float32Array(M * w), cs = Float32Array.from({ length: w }, (_, i) => cos(i / w * TAU)), sn = Float32Array.from({ length: w }, (_, i) => sin(i / w * TAU));
     const ringOf = r => { let a = 0, b = M - 1; while (b - a > 1) { const m = a + b >> 1; if (rs[m] <= r) a = m; else b = m; } return a; };
     // the height off the finished rings: quick enough to march through
-    const quick = (x, z) => { const r = hypot(x, z); if (r >= rs[M - 1]) return 0; const j = ringOf(r), t = (r - rs[j]) / (rs[j + 1] - rs[j]); let a = atan2(z, x) / TAU * w; if (a < 0) a += w; const i = floor(a) % w, k = (i + 1) % w, s = a - floor(a), o = j * w; return lerp(lerp(hs[o + i], hs[o + k], s), lerp(hs[o + w + i], hs[o + w + k], s), t); };
+    const quick = (x, z) => { x -= ox; z -= oz; const r = hypot(x, z); if (r >= rs[M - 1]) return 0; const j = ringOf(r), t = (r - rs[j]) / (rs[j + 1] - rs[j]); let a = atan2(z, x) / TAU * w; if (a < 0) a += w; const i = floor(a) % w, k = (i + 1) % w, s = a - floor(a), o = j * w; return lerp(lerp(hs[o + i], hs[o + k], s), lerp(hs[o + w + i], hs[o + w + k], s), t); };
     let sun = null; const sunFrom = (x, y, z) => { if (!sun) return 1; const f = hypot(sun.x, sun.z), ux = sun.x / f, uz = sun.z / f, t = sun.y / f; let k = 1, d = 14; for (let q = 0; q < 22 && d < 5200; q++) { const g = quick(x + ux * d, z + uz * d) - (y + d * t); k = min(k, .5 - g / (d * .035)); if (k <= 0) return 0; d *= 1.3; } return clamp(k, 0, 1); };
     async function mesh(S, dir) {
-      const rest = SC._h.pause; for (let j = 0; j < M; j++) { for (let i = 0; i < w; i++) hs[j * w + i] = H(cs[i] * rs[j], sn[i] * rs[j]); if (j % 24 === 0) await rest(); }
+      const rest = SC._h.pause; for (let j = 0; j < M; j++) { for (let i = 0; i < w; i++) hs[j * w + i] = H(ox + cs[i] * rs[j], oz + sn[i] * rs[j]); if (j % 24 === 0) await rest(); }
       sun = dir; const mat = material('ground'), DIRS = [0, 1, 2, 3, 4, 5].map(q => [cos(q * PI / 3 + .4), sin(q * PI / 3 + .4)]);
       const N = M * w, nor = new Float32Array(N * 3), st = new Uint8Array(N * 4), col = new Uint8Array(N * 4);
       for (let j = 0; j < M; j++) { const r = rs[j], e = max(1.4, r * .02); for (let i = 0; i < w; i++) {
-        const o = j * w + i, x = cs[i] * r, z = sn[i] * r, y = hs[o], jn = min(M - 1, j + 1), jp = max(0, j - 1), dr = (hs[jn * w + i] - hs[jp * w + i]) / (rs[jn] - rs[jp]), da = j ? (hs[j * w + (i + 1) % w] - hs[j * w + (i + w - 1) % w]) / (2 * TAU / w * r) : 0;
+        const o = j * w + i, x = ox + cs[i] * r, z = oz + sn[i] * r, y = hs[o], jn = min(M - 1, j + 1), jp = max(0, j - 1), dr = (hs[jn * w + i] - hs[jp * w + i]) / (rs[jn] - rs[jp]), da = j ? (hs[j * w + (i + 1) % w] - hs[j * w + (i + w - 1) % w]) / (2 * TAU / w * r) : 0;
         const gx = dr * cs[i] - da * sn[i], gz = dr * sn[i] + da * cs[i], l = 1 / sqrt(1 + gx * gx + gz * gz); nor[o * 3] = -gx * l; nor[o * 3 + 1] = l; nor[o * 3 + 2] = -gz * l;
         let ao = 0; for (const [a, b] of DIRS) { let m = 0; for (const d of [e, e * 3.2, e * 9]) m = max(m, (quick(x + a * d, z + b * d) - y) / d); ao += min(1, m); } ao = 1 - .75 * ao / 6;
         const slope = 1 - l, rock = clamp(sm(.075, .24, slope + (noise(x / 26, z / 26, 73) - .5) * .1), 0, 1), far = sm(1500, 4200, r), n = fbm(x / 180, z / 180, 75, 3), hue = noise(x / 900 + 2, z / 900, 77);
@@ -94,12 +94,14 @@
         // the colour's lean: burnt red-brown and pale ash on the hills, colder the farther
         const warm = sm(.55, .8, hue) * sm(30, 200, y) * (1 - .5 * far), pale = sm(.5, .78, n) * (1 - rock * .6) * .35, q = .82 + .36 * n; col[o * 4] = 255 * clamp((q * .61 + warm * .05 + pale * .08), 0, 1); col[o * 4 + 1] = 255 * clamp(q * .62 + warm * .01 + pale * .08, 0, 1); col[o * 4 + 2] = 255 * clamp(q * .635 - warm * .02 + pale * .08, 0, 1); col[o * 4 + 3] = 255 * far;
       } if (j % 24 === 0) await rest(); }
-      const per = w / SEC; for (let s = 0; s < SEC; s++) {
-        const W2 = per + 1, P = new Float32Array(M * W2 * 3), Q = new Float32Array(M * W2 * 3), E = new Uint8Array(M * W2 * 4), L = new Uint8Array(M * W2 * 4), I = new Uint32Array((M - 1) * per * 6); let q = 0;
-        for (let j = 0; j < M; j++) for (let i = 0; i < W2; i++) { const k = (s * per + i) % w, o = j * w + k, d = j * W2 + i; P[d * 3] = cs[k] * rs[j]; P[d * 3 + 1] = hs[o]; P[d * 3 + 2] = sn[k] * rs[j]; for (let c = 0; c < 3; c++) Q[d * 3 + c] = nor[o * 3 + c]; for (let c = 0; c < 4; c++) { E[d * 4 + c] = st[o * 4 + c]; L[d * 4 + c] = col[o * 4 + c]; } }
-        for (let j = 0; j + 1 < M; j++) for (let i = 0; i < per; i++) { const a = j * W2 + i, b = a + 1, c = a + W2, d = c + 1; I[q++] = a; I[q++] = b; I[q++] = c; I[q++] = b; I[q++] = d; I[q++] = c; }
+      // a ring near the eye is drawn whole, or in few pieces; the farther, the more pieces, and the less of them is in the picture
+      const CUT = [[0, 7, 1], [7, 60, 4], [60, 600, SEC], [600, 2300, SEC], [2300, 1e9, SEC]].map(([a, b, n]) => [ringOf(a) * (a > 0), min(M - 1, ringOf(b) || M - 1), n]); let made = 0;
+      for (const [j0, j1, parts] of CUT) for (let s = 0; s < parts; s++) {
+        const per = w / parts, W2 = per + 1, m0 = j1 - j0 + 1, P = new Float32Array(m0 * W2 * 3), Q = new Float32Array(m0 * W2 * 3), E = new Uint8Array(m0 * W2 * 4), L = new Uint8Array(m0 * W2 * 4), I = new Uint32Array((m0 - 1) * per * 6); let q = 0;
+        for (let j = 0; j < m0; j++) for (let i = 0; i < W2; i++) { const k = (s * per + i) % w, o = (j + j0) * w + k, d = j * W2 + i; P[d * 3] = ox + cs[k] * rs[j + j0]; P[d * 3 + 1] = hs[o]; P[d * 3 + 2] = oz + sn[k] * rs[j + j0]; for (let c = 0; c < 3; c++) Q[d * 3 + c] = nor[o * 3 + c]; for (let c = 0; c < 4; c++) { E[d * 4 + c] = st[o * 4 + c]; L[d * 4 + c] = col[o * 4 + c]; } }
+        for (let j = 0; j + 1 < m0; j++) for (let i = 0; i < per; i++) { const a = j * W2 + i, b = a + 1, c = a + W2, d = c + 1; I[q++] = a; I[q++] = b; I[q++] = c; I[q++] = b; I[q++] = d; I[q++] = c; }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Q, 3)); g.setAttribute('aSt', new T.BufferAttribute(E, 4, true)); g.setAttribute('aCol', new T.BufferAttribute(L, 4, true)); g.setIndex(new T.BufferAttribute(I, 1));
-        const m = new T.Mesh(g, mat); m.name = 'Ground ' + (s + 1); m.receiveShadow = true; m.castShadow = false; m.userData.noContact = true; m.userData.keep = true; S.add(m); if (s % 3 === 2) await rest();
+        const m = new T.Mesh(g, mat); m.name = 'Ground ' + ++made; m.receiveShadow = true; m.castShadow = false; m.userData.noContact = true; m.userData.keep = true; S.add(m); if (s % 3 === 2) await rest();
       }
     }
     return { H, base, wet, W, line, mesh, quick, sunAt: (x, z) => sunFrom(x, quick(x, z) + .5, z), rings: rs };
@@ -154,25 +156,25 @@
           // ripples lie across the wind, in patches; two sizes, so that no tile is seen to come back
           vec2 q = vec2( dot( p.xz, svW ), dot( p.xz, vec2( -svW.y, svW.x ) ) ); vec2 q2 = svT( q, .07 );
           float where = smoothstep( .47, .56, m1 * .5 + m2 * .5 + ( m3 - .5 ) * .25 ) * ( 1. - damp ) * ( 1. - rock );
-          vec4 s1 = texture2D( svS, q / 3.1 ), s2 = texture2D( svS, q2 / 4.3 + .43 ), s3 = texture2D( svS, svT( p.xz, 1.1 ) / 1.2 ), s4 = texture2D( svS, q2 / 33. + .2 ), h1 = texture2D( svH, svT( p.xz, 1.1 ) / 1.2 ), h2 = texture2D( svH, q / 3.1 ), h3 = texture2D( svH, svT( p.xz, 2.2 ) / 6.1 + .5 );
+          vec4 s1 = texture2D( svS, q / 3.1 ), s2 = texture2D( svS, q2 / 4.3 + .43 ), s3 = texture2D( svS, svT( p.xz, 1.1 ) / .8 ), s4 = texture2D( svS, q2 / 33. + .2 ), h1 = texture2D( svH, svT( p.xz, 1.1 ) / .8 ), h2 = texture2D( svH, q / 3.1 ), h3 = texture2D( svH, svT( p.xz, 2.2 ) / 6.1 + .5 );
           float two = smoothstep( .42, .58, m3 );
           vec2 rp = mix( s1.ba, s2.ba, two ) * 2. - 1., rl = s4.ba * 2. - 1., g = s3.rg * 2. - 1.; vec2 a1 = svW, a2 = vec2( -svW.y, svW.x ); float c2 = cos( .07 ), t2 = sin( .07 );
           vec2 d2 = rp * where * .75 + rl * .045 * ( 1. - rock ); vec2 slope = a1 * d2.x + a2 * d2.y + vec2( cos( 1.1 ) * g.x + sin( 1.1 ) * g.y, cos( 1.1 ) * g.y - sin( 1.1 ) * g.x ) * mix( .42, .16, where ) * ( 1. - damp * .55 );
           float bare = smoothstep( .1, .5, rock ); svG = vec3( slope.x, 0., slope.y ) * ( 1. - bare ) + ( r1.xyz * .6 * ( 1. - vCol.w ) + r2.xyz * mix( .85, 1.35, vCol.w ) + r4.xyz * .9 * vCol.w ) * bare;
-          vec3 sand = mix( vec3( .0110, .0150, .0162 ), vec3( .0230, .0290, .0305 ), smoothstep( .3, .7, h2.g ) ), grit = mix( vec3( .0068, .0090, .0100 ), vec3( .0290, .0350, .0360 ), pow( h1.r, 1.3 ) * ( .35 + .9 * h3.a ) );
-          vec3 c = mix( grit, sand, where ); c = mix( c, vec3( .036, .040, .041 ), smoothstep( .57, .70, mix3 + ( h3.b - .5 ) * .18 ) * .42 * ( 1. - damp ) * smoothstep( .8, .97, up ) );
+          vec3 sand = mix( vec3( .0098, .0110, .0116 ), vec3( .0190, .0208, .0215 ), smoothstep( .3, .7, h2.g ) ), grit = mix( vec3( .0092, .0104, .0110 ), vec3( .0225, .0244, .0250 ), pow( h1.r, 1.3 ) * ( .35 + .9 * h3.a ) );
+          vec3 c = mix( grit, sand, where ); c = mix( c, vec3( .030, .032, .033 ), smoothstep( .57, .70, mix3 + ( h3.b - .5 ) * .18 ) * .42 * ( 1. - damp ) * smoothstep( .8, .97, up ) );
           c = mix( c, c * vec3( .42, .46, .50 ), damp );
           vec3 stone = mix( vec3( .0062, .0068, .0078 ), vec3( .034, .0355, .037 ), smoothstep( .2, .85, r1.w * .45 + r2.w * .55 ) ); stone = mix( stone, vec3( .034, .0365, .037 ), smoothstep( .72, .93, up + ( m3 - .5 ) * .3 ) * .6 );
-          c = mix( c, stone, bare ); c *= vCol.rgb * vec3( 1.42, 1.60, 1.70 ) * ( .72 + .56 * m1 ) * ( .84 + .32 * m2 ); float occ = vSt.y; svRough = mix( .97, .84, damp * ( 1. - bare ) );`
+          c = mix( c, stone, bare ); c *= vCol.rgb * vec3( 1.86, 1.96, 1.96 ) * ( .72 + .56 * m1 ) * ( .84 + .32 * m2 ); float occ = vSt.y; svRough = mix( .97, .84, damp * ( 1. - bare ) );`
           : `
           vec4 r1 = svRock( p, n, 2.3 ), r2 = svRock( p.zyx + 3.1, n.zyx, 7.9 ), r3 = svRock( p, n, .62 ); float near = 1. - smoothstep( 6., 40., far );
           svG = r1.xyz * .62 + r2.zyx * .5 + r3.xyz * .42 * near; float h = r1.w * .45 + r2.w * .35 + r3.w * .2;
-          vec3 c = mix( vec3( .0036, .0041, .0048 ), vec3( .0215, .0228, .0240 ), smoothstep( .22, .8, h ) ); c = mix( c, c * vec3( 1.18, 1.0, .9 ), smoothstep( .56, .7, m3 ) * .5 );
+          vec3 c = mix( vec3( .0040, .0045, .0052 ), vec3( .0275, .0290, .0302 ), smoothstep( .22, .8, h ) ); c = mix( c, c * vec3( 1.18, 1.0, .9 ), smoothstep( .56, .7, m3 ) * .5 );
           float dust = smoothstep( .45, .9, normalize( n - svG * .55 ).y + ( h - .5 ) * .35 ); c = mix( c, mix( vec3( .0105, .0125, .0132 ), vec3( .0230, .0258, .0262 ), h ), dust * .55 ); float occ = 1.; svRough = mix( .8, .97, dust );` }
           diffuseColor.rgb = c * occ; }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = svRough;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { ${G ? '' : 'normal = normalize( mix( normal, normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ) * -1., .55 ) );'} vec3 w = normalize( svN ), d = svG - w * dot( svG, w ); normal = normalize( normal - ( viewMatrix * vec4( d, 0. ) ).xyz * ${G ? '.8' : '.9'} ); }`)
+        { ${G ? '' : 'normal = normalize( mix( normal, normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ) * -1., .30 ) );'} vec3 w = normalize( svN ), d = svG - w * dot( svG, w ); normal = normalize( normal - ( viewMatrix * vec4( d, 0. ) ).xyz * ${G ? '.8' : '.9'} ); }`)
         .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, geometry, directLight );', `getDirectionalLightInfo( directionalLight, geometry, directLight ); directLight.color *= ${G ? 'vec3( .46, .56, .64 ) * vSt.x' : 'vec3( .86, .94, 1. ) * vSun'} * smoothstep( -.03, .13, dot( normalize( svN ), inverseTransformDirection( directLight.direction, viewMatrix ) ) );`))
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${G ? 'reflectedLight.indirectDiffuse *= vSt.y; reflectedLight.indirectSpecular *= vSt.y;' : ''}`);
     };
@@ -186,10 +188,10 @@
   // hard; the rock is whatever of any wedge lies farthest out. o: tall (height to half its width), wedges, lean, rough, fine (triangles: 20 (fine + 1)^2)
   function crag(seed, { tall = 1, wedges = 7, lean = .35, rough = 1, fine = 30, spread = .5 } = {}) {
     return once(['crag', seed, tall, wedges, lean, rough, fine, spread].join(), () => {
-      const R = K.rng(seed * 131 + 7), W = []; for (let i = 0; i < wedges; i++) { const L = [], a0 = R() * TAU, off = i ? spread * sqrt(R()) : 0, c = V(cos(a0) * off, 0, sin(a0) * off), n = 4 + (R() * 3 | 0), thin = .35 + R() * .5, th = R() * TAU, up = tall * (i ? .3 + .7 * R() ** 1.3 : 1); for (let q = 0; q < n; q++) { const a = th + (q + (R() - .5) * .55) / n * TAU, t = (R() - .35) * lean * 1.5, v = V(cos(a), t, sin(a)).normalize(); L.push([v, .2 + (abs(cos(a - th)) > .6 ? thin : .22) * (.45 + .5 * R())]); } const ta = R() * TAU, tilt = .35 + R() * .9; L.push([V(cos(ta) * tilt, 1, sin(ta) * tilt).normalize(), up * .8]); if (R() < .6) L.push([V(-cos(ta) * tilt * .8, 1, -sin(ta) * tilt * .8 + .3).normalize(), up * .86]); L.push([V(0, -1, 0), .6]); W.push([L.map(([v, d]) => [v, max(.09, d + v.dot(c))]), .72 + R() * .5]); }
+      const R = K.rng(seed * 131 + 7), W = []; for (let i = 0; i < wedges; i++) { const L = [], a0 = R() * TAU, off = i ? spread * sqrt(R()) : 0, c = V(cos(a0) * off, 0, sin(a0) * off), n = 4 + (R() * 3 | 0), thin = .35 + R() * .5, th = R() * TAU, up = tall * (i ? .42 + .58 * R() : 1); for (let q = 0; q < n; q++) { const a = th + (q + (R() - .5) * .55) / n * TAU, t = (R() - .35) * lean * 1.5, v = V(cos(a), t, sin(a)).normalize(); L.push([v, .2 + (abs(cos(a - th)) > .6 ? thin : .22) * (.45 + .5 * R())]); } const ta = R() * TAU, tilt = .35 + R() * .9; L.push([V(cos(ta) * tilt, 1, sin(ta) * tilt).normalize(), up * .8]); for (const q of R() < .55 ? [.7] : []) { const b = ta + PI * q * (R() < .5 ? 1 : -1) * 1.25; L.push([V(cos(b) * tilt * q * 1.3, 1, sin(b) * tilt * q * 1.3).normalize(), up * (.62 + .24 * R())]); } L.push([V(0, -1, 0), .6]); W.push([L.map(([v, d]) => [v, max(.09, d + v.dot(c))]), .72 + R() * .5]); }
       const g0 = new T.IcosahedronGeometry(1, fine), p0 = g0.attributes.position, key = new Map(), P = [], I = [], Q = []; const d = V();
       for (let i = 0; i < p0.count; i++) { d.fromBufferAttribute(p0, i); const k = Math.round(d.x * 4e3) + ',' + Math.round(d.y * 4e3) + ',' + Math.round(d.z * 4e3); let o = key.get(k); if (o === undefined) { key.set(k, o = P.length / 3); d.normalize(); let r = 0, sh = 1; for (const [L, s] of W) { let m = 9, f = 0; for (let q = 0; q < L.length; q++) { const e = d.dot(L[q][0]); if (e > 1e-4) { const v = L[q][1] / e; if (v < m) { m = v; f = q; } } } if (m > r) { r = m; sh = s * (.8 + .4 * at(f, seed, 501)); } }
-          const u = fbm(d.x * 5 + seed, d.y * 5 + d.z * 4, 503, 3), v = ridge(d.x * 9 + d.y * 3, d.z * 9 + seed, 507, 3); r = min(r, 2.6) * (1 + rough * ((u - .5) * .34 - v * .15 - .05 * noise(d.x * 34 + seed, d.y * 27 + d.z * 31, 509))); P.push(d.x * r, d.y * r, d.z * r); Q.push(sh); } I.push(o); }
+          const u = fbm(d.x * 5 + seed, d.y * 5 + d.z * 4, 503, 3), v = ridge(d.x * 9 + d.y * 3, d.z * 9 + seed, 507, 3); r = min(r, 2.6) * (1 + rough * ((u - .5) * .36 - v * .17 - .09 * noise(d.x * 17 + seed, d.y * 13 + d.z * 16, 511) - .05 * noise(d.x * 34 + seed, d.y * 27 + d.z * 31, 509))); P.push(d.x * r, d.y * r, d.z * r); Q.push(sh); } I.push(o); }
       const J = []; for (let i = 0; i < I.length; i += 3) if (max(P[I[i] * 3 + 1], P[I[i + 1] * 3 + 1], P[I[i + 2] * 3 + 1]) > -.3) J.push(I[i], I[i + 1], I[i + 2]);
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(J); g.computeVertexNormals(); const n = g.attributes.normal, col = new Float32Array(P.length); for (let i = 0; i < n.count; i++) { const y = P[i * 3 + 1], low = sm(-.1, .45, y / max(.5, tall)), v = Q[i] * lerp(.5, 1, low) * (.75 + .25 * sm(-.6, .4, n.getY(i))); col.set([v, v, v], i * 3); } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeBoundingBox(); return K.shared(g);
     });

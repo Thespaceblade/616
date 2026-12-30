@@ -59,7 +59,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
       set: { haze: 1, sand: 1, glow: 1, wind: [.92, .38], seed: 616 },
       props: [
         // close by: the ragged rocks of still 2, to both sides of where they meet
-        crag('crag-1', -10.6, -25.5, 8.4, 3.7, 11, .4, { lean: .6 }), crag('crag-2', -15.6, -22.4, 8.6, 5, 12, 1.2, { lean: .75, wedges: 11 }), crag('crag-3', -20.5, -29, 11, 4.4, 13, 0, { lean: .6, wedges: 11 }), crag('crag-4', -6.4, -28.4, 2.2, 1.5, 14),
+        crag('crag-1', -10.6, -25.5, 9, 3.4, 45, .4, { lean: .6 }), crag('crag-2', -15.6, -22.4, 8.6, 5, 12, 1.2, { lean: .75, wedges: 11 }), crag('crag-3', -20.5, -29, 11, 4.4, 13, 0, { lean: .6, wedges: 11 }), crag('crag-4', -6.4, -28.4, 2.2, 1.5, 14),
         crag('crag-5', 13.2, -29, 8, 2.9, 15, .7, { lean: .6 }), crag('crag-6', 19, -24.5, 8, 5, 16, 2, { lean: .75, wedges: 11 }), crag('crag-7', 24.5, -30, 12, 4.6, 17, 0, { lean: .6, wedges: 11 }), crag('crag-8', 11.4, -28.8, 2.1, 1.2, 18), crag('crag-9', 18.4, -35, 5.2, 2.8, 19),
         crag('crag-10', -31, 14, 4.4, 2.8, 20), crag('crag-11', 24, 19, 3.8, 2.4, 21), crag('crag-12', 29, 24, 5.4, 4.2, 22, .9),
         // out on the plain, for scale
@@ -104,7 +104,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     }
     for (const s of Object.values(L.ships)) { const k = s.scale ?? 1, { height, span, foot } = s.size, c = cos(s.ry || 0), n = sin(s.ry || 0);
       if (s.ground === 'torn') { const big = foot * k / 17, R = foot * k / 2 + 2.5 * big; out.push({ x: s.x, z: s.z, reach: 95 * big, bend(y, dx, dz) { const r = hypot(dx, dz), a = atan2(dx, dz), u = cos(a) * 2.4 + 5, v = sin(a) * 2.4 + 5, jag = .3 + 1.15 * ridge(dx / (15 * big) + 9, dz / (15 * big), 101, 4) + .5 * noise(u * .9, v * .9, 102), split = sm(.7, .95, 1 - abs(noise(u * 3.1 + r / (90 * big), v * 3.1, 103) * 2 - 1)), q = r + (noise(u * 2.2, v * 2.2, 105) - .5) * 9 * big; return y + big * (3.0 * exp(-((r / (30 * big)) ** 2)) + 2.7 * jag * exp(-(((q - R - 4.4 * big) / (4.6 * big)) ** 2)) + .9 * exp(-(((q - R - 21 * big) / (6 * big)) ** 2)) * jag - 2.4 * split * sm(R, R + 6 * big, r) * sm(62 * big, 14 * big, r) - 7.5 * sm(R + .5 * big, R - 3.5 * big, r)); } }); }
-      if (s.ground === 'buried') { const A = span * k / 2, B = foot * k / 2, h = height * k; out.push({ x: s.x, z: s.z, reach: A + h * 6 + B, bend(y, dx, dz, x, z) { const lx = dx * c - dz * n, lz = dx * n + dz * c, u = dx * wx + dz * wz, e = hypot(lx / B, lz / A), o = max(0, (e - 1) * min(A, B)), lee = u > 0 ? 2.6 : 1; const m = exp(-((o / (h * .85 * lee)) ** 1.6)), sag = (fbm(x / 26, z / 26, 107, 3) - .5); return y + h * (.36 * m * (1 + sag * .7) + .10 * m * (fbm(x / 60 + 5, z / 60, 109, 2) - .5) - (u < 0 ? .06 * exp(-(((o - h * .9) / (h * .5)) ** 2)) : 0)); } }); }
+      if (s.ground === 'buried') { const A = span * k / 2, B = foot * k / 2, h = height * k; out.push({ x: s.x, z: s.z, reach: A + h * 9 + B, bend(y, dx, dz, x, z) { const lx = dx * c - dz * n, lz = dx * n + dz * c, u = dx * wx + dz * wz, e = hypot(lx / B, lz / A), o = max(0, (e - 1) * min(A, B)), lee = u > 0 ? 2.6 : 1; const m = exp(-((o / (h * 1.7 * lee)) ** 1.5)), sag = (fbm(x / 26, z / 26, 107, 3) - .5); return y + h * (.36 * m * (1 + sag * .7) + .10 * m * (fbm(x / 60 + 5, z / 60, 109, 2) - .5) - (u < 0 ? .06 * exp(-(((o - h * .9) / (h * .5)) ** 2)) : 0)); } }); }
     }
     return out;
   }
@@ -116,7 +116,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const add = (key, geo, e, o) => { let q = sets.get(key); if (!q) sets.set(key, q = { geo, L: [], o }); q.L.push(e); };
     // A shape is drawn at the detail its size on the screen asks for
     const put = (kind, x, z, s, R, { squash = 1, sink = .22, tilt = .5, c = 1, cell = '', big = false, shape, ry } = {}) => {
-      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 20 : px > .035 ? 11 : px > .012 ? 5 : 2, v = shape ?? R() * (big || s < .4 ? 2 : 3) | 0, tall = [.85, .6, 1.15, .55, .75][v % 5], y = H(x, z);
+      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 20 : px > .035 ? 11 : px > .014 ? 5 : px > .0045 ? 2 : 1, v = shape ?? R() * (big || s < .4 ? 2 : 3) | 0, tall = [.85, .6, 1.15, .55, .75][v % 5], y = H(x, z);
       add(kind + v + '/' + fine + cell, LAND.crag(v + 40, { tall, wedges: 5 + v % 3, fine, lean: .45 }), { x, y: y - s * sink * squash, z, s: [s * (.8 + R() * .5), s * squash * (.75 + R() * .5), s * (.8 + R() * .5)], r: [(R() - .5) * tilt, ry ?? R() * TAU, (R() - .5) * tilt], c: c * (.75 + R() * .5), w: .94 + R() * .08, sun: land.sunAt(x, z) }, { name: kind, cast: s > .2 && d < 60 });
     };
     for (const p of L.props) { const o = p.options || {}, k = p.scale ?? 1, R = K.rng((o.seed || 1) * 613 + L.set.seed);
@@ -129,15 +129,15 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     }
     // round a ship's foot: plates of the crust stood on edge and thrown outward, and what broke off them
     for (const s of Object.values(L.ships)) if (s.ground === 'torn') { const big = s.size.foot * (s.scale ?? 1) / 17, R0 = s.size.foot * (s.scale ?? 1) / 2 + 3 * big, R = K.rng(77);
-      for (let i = 0; i < 250 * few; i++) { const a = R() * TAU, u = R() ** 1.7, r = R0 + big * (1 + 44 * u), x = s.x + sin(a) * r, z = s.z + cos(a) * r, q = big * lerp(4.4, .7, sqrt(u)) * (.35 + .9 * R()), v = R() * 5 | 0, y = H(x, z), out = i % 9 === 0;
+      for (let i = 0; i < 250 * few; i++) { const a = R() * TAU, u = R() ** 1.7, r = R0 + big * (1 + 44 * u), x = s.x + sin(a) * r, z = s.z + cos(a) * r, q = big * lerp(4.4, .7, sqrt(u)) * (.35 + .9 * R()), v = R() * 5 | 0, y = H(x, z), out = i % 14 === 0;
         add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 4, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .8, q * 1.1, q * .6] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
     for (const [, q] of sets) LAND.rocks(S, q.geo, rock, q.L, q.o);
   }
 
   // ------------------------------------------------------------------ air: sand low over the ground, haze between the hills
-  function blown(S, land, set, lite) {
+  function blown(S, land, set, lite, [ox, oz]) {
     if (!(set.sand > 0)) return; const A = lite ? 60 : 108, rs = []; for (let r = 1; r < 520; r *= lite ? 1.12 : 1.075) rs.push(r); const LAY = lite ? 2 : 3, P = [], I = [], w = A + 1, n = rs.length * w;
-    for (let l = 0; l < LAY; l++) { for (const r of rs) for (let i = 0; i <= A; i++) { const a = i / A * TAU, x = cos(a) * r, z = sin(a) * r; P.push(x, land.quick(x, z) + [.07, .24, .6][l] + r * .0016, z, l); } for (let j = 0; j + 1 < rs.length; j++) for (let i = 0; i < A; i++) { const a = l * n + j * w + i; I.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } }
+    for (let l = 0; l < LAY; l++) { for (const r of rs) for (let i = 0; i <= A; i++) { const a = i / A * TAU, x = ox + cos(a) * r, z = oz + sin(a) * r; P.push(x, land.quick(x, z) + [.07, .24, .6][l] + r * .0016, z, l); } for (let j = 0; j + 1 < rs.length; j++) for (let i = 0; i < A; i++) { const a = l * n + j * w + i; I.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } }
     const g = new T.BufferGeometry(), q = new T.InterleavedBuffer(new Float32Array(P), 4); g.setAttribute('position', new T.InterleavedBufferAttribute(q, 3, 0)); g.setAttribute('lay', new T.InterleavedBufferAttribute(q, 1, 3)); g.setIndex(I);
     const u = { map: { value: LAND.pictures().heights }, wind: { value: new T.Vector2(...land.W) }, t: { value: 0 }, amount: { value: set.sand }, light: { value: new T.Color() }, sun: { value: V() }, warm: { value: new T.Color() } };
     const m = K.fx.shader('dust', { uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
@@ -146,7 +146,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
         void main() { vec3 e = cameraPosition - p; float d = length( e ); e /= d; vec2 q = vec2( dot( p.xz, wind ), dot( p.xz, vec2( -wind.y, wind.x ) ) ); float v = 6.5 + l * 2.5;
           float a = texture2D( map, vec2( q.x / 74. - t * v / 74., q.y / 9.5 + l * .37 ) ).b, b = texture2D( map, vec2( q.x / 21. - t * v * 1.3 / 21., q.y / 2.3 + l * .61 ) ).b, c = texture2D( map, q / 190. + vec2( -t * v / 190., l * .2 ) ).b, f = texture2D( map, vec2( q.x / 6. - t * v * 1.5 / 6., q.y / .8 ) ).b;
           float n = smoothstep( .47, .78, a * .5 + b * .32 + f * .18 ) * smoothstep( .36, .62, c ), k = ( l < .5 ? .040 : l < 1.5 ? .026 : .015 ) * amount;
-          float o = 1. - exp( -n * k / max( abs( e.y ), .035 ) ); o *= smoothstep( .8, 7., d ) * ( 1. - smoothstep( 210., 500., length( p.xz ) ) ); o = min( o, .62 );
+          float o = 1. - exp( -n * k / max( abs( e.y ), .035 ) ); o *= smoothstep( .8, 7., d ) * ( 1. - smoothstep( 130., 420., d ) ); o = min( o, .62 );
           vec3 s = light + warm * pow( max( 0., -dot( e, sun ) ), 4. ); gl_FragColor = vec4( s, o );
           #include <tonemapping_fragment>
           #include <encodings_fragment>
@@ -170,16 +170,16 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
         vec2 turn( vec2 p, float a ) { float c = cos( a ), s = sin( a ); return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
         float n1( vec2 p ) { return texture2D( map, p ).b * 2.2 - .6; }
         // low down a flat deck is seen edge on and would smear to lines: there the clouds are banks with a height of their own, laid out by angle
-        float lump( vec2 p ); float bank( vec2 a ) { vec2 q = vec2( a.x / 6.2831853, a.y * .40 ); q.y += ( texture2D( map, q * 5. + .3 ).b - .5 ) * .035; return ( n1( q * 3. + off ) - .5 ) * .95 + ( n1( q * 8. + off.yx ) - .5 ) * .50 + ( lump( q * 17. ) - .5 ) * .20 + ( n1( q * 41. ) - .5 ) * .15 + ( texture2D( map, q * 23. ).a - .5 ) * .10; }
+        float lump( vec2 p ); float bank( vec2 a ) { vec2 q = vec2( a.x / 6.2831853, a.y * .40 ); q.y += ( texture2D( map, q * 3. + .3 ).b - .5 ) * .022; return ( n1( q * 3. + off ) - .5 ) * .95 + ( n1( q * 8. + off.yx ) - .5 ) * .50 + ( lump( q * 17. ) - .5 ) * .20 + ( n1( q * 41. ) - .5 ) * .15 + ( texture2D( map, q * 23. ).a - .5 ) * .10; }
         float lump( vec2 p ) { float a = texture2D( map, p ).b; return 1. - abs( a * 2.4 - 1.2 ) * 1.6; }
         // how thick the cloud is over a place, kilometres
         float deck( vec2 p ) { vec2 w = vec2( n1( turn( p, .4 ) / 31. ), n1( turn( p, 1.3 ) / 27. + .4 ) ) - .5; p += w * 1.1;
           return ( n1( p / 38. + off ) - .5 ) * .8 + ( n1( turn( p, .9 ) / 13.5 + off.yx ) - .5 ) * .55 + ( lump( turn( p, 2.1 ) / 8.3 ) - .5 ) * .26 + ( lump( turn( p, .3 ) / 3.7 ) - .5 ) * .19 + ( n1( turn( p, 1.7 ) / 1.9 ) - .5 ) * .15 + ( texture2D( map, turn( p, .8 ) / 5.3 ).a - .5 ) * .12; }
         void main() { vec3 d = normalize( v ); float y = max( d.y, 0. ), R = 900., h = 1.5, k = R * y, far = sqrt( k * k + 2. * R * h ) - k; vec2 p = d.xz * far + wind * t * .012;
-          vec2 s = normalize( sun.xz ); float low = exp( -y * 6.5 ), side = dot( normalize( d.xz + 1e-5 ), s ) * .5 + .5, w = smoothstep( .10, .34, y ), az = atan( d.x, d.z ), el = asin( clamp( d.y, 0., 1. ) ), up = sin( az - atan( s.x, s.y ) ) * -.03;
+          vec2 s = normalize( sun.xz ); float low = exp( -y * 6.5 ), side = dot( normalize( d.xz + 1e-5 ), s ) * .5 + .5, w = smoothstep( .10, .34, y ), az = atan( d.x, -d.z ), el = asin( clamp( d.y, 0., 1. ) ), up = sin( az - atan( s.x, -s.y ) ) * -.03;
           // thick cloud hangs lower: look the place up again where the eye meets its underside
-          float c0 = deck( p ); p -= d.xz / max( y, .12 ) * clamp( c0 + .4, 0., 1. ) * .42; float c = mix( bank( vec2( az, el ) ), deck( p ), w ), c1 = mix( bank( vec2( az + up, el - .012 ) ), deck( p + s * .45 ), w ), c2 = mix( bank( vec2( az + up * 3., el - .04 ) ), deck( p + s * 1.5 ), w );
-          float cover = mix( .02 - .16 * side, .62, smoothstep( .10, .36, y ) ) + .22 * smoothstep( .05, .0, y ) * ( 1. - side ), a = smoothstep( -.05, .17, c + cover ), thick = smoothstep( -.02, .60, c + cover );
+          float c0 = deck( p ); p -= d.xz / max( y, .12 ) * clamp( c0 + .4, 0., 1. ) * .22; float c = mix( bank( vec2( az, el ) ), deck( p ), w ), c1 = mix( bank( vec2( az + up, el - .012 ) ), deck( p + s * .45 ), w ), c2 = mix( bank( vec2( az + up * 3., el - .04 ) ), deck( p + s * 1.5 ), w );
+          float cover = mix( .10 - .16 * side, .62, smoothstep( .10, .36, y ) ) + .22 * smoothstep( .05, .0, y ) * ( 1. - side ), a = smoothstep( -.05, .17, c + cover ), thick = smoothstep( -.02, .60, c + cover );
           // the pale air behind and over it
           vec3 gap = mix( vec3( .060, .078, .102 ), mix( vec3( .165, .128, .140 ), vec3( .32, .222, .215 ), side * side ), low );
           vec3 dark = mix( vec3( .0125, .0185, .0265 ), vec3( .058, .056, .066 ), low ), pale = mix( vec3( .062, .078, .098 ), mix( vec3( .15, .125, .135 ), vec3( .30, .215, .20 ), side ), low );
@@ -196,8 +196,8 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
 
   // The site's figures are made for daylight: here their cloth and gold would shine out of the gloom. Every material is taken down to what the light leaves
   // of it, on copies of its own; `dye` changes a colour first (from: to).
-  const dim = new Map(); function gloom(f, dye = {}, k = .42) {
-    f.traverse(o => { if (!o.isMesh || !o.material?.color) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); m.color.multiplyScalar(k); if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
+  const dim = new Map(); function gloom(f, dye = {}, k = .36) {
+    f.traverse(o => { if (!o.isMesh || !o.material?.color) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); const metal = m.metalness > .4; m.color.multiplyScalar(metal ? k * .7 : k); if (metal) m.envMapIntensity = (m.envMapIntensity ?? 1) * .5; if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
     return f;
   }
 
@@ -223,9 +223,9 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   async function build(S) {
     const pause = SC._h.pause, L = layoutOf(window.SVARTALFHEIM.layout), lite = LOOK.state.tier !== 'full', tall = innerWidth < innerHeight * .8, spot = VIEWS[window.SVARTALFHEIM.view] ? window.SVARTALFHEIM.view : 'main', v = { ...VIEWS[spot], ...(tall && VIEWS[spot].tall) };
     S.key = 'svartalfheim'; S.year = 2013; S.anchors = S.anchors || {}; S.shadowSpan = 34; LOOK.start(S, 'svartalfheim', { size: 190 }); LAND.material.wind = L.set.wind.map((q, i, a) => q / hypot(...a));
-    const land = LAND.make(L.set, shapesOf(L), lite), lit = S._sun || S.sunLight, sun = lit.position.clone().sub(lit.target.position).normalize(); await pause();
+    const eye = [v.p[0], v.p[2]], land = LAND.make(L.set, shapesOf(L), lite, eye), lit = S._sun || S.sunLight, sun = lit.position.clone().sub(lit.target.position).normalize(); await pause();
     await land.mesh(S, sun); await pause();
-    strew(S, land, L, [[0, 0], [v.p[0], v.p[2]]], lite); await pause(); haze(S, land, L.set, lite); clouds(S, land, L.set); blown(S, land, L.set, lite); await pause();
+    strew(S, land, L, [[0, 0], [v.p[0], v.p[2]]], lite); await pause(); haze(S, land, L.set, lite); clouds(S, land, L.set); blown(S, land, L.set, lite, eye); await pause();
     const slots = await fill(S, land, L); STK.hold?.(S); await pause(true); SC._h.batchScene(S); await pause();
     // the red light in the slit at the foot of the ship comes with the ship
     if (slots.ship?.filled && L.set.glow > 0) { const s = L.ships.ship, k = s.scale ?? 1, r = s.size.foot * k; const l = K.lamp('tech', '#ff2a12', 5 * L.set.glow, r * 7, 1.5); l.position.set(s.x + sin(s.ry || 0) * r * .75, slots.ship.y + r * .5, s.z + cos(s.ry || 0) * r * .75); S.add(l); }
