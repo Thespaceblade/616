@@ -232,7 +232,7 @@
     // Steve Rogers, mid-stop, in his own clothes from the staged room: a tight white crew-neck T-shirt with short sleeves,
     // high-waisted pleated khaki trousers, a brown belt and brown shoes; dark-blond hair cut short at the back and sides,
     // longer on top and parted on his left, combed over (a 1940s cut).
-    const steve = CH.figure(S, 'civilian', H[0], H[1], { ry: DOWN - .5, outfit: 'casual', build: 'heroic', hair: 'side' }); steve.name = 'steve';
+    const steve = CH.figure(S, 'civilian', H[0], H[1], { ry: DOWN - .5, outfit: 'casual', build: 'heroic', hair: 'side', beard: '', head: 'cap' }); steve.name = 'steve';
     const SKIN_S = '#d9a27f', TEE = '#f3f1ea', KHAKI = '#a08c62', HAIR = '#9c7440';
     recolor(steve, h => h === '161922' || h === '3d5577' ? KHAKI : h === '15171c' ? '#3c2617' : h === 'e4e0d8' ? TEE : isSkin(h) ? SKIN_S : null);
     limbsTo(steve, SKIN_S, 'fore'); limbsTo(steve, SKIN_S, 'upper');      // bare arms below the short sleeves
@@ -267,7 +267,7 @@
     await SC._h.pause();
     // Nick Fury: long black leather coat, black turtleneck, eyepatch, shaved head; walking up through the cars.
     const FU = K.still ? at2(HE + 2.4, HU - 1.3) : at2(HE + 2, HU - 16.5);   // the still has him already through the cars, a few steps from Steve
-    const fury = CH.figure(S, 'civilian', FU[0], FU[1], { ry: head(H[0] - FU[0], H[1] - FU[1]), outfit: 'tailored' });
+    const fury = CH.figure(S, 'civilian', FU[0], FU[1], { ry: head(H[0] - FU[0], H[1] - FU[1]), outfit: 'tailored', head: 'fury' });
     FURY.dress(fury);
     legs(fury, [-.3, .1, .25, .05], .03);
     fury.rig.arms[0].reach(-.3, -.06, -.1); fury.rig.arms[1].reach(.3, -.06, .14);

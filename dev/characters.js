@@ -32,7 +32,7 @@
     ...['heroic', 'average', 'slim', 'heavy', 'stocky', 'female', 'child'].map(b => kit('build-' + b, 'Build: ' + b, 'Civilians', 'civilian', { build: b, outfit: b === 'female' ? 'mj' : 'casual', ...(b === 'child' ? { scale: .7 } : {}) })),
     ...['mark3', 'mark4', 'mark5'].map(k => from('suit-' + k, 'Iron Man, ' + k.replace('mark', 'Mark '), 'Armor library', () => window.ARMOR?.SUITS?.[k], (S, x, z, o) => { const f = ARMOR.build(S, k, { x, z, ry: o.ry, ...(ARMOR.POSES?.[o.pose] ? { pose: o.pose } : {}) }); return f.fig || f; })),
   ];
-  const POSES = ['stand', 'watch', 'gesture', 'hold', 'run', 'fight', 'punch', 'crouch', 'fly', 'hover', 'fall', 'cast', 'throw', 'swing', 'web-pull', 'cling', 'weld', 'shoot-bow'];
+  const POSES = ['stand', 'watch', 'gesture', 'hold', 'walk', 'run', 'fight', 'punch', 'crouch', 'fly', 'hover', 'fall', 'cast', 'throw', 'swing', 'web-pull', 'cling', 'weld', 'shoot-bow'];
   const LIGHT = { day: { hour: 11, weather: 'clear' }, golden: { hour: 18.4, weather: 'clear' }, grey: { hour: 13, weather: 'overcast' }, night: { hour: 23, weather: 'clear' }, fire: { hour: 23, weather: 'clear' } };
   // What the page shows, from its address. who may name several, with commas.
   const want = { who: (q.get('who') || 'hulk').split(','), pose: q.get('pose') || 'stand', light: LIGHT[q.get('light')] ? q.get('light') : 'day', view: q.get('view') || 'body', sheet: q.get('sheet') || '', lod: q.has('lod') ? +q.get('lod') : null, face: q.get('face') || '', t: q.has('t') ? +q.get('t') : .68, az: +(q.get('az') || 0) };

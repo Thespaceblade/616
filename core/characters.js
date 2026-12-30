@@ -437,12 +437,13 @@ window.CH = (() => {
   // Bone that grows out of the flesh: a curved horn whose foot flares into the hide and takes its colour. One mesh
   // for all the horns of a part. Each is [foot, direction, length, radius at the foot, how far the tip bends down].
   function horns(parent,key,list,hide,bone='#7d7048'){
+    const real=!!folk(),flare=real?.3:.9,deep=real?.42:.12;   // on the closed skin a horn comes from deep in the flesh
     const geo=shared('horns/'+key+LOD,()=>{
       const na=LOD?5:9,nt=LOD?4:9,A=new T.Color(hide),B=new T.Color(bone),c=new T.Color(),R=rng(key.length*71),parts=[];
       for(const [p,d,len,r,bend=.25] of list){
         const Y=vnorm(d),X=vnorm(Math.abs(Y[1])>.9?vcross(Y,[1,0,0]):vcross(Y,[0,1,0])),Z=vcross(X,Y),pos=[],uv=[],col=[],idx=[],ph=R()*6,sag=Y[2]<-.2||Math.abs(Y[0])>.3?-1:1;
         for(let j=0;j<=nt;j++){
-          const t=j/nt,q=Math.pow(1-t,1.1)*(1+.9*Math.pow(1-t,6))*r+.0006,o=vadd(vadd(p,Y,(t*1.12-.12)*len),[0,1,0],sag*bend*len*t*t);
+          const t=j/nt,q=Math.pow(1-t,1.1)*(1+flare*Math.pow(1-t,6))*r+.0006,o=vadd(vadd(p,Y,(t*(1+deep)-deep)*len),[0,1,0],sag*bend*len*t*t);
           for(let i=0;i<=na;i++){
             const a=i/na*2*pi,w=q*(1+.09*Math.sin(a*3+ph+t*3)*(1-t)),k=smooth(.1,.45,t+.05*Math.sin(a*4+ph)),g=(1-.35*Math.pow(1-t,5))*(.86+.14*Math.sin(a*7+ph));
             const v=vadd(vadd(o,X,Math.cos(a)*w),Z,Math.sin(a)*w);pos.push(...v);uv.push(i/na,t);
@@ -454,7 +455,7 @@ window.CH = (() => {
       }
       return merge(parts);
     });
-    if(!materials.has('horn')){const m=std('#ffffff',.42,0,{vertexColors:true});materials.set('horn',m);}
+    if(!materials.has('horn')){const m=std('#ffffff',.42,0,{vertexColors:true,side:T.DoubleSide});materials.set('horn',m);}
     return mesh(parent,geo,materials.get('horn'));
   }
   function webbing(color,silver,metal){
@@ -972,14 +973,36 @@ window.CH = (() => {
   (()=>{
     const P=T.MeshStandardMaterial.prototype;if(P.nycPeople)return;P.nycPeople=true;
     const copy=P.copy;
-    P.copy=function(s){copy.call(this,s);for(const k of ['NYC_SKIN','NYC_HAIR'])if(s.defines&&s.defines[k])this.defines[k]=1;return this;};
+    P.copy=function(s){copy.call(this,s);for(const k of ['NYC_SKIN','NYC_HAIR','NYC_CLOTH'])if(s.defines&&s.defines[k])this.defines[k]=s.defines[k];return this;};
+    // Cloth, near by: threads two millimetres wide (1 woven, 2 twill, 3 a stretched knit, 4 hide: no threads, but worn smooth in
+    // places), a colour that is not quite even, and the light its fluff catches at the edge. All of it fades out with distance.
+    T.ShaderChunk.normal_fragment_maps+=`
+#if defined( NYC_CLOTH ) && defined( USE_UV )
+{
+	vec2 nycQ = vUv * vec2( 520., 260. ), nycW = fwidth( nycQ ), nycC = vUv * vec2( 26., 13. ), nycI = floor( nycC ), nycF = nycC - nycI; nycF *= nycF * ( 3. - 2. * nycF );
+	#define NYC_R( o ) fract( sin( dot( nycI + o, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 )
+	float nycN = mix( mix( NYC_R( vec2( 0. ) ), NYC_R( vec2( 1., 0. ) ), nycF.x ), mix( NYC_R( vec2( 0., 1. ) ), NYC_R( vec2( 1. ) ), nycF.x ), nycF.y );
+	float nycNear = smoothstep( .5, .16, max( nycW.x, nycW.y ) ), nycEdge = 1. - clamp( dot( normal, normalize( vViewPosition ) ), 0., 1. );
+	#if NYC_CLOTH == 4
+		roughnessFactor = clamp( roughnessFactor * ( .78 + .5 * nycN ), .05, 1. );
+	#else
+		#if NYC_CLOTH == 2
+			float nycT = sin( 6.2832 * ( nycQ.x + nycQ.y ) );
+		#else
+			float nycT = sin( 6.2832 * nycQ.x ) * sin( 6.2832 * nycQ.y );
+		#endif
+		diffuseColor.rgb *= ( .95 + .1 * nycN ) * ( 1. - nycNear * ( NYC_CLOTH == 3 ? .07 : .15 ) * ( .5 - .5 * nycT ) ) * ( 1. + ( NYC_CLOTH == 3 ? .12 : .4 ) * nycEdge * nycEdge * nycEdge );
+	#endif
+}
+#endif`;
     const at='vec3 irradiance = dotNL * directLight.color;',C0=T.ShaderChunk.lights_physical_pars_fragment;
     if(!C0.includes(at))return;
     // Skin: light bleeds into the shadow edge, reddest last. Hair: two soft bands across the strands, one white
     // and one in the hair's own colour, instead of a plastic hot spot.
     T.ShaderChunk.lights_physical_pars_fragment=C0.replace(at,at+`
 	#ifdef NYC_SKIN
-		irradiance += directLight.color * vec3( .20, .055, .02 ) * exp( - dotNL * 5. ) * smoothstep( - .1, .12, dot( geometry.normal, directLight.direction ) );
+		// (light that only grazes the skin is held back: there the steps of the shadow map would show on it as patches)
+		irradiance = irradiance * mix( .3, 1., smoothstep( .02, .3, dotNL ) ) + directLight.color * vec3( .15, .045, .018 ) * exp( - dotNL * 4. ) * smoothstep( .02, .34, dotNL );
 	#endif
 	#if defined( NYC_HAIR ) && defined( USE_UV )
 	{
@@ -1340,7 +1363,7 @@ window.CH = (() => {
   // The captain's: open from the brows down between the cheek guards, and round the ears; a strap runs under the chin.
   function capCowl(x,y,z){
     const a=Math.abs(x),nose=.1*Math.max(0,1-a/.13),brow=7.5-.16*Math.max(0,1-a/.16)+.02*smooth(.2,.5,a)-nose,side=.53-.1*smooth(7.1,6.5,y)+.04*smooth(6.5,6.2,y);
-    const open=Math.min(brow-y,side-a,z-.2),ear=1-Math.hypot((z-.02)/.27,(y-7.12)/.42);
+    const open=Math.min(brow-y,side-a,z-.2),ear=1-Math.hypot((z-.45)/.24,(y-7.14)/.33);
     return Math.max(-.6,Math.min(-open,a>.55?-ear*.3:1,y-6.02+.35*smooth(.9,.3,z)));
   }
   // The devil's: down to the tip of the nose, over the cheeks and behind the jaw.
@@ -1573,7 +1596,7 @@ window.CH = (() => {
     return finishPatch(pos,uv,idx,F,body.all,tint);
   }
   // Rows round the trunk between two heights, from the top down.
-  function trunkPatch(body,B,F,y0,y1,rows,around,{off=0,ext=.05,sink,region=.5,tint,flare=0,open=0,dip=0,close=false,hem=false,lean=0}={}){
+  function trunkPatch(body,B,F,y0,y1,rows,around,{off=0,ext=.05,sink,region=.5,tint,flare=0,open=0,dip=0,close=false,hem=false,lean=0,tuck=null}={}){
     const shape=trunkShape(B),pos=[],uv=[],idx=[],cols=around+1,G=off?(x,y,z)=>F(x,y,z)-off:F;
     for(let j=0;j<=rows;j++){
       const v=j/rows,yv=y1+(y0-y1)*(y1>.55?Math.pow(v,1.25):v),row=[];
@@ -1590,8 +1613,13 @@ window.CH = (() => {
         for(const p of row){p.y+=p.u;p.d=Math.max(p.d-p.u,onField(G,[0,p.y,TZ],p.n,p.r,ext+off,0)+flare*v*v);}
         spread('d',10);
       }
+      // An edge turns under: a waistband in to the body beneath it (tuck), a hem to its own thickness. Neither shows its inside.
+      const lip=top=>row.forEach((p,i)=>{const d=top?Math.min(p.d,onField(tuck,[0,p.y,p.z],p.n,p.r,ext,.012)):p.d-.05;pos.push(p.n[0]*d,p.y+p.n[1]*d+(top?-.004:.012),p.z+p.n[2]*d);uv.push(uv[uv.length-(cols-i)*2-i*2],uv[uv.length-(cols-i)*2-i*2+1]);});
+      if(tuck&&!j&&LOD<2)lip(true);
       for(const p of row)pos.push(p.n[0]*p.d,p.y+p.n[1]*p.d,p.z+p.n[2]*p.d);
+      if(j===rows&&LOD<2&&(hem||tuck&&!close))lip(!hem);
     }
+    if(LOD<2)rows+=+!!tuck+ +(hem||!!tuck&&!close);
     if(B.giant)for(let i=0;i<=around;i++)for(let j=1,l=0;j<=rows;j++){const a=((j-1)*cols+i)*3,b=(j*cols+i)*3;l+=Math.hypot(pos[a]-pos[b],pos[a+1]-pos[b+1],pos[a+2]-pos[b+2]);uv[(j*cols+i)*2+1]=uv[i*2+1]-l*1.25;}
     if(close)for(let i=0,o=rows*cols;i<=around;i++){pos.push(pos[(o+i)*3]*.02,y0+.02,TZ);uv.push(uv[(o+i)*2],uv[(o+i)*2+1]);}
     for(let j=0;j<rows+(close?1:0);j++)for(let i=0;i<around;i++){const a=j*cols+i,b=a+1,c=a+cols,d=c+1;idx.push(a,c,b,b,c,d);}
@@ -1819,7 +1847,9 @@ window.CH = (() => {
         fold(x0,x1,[[leg?.25:.97,0],[leg?.25:.97,1]],1.6,.8);if(leg)fold(x0,x1,[[.75,0],[.75,1]],1.6,.8);
       }
       // Torso: drag lines from the armpits, soft drapes to the waist, gathers above the belt. x 0 is the back, .5 the front.
-      for(const x of [.25,.75])for(let i=0;i<12;i++){const s=r()<.5?-1:1;fold(.5,1,bow(x+s*(.05+r()*.07),.24+r()*.14,.13+r()*.1,s*(.05+r()*.12),0),4+r()*5,.6);}
+      for(const x of [.25,.75])for(let i=0;i<15;i++){const s=r()<.5?-1:1,l=.12+r()*.2;fold(.5,1,bow(x+s*(.02+l*.45),.25+r()*.2,l,s*(.1+r()*.26),(r()-.5)*.03),3+r()*8,.16+.2*r());}
+      // Long soft folds that hang from the chest and turn with the waist.
+      for(let i=0;i<14;i++){const x=r(),y=.4+r()*.2,l=.2+r()*.25,d=(r()-.5)*.12;fold(.5,1,[[x,y],[x+d*.3,y+l*.35],[x+d*.8,y+l*.7],[x+d,y+l]],7+r()*9,.16+.14*r());}
       for(let i=0;i<22;i++)fold(.5,1,bow(r(),.62+r()*.13,.1+r()*.14,(r()-.5)*.09,(r()-.5)*.02),4+r()*4,.55);
       for(let i=0;i<12;i++){const x=r();fold(.5,1,[[x,.36],[x+.015*(r()-.5),.46],[x+.04*(r()-.5),.58]],5+r()*5,.32);}
       for(const x of [.25,.75])fold(.5,1,[[x,.3],[x,1]],1.4,.6);
@@ -1836,7 +1866,7 @@ window.CH = (() => {
     if(m.type!=='MeshStandardMaterial'||m.map||m.isMeshBasicMaterial)return m;
     const key='laid'+m.uuid+kind;
     if(!materials.has(key)){
-      const c=m.clone();c.bumpMap=null;c.bumpScale=1;c.normalMap=creases(kind);c.normalScale=new T.Vector2(.62,.62);c.vertexColors=true;
+      const c=m.clone();c.bumpMap=null;c.bumpScale=1;c.normalMap=creases(kind);c.normalScale=new T.Vector2(.62,.62);c.vertexColors=true;c.defines={...c.defines,NYC_CLOTH:{denim:2,tight:3,leather:4}[kind]||1};
       if(kind==='cloth'||kind==='denim'){c.roughness=.86;c.metalness=0;}else{c.normalScale.multiplyScalar(kind==='tight'?.8:1.1);}
       materials.set(key,c);
     }
@@ -1889,8 +1919,8 @@ window.CH = (() => {
     const tc=p.tint,G=B.giant,over=v=>G?.02*smooth(.5,.95,v):v;
     // Where one patch disappears under its neighbour it sinks a few millimetres, so the two never fight.
     if(p.k==='torso')return trunkPatch(body,B,spec.bare?body.wrap:B.nano?body.flow:body.top,p.y0??.02,p.y1??.64,rows,around,{ext:B.giant?.16:.045,lean:B.lean,dip:p.dip,sink:c=>G?.02*smooth(.8,1,Math.max(body.own(body.arms[0],c),body.own(body.arms[1],c))):.0035*(p.seam||1)*Math.max(body.own(body.arms[0],c),body.own(body.arms[1],c)),tint:tc});
-    if(p.k==='seat')return trunkPatch(body,B,body.seat,-.125,B.nano?.06:.093,rows,B.nano?PLATES.torso[LOD][1]:around,{ext:B.giant?.15:.075,close:true,sink:c=>(G?smooth(-.03,-.08,c[1]):.007)*over(Math.max(body.own(body.legs[0],c),body.own(body.legs[1],c))),tint:tc});
-    if(p.k==='band')return trunkPatch(body,B,body.wrap,p.y0,p.y1,Math.max(1,Math.round((p.rows||rows)*(p.y0<.02&&!LOD?1.5:1)/(p.rows?1<<LOD:1))),around,{off:p.off,flare:p.flare||0,open:p.open||0,ext:p.y0<.02?.26:.09,hem:p.y0<.02,dip:p.dip,tint:tc});
+    if(p.k==='seat')return trunkPatch(body,B,body.seat,-.125,B.nano?.06:.093,rows,B.nano?PLATES.torso[LOD][1]:around,{ext:B.giant?.15:.075,close:true,tuck:G||B.nano||B.armor?null:body.top,sink:c=>(G?smooth(-.03,-.08,c[1]):.007)*over(Math.max(body.own(body.legs[0],c),body.own(body.legs[1],c))),tint:tc});
+    if(p.k==='band')return trunkPatch(body,B,body.wrap,p.y0,p.y1,Math.max(1,Math.round((p.rows||rows)*(p.y0<.02&&!LOD?1.5:1)/(p.rows?1<<LOD:1))),around,{off:p.off,flare:p.flare||0,open:p.open||0,ext:p.y0<.02?.26:.09,hem:p.y0<.02,dip:p.dip,tuck:G||B.nano||B.armor||p.open||p.flare?null:body.top,tint:tc});
     if(p.k==='upper')return limbPatch(body,body.arms[i],body.side[i],0,1.0,rows,around,{ext:.03,region:0,skin,dome:[4,2,1][LOD],webbed:p.webbed,sink:c=>G?.02*smooth(.12,.55,1-body.own(body.arms[i],c)):.0035*(p.seam||1)*(1-body.own(body.arms[i],c)),tint:tc});
     if(p.k==='cap')return limbPatch(body,body.arms[i],body.side[i],0,p.s1||.2,[3,2,1][LOD]*(p.s1?2:1),(p.s1?[18,10,6]:[15,8,6])[LOD],{ext:.034+(p.off||0),dome:[4,2,1][LOD],webbed:p.webbed,lip:p.off||.0045,vee:p.vee,sink:c=>-(p.off||.0045)+.006*(p.off?2.5:1)*(1-body.own(body.arms[i],c)),tint:tc});
     if(p.k==='fore')return limbPatch(body,body.arms[i],body.side[i],1,p.end||1.985,rows,around,{region:0,skin,cap1:!skin,tint:tc});
@@ -1940,8 +1970,11 @@ window.CH = (() => {
   }
   // Lay a figure's skin and clothes on the pose it stands in. For stills: call it once the pose is final.
   // `close`: large on the screen, so its face and hands are drawn finer still.
+  const LEVEL=new WeakMap();
   function settle(fig,lod,live,close){
     const rig=fig.rig;if(!rig||!rig.levels||rig.settled)return fig;
+    // A head or a hand that a scene has taken over from another figure is drawn as finely as the rest of this one.
+    fig.traverse(o=>{const l=LEVEL.get(o);if(l&&!rig.levels.includes(l))rig.levels.push(l);});
     if(close!==undefined)rig.close=close;
     if(!live||!lod)refit(rig);   // drawn one by one, the ones too far off to show it keep their plain colours
     if(lod!==undefined&&lod!==rig.lod){
@@ -2064,7 +2097,7 @@ window.CH = (() => {
   // the thumb on the +X side for the figure's left hand (s = 1).
   const handPoses={
     relaxed:{f:[[.32,.42,.24],[.38,.48,.28],[.44,.54,.3],[.52,.6,.34]],spread:.06,thumb:[[.55,-.75,.38],[.45,-.7,.55],[.25,-.65,.72]]},
-    fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]],wrap:[[.2,-.62,.76],[-.72,-.4,.56],[-.96,-.2,-.18]]},
+    fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]],wrap:[[.36,-.8,.48],[-.66,-.58,.48],[-.98,-.14,.02]]},
     grip:{f:[[1.15,1.4,.8],[1.15,1.45,.85],[1.15,1.45,.85],[1.1,1.4,.8]],spread:0,thumb:[[.4,-.6,.7],[-.2,-.45,.87],[-.55,-.3,.78]],wrap:[[.42,-.66,.62],[-.2,-.62,.76],[-.78,-.5,.38]]},
     open:{f:[[.08,.1,.05],[.06,.08,.04],[.08,.1,.05],[.1,.12,.06]],spread:.13,thumb:[[.78,-.58,.22],[.82,-.52,.22],[.82,-.55,.18]]},
     flat:{f:[[0,.02,0],[0,.02,0],[0,.02,0],[0,.02,0]],spread:.02,thumb:[[.42,-.88,.2],[.32,-.94,.12],[.25,-.96,.1]]},
@@ -2123,7 +2156,7 @@ window.CH = (() => {
         // A last seen from above: a round heel, a waist, the ball of the foot and a blunt toe.
         const half=spline([[-.078,.0],[-.074,.018],[-.06,.034],[-.035,.0405],[.02,.0385],[.07,.044],[.115,.0505],[.15,.047],[.178,.034],[.19,.017],[.195,0]]),rim=u=>{const a=u*2*pi,z=.0585-Math.cos(a)*.1365;return [Math.sign(Math.sin(a))*half(z),z];};
         const top=spline([[-.08,.088],[-.04,.105],[.02,.092],[.07,.068],[.12,.048],[.16,.037],[.2,.03]]);
-        if(sole)return grid(LOD?12:24,3,(u,v)=>{const [x,z]=rim(u),k=[[0,.017],[1.05,.017],[1.05,.001],[0,.001]][Math.round(v*3)];return [x*k[0]+(k[0]>1?Math.sign(x)*.0015:0),k[1]+(z>.11?(z-.11)*.09:0),k[0]?.0585+(z-.0585)*1.018:.0585+(z-.0585)*.9];});
+        if(sole)return grid(LOD?12:24,3,(u,v)=>{const [x,z]=rim(u),k=[[0,.001],[1.05,.001],[1.05,.017],[0,.017]][Math.round(v*3)];return [x*k[0]+(k[0]>1?Math.sign(x)*.0015:0),k[1]+(z>.11?(z-.11)*.09:0),k[0]?.0585+(z-.0585)*1.018:.0585+(z-.0585)*.9];});
         return grid(LOD?12:24,LOD?3:6,(u,v)=>{
           const [x,z]=rim(u),t=v,m=Math.max(-.042,Math.min(.155,z)),zz=z+(m-z)*t,lift=z>.11?(z-.11)*.09:0;
           return [x*(1-Math.pow(t,1.9)),.012+lift+(top(zz)-.012)*Math.pow(Math.sin(Math.min(1,t*1.06)*pi/2),.75),zz];
@@ -2187,7 +2220,7 @@ window.CH = (() => {
   function hoodCowl(type,id){
     return shared('hoodcowl/'+type+id+LOD,()=>{
       const H=headShape(type,id),n=LOD?14:30,top=bent([[0,.052],[.6,.085],[1.6,.098],[2.3,.1]]),low=bent([[0,-.128],[.35,-.152],[2.3,-.162]]);
-      return grid(n,8,(u,v)=>{const q=(u*2-1)*(pi-.98),a=pi+q,d=pi-.98-Math.abs(q),k=[0,.02,.12,.3,.5,.7,.88,.98,1][Math.round(v*8)],y=top(d)+(low(d)-top(d))*k,p=H(a,Math.max(-.165,y)),e=(v===0||v===1||u===0||u===1)?.001:.0105+.006*smooth(.5,1.6,d);return vadd(p,vnorm([p[0],p[1]*.3,p[2]+.03]),e);});
+      return grid(n,8,(u,v)=>{const q=(u*2-1)*(pi-.98),a=pi+q,d=pi-.98-Math.abs(q),k=[0,.02,.12,.3,.5,.7,.88,.98,1][Math.round(v*8)],y=top(d)+(low(d)-top(d))*k,p=H(a,Math.max(-.165,y)),e=(v===0||v===1||u===0||u===1)?.001:.0105+.006*smooth(.5,1.6,d)+(folk()?.017*gauss(d-1.42,.36)*gauss(y+.02,.085):0);return vadd(p,vnorm([p[0],p[1]*.3,p[2]+.03]),e);});
     });
   }
   // A steel helmet over a cowl: a dome with a rolled edge, lower at the back and over the ears.
@@ -2317,12 +2350,12 @@ window.CH = (() => {
     const boot=monster||voided?skin:iron?shell:cap?(ww?hide:finish('#7d1c28','leather')):spidey?web:
       is('thor-street')?brown:is('sentry')?navy:onyx;
     const tac=civ&&outfit==='tactical',gloves=tac?onyx:monster||voided||coatSuit||lokian||is('civilian','kingpin','strange','wong','thor','docock','sentry')?skin:boot;
-    const crouch=pose==='crouch',run=pose==='run',fight=pose==='fight',fly=pose==='fly';
+    const crouch=pose==='crouch',run=pose==='run',fight=pose==='fight',fly=pose==='fly',walk=pose==='walk';
     const pull=pose==='web-pull',swing=pose==='swing',passenger=pose==='cling',fall=pose==='fall',
       casting=pose==='cast',weld=pose==='weld',hover=pose==='hover',punch=pose==='punch',
       throwing=pose==='throw',arching=pose==='shoot-bow',hold=pose==='hold',braced=fight||casting||punch||throwing||arching;
     const hip=crouch?.57:run?.88:braced?.851:.94;
-    const trunk=group(g,0,hip,0);trunk.rotation.x=crouch?.51:run?.26:swing?-.27:passenger?-.13:braced?.095:weld?.12:0;
+    const trunk=group(g,0,hip,0);trunk.rotation.x=crouch?.51:run?.26:swing?-.27:passenger?-.13:braced?.095:weld?.12:walk?.045:0;
     if(brute)trunk.rotation.x+=.33;
     // Skin, clothes and armour are laid over the joints as one surface.
     // A giant's skin is one piece from the neck to the toes (core/people.js), so none of its patches are laid.
@@ -2334,7 +2367,7 @@ window.CH = (() => {
     const dressing=m=>iron?(m===gun?joint:armour(m)):cloth(m,'tight');
     const lay=(parent,m,p)=>{const o=mesh(parent,EMPTY,m);o.userData.kit=o.material;if(!flesh)laid.push({m:o,...p});return o;};
     // Heads, hair and hands are drawn at the level of detail the figure ends up with (see settle).
-    const levels=[],at=(parent,make,m)=>{const o=mesh(parent,make(),m);o.userData.kit=o.material;levels.push({m:o,make});return o;};
+    const levels=[],at=(parent,make,m)=>{const o=mesh(parent,make(),m);o.userData.kit=o.material;const l={m:o,make};levels.push(l);LEVEL.set(o,l);return o;};
     const band=(m,y0,y1,off,o={})=>lay(trunk,o.open?sided(cloth(m)):cloth(m),{k:'band',y0,y1,off,...o});
     const plug=o=>{plugs.push(o);return o;};
     // The torso and mask have their own raised radial pattern. Reserve the
@@ -2618,7 +2651,7 @@ window.CH = (() => {
     // Everyone whose own face shows has a head from core/people.js, when its numbers are in; the bare neck comes with it.
     let hairdo=null,beardDo=null,necked=true;const real=!iron&&!voided&&!spidey&&!monster&&!tac&&!is('bullseye')&&folk();
     if(!monster){const neckMat=iron&&!mk50?gun:mk50?shell:spidey||voided||is('bullseye','daredevil')||tac?suit:skin;
-      const bare=neckMat===skin&&!voided;necked=bare;if(!(bare&&real))at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):mk50?material('#17131a',.45):cloth(neckMat,'tight'));
+      const bare=neckMat===skin&&!voided;necked=bare;if(!(bare&&real))at(trunk,()=>{const g=neckGeo(B,!woman&&btype!=='child',bare);return bare||!real?g:shared('neck/low'+B.key+LOD,()=>{const n=g.clone(),P=n.attributes.position;for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)*.95,.54+(P.getY(i)-.54)*.86,P.getZ(i)*(P.getZ(i)<0?.68:.9));n.computeVertexNormals();return n;});},bare?skinMat(skin):mk50?material('#17131a',.45):cloth(neckMat,'tight'));
     }
     const head=group(trunk,0,brute?.724:monster?.792:iron?.784:.777,brute?.171:monster?.064:iron?.018:.026);head.rotation.x=fly?-1.15:casting?-.36:-trunk.rotation.x*.75;
     if(sam&&fly){head.rotation.x=-1.56;head.position.z=-.064;}
@@ -2642,8 +2675,8 @@ window.CH = (() => {
         root.updateWorldMatrix(true,true);inv.copy(trunk.matrixWorld).invert();
         const J=mine?jointsOf(mine):null,at=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray();
         const want={recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,lean:brute?.05:.02,flush:.25,lip:.35,brow:brute?0:.4,
-          j:{arms:arms.map(a=>[at(a.shoulder),at(a.elbow),at(a.hand)]),legs:hips.map((h,i)=>[at(h),at(knees[i]),at(feet[i])])},front:J&&J.legs.map(l=>l.z),head:rel(head),palms:arms.map(a=>rel(a.palm)),hands:arms.map(a=>handPoses[a.style]||handPoses.relaxed),
-          soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.16,shin:.19,hand:.24,foot:.17},chest:[[.12,.135],[.182,.178]]}:{gain:1.7,girth:{arm:.24,fore:.285,thigh:.172,shin:.21,hand:.24,foot:.175},chest:[[.13,.15],[.204,.196]],trousers:{from:-.14,to:1.42,off:.012,fold:.006,rag:.05}})},key=JSON.stringify(want);
+          j:{arms:arms.map(a=>[at(a.shoulder),at(a.elbow),at(a.hand)]),legs:hips.map((h,i)=>[at(h),at(knees[i]),at(feet[i])])},front:J&&J.legs.map(l=>l.z),head:rel(head),palms:arms.map(a=>rel(a.palm)),hands:arms.map(a=>{const p=handPoses[a.style]||handPoses.relaxed;return p.wrap?{...p,f:p.f.map(q=>q.map((v,k)=>v*[.94,.8,.7][k]))}:p;}),
+          soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.16,shin:.19,hand:.24,foot:.17},chest:[[.112,.125],[.184,.176]]}:{gain:1.7,girth:{arm:.24,fore:.285,thigh:.172,shin:.21,hand:.24,foot:.175},chest:[[.118,.132],[.212,.192]],trousers:{from:-.14,to:1.42,off:.012,fold:.006,rag:.05}})},key=JSON.stringify(want);
         if(!last||last[0]!==key)last=[key,f.body(want)];return last[1];
       };
       const part=(name,m,fit)=>{const o=at(trunk,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
@@ -2654,9 +2687,9 @@ window.CH = (() => {
     const darkLash=()=>shared('lashmat',()=>std('#1b1412',.7,0,{side:T.DoubleSide})),ivory=()=>shared('teethmat',()=>std('#e8dfcf',.25,0,{vertexColors:true,side:T.DoubleSide}));
     const realHead=()=>{
       const f=folk(),face=f.face(who.split('@')[0]),scale=head.scale.toArray(),wide=[g.scale.x,g.scale.z],M4=new T.Matrix4();
-      const get=()=>{head.updateMatrix();const e=M4.copy(head.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),lip:face.lip,collar:necked?0:.12,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
+      let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),lip:face.lip,collar:necked&&civ?0:.2,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
       const part=(name,m,fit)=>{const o=at(head,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
-      const o=part('skin',faceSkin);
+      const o=first=part('skin',faceSkin);
       const eye=part('eyes',realEyes(),eyesOf);eye.castShadow=false;const lash=part('lash',darkLash());lash.castShadow=false;part('teeth',ivory());
       if(!cowl)part('brow',lockMat(hairColor));
       return o;
@@ -2701,9 +2734,9 @@ window.CH = (() => {
       const S=hairStyles[style];
       if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;if(!real)visage.geometry=faceGeo(htype,who,scalpLine);}
       const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
-      if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?8.02:0});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
+      if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?-7.95:0,...(is('strange')?{grey:7}:{})});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
-      if(is('strange')){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
+      if(is('strange')&&!real){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
       const beard=beardOpt!==undefined?beardOpt:is('thor','thor-street')?'full':is('strange')?'goatee':civ&&!outfit&&!woman&&R2()<.18?'short':'';
       if(beard&&real){beardDo=beard===true?'short':beard;grown(folk().beard,{style:beardDo});}else if(beard)tinted(at(head,()=>beardGeo(htype,beard===true?'short':beard,who),hairMat(color)),shade);
     }
@@ -2913,7 +2946,8 @@ window.CH = (() => {
             if(s===1){
               // The brow of the helmet comes to a point between the eyes and climbs over the ears.
               const brow=bent([[0,.022],[.16,.046],[.5,.05],[.95,.036],[1.35,.012],[1.8,.0],[pi,-.02]]);
-              at(head,()=>grid(LOD?16:40,LOD?5:11,(u,v)=>{const a=u*2*pi-pi,m=Math.abs(a),y=brow(m)+(.164-brow(m))*Math.pow(1-Math.max(0,(v*12-1)/11),.8),o=.017+.007*gauss(y-brow(m)-.018,.02)+.014*smooth(.07,.12,y)+.006*smooth(1.2,2,m);return v>.98?lift(a,brow(m),.004):lift(a,y,o);}),gold);
+              let crest=.164;if(real){crest=.12;while(crest<.3&&Math.abs(H(pi/2,crest+.001)[0])>.05)crest+=.001;}
+              at(head,()=>grid(LOD?16:40,LOD?5:11,(u,v)=>{const a=u*2*pi-pi,m=Math.abs(a),y=brow(m)+(crest-brow(m))*Math.pow(1-Math.max(0,(v*12-1)/11),.8),o=.017+.007*gauss(y-brow(m)-.018,.02)+.014*smooth(.07,.12,y)+.006*smooth(1.2,2,m);if(real&&v===0){const p=lift(0,crest,o),q=lift(pi,crest,o);return [0,(p[1]+q[1])/2+.012,(p[2]+q[2])/2];}return v>.98?lift(a,brow(m),.004):lift(a,y,o);}),gold);
               strip(head,finish('#6d5220'),H,[[-.95,.052],[-.5,.068],[-.13,.066],[0,.048],[.13,.066],[.5,.068],[.95,.052]],.009,.0225,.003);
             }
             // A guard runs from the temple down along the cheek to the corner of the jaw.
@@ -3384,6 +3418,16 @@ window.CH = (() => {
           arms[i].reach(s*.31,.25-.13*step,-.43*step+.08,s,-1,-1);
         }
         g.position.y=reach-hip+.15*Math.sin(7*t)**2;
+      }else if(walk){
+        // One foot is always down: each ankle goes round a flat loop, heel first and off the toe, and the hips ride on the leg that carries.
+        const L1=hip*.46,L2=hip*.54-.092,p=5.2*t,steps=sides.map(s=>{const q=p+(s>0?pi:0),c=Math.cos(q),air=Math.max(0,-Math.sin(q));return {s,c,air,z:.25*c-.03,lift:.075*air,toe:.3*Math.max(0,c)*(1-smooth(.2,.75,air))-.5*smooth(-.55,-1,c)};});
+        const sink=.004+.038*Math.cos(p)**2,low=hip-sink-.092;g.position.y=-sink;
+        for(const q of steps){
+          const i=+(q.s>0),long=monster?1.55:1,y=low-q.lift-long*(.12*Math.max(0,-q.toe)+.045*Math.max(0,q.toe)),d=Math.min(L1+L2-.002,Math.hypot(q.z,y)),k=Math.acos(Math.max(-1,Math.min(1,(d*d-L1*L1-L2*L2)/(2*L1*L2)))),a=-Math.atan2(q.z,y)-Math.atan2(L2*Math.sin(k),L1+L2*Math.cos(k));
+          hips[i].rotation.x=a;knees[i].rotation.x=k;feet[i].rotation.x=-a-k-q.toe;
+          arms[i].reach(q.s*(wide*.95+.05),-.1+.035*Math.abs(q.c),-.17*q.c+.045,q.s*.3,-.2,-1);
+        }
+        trunk.rotation.y=.07*Math.cos(p);trunk.rotation.z=.02*Math.sin(p);head.rotation.y=-.06*Math.cos(p);
       }else if(crouch){
         trunk.rotation.x=lean+.15*sway;
         arms[0].reach(-.37,.026-.12*sway,.39);
