@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-43-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 43">
+  <img src="https://img.shields.io/badge/events-44-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 44">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -88,6 +88,8 @@ Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto]
 
 Monaco has one from *Iron Man 2*: [Whiplash at the Grand Prix](https://616.jasonindata.com/map.html#monaco), on the harbour front between Tabac and the swimming pool.
 
+Inglewood, California, has one event from *Iron Man 2*: [Tony Stark in the donut](https://616.jasonindata.com/map.html#randys), on the roof of Randy's Donuts.
+
 Afghanistan has one event from *Iron Man*: [Out of the cave](https://616.jasonindata.com/map.html#caveescape), Tony Stark's escape in the Mark I.
 
 Malibu has one event from *Iron Man*: [First flight of the Mark II](https://616.jasonindata.com/map.html#malibuFlight), over the sea by Tony Stark's house.
@@ -117,7 +119,7 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there. Both sort the events by MCU phase (`phase` on each film in `pages/data.js`) |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), the clothes of 1943 and 2011 for them (`streetwear.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), Hydra's flying wing, inside and out (`valkyrie.js`, scene `scenes/valkyrie.js`, page `dev/valkyrie.html`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`), a mountain railway with its trains, Hydra's among them (`railway.js`, `schnellzug.js`, scene `scenes/hydra-train.js`, test page `dev/hydra-train.html`), people of 1943 to 1945 (`cast1943.js`), fires, explosions and buildings that break (`destruction.js`), groups who run and doors that open (`escape.js`, test page of both `dev/hydra-factory.html`), effects any scene can place: lightning, impacts, whirlwinds, plasma beams, glowing plated metal, large energy (`effects.js` and `effects-*.js`, test page `dev/effects.html`), and a mountain forest at night with damage, fog, effects and placed figures (`forest.js`, `forest-trees.js`, test page `dev/forest.html`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), the clothes of 1943 and 2011 for them (`streetwear.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), Hydra's flying wing, inside and out (`valkyrie.js`, scene `scenes/valkyrie.js`, page `dev/valkyrie.html`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`), a mountain railway with its trains, Hydra's among them (`railway.js`, `schnellzug.js`, scene `scenes/hydra-train.js`, test page `dev/hydra-train.html`), people of 1943 to 1945 (`cast1943.js`), fires, explosions and buildings that break (`destruction.js`), groups who run and doors that open (`escape.js`, test page of both `dev/hydra-factory.html`), effects any scene can place: lightning, impacts, whirlwinds, plasma beams, glowing plated metal, large energy (`effects.js` and `effects-*.js`, test page `dev/effects.html`), and a mountain forest at night with damage, fog, effects and placed figures (`forest.js`, `forest-trees.js`, test page `dev/forest.html`), a flying carrier with engine damage and places to stand (`carrier.js`, test page `dev/carrier.html`), smoke, fire and falling pieces (`smoke.js`), a sea of cloud (`cloudsea.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers. `towerbridge-event.js` is laid over the Tower Bridge of `london.js` |
@@ -194,6 +196,8 @@ San Francisco: streets, buildings and trees from the City and County of San Fran
 Venice: canals and buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). `data/venice/README.md` has the details.
 
 Monaco: streets, buildings and the line of the circuit © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). `data/monaco/README.md` has the details.
+
+Inglewood: streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), building outlines and heights from the [County of Los Angeles](https://egis-lacounty.hub.arcgis.com/), and ground levels from the USGS 3D Elevation Program. `data/inglewood/README.md` has the details.
 
 The glass Earth's coastlines are from Natural Earth and its colours from NASA Earth Observatory's Blue Marble.
 
