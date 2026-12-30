@@ -34,6 +34,8 @@ dev/*
 !dev/ships.html
 !dev/ships.js
 !dev/wreck.html
+!dev/destroyer.html
+!dev/destroyer.js
 !dev/towerbridge.html
 !dev/whitehouse.html
 !dev/asgard.html
