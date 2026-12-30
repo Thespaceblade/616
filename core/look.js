@@ -67,7 +67,9 @@ window.LOOK = (() => {
   //       then its zone serves; with neither, the hour counts as standard time of that longitude)    date: 'YYYY-MM-DD'
   //   hour: on the clocks there, daylight saving included    weather: a state of WEATHER, or its weights
   //   see: [near, far] metres one sees through the haze, where the weather's own range does not fit (open water, an airfield)
-  //   sun: [bearing, height] in degrees: the one override, for a picture that cannot do without the light it was composed
+  //   light: { key, fill, exposure, mist }: factors on what the hour gives (1 unsaid), for a scene without the lamps a night or a
+  //        dark street here is set for (a bare coast). The sun and the moon stay where they stand.
+  //   sun: [bearing, height] in degrees: the last resort, for a picture that cannot do without the light it was composed
   //        in. The sun stands there whatever the date and hour say. Not in use: list any scene that takes it in the README.
   // Sources. The year is the one this site gives the event (pages/data.js). Day, month and hour are JUDGED from the
   // film's season unless the row's note names what the site records; no film gives an hour. Where the real sun of a
@@ -116,9 +118,8 @@ window.LOOK = (() => {
     sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfLombard: { at: 'sf', date: '2018-05-12', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
-    triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // the same summer afternoon as the river below; hour as this site had it (judged)
+    triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)
     veniceRialto: { at: 'venice', date: '2024-06-27', hour: 12.7, weather: 'clear', see: [200, 1700] },   // a school trip in early summer; just after midday the sun stands where the scene's own light did (163 degrees), but higher
-    dcriver: { at: 'dc', date: '2014-07-12', hour: 17, weather: 'clear', see: [900, 8200] },   // a summer afternoon: pages/data.js
     dcmonument: { at: 'dc', date: '2016-09-17', hour: 16.4, weather: 'clear', see: [900, 8200] },
     dcwhitehouse: { at: 'dc', date: '2027-04-10', hour: 16.9, weather: 'clear', see: [900, 8200] },   // spring flower beds: pages/data.js
     dchains: { at: 'dc', date: '2027-04-03', hour: 16.9, weather: 'clear', see: [900, 8200] },
@@ -268,6 +269,9 @@ window.LOOK = (() => {
     if (haze) { const g = haze * day; for (const n of ['top', 'mid', 'bot', 'fog', 'sky']) w[n].lerp(GREY[n], .5 * g); w.sun.lerp(GREY.sun, .3 * g); w.key *= 1 - .22 * g; w.hemi *= 1 + .28 * g; w.exposure *= 1 + .06 * g; w.disc.lerp(BLACK, .4 * haze); }
     if (rain) { w.fog.lerp(RAINFOG, rain * (1 - day)); w.exposure *= 1 + .04 * rain; }
     if (snow) { w.sky.lerp(SNOWSKY, snow * (1 - day)); w.fog.lerp(SNOWFOG, snow * (1 - day)); w.hemi *= 1 + .75 * snow * (1 - day); }
+    // the row's own factors; between two scenes, on the way from one's to the other's
+    const la = ((W.a || W).row || {}).light, lb = W.b ? (W.b.row || {}).light : la, f = n => { const a = la?.[n] ?? 1, b = lb?.[n] ?? 1; return a + (b - a) * (W.b ? W.k || 0 : 0); };
+    w.mist = 1; if (la || lb) { w.key *= f('key'); w.hemi *= f('fill'); w.exposure *= f('exposure'); w.mist = f('mist'); }
     return w;
   }
   // The kind (window lights, bloom rules, grade) that goes with a place's hour and weather.

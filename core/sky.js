@@ -105,7 +105,7 @@
       sc: w.moon ? TIME.night.sc : w.sun, stars: w.stars ?? p.stars, moon: day < .5 ? w.moonUp ?? ((w.stars ?? 1) > .5 ? 1 : 0) : 0,
       clouds: kind === 'cumulus' ? { kind, cover: +cl.cover.toFixed(2), cirrus: +(cl.cirrus || 0).toFixed(2) } : { kind, cirrus: 0 },
       weather: x.rain > .5 ? 'rain' : x.snow > .5 ? 'snow' : x.smoke > .5 ? 'ash' : 'none',
-      fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: p.fog.bank || 0, tint: p.fog.tint }, ...street, ...brood, ...veil, ...extra };
+      fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: (p.fog.bank || 0) * (w.mist ?? 1), tint: p.fog.tint }, ...street, ...brood, ...veil, ...extra };
   }
 
   // ---------- shared noise: one small random texture, read with smooth interpolation as value noise

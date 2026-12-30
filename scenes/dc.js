@@ -1,5 +1,4 @@
-// 616 | Washington, D.C.: four real places, each its own small set, from the parts in districts/dc.js.
-//   dcriver       the Potomac at Theodore Roosevelt Island      Captain America: The Winter Soldier
+// 616 | Washington, D.C.: three real places, each its own small set, from the parts in districts/dc.js.
 //   dcmonument    the Washington Monument                       Spider-Man: Homecoming
 //   dcwhitehouse  the White House from the south lawn           Captain America: Brave New World
 //   dchains       Hains Point, East Potomac Park, in blossom    Captain America: Brave New World
@@ -10,16 +9,6 @@
   // at: the middle of the set. cam: metres about it; p and t heights are above the ground (or the river) under them. tall: a phone held upright.
   // dress(W, S): what stands here beyond the ground, the water and the backdrop that K.dc.build lays.
   const VIEWS = {
-    // Low on the water off Little Island, the wooded south end of the island ahead and the bridge going over.
-    dcriver: { place: 'river', at: [38.892186, -77.060484], name: 'The Potomac at Theodore Roosevelt Island', season: 'summer', shadow: 130, mirror: { chop: .2 },
-      cam: { p: [104, 2, -68], t: [62, 6.2, -42], fov: 54 }, tall: { p: [106, 2, -70], t: [66, 8, -45], fov: 70 }, orbit: { az: [-.5, .5], dist: [.6, 1.25], polar: [1.3, 1.74] },
-      labels: [['Theodore Roosevelt Island', 38.8932, -77.0600, 26], ['Theodore Roosevelt Bridge', 38.8921, -77.0585, 17]],
-      dress(W) {
-        const q = K.rng(1932), under = [], ferns = []; W.trees({ close: W.lite ? 22 : 34, mid: W.lite ? 60 : 95, shade: 75, wood: false }); W.bank(); W.shallows(); K.dc.marks.girders(W, { r: 160 });
-        // the wood's floor by the bank: ferns, saplings
-        for (let i = 0; i < 5200; i++) { const x = (q() * 2 - 1) * W.r, z = (q() * 2 - 1) * W.r; if (W.kind(x, z) !== 2 || Math.hypot(x - W.eye[0], z - W.eye[1]) > 190) continue; if (q() < .22) under.push([x, z, .9 + q() * 1.6, .8 + q() * 1.8]); else ferns.push([x, z, .8 + q() * .9]); }
-        W.bushes(under, undefined, { shadow: false, dry: true }); W.plants(ferns, W.FERN(), ['#4a6529', '#546f30', '#415a27']);
-      } },
     // The rescue (scenes/monument.js), from the air beside the top: the lift and its shaft in section, the Mall and the Capitol beyond. up: heights are above the Monument's foot.
     dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', shadow: 260, walk: 'concrete', worn: .5, up: true,
       cam: { p: [-14.2, 156.9, 5.8], t: [0, 153.7, 2.1], fov: 47 }, tall: { p: [-19, 157.6, 7.6], t: [0, 152.9, .7], fov: 51 }, orbit: { az: [-.6, .7], dist: [.5, 3.2], polar: [.8, 1.72] },
