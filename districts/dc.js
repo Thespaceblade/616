@@ -263,9 +263,8 @@
     const W = { S, D, site, ox, oz, sx, sz, r: r0, eye, season, lite, ground: G.H, kind, out, mv, ln, ln2: L => L.map(ln), ll: (lat, lon) => [(lon - LON0) * KX - ox, -(lat - LAT0) * KZ - oz],
       wet: (x, z) => out(x, z) < 0 ? kind(x, z) < 0 : river.some(p => pip(x, z, p[0]) && !p.slice(1).some(h => pip(x, z, h))) };
     // ---- light and air, as every scene's (core/look.js, core/sky.js)
-    const p = window.LOOK ? LOOK.pick(S, o.look || 'day', SC._h.P) : SC._h.P.day; const li = { ...p.li }; if (o.hour && (o.look || 'day') === 'day') { const H = (o.hour - 13) * PI / 12, la = .7103, de = .2094; li.dir = [-Math.cos(de) * Math.sin(H), Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H), Math.sin(la) * Math.cos(de) * Math.cos(H) - Math.cos(la) * Math.sin(de)]; }
-    K.sky(S, p.sky); K.lights(S, { ...li, size: o.shadow || 160, at: [0, 0, 0] }); S.exposure = p.exp;
-    Object.assign(S.scene.fog, { near: o.fog?.[0] ?? 900, far: o.fog?.[1] ?? 8200 }); S.near = o.near ?? .5; S.far = 14000; await pause();
+    const p = LOOK.start(S, o.key, { size: o.shadow || 160 });
+    S.near = o.near ?? .5; S.far = 14000; await pause();
     // ---- the ground: the place's own in full, the backdrop's as one sheet with its lawns and wide roads laid over it
     const mats = grounds(season, o); site.ground.forEach((L, c) => { if (!L.length) return; const b = buf(); drape(near, L.map(mv), {}, b); const m = meshOf(b, mats[c]); m.name = 'Ground'; S.add(m); }); await pause();
     // The backdrop's sheet leaves a square open for every place's own ground; the other places' go in here, on the coarse

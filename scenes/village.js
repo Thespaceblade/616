@@ -9,13 +9,9 @@
 (() => {
   'use strict';
   const { T, std, rng, C } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const PI = Math.PI, half = PI / 2, sides = [-1, 1];
   const V = (x, y, z) => new T.Vector3(x, y, z);
-
-  // Clear, bright late morning, sun in the south-east; dust and paper in the air thin the far city.
-  P.village18 = { ...P.day, sky: { ...P.day.sky, top: '#4a7db6', mid: '#d6dbd6', bot: '#a59f92', sun: [.5, .62, .6], sunCol: '#fff0d4', fog: '#cfc8b6', near: 220, far: 2300 },
-    li: { ...P.day.li, dir: [.5, .66, .56], sun: 2.75, hemi: 1.1, sunCol: '#fff0d6', sky: '#dfe6ee' }, lit: .1, exp: 1 };
 
   // ---------------------------------------------------------------- the Black Order
   // Both are re-cut from the shared articulated figures, so they move and light like every other figure:
@@ -556,7 +552,7 @@
     { const cuts = S.streetCut.slice(), tr = D.tr || [];
       for (let i = 0; i < tr.length; i += 4) { const x = tr[i] / 10, z = tr[i + 1] / 10, d = Math.hypot(x - eye0[0], z - eye0[2]);
         if (d < 210 && !cuts.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) { S.streetCut.push([x, z, 2.2]); ownTrees.push([x, z, clamp(tr[i + 2] || 5, 1, 72), (D.trg?.[tr[i + 3]] || '').toLowerCase(), d]); } } }
-    const B = await SC._h.baseA(S, D, 'village18', { filter: (x, z) => Sx.keepStreet(x, z), shadow: 330, at: st(150, 0, 0) });
+    const B = await SC._h.baseA(S, D, { filter: (x, z) => Sx.keepStreet(x, z), lit: .1, shadow: 330, at: st(150, 0, 0) });
     await SC._h.pause();
     // Bleecker Street and Washington Square are the city's own (districts/greenwich.js); the stretch under the ship is left
     // clear for this scene's wrecks. The Sanctum comes from the MCU registry.

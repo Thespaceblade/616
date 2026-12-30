@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const { T, std, rng, cv, tex } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const pi = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const WL = -1.2;                          // harbour surface (lib.js landSea)
   const HB = 47;                            // half length: Molinari class, 310 ft (94.5 m) overall, 70 ft beam
@@ -365,8 +365,8 @@
     const F = K.ll(D, 40.6890, -74.0270), lib = K.ll(D, 40.68925, -74.04450);
     const ferry = new T.Group(); ferry.position.set(F[0], 0, F[1]); ferry.rotation.y = HEAD;
     const toW = p => V(...p).applyAxisAngle(V(0, 1, 0), HEAD).add(V(F[0], 0, F[1])).toArray();
-    const B = await SC._h.baseA(S, D, 'midday', { shadow: 70, at: toW([0, 0, 10]), cut: [[lib[0], lib[1], 110]], land: { water: '#0b1824', park: '#1d2a24' } });
-    S.scene.fog.near = 700; S.scene.fog.far = 7600; S.near = .2;
+    const B = await SC._h.baseA(S, D, { shadow: 70, at: toW([0, 0, 10]), cut: [[lib[0], lib[1], 110]], land: { water: '#0b1824', park: '#1d2a24' } });
+    S.near = .2;
     S.add(ferry);
     await SC._h.pause();
     // In 2016 the statue still wears its green patina. She faces south-east down the harbour.

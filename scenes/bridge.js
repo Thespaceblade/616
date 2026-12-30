@@ -336,7 +336,7 @@
     const keep = (x, z) => { const [lx, lz] = L2(x, z); return !inQuad(lx, lz) && !(Math.abs(lz) < 26 && Math.abs(lx) < 430) && !corr(WBa, WBb, 16, x, z) && !corr(HBa, HBb, 9, x, z); };
 
     S.lookAs = 'overcast';   // the film's grey autumn daylight; look.js lights it
-    await SC._h.baseA(S, D, 'grey', { shadow: 90, at: toW([-4, DY, 10]), land: { wy: WY, kind: 'river' }, filter: (x, z) => keep(x, z) });
+    await SC._h.baseA(S, D, { shadow: 90, at: toW([-4, DY, 10]), land: { wy: WY, kind: 'river' }, filter: (x, z) => keep(x, z) });
     S.near = .2; S.add(root);
     await SC._h.pause();
     // The carve splits the shared land into pieces, and lib.js raises a shore wall on every ring edge: keep only the walls

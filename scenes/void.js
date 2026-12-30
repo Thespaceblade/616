@@ -117,10 +117,11 @@
   SC.void.build = async function (S, D) {
     const H = SC._h, R = rng(2025);
     FIX = K.still ? 7 : null;
-    // Clear afternoon: the film's finale is in daylight, and the dark belongs to the Void alone.
-    H.P.voidDay = H.P.voidDay || { sky: { top: '#52779d', mid: '#cfd6d8', bot: '#8d9596', sun: [-.45, .55, .5], sunCol: '#fff0d6', fog: '#bcc5c9', near: 420, far: 3200 }, li: { sky: '#d6e0ea', ground: '#4a453d', hemi: 1.1, sunCol: '#fff0d8', sun: 2.5, dir: [-.45, .7, .5] }, lit: .12, exp: 1 };
+    // Clear afternoon: the film's finale is in daylight, and the dark belongs to the Void alone. This scene is not under
+    // the shared sky (look.js OWN): it hands base() a sky and light of its own and keeps them.
+    const own = { sky: { top: '#52779d', mid: '#cfd6d8', bot: '#8d9596', sun: [-.45, .55, .5], sunCol: '#fff0d6', fog: '#bcc5c9', near: 420, far: 3200 }, li: { sky: '#d6e0ea', ground: '#4a453d', hemi: 1.1, sunCol: '#fff0d8', sun: 2.5, dir: [-.45, .7, .5] }, lit: .12, exp: 1 };
     const gct = ll(D, 40.75272, -73.97723), met = ll(D, 40.75352, -73.97653), chr = ll(D, 40.75162, -73.97546);
-    const B = await H.baseA(S, D, 'voidDay', { cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]] });
+    const B = await H.baseA(S, D, { own, cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]] });
     const ix = B.ix;
     const tower = L.tower(S, met[0], met[1], { ry: GRID + Math.PI, sign: null, variant: 'watchtower', lit: B.lit + .6 });
     // The tower keeps its edge and some window light inside the dark, so it still reads as the Watchtower.

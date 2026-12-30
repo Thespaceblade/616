@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const { T, std, emis, rng, glow } = K;
-  const { base, cam, P, facing, edgeAng, streetlightsAuto } = SC._h;
+  const { base, cam, facing, edgeAng, streetlightsAuto } = SC._h;
   const pi = Math.PI, tau = pi * 2;
   const v = (x, y, z) => Array.isArray(x) ? new T.Vector3(...x) : new T.Vector3(x, y, z);
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -373,7 +373,7 @@
   SC.grc.build = async function (S, D) {
     const before = new Set(); S.scene.traverse(o => before.add(o));
     const H = [0, 0];
-    const B = await SC._h.baseA(S, D, 'night', { cut: [[H[0], H[1], 22]], shadow: 200, at: [25, 0, 30] });
+    const B = await SC._h.baseA(S, D, { cut: [[H[0], H[1], 22]], shadow: 200, at: [25, 0, 30] });
     await SC._h.pause();
     // The site's data puts the GRC where the Winter Garden stands at Brookfield Place; it faces west-north-west
     // across the road (North End Avenue's extension) to the waterfront plaza and the North Cove.

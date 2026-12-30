@@ -531,8 +531,8 @@
   // The map's clock runs to the hour of the scene it is flying to (look.js), and back to its own.
   function clock(M, S, dur) {
     const L = window.LOOK || K.look; if (!L || !L.setTime || !M || !M._w) return;
-    M._w0 = M._w0 || { t: M._w.t, wx: { ...M._w.wx } };
-    const w = S ? S._w : M._w0; if (w) L.setTime(w.t, { ...w.wx }, dur, M);
+    M._w0 = M._w0 || { t: M._w.t, wx: { ...M._w.wx }, when: M._w.when };
+    const w = S ? S._w : M._w0; if (w) L.setTime(w.t, { ...w.wx }, dur, M, w.when.b || w.when);   // to its hour, under its own place's sky on its own date
   }
   // Fly a view to another scene (or to the map, key 'today'; o.pin: end over that event's pin).
   // Nothing is cut: the camera lifts out of the scene it is in, the map takes over at the same pose,

@@ -492,7 +492,7 @@
     // ILM rebuilt the fairground digitally: drop the real park buildings inside the Expo and anything built after 2010.
     // street trees more than a mile off are lost in the night: leave them out
     if (D.tr) { const tr = []; for (let i = 0; i < D.tr.length; i += 4) if (near(D.tr[i], D.tr[i + 1], 1600)) tr.push(D.tr[i], D.tr[i + 1], D.tr[i + 2], D.tr[i + 3]); D.tr = tr; }
-    await SC._h.baseA(S, D, 'night', { land: { park: '#1b2719' }, shadow: 260, at: [ux, 0, uz + 30], filter: (x, z, h, y) => !near(x, z, 330) && !(y > 2010) });
+    await SC._h.baseA(S, D, { land: { park: '#1b2719' }, shadow: 260, at: [ux, 0, uz + 30], filter: (x, z, h, y) => !near(x, z, 330) && !(y > 2010) });
     await SC._h.pause();
     // The scene brings its own Unisphere (lit for the show), fountains, crowd and lamps; ILM's fairground covers the museum's ground.
     const FM = K.districts.use(S, D, 'flushing', { without: ['crowd', 'unisphere', 'fountain', 'museum', 'train'], clear: [[ux, uz, 300]] }), GY = FM.ctx.groundY;

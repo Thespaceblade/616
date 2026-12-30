@@ -25,15 +25,6 @@
   const PROM = [12.2, AX];
   const LOOP = 48;
 
-  P_preset();
-  function P_preset() {
-    // Christmas Eve, snowing: overcast city night, warm glow low in the sky, no stars.
-    H.P.rockSnow = {
-      sky: { top: '#0a0d16', mid: '#2a2b36', bot: '#14151b', stars: 0, sun: [.25, .45, -.85], sunCol: '#2a2a33', fog: '#262833', near: 160, far: 1500 },
-      li: { sky: '#5a6688', ground: '#2b2624', hemi: .5, sunCol: '#b9c6ff', sun: .42, dir: [.25, .7, -.6] }, lit: 1.9, exp: 1.15, time: 'night', weather: 'snow',
-    };
-  }
-
   // ------------------------------------------------------------------ the workshop (core/kit.js): one draw per shape and finish
   function workshop(parent, shadow = true) {
     const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(14), egg = SH.ball(16, 12), cone = SH.cone(14), lo = SH.drum(7);
@@ -281,7 +272,7 @@
     // Rockefeller Center's own buildings (1931-40, Indiana limestone) get their own facade.
     const hero = new Set();
     D.b.forEach(b => { const r = K.toPts(b[2]); let x = 0, z = 0; r.forEach(p => { x += p[0]; z += p[1]; }); x /= r.length; z /= r.length; if (b[1] >= 1931 && b[1] <= 1940 && Math.hypot(x - pc[0], z - pc[1]) < 260) hero.add(x.toFixed(2) + ',' + z.toFixed(2)); });
-    const B = await SC._h.baseA(S, D, 'rockSnow', { time: 'night', weather: 'snow', shadow: 260, at: [pc[0], 0, pc[1]], lit: 1.9, split: (x, z) => hero.has(x.toFixed(2) + ',' + z.toFixed(2)), filter: (x, z, h) => { const lx = x * Math.cos(GRID) - z * Math.sin(GRID), lz = x * Math.sin(GRID) + z * Math.cos(GRID); return !(h < 9 && lx > 7 && lx < 41 && lz > -36 && lz < 31); } });
+    const B = await SC._h.baseA(S, D, { shadow: 260, at: [pc[0], 0, pc[1]], lit: 1.9, split: (x, z) => hero.has(x.toFixed(2) + ',' + z.toFixed(2)), filter: (x, z, h) => { const lx = x * Math.cos(GRID) - z * Math.sin(GRID), lz = x * Math.sin(GRID) + z * Math.cos(GRID); return !(h < 9 && lx > 7 && lx < 41 && lz > -36 && lz < 31); } });
     const lime = limestone();
     B.parts[0].group.traverse(o => { if (o.isMesh && o.name === 'Building walls') { o.material = lime; o.castShadow = o.receiveShadow = true; } });
     await SC._h.pause();

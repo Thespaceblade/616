@@ -166,7 +166,7 @@
     let TK = { e: -19, u: 133, w: 10.5, l: 21 };          // the red steps (the district's survey replaces this below)
     const eB = u => -43 - .234 * (u - 150);   // Broadway's line through the bowtie, from the survey
     { const c0 = at2(TK.e, TK.u); S.streetCut = [[H[0], H[1], 14], [c0[0], c0[1], 30]]; for (let u = -240; u <= 110; u += 30) { const q = at2(eB(u), u); S.streetCut.push([q[0], q[1], 12]); } }
-    const B = await SC._h.baseA(S, D, 'day', { shadow: 300, at: [H[0], 0, H[1]] });
+    const B = await SC._h.baseA(S, D, { shadow: 300, at: [H[0], 0, H[1]] });
     const ix = B.ix, ST = surveyTests(D);
     const open = (x, z) => !ix.inside(x, z, .6);
 

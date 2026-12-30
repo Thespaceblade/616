@@ -638,11 +638,6 @@
   // dropping off a fire escape onto them.
   const I_KITCHEN = [-55.4, -88.7];   // Tenth Avenue x West 47th Street (OSM node), in data 'kitchen' metres
 
-  SC._h.P.hkCurfew = {
-    sky: { top: '#020308', mid: '#1d2433', bot: '#0d1017', stars: .4, sun: [-.35, .35, .55], sunCol: '#141c2c', fog: '#1b2130', near: 120, far: 1500 },
-    li: { sky: '#33415f', ground: '#120e0b', hemi: .24, sunCol: '#8fa6dc', sun: .38, dir: [-.35, .7, .5] }, lit: 1.6, exp: 1.18, wet: true,
-  };
-
   function avtfDecal() { return label('ANTI-VIGILANTE TASK FORCE', { W: 1024, H: 320, draw: (g, W, H) => { g.drawImage(skullTex().image, 20, 20, 280, 280); g.fillStyle = '#e9e6de'; g.font = 'bold 86px Arial'; g.textBaseline = 'middle'; g.fillText('AVTF', 330, 110); g.font = 'bold 40px Arial'; g.fillText('ANTI-VIGILANTE TASK FORCE', 330, 200); g.fillText('NEW YORK CITY', 330, 250); } }); }
   function fiskPoster() {
     return label('MAYOR FISK', { W: 512, H: 768, draw: (g, W, H) => {
@@ -739,7 +734,7 @@
     const { base } = SC._h;
     const k = kit(S, D, I_KITCHEN), F = k.F, w = F.w;
     const hero = w(-8, 0, 17);
-    await SC._h.baseA(S, D, 'hkCurfew', { shadow: 140, at: hero.toArray(), wet: true, lit: 1.6, land: { rough: .25, metal: .5, land: '#25272b' } });
+    await SC._h.baseA(S, D, { shadow: 140, at: hero.toArray(), wet: true, lit: 1.6, land: { rough: .25, metal: .5, land: '#25272b' } });
     S.near = .2;
     const R = rng(2026);
     const A = workshop(S, F.O);

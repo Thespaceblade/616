@@ -171,7 +171,7 @@
       if (!own.msg && ring.length > 40 && s > 40 && s < 140) own.msg = l; else if (!own.farley && b[0] > 300 && s < -40 && s > -160) own.farley = l;
     }
     const mine = Object.values(own), pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-    const B = await SC._h.baseA(S, D, 'dusk', { shadow: 110, at: [C0[0], 0, C0[1]], filter: (x, z, h) => !mine.some(l => Math.abs(h - l.h) < 2 && Math.hypot(x - l.x, z - l.z) < 30) });
+    const B = await SC._h.baseA(S, D, { shadow: 110, at: [C0[0], 0, C0[1]], filter: (x, z, h) => !mine.some(l => Math.abs(h - l.h) < 2 && Math.hypot(x - l.x, z - l.z) < 30) });
     { const inside = B.ix.inside; B.ix.inside = (x, z, pad = 0) => inside(x, z, pad) || mine.find(l => x > l.bb[0] - pad && x < l.bb[1] + pad && z > l.bb[2] - pad && z < l.bb[3] + pad && pip(x, z, l.ring)) || null; }   // still solid ground for the crowd and the camera
     S.near = .2;
     const R = rng(33), q = new URLSearchParams(location.search), pin = q.has('bt') ? +q.get('bt') : null, clock = () => pin != null ? (pin < 0 ? 30 : pin) : S.t % TOT;

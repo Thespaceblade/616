@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const { T, std, emis, rng } = K;
-  const { base, cam, P, inLand } = SC._h;
+  const { base, cam, inLand } = SC._h;
   const pi = Math.PI, tau = pi * 2;
   const RY = .575;                       // the statue faces south-east, down the harbour
   // The scaffold, shield and cast are laid out in the units of the statue as it was first built here (1.22
@@ -15,11 +15,6 @@
   const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   const toWorld = p => v(p).multiplyScalar(FIT.s).applyAxisAngle(v([0, 1, 0]), RY).add(v([0, FIT.y, 0])).toArray();
   const toLocal = p => v(p).sub(v([0, FIT.y, 0])).applyAxisAngle(v([0, 1, 0]), -RY).divideScalar(FIT.s).toArray();
-
-  P.libertyNWH = {
-    sky: { top: '#05040e', mid: '#1f1533', bot: '#0b0912', stars: 1, sun: [.1, .5, -.86], sunCol: '#dfe4ff', fog: '#1a1429', near: 500, far: 6400 },
-    li: { sky: '#6a62a8', ground: '#17131c', hemi: .62, sunCol: '#b4c0ff', sun: 1.05, dir: [.1, .5, -.86] }, lit: 2.4, exp: 1.02,
-  };
 
   // The workshop (core/kit.js): everything is a box, ball or tapered tube, batched by finish.
   function kit(g) {
@@ -905,8 +900,6 @@
 
     k.finish(false);
     await SC._h.pause();
-    // A cool rim from the rift behind and a warm bounce from the blast pick everyone out of the night.
-    const rim = K.lamp.far('fill', '#b98cff', .9); rim.position.set(...toWorld(v(AIM).sub(v(CAM)).setY(-10).multiplyScalar(3).add(v(AIM)).toArray())); rim.target.position.set(...toWorld(AIM)); S.add(rim, rim.target);
     S.up(t => { const fl = .78 + .22 * Math.sin(t * 23) * Math.sin(t * 7.3); M.bolt.emissiveIntensity = 2.8 * fl; elL.intensity = 6 * fl; eg.material.opacity = .75 * fl; });
   }
 
@@ -937,8 +930,7 @@
   }
 
   SC.liberty.build = async function (S, D) {
-    const B = await SC._h.baseA(S, D, 'libertyNWH', { shadow: 190, at: [0, 50, 0], cut: [[0, 0, 320]], lit: 2.4, land: { water: '#0e1c30', park: '#22332f' } });
-    S.scene.fog.far = 6400;
+    const B = await SC._h.baseA(S, D, { shadow: 190, at: [0, 50, 0], cut: [[0, 0, 320]], lit: 2.4, land: { water: '#0e1c30', park: '#22332f' } });
     const root = new T.Group(); root.rotation.y = RY; root.scale.setScalar(FIT.s); root.position.y = FIT.y; S.add(root);
     await SC._h.pause();
     // In 2024 the refit has stripped the patina: the statue stands in bare, new copper.
@@ -957,11 +949,6 @@
     const camP = toWorld(CAM), camT = toWorld(AIM);
     rift(S, v(camT).sub(v(camP)).toArray());
     await SC._h.pause();
-    // Moon behind the crown and a soft fill from the camera side.
-    const fill = K.lamp.far('fill', '#aab4e6', .55); fill.position.set(-150, 120, 320); fill.target.position.set(0, 60, 0); S.add(fill, fill.target);
-    const upl = K.lamp.far('fill', '#ffd9a8', .5); upl.position.set(...toWorld([-30, -20, 80])); upl.target.position.set(0, 70, 0); S.add(upl, upl.target);
-    const moonDir = v(P.libertyNWH.sky.sun).normalize();
-    const moon = K.glow(S, '#dfe6ff', 520, moonDir.x * 3600, moonDir.y * 3600, moonDir.z * 3600, .55); moon.renderOrder = -950;
     await SC._h.pause();
     // One World Trade's spire and beacon across the water.
     const w = K.ll(D, 40.71274, -74.01338), lot = B.lots.filter(l => Math.hypot(l.x - w[0], l.z - w[1]) < 150).sort((a, b) => b.h - a.h)[0];

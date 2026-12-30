@@ -29,31 +29,20 @@ window.SC = (() => {
   function toWater(D, x, z, dx, dz) { for (let s = 0; s < 400; s++) { if (!inLand(D, x + dx * s * 5, z + dz * s * 5)) return [x + dx * s * 5, z + dz * s * 5]; } return [x, z]; }
   function facing(ix, x, z) { let best = 0, bs = 1e9; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, dx = Math.sin(a), dz = Math.cos(a); let s = 1; while (s < 60 && ix.inside(x + dx * s, z + dz * s)) s++; if (s < bs) { bs = s; best = a; } } return best; }
 
-  // ---------- light presets
-  const P = {
-    day: { sky: { top: '#4f7fb5', mid: '#cdd8e1', bot: '#9aa4ab', sun: [.5, .55, .35], sunCol: '#fff1d6', fog: '#c3ccd3', near: 500, far: 3600 }, li: { sky: '#d9e4ef', ground: '#4b4439', hemi: 1.15, sunCol: '#fff0d8', sun: 2.7, dir: [.5, .7, .35] }, lit: .1, exp: 1 },
-    haze: { sky: { top: '#6b7f92', mid: '#cdbfa6', bot: '#8d8476', sun: [.4, .5, .4], sunCol: '#ffe0b0', fog: '#bfb19b', near: 250, far: 2200 }, li: { sky: '#e6dccb', ground: '#4b4439', hemi: 1, sunCol: '#ffe2bc', sun: 2.3, dir: [.4, .6, .4] }, lit: .15, exp: 1 },
-    grey: { sky: { top: '#7c858c', mid: '#b9bec1', bot: '#7e8488', fog: '#b0b5b8', near: 350, far: 2600 }, li: { sky: '#cfd5d9', ground: '#46443f', hemi: 1.35, sunCol: '#f2f2ee', sun: 1.3, dir: [.3, .8, .4] }, lit: .2, exp: 1 },
-    dusk: { sky: { top: '#24345c', mid: '#f19a6a', bot: '#5c4652', sun: [-.85, .08, .3], sunCol: '#ffb070', fog: '#b98a7c', near: 400, far: 3000 }, li: { sky: '#f1b79a', ground: '#3e3640', hemi: .8, sunCol: '#ffb27c', sun: 2.4, dir: [-.85, .3, .3] }, lit: .9, exp: 1 },
-    gold: { sky: { top: '#3d5f8a', mid: '#f3c48d', bot: '#7a6a5e', sun: [-.8, .12, .4], sunCol: '#ffcf8a', fog: '#d8b48e', near: 350, far: 2600 }, li: { sky: '#f6d3a8', ground: '#4a3f33', hemi: .95, sunCol: '#ffc37d', sun: 2.6, dir: [-.8, .35, .45] }, lit: .4, exp: 1 },
-    night: { sky: { top: '#03050b', mid: '#1a2333', bot: '#0b0f16', stars: 1, sun: [.3, .4, -.6], sunCol: '#1a2233', fog: '#121925', near: 300, far: 2600 }, li: { sky: '#40507a', ground: '#141210', hemi: .4, sunCol: '#9fb4ff', sun: .55, dir: [.3, .6, -.5] }, lit: 1.7, exp: 1.15 },
-    violet: { sky: { top: '#07040f', mid: '#2b1c3d', bot: '#0d0a14', stars: 1, fog: '#1e1530', near: 250, far: 2000 }, li: { sky: '#5d4a86', ground: '#120e14', hemi: .45, sunCol: '#b9a6ff', sun: .5, dir: [-.3, .6, .5] }, lit: 1.6, exp: 1.2 },
-    quantum: { sky: { top: '#123642', mid: '#9cc5c4', bot: '#4c6566', sun: [.4, .5, .4], sunCol: '#e9fff6', fog: '#8fb4b2', near: 400, far: 3000 }, li: { sky: '#cdeee9', ground: '#36403c', hemi: 1.1, sunCol: '#f4fff6', sun: 2.1, dir: [.5, .7, .3] }, lit: .2, exp: 1 },
-    void: { sky: { top: '#3d4442', mid: '#8e938c', bot: '#454845', fog: '#7d8279', near: 250, far: 2000 }, li: { sky: '#b5bab0', ground: '#2c2c2a', hemi: 1.1, sunCol: '#e9ecdf', sun: 1, dir: [.3, .8, .3] }, lit: .1, exp: .95 },
-  };
-
   // The neighbourhood every scene starts from: sky, light, land and water, streets, the real buildings. In steps
   // (a generator): baseA(...) is awaited by builders that slice (engine.js K.steps lets frames through between
   // steps); base(...) runs it at once. Same work either way.
-  function* baseParts(S, D, pre, o = {}) {
-    const p = window.LOOK ? LOOK.pick(S, pre, P) : P[pre];
-    K.sky(S, p.sky); K.lights(S, { ...p.li, size: o.shadow || 520, at: o.at || [0, 0, 0] });
+  // The sky and the light are not the scene's to choose: look.js makes them from the scene's row in WHEN (place, date,
+  // hour, weather). o: { shadow, at } the sun's shadow box, lit: window light, wet, land, cut, filter, split.
+  // (o.own: the Void alone hands over a sky and light of its own.)
+  function* baseParts(S, D, o = {}, old) {
+    if (typeof o === 'string') o = old || {};   // a scene file from before: it named a light here, which is no longer read
+    const p = LOOK.start(S, S.key, { size: o.shadow, at: o.at, own: o.own });
     yield;
-    K.landSea(S, D, { night: (p.lit ?? 0) >= 1, rain: !!(o.wet ?? p.wet), ...o.land });
+    K.landSea(S, D, { night: p.night, rain: !!(o.wet ?? p.wet), ...o.land });
     yield;
     S.streets = K.streetsParts ? yield* K.streetsParts(S, D, { wet: o.wet ?? !!p.wet }) : K.streets(S, D, { wet: o.wet ?? !!p.wet });
     yield;
-    S.exposure = p.exp;
     const lit = o.lit ?? p.lit;
     const city = K.realCityParts || function* (S, D, q) { return K.realCity(S, D, q); };
     const parts = o.split
@@ -126,7 +115,7 @@ window.SC = (() => {
   function rideAlong(S, obj, kind, o = {}) { if (staged(S)) { (S.rides = S.rides || []).push({ obj, kind, o }); return null; } if (!window.CH || !obj) return null; const S0 = { add: g => obj.add(g), up: f => S.up(f), label: () => {} }; let f; try { f = CH.figure(S0, CH.kinds.includes(kind) ? kind : kind.split('-')[0], 0, 0, o); } catch (e) { return null; } obj.children.forEach(c => { if (c !== f && c.isMesh) c.visible = false; }); return f; }
   async function midtownCore(S, D, o) {
     const gct = ll(D, 40.75272, -73.97723), met = ll(D, 40.75352, -73.97653), chr = ll(D, 40.75162, -73.97546);
-    const B = await baseA(S, D, o.pre, { cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]] });
+    const B = await baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]] });
     await pause();
     const tw = L.tower(S, met[0], met[1], { ry: GRID + Math.PI, sign: o.sign, logo: o.logo, variant: o.variant || (o.logo ? 'avengers' : 'stark2012'), lit: B.lit + .6 });
     // Grand Central, the viaduct round it, the Chrysler Building and the streets between are the city's own
@@ -137,7 +126,7 @@ window.SC = (() => {
     return { B, gct, met, chr, tw, mid };
   }
   async function battle(S, D, heist) {
-    const { B, gct, met, chr, mid } = await midtownCore(S, D, { pre: heist ? 'day' : 'day', sign: 'STARK' });
+    const { B, gct, met, chr, mid } = await midtownCore(S, D, { sign: 'STARK' });
     // As in the film: the Tesseract beam fires straight up from the roof into a flat portal directly overhead.
     const top = 268, pc = [met[0], 560, met[1]];
     L.portal(S, pc[0], pc[1], pc[2], 175, { rx: Math.PI / 2 });
@@ -385,7 +374,7 @@ window.SC = (() => {
   }
 
   async function voidScene(S, D) {
-    const { B, met } = await midtownCore(S, D, { pre: 'void', variant: 'watchtower', sign: null });
+    const { B, met } = await midtownCore(S, D, { variant: 'watchtower', sign: null });
     const vc = mg(met, 190, -230);
     const m = K.mat.shader({ transparent: true, uniforms: { t: { value: 0 } }, vertexShader: 'uniform float t;varying vec3 n;varying vec3 vp;void main(){vec3 p=position;float w=sin(p.x*.05+t)*sin(p.z*.06+t*.7)*6.;p+=normal*w;n=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(p,1.);vp=-mv.xyz;gl_Position=projectionMatrix*mv;}', fragmentShader: `varying vec3 n;varying vec3 vp;void main(){float f=pow(1.-abs(dot(normalize(vp),n)),2.5);vec3 c=mix(vec3(.0),vec3(.08,.09,.1),f);gl_FragColor=vec4(c,.97-f*.25);${K.OUT}}` });
     const dome = new T.Mesh(new T.SphereGeometry(85, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), m); dome.position.set(vc[0], 0, vc[1]); S.add(dome);
@@ -414,7 +403,7 @@ window.SC = (() => {
 
   // =============================================================== 1943 Brooklyn
   function rebirth(S, D) {
-    const B = base(S, D, 'day', { filter: (x, z, h, y) => y > 0 && y <= 1943, land: { land: '#4a4640' } });
+    const B = base(S, D, { filter: (x, z, h, y) => y > 0 && y <= 1943, land: { land: '#4a4640' } });
     const R = rng(43);
     const shop = B.ix.near(0, 0);
     const ry = facing(B.ix, shop.x, shop.z);
@@ -442,7 +431,7 @@ window.SC = (() => {
 
   // =============================================================== Stark Expo
   function expo(S, D) {
-    const B = base(S, D, 'night', { land: { park: '#26341f' } });
+    const B = base(S, D, { land: { park: '#26341f' } });
     const u = ll(D, 40.74610, -73.84485);
     L.unisphere(S, u[0], u[1]);
     const pool = new T.Mesh(new T.RingGeometry(14, 48, 64), K.mat.physical({ color: '#0d1b26', roughness: .05, metalness: .2, clearcoat: 1 })); pool.rotation.x = -Math.PI / 2; pool.position.set(u[0], .15, u[1]); S.add(pool);
@@ -473,7 +462,7 @@ window.SC = (() => {
 
   // =============================================================== Harlem
   function harlem(S, D) {
-    const B = base(S, D, 'night');
+    const B = base(S, D);
     const c = ll(D, 40.81002, -73.95005), st = mg(c, 0, -18);
     const R = rng(12);
     cars(S, spots(B.ix, 120, st[0], st[1], 300, R, 2.5).map(s => [s[0], s[1], s[2], R() < .35 ? 1.5 : 0]));
@@ -520,7 +509,7 @@ window.SC = (() => {
 
   // =============================================================== Times Square
   function times(S, D) {
-    const B = base(S, D, 'day');
+    const B = base(S, D);
     const c = [0, 0], ots = ll(D, 40.75629, -73.98647), tk = ll(D, 40.75900, -73.98480);
     const R = rng(11);
     billboards(S, B.lots, c[0], c[1], 190, R, 110, 1.4);
@@ -546,7 +535,7 @@ window.SC = (() => {
   function sanctum(S, D, today) {
     const F = fitSanctum(D), s0 = [F.x, F.z], ry = F.ry;
     const near = (x, z) => Math.hypot(x - s0[0], z - s0[1]) < 260;
-    const B = base(S, D, today ? 'dusk' : 'day', { filter: (x, z) => F.keep(x, z), split: near });
+    const B = base(S, D, { filter: (x, z) => F.keep(x, z), split: near });
     placeSanctum(S, F, today ? .8 : 1.4);
     if (!today) {
       const pivot = new T.Group(); pivot.position.set(s0[0], 130, s0[1]); pivot.rotation.y = ry; pivot.updateMatrix();
@@ -569,7 +558,7 @@ window.SC = (() => {
   // =============================================================== Staten Island Ferry
   function ferry(S, D) {
     const lib = ll(D, 40.68925, -74.04450);
-    const B = base(S, D, 'night', { shadow: 300, cut: [[lib[0], lib[1], 320]] }); L.liberty(S, lib[0], lib[1], 1, { ry: -.9 });
+    const B = base(S, D, { shadow: 300, cut: [[lib[0], lib[1], 320]] }); L.liberty(S, lib[0], lib[1], 1, { ry: -.9 });
     const wtc = ll(D, 40.71274, -74.01338), wl = B.ix.near(wtc[0], wtc[1]);
     if (wl) { const sp = cyl(1.2, 2.5, 124, std('#cfd6dc', .3, .9), 8); sp.position.set(wl.x, wl.h + 62, wl.z); S.add(sp); glow(S, '#fff', 20, wl.x, wl.h + 124, wl.z, .9); }
     const g = new T.Group(); g.rotation.y = -.75; S.add(g);
@@ -597,7 +586,7 @@ window.SC = (() => {
 
   // =============================================================== Coney Island
   function coney(S, D) {
-    const B = base(S, D, 'night', { land: { park: '#8f8169' } });
+    const B = base(S, D, { land: { park: '#8f8169' } });
     const pj = ll(D, 40.57410, -73.98530), ww = ll(D, 40.57490, -73.97860), cy = ll(D, 40.57520, -73.97770);
     const red = std('#b3262a', .5, .5), white = std('#ece7dc', .7);
     // Parachute Jump
@@ -655,7 +644,7 @@ window.SC = (() => {
 
   // =============================================================== Washington Square, 2018
   function village(S, D) {
-    const B = base(S, D, 'day');
+    const B = base(S, D);
     const ar = ll(D, 40.73116, -73.99706), fn = ll(D, 40.73082, -73.99754);
     L.arch(S, ar[0], ar[1], GRID);
     const basin = new T.Mesh(new T.CylinderGeometry(15, 15, 1, 48, 1, true), std('#cfc8bb', .8)); basin.position.set(fn[0], .5, fn[1]); S.add(basin);
@@ -679,7 +668,7 @@ window.SC = (() => {
 
   // =============================================================== GRC, 2024
   function grc(S, D) {
-    const B = base(S, D, 'day', { cut: [[0, 0, 30]] });
+    const B = base(S, D, { cut: [[0, 0, 30]] });
     const ry = facing(B.ix, 0, 0);
     L.glassTower(S, 0, 0, 42, 42, 175, 'blue', .2);
     panel(S, sign('GRC', { w: 512, h: 256, col: '#fff', size: 180 }), 16, 8, Math.sin(ry) * 21.5, 160, Math.cos(ry) * 21.5, ry, 1.2);
@@ -703,7 +692,7 @@ window.SC = (() => {
 
   // =============================================================== Far From Home reveal
   function reveal(S, D) {
-    const B = base(S, D, 'dusk');
+    const B = base(S, D);
     const R = rng(31);
     let best = null, bs = 0;
     for (const l of B.lots) { if (l.h < 60 || Math.hypot(l.x, l.z) > 160) continue; const r = l.ring; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], Ln = Math.hypot(b[0] - a[0], b[1] - a[1]); const nx = -(b[1] - a[1]) / Ln, nz = (b[0] - a[0]) / Ln, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (B.ix.inside(mx + nx * 25, mz + nz * 25)) continue; const sc = Math.min(Ln, 50); if (sc > bs) { bs = sc; best = { mx, mz, nx, nz, l, Ln }; } } }
@@ -725,7 +714,7 @@ window.SC = (() => {
 
   // =============================================================== Statue of Liberty, 2024
   function liberty(S, D, copper) {
-    const B = base(S, D, 'night', { shadow: 220, cut: [[0, 0, 320]] });
+    const B = base(S, D, { shadow: 220, cut: [[0, 0, 320]] });
     const ry = -2.4;
     const st = L.liberty(S, 0, 0, 1, { ry, copper });
     const wtc = ll(D, 40.71274, -74.01338), wl = B.ix.near(wtc[0], wtc[1]);
@@ -758,7 +747,7 @@ window.SC = (() => {
   // =============================================================== Rockefeller Center, Christmas
   function rockefeller(S, D) {
     const r30 = ll(D, 40.75890, -73.97934), rink = ll(D, 40.75874, -73.97870);
-    const B = base(S, D, 'night', { cut: [[r30[0], r30[1], 40], [rink[0], rink[1], 22]] });
+    const B = base(S, D, { cut: [[r30[0], r30[1], 40], [rink[0], rink[1], 22]] });
     const b = new K.Batch(), rf = new K.Batch(), rot = -GRID;
     [[34, 80, 0, 120], [28, 70, 120, 60], [24, 62, 180, 50], [18, 54, 230, 29]].forEach(([w, d, y, h], i) => b.box(r30[0], r30[1], w, d, y, h, rot, i, rf));
     S.add(b.mesh(K.facadeMat('deco', 1.4)), rf.mesh(std('#555', .8)));
@@ -794,7 +783,7 @@ window.SC = (() => {
 
   // =============================================================== Gargantos
   function gargantos(S, D) {
-    const B = base(S, D, 'day');
+    const B = base(S, D);
     const R = rng(91), sp = spots(B.ix, 1, 0, 0, 40, R, 8)[0] || [0, 0, 0];
     const gx = sp[0], gz = sp[1];
     const g = L.gargantos(S, gx, gz); g.rotation.y = -sp[2];
@@ -811,7 +800,7 @@ window.SC = (() => {
 
   // =============================================================== Hell's Kitchen
   function kitchen(S, D) {
-    const B = base(S, D, 'night', { land: { rough: .25, metal: .5, land: '#25272b' } });
+    const B = base(S, D, { land: { rough: .25, metal: .5, land: '#25272b' } });
     L.fireEscapes(S, B.lots.filter(l => Math.hypot(l.x, l.z) < 220 && l.h < 32 && l.h > 10).map(l => { let bx = 0, bl = 0, best = null; const r = l.ring; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], Ln = Math.hypot(b[0] - a[0], b[1] - a[1]); if (Ln > bl) { bl = Ln; best = [a, b]; } } return { l, e: best }; }).map(({ l, e }) => ({ x: (e[0][0] + e[1][0]) / 2, z: (e[0][1] + e[1][1]) / 2, w: Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]), h: l.h, ang: Math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0]) })));
     const R = rng(66);
     rain(S, { box: [-260, 260, -260, 260, 120], n: 4000 });
@@ -832,7 +821,7 @@ window.SC = (() => {
   }
   // =============================================================== Stark Expo, 1943
   function expo43(S, D) {
-    const B = base(S, D, 'night', { filter: (x, z, h, y) => y > 0 && y <= 1943, land: { park: '#22301c' } });
+    const B = base(S, D, { filter: (x, z, h, y) => y > 0 && y <= 1943, land: { park: '#22301c' } });
     const u = ll(D, 40.74610, -73.84485), R = rng(19);
     const cream = K.surface('paint', { color: '#e8e0cc' }), red = emis('#ff4a3a', 2.4), gold = emis('#ffd28a', 2.4);
     const hall = new T.Group(); hall.position.set(u[0], 0, u[1] - 40); S.add(hall);
@@ -861,7 +850,7 @@ window.SC = (() => {
 
   // =============================================================== Central Park farewell
   function centralpark(S, D) {
-    const B = base(S, D, 'day', { land: { park: '#4a6a36' } });
+    const B = base(S, D, { land: { park: '#4a6a36' } });
     const f = ll(D, 40.77404, -73.97086), R = rng(29), tp = [];
     for (const p of D.parks) { const o = K.toPts(p[0]); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; o.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); for (let i = 0; i < 2500 && tp.length < 1400; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (Math.hypot(x - f[0], z - f[1]) > 45 && pip(x, z, o)) tp.push([x, z, 1.1 + R() * .4]); } }
     K.trees(S, tp);
@@ -890,7 +879,7 @@ window.SC = (() => {
 
   // =============================================================== The cleanup, 2012
   async function damage(S, D) {
-    const { B, gct, met } = await midtownCore(S, D, { pre: 'grey', sign: 'A' });
+    const { B, gct, met } = await midtownCore(S, D, { sign: 'A' });
     const lp = [[-6, 260, 7], [-10, 200, 7], [-4, 140, 7], [6, 110, 7], [10, 90, 7]].map(([e, u, y]) => { const q = mg(gct, e, u + 100); return [q[0], y, q[1]]; });
     lp.push(...[[14, 40, 7], [10, 0, 7]].map(([e, u, y]) => { const q = mg(gct, e, u + 100); return [q[0], y, q[1]]; }));
     L.leviathan(S, lp, { speed: 0, dead: true });
@@ -908,7 +897,7 @@ window.SC = (() => {
 
   // =============================================================== Ultron, 2015
   async function ultron(S, D) {
-    const { B, met } = await midtownCore(S, D, { pre: 'night', sign: null, logo: true });
+    const { B, met } = await midtownCore(S, D, { sign: null, logo: true });
     for (let i = 0; i < 4; i++) glow(S, '#ffd9a8', 26, met[0] + (i - 1.5) * 8, 215, met[1], .7);
     const pl = K.lamp('lamp', '#ffcf9a', 6, 140); pl.position.set(met[0], 218, met[1]); S.add(pl);
     const legion = []; for (let i = 0; i < 8; i++) legion.push(L.drone(S, met[0], 220, met[1], 0, true));
@@ -925,7 +914,7 @@ window.SC = (() => {
 
   // =============================================================== Queens, 2016
   function queens(S, D) {
-    const B = base(S, D, 'day');
+    const B = base(S, D);
     const home = B.lots.filter(l => l.h > 14 && l.h < 32).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
     const ry = facing(B.ix, home.x, home.z), fr = [home.x + Math.sin(ry) * 14, home.z + Math.cos(ry) * 14];
     glow(S, '#ffd7a0', 30, home.x, home.h * .6, home.z, .35);
@@ -942,7 +931,7 @@ window.SC = (() => {
 
   // =============================================================== Alexander Hamilton Bridge
   function bridge(S, D) {
-    const B = base(S, D, 'day');
+    const B = base(S, D);
     let w0 = null, w1 = null;
     for (let x = -500; x <= 500; x += 4) { const wet = !inLand(D, x, 0); if (wet && w0 === null) w0 = x; if (!wet && w0 !== null && w1 === null) w1 = x; }
     const cx = w0 !== null ? (w0 + (w1 ?? w0 + 80)) / 2 : 0;
@@ -973,7 +962,7 @@ window.SC = (() => {
 
   // =============================================================== Josie's, c. 2025
   function josie(S, D) {
-    const B = base(S, D, 'night', { land: { rough: .25, metal: .5, land: '#25272b' } });
+    const B = base(S, D, { land: { rough: .25, metal: .5, land: '#25272b' } });
     rain(S, { box: [-260, 260, -260, 260, 120], n: 4000 });
     const R = rng(67), bar = B.ix.near(20, 20), ry = facing(B.ix, bar.x, bar.z), fr = [bar.x + Math.sin(ry) * 8, bar.z + Math.cos(ry) * 8];
     panel(S, sign("JOSIE'S", { w: 512, h: 160, col: '#ff3a3a', size: 110, font: 'Roboto Condensed, sans-serif' }), 6, 1.9, fr[0], 4.5, fr[1], ry, 3);
@@ -1020,10 +1009,9 @@ window.SC = (() => {
     queens: { data: 'queens', build: queens },
     bridge: { data: 'bridge', build: bridge },
     josie: { data: 'kitchen', build: josie },
-    P,
   };
   // Helpers for scene builders that live in their own files (e.g. rebirth43.js).
-  Object.defineProperty(REG, '_h', { value: { batchScene: S => batchScene(S), fitSanctum, placeSanctum, SANCTUM_LL, base, baseA, pause, cam, clearCam, cast, rideAlong, P, index, spots, facing, inLand, toWater, pip, edgeAng, streetlightsAuto }, enumerable: false });
+  Object.defineProperty(REG, '_h', { value: { batchScene: S => batchScene(S), fitSanctum, placeSanctum, SANCTUM_LL, base, baseA, pause, cam, clearCam, cast, rideAlong, index, spots, facing, inLand, toWater, pip, edgeAng, streetlightsAuto }, enumerable: false });
   const YEAR = {battle: 2012, heist: 2012, void: 2027, rebirth: 1943, expo: 2010, harlem: 2008, times: 2011, sanctum: 2016, sanctumToday: 2026, ferry: 2016, coney: 2016, village: 2018, grc: 2024, reveal: 2024, liberty: 2024, rockefeller: 2024, gargantos: 2025, kitchen: 2026, expo43: 1943, centralpark: 2012, damage: 2012, ultron: 2015, queens: 2016, bridge: 2024, josie: 2025};
   // Scene files (the others in this folder) replace a builder with `SC.key.build = fn`.
   // The accessor keeps the shared steps (year, staging, camera check) around whatever builder is set.
@@ -1051,7 +1039,6 @@ window.SC = (() => {
   const RAW = {}; Object.defineProperty(REG, '_raw', { value: RAW, enumerable: false });
   Object.defineProperty(REG, '_year', { value: YEAR, enumerable: false });
   for (const k in REG) {
-    if (k === 'P') continue;
     let raw = REG[k].build; RAW[k] = raw;
     // Async: a builder may slice itself (async, awaiting baseA and pause); between the shared steps the flight's
     // frames go through too. The batching (lib.js K.batch) runs last, on the finished scene.

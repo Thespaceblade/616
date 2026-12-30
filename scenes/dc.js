@@ -11,7 +11,7 @@
   // dress(W, S): what stands here beyond the ground, the water and the backdrop that K.dc.build lays.
   const VIEWS = {
     // Low on the water off Little Island, the wooded south end of the island ahead and the bridge going over.
-    dcriver: { place: 'river', at: [38.892186, -77.060484], name: 'The Potomac at Theodore Roosevelt Island', season: 'summer', look: 'day', hour: 16.2, shadow: 130, mirror: { chop: .2 },
+    dcriver: { place: 'river', at: [38.892186, -77.060484], name: 'The Potomac at Theodore Roosevelt Island', season: 'summer', shadow: 130, mirror: { chop: .2 },
       cam: { p: [104, 2, -68], t: [62, 6.2, -42], fov: 54 }, tall: { p: [106, 2, -70], t: [66, 8, -45], fov: 70 }, orbit: { az: [-.5, .5], dist: [.6, 1.25], polar: [1.3, 1.74] },
       labels: [['Theodore Roosevelt Island', 38.8932, -77.0600, 26], ['Theodore Roosevelt Bridge', 38.8921, -77.0585, 17]],
       dress(W) {
@@ -21,7 +21,7 @@
         W.bushes(under, undefined, { shadow: false, dry: true }); W.plants(ferns, W.FERN(), ['#4a6529', '#546f30', '#415a27']);
       } },
     // At the foot of the hill, looking up the shaft through the ring of flags.
-    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', hour: 17, shadow: 110, walk: 'concrete', worn: .5,
+    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', shadow: 110, walk: 'concrete', worn: .5,
       cam: { p: [-19, 1.6, 69], t: [-5, 40, 0], fov: 78 }, tall: { p: [-19.5, 1.6, 70], t: [-1, 56, 0], fov: 92 }, orbit: { az: [-2.6, 2.6], dist: [.55, 1.25], polar: [1.5, 2.3] },
       labels: [['Washington Monument', 38.889484, -77.035242, 173]],
       dress(W) {
@@ -29,7 +29,7 @@
         W.bins([[14, 41], [-34, 24.5]].filter(([x, z]) => W.kind(x, z) >= 0));
       } },
     // The south lawn, the portico square ahead.
-    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine', turf: [[0, 44]],
+    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine', turf: [[0, 44]],
       cam: { p: [3, 1.9, 70], t: [0, 9.8, 12], fov: 50 }, tall: { p: [3, 1.9, 78], t: [0, 10.5, 12], fov: 64 }, orbit: { az: [-.95, .95], dist: [.45, 1.5], polar: [1.3, 1.72] },
       labels: [['White House', 38.89768, -77.03655, 27]],
       dress(W, S) {
@@ -45,7 +45,7 @@
         for (const p of W.pools) W.jet(p);
       } },
     // The path along the sea wall under the trees, the Monument at the end of it.
-    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],
+    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],
       cam: { p: [-9.4, 1.65, 25], t: [-23, 2.9, -15], fov: 58 }, tall: { p: [-9, 1.65, 25], t: [-22, 3.8, -15], fov: 74 }, orbit: { az: [-1.1, 1.1], dist: [.5, 1.3], polar: [1.25, 1.62] },
       labels: [['Washington Monument', 38.889484, -77.035242, 185], ['Potomac River', 38.8590, -77.0275, 6]],
       dress(W) {
@@ -61,7 +61,7 @@
     at: v.at, r: 900, sky: 0, bare: true, away: true, building: 'Building ' + v.name,
     async build(S) {
       const c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
-      const W = await K.dc.build(S, { ...v, season, look: q.get('light') || v.look, blossom: b == null ? undefined : b !== '0', eye: [c.p[0], c.p[2]] });
+      const W = await K.dc.build(S, { ...v, key, season, blossom: b == null ? undefined : b !== '0', eye: [c.p[0], c.p[2]] });
       await v.dress(W, S); K.dc.split(S);
       const up = a => [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];
       S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .12; S.still = 4; S.maxPolar = v.orbit.polar[1]; S.orbit = v.orbit;

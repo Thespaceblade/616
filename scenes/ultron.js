@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const { T, std, emis, rng, ll, GRID, glow } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const pi = Math.PI, tau = pi * 2;
   const v = (x, y, z) => Array.isArray(x) ? new T.Vector3(...x) : new T.Vector3(x, y, z);
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -730,7 +730,7 @@
   // ---------------------------------------------------------------- build
   SC.ultron.build = async function (S, D) {
     const gct = ll(D, 40.75272, -73.97723), met = ll(D, 40.75352, -73.97653), chr = ll(D, 40.75162, -73.97546);
-    const B = await SC._h.baseA(S, D, 'night', { cut: [[met[0], met[1], 48]], shadow: 140, at: [met[0], 210, met[1]] });
+    const B = await SC._h.baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 140, at: [met[0], 210, met[1]] });
     const ry = GRID + pi;
     const tower = L.tower(S, met[0], met[1], { ry, variant: 'avengers', logo: true, lit: B.lit + .6 });
     await SC._h.pause();

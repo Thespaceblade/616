@@ -21,11 +21,6 @@
   // Spring Street between Greene and Mercer, not the Midtown origin the scene list gives
   SC.gargantos.at = [40.72362, -74.00000]; SC.gargantos.r = 480; SC.gargantos.sky = 1500;
 
-  H.P.sohoDay = {
-    sky: { top: '#5f8fc4', mid: '#d6dee4', bot: '#a8adb0', sun: [-.35, .62, .7], sunCol: '#fff1d8', fog: '#c9d0d6', near: 260, far: 2600 },
-    li: { sky: '#dce6f0', ground: '#5a5146', hemi: 1.12, sunCol: '#fff0d6', sun: 2.5, dir: [-.35, .75, .55] }, lit: .08, exp: 1, time: 'day', weather: 'clear',
-  };
-
   // ------------------------------------------------------------------ the workshop (core/kit.js): one draw per shape and finish
   function workshop(parent, shadow = true) {
     const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(14), egg = SH.ball(16, 12), cone = SH.cone(10);
@@ -462,7 +457,7 @@
     // the loft buildings (before 1912) within the view take the cast-iron front
     const heroK = new Set(), key = (x, z) => x.toFixed(2) + ',' + z.toFixed(2);
     D.b.forEach(b => { const r = K.toPts(b[2]); let x = 0, z = 0; r.forEach(p => { x += p[0]; z += p[1]; }); x /= r.length; z /= r.length; if (hero(x, z, 0, b[1])) heroK.add(key(x, z)); });
-    const B = await SC._h.baseA(S, D, 'sohoDay', { time: 'day', weather: 'clear', shadow: 220, at: [0, 0, 0], lit: .08, split: (x, z) => heroK.has(key(x, z)) });
+    const B = await SC._h.baseA(S, D, { shadow: 220, at: [0, 0, 0], lit: .08, split: (x, z) => heroK.has(key(x, z)) });
     const iron = castIron();
     await SC._h.pause();
     // only the old loft buildings take the cast-iron front

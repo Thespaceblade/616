@@ -15,17 +15,13 @@
 (() => {
   'use strict';
   const { T, std, emis, rng, cv, tex, C } = K;
-  const { base, cam, P, pip } = SC._h;
+  const { base, cam, pip } = SC._h;
   const PI = Math.PI, TAU = PI * 2;
   const V = (...p) => new T.Vector3(...p);
   const white = '#ffffff';
   const q = new URLSearchParams(location.search);
 
-  // Late on a clear summer evening: the sun has just gone down behind Manhattan (WNW).
-  P.bndDusk = { tod: 'dusk', weather: 'clear',
-    sky: { top: '#13214a', mid: '#d4876a', bot: '#2c2a3a', sun: [-.86, .03, -.5], sunCol: '#ff9a60', fog: '#5f5d73', near: 1100, far: 8000 },
-    li: { sky: '#8f8fb4', ground: '#2a2630', hemi: .62, sunCol: '#ff9f6e', sun: 1.05, dir: [-.86, .16, -.46] }, lit: 1.6, exp: 1.02,
-  };
+  // Late on a clear summer evening, the sun going down behind Manhattan (WNW): WHEN in core/look.js.
 
   // ------------------------------------------------------------------ workshop
   // One instanced draw per geometry and finish; colour per instance. Sizes in metres.
@@ -661,7 +657,7 @@
     // The campus replaces Coler's grounds: drop the hospital's paths inside it.
     const inSite = (x, z) => { const dx = x - coler[0], dz = z - coler[1], lx = dx * K.EAST[0] + dz * K.EAST[1], lz = -(dx * K.UP[0] + dz * K.UP[1]); return lx > -60 && lx < 80 && lz > -180 && lz < 30; };
     if (!D._bnd) { D._bnd = 1; D.walk = D.walk.filter(p => { const r = K.toPts(p[0]); let x = 0, z = 0; r.forEach(([a, b]) => { x += a; z += b; }); return !inSite(x / r.length, z / r.length); }); }
-    const B = await SC._h.baseA(S, D, 'bndDusk', { cut: [[coler[0], coler[1], 150], [light[0], light[1], 8]], shadow: 330, at: [coler[0], 0, coler[1]], land: { water: '#1b2a3a', rep: 260 } });
+    const B = await SC._h.baseA(S, D, { cut: [[coler[0], coler[1], 150], [light[0], light[1], 8]], lit: 1.6, shadow: 330, at: [coler[0], 0, coler[1]], land: { water: '#1b2a3a', rep: 260 } });
     await SC._h.pause();
     // Campus frame
     const site = new T.Group(); site.position.set(coler[0], 0, coler[1]); site.rotation.y = K.GRID; S.add(site); site.updateMatrixWorld();

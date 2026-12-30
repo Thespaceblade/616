@@ -71,7 +71,7 @@
     await SC._h.pause();
     // The Apollo's own lot is rebuilt below (front, auditorium and the neighbour), so leave it out of the survey city.
     const apAt = at2(10, 15), apHit = (x, z, h) => Math.abs(h - 20.9) < 1 && Math.hypot(x - apAt[0], z - apAt[1]) < 24;
-    const B = await SC._h.baseA(S, D, 'night', { shadow: 220, at: [F[0], 0, F[1]], filter: (x, z, h) => !apHit(x, z, h) });
+    const B = await SC._h.baseA(S, D, { shadow: 220, at: [F[0], 0, F[1]], filter: (x, z, h) => !apHit(x, z, h) });
     const ix = B.ix;
 
     const A = workshop(S, true), Far = workshop(S, false);

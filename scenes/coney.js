@@ -8,7 +8,7 @@
 (() => {
   'use strict';
   const { T, std, rng, cv, tex } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const pi = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const BEACH = .147;   // the shore runs a little north of east here (Riegelmann Boardwalk, OSM)
 
@@ -395,7 +395,7 @@
     const W0 = ll(40.5721, -73.9817);
     const root = new T.Group(); root.position.set(W0[0], 0, W0[1]); root.rotation.y = BEACH;
     const toW = p => V(...p).applyAxisAngle(V(0, 1, 0), BEACH).add(V(W0[0], 0, W0[1])).toArray();
-    await SC._h.baseA(S, D, 'night', { shadow: 90, at: toW([-20, 0, 10]), land: { park: '#28301f', kind: 'surf' } });
+    await SC._h.baseA(S, D, { shadow: 90, at: toW([-20, 0, 10]), land: { park: '#28301f', kind: 'surf' } });
     S.near = .2; S.add(root);
     const R = rng(77);
     const q = new URLSearchParams(location.search), pin = q.has('bt') ? +q.get('bt') : null;

@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const { T, std, rng, cv, tex, C } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const PI = Math.PI, half = PI / 2, sides = [-1, 1];
   const V = (...p) => new T.Vector3(...p);
   const iron = '#292e2d', tar = '#393737', limestone = '#b69c7b', bone = '#edd9ad',
@@ -101,9 +101,6 @@
     // Brooklyn waterfront, Governors Island and the 1943 Lower Manhattan skyline with the towers
     // since demolished, is the shared city filtered to the year (city.js, streamed in by base()).
     const near=D.b;
-    const sun = V(-.48,.84,.62).transformDirection(origin).toArray();
-    P.rebirth43 = {...P.day, sky:{...P.day.sky,sun,near:70,far:5900,top:'#3977a4',fog:'#b7c7cf'},
-      li:{...P.day.li,dir:sun,sun:2.25,hemi:1.03,sunCol:'#ffe4bb'},exp:.93};
     await SC._h.pause();
     // Nothing from the survey stands inside the model, and the shared street
     // furniture stops at its edge.
@@ -115,7 +112,7 @@
     S.streetCut=[];
     for(let u=5;u<FORE[2];u+=36)for(let v=FORE[1]+14;v<FORE[3]+10;v+=36)
       S.streetCut.push([u*c-v*s,u*s+v*c,27]);
-    const B=await SC._h.baseA(S,{...D,b:near.concat(D.infill,D.fill||[])},'rebirth43',{
+    const B=await SC._h.baseA(S,{...D,b:near.concat(D.infill,D.fill||[])},{
       land:{land:'#716860',water:'#164851',rep:470,wy:-1.46},shadow:92,
       at:V(58,4,-8).applyMatrix4(origin).toArray(),lit:.06,filter:(x,z)=>!inside(x,z)});
     B.parts[0].group.traverse(o=>{o.castShadow=false;});

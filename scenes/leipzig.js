@@ -424,34 +424,12 @@
     return run;
   }
 
-  // ---------- a high, bright deck of cloud with thin places in it, seen in true perspective
-  function clouds(S) {
-    const m = new T.Mesh(new T.SphereGeometry(5000, 48, 24, 0, 2 * PI, 0, PI / 2 + .02), K.mat.shader({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false,
-      vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * v, 1.)).xyww; }',
-      fragmentShader: `varying vec3 v;
-        float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
-        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
-        float fb(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 6; i++) { s += a * n(p); p = mat2(1.62, 1.18, -1.18, 1.62) * p + 7.3; a *= .52; } return s; }
-        void main(){ vec3 d = normalize(v); float y = max(d.y, .012); vec2 p = d.xz / (y + .09) * .62;
-          vec2 w = vec2(fb(p * .8 + 3.1), fb(p * .8 + 11.7)) - .5; float a = fb(p * vec2(.95, 1.5) + w * 1.5), b = fb(p * vec2(2.6, 3.8) + w * 2.4 + 5.), c = fb(p * .42 + 21.);
-          float deck = a * .66 + b * .34, thin = smoothstep(.56, .3, deck + (c - .5) * .5), belly = smoothstep(.42, .74, deck);
-          vec3 lit = vec3(.80, .83, .85), dark = vec3(.40, .45, .50), blue = vec3(.42, .56, .70);
-          vec3 col = mix(lit, dark, belly * .85); col = mix(col, mix(vec3(.98, .97, .94), blue, smoothstep(.35, .9, thin)), thin * .8);
-          col = mix(vec3(.74, .78, .80), col, smoothstep(.0, .2, d.y));
-          gl_FragColor = vec4(col, 1.);
-          #include <tonemapping_fragment>
-          #include <encodings_fragment>
-        }` })); m.frustumCulled = false; m.renderOrder = -999; m.name = 'Cloud'; m.userData.keep = true; m.userData.noContact = true; S.add(m);
-  }
-
   // ---------- the scene
   async function build(S) {
     S.key = 'leipzig'; S.year = 2016; S.anchors = S.anchors || {};
     const q = new URLSearchParams(location.search), small = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause;
-    const pre = { tod: 'afternoon', weather: 'broken', sky: { top: '#8a97a3', mid: '#cfd6da', bot: '#98a0a4', fog: '#c6cdd0', near: 900, far: 7600 }, li: { sky: '#dde4e9', ground: '#5b5a52', hemi: 1.2, sunCol: '#fff6e6', sun: 2, dir: [-.45, .62, .6] }, lit: .1, exp: 1 };
     S.shadowSoft = .045; S.shadowSpan = 64;   // the sun is through the cloud: shadows with a shape, and out as far as the parked airliners
-    S.lookAs = 'overcast'; const p = LOOK.pick(S, 'leipzig', { leipzig: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 160 }); S.exposure = 1;
-    clouds(S); S.skyOwn = true;
+    LOOK.start(S, 'leipzig', { size: 160 });   // look.js: a high bright deck ('veiled') over the afternoon sun
     const v = window.V616 && V616.d ? '?v=' + V616.d : '', res = await fetch('data/s/leipzig.json' + v); if (!res.ok) throw new Error('leipzig HTTP ' + res.status);
     const D = await res.json(), root = new T.Group(); root.name = 'Apron frame'; root.rotation.y = -A; S.add(root); root.updateMatrixWorld(true);
     const M = surfaces(small); M.glassP = std({ side: T.DoubleSide, roughness: .1, metalness: .4, ...over(2) }); await pause();

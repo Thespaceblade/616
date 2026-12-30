@@ -139,6 +139,17 @@ Then open http://localhost:8616.
   Pages are committed unstamped (`node tools/stamp.mjs --clean` restores that form).
 - **Previews.** A pull request gets its own preview site only while it has the `preview` label. The hosting plan holds
   three at once; removing the label or closing the pull request frees its place.
+- **Time and weather.** No scene has a sky or a light scheme of its own. It has one row in `WHEN` in `core/look.js` that says
+  where it is, the date, the hour on the clocks there and the weather:
+  `battle: { at: 'nyc', date: '2012-05-04', hour: 14.6, weather: 'clear' }`. `at` is a place of `PLACES` (or `[latitude, longitude]`;
+  the time zone is that of the nearest place within 600 km, or the row's own `tz`), `weather` a state of `WEATHER` (`clear`, `cloudless`, `fair`, `broken`, `overcast`, `brooding`, `rain`,
+  `snow`, `smoke`, `haze`, `mist`) or its weights. From the row come the sun and the moon where they really stood (daylight saving
+  included), the moon's phase and the strength of its light, the stars, the sky's colours, clouds, haze, key and fill light,
+  exposure and reflections. The builder calls `SC._h.baseA(S, D, { ... })`, or `LOOK.start(S, key)` if it lays its own ground,
+  and then hangs only its lamps. `see: [near, far]` in the row says how far one sees where the weather's own range does not
+  fit (open water, an airfield). In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
+  `LOOK.skyOf('battle')` in the console says where its sun and moon stand. Not under this sky, by design: the Void, the
+  Incursion, Battleworld and the globe.
 - **Surfaces.** What things are made of (concrete, steelwork, paint, glass, cloth...) comes from `K.surface(name)` in `core/surfaces.js`:
   how rough, how worn, and the most light it may give back, so nothing in the sun turns paper white. Scenes use it for
   everything ordinary and keep materials of their own only for what is theirs alone (a suit, a hero prop, a painted texture).

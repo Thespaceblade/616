@@ -19,18 +19,13 @@
 (() => {
   'use strict';
   const { T, std, rng, cv, tex, C } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const PI = Math.PI, TAU = PI * 2;
   const V = (...p) => new T.Vector3(...p);
   const q = new URLSearchParams(location.search);
   const LAT = 40.7154, LON = -74.0044;
 
-  // Clear late-summer morning; the sun low in the east-southeast, lighting the front. Declared for the
-  // shared lighting; the scene adds no global lights of its own.
-  P.bndMorning = { tod: 'morning', weather: 'clear',
-    sky: { top: '#3f78b8', mid: '#c9dbe8', bot: '#a6b2bb', sun: [.78, .32, .28], sunCol: '#fff0d6', fog: '#bfcdd8', near: 900, far: 7000 },
-    li: { sky: '#dce8f3', ground: '#4d473d', hemi: .95, sunCol: '#ffecd0', sun: 2.1, dir: [.78, .42, .3] }, lit: .1, exp: 1,
-  };
+  // A clear late-summer morning, the sun low in the east-southeast on the front: WHEN in core/look.js.
 
   // ------------------------------------------------------------------ Portland stone
   // One facade tile is 6 m (two bays) by 8 m (two floors). Portland stone weathers grey with darker
@@ -470,7 +465,7 @@
     const lot = [-3, -21];
     const site = new T.Group(); site.position.set(12, 0, -8); site.rotation.y = -.57; S.add(site); site.updateMatrixWorld(true);
     const toW = (x, y, z) => V(x, y, z).applyMatrix4(site.matrixWorld).toArray();
-    await SC._h.baseA(S, D, 'bndMorning', { cut: [[lot[0], lot[1], 30]], shadow: 260, at: [12, 40, -8] });
+    await SC._h.baseA(S, D, { cut: [[lot[0], lot[1], 30]], shadow: 260, at: [12, 40, -8] });
     await SC._h.pause();
     const hz = tower(S, site);
     await SC._h.pause();

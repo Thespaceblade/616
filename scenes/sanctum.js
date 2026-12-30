@@ -5,11 +5,8 @@
 (() => {
   'use strict';
   const { T, std } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const PI = Math.PI, half = PI / 2, HYD = '#1b1c1e';
-
-  P.sanctum16 = { ...P.grey, sky: { ...P.grey.sky, top: '#7d8790', mid: '#bcc2c5', bot: '#8a8f92', fog: '#b4b9bc', near: 300, far: 2300 },
-    li: { ...P.grey.li, sun: 1.45, hemi: 1.4, dir: [.25, .85, .35] }, lit: .22, exp: 1.02 };
 
   // recolour a shared figure by material colour
   function recolor(root, map) {
@@ -55,7 +52,7 @@
     const Sx = SANCTUM.site(D), st = Sx.st; S.frameAt = Sx.at; S.maxPolar = Math.PI * .72;
     const su = (Sx.su0 + Sx.su1) / 2, SAN = SANCTUM.SAN;
     S.streetCut = [[...st(su, 0, Sx.frontN - 2.5).filter((_, i) => i !== 1), 6]];
-    await SC._h.baseA(S, D, 'sanctum16', { filter: (x, z) => Sx.keepStreet(x, z), shadow: K.still ? 130 : 220, at: [Sx.x, 0, Sx.z] });
+    await SC._h.baseA(S, D, { filter: (x, z) => Sx.keepStreet(x, z), lit: .22, shadow: K.still ? 130 : 220, at: [Sx.x, 0, Sx.z] });
     await SC._h.pause();
     // Bleecker Street is the city's own (districts/greenwich.js); the Sanctum comes from the MCU registry, doors open.
     await SC._h.pause();
