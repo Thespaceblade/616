@@ -699,9 +699,9 @@ window.LOOK = (() => {
     const base = sh.updateMatrices;
     const span = (cs, k, kz) => { const r = fit.r * k, mid = fit.reach + fit.r; cs.left = cs.bottom = -r; cs.right = cs.top = r; cs.near = mid - mid * kz; cs.far = mid + mid * kz; cs.updateProjectionMatrix(); };
     sh.updateMatrices = function (light, vp) {
-      if (vp === 0) span(this.camera, WIDE, WIDEZ);
+      // three.js draws the picture after this returns, with the camera as it is left here.
+      if (vp === 0) span(this.camera, WIDE, WIDEZ); else span(this.camera, 1, 1);
       base.call(this, light);
-      if (vp === 0) span(this.camera, 1, 1);
     };
   }
   // The city map's buildings do not move, and from high up a shadow texel is wider than anything that does. There the
