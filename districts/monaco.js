@@ -125,7 +125,7 @@ window.MONACO = (() => {
   }
 
   function sea(k) {
-    const q = K.water(k.S, { w: 10400, d: 10400, y: 0, rep: 300, col: '#1f5c6b', mirror: false }); q.name = 'Harbour'; q.userData.keep = true; return q;   // one sheet; the land stands in it
+    const q = K.water(k.S, { w: 10400, d: 10400, y: 0, rep: 300, col: '#1f5c6b', chop: 1.2, rough: .12, sky: 1.1, mirror: false }); q.name = 'Harbour'; q.userData.keep = true; return q;   // one sheet; the land stands in it
   }
 
   // The coarse ground beyond the town: limestone and scrub, up to the Tete de Chien.
