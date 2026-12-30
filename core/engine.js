@@ -28,7 +28,7 @@
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
-    leipzig: ['scenes/leipzig.js'],
+    leipzig: ['core/civilwar.js', 'scenes/leipzig.js'],
     londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
     veniceRialto: VEN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
@@ -185,6 +185,11 @@
       if (id) v.opts.onPick ? v.opts.onPick(id) : (location.href = 'map.html#' + id);
     });
   }
+  // The page may keep only some events (a phase, on the map): the pins of the others go, on the city and on the globe.
+  // A pin stands for an event, or for a place ('@dc') while any event there is kept.
+  let keeps = null;
+  const marked = href => !keeps || E.some(e => (href[0] === '@' ? (e.where || 'nyc') === href.slice(1) : e.id === href) && keeps(e));
+  function only(f) { keeps = f; views.forEach(v => v.S?.choose?.(marked)); redraw(3); }
   // Point a view at another scene. Built scenes are kept, so going back is instant.
   function show(v, key) {
     if (v.key === key && v.state !== 'error' && !v.trip) { resetView(v); return; }   // a flight comes here when its scene has failed
@@ -336,6 +341,7 @@
     });
     // A cached city may have been left mid close-up with its pins hidden.
     v.labels.classList.remove('close'); if (S.pins) S.pins.visible = true;
+    S.choose?.(marked);
     if (v.load) v.load.hidden = true; v.state = 'ready';
     if (v.mist) { v.mist.open = true; v.mist.from = v.mist.veil; }
     if (S.flys) { v.controls.minDistance = 40; v.controls.maxDistance = 40000; }
@@ -979,7 +985,7 @@
     if (show && beyond && show.T >= show.END) { if (!Sto) return null; if (Sto.wake) Sto.wake.value = 0; swap(v, Sto, shot(Sto.cam, Sto)); tr.light = 1; return nextLeg(v); }
     if (zone(cur.key) !== zone(to)) {
       if (cur.key !== 'world') {   // up and out, to the globe
-        const gone = SC[cur.key].beyond, W = set('world', gone ? 6 : 16);
+        const gone = SC[cur.key]?.beyond, W = set('world', gone ? 6 : 16);
         if (!tr.up) {
           tr.up = true; if (gone) return Object.assign(leg(here, shot(cur.cam, cur), 1.5), { light: 1, lit: cur.wake?.value ?? 1 });
           const h = aloft(cur); if (cur.key === 'today') h.az = here.az; else h.el = Math.max(h.el, 1.05);
@@ -1430,9 +1436,10 @@
     S.label('Sanctum Sanctorum', san[0], 25, san[1]);
     S.label('Statue of Liberty, restored copper', lib[0], 97, lib[1]);
     // event pins
-    S.pins = S.add(new T.Group());
+    S.pins = S.add(new T.Group()); const stood = [];
+    S.choose = f => stood.forEach(([id, ...parts]) => { const on = f(id); parts.forEach(m => { m.visible = on; }); });
     const pinM = new T.MeshBasicMaterial({ color: '#ec1d24', transparent: true, opacity: .85, depthWrite: false });
-    E.forEach((e, i) => { if (!EV_LL[e.id]) return; const [la, lo] = EV_LL[e.id], p = K.ll(D0, la, lo), hgt = 420 + (i % 6) * 300; const pin = new T.Mesh(new T.CylinderGeometry(5, 5, hgt, 8, 1, true), pinM); pin.position.set(p[0], hgt / 2, p[1]); S.pins.add(pin, K.glow(S, '#ff3b3f', 110, p[0], hgt, p[1], .9)); S.labels.push({ t: `<b>${e.year.replace('c. ', '')}</b><i> · ${e.title}</i>`, p: new T.Vector3(p[0], hgt, p[1]), href: e.id, pin: 1 }); });
+    E.forEach((e, i) => { if (!EV_LL[e.id]) return; const [la, lo] = EV_LL[e.id], p = K.ll(D0, la, lo), hgt = 420 + (i % 6) * 300; const pin = new T.Mesh(new T.CylinderGeometry(5, 5, hgt, 8, 1, true), pinM); pin.position.set(p[0], hgt / 2, p[1]); const lamp = K.glow(S, '#ff3b3f', 110, p[0], hgt, p[1], .9); S.pins.add(pin, lamp); stood.push([e.id, pin, lamp]); S.labels.push({ t: `<b>${e.year.replace('c. ', '')}</b><i> · ${e.title}</i>`, p: new T.Vector3(p[0], hgt, p[1]), href: e.id, pin: 1 }); });
     const ov = { p: [-7600, 6800, 9200], t: [2600, 0, -5200], fov: 40 };
     S.cam = ov;
     S.flys = {
@@ -1655,7 +1662,7 @@
         const hot = v.hot === i; if (el._hot !== hot) { el._hot = hot; el.classList.toggle('hot', hot); el._w = 0; }
         if (l.o) { l.o.getWorldPosition(l.p); l.p.y += l.dy; }
         vp.copy(l.p).project(v.cam);
-        let vis = (!l.pin || S.pins?.visible) && (!S.sees || S.sees(l, v.cam)) && vp.z >= -1 && vp.z < 1 && Math.abs(vp.x) < 1.02 && Math.abs(vp.y) < 1.02;
+        let vis = (!l.pin || S.pins?.visible && marked(l.href)) && (!S.sees || S.sees(l, v.cam)) && vp.z >= -1 && vp.z < 1 && Math.abs(vp.x) < 1.02 && Math.abs(vp.y) < 1.02;
         const x = (vp.x + 1) / 2 * r.width, y = (1 - vp.y) / 2 * r.height;
         vis = vis && x >= 0 && x <= r.width && y >= 0 && y <= r.height && !taken.some(t => x > t[0] && x < t[2] && y > t[1] && y < t[3]);
         v.spots[i] = vis ? [x, y, !!l.pin] : null;
@@ -1678,5 +1685,5 @@
     if (asked.length) hand();
   }
   requestAnimationFrame(loop);
-  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
+  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }
