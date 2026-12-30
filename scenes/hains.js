@@ -84,7 +84,7 @@
 
     // the cherry broken off a metre up, lying away from him over the grass
     const G = K.nature.grow('cherry', 2, 0), [tx, tz] = TREE, ty = g(tx, tz), s = 8 / G.h, ry = 1.95, bark = K.nature.barkMat(), Q = mx([tx + .25, ty + 1.05, tz - .1], [1.36, ry, .1], s);
-    for (const [gg, m, c] of [[G.leaf, K.nature.bloomMat(), '#efd3dc'], [G.wood, bark, '#6a5850']]) { const im = new T.InstancedMesh(gg, m, 1); im.setMatrixAt(0, Q); im.setColorAt(0, C(c)); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'Fallen tree'; S.add(im); }
+    for (const [gg, m, c] of [[G.leaf, K.nature.bloomMat(), '#efd3dc'], [G.wood, bark, '#6a5850']]) { const k = K.kit({ cull: false, each: im => { im.name = 'Fallen tree'; } }); k.part(gg, m, C(c), Q); k.finish(S, true); }
     const st = new T.CylinderGeometry(.27, .4, 1.25, 14, 5), p = st.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)); if (p.getY(i) > .6) p.setY(i, p.getY(i) + (Math.hypot(p.getX(i), p.getZ(i)) < .1 ? -.18 : .13 * Math.sin(a * 5 + 1) + .1 * Math.sin(a * 11))); } st.computeVertexNormals();
     const stump = K.dc.solid(S, st, std('#6a5850', .95, 0, { map: K.nature.barkTex().map, bumpMap: K.nature.barkTex().bumpMap, bumpScale: .05 }), tx, ty + .5, tz); stump.name = 'Stump';
     const raw = D.kit(), pale = std('#ffffff', .85); for (let i = 0; i < 38; i++) { const a = R() * TAU, d = Math.sqrt(R()) * .24, h = .12 + R() * .5, X = tx + Math.cos(a) * d, Z = tz + Math.sin(a) * d; raw.rod(pale, ['#d9b98a', '#c9a274', '#b98d60'][i % 3], [X, ty + .95, Z], [X + (R() - .2) * .22, ty + 1.02 + h, Z + (R() - .5) * .18], .008 + R() * .022); }
@@ -94,12 +94,12 @@
   // ------------------------------------------------------------------ the air: petals carried round the two of them, dust off the ground
   function air(W, S) {
     const R = rng(77), lite = W.lite, n = lite ? 700 : 2200, y0 = W.ground(...PIT), geo = D.once('hainsPetal', () => { const p = new T.CircleGeometry(.5, 6), a = p.attributes.position; p.scale(1, .72, 1); for (let i = 0; i < a.count; i++) a.setZ(i, a.getX(i) ** 2 * .9); p.computeVertexNormals(); return K.shared(p); });
-    const m = std('#ffffff', .8, 0, { side: T.DoubleSide }), im = new T.InstancedMesh(geo, m, n), c = ['#fbe3ea', '#fff4f5', '#f6ccd8', '#f0b9c9'].map(C), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), v = V(), s = V();
-    const cx = (RED[0] + SAM[0]) / 2, cz = (RED[1] + SAM[1]) / 2, L = Array.from({ length: n }, (_, i) => { im.setColorAt(i, c[i % 4]); const arm = i % 3, r = 1.6 + Math.pow(R(), .8) * 11; return { a: arm / 3 * TAU + r * .42 + (R() - .5) * (R() < .55 ? .55 : 3), r, y: .15 + Math.pow(R(), 1.35) * (1.6 + r * .42), q: R() * TAU, w: 1 + R() * 2, z: .026 + R() * .022 }; });
+    const m = std('#ffffff', .8, 0, { side: T.DoubleSide }), c = ['#fbe3ea', '#fff4f5', '#f6ccd8', '#f0b9c9'].map(C), M = new T.Matrix4(), kp = K.kit({ cull: false, cast: () => false, receive: () => false, each: o => { o.name = 'Petals in the air'; o.userData.dry = true; } }), Q = new T.Quaternion(), E = new T.Euler(), v = V(), s = V();
+    const cx = (RED[0] + SAM[0]) / 2, cz = (RED[1] + SAM[1]) / 2, L = Array.from({ length: n }, (_, i) => { kp.part(geo, m, c[i % 4], M); const arm = i % 3, r = 1.6 + Math.pow(R(), .8) * 11; return { a: arm / 3 * TAU + r * .42 + (R() - .5) * (R() < .55 ? .55 : 3), r, y: .15 + Math.pow(R(), 1.35) * (1.6 + r * .42), q: R() * TAU, w: 1 + R() * 2, z: .026 + R() * .022 }; });
+    const [im] = kp.finish(S, false);   // one set, moved every frame
     S.up(t => { L.forEach((p, i) => { const a = p.a - t * .5 / (1 + p.r * .16); v.set(cx + Math.cos(a) * p.r, y0 + p.y + .18 * Math.sin(t * p.w + p.q), cz + Math.sin(a) * p.r); im.setMatrixAt(i, M.compose(v, Q.setFromEuler(E.set(p.q + t * p.w, p.q * 3 + t, t * p.w * .7)), s.set(p.z, p.z, p.z))); }); im.instanceMatrix.needsUpdate = true; });
-    im.frustumCulled = false; im.userData.dry = true; im.name = 'Petals in the air'; S.add(im);
-    const k = STK.kit(S, { seed: 25 }), P = []; for (let i = 0; i < 34; i++) { const a = R() * TAU, d = PIT[2] * (.5 + R() * .9), h = R(); P.push([PIT[0] + Math.cos(a) * d, y0 + .15 + h * .9, PIT[1] + Math.sin(a) * d, .9 + R() * 1.5, .62 + R() * .16, .1 + .12 * (1 - h)]); }
-    for (let i = 0; i < 12; i++) { const u = R(); P.push([4.8 - 10 * u, y0 + .3 + R() * .5, 13.5 + 3 * u + R(), 1 + R(), .66, .09]); } k.smoke(P); k.finish();
+    const k = STK.kit(S, { seed: 25, smoke: 'billows' }), P = []; for (let i = 0; i < 34; i++) { const a = (R() - .5) * 2.6, d = PIT[2] * (.5 + R() * .9), h = R(); P.push([PIT[0] + Math.cos(a) * d, y0 + .15 + h * .5, PIT[1] + Math.sin(a) * d, .8 + R() * 1.25, .62 + R() * .16, .05 + .06 * (1 - h)]); }   // low, thin, and on the far side of the pit from the eye (+x): behind the two of them, not across them
+    for (let i = 0; i < 12; i++) { const u = R(); P.push([4.8 - 10 * u, y0 + .3 + R() * .5, 13.5 + 3 * u + R(), 1 + R(), .66, .05]); } k.smoke(P); k.finish();
   }
 
   // ------------------------------------------------------------------ the two of them

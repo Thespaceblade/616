@@ -149,8 +149,8 @@
     // In linear light, with a wide soft bloom that only the light in the crystal, the sun and the hottest gold reach.
     S._look = { name: 'golden', soft: .05, blob: 0, glow: 0, env: 1, air: 0, ao: .95, bloom: [.34, 1.9], grade: { sat: 1.06, con: 1.05, gain: [1.01, 1, .99], lift: [.004, .004, .012] }, vig: .24 };
     S.scene.fog = null; W.sky(S);
-    const sun = new T.DirectionalLight('#ffbe80', 3.1); sun.target.position.set(0, 0, 600); sun.position.copy(W.SUN).multiplyScalar(2000).add(sun.target.position); sun.castShadow = true; sun.shadow.mapSize.setScalar(lite ? 1024 : 2048); S.add(sun, sun.target); S.sunLight = sun; S.sunSize = 520;
-    const sky = new T.HemisphereLight('#6f8fbd', '#3a3530', .42); S.add(sky); S.hemiLight = sky; S.shadowSpan = 26;
+    const sun = K.lamp.far('fill', '#ffbe80', 3.1); sun.target.position.set(0, 0, 600); sun.position.copy(W.SUN).multiplyScalar(2000).add(sun.target.position); sun.castShadow = true; sun.shadow.mapSize.setScalar(lite ? 1024 : 2048); S.add(sun, sun.target); S.sunLight = sun; S.sunSize = 520;
+    const sky = K.lamp.round('fill', '#6f8fbd', '#3a3530', .42); S.add(sky); S.hemiLight = sky; S.shadowSpan = 26;
     { const prev = S.cull; S.cull = c => { prev?.(c); const f = S._fit; if (f && f.max !== 1500) { f.max = 1500; f.reach = 1900; f.r = 0; } }; }   // the city's own shadows, from as far off as this is seen
 
     W.terrain(S); await pause(); W.sea(S); await pause(); W.edgeFalls(S); await pause();
@@ -219,7 +219,7 @@
     }
 
     // The reflections in the sea are drawn again only when something is added or taken away (core/nature.js), so a change of the break says so.
-    const flag = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial()); flag.visible = false; let flagged = false;
+    const flag = new T.Mesh(new T.BufferGeometry(), K.mat.basic()); flag.visible = false; let flagged = false;
     const api = S.asgard = { layout: L, bridge, slots, ground, deckAt: (along, across, t) => bridge.at(along, across, t), break(o) { bridge.break(o); if (flagged) S.scene.remove(flag); else S.scene.add(flag); flagged = !flagged; window.NYC?.redraw?.(3); return api; } };
     bridge.break(L.broken);
 

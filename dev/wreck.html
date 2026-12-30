@@ -30,6 +30,11 @@
 <script src="core/look.js"></script>
 <script src="core/lib.js"></script>
 <script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
 <script src="core/cars.js"></script>
 <script src="core/sky.js"></script>
 <script src="city/facades.js"></script>
@@ -57,8 +62,7 @@
     figures: { about: 'WHIPLASH.build and the armor library\'s mark5.', cam: { p: [.6, 1.4, 4.4], t: [0, .95, 0], fov: 38 }, spots: { vanko: { p: [-.6, 1.4, 2.4], t: [-.9, 1.1, 0], fov: 38 }, back: { p: [-.8, 1.5, -3.6], t: [0, .95, 0], fov: 38 }, mark5: { p: [1.1, 1.4, 2.4], t: [.9, 1.15, 0], fov: 38 }, lash: { p: [-4.4, 1.5, 3.2], t: [-3, 1, 0], fov: 38 } }, make(S) { WHIPLASH.build(S, { x: -.9, pose: 'stride' }); WHIPLASH.build(S, { x: -3, pose: 'lash' }); ARMOR.build(S, 'mark5', { x: .9, ry: -.15 }); ARMOR.build(S, 'mark3', { x: 2.6, ry: -.15 }); } },
   }, here = SETS[set] ? set : 'cars', D = SETS[here];
   SC.wreck = { at: [0, 0], r: 200, sky: 0, bare: true, away: true, still: +(q.get('t') || 3), async build(S) {
-    const p = LOOK.pick(S, 'day', { day: { tod: 'morning', weather: 'clear', look: 'day', lit: 0, exp: 1, sky: { top: '#3f78b8', mid: '#b9d0e2', bot: '#9fb0b8', sun: [.8, .7, .5], sunCol: '#fff3dc', fog: '#b9cbd6', near: 200, far: 2500 }, li: { sky: '#cfe0f2', ground: '#8a8271', hemi: .95, sunCol: '#fff0d6', sun: 3.4, dir: [.7, .8, .6] } } });
-    K.sky(S, p.sky); K.lights(S, { ...p.li, size: 24, at: [0, 0, 2] }); S.exposure = p.exp; const g = new T.Mesh(new T.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#6c6c69', roughness: .95 })); g.receiveShadow = true; g.position.y = -.002; S.add(g); D.make(S); S.camPlanned = true; S.cam = D.spots[spot] || D.cam; S.swing = 0; S.near = .05; } };
+    S.when = { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: 0, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [200, 2500] }; LOOK.start(S, 'wreck', { size: 24, at: [0, 0, 2] }); const g = new T.Mesh(new T.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), K.mat({ color: '#6c6c69', roughness: .95 })); g.receiveShadow = true; g.position.y = -.002; S.add(g); D.make(S); S.camPlanned = true; S.cam = D.spots[spot] || D.cam; S.swing = 0; S.near = .05; } };
   const link = (h, t, on) => `<a href="dev/wreck.html${location.search}#${h}"${on ? ' aria-current="true"' : ''}>${t}</a>`; window.WRECK = { SETS, link, here, spot };
   document.querySelector('nav.dev').innerHTML = Object.keys(SETS).map(k => link(k, k, k === here)).join('') + Object.keys(D.spots).map(k => link(here + '.' + k, k, k === spot)).join(''); document.getElementById('about').textContent = D.about;
 })();

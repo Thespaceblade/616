@@ -44,7 +44,7 @@ window.CAVE_ARMOR = (() => {
     const tex = (r, color) => { if (!r) return null; const t = J.textures[r.index], s = J.samplers?.[t.sampler] || {}, m = new T.CanvasTexture(pics[t.source]), wrap = w => w === 33071 ? T.ClampToEdgeWrapping : w === 33648 ? T.MirroredRepeatWrapping : T.RepeatWrapping; m.flipY = false; m.wrapS = wrap(s.wrapS); m.wrapT = wrap(s.wrapT); m.anisotropy = 8; if (color) m.encoding = T.sRGBEncoding; return m; };
     const mats = [...(J.materials || []), {}].map(d => {
       const p = d.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1], mr = tex(p.metallicRoughnessTexture), n = d.normalTexture?.scale ?? 1;
-      const m = new T.MeshStandardMaterial({ name: d.name || '', color: new T.Color(c[0], c[1], c[2]), opacity: c[3], map: tex(p.baseColorTexture, true), metalness: p.metallicFactor ?? 1, roughness: p.roughnessFactor ?? 1, metalnessMap: mr, roughnessMap: mr,
+      const m = K.mat({ name: d.name || '', color: new T.Color(c[0], c[1], c[2]), opacity: c[3], map: tex(p.baseColorTexture, true), metalness: p.metallicFactor ?? 1, roughness: p.roughnessFactor ?? 1, metalnessMap: mr, roughnessMap: mr,
         normalMap: tex(d.normalTexture), normalScale: new T.Vector2(n, -n), aoMap: tex(d.occlusionTexture), emissive: new T.Color(...(d.emissiveFactor || [0, 0, 0])), emissiveMap: tex(d.emissiveTexture, true), side: d.doubleSided ? T.DoubleSide : T.FrontSide });
       m.emissiveIntensity = d.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1; if (d.alphaMode === 'BLEND') { m.transparent = true; m.depthWrite = false; } else if (d.alphaMode === 'MASK') m.alphaTest = d.alphaCutoff ?? .5; return m;
     });
@@ -61,7 +61,7 @@ window.CAVE_ARMOR = (() => {
   slot.place = async S => {
     const none = { flames: [], reactor: null }, file = window.CAVE_ARMOR_TEST || slot.file, name = file || 'the figure'; if (!file && !slot.figure || file === 'none') return none;   // CAVE_ARMOR_TEST: dev/caveescape.html only
     try {
-      let g; if (file) { const r = await fetch(file); if (!r.ok) throw new Error('did not load (' + r.status + ')'); g = await read(await r.arrayBuffer()); } else g = await slot.figure(S);
+      let g; if (file) g = await read((await K.data(file, { as: 'bytes' })).buffer); else g = await slot.figure(S);   // (lib.js: a file is given up after 30 s without a byte)
       g.name = 'Armor'; g.scale.setScalar(slot.scale); g.position.set(slot.x, 0, slot.z); g.rotation.y = slot.ry; g.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(g), tall = box.max.y - box.min.y; if (!(tall > 1.5 && tall < 3.5)) console.warn(`Armor slot: ${name} is ${tall.toFixed(2)} m tall; is it in metres?`); if (Math.abs(box.min.y) > .1) console.warn(`Armor slot: the lowest point of ${name} is ${box.min.y.toFixed(2)} m from the ground.`);
       const ends = []; g.traverse(o => { if (/^(flamethrower|reactor)/i.test(o.name)) ends.push({ name: o.name.toLowerCase(), p: o.getWorldPosition(new T.Vector3()), d: o.getWorldDirection(new T.Vector3()) }); });

@@ -8,7 +8,7 @@
   async function build(S, D) {
     const H = SC._h, met = ll(D, 40.75352, -73.97653);
     S.year = 2027; S.key = 'newavengers'; S.anchors = S.anchors || {}; S.camPlanned = true;
-    const B = await H.baseA(S, D, 'night', { cut: [[met[0], met[1], 48]], shadow: 420, at: [met[0], 0, met[1]] });
+    const B = await H.baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 420, at: [met[0], 0, met[1]] });
     await H.pause();
     L.tower(S, met[0], met[1], { ry: GRID + PI, sign: null, variant: 'newavengers', lit: B.lit + .6 });
     await H.pause();

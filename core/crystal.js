@@ -155,7 +155,7 @@ window.CRYSTAL = (() => {
   let ids = 0;
   // motion: { pars, key } vertex code with cxMove() (spans use it); air: a patch of the scene's own for the last step (its haze), with a key
   function material(o = {}, motion, air) {
-    const cur = { ...BASE, ...o, flow: { ...BASE.flow, ...(o.flow || {}) } }, m = new T.MeshStandardMaterial({ roughness: cur.rough, metalness: 0, flatShading: !!cur.flat });
+    const cur = { ...BASE, ...o, flow: { ...BASE.flow, ...(o.flow || {}) } }, m = K.mat({ roughness: cur.rough, metalness: 0, flatShading: !!cur.flat });
     const u = { cxT: { value: noise() }, cxCol: { value: Array.from({ length: 6 }, () => new T.Color()) }, cxDir: { value: V(0, 0, 1) }, cxA: { value: new T.Vector4() }, cxB: { value: new T.Vector4() }, cxFlow: { value: new T.Vector4() }, cxTime: { value: 0 }, cxGlow: { value: 1 }, cxFlick: { value: 0 }, ...(motion ? motion.uniforms : {}) };
     m.set = p => {
       Object.assign(cur, p, { flow: { ...cur.flow, ...(p.flow || {}) } }); const f = cur.flow;
@@ -280,7 +280,7 @@ window.CRYSTAL = (() => {
       });
     }
     const deck = new T.Mesh(build(t), mat); deck.name = 'Crystal deck'; deck.receiveShadow = true; deck.castShadow = o.shadow !== false; deck.frustumCulled = false; deck.userData.keep = true;
-    const dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); dm.onBeforeCompile = sh => { Object.assign(sh.uniforms, uniforms); sh.vertexShader = MOVE + '\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { mat3 cxR = mat3( 1. ); vec4 b = vec4( 0. ); cxMove( transformed, cxR, b ); }'); }; dm.customProgramCacheKey = () => 'crystal span depth';
+    const dm = K.mat.depth({ depthPacking: T.RGBADepthPacking }); dm.onBeforeCompile = sh => { Object.assign(sh.uniforms, uniforms); sh.vertexShader = MOVE + '\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { mat3 cxR = mat3( 1. ); vec4 b = vec4( 0. ); cxMove( transformed, cxR, b ); }'); }; dm.customProgramCacheKey = () => 'crystal span depth';
     deck.customDepthMaterial = dm; group.add(deck);
 
     const q = nil({ aPiv: 3, aRnd: 4 }), many = o.splinters ?? (lite() ? 260 : 900);
@@ -289,9 +289,9 @@ window.CRYSTAL = (() => {
 
     const lg = new T.BufferGeometry(), lp = [], la = [], li = [], nl = lite() ? 14 : 34; for (let i = 0; i < nl; i++) { const r = R(), x = (R() - .5) * W * .95, side = i % 2 ? 1 : -1, b0 = lp.length / 3; for (let k = 0; k <= 18; k++) for (const e of [-1, 1]) { lp.push(e, k / 18, 0); la.push(x, side, r, 0); } for (let k = 0; k < 18; k++) { const a = b0 + k * 2; li.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setAttribute('aL', new T.Float32BufferAttribute(la, 4)); lg.setIndex(li);
-    const leak = new T.Mesh(lg, new T.ShaderMaterial({ uniforms: { cxT: mat.cx.cxT, cxTime: mat.cx.cxTime, cxCol: mat.cx.cxCol, cxB: mat.cx.cxB, cxGlow: mat.cx.cxGlow, ...uniforms }, vertexShader: LEAK_V, fragmentShader: LEAK_F, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }));
+    const leak = new T.Mesh(lg, K.mat.shader({ uniforms: { cxT: mat.cx.cxT, cxTime: mat.cx.cxTime, cxCol: mat.cx.cxCol, cxB: mat.cx.cxB, cxGlow: mat.cx.cxGlow, ...uniforms }, vertexShader: LEAK_V, fragmentShader: LEAK_F, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }));
     leak.name = 'Leaking light'; leak.frustumCulled = false; leak.userData.keep = true; leak.material.userData.nycFx = 1; group.add(leak);
-    const lamp = new T.PointLight('#bfe2ff', 0, Math.min(90, -water * .95), 1.6); group.add(lamp);   // it does not reach the water: it would show there as a spot
+    const lamp = K.lamp('magic', '#bfe2ff', 0, Math.min(90, -water * .95), 1.6); group.add(lamp);   // it does not reach the water: it would show there as a spot
 
     const api = { group, deck, material: mat, length: L, width: W, segments: count, broken: null };
     const st = { at: L * .6, severity: 0, spread: 9, fall: 0, moment: 1.6, every: 9 }, ups = [];

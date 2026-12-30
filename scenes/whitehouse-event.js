@@ -70,7 +70,7 @@
       r.trunk.rotation.set(.3 + .015 * b, -.2, 0); r.head.rotation.set(-.42, -.12, 0); r.wings[0].rotation.set(-.25, .35, -.55); r.wings[1].rotation.set(-.25, -.2, .55);
       r.arms[1].reach(-.1, .74, .5, 1, -.5, .2); r.arms[0].reach(-.36, .2, .3, -1, -.3, -.6); D.hains.plant(f, [.12, 1.6, -.14, -1.32, 1.38, .18], [1.05, 0]);
     });
-    const glow = new T.PointLight('#7a5cff', 2.2, 6, 1.6); glow.position.set(0, .9, -.9); f.add(glow); return f;
+    const glow = K.lamp('tech', '#7a5cff', 2.2, 6, 1.6); glow.position.set(0, .9, -.9); f.add(glow); return f;
   }
 
   const num = (o, ks) => { for (const k of ks) if (!Number.isFinite(o[k])) throw new Error(`${k} is not a number`); };
@@ -139,11 +139,11 @@
   }
 
   async function figure(W, S, key, s) {
-    if (!s || s.figure == null) return null;
+    if (!s || s.figure == null) return null; const was = new Set(S.scene.children);
     try {
       num(s, ['x', 'z']); if (typeof s.figure !== 'function') throw new Error('figure is not a function'); const o = await s.figure(S, W); if (!o?.isObject3D) throw new Error('figure gave no Object3D');
       const g = new T.Group(); g.name = 'Slot ' + key; g.position.set(s.x, W.ground(s.x, s.z) + (s.y || 0), s.z); g.rotation.y = s.ry || 0; g.scale.setScalar(s.scale ?? 1); g.add(o); S.add(g); if (s.label) S.labelObj(s.label[0], g, s.label[1]); return g;
-    } catch (e) { console.error(`White House slot ${key}: ${e.message}. It stays empty.`); return null; }
+    } catch (e) { console.error(`White House slot ${key}: ${e.message}. It stays empty.`); for (const o of [...S.scene.children]) if (!was.has(o)) S.release(o); return null; }
   }
 
   async function event(W, S) {

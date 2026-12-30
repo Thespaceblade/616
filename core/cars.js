@@ -141,13 +141,18 @@ window.CARS = (() => {
         for (let i = 0; i < n; i++) { const k = ((Math.round(P[i * 3] * 2000) + 25000) * 50000 + Math.round(P[i * 3 + 1] * 2000) + 25000) * 50000 + Math.round(P[i * 3 + 2] * 2000) + 25000; key[i] = k; const l = at.get(k); l ? l.push(i) : at.set(k, [i]); }
         const fn = new Float32Array(n), ar = new Float32Array(n / 3);
         for (let t = 0; t < n; t += 3) { const i = t * 3, x1 = P[i + 3] - P[i], y1 = P[i + 4] - P[i + 1], z1 = P[i + 5] - P[i + 2], x2 = P[i + 6] - P[i], y2 = P[i + 7] - P[i + 1], z2 = P[i + 8] - P[i + 2], x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2, l = Math.hypot(x, y, z) || 1; fn[t] = x / l; fn[t + 1] = y / l; fn[t + 2] = z / l; ar[t / 3] = l; }
-        const op = [], on = [], os = [], ou = [], ix = [], seen = new Map();
+        // Corners that share a place, a normal (to a sixtieth), a surface, a part and a spot on the atlas (to four decimals)
+        // become one point. Compared as numbers among the few at each place (kept[k]: seven numbers a point); it was one long
+        // string a corner, a tenth of a second and more for the first scene with traffic.
+        const op = [], on = [], os = [], ou = [], ix = [], kept = new Map(), fix = (a, b) => a === b || a.toFixed(4) === b.toFixed(4);
         for (let i = 0; i < n; i++) {
           const t = i - i % 3; let x = 0, y = 0, z = 0;
           for (const j of at.get(key[i])) { const u = j - j % 3; if (fn[u] * fn[t] + fn[u + 1] * fn[t + 1] + fn[u + 2] * fn[t + 2] >= cos) { const w = ar[u / 3]; x += fn[u] * w; y += fn[u + 1] * w; z += fn[u + 2] * w; } }
           const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
-          const k = key[i] + '|' + Math.round(x * 60) + ',' + Math.round(y * 60) + ',' + Math.round(z * 60) + '|' + S[i] + '|' + V[i] + '|' + U[i * 2].toFixed(4) + U[i * 2 + 1].toFixed(4);
-          let id = seen.get(k); if (id === undefined) { id = op.length / 3; seen.set(k, id); op.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); on.push(x, y, z); os.push(S[i], V[i]); ou.push(U[i * 2], U[i * 2 + 1]); }
+          const rx = Math.round(x * 60), ry = Math.round(y * 60), rz = Math.round(z * 60), s = S[i], v = V[i], u0 = U[i * 2], u1 = U[i * 2 + 1];
+          let L = kept.get(key[i]), id; if (!L) kept.set(key[i], L = []);
+          for (let q = 0; q < L.length; q += 8) if (L[q] === rx && L[q + 1] === ry && L[q + 2] === rz && L[q + 3] === s && L[q + 4] === v && fix(L[q + 5], u0) && fix(L[q + 6], u1)) { id = L[q + 7]; break; }
+          if (id === undefined) { id = op.length / 3; L.push(rx, ry, rz, s, v, u0, u1, id); op.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); on.push(x, y, z); os.push(S[i], V[i]); ou.push(U[i * 2], U[i * 2 + 1]); }
           ix.push(id);
         }
         void F; const g = new T.BufferGeometry();
@@ -883,7 +888,7 @@ window.CARS = (() => {
   function material() {
     if (MAT) return MAT;
     const full = !window.LOOK || LOOK.state.tier === 'full', o = { color: '#ffffff', roughness: .4, metalness: .2, side: T.FrontSide };
-    MAT = full ? new T.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: .05 }) : new T.MeshStandardMaterial(o);
+    MAT = full ? K.mat.physical({ ...o, clearcoat: 1, clearcoatRoughness: .05 }) : K.mat(o);
     MAT.name = 'Vehicles'; MAT.userData.keepEnv = true;
     const N = SURF.length, tab = SURF.map(s => new T.Color(s[1])).map(c => c.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5)), U = { uAtlas: { value: atlas() } };
     MAT.onBeforeCompile = sh => {
@@ -997,7 +1002,8 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
         }`);
     };
     MAT.customProgramCacheKey = () => 'cars2';
-    if (K.shared) K.shared(MAT); MATS = new T.MeshLambertMaterial({ color: '#000000' }); if (K.shared) K.shared(MATS);
+    if (K.shared) K.shared(MAT); MATS = K.mat.lambert({ color: '#000000' }); if (K.shared) K.shared(MATS);
+    if (K.surface) K.surface.tame(MAT, .56);   // white trucks and vans in full sun keep their shape
     return MAT;
   }
 

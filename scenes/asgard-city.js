@@ -265,7 +265,7 @@ window.ASGARD_CITY = (() => {
     F.geo(new T.TorusGeometry(4.6, .5, 6, 40), M.pale, new T.Matrix4().makeTranslation(0, CY + (RD - 1.8) * 1.0, 0).multiply(new T.Matrix4().makeRotationX(PI / 2)));
     const dim = { envMapIntensity: .10 }, add = (k, name, mat) => { const m = mesh(k, name, mat); G.add(m); return m; };
     add(B, 'Observatory frame'); add(A, 'Observatory dome', material('observatory dome', CUT, { plain: 'smooth', std: { side: T.DoubleSide } })); add(I, 'Observatory inside', material('observatory inside', CUT + RELIEF(), { plain: true, std: { ...dim, side: T.DoubleSide } })).castShadow = false; add(F, 'Observatory floor', material('observatory floor', '', { fresh: true, std: { envMapIntensity: .16 } })).castShadow = false;
-    for (const [x, y, z, i, c] of [[0, 4.6, 0, .60, '#ffd096'], [0, 15, 3, .50, '#ffb468']]) { const l = new T.PointLight(c, i * (o.light ?? 1), 62, 1.2); l.position.set(x, y, z); G.add(l); }
+    for (const [x, y, z, i, c] of [[0, 4.6, 0, .60, '#ffd096'], [0, 15, 3, .50, '#ffb468']]) { const l = K.lamp('lamp', c, i * (o.light ?? 1), 62, 1.2); l.position.set(x, y, z); G.add(l); }
     return G;
   }
   // How high its floor is above the deck, x and z from its middle.

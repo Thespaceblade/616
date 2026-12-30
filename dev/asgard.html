@@ -47,6 +47,11 @@
 <script src="core/look.js"></script>
 <script src="core/lib.js"></script>
 <script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
 <script src="core/cars.js"></script>
 <script src="core/sky.js"></script>
 <script src="city/facades.js"></script>
@@ -74,7 +79,7 @@
   // A plain block as large as a person, with its name on it and an arrow to its front. It stands for nobody.
   const block = name => () => {
     const g = new T.Group(), c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 256, 512); x.fillStyle = '#15181c'; x.textAlign = 'center'; x.font = 'bold 34px sans-serif'; x.fillText('SLOT TEST', 128, 70); x.font = '24px sans-serif'; name.split(/(?=[A-Z])/).forEach((w, i) => x.fillText(w, 128, 130 + i * 32)); x.beginPath(); x.moveTo(128, 470); x.lineTo(70, 390); x.lineTo(186, 390); x.fill();
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const m = new T.MeshStandardMaterial({ map: t, roughness: .7 }), p = new T.MeshStandardMaterial({ color: '#c9c5bb', roughness: .7 }), b = new T.Mesh(new T.BoxGeometry(.6, 1.85, .4), [p, p, p, p, m, p]); b.position.y = .925; g.add(b); return g;
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const m = K.mat({ map: t, roughness: .7 }), p = K.mat({ color: '#c9c5bb', roughness: .7 }), b = new T.Mesh(new T.BoxGeometry(.6, 1.85, .4), [p, p, p, p, m, p]); b.position.y = .925; g.add(b); return g;
   };
   const set = {}, num = n => q.get(n) != null && isFinite(+q.get(n)) ? +q.get(n) : undefined; for (const n of ['at', 'severity', 'spread', 'fall', 'moment']) if (num(n) !== undefined) set[n] = num(n);
   const names = q.get('fill'), L = ASGARD.LAYOUT(), over = { broken: set, bridge: num('glow') !== undefined ? { glow: num('glow') } : {}, bifrost: num('bifrost') !== undefined ? { strength: num('bifrost') } : {}, slots: {} };

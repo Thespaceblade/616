@@ -75,7 +75,7 @@ window.ASGARD_WORLD = (() => {
     sh.fragmentShader = 'varying vec3 asvW;' + AIR_F + '\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = asAir( gl_FragColor.rgb, asvW );\n#include <tonemapping_fragment>');
   } };
   // a standard material with the air on it, and a patch of its own under that
-  function std(o, key = '', patch) { const m = new T.MeshStandardMaterial(o); m.onBeforeCompile = sh => { patch?.(sh); AIR.patch(sh); }; m.customProgramCacheKey = () => 'asgard ' + key; m.userData.keep = true; return m; }
+  function std(o, key = '', patch) { const m = K.mat(o); m.onBeforeCompile = sh => { patch?.(sh); AIR.patch(sh); }; m.customProgramCacheKey = () => 'asgard ' + key; m.userData.keep = true; return m; }
   const NZ = CRYSTAL.NOISE, nz = () => ({ cxT: { value: CRYSTAL.noise() } });
 
   // ------------------------------------------------------------------ the sky
@@ -123,7 +123,7 @@ window.ASGARD_WORLD = (() => {
       #include <encodings_fragment>
     }`;
   function sky(S) {
-    const m = new T.ShaderMaterial({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...nz(), sd: { value: SUN.clone() }, sc: { value: new T.Color(1, .62, .3) } },
+    const m = K.mat.shader({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...nz(), sd: { value: SUN.clone() }, sc: { value: new T.Color(1, .62, .3) } },
       vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; }', fragmentShader: SKY_F });
     const o = new T.Mesh(new T.BoxGeometry(200, 200, 200), m); o.name = 'Cosmic sky'; o.frustumCulled = false; o.renderOrder = -1000; o.userData.keep = true; m.userData.nycFx = 1; S.add(o); S.skyMesh = o; S.skyKey = 'asgard'; return o;
   }
@@ -186,7 +186,7 @@ window.ASGARD_WORLD = (() => {
     for (let k = 0; k <= nr; k++) for (let i = 0; i <= na; i++) { const a = i / na * 2 * PI - PI, R = rim(a), t = 1 - (1 - k / nr) ** 1.7, r = R * t; p.push(CITY[0] + sin(a) * r, 0, CITY[1] + cos(a) * r); e.push(R - r); }
     for (let k = 0; k < nr; k++) for (let i = 0; i < na; i++) { const a = k * (na + 1) + i, b = a + na + 1; if (k) ix.push(a, b, a + 1); ix.push(a + 1, b, b + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aEdge', new T.Float32BufferAttribute(e, 1)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(ix);
-    const wn = K.water({ add() {}, up() {} }, { w: 1, d: 1 }).material.normalMap, u = { ...nz(), asT: { value: 0 } };
+    const wn = K.water.normals(), u = { ...nz(), asT: { value: 0 } };
     const m = std({ color: '#0a1f2a', roughness: .16, metalness: 0, normalMap: wn, envMapIntensity: .8 }, 'sea', sh => {
       Object.assign(sh.uniforms, u); sh.vertexShader = 'attribute float aEdge; varying float asvE;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nasvE = aEdge;');
       sh.fragmentShader = NZ + 'varying float asvE; uniform float asT;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
@@ -197,7 +197,7 @@ window.ASGARD_WORLD = (() => {
           diffuseColor.rgb = mix( mix( vec3( .004, .021, .030 ), vec3( .010, .050, .060 ), sw ), vec3( .62, .69, .73 ), clamp( foam, 0., .92 ) ); roughnessFactor = mix( .14 + .1 * sw, .8, clamp( foam, 0., 1. ) ); asFoam = foam; }`).replace('void main() {', 'float asFoam = 0.;\nvoid main() {');
     });
     const o = new T.Mesh(g, m); o.name = 'Sea'; o.receiveShadow = true; o.userData.keep = true; S.add(o); S.up(t => { u.asT.value = t; });
-    K.nature.mirror(S, o, 0, { chop: .15, size: lite() ? 420 : 1100 }); return o;
+    K.water.mirror(S, o, 0, { chop: .15, size: lite() ? 420 : 1100 }); return o;
   }
 
   // ------------------------------------------------------------------ falling water: sheets with threads and gaps, faster and thinner on the way down
@@ -214,7 +214,7 @@ window.ASGARD_WORLD = (() => {
       #include <tonemapping_fragment>
       #include <encodings_fragment>
     }`;
-  const fallMat = (u, face) => { const m = new T.ShaderMaterial({ uniforms: { ...nz(), asT: u }, vertexShader: FALL_V, fragmentShader: FALL_F.replace('asFace', face.toFixed(2)), transparent: true, depthWrite: false, side: T.DoubleSide }); m.userData.nycFx = 1; return m; };
+  const fallMat = (u, face) => { const m = K.mat.shader({ uniforms: { ...nz(), asT: u }, vertexShader: FALL_V, fragmentShader: FALL_F.replace('asFace', face.toFixed(2)), transparent: true, depthWrite: false, side: T.DoubleSide }); m.userData.nycFx = 1; return m; };
   function strips(S, name, parts, face) {   // parts: { n across, rows, at(i, k) -> [x, y, z, along, fallen], H, layer }
     const p = [], f = [], ix = []; for (const q of parts) { const o = p.length / 3; for (let k = 0; k <= q.rows; k++) for (let i = 0; i <= q.n; i++) { const c = q.at(i / q.n, k / q.rows); p.push(c[0], c[1], c[2]); f.push(c[3], c[4], q.H, q.layer); } for (let k = 0; k < q.rows; k++) for (let i = 0; i < q.n; i++) { const a = o + k * (q.n + 1) + i, b = a + q.n + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aF', new T.Float32BufferAttribute(f, 4)); g.setIndex(ix); const u = { value: 0 }, m = new T.Mesh(g, fallMat(u, face)); m.name = name; m.renderOrder = 3; m.userData.keep = true; m.frustumCulled = false; S.up(t => { u.value = t; }); return S.add(m);
@@ -240,7 +240,7 @@ window.ASGARD_WORLD = (() => {
   function mist(S, list) {
     const n = list.length, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
     const a = new Float32Array(n * 4), b = new Float32Array(n * 4), R = rng(812); list.forEach((q, i) => { a.set(q.slice(0, 4), i * 4); b.set([q[4], q[5] ?? .5, q[6] ?? .4, R()], i * 4); }); g.setAttribute('aA', new T.InstancedBufferAttribute(a, 4)); g.setAttribute('aB', new T.InstancedBufferAttribute(b, 4));
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...nz(), asT: { value: 0 } }, vertexShader: `
+    const m = K.mat.shader({ transparent: true, depthWrite: false, uniforms: { ...nz(), asT: { value: 0 } }, vertexShader: `
       attribute vec4 aA, aB; varying vec4 vB; varying vec2 vQ; varying vec3 vC; varying float vK; void main() { vB = aB; vQ = position.xy; vec4 c = viewMatrix * vec4( aA.xyz, 1. ); vK = smoothstep( .35, 1.5, -c.z / aA.w ); c.xy += position.xy * aA.w * vec2( 1., aB.y ); vC = aA.xyz; gl_Position = projectionMatrix * c; if ( vK <= 0. ) gl_Position = vec4( 2., 2., 2., 1. ); }`,
       fragmentShader: `varying vec4 vB; varying vec2 vQ; varying vec3 vC; varying float vK; uniform float asT; ${NZ}
       void main() { float r = length( vQ ); if ( r > 1. ) discard; vec3 q = vec3( vQ * vec2( 1.7, 1.7 * mix( .7, 1., vB.y ) ) + vB.w * 41., asT * .035 + vB.w * 17. ); float w = cxF( q * 1.2 + 5., 3 ), d = cxF( q * 1.6 + w * 1.6, 5 ), up = cxF( q * 1.6 + w * 1.6 + vec3( -.22, .3, 0. ), 3 );
@@ -255,7 +255,7 @@ window.ASGARD_WORLD = (() => {
   function shafts(S, list) {
     const p = [], q = [], ix = []; list.forEach(([x, y, z, len, w, k], i) => { const o = p.length / 3; for (const [e, s] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(x + SUN.x * len * s, y + SUN.y * len * s, z + SUN.z * len * s); q.push(e, s, w * (1 - .35 * s), k + i * 10); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aQ', new T.Float32BufferAttribute(q, 4)); g.setIndex(ix);
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, uniforms: { ...nz(), asT: { value: 0 } },
+    const m = K.mat.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, uniforms: { ...nz(), asT: { value: 0 } },
       vertexShader: `attribute vec4 aQ; varying vec4 vQ; varying float vN; void main() { vQ = aQ; vec4 c = viewMatrix * vec4( position, 1. ); vec3 a = mat3( viewMatrix ) * ${glsl(SUN)}, e = normalize( cross( a, c.xyz ) ); vN = length( cross( a, normalize( c.xyz ) ) ) * smoothstep( 20., 300., -c.z ); c.xyz += e * aQ.x * aQ.z; gl_Position = projectionMatrix * c; }`,
       fragmentShader: `varying vec4 vQ; varying float vN; uniform float asT; ${NZ} void main() { float id = floor( vQ.w * .1 + .001 ), k = vQ.w - id * 10.; float n = cxN( vec3( vQ.x * 2.4 + id * 7., asT * .05, id ) ) * .65 + cxN( vec3( vQ.x * 7. + id * 3., asT * .08, id + 5. ) ) * .35; float a = pow( max( 0., 1. - vQ.x * vQ.x ), 1.6 ) * smoothstep( .25, .85, n ) * smoothstep( 0., .22, vQ.y ) * smoothstep( 1., .35, vQ.y ) * k * vN * vN; gl_FragColor = vec4( vec3( 1., .68, .38 ) * a, 1. );
         #include <tonemapping_fragment>

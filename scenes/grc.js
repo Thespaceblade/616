@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const { T, std, emis, rng, glow } = K;
-  const { base, cam, P, facing, edgeAng, streetlightsAuto } = SC._h;
+  const { base, cam, facing, edgeAng, streetlightsAuto } = SC._h;
   const pi = Math.PI, tau = pi * 2;
   const v = (x, y, z) => Array.isArray(x) ? new T.Vector3(...x) : new T.Vector3(x, y, z);
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -17,28 +17,20 @@
   // global light, fog and exposure come from the shared 'night' preset. Local practicals only: street lamps, lit office floors,
   // the pit's work lights, the helicopter's searchlight, police light bars and the burning truck.
 
-  // ---------------------------------------------------------------- instanced workshop (as in ultron.js)
+  // ---------------------------------------------------------------- the workshop (core/kit.js), as in ultron.js: a finish per colour, no colour per part
   function kit(g) {
-    const sets = new Map(), tmp = new T.Object3D(), up = v(0, 1, 0), stack = [new T.Matrix4()];
-    const cube = new T.BoxGeometry(), ball = new T.SphereGeometry(1, 14, 10), drum = new T.CylinderGeometry(1, 1, 1, 18), wheel = new T.CylinderGeometry(1, 1, 1, 16);
-    const top = () => stack[stack.length - 1];
-    function save(mat, geo) { if (!sets.has(mat)) sets.set(mat, new Map()); const sh = sets.get(mat); if (!sh.has(geo)) sh.set(geo, []); tmp.updateMatrix(); sh.get(geo).push(top().clone().multiply(tmp.matrix)); }
-    function form(geo, m, p, s, r = [0, 0, 0]) { tmp.position.set(...p); tmp.scale.set(...s); tmp.rotation.set(...r); tmp.quaternion.setFromEuler(tmp.rotation); save(m, geo); }
-    function span(m, a, b, w, d = w, geo = cube) { const ax = v(b).sub(v(a)), len = ax.length(); if (len < 1e-5) return; tmp.position.set(...mix(a, b, .5)); tmp.scale.set(w, len, d); tmp.quaternion.setFromUnitVectors(up, ax.normalize()); save(m, geo); }
+    const SH = K.kit.shape, cube = SH.cube, ball = SH.ball(14, 10), drum = SH.drum(18), wheel = SH.drum(16);
+    const k = K.kit({ ...K.kit.baked, to: g, tint: false, axis: 'x', receive: () => true });
+    const span = (m, a, b, w, d = w, geo = cube) => k.span(geo, m, a, b, w, d);
     return {
-      box: (...a) => form(cube, ...a), oval: (...a) => form(ball, ...a), drum: (...a) => form(drum, ...a), span,
-      rod: (m, a, b, r) => span(m, a, b, r, r, drum), tyre: (m, p, r, w, ry = 0) => form(wheel, m, p, [r, w, r], [pi / 2, ry, 0]),
-      car: (type, o) => CARS.of(g).add(type, { m: top(), axis: 'x', ...o }),
-      push(mat) { stack.push(top().clone().multiply(mat)); }, pop() { stack.pop(); },
-      finish(shadow = true) { for (const [mat, shapes] of sets) for (const [geo, ms] of shapes) { const b = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((a, i) => b.setMatrixAt(i, a)); b.castShadow = shadow; b.receiveShadow = true; g.add(b); } }
+      box: (...a) => k.form(cube, ...a), oval: (...a) => k.form(ball, ...a), drum: (...a) => k.form(drum, ...a), span,
+      rod: (m, a, b, r) => span(m, a, b, r, r, drum), tyre: (m, p, r, w, ry = 0) => k.form(wheel, m, p, [r, w, r], [pi / 2, ry, 0]),
+      car: k.car, push: k.push, pop: k.pop,
+      finish: (shadow = true) => k.finish(g, shadow)
     };
   }
   const frame = (x, y, z, ry, rx = 0, rz = 0) => new T.Matrix4().compose(v(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), v(1, 1, 1));
-  function blooms(parent, pts, color, size, opacity) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
-    const o = new T.Points(g, new T.PointsMaterial({ map: K.glowTex, color, size, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
-    o.frustumCulled = false; parent.add(o); return o;
-  }
+  const blooms = K.fx.blooms;   // soft blooms of light, one draw (core/fx.js)
   const canvasTex = (w, h, draw) => K.tex(K.cv(w, h, draw));
 
   // ---------------------------------------------------------------- finishes
@@ -71,21 +63,21 @@
   });
   wallTex.wrapS = T.RepeatWrapping;
   const M = {
-    wall: std('#ffffff', .92, 0, { map: wallTex }), pile: std('#5a4636', .6, .55), lagging: std('#6d5238', .9),
-    deckSteel: std('#6e7a82', .55, .6), bridgeBlue: std('#7c8f99', .5, .55), roadway: std('#3d3f42', .9), rail: std('#a9b1b6', .4, .6),
-    concrete: std('#ffffff', .85, 0, { map: concreteTex }), concreteDk: std('#8f8a80', .9), bronze: new T.MeshPhysicalMaterial({ color: '#3a3226', metalness: .6, roughness: .18, clearcoat: .3 }),
-    lobby: std('#d9c9a4', .2, .1, { emissive: '#e9d6a8', emissiveIntensity: .35 }), lobbyGlass: new T.MeshPhysicalMaterial({ color: '#7d8c92', roughness: .05, metalness: .2, transparent: true, opacity: .45 }),
-    granite: std('#8a8680', .45, .1), paving: std('#a8a39a', .8), planter: std('#6f6a63', .8), shrub: std('#3d5a2c', .9), shrubHi: std('#557a37', .9),
-    pole: std('#c9ccce', .3, .8), banner: std('#ffffff', .7, 0, { map: bannerTex, side: T.DoubleSide }),
-    dirt: std('#ffffff', .95, 0, { map: dirtTex }), slurry: std('#7f796f', .9), tieback: std('#5d5850', .7, .3), waler: std('#7b3d24', .6, .5), strut: std('#5f6a73', .5, .6),
-    puddle: std('#56616a', .08, .4), rebar: std('#6b3e26', .7, .4), plywood: std('#b48a5a', .8), fence: std('#ffffff', .8, 0, { map: fenceTex }), scaffold: std('#9aa2a8', .45, .7), plank: std('#7a6347', .9),
-    yellow: std('#e5b31c', .5, .3), cab: std('#26313b', .3, .5), steelBeam: std('#4d555c', .55, .6), crane: std('#d9a21f', .5, .3),
-    armour: std('#2b2f33', .5, .55), armourDk: std('#171a1d', .55, .5), tyre: std('#141414', .9), rim: std('#5b6168', .4, .7), winGlass: std('#0e151b', .08, .9),
-    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeBlue: std('#1d3f8e', .45, .2), white: std('#eef0f2', .45, .1),
-    lightR: emis('#ff2030', 5), lightB: emis('#2050ff', 5), van: std('#f1f1ef', .45, .1), dish: std('#d8dadc', .4, .5), mast: std('#a3a8ad', .35, .8),
-    barrier: std('#1f4fa8', .6, .1), barrierW: std('#ffffff', .6, .1, { map: lineTex }), tape: std('#ffffff', .5, 0, { map: lineTex, side: T.DoubleSide }),
-    scorch: std('#1a1714', .95), smoke: std('#3b3836', 1), heliBody: std('#3a4048', .45, .5), heliW: std('#eef0f2', .4, .3), heliB: std('#1d3f8e', .45, .3), rotor: std('#151515', .5, .5),
-    officeLit: emis('#ffd9a0', 1.1), officeCool: emis('#d6e6ff', .9), workLamp: emis('#fff4dc', 6), beam: new T.MeshBasicMaterial({ color: '#dfe9ff', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
+    wall: std('#ffffff', .92, 0, { map: wallTex }), pile: K.surface('iron', { color: '#5a4636' }), lagging: K.surface('timber', { color: '#6d5238' }),
+    deckSteel: K.surface('steelwork', { color: '#6e7a82' }), bridgeBlue: K.surface('steelwork', { color: '#7c8f99' }), roadway: std('#3d3f42', .9), rail: K.surface('metal', { color: '#a9b1b6' }),
+    concrete: K.surface('concrete', { map: concreteTex }), concreteDk: K.surface('concrete', { color: '#8f8a80' }), bronze: K.mat.physical({ color: '#3a3226', metalness: .6, roughness: .18, clearcoat: .3 }),
+    lobby: std('#d9c9a4', .2, .1, { emissive: '#e9d6a8', emissiveIntensity: .35 }), lobbyGlass: K.mat.physical({ color: '#7d8c92', roughness: .05, metalness: .2, transparent: true, opacity: .45 }),
+    granite: K.surface('polished', { color: '#8a8680' }), paving: K.surface('stone', { color: '#a8a39a' }), planter: K.surface('concrete', { color: '#6f6a63' }), shrub: std('#3d5a2c', .9), shrubHi: std('#557a37', .9),
+    pole: K.surface('metal', { color: '#c9ccce' }), banner: std('#ffffff', .7, 0, { map: bannerTex, side: T.DoubleSide }),
+    dirt: std('#ffffff', .95, 0, { map: dirtTex }), slurry: std('#7f796f', .9), tieback: K.surface('iron', { color: '#5d5850' }), waler: K.surface('steelwork', { color: '#7b3d24' }), strut: K.surface('steelwork', { color: '#5f6a73' }),
+    puddle: std('#56616a', .08, .4), rebar: K.surface('iron', { color: '#6b3e26' }), plywood: K.surface('timber', { color: '#b48a5a' }), fence: std('#ffffff', .8, 0, { map: fenceTex }), scaffold: K.surface('metal', { color: '#9aa2a8' }), plank: K.surface('timber', { color: '#7a6347' }),
+    yellow: K.surface('paint', { color: '#e5b31c' }), cab: std('#26313b', .3, .5), steelBeam: K.surface('steelwork', { color: '#4d555c' }), crane: K.surface('paint', { color: '#d9a21f' }),
+    armour: std('#2b2f33', .5, .55), armourDk: std('#171a1d', .55, .5), tyre: K.surface('rubber', { color: '#141414' }), rim: K.surface('metal', { color: '#5b6168' }), winGlass: K.surface('glass', { color: '#0e151b' }),
+    headL: emis('#fff6e0', 3), tailL: emis('#ff2a1a', 3), policeBlue: K.surface('paint', { color: '#1d3f8e' }), white: K.surface('paint', { color: '#eef0f2' }),
+    lightR: emis('#ff2030', 5), lightB: emis('#2050ff', 5), van: K.surface('paint', { color: '#f1f1ef' }), dish: K.surface('metal', { color: '#d8dadc' }), mast: K.surface('metal', { color: '#a3a8ad' }),
+    barrier: K.surface('paint', { color: '#1f4fa8' }), barrierW: K.surface('paint', { map: lineTex }), tape: std('#ffffff', .5, 0, { map: lineTex, side: T.DoubleSide }),
+    scorch: std('#1a1714', .95), smoke: std('#3b3836', 1), heliBody: K.surface('paint', { color: '#3a4048' }), heliW: K.surface('paint', { color: '#eef0f2' }), heliB: K.surface('paint', { color: '#1d3f8e' }), rotor: std('#151515', .5, .5),
+    officeLit: emis('#ffd9a0', 1.1), officeCool: emis('#d6e6ff', .9), workLamp: emis('#fff4dc', 6), beam: K.mat.basic({ color: '#dfe9ff', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
     redwing: std('#d8dadd', .35, .6), redwingR: std('#b51c30', .4, .4),
     flagCols: ['#b22234', '#0a3161', '#009246', '#ffcc00', '#d52b1e', '#ffffff', '#002395', '#ef3340', '#00843d', '#1eb53a'].map(c => std(c, .8, 0, { side: T.DoubleSide })),
   };
@@ -222,7 +214,7 @@
       if (!bb.intersectsBox(box)) return;
       o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
     });
-    const on = new T.Mesh(new T.PlaneGeometry(.01, .01), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    const on = new T.Mesh(new T.PlaneGeometry(.01, .01), K.mat.basic({ transparent: true, opacity: 0, depthWrite: false }));
     on.frustumCulled = false; on.onBeforeRender = r => { r.localClippingEnabled = true; }; on.position.set(C[0], -50, C[1]); S.add(on);
   }
 
@@ -240,7 +232,7 @@
     k.pop();
   }
   function rotorDisc(S, at, r) {
-    const g = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({ color: '#1a1a1a', transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide }));
+    const g = new T.Mesh(new T.CircleGeometry(r, 40), K.mat.basic({ color: '#1a1a1a', transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide }));
     g.rotation.x = -pi / 2; g.position.set(...at); S.add(g);
     const b = new T.Group(); b.position.set(...at); S.add(b);
     for (let i = 0; i < 4; i++) { const m = new T.Mesh(new T.BoxGeometry(r * 2, .06, .35), M.rotor); m.rotation.y = i * pi / 4; b.add(m); }
@@ -294,7 +286,7 @@
     for (const s of [-1, 1]) k.box(M.concrete, [s * half, 22, 0], [30, 44, 46]);
     k.pop();
     // main cables (catenary) and suspenders
-    const cable = std('#8a979e', .4, .7), cables = [];
+    const cable = K.surface('metal', { color: '#8a979e' }), cables = [];
     for (const w of [-15, -12, 12, 15]) {
       const pts = [];
       for (let i = 0; i <= 80; i++) { const u = -half + i / 80 * L; let y;
@@ -303,9 +295,9 @@
         pts.push(v(at(u, y, w))); }
       cables.push(pts); const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 160, .55, 6), cable); S.add(m);
     }
-    const susp = new T.InstancedMesh(new T.CylinderGeometry(.06, .06, 1, 4), cable, 4 * 110), dummy = new T.Object3D(); let n = 0;
-    cables.forEach(pts => { const curve = new T.CatmullRomCurve3(pts); for (let i = 1; i < 110 && n < susp.count; i++) { const p = curve.getPoint(i / 110), h = p.y - deckY; if (h < 1.5) continue; dummy.position.set(p.x, deckY + h / 2, p.z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); susp.setMatrixAt(n++, dummy.matrix); } });
-    susp.count = n; S.add(susp);
+    const susp = K.kit({ tint: false, cast: () => false, receive: () => false }), rod = new T.CylinderGeometry(.06, .06, 1, 4), dummy = new T.Object3D(); let n = 0;
+    cables.forEach(pts => { const curve = new T.CatmullRomCurve3(pts); for (let i = 1; i < 110 && n < 4 * 110; i++) { const p = curve.getPoint(i / 110), h = p.y - deckY; if (h < 1.5) continue; dummy.position.set(p.x, deckY + h / 2, p.z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); susp.part(rod, cable, null, dummy.matrix); n++; } });
+    susp.finish({ add: x => S.add(x) }, false);
     return { at, ry, deckY };
   }
 
@@ -381,7 +373,7 @@
   SC.grc.build = async function (S, D) {
     const before = new Set(); S.scene.traverse(o => before.add(o));
     const H = [0, 0];
-    const B = await SC._h.baseA(S, D, 'night', { cut: [[H[0], H[1], 22]], shadow: 200, at: [25, 0, 30] });
+    const B = await SC._h.baseA(S, D, { cut: [[H[0], H[1], 22]], shadow: 200, at: [25, 0, 30] });
     await SC._h.pause();
     // The site's data puts the GRC where the Winter Garden stands at Brookfield Place; it faces west-north-west
     // across the road (North End Avenue's extension) to the waterfront plaza and the North Cove.
@@ -437,9 +429,9 @@
     await SC._h.pause();
     // fire and smoke from the burning truck; the fire's halo sprite is cut back so it reads at street level
     const n0 = S.scene.children.length;
-    K.fire(S, fireAt[0], 1.2, fireAt[2], .6, { smokeCol: '#2a2725' });
+    K.fire(S, fireAt[0], 1.2, fireAt[2], .6, { smokeCol: '#2a2725', billows: false });   // the plain column, as it was: the lit one has not been looked at here yet
     S.scene.children.slice(n0).forEach(o => { if (o.isSprite) o.scale.multiplyScalar(.38); if (o.isPointLight) o.distance *= .6; });
-    const pl = new T.PointLight('#ff8a3a', 1.6, 22, 1.6); pl.position.set(fireAt[0], 4, fireAt[2]); S.add(pl);
+    const pl = K.lamp('fire', '#ff8a3a', 1.6, 22, 1.6); pl.position.set(fireAt[0], 4, fireAt[2]); S.add(pl);
     await SC._h.pause();
     // street lamps round the HQ and the pit
     streetlightsAuto(S, B, 25, 30, 190, R);
@@ -451,14 +443,14 @@
       const g = new T.Group(); S.add(g);
       const mast = new T.Mesh(new T.CylinderGeometry(.09, .12, 9.2, 8), M.scaffold); mast.position.set(m[0], 4.6, m[2]); g.add(mast);
       for (const d of [-.5, .5]) { const lamp = new T.Mesh(new T.BoxGeometry(.6, .45, .2), M.workLamp); lamp.position.set(hd[0] + d * Math.cos(ryP), hd[1], hd[2] - d * Math.sin(ryP)); lamp.lookAt(...aim); g.add(lamp); }
-      const sp = new T.SpotLight('#fff1d8', I, 60, I > 3 ? .45 : .7, .5, 1.4); sp.position.set(...hd); sp.target.position.set(...aim); S.add(sp); S.add(sp.target);
+      const sp = K.lamp.spot('work', '#fff1d8', I, 60, I > 3 ? .45 : .7, .5, 1.4); sp.position.set(...hd); sp.target.position.set(...aim); S.add(sp); S.add(sp.target);
     }
     blooms(S.scene, [pw(-15.5, 9.2, edge - .7), pw(-14.5, 9.2, edge - .7), pw(14.5, 9.2, edge - .7), pw(15.5, 9.2, edge - .7), pw(3.5, 9.2, -edge + .7), pw(4.5, 9.2, -edge + .7)], '#fff4dc', 2.2, .8);
     await SC._h.pause();
     // the hostage helicopter's searchlight sweeping the rooftops
     {
       const src = v(1.8, -1.2, 0).applyMatrix4(h1), aim = v(...pw(30, 0, -60));
-      const sl = new T.SpotLight('#e8efff', 6, 260, .09, .4, 1.2); sl.position.copy(src); sl.target.position.copy(aim); S.add(sl); S.add(sl.target);
+      const sl = K.lamp.spot('search', '#e8efff', 6, 260, .09, .4, 1.2); sl.position.copy(src); sl.target.position.copy(aim); S.add(sl); S.add(sl.target);
       const len = src.distanceTo(aim), cone = new T.Mesh(new T.ConeGeometry(len * .09, len, 20, 1, true), M.beam);
       cone.position.copy(src).lerp(aim, .5); cone.quaternion.setFromUnitVectors(v(0, -1, 0), aim.clone().sub(src).normalize()); S.add(cone);
       blooms(S.scene, [src.toArray()], '#ffffff', 3, 1);
@@ -480,7 +472,7 @@
     await SC._h.pause();
     // Bucky, knocked down in the pit with Walker, getting up; short hair, dark jacket, the black-and-gold arm.
     add(person(S, 'civilian', ...(p => [p[0], -P0.Dp, p[2]])(pw(4, 0, -6)), pr(-2.4), { pose: 'fight', outfit: 'tailored' }, { '#323541': '#1c2027', '#161922': '#22262c', '#513227': '#231a15', ...Object.fromEntries(SKINS.map(s => [s, '#e2ad88'])) }, f => {
-      const kk = kit(f.rig.hands[1]); kk.oval(std('#141518', .3, .8), [0, -.02, .02], [.052, .066, .044]); kk.box(std('#c9a24a', .3, .9), [0, .012, .02], [.108, .012, .09]); kk.box(std('#c9a24a', .3, .9), [0, -.03, .02], [.106, .01, .088]); kk.finish(false);
+      const kk = kit(f.rig.hands[1]); kk.oval(K.surface('brushed', { color: '#141518', roughness: .3, metalness: .8 }), [0, -.02, .02], [.052, .066, .044]); kk.box(K.surface('brushed', { color: '#c9a24a', roughness: .3 }), [0, .012, .02], [.108, .012, .09]); kk.box(K.surface('brushed', { color: '#c9a24a', roughness: .3 }), [0, -.03, .02], [.106, .01, .088]); kk.finish(false);
     }));
     await SC._h.pause();
     // John Walker, homemade shield up, under a pile of Flag Smashers.
@@ -503,8 +495,8 @@
     await SC._h.pause();
     // Batroc, back for the escape: shaved head, black tactical jacket over a plate carrier, mid-kick at the police line.
     { const p = pw(-24, 0, edge - 11); add(person(S, 'civilian', p[0], 0, p[2], pr(1.3), { pose: 'punch', outfit: 'tailored', phase: .4 }, { '#323541': '#1d1f22', '#161922': '#202226', '#513227': '#c58c66', ...Object.fromEntries(SKINS.map(s => [s, '#c58c66'])) }, f => {
-      const kk = kit(f.rig.trunk); kk.box(std('#2d3128', .8, .1), [0, .42, .02], [.36, .3, .3]); for (const x of [-.1, 0, .1]) kk.box(std('#23261f', .8, .1), [x, .36, .17], [.08, .1, .04]); kk.finish(false);
-      const hk = kit(f.rig.head); hk.oval(std('#3a2a20', .9, 0), [0, -.1, .105], [.06, .04, .04]); hk.finish(false);
+      const kk = kit(f.rig.trunk); kk.box(K.surface('cloth', { bare: true, color: '#2d3128', roughness: .8, metalness: .1 }), [0, .42, .02], [.36, .3, .3]); for (const x of [-.1, 0, .1]) kk.box(K.surface('cloth', { bare: true, color: '#23261f', roughness: .8, metalness: .1 }), [x, .36, .17], [.08, .1, .04]); kk.finish(false);
+      const hk = kit(f.rig.head); hk.oval(K.surface('cloth', { bare: true, color: '#3a2a20', roughness: .9 }), [0, -.1, .105], [.06, .04, .04]); hk.finish(false);
     })); if (!K.still) S.label('Batroc', p[0], 3, p[2]); }
     await SC._h.pause();
     // the freed GRC delegates: light suits, white shirts, out of the burning truck and running
