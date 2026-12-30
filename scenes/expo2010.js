@@ -452,14 +452,14 @@
     const geo = new T.TubeGeometry(curve, 24, .1, 5, false);
     { const q = geo.attributes.position, n0 = q.count; for (let i = 0; i < n0; i++) { const seg = Math.floor(i / 6) / 24, c = curve.getPoint(seg), k = .6 + seg * 1.8; q.setXYZ(i, c.x + (q.getX(i) - c.x) * k, c.y + (q.getY(i) - c.y) * k, c.z + (q.getZ(i) - c.z) * k); } geo.computeVertexNormals(); }
     const m = K.mat({ color: '#d9ecff', emissive: '#9ccfff', emissiveIntensity: .7, transparent: true, opacity: .26, roughness: .1, depthWrite: false });
-    const im = new T.InstancedMesh(geo, m, n); im.renderOrder = 3;
+    const im = K.kit({ tint: false, cast: () => false, receive: () => false, each: x => { x.renderOrder = 3; } });
     const jets = [];
     for (let i = 0; i < n; i++) {
       const a = (Math.floor(i / 2) + (i % 2) * .22) / 48 * TAU, px = x + Math.cos(a) * r0, pz = z + Math.sin(a) * r0;
       const ry = Math.atan2(-(x - px), -(z - pz));
-      im.setMatrixAt(i, M(px, 0, pz, 0, ry, 0, 1, .92 + (i % 2) * .16, 1)); jets.push([px, pz, ry]);
+      im.part(geo, m, null, M(px, 0, pz, 0, ry, 0, 1, .92 + (i % 2) * .16, 1)); jets.push([px, pz, ry]);
     }
-    S.add(im);
+    im.finish({ add: x => S.add(x) }, false);
     const P = V();
     sims.push((T, t) => {
       for (let i = 0; i < n; i++) {
@@ -579,37 +579,37 @@
     const people = [];
     {
       const n = 12, bm = K.mat({ map: banner, emissiveMap: banner, emissive: '#ffffff', emissiveIntensity: .7, roughness: .6 });
-      const bi = new T.InstancedMesh(new T.PlaneGeometry(2.4, 15), bm, n * 4);
+      const bi = K.kit({ tint: false, cast: () => false, receive: () => false }), bg0 = new T.PlaneGeometry(2.4, 15), bl = [];
       for (let i = 0; i < n; i++) {
         const a = (i + .5) / n * TAU, x = ux + Math.sin(a) * 64, z = uz + Math.cos(a) * 64;
         kit.cyl(white, x, 14, z, .55, 28, '#e9ecef', { seg: 10, top: .55 });
         kit.cyl(white, x, .6, z, 1.2, 1.2, '#cfd3d6', { seg: 10 });
         for (const h of [9, 18, 26.5]) kit.cyl(neon, x, h, z, .62, .35, i % 2 ? '#ff4038' : '#ffffff', { seg: 10 });
         kit.ball(neon, x, 28.6, z, .7, .7, .7, '#ffffff'); glowAt(x, 28.6, z, 8, '#ffe6c8', .8);
-        for (const s of sides) for (const b of [0, 1]) bi.setMatrixAt(i * 4 + (s > 0 ? 2 : 0) + b, M(x + Math.cos(a) * s * 1.6 + Math.sin(a) * (b - .5) * .02, 15, z - Math.sin(a) * s * 1.6 + Math.cos(a) * (b - .5) * .02, 0, a + b * PI, 0));
+        for (const s of sides) for (const b of [0, 1]) bl[i * 4 + (s > 0 ? 2 : 0) + b] = (M(x + Math.cos(a) * s * 1.6 + Math.sin(a) * (b - .5) * .02, 15, z - Math.sin(a) * s * 1.6 + Math.cos(a) * (b - .5) * .02, 0, a + b * PI, 0));
       }
-      S.add(bi);
+      bl.forEach(m => bi.part(bg0, bm, null, m)); bi.finish({ add: x => S.add(x) }, false);
       // lamp posts along every avenue (6 m, twin globes)
       const lp = [];
       for (const a of AV) for (let d = 60; d < 290; d += 18) for (const s of sides) { const x = ux + Math.sin(a) * d + Math.cos(a) * s * 11, z = uz + Math.cos(a) * d - Math.sin(a) * s * 11; if (Math.hypot(x - DOME[0], z - DOME[1]) > 33) lp.push([x, z]); }
       const pole = new T.CylinderGeometry(.07, .11, 5.6, 6); pole.translate(0, 2.8, 0);
       const head = new T.SphereGeometry(.28, 10, 6); head.translate(0, 5.8, 0);
-      const ip = new T.InstancedMesh(pole, std('#2c3036', .5, .6), lp.length), ih = new T.InstancedMesh(head, K.mat.basic({ color: '#ffe0b8', toneMapped: false }), lp.length);
-      lp.forEach(([x, z], i) => { const m = M(x, 0, z); ip.setMatrixAt(i, m); ih.setMatrixAt(i, m); glowAt(x, 5.8, z, 3, '#ffcf9a', .5); });
-      ip.castShadow = true; S.add(ip, ih);
+      const lk = K.kit({ tint: false, cast: m => m === pm, receive: () => false }), pm = std('#2c3036', .5, .6), hm = K.mat.basic({ color: '#ffe0b8', toneMapped: false });
+      lp.forEach(([x, z]) => { const m = M(x, 0, z); lk.part(pole, pm, null, m); lk.part(head, hm, null, m); glowAt(x, 5.8, z, 3, '#ffcf9a', .5); });
+      lk.finish({ add: o => S.add(o) }, true);
       // exhibitor kiosks along the avenues: 4 m booths with lit fascias (some knocked over and burning)
       const tents = [];
       for (const a of AV) for (let d = 100; d < 230; d += 26) for (const s of sides) if (R() < .7 && Math.hypot(ux + Math.sin(a) * d + Math.cos(a) * s * 19 - DOME[0], uz + Math.cos(a) * d - Math.sin(a) * s * 19 - DOME[1]) > 36) tents.push([ux + Math.sin(a) * d + Math.cos(a) * s * 19, uz + Math.cos(a) * d - Math.sin(a) * s * 19, a]);
       const tg = new T.ConeGeometry(2.6, 1.6, 6); tg.translate(0, 3.6, 0); const tb = new T.CylinderGeometry(2.3, 2.3, 2.8, 6); tb.translate(0, 1.4, 0);
-      const it = new T.InstancedMesh(tg, std('#f2efe8', .6), tents.length), ib = new T.InstancedMesh(tb, std('#ffffff', .5), tents.length);
+      const tk = K.kit({ tint: false }), tk2 = K.kit({ receive: () => false }), tm = std('#f2efe8', .6), tbm = std('#ffffff', .5);
       const tc = ['#2a6fd6', '#d22d2d', '#e0a92a', '#22a37a', '#7a4cc9'];
-      tents.forEach(([x, z, a], i) => { const m = M(x, 0, z, 0, a, 0); it.setMatrixAt(i, m); ib.setMatrixAt(i, m); ib.setColorAt(i, new T.Color(tc[i % tc.length])); glowAt(x, 2.6, z, 5, tc[i % tc.length], .3); });
-      it.castShadow = ib.castShadow = true; it.receiveShadow = true; S.add(it, ib);
+      tents.forEach(([x, z, a], i) => { const m = M(x, 0, z, 0, a, 0); tk.part(tg, tm, null, m); tk2.part(tb, tbm, tc[i % tc.length], m); glowAt(x, 2.6, z, 5, tc[i % tc.length], .3); });
+      tk.finish({ add: x => S.add(x) }, true); tk2.finish({ add: x => S.add(x) }, true);
       // crowd barriers (1.1 m steel bike racks) round the pool, some knocked flat
       const bg = new T.BoxGeometry(2.4, 1.1, .06); bg.translate(0, .55, 0);
-      const nb = 90, br = new T.InstancedMesh(bg, std('#9aa0a6', .4, .7), nb);
+      const nb = 90, bk = K.kit({ tint: false, receive: () => false }), bm2 = std('#9aa0a6', .4, .7), br = { setMatrixAt: (i, m) => bk.part(bg, bm2, null, m) };
       for (let i = 0; i < nb; i++) { const a = i / nb * TAU, x = ux + Math.sin(a) * 50, z = uz + Math.cos(a) * 50, down = hash(i) < .22; br.setMatrixAt(i, down ? M(x + Math.sin(a) * .7, .03, z + Math.cos(a) * .7, PI / 2 - .05, a + PI / 2 + hash(i + 3) * .6, 0, 1, 1, 1) : M(x, 0, z, 0, a + PI / 2 + (hash(i + 5) - .5) * .25, 0)); }
-      br.castShadow = true; S.add(br);
+      bk.finish({ add: o => S.add(o) }, true);
     }
 
     await SC._h.pause();

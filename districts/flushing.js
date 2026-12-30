@@ -108,9 +108,9 @@
           A.cyl(M.metal, '#aab2ba', ux, 3.5, uz, 2.2, 7, 'cyl6');
         }
         if (near && ctx.has('fountain')) {                                 // the ring of jets that throws water at the globe
-          const wm = K.mat.basic({ color: '#eaf6fb', transparent: true, opacity: night ? .3 : .55, depthWrite: false }), jets = new T.InstancedMesh(GEO.cone, wm, 48), m4 = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion();
-          for (let k = 0; k < 48; k++) { const a = k / 48 * tau; e.set(Math.sin(a) * -.45, 0, Math.cos(a) * .45); m4.compose(new T.Vector3(ux + Math.cos(a) * 30, gy + 4.6, uz + Math.sin(a) * 30), q.setFromEuler(e), new T.Vector3(.5, 9, .5)); jets.setMatrixAt(k, m4); }
-          jets.name = 'Unisphere fountain'; jets.frustumCulled = false; G.add(jets);
+          const wm = K.mat.basic({ color: '#eaf6fb', transparent: true, opacity: night ? .3 : .55, depthWrite: false }), jets = K.kit({ tint: false, cull: false, cast: () => false, receive: () => false, each: m => { m.name = 'Unisphere fountain'; } }), m4 = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion();
+          for (let k = 0; k < 48; k++) { const a = k / 48 * tau; e.set(Math.sin(a) * -.45, 0, Math.cos(a) * .45); m4.compose(new T.Vector3(ux + Math.cos(a) * 30, gy + 4.6, uz + Math.sin(a) * 30), q.setFromEuler(e), new T.Vector3(.5, 9, .5)); jets.part(GEO.cone, wm, null, m4); }
+          jets.finish(G, false);
         }
       }
       anchors.unisphere = [ux, 0, uz]; anchors.plaza = PLAZA; anchors.labels.push(['Unisphere', ux, 50, uz]);

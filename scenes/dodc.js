@@ -135,9 +135,9 @@
   }
   function finishPiers(parent) {
     const g = new T.BoxGeometry(1, 1, 1); g.translate(0, .5, 0);
-    const m = new T.InstancedMesh(g, pierMat(), piers.length), M = new T.Matrix4(), Q = new T.Quaternion();
-    piers.forEach(([x, y, z, ry, h], i) => { Q.setFromAxisAngle(V(0, 1, 0), ry); M.compose(V(x, y, z), Q, V(1.1, Math.max(.01, h), .5)); m.setMatrixAt(i, M); });
-    m.castShadow = m.receiveShadow = true; parent.add(m);
+    const k = K.kit({ tint: false }), pm = pierMat(), M = new T.Matrix4(), Q = new T.Quaternion();
+    piers.forEach(([x, y, z, ry, h]) => { Q.setFromAxisAngle(V(0, 1, 0), ry); M.compose(V(x, y, z), Q, V(1.1, Math.max(.01, h), .5)); k.part(g, pm, null, M); });
+    k.finish(parent, true);
   }
 
   // ------------------------------------------------------------------ the tower

@@ -718,6 +718,8 @@ window.LOOK = (() => {
     measure(scene); walk(scene);
     const inst = [];
     scene.traverse(o => {
+      // parts a kit joined into one mesh (kit.js feet: 'each'): a patch under each, laid exactly as under an instance
+      if (o.isMesh && o.userData.spots && o.castShadow && o.visible) { const L = o.userData.spots.filter(([, b]) => Math.max(b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - b.min.y) <= 40); if (L.length) inst.push({ o, spots: L, count: L.length }); return; }
       if (!o.isInstancedMesh || !o.castShadow || !o.visible || o.userData.noContact || o.count > 5000 || !o.geometry) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = o.geometry.boundingBox, w = b.max.x - b.min.x, d = b.max.z - b.min.z, h = b.max.y - b.min.y;
@@ -727,7 +729,7 @@ window.LOOK = (() => {
     const cap = Math.min(9000, items.length + inst.reduce((n, o) => n + o.count, 0));
     if (!cap) return;
     const geo = new T.PlaneGeometry(2, 2); geo.rotateX(-Math.PI / 2);
-    const mat = new T.MeshBasicMaterial({ color: 0x000000, alphaMap: blobTexture(), transparent: true, opacity: Math.min(.82, look.blob * (L.tier === "full" ? 1.25 : 1)), depthWrite: false, toneMapped: false });
+    const mat = (window.K && K.mat ? K.mat.basic : o => new T.MeshBasicMaterial(o))({ color: 0x000000, alphaMap: blobTexture(), transparent: true, opacity: Math.min(.82, look.blob * (L.tier === "full" ? 1.25 : 1)), depthWrite: false, toneMapped: false });
     // Sit just in front of the ground it lies on (the depth buffer is logarithmic, so polygon offset has no effect).
     mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n#ifdef USE_LOGDEPTHBUF_EXT\n vFragDepth = 1. + gl_Position.w * .988;\n#else\n { float nz = gl_Position.z / gl_Position.w; nz -= ( - projectionMatrix[2][2] - nz ) * .01215; gl_Position.z = nz * gl_Position.w; }\n#endif'); };
     mat.customProgramCacheKey = () => 'nyc-blob';
@@ -762,10 +764,12 @@ window.LOOK = (() => {
     const groups = [];
     for (const o of inst) {
       if (n + o.count > cap) break;
-      const gI = { o, at: n, v: -1 }; groups.push(gI); n += o.count;
+      const gI = o.spots ? { o: o.o, spots: o.spots, at: n, v: -1 } : { o, at: n, v: -1 }; groups.push(gI); n += o.count;
     }
     const sync = gI => {
-      const o = gI.o; gI.v = o.instanceMatrix.version; gI.w = sig(o.matrixWorld);
+      const o = gI.o; gI.w = sig(o.matrixWorld);
+      if (gI.spots) { gI.v = 0; gI.spots.forEach(([a, b], i) => { full.multiplyMatrices(o.matrixWorld, a); put(gI.at + i, full, b); }); return; }
+      gI.v = o.instanceMatrix.version;
       for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m5); full.multiplyMatrices(o.matrixWorld, m5); put(gI.at + i, full, o.geometry.boundingBox); }
     };
     groups.forEach(sync);
@@ -775,7 +779,7 @@ window.LOOK = (() => {
     S.up(() => {
       let dirty = false;
       for (const it of items) { if (it.i == null) continue; const s = sig(it.o.matrixWorld); if (s !== it.sig) { it.sig = s; put(it.i, it.o.matrixWorld, it.box); dirty = true; } }
-      for (const gI of groups) if (gI.o.instanceMatrix.version !== gI.v || sig(gI.o.matrixWorld) !== gI.w) { sync(gI); dirty = true; }
+      for (const gI of groups) if ((gI.spots ? 0 : gI.o.instanceMatrix.version) !== gI.v || sig(gI.o.matrixWorld) !== gI.w) { sync(gI); dirty = true; }
       if (dirty) mesh.instanceMatrix.needsUpdate = true;
     });
   }

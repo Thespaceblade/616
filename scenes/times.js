@@ -137,9 +137,9 @@
     let tris = 0;
     for (const [v, ps] of byV) {
       const g = variants[v](near);
-      const im = new T.InstancedMesh(g, mat, ps.length);
-      ps.forEach((p, i) => { Q.setFromAxisAngle(Y, p.ry); const s = p.s || 1; Mx.compose(P.set(p.x, p.y || 0, p.z), Q, Sc.set(s, s, s)); im.setMatrixAt(i, Mx); im.setColorAt(i, C('#ffffff').multiplyScalar(.86 + ((i * 37) % 23) / 100)); });
-      im.castShadow = near === true; im.receiveShadow = true; im.name = near === true ? 'Crowd near' : 'Crowd'; S.add(im);
+      const ck = K.kit({ cast: () => near === true, receive: () => true, each: m => { m.name = near === true ? 'Crowd near' : 'Crowd'; } });
+      ps.forEach((p, i) => { Q.setFromAxisAngle(Y, p.ry); const s = p.s || 1; Mx.compose(P.set(p.x, p.y || 0, p.z), Q, Sc.set(s, s, s)); ck.part(g, mat, C('#ffffff').multiplyScalar(.86 + ((i * 37) % 23) / 100), Mx); });
+      ck.finish({ add: o => S.add(o) }, true);
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * ps.length;
     }
     return tris;

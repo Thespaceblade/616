@@ -69,11 +69,11 @@ window.CHI = (function () {
   let _mats;
   function mats() {
     return _mats || (_mats = {
-      body: new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .42 }),
-      hide: new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35, envMapIntensity: .3, side: T.DoubleSide }),   // gunmetal: keeps the bright sky out of the plates
-      glow: new T.MeshStandardMaterial({ color: '#000', emissive: GLOW, emissiveIntensity: 2.6 }),
-      bolt: new T.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false }),
-      cable: new T.MeshStandardMaterial({ color: '#2a2b2d', roughness: .6, metalness: .4 })
+      body: K.mat({ vertexColors: true, roughness: .55, metalness: .42 }),
+      hide: K.mat({ vertexColors: true, roughness: .5, metalness: .35, envMapIntensity: .3, side: T.DoubleSide }),   // gunmetal: keeps the bright sky out of the plates
+      glow: K.mat({ color: '#000', emissive: GLOW, emissiveIntensity: 2.6 }),
+      bolt: K.mat.basic({ color: '#bfefff', transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false }),
+      cable: K.mat({ color: '#2a2b2d', roughness: .6, metalness: .4 })
     });
   }
   const tag = (m, t) => { m.userData.tag = t; return m; };
@@ -174,12 +174,12 @@ window.CHI = (function () {
     const by = {}, M = mats(), out = [], d = new T.Object3D();
     list.forEach(it => { const p = Array.isArray(it) ? it[4] || 'aim' : it.pose || 'aim'; (by[p] = by[p] || []).push(it); });
     for (const p in by) {
-      const sk = soldierKit(p, o.lod || 0), n = by[p].length, a = tag(new T.InstancedMesh(sk.geo, M.body, n), 'troops'), b = tag(new T.InstancedMesh(sk.glow, M.glow, n), 'troops');
-      by[p].forEach((it, i) => {
-        if (Array.isArray(it)) { d.position.set(it[0], it[1], it[2]); d.rotation.set(0, it[3] || 0, 0); d.scale.setScalar(it[5] || 1); d.updateMatrix(); a.setMatrixAt(i, d.matrix); b.setMatrixAt(i, d.matrix); }
-        else { a.setMatrixAt(i, it.m); b.setMatrixAt(i, it.m); }
+      const sk = soldierKit(p, o.lod || 0), k = K.kit({ tint: false, cull: false, cast: m => m === M.body && o.shadow !== false, receive: () => false, each: m => tag(m, 'troops') });
+      by[p].forEach(it => {
+        if (Array.isArray(it)) { d.position.set(it[0], it[1], it[2]); d.rotation.set(0, it[3] || 0, 0); d.scale.setScalar(it[5] || 1); d.updateMatrix(); }
+        const m = Array.isArray(it) ? d.matrix : it.m; k.part(sk.geo, M.body, null, m); k.part(sk.glow, M.glow, null, m);
       });
-      a.castShadow = o.shadow !== false; a.frustumCulled = b.frustumCulled = false; (o.parent || S).add(a); (o.parent || S).add(b); out.push(a, b);
+      out.push(...k.finish({ add: x => (o.parent || S).add(x) }, true));
     }
     return out;
   }

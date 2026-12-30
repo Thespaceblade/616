@@ -30,7 +30,7 @@
     get leaf() { return K.leaves.clump(false); }, get crown() { return K.leaves.clump(true); },
   };
   function kit() {
-    const k = K.kit({ cull: false, cast: (m, s) => s, receive: m => !m.userData.flat });
+    const k = K.kit({ ...K.kit.baked, feet: 'each', cull: false, cast: (m, s) => s, receive: m => !m.userData.flat });
     const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(GEO[g], m, col, x, y, z, w, h, d, rx, ry, rz);
     const any = (g, m, col, x, y, z, w, h, d, ry = 0) => k.put(g, m, col, x, y, z, w, h, d, 0, ry, 0);   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);
@@ -196,6 +196,8 @@
     const D0 = K.districts.get('greenwich'), SAN = D0.fromLL(SANCTUM_LL[0], SANCTUM_LL[1]);
     const gy = ctx.groundY, anchors = { labels: [], sanctum: [SAN[0], 0, SAN[1]], bleecker: BLEECKER };
     const M = { stone: std('#fff', .86), metal: std('#fff', .45, .6), paint: std('#fff', .55, .1), lit: K.mat.basic({ color: '#fff' }), water: std('#fff', .12, .2) };
+    // worn before any part is joined: a joined mesh takes the finish as it is at that moment
+    if (FAC) { FAC.weather(M.stone, { grain: .4 }); FAC.weather(M.paint, { grain: .25 }); FAC.weather(M.metal, { grain: .2, dirt: .8, rust: 1 }); }
     M.lit.userData.flat = true;
     const wsurf = () => { const w = FAC ? fsurf() : surf(); w.fac = !!FAC; return w; };
     const A = kit(), Af = kit(), P = surf(), W = wsurf(), SH = surf();      // masses; fronts (the city's facades); shop atlas
@@ -327,8 +329,9 @@
       if (near) {
         const wm = K.mat.basic({ color: '#eaf6fb', transparent: true, opacity: .62, depthWrite: false }), jets = new T.Group(); jets.name = 'Washington Square fountain jets';
         const plume = new T.Mesh(new T.CylinderGeometry(.25, .9, 7, 8, 1, true), wm); plume.position.set(fx, gy + 4.3, fz); jets.add(plume);
-        const ring = new T.InstancedMesh(GEO.cone, wm, 12), j = new T.Object3D(); ring.frustumCulled = false; jets.add(ring);
-        for (let k = 0; k < 12; k++) { const a = k * pi / 6; j.scale.set(.28, 2.6, .28); j.position.set(fx + Math.cos(a) * (fr - 1.6), gy + 1.9, fz + Math.sin(a) * (fr - 1.6)); j.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); j.updateMatrix(); ring.setMatrixAt(k, j.matrix); }
+        const ring = K.kit({ tint: false, cull: false, cast: () => false, receive: () => false }), j = new T.Object3D();
+        for (let k = 0; k < 12; k++) { const a = k * pi / 6; j.scale.set(.28, 2.6, .28); j.position.set(fx + Math.cos(a) * (fr - 1.6), gy + 1.9, fz + Math.sin(a) * (fr - 1.6)); j.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); j.updateMatrix(); ring.part(GEO.cone, wm, null, j.matrix); }
+        ring.finish(jets, false);
         G.add(jets); ctx.up(t => { plume.scale.y = 1 + Math.sin(t * 3.1) * .06; plume.position.y = gy + .8 + 3.5 * plume.scale.y; });
       }
       anchors.fountain = [fx, gy, fz]; anchors.fountainR = fr;
@@ -418,7 +421,7 @@
 
     // ---- meshes
     const MP = std('#fff', .88, 0, { vertexColors: true, side: T.DoubleSide }), MW = FAC ? FAC.material('brownstone', 0, { batched: true, uvScale: [1, 1], bay: BAY, lit: night ? Math.max(1.2, ctx.lit) : Math.min(.8, ctx.lit) }) : std('#fff', .85, 0, { map: wallAtlas(false), emissiveMap: wallAtlas(true), emissive: '#ffffff', emissiveIntensity: night ? .9 : 0 });
-    if (FAC) { FAC.weather(M.stone, { grain: .4 }); FAC.weather(M.paint, { grain: .25 }); FAC.weather(M.metal, { grain: .2, dirt: .8, rust: 1 }); FAC.weather(MP, { grain: .35 }); }
+    if (FAC) FAC.weather(MP, { grain: .35 });
     const MS = std('#fff', .6, 0, { map: shopAtlas(false), emissiveMap: shopAtlas(true), emissive: '#ffffff', emissiveIntensity: night ? 1.15 : .1 });
     if (FAC) FAC.weather(MS, { grain: .2, dirt: .5 });
     let MWL = null;                                   // the fronts of far copies (the folded city): no bricks or rooms to work out

@@ -182,14 +182,14 @@
     const boughs = new T.Mesh(geo, std('#ffffff', .92, 0, { vertexColors: true, side: T.DoubleSide })); boughs.castShadow = true; boughs.receiveShadow = true; g.add(boughs);
     { // needle sprays over the boughs, so the silhouette breaks up like a real spruce
       const n = 3600, sg = new T.ConeGeometry(.24, .95, 5); sg.translate(0, .47, 0);
-      const sp = new T.InstancedMesh(sg, std('#ffffff', .95), n), M4 = new T.Matrix4(), q = new T.Quaternion(), up = V(0, 1, 0);
+      const sk = K.kit({ receive: () => false }), sm = std('#ffffff', .95), M4 = new T.Matrix4(), q = new T.Quaternion(), up = V(0, 1, 0);
       for (let i = 0; i < n; i++) {
         const h = 1.8 + Math.pow(R(), .9) * (TREE_H - 3), u = (h - 1.6) / (TREE_H - 2.2), r = (6.6 * Math.pow(1 - u, 1.02) + .35) * (.82 + R() * .22), a = R() * tau;
         const dir = V(Math.cos(a), -.35 - R() * .3, Math.sin(a)).normalize(); q.setFromUnitVectors(up, dir);
-        const k = .7 + R() * .6 + (1 - u) * .5; M4.compose(V(Math.cos(a) * r * .8, h - (r / 6.6) * 1.0, Math.sin(a) * r * .86), q, V(k, k, k)); sp.setMatrixAt(i, M4);
-        const d = .6 + R() * .5; sp.setColorAt(i, C('#16301d').multiplyScalar(d));
+        const k = .7 + R() * .6 + (1 - u) * .5; M4.compose(V(Math.cos(a) * r * .8, h - (r / 6.6) * 1.0, Math.sin(a) * r * .86), q, V(k, k, k));
+        const d = .6 + R() * .5; sk.part(sg, sm, C('#16301d').multiplyScalar(d), M4);
       }
-      sp.castShadow = true; g.add(sp);
+      sk.finish(g, true);
     }
     const trunk = new T.Mesh(new T.CylinderGeometry(.22, .55, TREE_H - 1, 10), std('#3a2a1e', .95)); trunk.position.y = (TREE_H - 1) / 2; g.add(trunk);
     // lights: multicoloured LEDs strung round the boughs
@@ -205,13 +205,13 @@
     const star = new T.Group(); star.position.y = TREE_H + .9;
     const crystal = K.mat({ color: '#fff6dc', emissive: '#ffe2a0', emissiveIntensity: 2.6, roughness: .2, metalness: .3 });
     const spikeG = new T.ConeGeometry(.12, 1, 5); spikeG.translate(0, .5, 0);
-    const spikes = new T.InstancedMesh(spikeG, crystal, 74), Mt = new T.Matrix4(), q = new T.Quaternion();
+    const spk = K.kit({ tint: false, cast: () => false, receive: () => false }), Mt = new T.Matrix4(), q = new T.Quaternion();
     for (let i = 0; i < 74; i++) {
       const main = i < 5, a = main ? i / 5 * tau + Math.PI / 2 : R() * tau, z = main ? 0 : (R() - .5) * 1.1;
       const dir = V(Math.cos(a), Math.sin(a), z).normalize(), pts = main ? 1.45 : .35 + .9 * Math.pow(Math.abs(Math.cos((a - Math.PI / 2) * 2.5)), 3) * .8 + R() * .3;
-      q.setFromUnitVectors(V(0, 1, 0), dir); Mt.compose(V(0, 0, 0), q, V(main ? 2.4 : 1.2, pts, main ? 2.4 : 1.2)); spikes.setMatrixAt(i, Mt);
+      q.setFromUnitVectors(V(0, 1, 0), dir); Mt.compose(V(0, 0, 0), q, V(main ? 2.4 : 1.2, pts, main ? 2.4 : 1.2)); spk.part(spikeG, crystal, null, Mt);
     }
-    star.add(spikes); g.add(star);
+    spk.finish(star, false); g.add(star);
     return { g, lights, lm, star, boughs };
   }
 
