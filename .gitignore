@@ -34,3 +34,4 @@ dev/*
 !dev/whitehouse.html
 !dev/cliffhouse.html
 notes/
+!dev/malibu-attack.html
