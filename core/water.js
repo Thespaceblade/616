@@ -237,5 +237,4 @@
     return { map, span };
   }
   K.water = Object.assign(water, { kinds: KINDS, normals, mirror: surface, soft, shore });
-  K.nature.mirror = surface;   // its old name
 })();

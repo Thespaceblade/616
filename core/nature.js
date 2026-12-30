@@ -30,6 +30,9 @@
     { sides: [3, 0, 0, 0], every: 60, card: 4.8, seg: 2 },      // 4 blocks away
     { sides: [3, 0, 0, 0], every: 220, card: 8.2, seg: 1 },       // 5 the far end of the city: over a thousand at once (cityLod)
   ];
+  // The light tier (phones, LOOK in core/look.js) keeps the thinner crowns: fewer cards, each larger.
+  const THIN = { 1: { every: 4, card: 1.6 }, 2: { every: 22, card: 3.2 }, 3: { every: 12, card: 2.5 } };
+  const detail = lod => window.LOOK?.state.tier === 'full' ? DETAIL[lod] : { ...DETAIL[lod], ...THIN[lod] };
   const SPECIES = {
     oak:      { h: 15, r: .36, clear: .2, limbs: 11, len: .4, a0: 1.25, a1: .45, rise: .16, sub: 5, twig: 4, card: .84, per: 10 },
     elm:      { h: 17, r: .36, clear: .26, limbs: 7, len: .56, a0: .7, a1: .3, rise: -.05, sub: 6, twig: 4, card: .8, per: 10 },
@@ -39,7 +42,7 @@
   };
   function grow(kind, seed, lod) {
     return once(`tree ${kind} ${seed} ${lod}`, () => {
-      const o = SPECIES[kind], R = rng(seed * 131 + kind.length * 17), wood = { p: [], n: [], u: [], i: [] }, leaf = { p: [], n: [], u: [], c: [], i: [] }, cards = [], sides = DETAIL[lod].sides;
+      const o = SPECIES[kind], R = rng(seed * 131 + kind.length * 17), wood = { p: [], n: [], u: [], i: [] }, leaf = { p: [], n: [], u: [], c: [], i: [] }, cards = [], sides = detail(lod).sides;
       const tube = (P, r0, r1, n) => { // P: points along it
         if (!n) return; const b = wood.p.length / 3; let len = 0;
         P.forEach((p, i) => { const d = (P[i + 1] || p).clone().sub(P[i - 1] || p).normalize(), e = V().crossVectors(d, Math.abs(d.y) > .9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), f = V().crossVectors(d, e), u = i / (P.length - 1), flare = r0 > .15 && P[0].y < .2 && i === 0 ? 1.7 : 1, r = (r0 + (r1 - r0) * u) * flare; if (i) len += p.distanceTo(P[i - 1]);
@@ -54,10 +57,10 @@
         if (level < 3) { const n = level === 1 ? o.sub : o.twig; for (let i = 0; i < n; i++) { const t = .3 + .7 * (i + R() * .8) / n; branch(at(P, t), lean(P.dir, .5 + R() * .6, i * 2.4 + R()), len * (level === 1 ? .5 : .48) * (1.15 - t * .4), r * .36, level + 1); } if (level === 2) branch(at(P, 1), P.dir, len * .4, r * .4, 3); }
         else for (let i = 0; i < o.per; i++) { const c = at(P, .15 + .85 * (i + R()) / o.per); c.x += (R() - .5) * o.card * .8; c.y += (R() - .5) * o.card * .6; c.z += (R() - .5) * o.card * .8; cards.push(c); }
       };
-      const stem = path(V(0, -.3, 0), V((R() - .5) * .12, 1, (R() - .5) * .12).normalize(), o.h * (o.low ? .34 : .84) + .3, 8, o.low ? .22 : .07, o.low ? 0 : .05); { const q = DETAIL[lod].seg; tube(q ? Array.from({ length: q + 1 }, (_, i) => at(stem, i / q)) : stem, o.r, o.low ? o.r * .55 : .04, sides[0]); } if (o.low) { const e = stem[stem.length - 1]; tube([e, e.clone().add(V(0, .05, 0)), e.clone().add(V(0, .08, 0))], o.r * .55, .005, sides[0]); }
+      const stem = path(V(0, -.3, 0), V((R() - .5) * .12, 1, (R() - .5) * .12).normalize(), o.h * (o.low ? .34 : .84) + .3, 8, o.low ? .22 : .07, o.low ? 0 : .05); { const q = detail(lod).seg; tube(q ? Array.from({ length: q + 1 }, (_, i) => at(stem, i / q)) : stem, o.r, o.low ? o.r * .55 : .04, sides[0]); } if (o.low) { const e = stem[stem.length - 1]; tube([e, e.clone().add(V(0, .05, 0)), e.clone().add(V(0, .08, 0))], o.r * .55, .005, sides[0]); }
       for (let i = 0; i < o.limbs; i++) { const u = (i + R() * .5) / o.limbs, t = o.low ? .5 + .5 * u : o.clear + (1 - o.clear) * u, ang = o.a0 + (o.a1 - o.a0) * u, size = o.cone ? 1.12 - u * o.cone * .95 : .72 + .5 * Math.sin(PI * (.2 + u * .66)); branch(at(stem, t), lean(V(0, 1, 0), ang * (.85 + R() * .3), i * 2.39996 + R() * .6), o.h * o.len * size, o.r * (o.low ? .55 : .42) * (1.05 - u * .5), 1); }
       // leaves: each card shades as part of the whole crown, darker within
-      const box = new T.Box3().setFromPoints(cards), c = box.getCenter(V()), s = box.getSize(V()).multiplyScalar(.5), every = DETAIL[lod].every, big = o.card * DETAIL[lod].card * .5;
+      const box = new T.Box3().setFromPoints(cards), c = box.getCenter(V()), s = box.getSize(V()).multiplyScalar(.5), every = detail(lod).every, big = o.card * detail(lod).card * .5;
       for (let i = (seed * 3) % every; i < cards.length; i += every) {
         const p = cards[i], d = V((p.x - c.x) / s.x, (p.y - c.y) / s.y, (p.z - c.z) / s.z), k = Math.min(1, d.length()), m = V(d.x + (R() - .5) * .7, d.y * .8 + .3 + (R() - .5) * .5, d.z + (R() - .5) * .7).normalize(), w = big * (.7 + R() * .6), b = V(p.x + (R() - .5) * s.x, (p.y - c.y) * .5 + (R() - .62) * s.y * .8, p.z + (R() - .5) * s.z).normalize(), a = V().crossVectors(b, V(R() - .5, .25 + R(), R() - .5).normalize()).normalize().multiplyScalar(w), q = leaf.p.length / 3, sh = (o.low ? .4 + .64 * k * k : .3 + .74 * k * k) * (.9 + .2 * d.y) * (.8 + R() * .4);
         b.multiplyScalar(w); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { leaf.p.push(p.x + a.x * x + b.x * y, p.y + a.y * x + b.y * y, p.z + a.z * x + b.z * y); leaf.n.push(m.x, m.y, m.z); leaf.u.push((x + 1) / 2, (y + 1) / 2); leaf.c.push(sh, sh, sh); } leaf.i.push(q, q + 1, q + 2, q, q + 2, q + 3);
@@ -162,5 +165,5 @@
     return sets.size;
   }
 
-  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, cityLod, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, refine };   // K.nature.mirror: core/water.js
+  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, cityLod, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, refine };
 })();
