@@ -331,8 +331,11 @@
     if (K.still) {
       // One frame: Steve stopped in the avenue, head turned to the man walking up, the SUVs either side and the
       // signs standing over all of it. From knee height, a few steps downtown of him, looking uptown.
+      // Fury is in it too, clear of the page's buttons; a phone's narrow picture stands further back to hold them both.
       S.still = 2.2; S.maxPolar = PI * .7;
-      S.cam = { p: S.frameAt(-1.5, 1, -5.8), t: S.frameAt(2.3, 4.2, 12), fov: 64 }; S.orbit = { az: [-.7, .7], dist: [.4, 2.2], polar: [.7, PI * .64] };
+      const tall = innerWidth < innerHeight * .8;
+      S.cam = tall ? { p: S.frameAt(-.4, 1, -8.6), t: S.frameAt(3.2, 3.9, 12), fov: 62 } : { p: S.frameAt(-1.2, 1.05, -7.2), t: S.frameAt(3.6, 4.2, 12), fov: 64 };
+      S.orbit = { az: [-.7, .7], dist: [.4, 2.2], polar: [.7, PI * .64] };
       if (window.STK) { await SC._h.pause(); dress(S, { H, HE, HU, ST, open, suvs }); }
     }
   };
