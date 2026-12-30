@@ -164,8 +164,8 @@
           const widths = ri === 6 ? [256, 256, 192, 192, 256, 384, 512] : ri % 2 ? [512, 256, 768, 512] : [1024, 256, 384, 384];
           for (const w0 of widths) {
             const w = Math.min(w0, 2048 - x); if (w < 96) break;
-            paintAd(g, x + 2, y + 2, w - 4, rh - 4, ADS[(n * 7 + ri * 3) % ADS.length], R); n++;
-            cells.push({ u0: (x + 3) / 2048, u1: (x + w - 3) / 2048, v0: 1 - (y + rh - 3) / 2048, v1: 1 - (y + 3) / 2048, a: w / rh });
+            const ad = ADS[(n * 7 + ri * 3) % ADS.length]; paintAd(g, x + 2, y + 2, w - 4, rh - 4, ad, R); n++;
+            cells.push({ name: ad[1], u0: (x + 3) / 2048, u1: (x + w - 3) / 2048, v0: 1 - (y + rh - 3) / 2048, v1: 1 - (y + 3) / 2048, a: w / rh });
             x += w;
           }
           y += rh;
@@ -304,7 +304,7 @@
       if (video) { const f = (R() * vid.F) | 0; quad(bVid, c, n, w, h, [[f, 0], [f + 1, 0], [f + 1, 1], [f, 1]]); }
       else {
         const a = w / h; let fit = atlas.cells.filter(q => q.a / a < 1.45 && a / q.a < 1.45), q = (fit.length ? fit : atlas.cells)[(R() * (fit.length || atlas.cells.length)) | 0];
-        if (last.includes(q)) q = fit.find(p => !last.includes(p)) || q; last.unshift(q); last.length = Math.min(last.length, 6);   // not the one next door
+        if (last.includes(q.name)) q = fit.find(p => !last.includes(p.name)) || fit.find(p => p.name !== last[0]) || q; last.unshift(q.name); last.length = Math.min(last.length, 6);   // not the advertiser next door, whichever of its pictures
         quad(bAd, c, n, w, h, [[q.u0, q.v0], [q.u1, q.v0], [q.u1, q.v1], [q.u0, q.v1]]);
       }
       if (near) Af.at(c[0] - n[0] * .35, c[1], c[2] - n[1] * .35, Math.atan2(n[0], n[1]), () => Af.box(M.metal, '#1b1c1e', 0, 0, 0, w + .4, h + .4, .6));

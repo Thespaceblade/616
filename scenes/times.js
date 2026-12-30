@@ -206,7 +206,7 @@
     // ---------------------------------------------------------------- traffic: stopped dead around him
     const SUV = [   // e, u, heading (rad), open doors — six black Suburbans box him in at the 47th Street crossing
       [HE - 4.6, HU + 7.4, UPT + 1.15, [11]], [HE + 5.4, HU + 7.2, UPT - 1.0, [-11]], [HE + 10.5, HU + .8, WESTW + .25, [11, 12]],
-      [HE - 11.2, HU + 6, EASTW - .3, [-11]], [HE + 4.6, HU - 12.4, DOWN + .32, [11, -11]], [HE - 3.2, HU - 13.2, DOWN - .28, [-11, 12]],
+      [HE - 11.6, HU + 1.2, EASTW - .3, [-11]], [HE + 4.6, HU - 12.4, DOWN + .32, [11, -11]], [HE - 3.2, HU - 13.2, DOWN - .28, [-11, 12]],
     ];
     const suvs = SUV.map(([e, u, ry, doors]) => { const [x, z] = at2(e, u); vehicle(A, 'suv', x, z, ry, { col: '#08090b', doors }); return { x, z, ry }; });
     const near = [];
@@ -263,7 +263,7 @@
     cast.push(fury);
     await SC._h.pause();
     // S.H.I.E.L.D. agents at the open doors: dark suits, sidearms up
-    const agents = [[HE - 3.2, HU + 4.2, 1], [HE + 3.6, HU + 4.6, 1], [HE + 7.8, HU - .6, 1], [HE - 7.6, HU + 1.6, 1], [HE + 7.2, HU - 10.4, 1], [HE - 5.6, HU - 11.4, 0], [HE + 8.8, HU + 3.2, 0], [HE - 1.2, HU + 9.8, 1], [HE + .7, HU - 11.2, 0]];
+    const agents = [[HE - 3.2, HU + 4.2, 1], [HE + 3.6, HU + 4.6, 1], [HE + 7.8, HU - .6, 1], [HE - 7.4, HU + 3.9, 1], [HE + 7.2, HU - 10.4, 1], [HE - 5.6, HU - 11.4, 0], [HE + 8.8, HU + 3.2, 0], [HE - 1.2, HU + 9.8, 1], [HE + .7, HU - 11.2, 0]];
     agents.forEach(([e, u, aim], i) => {
       const [x, z] = at2(e, u), f = WEAR.agent(S, x, z, { ry: head(H[0] - x, H[1] - z) + (R() - .5) * .3, aim: !!aim, look: i + (i === 3 ? 2 : 0), lod: i === 8 || i === 0 ? 0 : 1 });
       if (aim) legs(f, [-.28, .2, .22, .12], .03); else { f.rig.arms[0].reach(-.28, -.08, .04); f.rig.arms[1].reach(.18, .1, .3); }
@@ -272,19 +272,11 @@
 
     await SC._h.pause();
     // ---------------------------------------------------------------- the crowd: same figure style, true scale
-    const outfits = [['', 1], ['casual', 2], ['student', 3], ['mj', 4], ['tailored', 5], ['', 6], ['crew', 7], ['', 8], ['mj', 9], ['', 10], ['student', 11], ['', 12]];
     const poses = ['rest', 'phone', 'walk', 'photo', 'point', 'rest', 'hips', 'walk', 'phone', 'rest', 'photo', 'walk'];
-    const tints = ['#2b3442', '#7a2c2a', '#c8c1b3', '#3d5f3a', '#1d1f24', '#6e5a7d', '#b46b2c', '#253f66', '#8b8f96', '#d9cfb8', '#5a3b2a', '#a83b5b'];
-    const variant = i => near => bake('civilian', {
-      seed: 3 + i * 7, seed2: 11 + i * 13, outfit: outfits[i][0], pose: 'stand',
-      after: f => POSE[poses[i]](f, i % 2 ? 1 : -1),
-      map: h => h === '161922' || h === '3d5577' ? ['#22262e', '#3a3f4a', '#5b4b3a', '#2f3e57', '#111'][i % 5] : (['ac5237', 'c59949', '58848b', '43556f', '927593', '383b40', '747b89', 'e4e0d8', '282b39', '323541', 'be6e1f'].includes(h) ? tints[i] : null),
-    }, near === true ? 0 : near || CELL);
-    const variants = outfits.map((_, i) => variant(i));
     const seatCols = ['#3b6fb0', '#c2463e', '#e9e4d8', '#2a2c31', '#5d7d3c', '#d68a2e'];
     const seatVs = seatCols.map((col, i) => near => bake('civilian', { seed: 5 + i * 3, seed2: 9 + i, outfit: i % 2 ? 'mj' : 'student', after: POSE.sit, map: h => ['747b89', '282b39'].includes(h) ? col : h === '161922' ? ['#2b3a55', '#23262c', '#5a4a38'][i % 3] : null }, near === true ? 0 : near || CELL));
-    // whoever stands within sight of the still's camera is a whole figure in the clothes of 2011 (core/streetwear.js)
-    const street = Array.from({ length: 14 }, (_, i) => () => bake('civilian', { make: S0 => WEAR.y11(S0, 0, 0, { look: i, lod: 1, pose: 'stand' }), after: f => POSE[poses[i % 12]](f, i % 2 ? 1 : -1) }, 0));
+    // everybody on the pavement wears the clothes of 2011 (core/streetwear.js); near = true is the whole figure, a number its LOD cell
+    const street = Array.from({ length: 14 }, (_, i) => near => bake('civilian', { make: S0 => WEAR.y11(S0, 0, 0, { look: i, lod: 1, pose: 'stand' }), after: f => POSE[poses[i % 12]](f, i % 2 ? 1 : -1) }, near === true ? 0 : near || CELL));
     // and nobody stands where that camera is, or where it swings to
     const E0 = [-1.5, -5.8], E1 = [2.3, 12], swept = Array.from({ length: 29 }, (_, i) => { const a = (i - 14) * .06, de = E0[0] - E1[0], du = E0[1] - E1[1]; return at2(HE + E1[0] + de * Math.cos(a) - du * Math.sin(a), HU + E1[1] + de * Math.sin(a) + du * Math.cos(a)); });
     const people = [], close = [];
@@ -302,7 +294,7 @@
       if (people.some(p => Math.hypot(p.x - x, p.z - z) < .9) || close.some(p => Math.hypot(p.x - x, p.z - z) < .9)) continue;
       if (swept.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
       const looks = d < 60 ? .85 : .35;
-      const v = (R() * variants.length) | 0;
+      const v = (R() * street.length) | 0;
       const ry = R() < looks ? toward(x, z) + (R() - .5) * .5 : (R() < .5 ? DOWN : UPT) + (R() - .5) * .4;
       const p = { x, z, ry, v, s: .93 + R() * .12 };
       p.d = d; (d < 32 && close.length < 34 ? close : people).push(p);
@@ -319,9 +311,9 @@
     await SC._h.pause();
     // three tiers: full detail near him, a finer LOD across the square, a coarse one only far off where it is a few pixels
     const mid = people.filter(p => p.d < 55).slice(0, 70), far = people.filter(p => !mid.includes(p));
-    let crowdTris = crowd(S, mid, variants, .055);
+    let crowdTris = crowd(S, mid, street, .055);
     await SC._h.pause();
-    crowdTris += crowd(S, far, variants, .16);
+    crowdTris += crowd(S, far, street, .16);
     await SC._h.pause();
     crowdTris += crowd(S, close, street, true);
     await SC._h.pause();
@@ -362,7 +354,7 @@
   function roadway(S, c, on, kerb) {
     const grain = new T.CanvasTexture(K.cv(512, 512, g => { const R = rng(88); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 26000; i++) { const v = 128 + (R() - .5) * 190 | 0, r = .5 + R() * R() * 2.6; g.fillStyle = `rgba(${v},${v},${v},.75)`; g.beginPath(); g.ellipse(R() * 512, R() * 512, r, r * (.6 + R() * .4), R() * 3, 0, 7); g.fill(); } })); grain.wrapS = grain.wrapT = T.RepeatWrapping; grain.anisotropy = 8;   // stones in tar, 1.5 m of it, linear about a half
     const map = K.surfaces.road(), done = new Map(); S.scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || m.map !== map) return; if (!done.has(m)) { const n = m.clone(); n.roughness = .86; n.onBeforeCompile = sh => { sh.uniforms.gritMap = { value: grain }; sh.fragmentShader = 'uniform sampler2D gritMap;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= .55 + .9 * texture2D(gritMap, vUv * 6.).r;'); }; n.customProgramCacheKey = () => 'avenue grit'; done.set(m, n); } o.material = done.get(m); });
-    const worn = K.tex(K.cv(256, 256, g => { const R = rng(61); g.fillStyle = 'rgba(188,188,180,.8)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${R() * .5})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, .4 + R() * R() * 2, .4 + R() * R() * 1.6, R() * 3, 0, 7); g.fill(); } g.strokeStyle = 'rgba(0,0,0,.8)'; for (let i = 0; i < 16; i++) { g.lineWidth = .3 + R() * .8; let x = R() * 256, y = R() * 256; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += (R() - .5) * 40, y += (R() - .5) * 40); g.stroke(); } })); worn.wrapS = worn.wrapT = T.RepeatWrapping;
+    const worn = K.tex(K.cv(256, 256, g => { const R = rng(61); g.fillStyle = 'rgba(172,172,164,.74)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${R() * .5})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, .4 + R() * R() * 2, .4 + R() * R() * 1.6, R() * 3, 0, 7); g.fill(); } g.strokeStyle = 'rgba(0,0,0,.8)'; for (let i = 0; i < 16; i++) { g.lineWidth = .3 + R() * .8; let x = R() * 256, y = R() * 256; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += (R() - .5) * 40, y += (R() - .5) * 40); g.stroke(); } })); worn.wrapS = worn.wrapT = T.RepeatWrapping;
     const b = new K.Batch(), Y = .047, bar = (e0, u0, e1, u1) => { if (![[e0, u0], [e1, u0], [e1, u1], [e0, u1], [(e0 + e1) / 2, (u0 + u1) / 2]].every(q => on(...q))) return; const P = (e, u) => { const q = at2(c.HE + e, c.HU + u); return [q[0], Y, q[1]]; }, k = 1.7; b.quad(P(e0, u0), P(e1, u0), P(e1, u1), P(e0, u1), [0, 1, 0], [[e0 / k, u0 / k], [e1 / k, u0 / k], [e1 / k, u1 / k], [e0 / k, u1 / k]]); };
     // the crossing south of 47th Street: a ladder of bars from kerb to kerb, and the lanes either side of the junction
     const w = kerb(-3, -1), r = kerb(-3, 1); for (let e = w + .5; e < r - .7; e += 1.22) bar(e, -4.5, e + .61, -1.5);
