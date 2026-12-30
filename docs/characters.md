@@ -92,7 +92,7 @@ The numbers of the body are read once and kept. Heads and hair made for a scene 
 
 ## One system: what became of #285
 
-Two pull requests were written for the same brief at the same time. #287 is the one that continues, because every scene already draws its figures through `CH.figure`; #285's owner agreed. Both also made a `core/people.js`, so they could never both land.
+Two pull requests were written for the same brief at the same time. #287 is the one that continues, because every scene already draws its figures through `CH.figure`; #285 was closed by the project owner's decision (its branch stays). Both also made a `core/people.js`, so they could never both land.
 
 | Part of #285 | What happened | Why |
 |---|---|---|
