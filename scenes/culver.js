@@ -20,11 +20,11 @@
   const T = THREE, { PI, sin, cos, atan2, hypot, min, max, floor, sqrt } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
   const cam = (p, t, fov) => ({ p, t, fov });
   const CAMS = { main: cam([36, 1.3, 12.3], [34.7, 2.0, -3.5], 48), tall: cam([38.7, 1.5, 12.6], [35.3, 1.95, -3], 56) };
-  // The other places to stand. The site has the main one and those with site (core/viewpoints.js); all of them are on dev/culver.html
+  // The other places to stand, all on dev/culver.html. The site has one view, from further back; turned toward Knox College it goes on to the broken walkway (core/openings.js)
   const POINTS = [
     { id: '', name: 'The stand-off' }, { id: 'hulk', name: 'The Hulk', ...cam([36.4, 1.1, 3.2], [34.6, 1.55, -1.4], 42) }, { id: 'cannon', name: 'Sonic cannon', ...cam([50.6, 2.9, -21.2], [39.4, 1.3, -9.4], 50) },
-    { id: 'ross', name: 'Ross and Betty', ...cam([-24.9, 1.9, 1.7], [-31.4, 1.5, -3.6], 46) }, { id: 'quad', name: 'The broken walkway at Knox College', site: true, ...cam([-91.2, 2.5, -15], [-90.6, 4.5, 6], 58) },
-    { id: 'wreck', name: 'Turned over', ...cam([42.2, 1.5, -14], [39.6, .55, -20.4], 46) }, { id: 'air', name: 'The whole lawn, from above', site: true, glide: true, ...cam([64, 24, 32], [27, 1, -16], 46) },
+    { id: 'ross', name: 'Ross and Betty', ...cam([-24.9, 1.9, 1.7], [-31.4, 1.5, -3.6], 46) }, { id: 'quad', name: 'The broken walkway at Knox College', ...cam([-91.2, 2.5, -15], [-90.6, 4.5, 6], 58) },
+    { id: 'wreck', name: 'Turned over', ...cam([42.2, 1.5, -14], [39.6, .55, -20.4], 46) }, { id: 'air', name: 'The whole lawn, from above', ...cam([64, 24, 32], [27, 1, -16], 46) },
   ];
   // Who stands where. To put a better model in, change its maker in core/cast2008.js, or `make` here: (S, slot) -> an object with its feet on y = 0
   // ry turns the figure from facing +z. All are filled, by the site's own figures in this film's clothes; core/cast2008.js lists what is not as in the film
@@ -125,5 +125,5 @@
     const w = c.at(0, 0, 0); S.label('Knox College', w[0], c.roof + 5, w[2]); S.label('University College', 8, k.H(8, -119) + 38, -119); CANNONS.forEach(([x, z]) => S.label('Sonic cannon', x, k.H(x, z) + 3.8, z)); S.label('Convocation Hall', 12, k.H(12, 79) + 26, 79);
   }
   SC.culver = { at: [43.6615, -79.3956], r: 900, sky: 0, build, bare: true, away: true, building: 'Building King’s College Circle', still: 3, slots: SLOTS };
-  SC.culver.points = () => POINTS.filter(p => !p.id || p.site); SC.culver.spots = POINTS;
+  SC.culver.points = () => []; SC.culver.spots = POINTS;
 })();
