@@ -5,8 +5,9 @@
 //   ARMOR.MARK4.helmet(fig)                                 the helmet alone, to stand somewhere: y = 0 at its rim, looking along +z
 //   ARMOR.MARK4.head(S, { shades })                         the bare head alone, for the neck of another suit
 //
-// Adapted from the Mark III: a cleaner, brighter red, gold carried up the outside of the upper arms and thighs, a broad smooth breastplate
-// with a round bezel, rounder shoulder caps, and a collar of gold and steel segments for the helmet to come off at. The jointed body, the plates of
+// Adapted from the Mark III: a cleaner, brighter red, gold carried up the outside of the upper arms and thighs, a round
+// steel bezel, rounder shoulder caps, a dark undersuit that fills the knees when they bend far, and a collar of gold and steel segments
+// for the helmet to come off at. The jointed body, the plates of
 // the arms, legs and back, and the helmet's shape are the Mark III's. The head is one of core/characters.js's people: plain, no likeness.
 (() => {
   'use strict';
@@ -16,12 +17,6 @@
   const PAINT = { a00f17: RED, cf963a: GOLD };
   const kept = new Map(); function repaint(root) { root.traverse(o => { const m = o.material; if (!o.isMesh || !m.color) return; const to = PAINT[m.color.getHexString()]; if (!to) return; if (!kept.has(m)) { const n = m.clone(); n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(to); n.roughness = Math.min(n.roughness, .34); kept.set(m, K.shared(n)); } o.material = kept.get(m); }); }
   const part = (to, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; o.userData.dynamic = true; to.add(o); return o; };
-  // A curved plate a little off the body: angles round it (0 in front, + to his left), heights on the trunk.
-  function shell(fig, a0, a1, y0, y1, out, shape) {
-    const nu = 14, nv = 10, p = [], uv = [], idx = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const v = j / nv, u = i / nu, [l, h] = shape ? shape(v) : [0, 1], q = CH.surface(fig, a0 + (a1 - a0) * (l + (h - l) * u), y0 + (y1 - y0) * v, out * (i % nu && j % nv ? 1 : .55)); p.push(q.x ?? q[0], q.y ?? q[1], q.z ?? q[2]); uv.push(u * .2, v * .2); }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1; idx.push(a, b, c, b, c + 1, c); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-  }
   function make(S, p) {
     const fig = ARMOR.SUITS.mark3.make(S, p), r = fig.rig; repaint(fig); fig.updateMatrixWorld(true);
     // a rounder cap over each shoulder, with a dark seat and a gold pin; gold down the outside of the upper arm
@@ -30,7 +25,8 @@
       part(g, once('sleeve', () => new T.CylinderGeometry(1, .92, 1, 18, 1, true, -.85, 1.7)), once('goldside', () => { const m = gold().clone(); m.side = T.DoubleSide; return m; }), [0, -L * .62, 0], [.094, L * .36, .1], [0, s * PI / 2, 0]); });
     // gold panels along the outside of the thighs
     r.legs.forEach((l, i) => { const s = SIDES[i], d = l.worldToLocal(r.knees[i].getWorldPosition(V())), L = d.length(), g = new T.Group(); g.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); l.add(g); part(g, once('thigh', () => new T.CylinderGeometry(1, .82, 1, 18, 1, true, -.62, 1.24)), once('goldside', () => 0), [0, -L * .52, 0], [.128, L * .5, .132], [0, s * (PI / 2 - .45), 0]); });
-    // the breastplate over the seams of the older one, and a round bezel
+    r.knees.forEach(k => part(k, once('knee', () => new T.SphereGeometry(1, 20, 14)), dark(), [0, 0, 0], [.074, .085, .08]));
+    // a round bezel
     const bez = r.trunk.getObjectByName('reactor'); if (bez) { const g = once('bezel', () => new T.TorusGeometry(.079, .008, 10, 40)); part(r.trunk, g, steel(), [bez.position.x, bez.position.y, bez.position.z - .021]); }
     // the collar, in segments
     for (let i = 0; i < 11; i++) { const a = (i / 11) * PI * 2; part(r.trunk, once('seg', () => new T.BoxGeometry(.05, .036, .016)), i % 2 ? gold() : steel(), [Math.sin(a) * .106, .602 - .012 * Math.cos(a), Math.cos(a) * .1 - .008], [1, 1, 1], [-.35 * Math.cos(a), a, 0, 'YXZ']); }

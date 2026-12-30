@@ -197,7 +197,7 @@ window.LOOK = (() => {
     thor: [13, 'clear'], gargantos: [12, 'clear'], queens: [11, 'clear'],
     ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
     triskelion: [15.8, 'broken'],                                       // a bright afternoon with cloud about, the sun beyond the tower (hour judged)
-    randys: [7.08, 'fair', 21.9 * Math.PI / 180],                       // the morning after: the real sun at Inglewood about 7 in late May, 73 degrees east of north, 14 up (hour judged)
+    randys: [7.51, 'fair', 7.5 * Math.PI / 180],                        // the morning after: the real sun at Inglewood about half past 7 in early April, 89 degrees east of north, 11 up (day and hour judged)
     leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night

@@ -8,13 +8,14 @@
 (() => {
   'use strict';
   const T = THREE, { PI, sin, cos } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = INGLEWOOD.donut;
-  // Real sun at 33.96 N, 118.37 W, about 7 in the morning at the end of May: 73 degrees east of north, 14 degrees up.
-  const SUN = [.927, .24, -.287], LIGHT = { fair: { tod: 'morning', weather: 'fair', look: 'morning', lit: 0, exp: 1, sky: { top: '#5d8cc0', mid: '#dfe3e2', bot: '#a7a79f', sun: SUN, sunCol: '#fff0d0', fog: '#cfd3d2', near: 400, far: 9000 }, li: { sky: '#d3e0ee', ground: '#7d7463', hemi: 1.1, sunCol: '#ffe2b8', sun: 2.8, dir: SUN } } };
+  // Real sun at 33.96 N, 118.37 W, about half past 7 in the morning in early April: 89 degrees east of north, 11 degrees up. The film dates
+  // the morning nowhere; the day and hour are the ones that put the sun in the hole of the donut, low on the left of him, as in the picture.
+  const SUN = [.983, .186, -.012], LIGHT = { fair: { tod: 'morning', weather: 'fair', look: 'morning', lit: 0, exp: 1, sky: { top: '#5d8cc0', mid: '#dfe3e2', bot: '#a7a79f', sun: SUN, sunCol: '#fff0d0', fog: '#cfd3d2', near: 400, far: 9000 }, li: { sky: '#d3e0ee', ground: '#7d7463', hemi: 1.1, sunCol: '#ffe2b8', sun: 2.8, dir: SUN } } };
   // A place by the donut: p metres along its plane to the north-east, q up from its middle, n out of its lettered face.
   const at = (p, q, n) => D.world([p, q, n]).toArray();
   const FURY_AT = [6.5, 6.9], CAMS = {
     main: { p: [11.6, 2, 22.6], t: [.6, 5.9, -.6], fov: 40 }, mainTall: { p: [12.4, 2, 24.6], t: [.3, 5.8, -.6], fov: 50 },
-    donut: { p: at(-1.6, -.78, -2.5), t: at(-.02, -1.12, 0), fov: 36 }, donutTall: { p: at(-1.8, -.7, -2.8), t: at(-.02, -1.05, 0), fov: 58 },
+    donut: { p: at(-1.25, -.98, -2.25), t: at(-.08, -1.18, 0), fov: 40 }, donutTall: { p: at(-1.35, -.9, -2.5), t: at(-.24, -1.12, 0), fov: 56 },
     fury: { p: [9.4, 1.75, 9.9], t: [2.4, 4.6, 1.6], fov: 58 }, furyTall: { p: [9.6, 1.75, 11.2], t: [2.6, 4.6, 1.6], fov: 72 }, lot: { p: [-15.5, 1.7, 9.6], t: [.4, 5.2, -1.2], fov: 56 }, lotTall: { p: [-15.5, 1.7, 11.6], t: [-.2, 5.2, -1.2], fov: 66 },
     wide: { p: [33, 9, 37], t: [-6, 4.5, -6], fov: 46 }, air: { p: [-46, 34, 44], t: [8, 2, -8], fov: 48 },
   };
@@ -23,11 +24,17 @@
 
   // ------------------------------------------------------------------ how he lies: hips at the bottom of the hole, back against the south-west
   // side, facing the morning. tilt: the whole body back; at: the hips, along the plane, up and out. The rest is a pose of core/armor.js.
-  const LIE = { at: [-.2, -1.545, .02], tilt: -.72, turn: .3,
-    pose: { bend: .22, twist: .1, nod: .3, look: .42, hip: [[-1.62, .1], [-.98, .16]], knee: [1.78, .22], foot: [.1, .1], hand: [[.12, .72, .32], [.52, .02, -.12]], pole: [[.9, -1, .3], [.6, .2, -1]], palm: [[-1, .1, .5], [-.2, -1, .2]] } };
-  function lie(S) {
-    const f = ARMOR.SUITS.mark4.make(S, 'stand'), off = ARMOR.MARK4.bare(f), r = f.rig; ARMOR.pose(f, LIE.pose); f.name = 'Tony Stark'; f.position.set(...at(...LIE.at)); f.rotation.set(0, Math.atan2(D.along.x, D.along.z), 0); r.body.rotation.set(LIE.tilt, LIE.turn, 0, 'YXZ'); r.body.position.copy(r.legs[0].position).add(r.legs[1].position).multiplyScalar(-.5).applyQuaternion(r.body.quaternion); S.add(f); f.updateMatrixWorld(true); return { f, off };
+  // leg: thigh forward, thigh outward, turned about its own length, knee, and the foot down and in; right, then left.
+  const LIE = { at: [-.403, -1.545, .036], tilt: -.72, turn: .646, bend: .14, twist: .08, nod: .36, look: .25,
+    leg: [[-1.351, -.095, 0, 1.236, .824, 0], [-.908, .391, 1.248, 1.666, .496, 0]],
+    hand: [[.13, .715, .215], [.394, .001, .029]], pole: [[.9, -1, .3], [.6, -.5, -1]], palm: [[-.95, .15, .4], [-.2, -1, .2]] };
+  const _y = V(0, 1, 0), _x = V(1, 0, 0), quat = (v, a) => new T.Quaternion().setFromAxisAngle(v, a);
+  function place(f, L) {
+    const r = f.rig; ARMOR.pose(f, { bend: L.bend, twist: L.twist, nod: L.nod, look: L.look, hand: L.hand, pole: L.pole, palm: L.palm });
+    L.leg.forEach(([up, out, roll, knee, toe, turn], i) => { const s = i ? 1 : -1; r.legs[i].quaternion.copy(quat(_y, s * out)).multiply(quat(_x, up)).multiply(quat(_y, s * roll)); r.knees[i].rotation.set(knee, 0, 0); r.feet[i].rotation.set(toe, 0, s * turn); });
+    f.position.set(...at(...L.at)); f.rotation.set(0, Math.atan2(D.along.x, D.along.z), 0); r.body.rotation.set(L.tilt, L.turn, 0, 'YXZ'); f.updateMatrixWorld(true); const h = r.legs[0].getWorldPosition(V()).add(r.legs[1].getWorldPosition(V())).multiplyScalar(.5); f.position.multiplyScalar(2).sub(h); f.updateMatrixWorld(true); return f;
   }
+  function lie(S) { const f = ARMOR.SUITS.mark4.make(S, 'stand'), off = ARMOR.MARK4.bare(f); f.name = 'Tony Stark'; S.add(place(f, LIE)); return { f, off }; }
   // The height of the donut's inner side under a place in the hole.
   function floor(p, n) { let a = -.2, b = -3.2; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; D.gap(D.world([p, m, n])) > 0 ? a = m : b = m; } return (a + b) / 2; }
   // Puts a thing on it, leaning with the slope by k.
@@ -38,7 +45,7 @@
   function box() {
     const g = new T.Group(), m = card(), w = .37, d = .27, h = .07, side = (x, y, z, sx, sy, rx, ry, rz = 0) => { const o = new T.Mesh(new T.PlaneGeometry(sx, sy), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     side(0, .002, 0, w, d, -PI / 2, 0); side(0, h / 2, d / 2, w, h, 0, 0); side(0, h / 2, -d / 2, w, h, 0, 0); side(w / 2, h / 2, 0, d, h, 0, PI / 2); side(-w / 2, h / 2, 0, d, h, 0, PI / 2);
-    const lid = new T.Group(); lid.position.set(0, h, -d / 2); lid.rotation.x = -.55; g.add(lid); const top = new T.Mesh(new T.PlaneGeometry(w, d), m); top.position.y = d / 2; top.castShadow = true; lid.add(top); for (const s of [-1, 1]) { const f = new T.Mesh(new T.PlaneGeometry(.06, d * .9), m); f.position.set(s * (w / 2 + .026), d / 2, .012); f.rotation.y = -s * .5; f.castShadow = true; lid.add(f); } const tip = new T.Mesh(new T.PlaneGeometry(w * .96, .06), m); tip.position.set(0, d + .026, .013); tip.rotation.x = .5; lid.add(tip);
+    const lid = new T.Group(); lid.position.set(0, h, -d / 2); lid.rotation.x = -.95; g.add(lid); const top = new T.Mesh(new T.PlaneGeometry(w, d), m); top.position.y = d / 2; top.castShadow = true; lid.add(top); for (const s of [-1, 1]) { const f = new T.Mesh(new T.PlaneGeometry(.06, d * .9), m); f.position.set(s * (w / 2 + .026), d / 2, .012); f.rotation.y = -s * .5; f.castShadow = true; lid.add(f); } const tip = new T.Mesh(new T.PlaneGeometry(w * .96, .06), m); tip.position.set(0, d + .026, .013); tip.rotation.x = .5; lid.add(tip);
     for (const s of [-1, 1]) { const f = side(s * (w / 2 + .045), h + .004, 0, .1, d * .86, -PI / 2, 0); f.rotation.set(-PI / 2, s * .22, 0); }
     [['#b87a3e', -.11, .05], ['#6a3d22', .0, .055], ['#c58a4c', .11, .045], ['#d7a45f', -.06, -.06], ['#e6cfae', .06, -.06]].forEach(([c, x, z], i) => { const o = donut(c, i % 2 ? '#5b3320' : null); o.position.set(x, .026, z); o.rotation.y = i; g.add(o); }); return g;
   }
@@ -50,8 +57,8 @@
     const W = await INGLEWOOD.build(S); await K.slice();
 
     const { f: tony, off } = lie(S), stand = new T.Group(); await K.slice();
-    off.name = 'Mark IV helmet'; stand.add(off); rest(stand, .44, -.5, D.turn + PI - .1, .15); S.add(stand);
-    const b = box(); b.name = 'Box of donuts'; b.position.set(...at(.12, -1.31, -.02)); b.rotation.set(.06, D.turn + PI + .1, .16, 'YXZ'); S.add(b); { const d = donut('#c08345'); rest(d, -.12, -.62, 0, 1); d.position.y += .016; S.add(d); }
+    off.name = 'Mark IV helmet'; stand.add(off); rest(stand, 0, -.6, D.turn + PI + .25, .3); S.add(stand);
+    const b = box(); b.name = 'Box of donuts'; b.scale.setScalar(.85); b.position.set(...at(-.26, -1.479, -.33)); b.rotation.set(-.1, D.turn + PI + .3, .02, 'YXZ'); S.add(b); { const d = donut('#c08345'); rest(d, -.12, -.62, 0, 1); d.position.y += .016; S.add(d); }
     { const palm = tony.getObjectByName('repulsor_right'), m = new T.Sprite(new T.SpriteMaterial({ map: K.glowTex, color: '#dff3ff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); m.scale.setScalar(.13); m.position.z = .012; if (palm && K.glowTex) palm.add(m); }
 
     const [fx, fz] = FURY_AT, fury = FURY.build(S, { x: fx, z: fz, y: W.H(fx, fz), ry: Math.atan2(D.mid.x - fx, D.mid.z - fz), lod: 0 }); FURY.look(fury, .5, 0); fury.rig.trunk.rotation.x = -.06; await K.slice();
