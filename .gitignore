@@ -18,6 +18,7 @@ dev/*
 !dev/carrier.html
 !dev/carrier.js
 !dev/dc.html
+!dev/hydra-factory.html
 !dev/forest.html
 !dev/forest.js
 !dev/molten.html

@@ -54,6 +54,8 @@ window.FILMS = {
 window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: "Steve Rogers becomes a super-soldier and chases a Hydra agent to the water, from a lab hidden behind a Brooklyn antique shop to Pier 13." },
+  { id: 'hydraFactory', where: 'alps', y: 1943.8, year: '1943', title: 'Out of the Hydra factory', place: 'Krausberg, in the Austrian Alps', boro: 'The Alps', film: 'Captain America: The First Avenger', rel: '2011',
+    text: "Bucky Barnes crosses a beam over the fire while Steve Rogers waits his turn, and the soldiers Steve has freed run for the gate, at Hydra's weapons factory in the Austrian Alps." },
   { id: 'hydraTrain', where: 'alps', y: 1945, year: '1945', title: "Bucky falls from Hydra's train", place: 'A mountain railway in the Austrian Alps', boro: 'The Alps', film: 'Captain America: The First Avenger', rel: '2011',
     text: "Bucky Barnes hangs from a broken rail on Hydra's armoured train, where a blast has torn the carriage open, and Steve Rogers reaches for his hand, high over a gorge in the Austrian Alps." },
   { id: 'valkyrie', where: 'arctic', y: 1945, year: '1945', title: 'The Valkyrie goes down', place: 'Over the Arctic ice', boro: 'The Arctic', film: 'Captain America: The First Avenger', rel: '2011',
