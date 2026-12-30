@@ -201,7 +201,7 @@ window.FOREST = (() => {
     const light = () => {
       const d = V(...o.moon.dir).normalize(), sun = S.sunLight, k = o.moon.power, dist = sun.position.distanceTo(sun.target.position); sun.color.set(o.moon.colour); sun.intensity = (o.season === 'winter' ? 1.35 : 1.9) * k; sun.position.copy(sun.target.position).addScaledVector(d, dist); if (S._fit) S._fit.dir.copy(d);
       const snowy = o.season === 'winter' ? .62 : 1; S.hemiLight.intensity = o.fill * snowy * (1.05 + .55 * Math.min(k, 1.5)); const r = window.NYC?.renderer; if (r) S.scene.environment = S._sky.env(r); U.frSnow.value = o.season === 'winter' ? -900 : o.snow; U.frMoss.value = o.season === 'winter' ? .2 : o.moss;
-      const f = F.fogU; if (f) { f.fgD.value = o.fog.density * (lite() ? .9 : 1); f.fgT.value = Math.max(.4, o.fog.height); f.fgS.value = o.fog.shafts; f.fgW.value = calm() ? 0 : o.fog.drift; f.fgL.value.copy(d); f.fgM.value.set(o.moon.colour).multiplyScalar(.52 * k); f.fgA.value.set('#5d74a6').multiplyScalar(.17 * o.fill * (.5 + .5 * Math.min(k, 1.5))); }
+      const f = F.fogU; if (f) { f.fgD.value = o.fog.density * (lite() ? .62 : 1); f.fgT.value = Math.max(.4, o.fog.height); f.fgS.value = o.fog.shafts; f.fgW.value = calm() ? 0 : o.fog.drift; f.fgL.value.copy(d); f.fgM.value.set(o.moon.colour).multiplyScalar(.52 * k); f.fgA.value.set('#5d74a6').multiplyScalar(.17 * o.fill * (.5 + .5 * Math.min(k, 1.5))); }
     };
 
     // ---------- where the trees stand, and what became of them
