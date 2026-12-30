@@ -82,6 +82,8 @@ The map also leaves New York. In London, the Old Royal Naval College and Camden 
 
 Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
 
+Afghanistan has one event from *Iron Man*: [Out of the cave](https://616.jasonindata.com/map.html#caveescape), Tony Stark's escape in the Mark I.
+
 ## How it works
 
 - **A real city.** Over a million buildings from NYC Open Data, with real footprints, streets, trees and shorelines.
