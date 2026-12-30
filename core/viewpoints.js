@@ -70,7 +70,7 @@
     // key: the event on screen; list: its viewpoints; first: the name of its main view; now: the one chosen ('' the main view); main: the camera the event opened
     // with, and S the scene it belongs to; turn: counts the choices, so that a later one ends the wait of an earlier one.
     let key = null, list = [], first = '', now = '', main = null, turn = 0, moving = false;
-    const press = () => el.querySelectorAll('button').forEach(b => { const on = b.dataset.point === now; b.setAttribute('aria-pressed', on); if (on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2 }); });
+    const press = () => el.querySelectorAll('button').forEach(b => { const on = b.dataset.point === now; b.setAttribute('aria-pressed', on); if (on && el.scrollWidth > el.clientWidth) el.scrollLeft += b.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - b.offsetWidth) / 2; });
     const find = id => list.find(c => c.id === id), sceneOf = id => { const c = find(id); return c?.stand ? other(key, c) : key; };
     const until = (test, mine) => new Promise(ok => { (function look() { if (turn !== mine) ok(false); else if (test()) ok(true); else requestAnimationFrame(look); })(); });
     const show = id => { for (const c of list) for (const o of c.only || []) o.visible = c.id === id; };
