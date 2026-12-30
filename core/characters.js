@@ -2045,6 +2045,8 @@ window.CH = (() => {
     for(const r of Array.isArray(root)?root:[root])if(r)r.traverse(o=>{if(o.rig&&o.rig.levels&&!o.rig.settled&&(!take||take(o))){o.updateWorldMatrix(true,true);all.push([o,size(S,o)]);}});
     all.sort((a,b)=>(b[1]??99)-(a[1]??99)).forEach(([o,px],i)=>{
       const lod=px===null?o.rig.lod:px>=(i<5?22:42)&&i<FINE?0:px>=10?1:2;
+      // A head this small shows no single hair: half as many, each half as wide again.
+      o.rig.mid=lod===0&&px!==null&&px<80;
       try{settle(o,lod,live,lod===0&&i<CLOSEST&&px!==null&&px>=130);if(live)pool(S,o,lod===2);}catch(e){console.warn('settle',o.name,e);}
     });
   }
@@ -2753,7 +2755,7 @@ window.CH = (() => {
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
       const S=hairStyles[style];
       if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;if(!real)visage.geometry=faceGeo(htype,who,scalpLine);}
-      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
+      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,mid:!!(mine&&mine.mid&&!LOD),...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
       if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?-7.95:0,brim:hatted?7.72:0,...(is('strange')?{grey:7}:{})});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
       if(is('strange')&&!real){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
