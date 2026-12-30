@@ -1,6 +1,7 @@
 // 616 | Explosions, fires, smoke and buildings that break: one system for any scene.
 //
-//   const X = RUIN.effects(S, { seed, wind: [x, z], ground(x, z) -> y, cycle: 40, amount: 1 })
+//   const X = RUIN.effects(S, { seed, wind: [x, z], ground(x, z) -> y, cycle: 40, amount: 1, keep: [[x0, z0, x1, z1]] })
+//                    keep: rooms under a roof, where nothing thrown by a blast may come down
 //     X.fire({ at, size, height, spread, n, power, seed })                      flames that burn all the time, `spread` metres across
 //     X.smoke({ at, size, top, rise, life, n, dark, thick, hot, seed })          a column: `size` at its foot, `top` across at its head
 //     X.blast({ at, size, time, every, seed, to: [x, y, z], heat, dust, debris, sparks, light })
@@ -16,7 +17,8 @@
 //     B.wall(mat, { a: [x, z], b: [x, z], y0, y1, thick, cell, hold, uv })       a wall in broken-edged pieces that fit exactly while it stands
 //     B.panel(mat, corners, { thick, cell, hold, fall, uv })                     the same for any flat or slightly bent four-cornered piece (roofs)
 //                                                                                uv: metres to one repeat of the picture, or [across, up]
-//     B.part(mat, geometry, { hold, fall, out: [x, z], tint })                   one piece of any shape (a truss, a window)
+//     B.part(mat, geometry, { hold, fall, out: [x, z], tint, dim })              one piece of any shape (a truss, a window)
+//                                                                                dim: 0 to 1, how dark it goes once it is down (lit glass)
 //     B.finish()     B.set(level)     B.level
 //       level: 0 intact, .25 windows out and scorched, .5 breached, .75 partly collapsed, 1 collapsed (RUIN.LEVELS)
 //       hits: where the damage starts and how far it reaches. hold: 0 (glass) to 1 (steel frame), how long a piece stays up
@@ -106,7 +108,7 @@ window.RUIN = (() => {
     vertexShader: `attribute vec4 iP, iV, iD; uniform float t, k; uniform vec2 wind; varying float vA; varying vec2 vUv;
       vec3 at(float a) { float drag = (1. - exp(-a * .9)) / .9; vec3 p = iP.xyz + iV.xyz * (iD.x > .5 ? drag : a); p.y -= 4.9 * a * a * iD.x * .8; p.xz += wind * a * a * .4 * (1. - iD.x); p.xz += (1. - iD.x) * vec2(sin(a * 2.1 + iP.x * 7.), cos(a * 1.7 + iP.z * 5.)) * .35 * a; return p; }
       void main() { float a = t - iP.w; if (iD.z > 0.) a = mod(a, iD.z); vUv = uv; float u = a / iV.w; vA = u < 0. || u > 1. ? 0. : smoothstep(0., .06, u) * (1. - u * u) * k; if (vA <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
-        vec3 A = (viewMatrix * vec4(at(a), 1.)).xyz, B = (viewMatrix * vec4(at(max(0., a - (iD.x > .5 ? .045 : .03))), 1.)).xyz, d = A - B; vec2 n = normalize(vec2(-d.y, d.x) + 1e-5); float w = max(iD.y, -A.z * .00075); vec3 p = mix(B, A, uv.y); p.xy += n * position.x * w * 2.; gl_Position = projectionMatrix * vec4(p, 1.); }`,
+        vec3 A = (viewMatrix * vec4(at(a), 1.)).xyz, B = (viewMatrix * vec4(at(max(0., a - (iD.x > .5 ? .045 : .03))), 1.)).xyz, d = A - B; vec2 n = normalize(vec2(-d.y, d.x) + 1e-5); float w = max(iD.y, -A.z * .0013); vec3 p = mix(B, A, uv.y); p.xy += n * position.x * w * 2.; gl_Position = projectionMatrix * vec4(p, 1.); }`,
     fragmentShader: `varying float vA; varying vec2 vUv; void main() { float e = 1. - abs(vUv.x * 2. - 1.); gl_FragColor = vec4(vec3(5., 1.9, .42) * e * vA, 1.);${OUT} }` });
 
   // Lumps and bent plates, for what is thrown.
@@ -123,7 +125,7 @@ window.RUIN = (() => {
       fire({ at, size = 1, height = size * 1.9, spread = size, n = Math.ceil(3 + spread * 1.6), power: k = 1, lean = .22, light = 0, seed }) {
         const R = seedOf(at, seed);
         for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * spread * .5, h = height * (.55 + R() * .6) * (1 - r / spread * .5); flames.push([at[0] + Math.cos(a) * r, at[1], at[2] + Math.sin(a) * r, h, size * (.75 + R() * .6), R(), k, lean]); }
-        glows.push({ p: V(at[0], at[1] + height * .35, at[2]), r: spread * 2.2 + height * 2.2, k: Math.min(1.6, .7 + size * .22) * k, light, w: R() * 9 }); return api;
+        glows.push({ p: V(at[0], at[1] + height * .35, at[2]), r: spread * .7 + height * 1.3, k: Math.min(1.6, .7 + size * .22) * k, light, w: R() * 9 }); return api;
       },
       smoke({ at, size = 2, top = size * 6, rise = 30, life = 14, n = 40, dark = .05, pale = .16, thick = .7, hot = 0, lean = 1, seed }) {
         const R = seedOf(at, seed); n = Math.max(4, n * few | 0);
@@ -147,7 +149,7 @@ window.RUIN = (() => {
           puffs.push({ tile: R() * 4 | 0, run(e, t) { const a = age(t); if (a < 0 || a > life) { e.a = 0; return; } const g = 1 - Math.exp(-a / slow * .45), q = a / life; e.x = at[0] + Math.cos(a0) * far * g + to[0] * size * g * .5; e.z = at[2] + Math.sin(a0) * far * g + to[2] * size * g * .5; e.y = Y + size * (.12 + .2 * g + .2 * q); e.s = size * lerp(.3, .75, g) * s * (1 + q * .5); e.c = tone; e.heat = 0; e.a = .42 * sm(0, .3, a) * (1 - sm(.3, 1, q)) * Math.min(1, power); e.turn = turn + g; } }); }
         for (let i = 0; i < ns; i++) { const v = dir().add(V(to[0] * 1.2, to[1] * 1.2 + .25, to[2] * 1.2)).multiplyScalar((2.2 + R() * 3.4) * Math.sqrt(size) * 1.5); sparks.push([at[0] + v.x * .05, at[1], at[2] + v.z * .05, time + R() * .15, v.x, v.y, v.z, .7 + R() * 1.7, 1, .012 + R() * .014, every]); }
         for (let i = 0; i < debris * (small() ? .5 : 1); i++) { const v = dir().add(V(to[0] * 1.3, to[1] * 1.3 + .3, to[2] * 1.3)).multiplyScalar((1.2 + R() * 2.4) * Math.sqrt(size) * 1.6), p0 = V(at[0] + v.x * .06, Math.max(Y + .3, at[1] + v.y * .06), at[2] + v.z * .06), k = .07 + Math.pow(R(), 5) * .13 * size, flat = R() < .3;
-          const h = p0.y - Y - k * .3, land = (v.y + Math.sqrt(Math.max(0, v.y * v.y + 19.6 * h))) / 9.8; bits.push({ age, every, p0, v, land, k, flat, spin: V(R() * 9 - 4.5, R() * 9 - 4.5, R() * 9 - 4.5), q: [R() * 6, R() * 6, R() * 6], c: flat ? ['#24272a', '#3a3029', '#1b1c1e'][R() * 3 | 0] : ['#6d6a64', '#57544f', '#7f7b73', '#3c3a37'][R() * 4 | 0] }); }
+          const h = p0.y - Y - k * .3, land = (v.y + Math.sqrt(Math.max(0, v.y * v.y + 19.6 * h))) / 9.8, lx = p0.x + v.x * land, lz = p0.z + v.z * land; if ((o.keep || []).some(([a, b, c, d]) => lx > a && lx < c && lz > b && lz < d)) continue; bits.push({ age, every, p0, v, land, k, flat, spin: V(R() * 9 - 4.5, R() * 9 - 4.5, R() * 9 - 4.5), q: [R() * 6, R() * 6, R() * 6], c: flat ? ['#24272a', '#3a3029', '#1b1c1e'][R() * 3 | 0] : ['#6d6a64', '#57544f', '#7f7b73', '#3c3a37'][R() * 4 | 0] }); }
         return api;
       },
       embers({ at, spread = 3, rise = 7, n = 40 }) { const R = seedOf(at, 5); for (let i = 0; i < n * few; i++) { const a = R() * TAU, r = Math.sqrt(R()) * spread, life = 2.6 + R() * 3; sparks.push([at[0] + Math.cos(a) * r, at[1] + R() * .5, at[2] + Math.sin(a) * r, R() * life, (R() - .5) * .7, rise / life * (.6 + R() * .7), (R() - .5) * .7, life, 0, .011 + R() * .012, life]); } return api; },
@@ -208,17 +210,17 @@ window.RUIN = (() => {
     const yields = (c, hold) => clamp(.06 + hold * .3 + .3 * Math.pow(reach(c), .85) + (R() - .5) * .13, .05 + hold * .12, .94);
     const lay = m => { let l = lays.get(m); if (!l) lays.set(m, l = { p: [], n: [], u: [], c: [] }); return l; };
     // tris: flat list of { p: [9 numbers], n, u } gathered by the makers below
-    function add(m, p, n, u, { hold = .4, fall = 'out', out = null, tint = 1, col, thr, settle } = {}) {
+    function add(m, p, n, u, { hold = .4, fall = 'out', out = null, tint = 1, col, thr, settle, dim = 0 } = {}) {
       const l = lay(m), i0 = l.p.length / 3, cnt = p.length / 3, c = V(), box = new T.Box3(); for (let i = 0; i < cnt; i++) box.expandByPoint(P0.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2])); box.getCenter(c); const size = box.getSize(V());
       const t = Array.isArray(tint) ? tint : [tint, tint, tint], k = col ? C(col) : null; for (const q of p) l.p.push(q); for (const q of n) l.n.push(q); for (const q of u) l.u.push(q); for (let i = 0; i < cnt; i++) l.c.push(...(k ? [k.r * t[0], k.g * t[1], k.b * t[2]] : t));
-      const e = { m, i0, cnt, c, size, hold, fall, out, thr: thr ?? yields(c, hold), r: [R(), R(), R(), R(), R()], u: -1, settle }; parts.push(e); return e;
+      const e = { m, i0, cnt, c, size, hold, fall, out, thr: thr ?? yields(c, hold), r: [R(), R(), R(), R(), R()], u: -1, settle, dim }; parts.push(e); return e;
     }
     const P0 = V();
     const api = {
       root, parts, hits,
       part(m, geo, op = {}) { const g = geo.index ? geo.toNonIndexed() : geo, u = g.attributes.uv; return add(m, g.attributes.position.array, g.attributes.normal.array, u ? u.array : new Float32Array(g.attributes.position.count * 2), op); },
       // Four corners in order round the outer face; its front is the side they run counter-clockwise on.
-      panel(m, [A, B, D, E], { thick = .3, cell = 1.8, hold = .4, fall = 'out', uv = 4, jag = .32, tint = 1, col, nx, ny, chain = true, back = true } = {}) {
+      panel(m, [A, B, D, E], { thick = .3, cell = 1.8, hold = .4, fall = 'out', uv = 4, jag = .32, tint = 1, col, nx, ny, chain = true, back = true, dim = 0 } = {}) {
         const a = V(...A), b = V(...B), d = V(...D), e = V(...E), w = a.distanceTo(b), h = a.distanceTo(e), n = V().crossVectors(b.clone().sub(a), e.clone().sub(a)).normalize(), out = [n.x, n.z];
         nx = nx || Math.max(1, Math.round(w / cell)); ny = ny || Math.max(1, Math.round(h / cell)); const at = (u, v) => a.clone().lerp(b, u).lerp(e.clone().lerp(d, u), v), pts = [];
         for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = (i + (i && i < nx ? (R() - .5) * jag * 2 : 0)) / nx, v = (j + (j && j < ny ? (R() - .5) * jag * 2 : 0)) / ny; pts.push([at(u, v), u * w / (uv[0] || uv), v * h / (uv[1] || uv)]); }
@@ -228,7 +230,7 @@ window.RUIN = (() => {
           const tri = (x, y, z, nn, ux, uy, uz) => { p.push(x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z); for (let s = 0; s < 3; s++) N.push(nn.x, nn.y, nn.z); U.push(...ux, ...uy, ...uz); }, uvs = q.map(z => [z[1], z[2]]), neg = n.clone().negate();
           tri(F[0], F[1], F[2], n, uvs[0], uvs[1], uvs[2]); tri(F[0], F[2], F[3], n, uvs[0], uvs[2], uvs[3]); if (back) { tri(G[0], G[2], G[1], neg, uvs[0], uvs[2], uvs[1]); tri(G[0], G[3], G[2], neg, uvs[0], uvs[3], uvs[2]); }
           for (let s = 0; s < 4; s++) { const x = F[s], y = F[(s + 1) % 4], x2 = G[s], y2 = G[(s + 1) % 4], sn = V().crossVectors(y.clone().sub(x), n).normalize(), r = thick / (uv[0] || uv); tri(x, x2, y2, sn, uvs[s], [uvs[s][0] + r, uvs[s][1] + r], [uvs[(s + 1) % 4][0] + r, uvs[(s + 1) % 4][1] + r]); tri(x, y2, y, sn, uvs[s], [uvs[(s + 1) % 4][0] + r, uvs[(s + 1) % 4][1] + r], uvs[(s + 1) % 4]); }
-          const shade = .93 + R() * .1, t = Array.isArray(tint) ? tint.map(z => z * shade) : tint * shade, it = add(m, p, N, U, { hold, fall, out, tint: t, col });
+          const shade = .93 + R() * .1, t = Array.isArray(tint) ? tint.map(z => z * shade) : tint * shade, it = add(m, p, N, U, { hold, fall, out, tint: t, col, dim });
           if (chain && below) it.thr = Math.min(it.thr, below.thr + .1);   // little stays up once what carried it is gone
           below = it; made.push(it);
         } } return made;
@@ -250,15 +252,17 @@ window.RUIN = (() => {
       },
       get level() { return level; },
       set(L) {
-        L = clamp(L, 0, 1); if (L === level) return api; const soot = Math.abs(L - sooted) > .04 || (L === 0) !== (sooted === 0); level = L; const M = new T.Matrix4(), Q = new T.Quaternion(), I = new T.Quaternion(), at = V(), v = V(), touched = new Map();
+        L = clamp(L, 0, 1); if (L === level) return api; const soot = Math.abs(L - sooted) > .04 || (L === 0) !== (sooted === 0); level = L; const M = new T.Matrix4(), Q = new T.Quaternion(), I = new T.Quaternion(), at = V(), v = V(), touched = new Map(), faded = [];
         for (const e of parts) {
-          const wide = .035 + e.size.y * .0015, u = clamp((L - e.thr) / wide, 0, 1); if (u === e.u) continue; e.u = u; const l = lays.get(e.m), pos = l.mesh.geometry.attributes.position, nor = l.mesh.geometry.attributes.normal, f = u * u;
+          const wide = .035 + e.size.y * .0015, u = clamp((L - e.thr) / wide, 0, 1); if (u === e.u) continue; e.u = u; if (e.dim) faded.push(e); const l = lays.get(e.m), pos = l.mesh.geometry.attributes.position, nor = l.mesh.geometry.attributes.normal, f = u * u;
           at.set(lerp(e.c.x, e.to.x, u), lerp(e.c.y, e.to.y, f), lerp(e.c.z, e.to.z, u)); Q.copy(I).slerp(e.q, sm(0, 1, u)); M.makeRotationFromQuaternion(Q);
           for (let i = e.i0; i < e.i0 + e.cnt; i++) { const k = i * 3; v.set(l.p[k] - e.c.x, l.p[k + 1] - e.c.y, l.p[k + 2] - e.c.z).applyMatrix4(M).add(at); pos.array[k] = v.x; pos.array[k + 1] = v.y; pos.array[k + 2] = v.z; v.set(l.n[k], l.n[k + 1], l.n[k + 2]).applyMatrix4(M); nor.array[k] = v.x; nor.array[k + 1] = v.y; nor.array[k + 2] = v.z; }
           const w = touched.get(l) || [1e9, 0]; w[0] = Math.min(w[0], e.i0); w[1] = Math.max(w[1], e.i0 + e.cnt); touched.set(l, w);
         }
         for (const [l, [a, b]] of touched) for (const k of ['position', 'normal']) { const q = l.mesh.geometry.attributes[k], r = q.updateRange, on = r.count > 0, i0 = on ? Math.min(r.offset, a * 3) : a * 3, i1 = on ? Math.max(r.offset + r.count, b * 3) : b * 3; r.offset = i0; r.count = i1 - i0; q.needsUpdate = true; }   // with what still waits to be sent
-        if (soot) { sooted = L; const K0 = sm(0, .3, L); for (const l of lays.values()) { const c = l.mesh.geometry.attributes.color; for (let i = 0; i < c.count; i++) { let k = 0; for (const h of hits) { const d2 = ((l.p[i * 3] - h.at[0]) ** 2 + ((l.p[i * 3 + 1] - h.at[1]) * .6) ** 2 + (l.p[i * 3 + 2] - h.at[2]) ** 2) / (h.r * h.r); k = Math.max(k, Math.exp(-d2 * 1.4)); } const s = 1 - .72 * k * K0; c.array[i * 3] = l.c[i * 3] * s; c.array[i * 3 + 1] = l.c[i * 3 + 1] * s; c.array[i * 3 + 2] = l.c[i * 3 + 2] * s; } c.needsUpdate = true; } }
+        // soot round the hits, and lit glass that has gone out
+        const K0 = sm(0, .3, L), shade = e => { const l = lays.get(e.m), c = l.mesh.geometry.attributes.color, off = 1 - e.dim * e.u; for (let i = e.i0; i < e.i0 + e.cnt; i++) { let k = 0; for (const h of hits) { const d2 = ((l.p[i * 3] - h.at[0]) ** 2 + ((l.p[i * 3 + 1] - h.at[1]) * .6) ** 2 + (l.p[i * 3 + 2] - h.at[2]) ** 2) / (h.r * h.r); if (d2 < 4) k = Math.max(k, Math.exp(-d2 * 2)); } const s = (1 - .6 * k * K0) * off; c.array[i * 3] = l.c[i * 3] * s; c.array[i * 3 + 1] = l.c[i * 3 + 1] * s; c.array[i * 3 + 2] = l.c[i * 3 + 2] * s; } c.needsUpdate = true; };
+        if (soot) sooted = L; for (const e of soot ? parts : faded) shade(e);
         return api;
       },
       // the level as a function of the scene's own clock; a still sees the level of its moment

@@ -8,7 +8,8 @@
 <title>Hydra factory (development)</title>
 <!-- The factory scene (scenes/hydra-factory.js), its cameras, and the settings of core/destruction.js and core/escape.js.
      dev/hydra-factory.html#cells.12: a camera (none: the yard) and a second of the loop. ?still=0 plays the loop.
-     ?damage=0..1 (every building), ?power=0..1.5 (fire and smoke), ?seed=n, ?doors=0 (cells shut), ?blast=x,y,z,size,time (one blast in place of the timetable). -->
+     ?damage=0..1 (every building), ?power=0..1.5 (fire and smoke), ?seed=n, ?doors=0 (cells shut), ?blast=x,y,z,size,time (one blast in place of the timetable),
+     ?eye=x,y,z,x,y,z,degrees (any camera: where it is, what it looks at, field of view). -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
 <style>
@@ -54,14 +55,15 @@
 <script>
 (() => {
   const D = SC.hydraFactory, q = new URLSearchParams(location.search), [name, ...at] = location.hash.slice(1).split('.'), when = at.length ? +at.join('.') : NaN, spot = D.spots.includes(name) ? name : '', num = k => q.has(k) && Number.isFinite(+q.get(k)) ? +q.get(k) : null, blast = (q.get('blast') || '').split(',').map(Number);
-  D.options = { spot, moment: when, damage: num('damage'), power: num('power') ?? 1, seed: num('seed') ?? 0, doors: q.get('doors') !== '0', blasts: blast.length === 5 && blast.every(Number.isFinite) ? [{ at: blast.slice(0, 3), size: blast[3], time: blast[4] }] : null };
+  const eye = (q.get('eye') || '').split(',').map(Number);
+  D.options = { spot, eye: eye.length === 7 && eye.every(Number.isFinite) ? eye : null, moment: when, damage: num('damage'), power: num('power') ?? 1, seed: num('seed') ?? 0, doors: q.get('doors') !== '0', blasts: blast.length === 5 && blast.every(Number.isFinite) ? [{ at: blast.slice(0, 3), size: blast[3], time: blast[4] }] : null };
   const NAMES = { '': 'The yard', gate: 'From the gate', cells: 'Cells', line: 'Assembly line', gallery: 'Gallery', machine: 'The machine', power: 'Power house', air: 'From above' }, t = at.length ? '.' + at.join('.') : '', loop = q.get('still') === '0', $ = id => document.getElementById(id);
   const link = (h, text, on, search = location.search) => `<a href="dev/hydra-factory.html${search}#${h}"${on ? ' aria-current="page"' : ''}>${text}</a>`, turn = (k, v) => { const p = new URLSearchParams(q); v === '' ? p.delete(k) : p.set(k, v); const s = p.toString(); return s ? '?' + decodeURIComponent(s) : ''; };
   $('spots').innerHTML = ['', ...D.spots].map(n => link(n + t, NAMES[n], n === spot)).join('');
   $('moments').innerHTML = [2, 3.6, 8.7, 13, 18, 23.4, 28].map(m => link(`${spot}.${m}`, m + ' s', m === when)).join('') + link(spot, loop ? 'Hold still' : 'Run the loop', false, turn('still', loop ? '' : '0')) + link(spot + t, D.options.doors ? 'Cells shut' : 'Cells open', false, turn('doors', D.options.doors ? '0' : ''));
   $('levels').innerHTML = link(spot + t, 'Timetable', num('damage') == null, turn('damage', '')) + Object.entries(RUIN.LEVELS).map(([n, v]) => link(spot + t, n, num('damage') === v, turn('damage', v))).join('');
-  $('live').innerHTML = '<label>Fire <input id="power" type="range" min="0" max="1.5" step=".05"></label><label>Damage <input id="damage" type="range" min="0" max="1" step=".01"></label>'; $('power').value = D.options.power; $('damage').value = D.options.damage ?? .5;
-  $('power').oninput = e => { VIEW.S?.hydra.power(+e.target.value); NYC.redraw(3); }; $('damage').oninput = e => { VIEW.S?.hydra.damage(+e.target.value); NYC.redraw(3); };
+  $('live').innerHTML = '<label>Fire <input id="fire" type="range" min="0" max="1.5" step=".05"></label><label>Damage <input id="down" type="range" min="0" max="1" step=".01"></label>'; $('fire').value = D.options.power; $('down').value = D.options.damage ?? .5;
+  $('fire').oninput = e => { VIEW.S?.hydra.power(+e.target.value); NYC.redraw(3); }; $('down').oninput = e => { VIEW.S?.hydra.damage(+e.target.value); NYC.redraw(3); };
   $('about').textContent = 'Not on the site yet: several people of this part of the film have no model.';
   addEventListener('hashchange', () => location.reload());
   window.VIEW = NYC.makeView($('stage'), 'hydraFactory', { wheel: true });

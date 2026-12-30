@@ -63,10 +63,10 @@ window.CAST43 = (() => {
   }
 
   // what is left of their uniforms: American, British and French cloth, no insignia
-  const CLOTH = [['#6a6247', '#544d36'], ['#4f5238', '#5b5339'], ['#7b6b48', '#6e6042'], ['#5b553d', '#4a4733'], ['#80735a', '#5d553c'], ['#665640', '#57493a']], TONES = ['#e0ad88', '#7a4c38', '#bf805d', '#e7b990', '#d6956e'], HAIR = ['crew', 'short', 'side', 'messy', 'crop'];
+  const CLOTH = [['#8a7d58', '#6b6143'], ['#666a48', '#7c7049'], ['#9c8a60', '#857450'], ['#746c4e', '#5b573e'], ['#a69778', '#756b4b'], ['#7d6a50', '#6c5b48']], TONES = ['#e0ad88', '#7a4c38', '#bf805d', '#e7b990', '#d6956e'], HAIR = ['crew', 'short', 'side', 'messy', 'crop'];
   function prisoner(into, x, z, o = {}) {
     const { look = 0, vest = look % 5 === 3, ...rest } = o, [a, b] = CLOTH[look % CLOTH.length], f = CH.figure(into, 'civilian', x, z, { outfit: 'uniform', hair: HAIR[(look * 7 + 1) % 5], beard: look % 3 === 1 ? 'stubble' : '', lod: 1, ...rest });
-    paint(f, { ...skin(TONES[(look * 3) % 5]), '#645e48': a, '#161922': b }); if (vest) CH.layer(f, mat('#4b3f2c', .95), .08, .5, .016, { open: .35, rows: 6 }); return f;
+    paint(f, { ...skin(TONES[(look * 3) % 5]), '#645e48': a, '#161922': b, '#af8049': '#4a4030' }); if (vest) CH.layer(f, mat('#4b3f2c', .95), .08, .5, .016, { open: .35, rows: 6 }); return f;
   }
 
   function guard(into, x, z, o = {}) {
