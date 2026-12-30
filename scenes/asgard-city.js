@@ -10,11 +10,12 @@ window.ASGARD_CITY = (() => {
     gold: [[.80, .47, .17], .97, .27, 0], goldLit: [[.72, .42, .16], .95, .32, .32], pipe: [[.76, .43, .17], .97, .29, .10], rose: [[.66, .37, .165], .94, .34, .08], bronze: [[.30, .175, .095], .9, .40, .22], pale: [[.92, .64, .32], .94, .28, .1],
     copper: [[.54, .285, .125], .92, .36, 0], stone: [[.40, .335, .262], .0, .78, .45], pave: [[.33, .29, .245], .0, .62, -2], dark: [[.045, .040, .038], .3, .6, 0], wall: [[.34, .285, .225], .0, .8, 9], slate: [[.105, .125, .135], .35, .5, .25], iron: [[.17, .125, .095], .92, .42, 0], lamp: [[3.8, 2.7, 1.55], 0, .5, 0], hull: [[.44, .255, .115], .9, .47, -1], hull2: [[.26, .155, .078], .9, .52, -1], pale2: [[.46, .43, .37], .0, .7, .5], leaf: [[.040, .062, .022], 0, .95, 0], leaf2: [[.075, .080, .026], 0, .95, 0],
   };
+  const NONE = [1, 1, 1];
   function kit() {
-    const p = [], n = [], u = [], c = [], a = [], B = { p, m: new T.Matrix4() }, v = V(), w = V(), nm = new T.Matrix3(), stack = [];
-    let tint = 1;
-    const vert = (x, y, z, nx, ny, nz, s, t, k) => { v.set(x, y, z).applyMatrix4(B.m); w.set(nx, ny, nz).applyMatrix3(nm).normalize(); p.push(v.x, v.y, v.z); n.push(w.x, w.y, w.z); u.push(s, t); const q = k[0]; c.push(q[0] * tint, q[1] * tint, q[2] * tint); a.push(k[1], k[2], k[3]); };
-    B.tint = t => { tint = t; }; B.push = (x, y, z, ry = 0, s = 1) => { stack.push(B.m.clone()); B.m.multiply(new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), typeof s === 'number' ? V(s, s, s) : V(...s))); nm.getNormalMatrix(B.m); return B; }; B.pop = () => { B.m.copy(stack.pop()); nm.getNormalMatrix(B.m); return B; }; nm.getNormalMatrix(B.m);
+    const p = [], n = [], u = [], c = [], a = [], B = { p, raw: { p, n, u, c, a }, m: new T.Matrix4() }, v = V(), w = V(), nm = new T.Matrix3(), stack = [];
+    let tint = 1, wash = [1, 1, 1];   // wash: a colour over everything that gives no light of its own, until it is set again
+    const vert = (x, y, z, nx, ny, nz, s, t, k) => { v.set(x, y, z).applyMatrix4(B.m); w.set(nx, ny, nz).applyMatrix3(nm).normalize(); p.push(v.x, v.y, v.z); n.push(w.x, w.y, w.z); u.push(s, t); const q = k[0], g = q[0] > 1 ? NONE : wash; c.push(q[0] * tint * g[0], q[1] * tint * g[1], q[2] * tint * g[2]); a.push(k[1], k[2], k[3]); };
+    B.tint = t => { tint = t; }; B.wash = w => { wash = w || NONE; }; B.push = (x, y, z, ry = 0, s = 1) => { stack.push(B.m.clone()); B.m.multiply(new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), typeof s === 'number' ? V(s, s, s) : V(...s))); nm.getNormalMatrix(B.m); return B; }; B.pop = () => { B.m.copy(stack.pop()); nm.getNormalMatrix(B.m); return B; }; nm.getNormalMatrix(B.m);
     // turn a line of [radius, height] round the upright axis; o.arc: [from, to]; o.sx, o.sz squash; o.flat keeps its sides flat
     B.lathe = (prof, sides, k, o = {}) => {
       const [a0, a1] = o.arc || [0, 2 * PI], sx = o.sx || 1, sz = o.sz || 1; let len = 0;
@@ -151,14 +152,15 @@ window.ASGARD_CITY = (() => {
     B.push(0, 0, W.CITY[1] * -1 - 57); B.lathe([[66, -8], [64, FORE - 1.4], [65.5, FORE - 1.3, M.gold], [65.5, FORE - .02, M.gold], [0, FORE - .02, M.pave]], 90, M.wall); B.pop();
     for (let i = 0; i < 4; i++) { const [r, y] = TIERS[i], y0 = i ? TIERS[i - 1][1] : FORE, n = round((y - y0) / .7), z1 = r - 1, run = (y - y0) * 2.1; for (let k = 0; k < n; k++) B.quad([-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 0) / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 1) / n)], [-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 1) / n)], M.pave), B.quad([-19, y0 + k / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + k / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], [-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], M.pave); for (const s of [-1, 1]) { B.box(s * 21, z1 + run / 2, 4, run + 6, y0 - 8, y - y0 + 9.4, M.stone); B.push(s * 21, y + 1.4, z1 + run + 1); B.lathe([[1.5, 0], [1.3, 5], [2.1, 5.4, M.gold], [2.1, 6, M.gold], [0, 9, M.pale]], 8, M.gold); B.pop(); } }
   }
-  // Everything that fills them, and what stands on the shore to both sides. o: { seed, count }
+  // Everything that fills them, and what stands on the shore to both sides. o: { seed, count, tone, keep }. tone: a colour over all of it, [r, g, b];
+  // keep: places left free, [[x, z, radius], ...] from its middle. It returns what it built: [x, z, radius, y, height, kind].
   // Tall towers stand together in quarters of different heights; between them it is low and green, so the skyline has peaks and gaps.
   const QUARTERS = [[-.52, 470, 175, 62], [.62, 430, 150, 58], [-1.02, 400, 125, 60], [1.12, 455, 185, 66], [-.24, 330, 70, 46], [.30, 372, 84, 50], [-1.5, 440, 140, 70], [1.7, 420, 120, 70], [.02, 505, 46, 60]];   // angle, distance, height, how wide
   function city(B, o = {}) {
-    const R = rng(o.seed || 616), n = (o.count ?? 430) * (W.lite() ? .6 : 1), taken = [], at = QUARTERS.map(([a, r, h, w]) => [sin(a) * r, cos(a) * r, h, w]); terraces(B);
+    const R = rng(o.seed || 616), n = (o.count ?? 430) * (W.lite() ? .6 : 1), taken = (o.keep || []).map(q => [...q]), at = QUARTERS.map(([a, r, h, w]) => [sin(a) * r, cos(a) * r, h, w]); if (o.tone) B.wash(o.tone); terraces(B);
     const free = (x, z, r) => { for (const q of taken) if (hypot(q[0] - x, q[1] - z) < (q[2] + r) * .92) return false; return true; };
     const room = (r, s) => { for (const [e] of TIERS) if (abs(r - e) < s + 4) return false; return true; };
-    const FOOT = { spire: .22, dome: .55, steps: .5, shell: .22, hall: .9, blades: .24, block: 1.05, terrace: 1.25 }, put = (kind, x, z, y, h, a, foot) => { taken.push([x, z, foot]); B.push(x, y, z, a); B.tint(.72 + .5 * R()); KINDS[kind](B, R, h); B.tint(1); B.pop(); };
+    const FOOT = { spire: .22, dome: .55, steps: .5, shell: .22, hall: .9, blades: .24, block: 1.05, terrace: 1.25 }, put = (kind, x, z, y, h, a, foot) => { taken.push([x, z, foot, y, h, kind]); B.push(x, y, z, a); B.tint(.72 + .5 * R()); KINDS[kind](B, R, h); B.tint(1); B.pop(); };
     // a few that everybody would know the city by
     for (const [kind, a, r, h] of [['dome', -.80, 498, 74], ['terrace', .86, 500, 34], ['terrace', -.36, 488, 26], ['dome', .47, 494, 48], ['shell', -.66, 505, 150], ['blades', .74, 500, 128], ['terrace', -1.22, 500, 32], ['dome', 1.3, 500, 66]]) put(kind, sin(a) * r, cos(a) * r, tierY(r), h, a, h * FOOT[kind] + 2);
     for (let tries = 0, done = 0; tries < n * 16 && done < n; tries++) {
@@ -173,7 +175,7 @@ window.ASGARD_CITY = (() => {
       B.push(x, 0, z); B.lathe([[foot * 1.02, low - 4], [foot, y + 1], [foot * .97, y + 1.6, M.gold], [0, y + 1.6, M.pave]], 14, M.stone); B.pop(); put(kind, x, z, y + 1.6, h, a, foot);
     }
     for (let i = 0, k = 0; i < 6000 && k < (W.lite() ? 220 : 560); i++) { const r = 150 + 410 * sqrt(R()), a = (R() - .5) * 2 * PI * .66, x = sin(a) * r, z = cos(a) * r, s = 3.4 + 5.5 * R() * R() + 2 * R(); if (abs(x) < 27 && z > 0 || hypot(x / 250, z / 160) < 1 || lawn(x, z) < .3 && R() < .85 || !room(r, s) || !free(x, z, s * .5)) continue; k++; B.push(x, tierY(r), z); tree(B, R, s); B.pop(); }
-    return taken;
+    if (o.tone) B.wash(null); return taken;
   }
   // One building by itself, for a prop. o: { height, seed }
   const single = (B, kind, o = {}) => { if (kind === 'tree') return tree(B, rng(o.seed || 5), o.height || 7); KINDS[kind](B, rng(o.seed || 5), o.height || 40); };
@@ -271,5 +273,5 @@ window.ASGARD_CITY = (() => {
   // How high its floor is above the deck, x and z from its middle.
   const obsFloor = (x, z) => { const r = hypot(x, z), a = abs(atan2(x, z)); return r < DAIS.r + .4 ? DAIS.y : r > STEPS.r && r < RD - 1 && a > AISLE && a < PI - AISLE ? min(STEPS.n, Math.floor((r - STEPS.r) / STEPS.w) + 1) * STEPS.h : .05; };
 
-  return { M, kit, mesh, material, palace, city, single, kinds: Object.keys(KINDS), gate, pylon, observatory, obsFloor, tierY, TIERS, FORE };
+  return { M, kit, mesh, material, palace, city, single, kinds: Object.keys(KINDS), gate, pylon, observatory, obsFloor, tierY, TIERS, FORE, tree, pipe };
 })();

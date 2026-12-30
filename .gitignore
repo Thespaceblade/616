@@ -34,4 +34,5 @@ dev/*
 !dev/whitehouse.html
 !dev/asgard.html
 !dev/asgard-crystal.js
+!dev/asgard-attack.html
 notes/

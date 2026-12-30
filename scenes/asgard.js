@@ -33,13 +33,17 @@
 //     rock          { radius, tall, seed }
 //     waterfall     { drop, width }              y is its lip. With `run` (metres) in place of drop it follows the ground downhill from x, z instead
 //     mist          { size, strength, flat, warm }
-//   slots  { name: { x, z, y?, ry?, scale?, figure } }   an empty place for a figure, named by where it is. figure is null (empty) or a function
+//   slots  { name: { x, z, y?, ry?, pitch?, bank?, scale?, figure } }   an empty place for a figure, named by where it is. figure is null (empty) or a function
 //     (scene) that returns a THREE.Object3D, or a promise of one: metres, +y up, front to +z, origin on the ground between its feet. On the deck, a
 //     slot may say `along` (metres from the bridge's start) and `across` in place of x and z. A figure on a segment that falls goes with it.
 //   bridge { length, width, depth, cell, segment, lip, glow, material }    its crystal: material as in core/crystal.js
 //   broken { at, severity, spread, fall, moment }                     as span().break() in core/crystal.js. severity 0: whole
 //   bifrost { strength, to, colour, colour2, radius }                 0 (as it comes): nothing. Above 0: a beam from the round opening to `to`, and lightning from
 //                                       the stand into the dome (core/effects-bolt.js). It hangs from the Observatory
+//   light  { day, sun, colour, strength, sky, look }     day 0 (as it comes): the evening of Thor (2011) under the stars. 1: broad day, as in The Dark World
+//                                       (2013). sun: where it stands; strength, sky: how strong it and the light from all round are; look: changes to S._look
+//   before(ctx), after(ctx)             functions of a file that builds on this one: before the city's buildings are made into one mesh, and once
+//                                       everything stands (scenes/asgard-war.js). ASGARD.types[name] = (ctx, options, place, at) => ... adds a type of prop
 //   An unknown type or a bad entry is reported once in the console and left out; the rest still builds.
 //
 // ---------- once it is built (S.asgard)
@@ -91,6 +95,7 @@
     [[-784, 78, 13], [-1048, 158, 11], [-1098, -131, 12], [1093, 98, 13], [1332, 227, 11], [1205, -187, 12]].forEach(([x, z, width], i) => props.push({ id: `fall-mountain-${i + 1}`, type: 'waterfall', x, z, options: { run: 900, width } }));
     const slot = (along, across, turn = 0) => ({ along, across, ry: turn, figure: null }), at = (x, z, ry = 0, y) => ({ x, z, ry, ...(y == null ? {} : { y }), figure: null });
     return {
+      light: { day: 0, sun: [-.60, .50, .46], colour: '#fff0da', strength: 3.0, sky: .78 },
       bridge: { length, width: 14, depth: 2.4, cell: 3.1, segment: 20, lip: .007, glow: 1.25, material: { color: '#d5ebf7', spectrum: ['#ff7a6a', '#ffc27a', '#4fd6c8', '#5a8cff', '#c66bff', '#ff9a4a'], facet: .8, grain: 7, cut: .17, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.1, spread: 26, pulse: .55 } } },
       bifrost: { strength: 0, to: [60, 210, 2600], colour: '#ffd7a6', colour2: '#8fc4ff', radius: 1.7 },
       broken: { at: 1350, severity: 0, spread: 15, fall: 0, moment: 1.6 },
@@ -109,7 +114,7 @@
   function layoutOf(over) {
     const L = LAYOUT(); if (!over) return L; if (typeof over === 'function') return over(L) || L;
     const mix = (a, b) => ({ ...a, ...b, ...(a?.material || b?.material ? { material: { ...a?.material, ...b?.material, flow: { ...a?.material?.flow, ...b?.material?.flow } } } : {}) });
-    if (over.bridge) L.bridge = mix(L.bridge, over.bridge); if (over.broken) L.broken = { ...L.broken, ...over.broken }; if (over.bifrost) L.bifrost = { ...L.bifrost, ...over.bifrost };
+    if (over.bridge) L.bridge = mix(L.bridge, over.bridge); if (over.broken) L.broken = { ...L.broken, ...over.broken }; if (over.bifrost) L.bifrost = { ...L.bifrost, ...over.bifrost }; if (over.light) L.light = { ...L.light, ...over.light }; for (const k of ['before', 'after']) if (over[k]) L[k] = over[k];
     if (over.props) if (!Array.isArray(over.props)) bad('props', 'is not a list'); else for (const q of over.props) { if (!q || typeof q !== 'object' || !q.id) { bad('a prop', 'has no id'); continue; } const i = L.props.findIndex(p => p.id === q.id); if (q.remove) { if (i >= 0) L.props.splice(i, 1); else bad(`prop "${q.id}"`, 'is to be removed but is not there'); } else if (i >= 0) L.props[i] = { ...L.props[i], ...q, options: { ...L.props[i].options, ...q.options } }; else L.props.push(q); }
     if (over.slots) for (const k in over.slots) { if (over.slots[k] === null) delete L.slots[k]; else L.slots[k] = { ...(L.slots[k] || { figure: null }), ...over.slots[k] }; }
     return L;
@@ -143,14 +148,17 @@
     under: { name: 'From below', p: [900, -420, 3900], t: [-60, -330, -200], fov: 44, near: 5, floor: -3000 },
   };
 
-  async function build(S) {
-    const pause = SC._h?.pause || (async () => {}), L = layoutOf(window.ASGARD.layout), lite = W.lite(), shot = SHOTS[window.ASGARD.shot] || SHOTS.main, tall = innerWidth < innerHeight * .8 && shot.tall, cam = { ...shot, ...(tall || {}) }, ground = groundOf(L);
-    S.year = 2011; S.key = 'asgard'; S.anchors = S.anchors || {}; S.exposure = 1; S.near = shot.near || 1; S.far = 14000; S.lookOwn = S.skyOwn = true; S.lookAs = 'golden'; S.noBatch = true; S.still = S.still ?? 8; S.stillFrom = S.still;
+  // o: what another scene on the same ground changes. { key, year, layout, shots, shot }: its own key, year and cameras, and its own layout in
+  // place of ASGARD.layout (scenes/asgard-attack.js). Without it this is Asgard as in Thor (2011).
+  async function build(S, o = {}) {
+    const pause = SC._h?.pause || (async () => {}), L = layoutOf(o.layout || (o.key ? null : window.ASGARD.layout)), lite = W.lite(), views = o.shots || SHOTS, shot = views[o.shot || window.ASGARD.shot] || views.main, tall = innerWidth < innerHeight * .8 && shot.tall, cam = { ...shot, ...(tall || {}) }, raised = [], base = groundOf(L), ground = (x, z) => { let y = base(x, z); for (const f of raised) y = max(y, f(x, z) ?? -99); return y; }, day = clamp(L.light.day || 0, 0, 1), sunAt = day ? V(...L.light.sun).normalize() : W.SUN;
+    S.year = o.year || 2011; S.key = o.key || 'asgard'; S.anchors = S.anchors || {}; S.exposure = 1; S.near = shot.near || 1; S.far = 14000; S.lookOwn = S.skyOwn = true; S.lookAs = 'golden'; S.noBatch = true; S.still = S.still ?? 8; S.stillFrom = S.still;
     // In linear light, with a wide soft bloom that only the light in the crystal, the sun and the hottest gold reach.
     S._look = { name: 'golden', soft: .05, blob: 0, glow: 0, env: 1, air: 0, ao: .95, bloom: [.34, 1.9], grade: { sat: 1.06, con: 1.05, gain: [1.01, 1, .99], lift: [.004, .004, .012] }, vig: .24 };
-    S.scene.fog = null; W.sky(S);
-    const sun = K.lamp.far('fill', '#ffbe80', 3.1); sun.target.position.set(0, 0, 600); sun.position.copy(W.SUN).multiplyScalar(2000).add(sun.target.position); sun.castShadow = true; sun.shadow.mapSize.setScalar(lite ? 1024 : 2048); S.add(sun, sun.target); S.sunLight = sun; S.sunSize = 520;
-    const sky = K.lamp.round('fill', '#6f8fbd', '#3a3530', .42); S.add(sky); S.hemiLight = sky; S.shadowSpan = 26;
+    if (day) S._look = { ...S._look, bloom: [.26, 2.4], grade: { sat: .98, con: 1.09, gain: [1.0, 1, 1.0], lift: [.004, .006, .010] }, ...L.light.look };
+    S.scene.fog = null; W.sky(S, { day, sun: sunAt }); { const prev = S.cull; S.cull = c => { prev?.(c); W.DAY.value = day; }; W.DAY.value = day; }
+    const sun = K.lamp.far('fill', day ? L.light.colour : '#ffbe80', day ? L.light.strength : 3.1); sun.target.position.set(0, 0, 600); sun.position.copy(sunAt).multiplyScalar(2000).add(sun.target.position); sun.castShadow = true; sun.shadow.mapSize.setScalar(lite ? 1024 : 2048); S.add(sun, sun.target); S.sunLight = sun; S.sunSize = 520;
+    const sky = day ? K.lamp.round('fill', '#8fb4e0', '#5a5348', L.light.sky) : K.lamp.round('fill', '#6f8fbd', '#3a3530', .42); S.add(sky); S.hemiLight = sky; S.shadowSpan = 26;
     { const prev = S.cull; S.cull = c => { prev?.(c); const f = S._fit; if (f && f.max !== 1500) { f.max = 1500; f.reach = 1900; f.r = 0; } }; }   // the city's own shadows, from as far off as this is seen
 
     W.terrain(S); await pause(); W.sea(S); await pause(); W.edgeFalls(S); await pause();
@@ -161,9 +169,9 @@
     const onDeck = (x, z) => abs(x) <= width / 2 && z >= START && z <= START + length, far = [];
 
     // ---------- the props
-    const B = A.kit(), rocks = [], falls = [], mists = [], pylons = [], loose = [], seen = new Set();
+    const B = A.kit(), rocks = [], falls = [], mists = [], pylons = [], loose = [], seen = new Set(), ctx = { S, L, B, A, W, V, ground, raised, rocks, falls, mists, loose, lite, DECK, START, bad, taken: null };
     const MAKE = {
-      city: (o, p) => { at(p, () => A.city(B, o)); }, palace: (o, p) => { at(p, () => A.palace(B, o)); }, gate: (o, p) => { at(p, () => A.gate(B, o)); },
+      city: (o, p) => { at(p, () => { ctx.taken = A.city(B, o).map(q => [q[0] + p.x, q[1] + p.z, ...q.slice(2)]); }); }, palace: (o, p) => { at(p, () => A.palace(B, o)); }, gate: (o, p) => { at(p, () => A.gate(B, o)); },
       observatory: (o, p) => { const g = A.observatory(o); place(g, p); S.add(g); far.push(g); }, pylon: (o, p) => { pylons.push([p, o]); },
       crystals: (o, p) => { const m = CRYSTAL.material({ facet: (o.height || 5) * .16, depth: (o.height || 5) * .2, glow: .9, clarity: .7, flat: true, rough: .08, ...o.material, flow: { dir: [0, 1, 0], speed: 2.4, scale: (o.height || 5) * .16, spread: (o.height || 5) * 1.3, pulse: .5, ...o.material?.flow } }, null, W.AIR), g = new T.Mesh(CRYSTAL.cluster({ height: 5, ...o }), m); g.castShadow = g.receiveShadow = true; g.userData.keep = true; place(g, p); S.add(g); loose.push(m); },
       rock: (o, p) => { rocks.push([p.x, p.y, p.z, (o.radius || 5) * p.scale, o.tall ?? 1, o.seed ?? 1]); }, waterfall: (o, p) => { falls.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, run: o.run, drop: (o.drop || 40) * p.scale, width: (o.width || 10) * p.scale }); },
@@ -171,11 +179,13 @@
     };
     for (const k of A.kinds.concat('tree')) MAKE[k] = (o, p) => at(p, () => A.single(B, k, o));
     const at = (p, f) => { B.push(p.x, p.y, p.z, p.ry, p.scale); f(); B.pop(); }, place = (g, p) => { g.position.set(p.x, p.y, p.z); g.rotation.y = p.ry; g.scale.setScalar(p.scale); };
+    for (const k in window.ASGARD.types) MAKE[k] ??= (o, p) => window.ASGARD.types[k](ctx, o, p, f => at(p, f));   // kinds of prop another file brings
     for (const q of L.props) {
       const what = `prop "${q?.id ?? '?'}"`; if (!q || !q.id) { bad('a prop', 'has no id'); continue; } if (seen.has(q.id)) { bad(what, 'has an id that is already taken'); continue; } seen.add(q.id);
       if (!MAKE[q.type]) { bad(what, `has a type nobody knows, "${q.type}"`); continue; } if (!num(q.x) || !num(q.z) || [q.y, q.ry, q.scale].some(v => v !== undefined && !num(v))) { bad(what, 'has a place that is not made of numbers'); continue; }
       try { MAKE[q.type](q.options || {}, { x: q.x, z: q.z, y: q.y ?? ground(q.x, q.z), ry: q.ry || 0, scale: q.scale ?? 1 }); } catch (e) { bad(what, `could not be built (${e.message})`); } await pause();
     }
+    if (typeof L.before === 'function') { L.before(ctx); await pause(); }   // everything is standing: the last word on the city's one mesh
     if (B.p.length) S.add(A.mesh(B, 'City')); await pause();
     if (rocks.length) W.rocks(S, rocks); await pause();
 
@@ -205,7 +215,7 @@
     for (let i = 0; i < (lite ? 24 : 72); i++) { const a = (R() < .5 ? -1 : 1) * (.72 + 1.7 * R()), r = 800 + 1050 * R(), x = W.CITY[0] + sin(a) * r, z = W.CITY[1] + cos(a) * r, h = max(0, W.land(x, z)); mists.push([x, h + 25 + 60 * R(), z, 130 + 170 * R(), .26 + .16 * R(), .26, .7]); }
     for (const f of falls) if (!f.run) mists.push([f.x + sin(f.ry) * 7, f.y - f.drop + 3, f.z + cos(f.ry) * 7, f.width * .9 + 5, .4, .55, .7]);
     if (falls.length) W.falls(S, falls); W.mist(S, mists);
-    W.shafts(S, [[-120, 20, -330, 900, 70, .085], [160, 30, -470, 1000, 95, .075], [-300, 10, 60, 900, 60, .07], [330, 60, -250, 900, 80, .06], [-40, 0, 620, 1000, 55, .05], [70, 0, 1330, 700, 34, .06], [-90, 0, 1430, 600, 26, .065]]); await pause();
+    if (!day) W.shafts(S, [[-120, 20, -330, 900, 70, .085], [160, 30, -470, 1000, 95, .075], [-300, 10, 60, 900, 60, .07], [330, 60, -250, 900, 80, .06], [-40, 0, 620, 1000, 55, .05], [70, 0, 1330, 700, 34, .06], [-90, 0, 1430, 600, 26, .065]]); await pause();
 
     // ---------- the empty places
     const slots = {};
@@ -214,9 +224,11 @@
       const f = new T.Group(); f.name = 'slot ' + name; const y = s.y ?? ground(x, z); slots[name] = { x, y, z, ry: s.ry || 0, frame: f, filled: false }; f.userData.keep = f.userData.dynamic = true;
       if (onDeck(x, z) && s.y == null) { f.position.set(x, 0, z - START); bridge.carry(f, z - START); if (bridge.settings && L.broken.severity > .25 && s.figure && !(abs(z - START - L.broken.at) > L.broken.spread * 1.2)) console.warn(`Asgard: slot "${name}" is where the bridge is broken; its figure falls.`); }
       else { const hold = far.find(g => hypot(x - g.position.x, z - g.position.z) < 43); if (hold) { hold.updateMatrixWorld(true); hold.add(f); f.position.set(x, y, z); hold.worldToLocal(f.position); f.rotation.y = -hold.rotation.y; } else { f.position.set(x, y, z); S.add(f); } }
-      f.rotation.y += s.ry || 0; f.scale.setScalar(s.scale ?? 1);
+      f.rotation.y += s.ry || 0; if (s.pitch || s.bank) { f.rotation.order = 'YXZ'; f.rotation.x = -(s.pitch || 0); f.rotation.z = s.bank || 0; } f.scale.setScalar(s.scale ?? 1);
       if (s.figure != null) { if (typeof s.figure !== 'function') { bad(`slot "${name}"`, 'has a figure that is not a function'); continue; } try { const g = await s.figure(S); if (g?.isObject3D) { f.add(g); g.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); slots[name].filled = true; } else bad(`slot "${name}"`, 'got something that is not an Object3D'); } catch (e) { bad(`slot "${name}"`, `could not be filled (${e.message})`); } }
     }
+
+    if (typeof L.after === 'function') { ctx.slots = slots; await L.after(ctx); }
 
     // The reflections in the sea are drawn again only when something is added or taken away (core/nature.js), so a change of the break says so.
     const flag = new T.Mesh(new T.BufferGeometry(), K.mat.basic()); flag.visible = false; let flagged = false;
@@ -228,6 +240,6 @@
     if (L.bridge.length !== 1400) console.warn('Asgard: the bridge is not 1400 m long; the Observatory and the edge stay where they are unless they are moved too.');
   }
 
-  window.ASGARD = { LAYOUT, SHOTS, layout: null, shot: 'main', deckAt, DECK, START, layoutOf };
-  SC.asgard = { at: [0, 0], r: 2600, sky: 0, build, noClear: true, bare: true, away: true, beyond: true };
+  window.ASGARD = { LAYOUT, SHOTS, layout: null, shot: 'main', deckAt, DECK, START, layoutOf, build, types: {} };
+  SC.asgard = { at: [0, 0], r: 2600, sky: 0, build: S => build(S), noClear: true, bare: true, away: true, beyond: true };
 })();
