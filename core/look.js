@@ -195,6 +195,7 @@ window.LOOK = (() => {
     thor: [13, 'clear'], gargantos: [12, 'clear'], queens: [11, 'clear'],
     ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
     triskelion: [15.8, 'broken'],                                       // a bright afternoon with cloud about, the sun beyond the tower (hour judged)
+    monaco: [9.8, 'clear'],                                             // a bright morning, the sun over the harbour (hour judged)
     hydraTrain: [10.6, 'flurry', -14 * Math.PI / 180],                  // February in the Alps; the hour is judged
     caveescape: [17.5, 'clear'],                                        // low sun raking across the cliff, dark enough for the fires to show
     malibuFlight: [N, 'clear'],                                        // Iron Man (2008): the flight is at night
