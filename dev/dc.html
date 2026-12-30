@@ -39,6 +39,7 @@
 <script src="districts/dc.js"></script>
 <script src="districts/dc-landmarks.js"></script>
 <script src="scenes/dc.js"></script>
+<script src="core/civilwar.js"></script>
 <script src="scenes/triskelion.js"></script>
 <script src="scenes/triskelion-heroes.js"></script>
 <script src="scenes/monument.js"></script>
@@ -54,8 +55,8 @@
   };
   const at = location.pathname + location.search, bar = document.getElementById('dcbar'), [name, spot] = location.hash.slice(1).split('.'), key = NOTE[name] ? name : 'triskelion';
   bar.innerHTML = Object.entries(NOTE).map(([k, [n]]) => `<a href="${at}#${k}"${k === key ? ' aria-current="page"' : ''}>${n}</a>`).join('');
-  const SPOT = { bay: 'In the glass bay', glass: 'Under its broken floor', sam: 'Beside Sam Wilson', window: 'Below the window' }, D = K.dc.triskelion;
-  if (key === 'triskelion') { D.spot = SPOT[spot] ? spot : ''; bar.innerHTML += '<span style="flex-basis:100%"></span>' + ['', ...Object.keys(D.spots)].map(n => `<a href="${at}#triskelion${n && '.' + n}"${n === D.spot ? ' aria-current="true"' : ''}>${n ? SPOT[n] : 'Main view'}</a>`).join(''); }
+  const D = K.dc.triskelion;
+  if (key === 'triskelion') { D.spot = D.spots[spot] ? spot : ''; bar.innerHTML += '<span style="flex-basis:100%"></span>' + ['', ...Object.keys(D.spots)].map(n => `<a href="${at}#triskelion${n && '.' + n}"${n === D.spot ? ' aria-current="true"' : ''}>${n ? D.spots[n].name : 'Main view'}</a>`).join(''); }
   document.getElementById('dcnote').textContent = NOTE[key][1];
   addEventListener('hashchange', () => location.reload());
   const v = window.dcView = NYC.makeView(document.getElementById('dc-stage'), key, { wheel: true });

@@ -38,14 +38,14 @@
 
   const people = {
     // Steve. From: 'cap-ww2' of core/characters.js, his uniform of 1943 (The First Avenger); in this film he takes that uniform from the
-    // Smithsonian. Changed: helmet and cowl off, his own fair hair, no shield on the arm.
+    // Smithsonian. Changed: helmet and cowl off, his own fair hair, no shield on the arm, a darker blue.
     // Still differs: no cuts or blood on the face, and the cloth is cleaner than the film's.
     steve2014({ lod = 0 } = {}) {
       const f = CH.figure(aside(), 'cap-ww2', 0, 0, { lod, hair: 'side', hands: 'open' }), H = f.rig.head, skin = o => (o.material.defines || {}).NYC_SKIN || (o.material.defines || {}).NYC_HAIR;
       f.traverse(g => { if (g.isGroup && g.children[0]?.geometry?.type === 'LatheGeometry') g.visible = false; });
       for (const o of H.children) if (o.isMesh && !skin(o) && !o.material.map) o.visible = false;
       for (const o of f.rig.trunk.children) if (o.geometry?.type === 'TubeGeometry') o.visible = false;   // the ends of the shield's harness
-      CIVILWAR.dye(f, { '#211e22': '#8a6238' }); f.name = 'Steve Rogers'; return f;
+      CIVILWAR.dye(f, { '#211e22': '#8a6238', '#1a3351': '#152940' }); f.name = 'Steve Rogers'; return f;
     },
     // The Winter Soldier. From: Bucky's head, long hair and steel arm of CIVILWAR.wintersoldier (Captain America: Civil War, 2016), on
     // the kit's body in a plate carrier, for the vest, belt, knee pads and laced boots of this film.
@@ -78,11 +78,12 @@
   };
 
   const legs = (f, L) => L.forEach(([hip, splay, knee, foot], i) => { f.rig.legs[i].rotation.set(hip, 0, splay); f.rig.knees[i].rotation.x = knee; f.rig.feet[i].rotation.x = foot; });
+  const LEAP = [Math.sin(33 * RAD) * (RO + 2.3), 126.6, Math.cos(33 * RAD) * (RO + 2.3)];   // where Sam's feet are, a stride out of the window
   // Who is where. Steve and Bucky: "I'm not gonna fight you", the shield just let go. Sam: a stride out of the window.
   const slots = {
     steve: { on: 'bay', x: -.82, z: -1.2, ry: -.1, figure: people.steve2014, pose: f => { const r = f.rig; r.trunk.rotation.set(.04, -.1, 0); r.head.rotation.set(.04, .12, 0); r.arms[0].reach(-.52, .1, .24, -1, -.3, -.8); r.arms[1].reach(.33, -.07, .04, .6, -.1, -1); legs(f, [[-.12, -.07, .1, 0], [.12, .09, .06, 0]]); } },
     winterSoldier: { on: 'bay', x: -.66, z: 1.2, ry: PI + .12, figure: people.winterSoldier2014, pose: f => { const r = f.rig; r.trunk.rotation.set(.2, .26, 0); r.head.rotation.set(-.14, -.22, 0); r.arms[1].reach(.42, .06, .24, 1, -.2, -.8); r.arms[0].reach(-.38, .03, .2, -1, -.1, -1); legs(f, [[.26, -.12, .16, 0], [-.42, .12, .4, 0]]); } },
-    sam: { on: 'tower', x: Math.sin(33 * RAD) * (RO + 2.3), y: 126.6, z: Math.cos(33 * RAD) * (RO + 2.3), ry: 27 * RAD, figure: people.sam2014, pose: f => { const r = f.rig; f.rotation.x = .3; f.rotation.z = -.07; r.trunk.rotation.set(.14, .2, 0); r.head.rotation.set(-.1, -.1, 0); r.arms[0].reach(-.62, .62, .2, -1, -.6, -.6); r.arms[1].reach(.58, .34, .34, 1, -.5, -.6); legs(f, [[-1.15, -.14, 1.05, .25], [.42, .12, .75, .5]]); } },
+    sam: { on: 'tower', x: LEAP[0], y: LEAP[1], z: LEAP[2], ry: 27 * RAD, figure: people.sam2014, pose: f => { const r = f.rig; f.rotation.x = .3; f.rotation.z = -.07; r.trunk.rotation.set(.14, .2, 0); r.head.rotation.set(-.1, -.1, 0); r.arms[0].reach(-.62, .62, .2, -1, -.6, -.6); r.arms[1].reach(.58, .34, .34, 1, -.5, -.6); legs(f, [[-1.15, -.14, 1.05, .25], [.42, .12, .75, .5]]); } },
   };
 
   // A posed figure as one mesh for each of its materials.
@@ -221,7 +222,7 @@
     for (let i = 0; i < 7; i++) { const a = lerp(b0, b1, (i + .5) / 7), r = 48 + (i * 37 % 6); P.at(...at(r, a, y1 - .04), a, () => { if (i % 3 === 1) P.box('strip', 0, -.02, 0, .16, .03, 2.6); else P.box('panel', 0, -.02, 0, 1.1, .03, 1.1, .7); }, i % 2 ? 0 : .35, i % 3 ? 0 : .25); }
     lay(P, g, M, '41st floor', near);
     // glass, paper and pieces of the wall going out with him
-    const clear = p => { const q = V(...p), t = V(...slots.sam.on === 'tower' ? [slots.sam.x, slots.sam.y + .9, slots.sam.z] : [0, 0, 0]); return !(q.distanceTo(t) < 1.15 || ['sam', 'window'].some(k => { const e = V(...spots[k].p), d = t.clone().sub(e), l = d.length(), u = q.clone().sub(e).dot(d) / l; return u > 0 && u < l && q.clone().sub(e).addScaledVector(d, -u / l).length() < .95 * u / l + .1; })); };
+    const clear = p => { const q = V(...p), t = V(LEAP[0], LEAP[1] + .9, LEAP[2]); return !(q.distanceTo(t) < 1.15 || ['sam', 'window'].some(k => { const e = V(...spots[k].p), d = t.clone().sub(e), l = d.length(), u = q.clone().sub(e).dot(d) / l; return u > 0 && u < l && q.clone().sub(e).addScaledVector(d, -u / l).length() < .95 * u / l + .1; })); };
     const thrown = (u, side = R()) => { for (;;) { const p = toss(u, side); if (clear(p)) return p; side = R(); u = Math.min(1, u + .05); } }, toss = (u, side) => { const a = lerp(a0, a1, .3 + side * .7) + (R() - .5) * .05 * u, r = RO - 1.2 + u * 6.5, y = lerp(y0 + .2, y1 - .3, R()) - u * u * 3.4 + (R() - .5) * u; return at(r, a, y); };
     many(g, splinter(), M.shard, near ? 420 : 40, () => ({ p: thrown(R() ** 1.3), s: [.02 + R() ** 4 * .34, .02 + R() ** 4 * .3, .14], r: [R() * 6, R() * 6, R() * 6] }), 'Window glass'); many(g, splinter(), M.shard, near ? 90 : 0, () => ({ p: at(lerp(RO - 3, RO - .3, R()), lerp(a0, a1, R()), y0 + .012), s: [.03 + R() ** 3 * .2, .03 + R() ** 3 * .2, .3], r: [PI / 2, 0, R() * TAU] }), 'Window glass');
     const leaf = once('leaf', () => { const q = new T.PlaneGeometry(.21, .297, 3, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9 + p.getY(i) * 7) * .03); q.computeVertexNormals(); return K.shared(q); }); many(g, leaf, M.sheet, near ? 46 : 26, i => ({ p: i < 14 ? at(lerp(47, 55, R()), lerp(a0, a1, R()), y0 + .02) : thrown(R() * .9), s: 1, r: i < 14 ? [-PI / 2, 0, R() * 6] : [R() * 6, R() * 6, R() * 6] }), 'Papers');
@@ -230,12 +231,13 @@
   }
 
   // ------------------------------------------------------------------ where to stand
-  // Each: the frame it is given in, the eye, what it looks at, the field of view; tall: for an upright screen.
+  // Each: its name, the frame it is given in, the eye, what it looks at, the field of view; for an upright screen its own (tall) and how
+  // many times as far off the eye is (back).
   const spots = {
-    bay: { on: 'bay', p: [-4.75, 2.2, .55], t: [-.6, .62, -.02], fov: 45, tall: 72 },
-    glass: { on: 'bay', p: [-3.6, -1.4, -.1], t: [-.8, .95, -.15], fov: 56, tall: 76 },
-    sam: { on: 'tower', p: [Math.sin(28.6 * RAD) * 61.6, 128, Math.cos(28.6 * RAD) * 61.6], t: [Math.sin(33.2 * RAD) * 58.4, 127.4, Math.cos(33.2 * RAD) * 58.4], fov: 46, tall: 60 },
-    window: { on: 'tower', p: [Math.sin(36.4 * RAD) * 63.4, 124.9, Math.cos(36.4 * RAD) * 63.4], t: [Math.sin(33 * RAD) * 57.8, 127.4, Math.cos(33 * RAD) * 57.8], fov: 46, tall: 60 },
+    bay: { name: 'In the glass bay', on: 'bay', p: [-4.75, 2.2, .55], t: [-.6, .62, -.02], fov: 45, tall: 72, back: 1.5 },
+    glass: { name: 'Under its broken floor', on: 'bay', p: [-3.6, -1.52, -.05], t: [-.8, .95, -.15], fov: 56, tall: 76, back: 1.4 },
+    sam: { name: 'Beside Sam Wilson', on: 'tower', p: [Math.sin(28.6 * RAD) * 61.6, 128, Math.cos(28.6 * RAD) * 61.6], t: [Math.sin(33.2 * RAD) * 58.4, 127.4, Math.cos(33.2 * RAD) * 58.4], fov: 46, tall: 60 },
+    window: { name: 'Below the window', on: 'tower', p: [Math.sin(36.4 * RAD) * 63.4, 124.9, Math.cos(36.4 * RAD) * 63.4], t: [Math.sin(33 * RAD) * 57.8, 127.4, Math.cos(33 * RAD) * 57.8], fov: 46, tall: 60 },
   };
 
   // o: the ship's group, the tower's group, the scene's materials, whether the screen is small
@@ -254,7 +256,7 @@
     }
     // light, for the close views alone: the river's under the bay, the fire's at the window
     if (at) for (const [c, i, r, k, on, p] of [['#cfe2f2', .9, 17, 1.4, 'bay', [-4.5, 1.2, -1]], ['#ffd6b4', .5, 16, 1.5, 'tower', [Math.sin(41 * RAD) * 62.5, 123.5, Math.cos(41 * RAD) * 62.5]]]) { const l = new T.PointLight(c, i, r, k); l.position.copy(world(on, p)); S.add(l); }
-    const eye = at && world(at.on, at.p), sam = world('tower', [slots.sam.x, 127, slots.sam.z]); TK.near = p => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (at.on === 'tower' ? 26 : 14); };
+    const eye = at && world(at.on, at.p.map((v, i) => at.t[i] + (v - at.t[i]) * (tall && at.back || 1))), sam = world('tower', LEAP); TK.near = p => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (at.on === 'tower' ? 26 : 14); };
     if (at) { TK.cam = { p: eye.toArray(), t: world(at.on, at.t).toArray(), fov: tall ? at.tall : at.fov }; } else TK.cam = null;
     TK.who = Object.fromEntries(Object.entries(who).map(([k, p]) => [k, { p, ry: p.ry }])); return who;
   }
