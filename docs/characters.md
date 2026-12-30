@@ -91,6 +91,14 @@ Two pull requests were written for the same brief at the same time. #287 is the 
 | Inspection page `dev/people.html` | dropped | `dev/characters.html` shows every figure, with the same lights, poses, levels and statistics |
 | Morph targets driven live | dropped | they would take a face out of the joined draws; `CH.express` makes the face again instead |
 
+## Known limits
+
+- **Faces nobody has made yet.** These people are drawn with a civilian's face, dyed and dressed: Scott Lang and Bruce Banner (`scenes/heist-team.js`, `scenes/village.js`), Happy Hogan and Pepper Potts (`scenes/monaco.js`) and Adrian Toomes on the sand (`scenes/coney.js`). Each needs a line in `core/people-faces.js` and its name in `head`.
+- **Cloth is a surface, not a simulation.** Folds are carved for the pose a figure ends in. A figure moved by hand after `CH.settle` keeps its old folds.
+- **Expressions are made into the shape of the face,** so that a face can join the shared draws. `CH.express` makes the face again; it is not for changing a face every frame.
+- **Seen from very close:** a little skin shows through Falcon's hood by the ear, there is a thin line at a deeply bent knee, the giants' trousers are fuller than they should be, and the Abomination's fingertips are plain.
+- **Hats and masks that scenes add themselves** (`scenes/harlem.js`, `scenes/roosevelt.js`) are still simple shapes of a fixed size. `CH.skull(fig)` gives the outline to fit them to.
+
 ## Missing assets
 
 No scanned or licensed likeness of any actor exists in this repo, and none is claimed. The recipes give each character their own bones, hair and age; a true likeness needs a supplied, licensed head mesh. Such a model plugs in with `model:` (see "Adding a character").
