@@ -12,7 +12,8 @@
 //     damage   0 (standing) to 1 (down) for every building at once, instead of the timetable in LEVEL
 //     power    0 to 1.5, for every fire, blast and column of smoke        seed   another scatter of the same
 //     doors    false: the cells stay shut and nobody runs                  blasts  [{ at, size, time, ... }] in place of BLASTS
-//   S.hydra = { fx, buildings: { hall, power, cells, tanks }, troupe, damage(k), power(k) }   the same by hand, once it is built
+//   S.hydra = { fx, buildings: { hall, power, cells, tanks }, troupe, damage(k), power(k) }   the same by hand, once it is built;
+//             damage(null) goes back to the timetable
 //
 // SLOTS: people of this part of the film for whom the site has no model. The places are kept free; nothing stands in for them. Give
 // a slot a figure (an object, or a function of (into, x, z, { y, ry }) that returns one) and it is put there, facing `ry`.
@@ -34,7 +35,7 @@
   };
   // The night's timetable: `time` in seconds of the loop.
   const BLASTS = [
-    { at: [58, 3, -34], size: 9, time: 3, to: [-.1, .7, .2] }, { at: [-8, 18, -60], size: 8, time: 7.5, to: [.1, .8, .1] }, { at: [52, 9, -92], size: 8, time: 12, to: [-.3, .7, .3] },
+    { at: [58, 3, -34], size: 9, time: 3, to: [-.1, .7, .2] }, { at: [-18, 13, -27], size: 9, time: 7.6, to: [-.45, .75, .5] }, { at: [52, 9, -92], size: 8, time: 12, to: [-.3, .7, .3] },
     { at: [24, 8, -84], size: 7, time: 17, to: [.8, .35, 0] }, { at: [6, 3, -72], size: 6, time: 22.5, to: [0, .4, .5] }, { at: [71, 3, -21], size: 10, time: 27, to: [0, .8, .1] },
   ];
   // How far each building has gone at second t. It only gets worse; the loop starts again behind the last blast's smoke.
@@ -44,7 +45,7 @@
   // ------------------------------------------------------------------ surfaces painted here
   const blot = (c, R, W, H, n, r, f) => { for (let i = 0; i < n; i++) { const x = R() * W, y = R() * H, q = r * (.3 + R()), a = f(R); for (const dx of [-W, 0, W]) for (const dy of [-H, 0, H]) { if (x + dx < -q || x + dx > W + q || y + dy < -q || y + dy > H + q) continue; const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); g.addColorStop(0, a); g.addColorStop(1, a.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); } } };
   // cast concrete, 4 m a repeat: the marks of the boards, their joints, damp and streaks
-  const concrete = () => once('concrete', () => tex(cv(512, 512, (c, W, H) => { const R = rng(4); c.fillStyle = '#8b8a84'; c.fillRect(0, 0, W, H); for (let j = 0; j < 20; j++) { const k = 128 + (R() - .5) * 34; c.fillStyle = `rgba(${k},${k},${k - 6},.35)`; c.fillRect(0, j * 25.6, W, 25.6); c.fillStyle = 'rgba(38,36,34,.35)'; c.fillRect(0, j * 25.6, W, 1.4); for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(50,48,44,${R() * .1})`; c.fillRect(R() * W, j * 25.6 + R() * 24, 30 + R() * 160, .8); } } for (const x of [0, 256]) { c.fillStyle = 'rgba(30,28,26,.5)'; c.fillRect(x, 0, 2, H); } blot(c, R, W, H, 60, 90, r => r() < .6 ? 'rgba(44,42,38,.16)' : 'rgba(190,186,176,.1)'); for (let i = 0; i < 60; i++) { const x = R() * W, y = R() * H, h = 40 + R() * 190, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(26,24,22,${.1 + R() * .22})`); g.addColorStop(1, 'rgba(26,24,22,0)'); c.fillStyle = g; c.fillRect(x, y, 2 + R() * 9, h); } for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(28,27,25,${.2 + R() * .4})`; c.fillRect(R() * W, R() * H, 1 + R() * 2, 1 + R() * 2); } })));
+  const concrete = () => once('concrete', () => tex(cv(512, 512, (c, W, H) => { const R = rng(4); c.fillStyle = '#8b8a84'; c.fillRect(0, 0, W, H); for (let j = 0; j < 8; j++) { const k = 128 + (R() - .5) * 26; c.fillStyle = `rgba(${k},${k},${k - 6},.3)`; c.fillRect(0, j * 64, W, 64); c.fillStyle = 'rgba(38,36,34,.2)'; c.fillRect(0, j * 64, W, 1.6); } for (const x of [0, 256]) { c.fillStyle = 'rgba(30,28,26,.5)'; c.fillRect(x, 0, 2, H); } blot(c, R, W, H, 60, 90, r => r() < .6 ? 'rgba(44,42,38,.16)' : 'rgba(190,186,176,.1)'); for (let i = 0; i < 60; i++) { const x = R() * W, y = R() * H, h = 40 + R() * 190, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(26,24,22,${.1 + R() * .22})`); g.addColorStop(1, 'rgba(26,24,22,0)'); c.fillStyle = g; c.fillRect(x, y, 2 + R() * 9, h); } for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(28,27,25,${.2 + R() * .4})`; c.fillRect(R() * W, R() * H, 1 + R() * 2, 1 + R() * 2); } })));
   // dark brick, 2 m a repeat
   const brick = () => once('brick', () => tex(cv(512, 512, (c, W, H) => { const R = rng(9), rows = 26, h = H / rows, w = W / 8; c.fillStyle = '#4c4742'; c.fillRect(0, 0, W, H); for (let j = 0; j < rows; j++) for (let i = -1; i < 9; i++) { const k = .7 + rng(j * 31 + mod(i, 8) * 7 + 3)() * .5; c.fillStyle = `rgb(${92 * k},${62 * k},${50 * k})`; c.fillRect(i * w + (j % 2) * w / 2 + 1.5, j * h + 1.5, w - 3, h - 3); } blot(c, R, W, H, 50, 100, r => r() < .7 ? 'rgba(16,14,13,.25)' : 'rgba(150,130,110,.08)'); })));
   const plate = () => once('plate', () => tex(cv(512, 512, (c, W, H) => { const R = rng(14); c.fillStyle = '#8d8f90'; c.fillRect(0, 0, W, H); for (let i = 0; i < 32; i++) { const x = i * 16, g = c.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(0,0,0,.42)'); c.fillStyle = g; c.fillRect(x, 0, 16, H); } for (const y of [0, 170, 340]) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, y, W, 3); } blot(c, R, W, H, 70, 60, r => r() < .6 ? 'rgba(74,44,26,.34)' : 'rgba(20,20,22,.25)'); })));
@@ -54,7 +55,7 @@
   // mud and cinders, 24 m a repeat, with standing water in the hollows: [colour, roughness]
   const TILE = 24, yard = () => cached.yard ??= (() => {
     const n = 512, R = rng(33), wrap = (x, z, f, s) => { const X = x * f, Z = z * f, i = Math.floor(X), j = Math.floor(Z), e = q => q * q * (3 - 2 * q), u = e(X - i), w = e(Z - j), h = (a, b) => hash(mod(a, f) + s, mod(b, f)); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), w); };
-    const water = new Float32Array(n * n), rgb = new ImageData(n, n), ro = new ImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / n, z = j / n, a = wrap(x, z, 5, 0) * .5 + wrap(x, z, 11, 40) * .27 + wrap(x, z, 27, 90) * .15 + wrap(x, z, 61, 7) * .08, b = wrap(x, z, 9, 300) * .5 + wrap(x, z, 33, 500) * .3 + wrap(x, z, 97, 700) * .2, w = water[j * n + i] = sm(.342, .318, a), damp = sm(.5, .34, a), k = (.2 + b * 1.05) * (1 - .34 * damp) * (1 - .35 * w), q = (j * n + i) * 4; rgb.data.set([62 * k, 55 * k, 47 * k, 255], q); const r = lerp(lerp(.97, .84, damp), .1, w) * 255; ro.data.set([0, r, 0, 255], q); }
+    const water = new Float32Array(n * n), rgb = new ImageData(n, n), ro = new ImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / n, z = j / n, a = wrap(x, z, 5, 0) * .5 + wrap(x, z, 11, 40) * .27 + wrap(x, z, 27, 90) * .15 + wrap(x, z, 61, 7) * .08, b = wrap(x, z, 9, 300) * .5 + wrap(x, z, 33, 500) * .3 + wrap(x, z, 97, 700) * .2, w = water[j * n + i] = sm(.342, .318, a), damp = sm(.5, .34, a), k = (.2 + b * 1.05) * (1 - .34 * damp) * (1 - .35 * w), q = (j * n + i) * 4; rgb.data.set([62 * k, 55 * k, 47 * k, 255], q); const r = lerp(lerp(.97, .84, damp), .17, w) * 255; ro.data.set([0, r, 0, 255], q); }
     const big = (d, f) => cv(1024, 1024, (c, W) => { const s = cv(n, n, q => q.putImageData(d, 0, 0)); c.drawImage(s, 0, 0, W, W); f?.(c, W); });
     const a = big(rgb, (c, W) => { for (let i = 0; i < 15000; i++) { const x = R() * W, y = R() * W; if (water[(y / 2 | 0) * n + (x / 2 | 0)] > .1) continue; const k = 22 + R() * 74, s = 1 + R() * R() * 2.6; c.fillStyle = `rgba(${k * 1.05},${k * .97},${k * .88},${.3 + R() * .5})`; c.fillRect(x, y, s, s); } }), r = big(ro);
     return [K.shared(tex(a)), K.shared(tex(r, false))];
@@ -74,7 +75,7 @@
   const roadX = z => 10 * Math.sin(Math.max(0, z - 70) / 55) * sm(70, 130, z);
   function land(x, z) {
     const dx = Math.max(0, Math.abs(x) - 96), dz = Math.max(0, z - 74, -184 - z), d = Math.hypot(dx, dz), way = z > 60 ? sm(4, 34, Math.abs(x - roadX(z))) : 1, vale = z > 0 ? lerp(1, sm(60, 700, Math.abs(x)), .75) : 1;
-    return way * (sm(0, 140, d) * fbm(x / 60 + 3, z / 60) * 26 + sm(20, 420, d) * fbm(x / 190, z / 190 + 5) * 120 * vale) + d * .015 + sm(300, 1500, d) * (90 + ridge(x / 1500 + 2.3, z / 1500 + .7) * 900 + ridge(x / 430 + 9, z / 430 + 4, 5) * 330) * (.35 + .65 * vale);
+    return way * (sm(0, 140, d) * fbm(x / 60 + 3, z / 60) * 26 + sm(20, 420, d) * fbm(x / 190, z / 190 + 5) * 120 * vale) + d * .015 * way + sm(300, 1500, d) * (90 + ridge(x / 1500 + 2.3, z / 1500 + .7) * 900 + ridge(x / 430 + 9, z / 430 + 4, 5) * 330) * (.35 + .65 * vale);
   }
   function terrain(S) {
     const rings = 120, n = 200, p = [], ix = [], cx = 0, cz = -40; for (let j = 0; j <= rings; j++) { const r = 60 * Math.pow(62, j / rings); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = land(x, z); p.push(x, y < .3 ? y - .06 : y, z); } }
@@ -87,7 +88,7 @@
         .replace('#include <color_fragment>', `float sl = normalize(vWn).y, side = smoothstep(.75, .45, sl), q = fb(vW.xz * .02), f = mix(fb(vW.xz * .09), fb(vec2(vW.x + vW.z * .8, vW.y) * .07), side); vec3 floorC = mix(vec3(.052, .044, .032), vec3(.03, .036, .024), f), wood = vec3(.012, .02, .017) * (.45 + 1.3 * f * smoothstep(.2, .7, n2(vW.xz * .22 + vW.y * .1)) * 2.), rock = mix(vec3(.05, .052, .058), vec3(.13, .13, .135), fb(vec2(vW.x + vW.z * .8, vW.y * 1.7) * .04));
           float far = smoothstep(120., 230., length(vW.xz - vec2(0., -40.))), line = 210. + (q - .5) * 190.; vec3 c = mix(floorC, wood, far); c = mix(c, rock, smoothstep(line - 40., line + 60., vW.y)); float snow = smoothstep(line - 30., line + 150., vW.y + f * 60.) * smoothstep(.46, .74, sl + (f - .5) * .55); c = mix(c, vec3(.62, .68, .78), snow * (.8 + .2 * f)); diffuseColor.rgb = c;`); };
     const o = new T.Mesh(g, m); o.name = 'Mountains'; o.receiveShadow = false; o.userData.keep = o.userData.noContact = true; o.frustumCulled = false; S.add(o);
-    const [a, r] = yard(), G = new T.PlaneGeometry(210, 270, 1, 1); G.rotateX(-PI / 2); G.translate(0, 0, -55); { const q = G.attributes.position, u = G.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / TILE, q.getZ(i) / TILE); }
+    const [a, r] = yard(), G = new T.PlaneGeometry(210, 350, 1, 1); G.rotateX(-PI / 2); G.translate(0, 0, -15); { const q = G.attributes.position, u = G.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / TILE, q.getZ(i) / TILE); }
     const f = new T.Mesh(G, new T.MeshStandardMaterial({ map: a, roughnessMap: r, bumpMap: a, bumpScale: .09, roughness: 1 })); f.name = 'Yard'; f.receiveShadow = true; f.userData.keep = true; S.add(f);
   }
   function forest(S, few) {
@@ -106,7 +107,7 @@
 
   // ------------------------------------------------------------------ buildings
   const stone = (map, o = {}) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .04, roughness: .92, ...o });
-  function glass(blue, k) { const [a, e] = panes(blue), m = new T.MeshStandardMaterial({ map: a, emissiveMap: e, emissive: C('#ffffff'), emissiveIntensity: k, roughness: .25, metalness: .3, side: T.DoubleSide }); m.name = blue ? 'blue windows' : 'windows'; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance *= .04; totalEmissiveRadiance *= .35 + .65 * vColor.r;'); }; m.customProgramCacheKey = () => 'hydra-glass'; return m; }
+  function glass(blue, k) { const [a, e] = panes(blue), m = new T.MeshStandardMaterial({ map: a, emissiveMap: e, emissive: C('#ffffff'), emissiveIntensity: k, roughness: .25, metalness: .3, side: T.DoubleSide }); m.name = blue ? 'blue windows' : 'windows'; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance *= .04; totalEmissiveRadiance *= vColor.r;'); }; m.customProgramCacheKey = () => 'hydra-glass'; return m; }
   // straight members welded into one piece: [from, to, width, depth]
   function frame(L) {
     const P = [], N = [], U = [], g = new T.BoxGeometry(1, 1, 1).toNonIndexed(), a = g.attributes, m = new T.Matrix4(), q = new T.Quaternion(), v = V(), Y = V(0, 1, 0);
@@ -143,7 +144,7 @@
     for (let j = 0; j < 6; j++) { const x0 = lerp(-D, D, j / 6), x1 = lerp(-D, D, (j + 1) / 6); front(x0, x1, 11, arc(x0) + 1, arc(x1) + 1, { hold: .72, thick: .8 }); } B.part(steel, frame([[[-D, 11, Z + .35], [D, 11, Z + .35], .5, .7]]), { hold: .9 });
     for (let j = 0; j < 12; j++) { const x0 = lerp(W, -W, j / 12), x1 = lerp(W, -W, (j + 1) / 12); B.panel(conc, [[x0, 0, end], [x1, 0, end], [x1, arc(x1) + .3, end], [x0, arc(x0) + .3, end]], { thick: .5, cell: 2.6, hold: .6 }); }
     B.finish();
-    const sign = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshStandardMaterial({ map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide })); sign.position.set(0, 16.7, Z + .25); sign.name = 'Emblem'; sign.castShadow = true; S.add(sign); B.sign = sign;
+    const sign = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshStandardMaterial({ map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide })); sign.position.set(0, 16.7, Z + .25); sign.name = 'Emblem'; sign.castShadow = true; Object.assign(sign.userData, { keep: true, dynamic: true, noContact: true }); S.add(sign); B.sign = sign;
     // floor
     const g = new T.PlaneGeometry(W * 2, bay * n); g.rotateX(-PI / 2); g.translate(0, .04, (Z + end) / 2); { const q = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / 4, q.getZ(i) / 4); }
     const f = new T.Mesh(g, new T.MeshStandardMaterial({ map: concrete(), color: '#6b6863', roughness: .5 })); f.receiveShadow = true; f.name = 'Hall floor'; f.userData.keep = true; S.add(f);
@@ -238,7 +239,7 @@
     const G = [], door = (() => { const P = []; for (let i = 0; i < D; i++) { const a = (i + .5) * gap; P.push([[Math.sin(a) * CELL.r, .08, Math.cos(a) * CELL.r], [Math.sin(a) * CELL.r, H - .06, Math.cos(a) * CELL.r], .055]); } for (const y of [.1, 1.65, H - .08]) for (let i = 0; i < D; i++) { const a = i * gap, b = a + gap; P.push([[Math.sin(a) * CELL.r, y, Math.cos(a) * CELL.r], [Math.sin(b) * CELL.r, y, Math.cos(b) * CELL.r], .08]); } const a = (D - .6) * gap; P.push([[Math.sin(a) * CELL.r * 1.01, 1.5, Math.cos(a) * CELL.r * 1.01], [Math.sin(a) * CELL.r * 1.01, 1.85, Math.cos(a) * CELL.r * 1.01], .26, .14]); const g = frame(P); g.translate(0, 0, -CELL.r); return g; })();
     const doors = new T.InstancedMesh(door, metal, CELL.at.length); doors.name = 'Cell doors'; doors.castShadow = doors.receiveShadow = true; doors.frustumCulled = false; doors.userData.keep = doors.userData.dynamic = doors.userData.noContact = true; S.add(doors); const Y = V(0, 1, 0);
     CELL.at.forEach(([x, z, s], i) => { const a = (s > 0 ? -PI / 2 : PI / 2) - D / 2 * gap, hinge = V(x + Math.sin(a) * CELL.r, 0, z + Math.cos(a) * CELL.r); const set = v => { doors.setMatrixAt(i, M.compose(hinge, Q.setFromAxisAngle(Y, a - v), V(1, 1, 1))); doors.instanceMatrix.needsUpdate = true; }; set(0); G.push({ set, open: 1.75 + hash(i, 5) * .5, time: -6 + hash(i, 9) * 3, take: 1.1 }); });
-    if (open) { G[2].time = 1.2; G[7].time = 3.4; G[2].every = G[7].every = LOOP; }
+    if (open) for (const [i, t] of [[1, 4.4], [3, 3], [7, .4]]) Object.assign(G[i], { time: t, every: 48 });   // these three open while one watches
     const l = new T.PointLight('#ffc98a', 4.5, 24, 1.3); l.position.set(-43, 4.9, -34); S.add(l); return { B, doors: G };
   }
 
@@ -312,11 +313,11 @@
     if (doors) {
       const y = z => 0, A = ESCAPE.path([[-43, -26], [-43, -16], [-35, -4], [-20, 8], [-8, 22], [-2, 40], [0, 58], [0, 74], [roadX(100), 100], [roadX(130), 130]]), B = ESCAPE.path([[2, -60], [1, -34], [0, -18], [2, 2], [4, 24], [3, 44], [1.5, 60], [1, 76], [roadX(105) + 1, 105], [roadX(130) + 1, 130]]);
       const a = squad(Math.round(15 * few)), b = squad(Math.round(14 * few)); for (const [f, st] of [[a[1], 'ready'], [b[1], 'ready'], [b[4], 'ready'], [a[5], 'high']]) if (f) gun(f, st);
-      E.group({ people: a, path: A, speed: 3.6, gap: 1.9, start: -26, every: 50, lane: 2.4, seed: 3, along: hold }); E.group({ people: b, path: B, speed: 3.9, gap: 1.9, start: -17, every: 45, lane: 2.5, seed: 8, along: hold });
+      E.group({ people: a, path: A, speed: 3.6, gap: 1.9, start: -25.1, every: 48, lane: 2.4, seed: 3, along: hold }); E.group({ people: b, path: B, speed: 3.9, gap: 1.9, start: -15.5, every: 48, lane: 2.5, seed: 8, along: hold });
       // two who cannot run alone
       const h1 = man({ look: 2 }), h2 = man({ look: 10, pose: 'stand' }); E.group({ people: [h1], path: ESCAPE.path([[-1, -30], [4, -8], [7.5, 14], [6.5, 34], [3, 60], [2, 80]]), speed: 1.5, start: -26, every: 75, lane: 0, tempo: 1, seed: 4 }); E.lean(h1, h2);
       // out of the cells
-      const C1 = squad(3), C2 = squad(3); E.group({ people: C1, path: ESCAPE.path([[-37.8, -35.4], [-40.6, -35.2], [-42.8, -31], [-43, -22], [-43, -12]]), speed: 2.7, gap: 2.8, start: 2.4, every: LOOP, lane: .25, seed: 5 }); E.group({ people: C2, path: ESCAPE.path([[-37.8, -48.2], [-40.6, -48], [-42.8, -43], [-43, -30], [-43, -12]]), speed: 2.7, gap: 2.8, start: 4.8, every: LOOP, lane: .25, seed: 6 });
+      const C1 = squad(4), C2 = squad(4), C3 = squad(3); E.group({ people: C3, path: ESCAPE.path([[-48.2, -29], [-45.6, -29], [-43.6, -27.4], [-43.2, -22], [-43, -12], [-35, -2], [-20, 9], [-6, 24], [-1, 42], [0, 60], [0, 76], [roadX(104), 104]]), speed: 2.4, gap: 2, start: 5.6, every: 48, lane: .2, seed: 7 }); E.group({ people: C1, path: ESCAPE.path([[-37.8, -35.4], [-40.6, -35.2], [-42.8, -31], [-43, -22], [-43, -12], [-35, -2], [-20, 9], [-6, 24], [-1, 42], [0, 60], [0, 76], [roadX(104), 104]]), speed: 2.7, gap: 2.2, start: 4.2, every: 48, lane: .25, seed: 5 }); E.group({ people: C2, path: ESCAPE.path([[-37.8, -48.2], [-40.6, -48], [-42.8, -43], [-43, -30], [-43, -12], [-35, -2], [-20, 9], [-6, 24], [-1, 42], [0, 60], [0, 76], [roadX(104), 104]]), speed: 2.7, gap: 2.2, start: 1.6, every: 48, lane: .25, seed: 6 });
     }
     // two at the gate wave the others on
     for (const [x, z, ry, s] of [[-4.6, 61, 3.0, 0], [5, 60, -2.8, 1]]) { const f = E.person(CAST43.prisoner, x, z, { look: s ? 6 : 13, ry, pose: 'stand' }); E.stay(f, t => f.rig.arms[s].reach(s ? .3 : -.3, .82 + .12 * Math.sin(t * 4 + s), .1 + .14 * Math.sin(t * 4 + s), s ? 1 : -1, -.3, -.4)); if (!doors) f.visible = false; }
@@ -326,7 +327,7 @@
     // Steve and Bucky on the gallery. Bucky crosses the beam; Steve waits until he is over
     const steve = E.person(CAST43.steve, -6.4, GZ + .75, { y: DECK, ry: PI / 2 - .12, pose: 'stand' }), bucky = E.person(CAST43.bucky, 0, GZ, { pose: 'run' });
     const X = t => { const u = mod(t, LOOP), K0 = [[0, -21], [4, -8.4], [6.2, -5.6], [20.5, 5.6], [22, 7.4], [26.8, 20.2], [30, 20.2]]; let i = 0; while (K0[i + 1][0] < u) i++; return lerp(K0[i][1], K0[i + 1][1], (u - K0[i][0]) / (K0[i + 1][0] - K0[i][0])); };
-    E.stay(steve, t => { steve.rig.arms[0].reach(-.26, .16, .34, -1, -.6, -.4); steve.rig.trunk.rotation.x = .1; }); E.stay(bucky, t => { const x = X(t), beam = 1 - sm(4.6, 6, Math.abs(x)); bucky.position.set(x, DECK + .02 + bucky.position.y, GZ - .1 * (1 - beam) * Math.sign(x) * -1); bucky.rotation.y = PI / 2; bucky.visible = x > -20.8 && x < 20; const w = Math.sin(t * 1.9) * .05 * beam; bucky.rig.body.rotation.z = w; if (beam > .01) { bucky.rig.arms[0].reach(lerp(-.25, -.66, beam), .4 + w * 2, .1, -.3, -1, -.3); bucky.rig.arms[1].reach(lerp(.25, .66, beam), .4 - w * 2, .1, .3, -1, -.3); } });
+    E.stay(steve, t => { steve.rig.arms[0].reach(-.26, .16, .34, -1, -.6, -.4); steve.rig.trunk.rotation.x = .1; }); E.stay(bucky, t => { const x = X(t), beam = 1 - sm(4.6, 6, Math.abs(x)); bucky.position.set(x, DECK + .02 + bucky.position.y, GZ - .1 * (1 - beam) * Math.sign(x) * -1); bucky.rotation.y = PI / 2; { const { legs, knees, feet, trunk } = bucky.rig; trunk.rotation.x = .1; for (const i of [0, 1]) { const a = legs[i].rotation.x *= .42, b = knees[i].rotation.x *= .55; feet[i].rotation.x = -a - b; } } bucky.visible = x > -20.8 && x < 20; const w = Math.sin(t * 1.9) * .05 * beam; bucky.rig.body.rotation.z = w; if (beam > .01) { bucky.rig.arms[0].reach(lerp(-.25, -.66, beam), .4 + w * 2, .1, -.3, -1, -.3); bucky.rig.arms[1].reach(lerp(.25, .66, beam), .4 - w * 2, .1, .3, -1, -.3); } });
     E.tempo(bucky, .42); E.steve = steve; E.bucky = bucky;
     for (const key in SLOTS) { const q = SLOTS[key]; if (!q.figure) continue; const [x, y0, z] = q.at, o = typeof q.figure === 'function' ? q.figure(S, x, z, { y: y0, ry: q.ry }) : q.figure; if (typeof q.figure !== 'function') { o.position.set(x, y0, z); o.rotation.y = q.ry; S.add(o); } }
     return E;
@@ -335,12 +336,12 @@
   // ------------------------------------------------------------------ fire
   function burn(S, { seed, blasts, few }) {
     const X = RUIN.effects(S, { seed: 43 + seed, wind: [.42, -.12], cycle: LOOP, keep: [[-61, -63, -25, -19], [39, -111, 67, -69], [-23, -158, 23, -22]], light: { moon: [.36, .72, -.6], key: '#a4b4d6', keyK: 1.5, sky: '#5a6884', skyK: 1.5, low: '#2c2320', fire: '#ffa566', fireK: .7 } });
-    const F = (at, size, height, spread, o) => X.fire({ at, size, height, spread, ...o }), Q = (at, size, top, rise, n, o) => X.smoke({ at, size, top, rise, n, life: 16, dark: .05, pale: .17, ...o });
+    const F = (at, size, height, spread, o) => X.fire({ at, size, height, spread, ...o }), Q = (at, size, top, rise, n, o) => X.smoke({ at, size, top, rise, n, life: 16, dark: .07, pale: .24, ...o });
     // the hall: the broken corner, the roof, the floor inside
     F([-17.5, .2, -24], 2.6, 6.5, 8, { light: 34 }); F([-15, 13.8, -30], 2, 4.5, 7); F([-7, 19.6, -54], 3.4, 8, 17, { n: 16, light: 46 }); F([12, 19, -66], 2.4, 5, 8); F([15.5, .1, -33], 2.2, 5.6, 5, { light: 30 }); F([-13.5, .1, -47], 2.3, 6, 7); F([13, .1, -62], 2.2, 5.5, 7, { light: 34 }); F([-15, .1, -78], 2.4, 6, 8); F([22, 4, -82], 2.6, 6.5, 8);
     // tanks, power house, a lorry, scraps in the yard
-    F([58, .4, -34], 3.6, 11, 10, { n: 14, light: 50 }); F([71, 6.6, -21], 2.2, 5, 5); F([50, 10.6, -90], 2.8, 7, 9, { light: 40 }); F([22.8, .7, 1.3], 1.2, 2.9, 3.2, { light: 18 }); F([-22.5, .1, -11], 1, 1.8, 2.4); F([9, .05, -10], .7, 1.2, 1.6); F([-9.5, .05, 4], .6, .9, 1.1);
-    Q([-7, 22, -54], 9, 46, 95, 60, { thick: .8, hot: .75, life: 20 }); Q([-18, 7, -25], 4, 24, 50, 34, { hot: .5, thick: .6 }); Q([59, 9, -34], 7, 44, 92, 54, { thick: .85, hot: .85, life: 19 }); Q([50, 15, -92], 6, 38, 76, 40, { thick: .7, hot: .5, life: 18 }); Q([22.8, 2.6, 1.3], 1.6, 12, 26, 24, { thick: .55, hot: .3 }); Q([23, 9, -84], 4, 26, 52, 30, { hot: .4, thick: .65 });
+    F([58, .4, -34], 3.6, 11, 10, { n: 14, light: 50 }); F([71, 6.6, -21], 2.2, 5, 5); F([-28, .1, -37], 1.4, 2.8, 3.4, { light: 20 }); F([50, 10.6, -90], 2.8, 7, 9, { light: 40 }); F([22.8, .7, 1.3], 1.2, 2.9, 3.2, { light: 18 }); F([-22.5, .1, -11], 1, 1.8, 2.4); F([9, .05, -10], .7, 1.2, 1.6); F([-9.5, .05, 4], .6, .9, 1.1);
+    Q([-7, 22, -54], 11, 52, 100, 74, { thick: .95, hot: .6, life: 22 }); Q([-18, 8, -26], 5, 27, 60, 40, { hot: .4, thick: .8 }); Q([59, 9, -34], 8, 48, 95, 60, { thick: .95, hot: .7, life: 20 }); Q([50, 15, -92], 6, 38, 76, 40, { thick: .7, hot: .5, life: 18 }); Q([22.8, 2.6, 1.3], 1.6, 12, 26, 24, { thick: .55, hot: .3 }); Q([23, 9, -84], 4, 26, 52, 30, { hot: .4, thick: .65 });
     Q([0, 12.4, -46], 7, 13, 5, 20, { thick: .26, dark: .07, pale: .1, lean: .8, life: 13 }); Q([4, 10.5, -90], 8, 15, 6, 22, { thick: .3, dark: .07, pale: .09, life: 14 });
     X.embers({ at: [-12, 9, -26], spread: 12, rise: 16, n: 170 }); X.embers({ at: [58, 6, -34], spread: 8, rise: 20, n: 90 }); X.embers({ at: [2, 1, -2], spread: 30, rise: 10, n: 260 }); X.embers({ at: [0, 5, -44], spread: 14, rise: 8, n: 130 });
     Q([-13, 1.5, -12], 3.4, 11, 7, 14, { thick: .16, dark: .14, pale: .2, life: 15 });
@@ -348,28 +349,30 @@
   }
 
   // ------------------------------------------------------------------ places to stand: [eye], [looked at], field of view
-  const SPOTS = { '': [[7.6, 1.55, 38], [-2.6, 7.0, -20], 50], gate: [[-7, 4.2, 92], [2, 8, 10], 42], cells: [[-43.6, 1.75, -22.5], [-42.4, 1.7, -50], 58], line: [[-5.6, 2.7, -80], [-7.8, 2.3, -122], 56], gallery: [[-2.8, 9.9, -31.5], [-.9, 9.2, -41], 48], machine: [[-1.6, 2.3, -124], [.4, 6.2, -146], 56], power: [[31, 2.6, -46], [53, 9, -88], 56], air: [[78, 52, 92], [2, 4, -40], 44] };
-  const PHONE = { '': [[6, 2.6, 46], [-3.5, 10.5, -20], 60], gallery: [[0, 10.6, -27], [0, 8.9, -42], 62] };
+  const SPOTS = { '': [[7.6, 1.55, 38], [-2.6, 7.0, -20], 50], gate: [[-7, 4.2, 92], [2, 8, 10], 42], cells: [[-41.6, 1.65, -22.6], [-44.2, 1.75, -40], 60], line: [[-5.6, 2.7, -80], [-7.8, 2.3, -122], 56], gallery: [[-3.2, 9.9, -31.8], [-2.9, 9.15, -41], 50], machine: [[-1.6, 2.3, -124], [.4, 6.2, -146], 56], power: [[31, 2.6, -46], [53, 9, -88], 56], air: [[78, 52, 92], [2, 4, -40], 44] };
+  const PHONE = { '': [[6, 2.6, 46], [-3.5, 10.5, -20], 60], gallery: [[-3.9, 10.3, -29.5], [-4.5, 9.5, -41], 56] };
 
   async function build(S) {
     S.key = 'hydraFactory'; S.year = 1943; S.anchors = S.anchors || {}; const D = SC.hydraFactory, o = { spot: '', moment: NaN, damage: null, power: 1, seed: 0, doors: true, blasts: null, ...D.options }, pause = SC._h.pause, few = innerWidth < 760, tall = innerWidth < innerHeight * .8, R = rng(1943 + o.seed);
     const pre = { look: 'night', tod: 'night', weather: 'clear', sky: { top: '#050a16', mid: '#1b2740', bot: '#131b2a', fog: '#1d2637', stars: 1, near: 220, far: 5200 }, li: { sky: '#6f86b4', ground: '#3b2c22', hemi: .7, sunCol: '#a9bde8', sun: 1.5, dir: [-.42, .62, .52] }, lit: 1, exp: 1.2 };
     const p = LOOK.pick(S, 'hydraFactory', { hydraFactory: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 78, at: [4, 0, -8] }); S.exposure = p.exp || 1.2; await pause();
     terrain(S); await pause(); forest(S, few); await pause(); const k = STK.kit(S, { seed: 1943 + o.seed });
-    const B = { hall: hall(S, k) }; await pause(); works(k, R); cranes(k); gallery(k); bombs(S); await pause(); machine(S, k); await pause(); const jail = cells(S, k, o.doors); B.cells = jail.B; await pause(); B.power = power(S, k); B.tanks = tanks(S, k); await pause(); compound(S, k, R); beams(S, [{ p: tower(k, -34, 24, 1.1), a0: 1.2, da: .5, dip: .2, w: 0 }, { p: tower(k, 48, 46, -2.4), a0: -2.3, da: .55, dip: .17, w: 2 }, { p: tower(k, -74, -80, .8), a0: 1.3, da: .6, dip: .16, w: 4 }]); await pause(); k.finish('Compound'); await pause();
+    const B = { hall: hall(S, k) }; await pause(); works(k, R); cranes(k); gallery(k); bombs(S); await pause(); machine(S, k); await pause(); const jail = cells(S, k, o.doors); B.cells = jail.B; await pause(); B.power = power(S, k); B.tanks = tanks(S, k); await pause(); compound(S, k, R); beams(S, [{ p: tower(k, -34, 24, 1.1), a0: 2.05, da: .34, dip: .17, w: 0 }, { p: tower(k, 48, 46, -2.4), a0: 3.4, da: .32, dip: .15, w: 2 }, { p: tower(k, -74, -80, .8), a0: 1.3, da: .6, dip: .16, w: 4 }]); await pause(); k.finish('Compound'); await pause();
     RUIN.rubble(S, [{ at: [-19, -17], r: 7, n: few ? 160 : 420, h: 1.8, big: .75 }, { at: [-9, -14], r: 6, n: 130, h: .3, big: .3 }, { at: [27, -80], r: 6, n: 200, h: 1.5, big: .7 }, { at: [8, -8], r: 14, n: 150, h: .02, big: .16 }, { at: [-14, -44], r: 7, n: 160, h: .8, big: .5 }], { seed: 5 + o.seed });
     const X = burn(S, { seed: o.seed, blasts: o.blasts, few }); X.power(o.power); await pause();
     // the glare of the hall on the yard, with the shadows of whoever crosses it
     const glare = new T.SpotLight('#ffa060', 9, 95, 1.05, .7, .75); glare.position.set(1, 8.5, -30); glare.target.position.set(1, 0, 24); glare.castShadow = true; glare.shadow.mapSize.setScalar(few ? 1024 : 2048); glare.shadow.camera.near = 6; glare.shadow.camera.far = 95; glare.shadow.bias = -.0006; glare.shadow.normalBias = .05; S.add(glare, glare.target);
     for (const x of [-17, 19]) { const l = new T.PointLight('#ffdcae', 3.2, 36, 1.3); l.position.set(x, 8.2, 15.4); S.add(l); }
-    const gate = new T.PointLight('#ffdcb0', 3, 46, 1.2); gate.position.set(0, 6, 64.6); S.add(gate);
+    const gate = new T.PointLight('#ffdcb0', 2.2, 46, 1); gate.position.set(0, 6, 60); S.add(gate);
     // the masts' lamps are turned on the buildings too
     for (const [x, z, tx, ty, i] of [[15, 16, -4, 9, 3.2], [-19, 18, -44, 3, 1.8]]) { const l = new T.SpotLight('#ffd9ae', i, 80, .72, .8, .9); l.position.set(x, 9, z); l.target.position.set(tx, ty, -22); S.add(l, l.target); }
-    S.up(t => { glare.intensity = 4.6 * X.strength * (1 + .05 * Math.sin(t * 6.3) + .035 * Math.sin(t * 9.7 + 1)); });
+    S.up(t => { glare.intensity = 4 * X.strength * (1 + .05 * Math.sin(t * 6.3) + .035 * Math.sin(t * 9.7 + 1)); });
     const E = people(S, { doors: o.doors, seed: o.seed }); if (o.doors) E.doors(jail.doors); await pause();
-    for (const n in B) { if (o.damage != null) B[n].set(o.damage); else B[n].play(t => LEVEL[n](mod(t, LOOP))); } const sign = () => { B.hall.sign.visible = B.hall.level < .7; }; S.up(sign);
-    S.hydra = { fx: X, buildings: B, troupe: E, slots: SLOTS, damage(q) { for (const n in B) B[n].set(q); sign(); return this; }, power(q) { X.power(q); return this; } };
-    const [e, l, f] = tall && PHONE[o.spot] || SPOTS[o.spot] || SPOTS['']; S.cam = { p: e, t: l, fov: tall && !PHONE[o.spot] ? Math.min(74, f * 1.35) : f }; if (o.eye) S.cam = { p: o.eye.slice(0, 3), t: o.eye.slice(3, 6), fov: o.eye[6] }; S.near = .15; S.far = 9000; S.camPlanned = true; S.swing = .22; S.camFloor = .7; S.maxPolar = 1.75; S.solid = () => 0; S.orbit = { az: [-.8, .8], dist: [.5, 1.6], polar: [.7, 1.72] };
+    for (const n in B) { if (o.damage != null) B[n].set(o.damage); else B[n].play(LEVEL[n], LOOP); } const wall = B.hall.parts.filter(e => Math.abs(e.c.x) < 3 && Math.abs(e.c.y - 16.7) < 3 && Math.abs(e.c.z - HALL.z0) < 1 && e.size.z < 2), sign = () => { B.hall.sign.visible = wall.every(e => e.u < .02); };   // the sign goes with the wall it hangs on S.up(sign);
+    S.hydra = { fx: X, buildings: B, troupe: E, slots: SLOTS, damage(q) { for (const n in B) B[n].pin(q); sign(); return this; }, power(q) { X.power(q); return this; } };
+    const [e, l, f] = tall && PHONE[o.spot] || SPOTS[o.spot] || SPOTS[''], far = Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]), u = Math.min(1, 15 / far);
+    // the camera turns about a point 15 m ahead of it, so that a swing stays clear of the towers and lorries
+    S.cam = { p: e, t: o.spot === 'air' ? l : l.map((v, i) => lerp(e[i], v, u)), fov: tall && !PHONE[o.spot] ? Math.min(74, f * 1.35) : f }; if (o.eye) S.cam = { p: o.eye.slice(0, 3), t: o.eye.slice(3, 6), fov: o.eye[6] }; S.near = .15; S.far = 9000; S.camPlanned = true; S.swing = .22; S.camFloor = .7; S.maxPolar = 1.75; S.solid = () => 0; S.orbit = { az: [-.8, .8], dist: [.5, 1.6], polar: [.7, 1.72] };
     S.still = Number.isFinite(o.moment) ? o.moment : 8.7; S.stillFrom = S.still;
     S.label('Hydra weapons factory', 0, 22, -22); S.label('Cell block', -43, 8, -20); S.label('Power house', 52, 13, -70); STK.hold(S); await pause(true); SC._h.batchScene(S);
   }

@@ -23,7 +23,8 @@
 //       level: 0 intact, .25 windows out and scorched, .5 breached, .75 partly collapsed, 1 collapsed (RUIN.LEVELS)
 //       hits: where the damage starts and how far it reaches. hold: 0 (glass) to 1 (steel frame), how long a piece stays up
 //       fall: 'out' thrown clear of the wall, 'down' straight down
-//     B.play(t => level)      follows a function of the scene's time instead
+//     B.play(t => level, loop) follows a function of the scene's time instead, and lets the pieces fall in between
+//     B.pin(level)           holds one level while a play goes on; null lets the play have it back
 //
 //   RUIN.rubble(S, [{ at: [x, z], r, n, h }], { ground, seed })                 heaps that are there from the start
 //
@@ -148,7 +149,7 @@ window.RUIN = (() => {
         if (dust) for (let i = 0; i < 14 * few * Math.sqrt(size / 4); i++) { const a0 = R() * TAU, far = size * (1.1 + R() * 1.5), s = .8 + R() * .6, turn = R() * TAU, tone = .16 + R() * .1;
           puffs.push({ tile: R() * 4 | 0, run(e, t) { const a = age(t); if (a < 0 || a > life) { e.a = 0; return; } const g = 1 - Math.exp(-a / slow * .45), q = a / life; e.x = at[0] + Math.cos(a0) * far * g + to[0] * size * g * .5; e.z = at[2] + Math.sin(a0) * far * g + to[2] * size * g * .5; e.y = Y + size * (.12 + .2 * g + .2 * q); e.s = size * lerp(.3, .75, g) * s * (1 + q * .5); e.c = tone; e.heat = 0; e.a = .42 * sm(0, .3, a) * (1 - sm(.3, 1, q)) * Math.min(1, power); e.turn = turn + g; } }); }
         for (let i = 0; i < ns; i++) { const v = dir().add(V(to[0] * 1.2, to[1] * 1.2 + .25, to[2] * 1.2)).multiplyScalar((2.2 + R() * 3.4) * Math.sqrt(size) * 1.5); sparks.push([at[0] + v.x * .05, at[1], at[2] + v.z * .05, time + R() * .15, v.x, v.y, v.z, .7 + R() * 1.7, 1, .012 + R() * .014, every]); }
-        for (let i = 0; i < debris * (small() ? .5 : 1); i++) { const v = dir().add(V(to[0] * 1.3, to[1] * 1.3 + .3, to[2] * 1.3)).multiplyScalar((1.2 + R() * 2.4) * Math.sqrt(size) * 1.6), p0 = V(at[0] + v.x * .06, Math.max(Y + .3, at[1] + v.y * .06), at[2] + v.z * .06), k = .07 + Math.pow(R(), 5) * .13 * size, flat = R() < .3;
+        for (let i = 0; i < debris * (small() ? .5 : 1); i++) { const v = dir().add(V(to[0] * 1.3, to[1] * 1.3 + .3, to[2] * 1.3)).multiplyScalar((1.2 + R() * 2.4) * Math.sqrt(size) * 1.6), p0 = V(at[0] + v.x * .06, Math.max(Y + .3, at[1] + v.y * .06), at[2] + v.z * .06), k = .07 + Math.pow(R(), 5) * .08 * size, flat = R() < .3;
           const h = p0.y - Y - k * .3, land = (v.y + Math.sqrt(Math.max(0, v.y * v.y + 19.6 * h))) / 9.8, lx = p0.x + v.x * land, lz = p0.z + v.z * land; if ((o.keep || []).some(([a, b, c, d]) => lx > a && lx < c && lz > b && lz < d)) continue; bits.push({ age, every, p0, v, land, k, flat, spin: V(R() * 9 - 4.5, R() * 9 - 4.5, R() * 9 - 4.5), q: [R() * 6, R() * 6, R() * 6], c: flat ? ['#24272a', '#3a3029', '#1b1c1e'][R() * 3 | 0] : ['#6d6a64', '#57544f', '#7f7b73', '#3c3a37'][R() * 4 | 0] }); }
         return api;
       },
@@ -205,7 +206,7 @@ window.RUIN = (() => {
   const LEVELS = { intact: 0, damaged: .25, breached: .5, partial: .75, collapsed: 1 };
   function structure(S, o = {}) {
     const R = rng(o.seed || 7), hits = o.hits || [], ground = o.ground || (() => 0), lays = new Map(), parts = [], root = new T.Group(); root.name = o.name || 'Structure'; S.add(root);
-    let level = -1, sooted = -1; const reach = p => { let d = 9; for (const h of hits) d = Math.min(d, Math.hypot(p.x - h.at[0], (p.y - h.at[1]) * .8, p.z - h.at[2]) / h.r); return hits.length ? d : R() * 2; };
+    let level = -1, sooted = -1, pinned = null; const reach = p => { let d = 9; for (const h of hits) d = Math.min(d, Math.hypot(p.x - h.at[0], (p.y - h.at[1]) * .8, p.z - h.at[2]) / h.r); return hits.length ? d : R() * 2; };
     // The level at which a piece gives way: sooner near a hit, later the stronger it is. Everything but the footings goes by level 1.
     const yields = (c, hold) => clamp(.06 + hold * .3 + .3 * Math.pow(reach(c), .85) + (R() - .5) * .13, .05 + hold * .12, .94);
     const lay = m => { let l = lays.get(m); if (!l) lays.set(m, l = { p: [], n: [], u: [], c: [] }); return l; };
@@ -251,10 +252,11 @@ window.RUIN = (() => {
         api.set(o.level ?? 0); return api;
       },
       get level() { return level; },
-      set(L) {
-        L = clamp(L, 0, 1); if (L === level) return api; const soot = Math.abs(L - sooted) > .04 || (L === 0) !== (sooted === 0); level = L; const M = new T.Matrix4(), Q = new T.Quaternion(), I = new T.Quaternion(), at = V(), v = V(), touched = new Map(), faded = [];
+      // how(part): how far down a piece is, 0 to 1. Without it, whatever this level brings down has landed
+      set(L, how) {
+        L = clamp(L, 0, 1); if (L === level && !how) return api; const soot = Math.abs(L - sooted) > .04 || (L === 0) !== (sooted === 0); level = L; const M = new T.Matrix4(), Q = new T.Quaternion(), I = new T.Quaternion(), at = V(), v = V(), touched = new Map(), faded = [];
         for (const e of parts) {
-          const wide = .035 + e.size.y * .0015, u = clamp((L - e.thr) / wide, 0, 1); if (u === e.u) continue; e.u = u; if (e.dim) faded.push(e); const l = lays.get(e.m), pos = l.mesh.geometry.attributes.position, nor = l.mesh.geometry.attributes.normal, f = u * u;
+          const u = how ? how(e) : L >= e.thr ? 1 : 0; if (u === e.u) continue; e.u = u; if (e.dim) faded.push(e); const l = lays.get(e.m), pos = l.mesh.geometry.attributes.position, nor = l.mesh.geometry.attributes.normal, f = u * u;
           at.set(lerp(e.c.x, e.to.x, u), lerp(e.c.y, e.to.y, f), lerp(e.c.z, e.to.z, u)); Q.copy(I).slerp(e.q, sm(0, 1, u)); M.makeRotationFromQuaternion(Q);
           for (let i = e.i0; i < e.i0 + e.cnt; i++) { const k = i * 3; v.set(l.p[k] - e.c.x, l.p[k + 1] - e.c.y, l.p[k + 2] - e.c.z).applyMatrix4(M).add(at); pos.array[k] = v.x; pos.array[k + 1] = v.y; pos.array[k + 2] = v.z; v.set(l.n[k], l.n[k + 1], l.n[k + 2]).applyMatrix4(M); nor.array[k] = v.x; nor.array[k + 1] = v.y; nor.array[k + 2] = v.z; }
           const w = touched.get(l) || [1e9, 0]; w[0] = Math.min(w[0], e.i0); w[1] = Math.max(w[1], e.i0 + e.cnt); touched.set(l, w);
@@ -265,8 +267,13 @@ window.RUIN = (() => {
         if (soot) sooted = L; for (const e of soot ? parts : faded) shade(e);
         return api;
       },
-      // the level as a function of the scene's own clock; a still sees the level of its moment
-      play(f) { S.up(t => api.set(f(t))); return api; },
+      pin(L) { pinned = L; if (L != null) api.set(L); return api; },
+      // The level as a function of the scene's own clock, for a loop of `loop` seconds in which it only rises. Each piece falls, as fast
+      // as a stone does, from the moment its turn comes.
+      play(f, loop = 60) {
+        const n = Math.ceil(loop * 30), at = Float32Array.from({ length: n + 1 }, (_, i) => f(i / n * loop)); for (const e of parts) { let i = 0; while (i <= n && at[i] < e.thr) i++; e.t0 = i ? i > n ? Infinity : i / n * loop : -Infinity; e.dur = Math.sqrt(2 * Math.max(.4, e.c.y - e.to.y) / 9.8) * (1.05 + e.r[1] * .3); }
+        S.up(t => { if (pinned != null) return; const s = mod(t, loop); api.set(f(s), e => clamp((s - e.t0) / e.dur, 0, 1)); }); return api;
+      },
     };
     return api;
   }
