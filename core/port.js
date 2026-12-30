@@ -16,9 +16,9 @@
 //   PORT.skyline(S, towers)           [[x, z, w, d, h, kind], ...] far lit towers in one draw
 //   PORT.glows(S, lamps)              the bloom of every lamp [[x, y, z, size, colour]], one draw for each colour
 //
-// SIZES. The crane is a super post-Panamax one as PortMiami's tariff gives them: 213 ft (65 m) from the waterside rail out over the ship, 100 ft (30.5 m)
-// between the rails; its other sizes are usual for the class and are judged. Containers are ISO: 12.19 or 6.06 by 2.44 by 2.59 m. The tanker is a
-// type, about 230 m long, not a survey of one ship.
+// SIZES. The crane is a super post-Panamax one. Its reach, 213 ft (65 m) from the waterside rail out over the ship, is what PortMiami's tariff gives, read
+// in search results only: the page itself was not opened. The 100 ft (30.5 m) between its rails is a common figure for the class, with no source here, and
+// its other sizes are judged. Containers are ISO: 12.19 or 6.06 by 2.44 by 2.59 m. The tanker is a type, about 230 m long, not a survey of one ship.
 //
 // LIGHT. A yard has far more lamps than a scene can have real lights. PORT.light works its lamps out in the vertex shader (reach, distance, angle), so
 // they cost nothing per pixel; things with few corners (the apron) are cut fine for it. They cast no shadow.
@@ -157,7 +157,7 @@ window.PORT = (() => {
     const Y = y + floors * 3, W = w - floors * .9; b(M.steel, '#c9c8bf', x + 1, Y + 1.7, z, W * .7, 3.4, bridge); b(M.glass, '#26343c', x + 1 + W * .35 + .03, Y + 2.1, z, .08, 1.3, bridge - .8); b(M.steel, '#a9aaa4', x + 1, Y + 3.45, z, W * .7 + 1.2, .2, bridge + 1); k.rod(cube(), M.steel, '#c9c8bf', [x, Y + 3.5, z], [x, Y + 12, z], .5); for (const h of [6, 8.6]) b(M.steel, '#c9c8bf', x, Y + h, z, .3, .3, 6); b(M.dull, '#d8d8d0', x + .6, Y + 9.5, z, .3, .5, 4.4);
     return Y;
   };
-  function tanker(S, M, { x = 0, z = 25, len = 228, beam = 36, deck = 9.6, water = -2.5, name = '', R = rng(12), col = '#23262a', boot = '#6b2a22' } = {}) {
+  function tanker(S, M, { x = 0, z = 25, len = 228, beam = 36, deck = 9.6, water = -2.5, name = '', R = rng(12), col = '#454c52', boot = '#7a3026' } = {}) {
     const H = hull(S, M, { x, z, len, beam, deck, water, col, boot, name: name || 'Tanker', R }), g = new T.Group(); g.name = (name || 'Tanker') + ' deck'; S.add(g); const k = K.kit({ to: g, merge: true }), b = (m, c, X, Y, Z, W, h, D, rx, ry, rz) => k.put(cube(), m, c, x + X, deck + Y, z + Z, W, h, D, rx, ry, rz), P = (a) => [x + a[0], deck + a[1], z + a[2]], r = (c, a, q, t, m = M.dull, n = 8) => k.rod(drum(n), m, c, P(a), P(q), t), lamps = [], half2 = beam / 2;
     // the pipe rack down the middle, its frames, the walk above it
     const x0 = -len / 2 + 44, x1 = len / 2 - 26, pipes = [[-3.6, .3], [-2.7, .3], [-1.8, .22], [-.9, .3], [.2, .36], [1.3, .3], [2.2, .2], [3.1, .3]]; pipes.forEach(([Z, t], i) => r(['#8b5a3c', '#9aa0a2', '#7d8386', '#a0673e', '#8b9194', '#6f777b', '#b0a07a', '#8b5a3c'][i], [x0 - 3, 1.5, Z], [x1, 1.5, Z], t, M.dull, 9));
@@ -176,7 +176,7 @@ window.PORT = (() => {
     // deck lamps: on the front of the house, on posts down the ship
     const L = (X, Y, Z, m = M.lit) => { b(M.dark, '#3a4045', X, Y + .2, Z, .5, .3, .9); b(m, '#fff', X + .1, Y, Z, .45, .16, .75); lamps.push([x + X, deck + Y - .2, z + Z]); }; for (const Z of [-11, 0, 11]) L(hx + 11.6, 14.6, Z); for (const X of [-34, 26, 62]) { r('#9aa0a2', [X, 0, -6.4], [X, 11, -6.4], .16); L(X, 11, -6.1); L(X, 11, -6.9); }
     k.finish(g); for (const m of g.children) { m.castShadow = !m.material.userData.noShadow; m.receiveShadow = true; m.userData.noContact = true; }
-    if (name) { const t = K.mat({ map: word(name), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, roughness: .7, emissive: '#ffffff', emissiveIntensity: .12 }); t.emissiveMap = t.map; for (const s of [-1, 1]) H.strip(s, .845, .925, .72, .87, t, s < 0); }
+    if (name) { const t = K.mat({ map: word(name), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, roughness: .7, emissive: '#ffffff', emissiveIntensity: .12, fog: false }); t.emissiveMap = t.map; for (const s of [-1, 1]) H.strip(s, .845, .925, .72, .87, t, s < 0); }
     return { hull: H, deck, group: g, lamps, x, z, len, beam, water };
   }
   function boxship(S, M, { x = 0, z = 25, len = 250, beam = 32, deck = 9, water = -2.5, R = rng(5), col = '#1d3a52' } = {}) {
@@ -210,7 +210,7 @@ window.PORT = (() => {
   // An elevated walk along x: grating, a truss on each side, legs, a stair at each end. gone: [from, to] a stretch that has fallen
   function walkway(k, M, { x0, x1, z, y = 9.6, w = 2.6, bay = 4.5, legs = 27, col = '#8d979c', gone = null }) {
     const n = Math.round((x1 - x0) / bay), lamps = [], out = X => gone && X > gone[0] && X < gone[1], r = (a, b, t, c = col) => k.rod(cube(), M.steel, c, a, b, t);
-    for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), b = lerp(x0, x1, (i + 1) / n), m = (a + b) / 2; if (out(m)) continue; k.put(cube(), M.dull, '#5f686c', m, y - .06, z, b - a - .05, .1, w); for (let j = 1; j < 5; j++) k.put(cube(), M.dark, '#3a4145', lerp(a, b, j / 5), y - .005, z, .06, .03, w); for (const s of [-1, 1]) { const Z = z + s * w / 2; r([a, y - .3, Z], [b, y - .3, Z], .24); r([a, y + 1.25, Z], [b, y + 1.25, Z], .12, '#c9a63a'); r([a, y + .65, Z], [b, y + .65, Z], .07, '#c9a63a'); r([a, y - .3, Z], [a, y + 1.25, Z], .1); r([a, y - .3, Z], [b, y - 1.7, Z], .12); r([b, y - .3, Z], [a, y - 1.7, Z], .12); r([a, y - 1.7, Z], [b, y - 1.7, Z], .18); } }
+    for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), b = lerp(x0, x1, (i + 1) / n), m = (a + b) / 2; if (out(m)) continue; k.put(cube(), M.dull, '#5f686c', m, y - .06, z, b - a - .05, .1, w); for (let j = 1; j < 5; j++) k.put(cube(), M.dark, '#3a4145', lerp(a, b, j / 5), y - .005, z, .06, .03, w); for (const s of [-1, 1]) { const Z = z + s * w / 2; r([a, y - .3, Z], [b, y - .3, Z], .24); k.rod(drum(8), M.steel, '#c9a63a', [a, y + 1.1, Z], [b, y + 1.1, Z], .035); k.rod(drum(6), M.steel, '#c9a63a', [a, y + .58, Z], [b, y + .58, Z], .025); r([a, y + .08, Z], [b, y + .08, Z], .1); for (const j of [0, .5]) k.rod(drum(6), M.steel, '#c9a63a', [lerp(a, b, j), y - .3, Z], [lerp(a, b, j), y + 1.1, Z], .03); r([a, y - .3, Z], [b, y - 1.7, Z], .12); r([b, y - .3, Z], [a, y - 1.7, Z], .12); r([a, y - 1.7, Z], [b, y - 1.7, Z], .18); } }
     for (let X = x0 + 2; X <= x1; X += legs) { if (out(X)) continue; for (const s of [-1, 1]) { r([X, 0, z + s * (w / 2 + .6)], [X, y - 1.7, z + s * w / 2], .42); k.put(cube(), M.conc, '#77746d', X, .3, z + s * (w / 2 + .6), 1.3, .6, 1.3); } r([X, 1, z - w / 2 - .5], [X, y - 2.4, z + w / 2], .16); r([X, 1, z + w / 2 + .5], [X, y - 2.4, z - w / 2], .16); k.rod(drum(5), M.dull, '#8d979c', [X, y, z - w / 2], [X, y + 4.4, z - w / 2], .06); k.put(cube(), M.lit, '#fff', X, y + 4.3, z - w / 2 + .5, .3, .12, .7); lamps.push([X, y + 4.1, z - w / 2 + .5]); }
     for (const [X, s] of [[x0, -1], [x1, 1]]) for (let f = 0; f < 3; f++) { const h = y / 3, a = [X + s * (f % 2 ? 5.4 : 1), f * h, z], b = [X + s * (f % 2 ? 1 : 5.4), (f + 1) * h, z]; for (const q of [-1, 1]) { const o = (f % 2 ? 1 : -1) * .75; r([a[0], a[1], z + o + q * .55], [b[0], b[1], z + o + q * .55], .16); r([a[0], a[1] + 1.1, z + o + q * .55], [b[0], b[1] + 1.1, z + o + q * .55], .06, '#c9a63a'); } for (let i = 0; i < 14; i++) k.put(cube(), M.dull, '#5f686c', lerp(a[0], b[0], i / 14), lerp(a[1], b[1], i / 14) + .1, z + (f % 2 ? .75 : -.75), .34, .05, 1.1); k.put(cube(), M.dull, '#5f686c', b[0] + s * (f % 2 ? -.6 : .6), b[1] - .05, z, 1.4, .1, w); for (const q of [-1, 1]) r([b[0] + s * (f % 2 ? -.6 : .6), 0, z + q * 1.3], [b[0] + s * (f % 2 ? -.6 : .6), b[1], z + q * 1.3], .2); }
     return { lamps };

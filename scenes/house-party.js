@@ -10,7 +10,7 @@
 //   the ship      its name, Norco, and its owner, Roxxon, come from search results on pages that could not be opened.
 //   the place     NO SOURCE FOUND PUTS THIS PORT IN MIAMI; they say a container terminal, or an east coast port, "probably near Miami". Miami is sure
 //                 only for the Mandarin's house. The scene stands at PortMiami's place on the globe, 25.774 N, 80.170 W, and is not a survey of it.
-//   true to it    a cargo quay on the south side of its island, water to the south; super post-Panamax cranes of its tariff's sizes; downtown to the
+//   true to it    a cargo quay on the south side of its island, water to the south; super post-Panamax cranes, with the reach its tariff gives (core/port.js); downtown to the
 //                 west; the lamps of a causeway to the north. Everything else (how many cranes, where the stacks, sheds and tanks are, a tanker at a
 //                 container berth, the skyline's towers) is this scene's own.
 //   the time      Christmas 2012: the year from Marvel's timeline as the press reports it, the season from Wikipedia; day and hour are judged.
@@ -22,11 +22,11 @@
 (() => {
   'use strict';
   const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), PI = Math.PI, H = HOUSE_PARTY, { rng } = K, lerp = (a, b, u) => a + (b - a) * u;
-  const SET = window.HOUSE_PARTY_SET = { fire: 1, smoke: 1, damage: .55, wind: [-26, -14], still: 11.7, loop: 40, ...(window.HOUSE_PARTY_SET || {}) }, WATER = -2.5, DECK = 9.6, NORCO = { x: -25, z: 21.5 };
+  const SET = window.HOUSE_PARTY_SET = { fire: 1, smoke: 1, damage: .55, wind: [-26, -14], still: 11.7, loop: 40, stream: { spread: -165, rise: 62 }, ...(window.HOUSE_PARTY_SET || {}) }, WATER = -2.5, DECK = 9.6, NORCO = { x: -25, z: 21.5 };
   const POINTS = [
     { id: '', name: 'The armors arrive', p: [168, 21, 132], t: [-34, 37, -8], fov: 47, tall: { p: [176, 24, 150], t: [-20, 46, -4], fov: 62 } },
-    { id: 'walkway', name: 'From the elevated walkway', p: [79.5, 11.5, -47.4], t: [-34, 22, 2], fov: 60, eye: true },
-    { id: 'port', name: 'The whole port', p: [212, 118, 236], t: [-54, 12, -46], fov: 46 },
+    { id: 'walkway', name: 'From the elevated walkway', p: [79.5, 11.3, -47.4], t: [-34, 27, -8], fov: 62, eye: true },
+    { id: 'port', name: 'The whole port', p: [212, 118, 236], t: [-60, 40, -58], fov: 50 },
     // for dev/houseparty.html only
     { id: 'deck', name: 'On the tanker', p: [44, 14.5, 32], t: [-70, 19, 16], fov: 58 },
     { id: 'yard', name: 'Between the stacks', p: [3.4, 1.8, -52], t: [-60, 16, 8], fov: 62 },
@@ -95,15 +95,18 @@
     // the tanker's side: a plate torn open above the water, burnt round it
     const pic = K.tex(K.cv(512, 256, g => { const R = rng(8); g.clearRect(0, 0, 512, 256); for (let i = 0; i < 90; i++) { const a = R() * 6.28, d = R(), x = 256 + Math.cos(a) * d * 200, y = 128 + Math.sin(a) * d * 95, r = 14 + R() * 44, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(10,8,7,${.5 * (1 - d * .7)})`); q.addColorStop(1, 'rgba(10,8,7,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
       const P = []; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = .55 + R() * .45; P.push([256 + Math.cos(a) * 118 * r, 128 + Math.sin(a) * 50 * r]); } g.beginPath(); P.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = '#020202'; g.fill(); g.strokeStyle = '#8b8079'; g.lineWidth = 3; g.stroke(); }), true);
-    const e = new T.Mesh(new T.PlaneGeometry(26, 9), K.mat({ map: pic, transparent: true, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); e.position.set(6, 3.6, NORCO.z + 18.08); e.name = 'Torn plate'; e.userData.noContact = true; S.add(e);
+    const e = new T.Mesh(new T.PlaneGeometry(26, 9), K.mat({ map: pic, transparent: true, depthWrite: false, roughness: .9, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); e.position.set(6, 3.6, NORCO.z + 18.08); e.name = 'Torn plate'; e.userData.noContact = true; S.add(e);
   }
 
   // ---------------------------------------------------------------- the suits
   // What fills a slot: a suit of the library, a model file, or nothing. HOUSE_PARTY_TEST = { file } fills them all with one plain rig (dev page only).
   async function fill(S, row) {
-    const test = window.HOUSE_PARTY_TEST, file = test?.file || row.file; if (!file && !row.suit) return null;
+    const test = window.HOUSE_PARTY_TEST, file = test?.file || row.file, scale = test ? 1 : row.scale || 1; if (!file && !row.suit) return null;
     try {
-      if (file) { const g = await GLB.load(file); g.updateMatrixWorld(true); const r = MALIBU_ARMOR.rigged(g); return { ...r, key: file }; }
+      if (file) {   // the reader throws when a joint is missing: caught below. It sizes the flames by its own slot's scale, so that is put right for this one's
+        const g = await GLB.load(file); g.scale.setScalar(scale); g.updateMatrixWorld(true); const box = new T.Box3().setFromObject(g), tall = box.max.y - box.min.y; if (!(tall > 1.5 && tall < 3.5)) console.warn(`House Party: ${file} is ${tall.toFixed(2)} m tall; is it in metres?`);
+        const r = MALIBU_ARMOR.rigged(g); for (const j of r.jets) j.size *= (MALIBU_ARMOR.scale || 1) / scale; return { ...r, key: file };
+      }
       const fig = ARMOR.figure(S, row.suit), r = fig.rig, jets = []; ['right', 'left'].forEach((n, side) => { const on = fig.getObjectByName('thruster_' + n); if (on) jets.push({ on, from: r.knees[side], dir: [0, -1, 0], like: 'boot', side, size: 1 }); }); r.hands.forEach((on, palm) => jets.push({ on, palm, like: 'palm', size: 1 })); return { fig, jets, key: row.suit };
     } catch (e) { console.error(`House Party: Mark ${row.mark} (${file || row.suit}) ${e.message}. The slot stays empty.`); return null; }
   }
@@ -116,7 +119,7 @@
     K.water(S, { kind: 'harbour', y: WATER, x: -400, z: 200, w: 9000, d: 9000, night: true, land: (x, z) => x > -470 && x < 330 && z < 0 && z > -300, size: lite ? 512 : 1024 });
     damage(S, M); await pause();
     // who flies: a stream for each lane, each suit in its order of arrival
-    const rows = H.SUITS.filter(s => s.t != null).sort((a, b) => a.t - b.t), seen = {}, slots = []; for (const s of rows) { const file = seen[s.lane] = (seen[s.lane] ?? -1) + 1; slots.push({ row: s, end: s.end, path: ARMADA.route({ ...s, file }), fill: await fill(S, s) }); }
+    const rows = H.SUITS.filter(s => s.t != null).sort((a, b) => a.t - b.t), seen = {}, slots = []; for (const s of rows) { const file = seen[s.lane] = (seen[s.lane] ?? -1) + 1; slots.push({ row: s, end: s.end, path: ARMADA.route({ ...s, file }, SET.stream), fill: await fill(S, s) }); }
     const surface = (x, z) => x > -470 && x < 330 && z < 0 && z > -300 ? 0 : Math.abs(x - NORCO.x) < 108 && Math.abs(z - NORCO.z) < 17 ? DECK : z > 0 || x < -470 ? WATER : null;
     const A = S.armada = ARMADA.build(S, slots, { ground: surface, whole: lite ? 1 : 3, steps: lite ? 22 : 34, glow: 1.1 }); burn(S, L, A, lite);
     S.up(t => A.at(K.still && t <= hold ? t : t % SET.loop)); const was = S.cull; S.cull = cam => { was?.(cam); A.eye(cam); };

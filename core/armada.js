@@ -3,12 +3,13 @@
 //   ARMADA.route({ lane, t, to, end, file }, { from, spread, speed, rise })     -> a FLIGHT.path that comes in from afar in a stream and stops at `to`
 //       from    [x, y, z] where the streams start                 lane    0, 1, 2 ... which stream: they lie beside and above each other
 //       t       the second it stops at `to`                       file    its place in its stream (0 first), which sets it a little aside
+//       spread  metres between the streams far out; below zero they lie the other way round, so that they fan out and do not cross
 //       end     'hover': it stops upright in the air and holds     'land': it comes down on `to`, which is where its feet will be
 //   const A = ARMADA.build(S, slots, o)                           everything that flies, for one scene
 //       slots   [{ path, end, fill }], fill: { fig, jets } as scenes/malibu-armor.js gives, or null for an empty slot
 //       o       near: [fade out, gone] metres from the eye for the light of an EMPTY slot ([95, 55]); whole: how many filled slots are drawn whole,
 //               the ones nearest to S.cam (3); cell: size in metres of the mesh of the far copies (.05); ground: (x, z) -> height of the flat
-//               surface below, or null; steps: how finely a trail is drawn (34); life: seconds a trail lasts (2.6); glow: thruster light (1)
+//               surface below, or null; steps: how finely a trail is drawn (34); life: seconds a trail lasts (3.4); glow: thruster light (1)
 //     A.at(t)              puts all of it where second t has it; no history, so a still, a loop and a jump in time agree
 //     A.eye(camera)        tells it where it is seen from (S.cull does this)
 //     A.smoke(emitter)     the same emitter of K.fx.billows, its smoke lit by the thrusters that pass it
@@ -19,7 +20,8 @@
 // LEVEL OF DETAIL. Three steps, and an empty slot has the last one only:
 //   whole   the figure itself with its limbs moved by core/flight.js: one draw for each joint and surface, so only a few of them
 //   far     two copies of it, flying and hovering, each one mesh on a coarse grid of `cell` metres: one draw a suit
-//   light   one thruster light and a trail. All of them together are two draws, and the light on the ground is a third
+//   light   one thruster light and a trail. All of them together are two draws, and the light on the ground is a third. Past 260 m a light keeps
+//           its size on the screen, as glare in an eye or a lens does, up to 2.6 times its true one
 // No suit has a lamp of its own: a real light costs every lit surface on the screen, and there are thirty-odd suits.
 //
 // THE COLOUR IS NEUTRAL, one for all: what a thruster looks like is part of a suit's design, and an empty slot must not suggest one.
@@ -32,7 +34,7 @@ window.ARMADA = (() => {
   // A stream runs level far out, then each suit leaves it, sinks, turns to its own place and stops.
   function route(r, { from = [-1500, 330, -620], spread = 46, speed = 105, rise = 20 } = {}) {
     const to = V(...r.to), lane = r.lane || 0, file = r.file || 0, side = V(-from[2], 0, from[0]).normalize(), up = r.end === 'land' ? 1.1 : 0;
-    const off = (k, y) => side.clone().multiplyScalar(((lane % 3) - 1) * spread * k + Math.sin(file * 2.4 + lane) * 9 * k).add(V(0, ((lane / 3 | 0) * 34 + Math.cos(file * 1.7 + lane) * 7) * y, 0));
+    const off = (k, y) => side.clone().multiplyScalar(((lane % 3) - 1) * spread * k + Math.sin(file * 2.4 + lane) * 9 * k).add(V(0, ((lane / 3 | 0) * 40 + Math.cos(file * 1.7 + lane) * 15) * y, 0));
     const start = V(...from).add(off(1, 1)), L = start.distanceTo(to), fly = L / speed, mid = start.clone().lerp(to, .62).add(off(.8, .9)).add(V(0, rise * 1.6, 0)), turn = start.clone().lerp(to, .88).add(off(.35, .4)).add(V(0, rise, 0));
     const over = to.clone().add(V(0, up + (r.end === 'land' ? 5 : 1.5), 0)), hold = to.clone().add(V(0, up, 0)), t = r.t, K = [
       { t: t - fly - 1.6, p: start }, { t: t - fly * .38 - 1.4, p: mid }, { t: t - fly * .12 - 1, p: turn }, { t: t - .35, p: over }, { t: t + (up ? 1.1 : .5), p: hold, still: 1 }, { t: t + 60, p: hold, still: 1 }];
@@ -70,7 +72,7 @@ window.ARMADA = (() => {
   }
 
   function build(S, slots, o = {}) {
-    const { near = [95, 55], whole = 3, cell = .05, ground = null, steps = 34, life = 2.6, glow = 1 } = o, n = slots.length, eye = V(...(S.cam?.p || [0, 50, 200])), hold = S.still ?? 0;
+    const { near = [95, 55], whole = 3, cell = .05, ground = null, steps = 34, life = 3.4, glow = 1 } = o, n = slots.length, eye = V(...(S.cam?.p || [0, 50, 200])), hold = S.still ?? 0;
     const L = slots.map((s, i) => ({ ...s, i, p: V(), v: V(), a: V(), k: 0, show: 0, flier: null, mesh: null })), filled = L.filter(s => s.fill), copies = new Map();
     const order = filled.slice().sort((a, b) => a.path.at(hold).distanceTo(eye) - b.path.at(hold).distanceTo(eye)); let far0 = 0, tris = 0;
     const paint = filled.length > whole ? K.mat({ vertexColors: true, roughness: .38, metalness: .55 }) : null;
@@ -92,7 +94,7 @@ window.ARMADA = (() => {
           s.path.at(t, s.p); s.path.vel(t, s.v); s.path.acc(t, s.a); const v = s.v.length(), on = t >= s.path.t0, landed = s.end === 'land' && t > s.path.end + 1, R = FLIGHT.read(s.v, s.a), fast = R.fast, show = on ? gone(s) : 0, throb = 1 + .05 * Math.sin(t * 31 + s.i * 7) + .04 * Math.sin(t * 47 + s.i * 3);
           // the light burns against the way it goes: behind it in flight, below it as it stands in the air
           s.k = landed ? 0 : (.62 + .55 * ss(5, 60, v)) * throb; s.show = show; d.copy(s.v).normalize().multiplyScalar(-fast).addScaledVector(UP, -(1 - fast) - .15).normalize(); q.copy(s.p).addScaledVector(d, MID * .8);
-          if (s.flier) s.flier.at(t); else if (s.k * show > .01) fire.add(q, d, 2.3 + 2.4 * ss(10, 70, v), .5, s.k * show);
+          if (s.flier) s.flier.at(t); else if (s.k * show > .01) { const far = clamp(q.distanceTo(eye) / 260, 1, 2.6); fire.add(q, d, (2.3 + 2.4 * ss(10, 70, v)) * far, .5 * far, s.k * show); }
           if (s.mesh) { const flat = Math.hypot(s.v.x, s.v.z), f = fast > .5; s.mesh.visible = on; s.mesh.geometry = f ? s.copy.fly.geometry : s.copy.hang.geometry; s.mesh.rotation.set(f ? 1.46 - Math.atan2(s.v.y, Math.max(.001, flat)) : .06, flat > 1.5 ? Math.atan2(s.v.x, s.v.z) : s.turn ??= s.face ? Math.atan2(...s.face) : s.i * 1.7, f ? -R.turn * 1.1 : 0); d.set(0, -MID, 0).applyEuler(s.mesh.rotation); s.mesh.position.copy(s.p).add(d); }
           const e = spots[s.i]; e.p.copy(q); e.k = s.k * show; const y = ground && e.k > .01 ? ground(q.x, q.z) : null; if (y != null) { const h = Math.max(.5, q.y - y); if (h < 70) pool.add(q.x, y + .07, q.z, 3 + h * 1.5, e.k * .85 / (1 + h * h / 90)); }
         }

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>House Party Protocol (development)</title>
+<!-- The House Party Protocol of Iron Man 3 (scenes/house-party.js) and its cameras: dev/houseparty.html#arrival, #walkway, #port and, for this page only,
+     #deck, #yard, #quay, #works, #shed; #@x,y,z,tx,ty,tz,fov for any other. ?still=0 runs the arrival, ?at=<seconds> holds a moment of it.
+     ?armor=rig   A TECHNICAL TEST, not part of the event: every slot is filled with the same labelled rig of plain blocks (dev/malibu-test-rig.glb),
+                  to check the paths, the landings and the cost of the full number. No suit is meant by it. -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .mbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
+  .mbar a { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .mbar a[aria-current] { background: #16202a; color: #fff; }
+  .mnote { position: fixed; z-index: 5; left: 12px; bottom: 12px; max-width: min(560px, calc(100vw - 24px)); margin: 0; padding: 9px 12px; background: #fffffff0; color: #16202a; border-radius: 3px; font: 13px/1.45 Roboto, system-ui, sans-serif; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="m-stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="mbar" id="mbar" aria-label="Views"></nav>
+<p class="mnote" id="mnote"></p>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/flight.js"></script>
+<script src="core/glb.js"></script>
+<script src="core/armor.js"></script>
+<script src="core/destruction.js"></script>
+<script src="core/port.js"></script>
+<script src="core/armada.js"></script>
+<script src="scenes/malibu-armor.js"></script>
+<script src="scenes/house-party-suits.js"></script>
+<script>if (new URLSearchParams(location.search).get('armor') === 'rig') window.HOUSE_PARTY_TEST = { file: 'dev/malibu-test-rig.glb' };</script>
+<script src="scenes/house-party.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const P = SC.houseParty.spots, q = new URLSearchParams(location.search), rig = q.get('armor') === 'rig', run = q.get('still') === '0', hash = decodeURIComponent(location.hash.slice(1)), free = hash.startsWith('@') && hash.slice(1).split(',').map(Number);
+  const here = P.find(p => (p.id || 'arrival') === hash) || P[0], link = (o, h) => { const u = new URLSearchParams(q); for (const n in o) o[n] == null ? u.delete(n) : u.set(n, o[n]); const s = u.toString(); return `dev/houseparty.html${s ? '?' + s : ''}#${h}`; };
+  document.getElementById('mbar').innerHTML = P.map(p => { const h = p.id || 'arrival'; return `<a href="${link({}, h)}"${p === here && !free ? ' aria-current="page"' : ''}>${p.name}</a>`; }).join('') + `<a href="${link({ still: run ? null : 0 }, here.id || 'arrival')}">${run ? 'Hold still' : 'Run'}</a><a href="${link({ armor: rig ? null : 'rig' }, here.id || 'arrival')}">${rig ? 'Empty slots' : 'Test rig in every slot'}</a>`;
+  document.getElementById('mnote').textContent = rig ? 'TECHNICAL TEST: the same plain test rig stands in every slot, to check paths and cost. It is no suit of the film and is not part of the event.' : 'Every suit slot is empty. Only far-off thruster lights and trails are shown for them.';
+  addEventListener('hashchange', () => location.reload());
+  const view = window.view = NYC.makeView(document.getElementById('m-stage'), 'houseParty', { wheel: true }), c = free ? { p: free.slice(0, 3), t: free.slice(3, 6), fov: free[6] || 50 } : here;
+  if (free || here.id) { const B = SC.houseParty.build; SC.houseParty.build = async (S, D) => { await B(S, D); S.cam = { p: c.p, t: c.t, fov: c.fov }; }; }
+  NYC.redraw();
+})();
+</script>
+</body>
+</html>

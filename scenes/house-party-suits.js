@@ -10,7 +10,9 @@
 //
 // TO FILL A SLOT, with no change to the scene:
 //   suit   a key of ARMOR.SUITS (core/armor.js), once the library has that very mark: suit: 'mark33'. Add its file to NEED.houseParty in core/engine.js.
-//   file   or a model file, 'assets/models/mark-33.glb', in the format scenes/malibu-armor.js describes under A (named joints and thrusters)
+//   file   or a model file, 'assets/models/mark-33.glb', in the format scenes/malibu-armor.js describes under A (named joints and thrusters),
+//          in metres. A file in other units needs `scale` in its row; the flames keep their size. Without one of the 14 joints the slot stays empty and the
+//          console says which is missing
 //   A suit seen from near is drawn whole, up to about 60,000 triangles. The others are drawn from a far copy that core/armada.js makes of the same
 //   figure: one draw and about 5,000 triangles each. Then: node tools/perf/run.mjs --ci --update houseParty.
 //
