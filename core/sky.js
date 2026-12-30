@@ -340,7 +340,7 @@
     const defines = {};
     if (FULL && !env) defines.SHAFTS = 1;
     if (env) defines.ENV_SKY = 1;
-    return new T.ShaderMaterial({ uniforms: skyUniforms(o), vertexShader: VS, fragmentShader: FS, defines,
+    return K.mat.shader({ uniforms: skyUniforms(o), vertexShader: VS, fragmentShader: FS, defines,
       side: T.BackSide, depthWrite: false, depthTest: false, fog: false });
   }
   // ---------- clouds, baked.
@@ -407,7 +407,7 @@
       gl_FragColor = acc;
     }`;
   const bakes = new Map(), STRIPS = 8;
-  const cloudMaterial = (u, camY, ragged, small) => new T.ShaderMaterial({ uniforms: { nz: u.nz, ld: u.ld, cA: u.cA, cB: u.cB, cC: u.cC, camY: U(camY), ragged: U(ragged || 0) }, defines: { STEPS: small ? 20 : FULL ? 64 : 40 },
+  const cloudMaterial = (u, camY, ragged, small) => K.mat.shader({ uniforms: { nz: u.nz, ld: u.ld, cA: u.cA, cB: u.cB, cC: u.cC, camY: U(camY), ragged: U(ragged || 0) }, defines: { STEPS: small ? 20 : FULL ? 64 : 40 },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: CLOUD, depthTest: false, depthWrite: false, toneMapped: false });
   // ---------- programs kept (engine.js): the cloud march and the reflection sky are slow to compile. One material
   // per variant is kept so its program outlives the bake, and warm(compile) lets the engine start all three on the
@@ -480,7 +480,7 @@
     g.instanceCount = n;
     return g;
   }
-  const particleMat = (o) => new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, ...o });
+  const particleMat = (o) => K.mat.shader({ transparent: true, depthWrite: false, fog: false, ...o });
 
   function rain(o, W) {
     const n = Math.round((FULL ? 26000 : 7000) * (W.amount ?? 1));
@@ -668,11 +668,11 @@
       fogH.set([1 / (F.bank > .1 ? F.height * .25 : F.height), F.ground || 0, F.clear ?? .3, F.clearHeight || 260]);
     };
     haze();
-    const first = add(new T.Mesh(tiny(), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, fog: false })));
+    const first = add(new T.Mesh(tiny(), K.mat.basic({ colorWrite: false, depthWrite: false, depthTest: false, fog: false })));
     first.renderOrder = -1e9;
     let rdr = null, camY = 0, baked = null;
     first.onBeforeRender = (r, sc, cam) => { G.sun.set(fogSun); G.tint.set(fogTint); G.h.set(fogH); active = h; rdr = r; camY = cam.position.y; };
-    const last = add(new T.Mesh(tiny(), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, fog: false, transparent: true })));
+    const last = add(new T.Mesh(tiny(), K.mat.basic({ colorWrite: false, depthWrite: false, depthTest: false, fog: false, transparent: true })));
     last.renderOrder = 1e9;
     last.onAfterRender = () => { G.tint[3] = 0; G.sun[3] = 0; };
 

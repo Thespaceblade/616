@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Washington, D.C. set (development)</title>
-<!-- The D.C. views (scenes/dc.js) on their own page: dev/dc.html#dcriver, #dcmonument, #dcwhitehouse, #dchains.
+<!-- The D.C. views (scenes/dc.js) on their own page: dev/dc.html#dcriver, #dcmonument, #dcwhitehouse, #dchains, and the event there, #triskelion.
      Options: ?blossom=0|1  ?season=summer|spring  ?light=day|gold|dusk|grey -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
@@ -43,12 +43,15 @@
 <script src="districts/dc.js"></script>
 <script src="districts/dc-landmarks.js"></script>
 <script src="scenes/dc.js"></script>
+<script src="scenes/triskelion.js"></script>
+<script src="scenes/monument.js"></script>
 <script src="core/engine.js"></script>
 <script>
 (() => {
   const NOTE = {
     dcriver: ['Potomac', 'Theodore Roosevelt Island in the Potomac, a wooded memorial park. Captain America: The Winter Soldier (2014) puts its headquarters here.'],
-    dcmonument: ['Monument', 'The Washington Monument, 169 metres of marble, finished in 1884. Spider-Man: Homecoming (2017) has a rescue here.'],
+    triskelion: ['Triskelion', 'A helicarrier runs into the headquarters of S.H.I.E.L.D. on the same island: Captain America: The Winter Soldier (2014).'],
+    dcmonument: ['Monument', 'The Washington Monument, 169 metres of marble, finished in 1884. Spider-Man: Homecoming (2017): the elevator rescue, with one side of the top cut away.'],
     dcwhitehouse: ['White House', 'The White House from the South Lawn, with the East Wing as it stood until 2025. The last fight of Captain America: Brave New World (2025) begins here.'],
     dchains: ['Hains Point', 'The foot of East Potomac Park, lined with cherry trees. The last fight of Captain America: Brave New World (2025) moves on to here.'],
   };

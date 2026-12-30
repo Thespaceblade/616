@@ -786,6 +786,8 @@ window.LOOK = (() => {
     measure(scene); walk(scene);
     const inst = [];
     scene.traverse(o => {
+      // parts a kit joined into one mesh (kit.js feet: 'each'): a patch under each, laid exactly as under an instance
+      if (o.isMesh && o.userData.spots && o.castShadow && o.visible) { const L = o.userData.spots.filter(([, b]) => Math.max(b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - b.min.y) <= 40); if (L.length) inst.push({ o, spots: L, count: L.length }); return; }
       if (!o.isInstancedMesh || !o.castShadow || !o.visible || o.userData.noContact || o.count > 5000 || !o.geometry) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = o.geometry.boundingBox, w = b.max.x - b.min.x, d = b.max.z - b.min.z, h = b.max.y - b.min.y;
@@ -795,7 +797,7 @@ window.LOOK = (() => {
     const cap = Math.min(9000, items.length + inst.reduce((n, o) => n + o.count, 0));
     if (!cap) return;
     const geo = new T.PlaneGeometry(2, 2); geo.rotateX(-Math.PI / 2);
-    const mat = new T.MeshBasicMaterial({ color: 0x000000, alphaMap: blobTexture(), transparent: true, opacity: Math.min(.82, look.blob * (L.tier === "full" ? 1.25 : 1)), depthWrite: false, toneMapped: false });
+    const mat = (window.K && K.mat ? K.mat.basic : o => new T.MeshBasicMaterial(o))({ color: 0x000000, alphaMap: blobTexture(), transparent: true, opacity: Math.min(.82, look.blob * (L.tier === "full" ? 1.25 : 1)), depthWrite: false, toneMapped: false });
     // Sit just in front of the ground it lies on (the depth buffer is logarithmic, so polygon offset has no effect).
     mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n#ifdef USE_LOGDEPTHBUF_EXT\n vFragDepth = 1. + gl_Position.w * .988;\n#else\n { float nz = gl_Position.z / gl_Position.w; nz -= ( - projectionMatrix[2][2] - nz ) * .01215; gl_Position.z = nz * gl_Position.w; }\n#endif'); };
     mat.customProgramCacheKey = () => 'nyc-blob';
@@ -830,10 +832,12 @@ window.LOOK = (() => {
     const groups = [];
     for (const o of inst) {
       if (n + o.count > cap) break;
-      const gI = { o, at: n, v: -1 }; groups.push(gI); n += o.count;
+      const gI = o.spots ? { o: o.o, spots: o.spots, at: n, v: -1 } : { o, at: n, v: -1 }; groups.push(gI); n += o.count;
     }
     const sync = gI => {
-      const o = gI.o; gI.v = o.instanceMatrix.version; gI.w = sig(o.matrixWorld);
+      const o = gI.o; gI.w = sig(o.matrixWorld);
+      if (gI.spots) { gI.v = 0; gI.spots.forEach(([a, b], i) => { full.multiplyMatrices(o.matrixWorld, a); put(gI.at + i, full, b); }); return; }
+      gI.v = o.instanceMatrix.version;
       for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m5); full.multiplyMatrices(o.matrixWorld, m5); put(gI.at + i, full, o.geometry.boundingBox); }
     };
     groups.forEach(sync);
@@ -843,7 +847,7 @@ window.LOOK = (() => {
     S.up(() => {
       let dirty = false;
       for (const it of items) { if (it.i == null) continue; const s = sig(it.o.matrixWorld); if (s !== it.sig) { it.sig = s; put(it.i, it.o.matrixWorld, it.box); dirty = true; } }
-      for (const gI of groups) if (gI.o.instanceMatrix.version !== gI.v || sig(gI.o.matrixWorld) !== gI.w) { sync(gI); dirty = true; }
+      for (const gI of groups) if ((gI.spots ? 0 : gI.o.instanceMatrix.version) !== gI.v || sig(gI.o.matrixWorld) !== gI.w) { sync(gI); dirty = true; }
       if (dirty) mesh.instanceMatrix.needsUpdate = true;
     });
   }
@@ -1095,6 +1099,9 @@ window.LOOK = (() => {
     uniform float exposure, bloomK, aoK, sat, con, vig, glowK, fogNear, fogFar, aspect, air; uniform vec3 hazeCol, aoTint;
     uniform vec3 gain, lift, sunV, sunCol, upV;
     varying vec2 vUv;
+    #ifdef USE_WARP
+      uniform sampler2D tWarp; uniform vec2 sWarp, mWarp;
+    #endif
     vec3 fit( vec3 v ) { vec3 a = v * ( v + .0245786 ) - .000090537, b = v * ( .983729 * v + .4329510 ) + .238081; return a / b; }
     vec3 aces( vec3 c ) {
       const mat3 I = mat3( .59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777 );
@@ -1103,6 +1110,9 @@ window.LOOK = (() => {
     }
     void main() {
       vec2 uvC = min( vUv * sDepth, mDepth );
+      #ifdef USE_WARP
+        uvC = clamp( vUv + texture2D( tWarp, min( vUv * sWarp, mWarp ) ).rg, 0., 1. ); uvC = min( uvC * sDepth, mDepth );   // hot air bends what is seen through it
+      #endif
       vec4 pix = texture2D( tColor, uvC ); vec3 col = pix.rgb;
       if ( !( col == col ) ) col = vec3( 0. );
       #ifdef NYC_SCREEN
@@ -1169,7 +1179,21 @@ window.LOOK = (() => {
     tColor: U(null), tAO: U(null), tBloom: U(null), tSSR: U(null), sAO: U(v2()), mAO: U(v2()), eAO: U(v2()), sBloom: U(v2()), mBloom: U(v2()),
     air: U(0), hazeCol: U(new T.Color(0)), aoTint: U(new T.Vector3(1, 1, 1)), exposure: U(1), bloomK: U(0), aoK: U(0), sat: U(1), con: U(1), vig: U(0), glowK: U(0), fogNear: U(1), fogFar: U(2), aspect: U(1),
     gain: U(new T.Vector3(1, 1, 1)), lift: U(new T.Vector3()), sunV: U(new T.Vector3(0, 1, 0)), sunCol: U(new T.Color(0)), upV: U(new T.Vector3(0, 1, 0)),
+    tWarp: U(null), sWarp: U(v2()), mWarp: U(v2()),
   }, {});
+  // Air that bends the picture behind it (the heat of core/molten.js). LOOK.warp(S, mesh) puts a mesh in a scene of its own,
+  // drawn after the picture into a half-size target as offsets, in shares of the picture (red across, green up; they add
+  // up); the last pass reads the colour through them. A material that has them is told where the picture's depth is:
+  // tDepth, wPx (gl_FragCoord to its uv) and wZ (view distance = wZ.x / (wZ.y - depth)). Not drawn on phones.
+  function warp(S, o) { (S._warp || (S._warp = new T.Scene())).add(o); S.own?.(o.material); S.own?.(o.geometry); return o; }
+  const warps = S => !!(S && S._warp) && level < 2 && S._warp.children.some(o => o.visible);
+  function drawWarp(rdr, S, cam, full, w, h) {
+    const dst = used(R.warp || (R.warp = R.mk(1, T.HalfFloatType)), w, h, 1), t = dst.t;
+    for (const o of S._warp.children) { const u = o.material.uniforms; if (u.tDepth) { u.tDepth.value = R.scene.depthTexture; u.wPx.value.set(full.w / full.t.width / dst.w, full.h / full.t.height / dst.h); u.wZ.value.copy(mOut.uniforms.zLin.value); } }
+    t.viewport.set(0, 0, dst.w, dst.h); t.scissor.set(0, 0, dst.w, dst.h);
+    rdr.setRenderTarget(t); rdr.clear(true, false, false); rdr.render(S._warp, cam);
+    const u = mOut.uniforms; u.tWarp.value = t.texture; setSrc(u, dst, u.sWarp, u.mWarp);
+  }
 
   // Render targets cover the whole canvas; each view uses the corner it needs.
   const LEVELS = 5, R = { w: 0, h: 0 };
@@ -1201,8 +1225,8 @@ window.LOOK = (() => {
   }
   function dispose() {
     if (!R.scene) return;
-    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...(R.ssr ? [R.ssr, R.soft] : []), ...R.down, ...R.up].forEach(t => t.dispose());
-    R.scene = null;
+    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...(R.ssr ? [R.ssr, R.soft] : []), ...R.down, ...R.up].forEach(t => t.dispose()); R.warp?.dispose();
+    R.scene = R.warp = null;
   }
   // The used corner of a target at level i (0 = full size) for a view w x h.
   const used = (t, w, h, i) => ({ w: Math.max(1, Math.ceil(w / (1 << i))), h: Math.max(1, Math.ceil(h / (1 << i))), t });
@@ -1258,7 +1282,7 @@ window.LOOK = (() => {
     const look = S && (S._look || lookOf(S)), screen = !!(S && (look.screen || S.lookScreen));
     const useAO = L.ao && level < 1 && !screen && (!look || look.ao > 0), useBloom = L.bloom && level < 2 && (!look || look.bloom[0] > 0);
     const useSSR = L.ssr && level < 1 && !screen && !!(S && S._mirror);
-    const list = [[mOut, outDefines(useAO, useBloom, screen, useSSR), true]];
+    const list = [[mOut, outDefines(useAO, useBloom, screen, useSSR, warps(S)), true]];
     if (useSSR) list.push([mSSR, mSSR.defines], [mSoft, mSoft.defines]);
     if (useAO) list.push([mAO, mAO.defines]);
     if (useBloom) list.push([mBright, screen ? { NYC_SCREEN: 1 } : {}], [mDown, mDown.defines], [mUp, mUp.defines]);
@@ -1269,8 +1293,8 @@ window.LOOK = (() => {
       compile(sc, pCam, !!canvas);
     }
   }
-  function outDefines(useAO, useBloom, screen, useSSR) {
-    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useSSR) d.USE_SSR = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; return d;
+  function outDefines(useAO, useBloom, screen, useSSR, bent) {
+    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useSSR) d.USE_SSR = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; if (bent) d.USE_WARP = 1; return d;
   }
 
   function render(rdr, S, cam, target, rect) {
@@ -1337,10 +1361,10 @@ window.LOOK = (() => {
       }
     }
     // To the canvas: the engine has already set this view's viewport and scissor.
-    const u = mOut.uniforms;
-    if ((mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || (mOut.defines.USE_SSR != null) !== useSSR || !mOut.userData.set) {
+    const u = mOut.uniforms, bent = warps(S);
+    if ((mOut.defines.USE_WARP != null) !== bent || (mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || (mOut.defines.USE_SSR != null) !== useSSR || !mOut.userData.set) {
       mOut.userData.set = true;
-      mOut.defines = outDefines(useAO, useBloom, screen, useSSR); mOut.needsUpdate = true;
+      mOut.defines = outDefines(useAO, useBloom, screen, useSSR, bent); mOut.needsUpdate = true;
     }
     u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
     u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn));
@@ -1355,6 +1379,7 @@ window.LOOK = (() => {
     u.fogNear.value = fog ? fog.near : 1e6; u.fogFar.value = fog ? fog.far : 2e6;
     if (sky && sky.sd && look.glow) { u.sunV.value.copy(sky.sd.value).applyMatrix3(m3).normalize(); u.sunCol.value.copy(sky.sc.value); u.glowK.value = look.glow; }
     else u.glowK.value = 0;
+    if (bent) drawWarp(rdr, S, cam, full, w, h);
     draw(mOut, null);
     rdr.autoClear = auto;
   }
@@ -1369,7 +1394,7 @@ window.LOOK = (() => {
     return (performance.now() - t0) / n;
   }
 
-  return { P, SCENES, WHEN, PLACES, WEATHER, start, lookOf, nameAt, init, finish, render, warm, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
+  return { P, SCENES, WHEN, PLACES, WEATHER, start, lookOf, nameAt, init, finish, render, warm, warp, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
     // world(hour, weather, scene key): the sky over a scene (the map's, if none is named); skyOf(key, hour): where its sun and moon stand
     world: (t, weather, key) => world(t, weather, null, whenOf(key || 'today')), skyOf, setTime, get now() { return LOOK_world; },
     // engine.js, when it lets a scene go: the clock no longer holds it (it held every scene ever shown).

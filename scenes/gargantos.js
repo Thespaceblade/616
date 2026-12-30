@@ -352,15 +352,15 @@
     hg.setAttribute('color', new T.Float32BufferAttribute(hc, 3)); hg.computeVertexNormals();
     const head = new T.Mesh(hg, skin); head.castShadow = head.receiveShadow = true; body.add(head);
     // warts and lumps over the hide
-    { const n = 700, wg = new T.SphereGeometry(1, 8, 6), wm = new T.InstancedMesh(wg, skin, n), M4 = new T.Matrix4(), q = new T.Quaternion(), R = rng(31), col = [];
+    { const n = 700, wg = new T.SphereGeometry(1, 8, 6), wm = K.kit({ receive: () => false }), M4 = new T.Matrix4(), q = new T.Quaternion(), R = rng(31), col = [];
       for (let i = 0; i < n; i++) {
         const k = (R() * hp.count) | 0, v = V(hp.getX(k), hp.getY(k), hp.getZ(k)), nr = V(hg.attributes.normal.getX(k), hg.attributes.normal.getY(k), hg.attributes.normal.getZ(k));
         if (v.z > 1.2 && Math.hypot(v.x - EYE_C[0], v.y - EYE_C[1]) < EYE_R + .3) { i--; continue; }
         const s = .08 + Math.pow(R(), 2.5) * .45; q.setFromUnitVectors(V(0, 1, 0), nr);
-        M4.compose(v.addScaledVector(nr, s * .2), q, V(s, s * .55, s)); wm.setMatrixAt(i, M4);
-        wm.setColorAt(i, (v.y < -.5 ? under : top).clone().multiplyScalar(.75 + R() * .35));
+        M4.compose(v.addScaledVector(nr, s * .2), q, V(s, s * .55, s));
+        wm.part(wg, skin, (v.y < -.5 ? under : top).clone().multiplyScalar(.75 + R() * .35), M4);
       }
-      wm.castShadow = true; body.add(wm); }
+      wm.finish(body, true); }
     // the eye: about 6 m across, the face of the thing
     const eyeG = new T.Group(); eyeG.position.set(...EYE_C); body.add(eyeG);
     const eyeM = K.mat.physical({ map: eyeTex(), roughness: .1, clearcoat: 1, clearcoatRoughness: .04, transparent: true });

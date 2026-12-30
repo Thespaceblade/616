@@ -295,9 +295,9 @@
         pts.push(v(at(u, y, w))); }
       cables.push(pts); const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 160, .55, 6), cable); S.add(m);
     }
-    const susp = new T.InstancedMesh(new T.CylinderGeometry(.06, .06, 1, 4), cable, 4 * 110), dummy = new T.Object3D(); let n = 0;
-    cables.forEach(pts => { const curve = new T.CatmullRomCurve3(pts); for (let i = 1; i < 110 && n < susp.count; i++) { const p = curve.getPoint(i / 110), h = p.y - deckY; if (h < 1.5) continue; dummy.position.set(p.x, deckY + h / 2, p.z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); susp.setMatrixAt(n++, dummy.matrix); } });
-    susp.count = n; S.add(susp);
+    const susp = K.kit({ tint: false, cast: () => false, receive: () => false }), rod = new T.CylinderGeometry(.06, .06, 1, 4), dummy = new T.Object3D(); let n = 0;
+    cables.forEach(pts => { const curve = new T.CatmullRomCurve3(pts); for (let i = 1; i < 110 && n < 4 * 110; i++) { const p = curve.getPoint(i / 110), h = p.y - deckY; if (h < 1.5) continue; dummy.position.set(p.x, deckY + h / 2, p.z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); susp.part(rod, cable, null, dummy.matrix); n++; } });
+    susp.finish({ add: x => S.add(x) }, false);
     return { at, ry, deckY };
   }
 

@@ -105,7 +105,7 @@ window.K = (() => {
     const f = facade(name,variant), cw = f.s.cw;
     let map = f.map, em = f.emi;
     if (repeat) { map = map.clone(); em = em.clone(); map.needsUpdate = em.needsUpdate = true; map.repeat.set(...repeat); em.repeat.set(...repeat); }
-    return new T.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: emi, roughness: cw ? .22 : .88, metalness: cw ? .55 : 0 });
+    return MAT()({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: emi, roughness: cw ? .22 : .88, metalness: cw ? .55 : 0 });
   }
 
   // The artwork supplies the fine joinery. Address rooms in *unwrapped*
@@ -444,7 +444,7 @@ window.K = (() => {
       if (stop(x)) {
         if (x.isInstancedMesh && x !== frame && R.imset.has(x) && !R.imoved.has(x) && instOK(x)) {
           const m = x.material, key = 'I|' + x.geometry.id + '|' + m.id + '|' + (x.customDepthMaterial ? x.customDepthMaterial.id : '') + '|' + (x.customDistanceMaterial ? x.customDistanceMaterial.id : '') + '|' +
-            +x.castShadow + +x.receiveShadow + '|' + x.renderOrder + '|' + x.layers.mask + '|f' + frame.id;
+            +x.castShadow + +x.receiveShadow + '|' + x.renderOrder + '|' + x.layers.mask + '|f' + frame.id + (x.matrixWorld.determinant() < 0 ? '|m' : '');   // a set in a mirrored frame: a batch of its own (mergeInst)
           let L = groups.get(key); if (!L) { groups.set(key, L = []); L.frame = frame; L.inst = true; } L.push([x, chain]);
         }
         return;
@@ -537,10 +537,15 @@ window.K = (() => {
     let total = 0; for (const [x] of L) total += x.count;
     const colour = L.some(([x]) => x.instanceColor);
     const mesh = new T.InstancedMesh(x0.geometry, x0.material, total);
+    // three turns a mesh's faces the other way round when the mesh itself is mirrored, and knows nothing of a mirror in its
+    // copies' matrices: a set that stood in a mirrored frame would be drawn inside out from here. So its batch is mirrored
+    // too (in x), and each copy's matrix once more, which puts every copy where it was with its faces the right way round.
+    const mir = (inv ? bm4.multiplyMatrices(inv, x0.matrixWorld) : x0.matrixWorld).determinant() < 0 ? new T.Matrix4().makeScale(-1, 1, 1) : null;
+    if (mir) { mesh.matrix.copy(mir); mesh.matrixAutoUpdate = false; }
     if (colour) mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(total * 3), 3);
     const b = { mesh, frame, inst: true, members: [], nodes: [], nsnap: null, bad: null }, nodeIx = new Map();
     for (const [x, chain] of L) {
-      const n = x.count, M = inv ? bm4.multiplyMatrices(inv, x.matrixWorld) : x.matrixWorld, arr = new Float32Array(n * 16), src = x.instanceMatrix.array;
+      const n = x.count, M0 = inv ? bm4.multiplyMatrices(inv, x.matrixWorld) : x.matrixWorld, M = mir ? bm5.multiplyMatrices(mir, M0) : M0, arr = new Float32Array(n * 16), src = x.instanceMatrix.array;
       for (let i = 0; i < n; i++) im5.multiplyMatrices(M, im4.fromArray(src, i * 16)).toArray(arr, i * 16);
       const col = colour ? (x.instanceColor ? x.instanceColor.array.slice(0, n * 3) : new Float32Array(n * 3).fill(1)) : null;
       const ch = chain.map(c => { let i = nodeIx.get(c); if (i == null) { nodeIx.set(c, i = b.nodes.length); b.nodes.push(c); } return i; });
@@ -685,7 +690,7 @@ window.K = (() => {
   }
 
   function sky(S, o) {
-    const m = new T.ShaderMaterial({
+    const m = MAT().shader({
       side: T.BackSide, depthTest: false, depthWrite: false, fog: false,
       uniforms: { mist: { value: C(o.fog || o.mid) }, a: { value: C(o.top) }, b: { value: C(o.mid) }, c: { value: C(o.bot || o.mid) }, sd: { value: new T.Vector3(...(o.sun || [0, -1, 0])).normalize() }, sc: { value: C(o.sunCol || '#000') }, st: { value: o.stars || 0 } },
       vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*v,1.)).xyww;}',
@@ -745,7 +750,7 @@ window.K = (() => {
   function ground(S, o = {}) {
     const g = cv(256, 256, (c) => { c.fillStyle = o.col || '#2b2c2f'; c.fillRect(0, 0, 256, 256); const R = rng(9); for (let i = 0; i < 5000; i++) { const v = R() < .5 ? 0 : 255; c.fillStyle = `rgba(${v},${v},${v},.05)`; c.fillRect(R() * 256, R() * 256, 2, 2); } });
     const t = tex(g); t.repeat.set(160, 160);
-    const m = new T.Mesh(new T.PlaneGeometry(8000, 8000), new T.MeshStandardMaterial({ map: t, roughness: o.rough ?? .92, metalness: o.metal || 0 }));
+    const m = new T.Mesh(new T.PlaneGeometry(8000, 8000), MAT()({ map: t, roughness: o.rough ?? .92, metalness: o.metal || 0 }));
     m.rotation.x = -Math.PI / 2; m.receiveShadow = true; m.position.y = o.y || 0;
     return S.add(m);
   }
@@ -785,16 +790,16 @@ window.K = (() => {
     const em = o.lit ?? 1;
     const group = new T.Group();
     for (const n in walls) group.add(walls[n].mesh(facadeMat(n, em)));
-    group.add(roof.mesh(new T.MeshStandardMaterial({ color: o.roofCol || '#55524d', roughness: .95 })));
-    group.add(mech.mesh(new T.MeshStandardMaterial({ color: '#7d7a74', roughness: .7, metalness: .3 })));
-    group.add(side.mesh(new T.MeshStandardMaterial({ color: o.walk || '#6e6b66', roughness: .95 })));
+    group.add(roof.mesh(MAT()({ color: o.roofCol || '#55524d', roughness: .95 })));
+    group.add(mech.mesh(MAT()({ color: '#7d7a74', roughness: .7, metalness: .3 })));
+    group.add(side.mesh(MAT()({ color: o.walk || '#6e6b66', roughness: .95 })));
     const tanks = towers.filter(t => t[0] === 'tank');
     if (tanks.length) {
       const tg = new T.CylinderGeometry(2.2, 2.2, 4.4, 14); tg.translate(0, 4.6, 0);
       const cg = new T.ConeGeometry(2.5, 1.8, 14); cg.translate(0, 7.7, 0);
       const lg = new T.CylinderGeometry(.18, .18, 2.4, 5);
-      const wood = new T.MeshStandardMaterial({ color: '#5d4636', roughness: .9 });
-      const steel = new T.MeshStandardMaterial({ color: '#2b2b2b', roughness: .6, metalness: .5 });
+      const wood = MAT()({ color: '#5d4636', roughness: .9 });
+      const steel = MAT()({ color: '#2b2b2b', roughness: .6, metalness: .5 });
       const it = new T.InstancedMesh(tg, wood, tanks.length), ic = new T.InstancedMesh(cg, wood, tanks.length), il = new T.InstancedMesh(lg, steel, tanks.length * 4);
       const M = new T.Matrix4();
       tanks.forEach(([, x, z, h], i) => {
@@ -810,8 +815,9 @@ window.K = (() => {
   // ---------- props
   const box = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
   const cyl = (rt, rb, h, mat, seg = 16) => { const m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), mat); m.castShadow = m.receiveShadow = true; return m; };
-  const std = (color, rough = .6, metal = 0, extra = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
-  const emis = (color, k = 2) => new T.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: k });
+  // Every material goes through surfaces.js (K.mat, K.std, K.emis), which loads after this file: asked for when a scene is built.
+  const MAT = () => window.K.mat, theirs = (name, mine) => { const f = window.K[name]; if (f === mine) throw new Error('core/surfaces.js is not loaded'); return f; };
+  const std = (color, rough = .6, metal = 0, extra = {}) => theirs('std', std)(color, rough, metal, extra), emis = (color, k = 2) => theirs('emis', emis)(color, k);   // K.std and K.emis are surfaces.js's own once it has loaded
 
   // Lamps and effects are made in core/fx.js (loaded after this file, before anything here runs), so each is known by its kind.
   const FX = () => window.K.fx, LAMP = (...a) => window.K.lamp(...a);
@@ -951,7 +957,7 @@ window.K = (() => {
   // jagged light line (energy cracks, webs)
   function lines(S, segs, color, op = 1, add = true) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(segs.flat(), 3));
-    return S.add(new T.LineSegments(g, new T.LineBasicMaterial({ color, transparent: true, opacity: op, blending: add ? T.AdditiveBlending : T.NormalBlending, depthWrite: false })));
+    return S.add(new T.LineSegments(g, FX().line('tech', { color, transparent: true, opacity: op, blending: add ? T.AdditiveBlending : T.NormalBlending, depthWrite: false })));
   }
 
   // magic circle (sorcery mandala) texture
@@ -969,7 +975,7 @@ window.K = (() => {
     return shared(mandT);
   }
   function spell(S, x, y, z, r, o = {}) {
-    const m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), new T.MeshBasicMaterial({ map: mandala(), color: o.col || '#ffa53a', transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+    const m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), MAT().basic({ map: mandala(), color: o.col || '#ffa53a', transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
     m.position.set(x, y, z); if (o.rx != null) m.rotation.x = o.rx; if (o.ry != null) m.rotation.y = o.ry;
     S.add(m); const sp = o.spin ?? .4; S.up(t => { m.rotation.z = t * sp; });
     glow(S, o.col || '#ff9a2a', r * 2.6, x, y, z, .45);
@@ -1018,7 +1024,7 @@ window.K = (() => {
   // trail (glowing hero streak) following a function of time
   function streak(S, f, color, n = 40) {
     const pos = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const ln = new T.Line(g, new T.LineBasicMaterial({ color, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false }));
+    const ln = new T.Line(g, FX().line('beam', { color, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false }));
     S.add(ln);
     const head = glow(S, color, 14, 0, 0, 0, 1), V = new T.Vector3();
     S.up(t => { for (let i = 0; i < n; i++) { f(t - i * .03, V); pos.set([V.x, V.y, V.z], i * 3); } g.attributes.position.needsUpdate = true; f(t, V); head.position.copy(V); });
@@ -1206,7 +1212,7 @@ window.K = (() => {
           uv.setXY(i,(x*c+y*s)/rep,(y*c-x*s)/rep);
         }
       }
-      const mt = new T.MeshStandardMaterial({ map, color: col, roughness: rough, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+      const mt = MAT()({ map, color: col, roughness: rough, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
       if (window.LOOK) { if (o.wet) LOOK.wet(mt, map === paveTex.walk ? .4 : 1); else LOOK.worn(mt); } else if (o.wet) { mt.roughness = .18; mt.metalness = .25; }
       const m = new T.Mesh(g, edgeMist(mt,D)); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; S.add(m); return m;
     };
@@ -1577,7 +1583,7 @@ window.K = (() => {
         bounds.expandByPoint(point.set(x,0,z));
       }
     }
-    const mat = new T.MeshLambertMaterial({vertexColors:true});
+    const mat = MAT().lambert({vertexColors:true});
     mat.onBeforeCompile = shader => {
       shader.vertexShader = 'attribute vec4 street; attribute float section;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', `
@@ -1714,9 +1720,9 @@ window.K = (() => {
       const v = 220 + 24*n(x,y,8) + 16*r() - green*23;
       return [v-green*30,v,v-green*32];
     }) : t;
-    add(D.land, new T.MeshStandardMaterial({ color: o.land || '#3b3c3f', map: baseMap, roughness: o.rough ?? .93, metalness: o.metal || 0 }), 0, true);
+    add(D.land, MAT()({ color: o.land || '#3b3c3f', map: baseMap, roughness: o.rough ?? .93, metalness: o.metal || 0 }), 0, true);
     yield;
-    if (shore.i.length) S.add(shore.mesh(edgeMist(new T.MeshLambertMaterial({ color: '#283941', side: T.DoubleSide }),o.overview?null:D), false));
+    if (shore.i.length) S.add(shore.mesh(edgeMist(MAT().lambert({ color: '#283941', side: T.DoubleSide }),o.overview?null:D), false));
     if (edge.length) lines(S, edge, '#152f3c', .45, false);
     const green = o.park || (S.key==='rockefeller' ? '#665f50' : '#46593a');
     if (!o.overview) {

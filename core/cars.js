@@ -888,7 +888,7 @@ window.CARS = (() => {
   function material() {
     if (MAT) return MAT;
     const full = !window.LOOK || LOOK.state.tier === 'full', o = { color: '#ffffff', roughness: .4, metalness: .2, side: T.FrontSide };
-    MAT = full ? new T.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: .05 }) : new T.MeshStandardMaterial(o);
+    MAT = full ? K.mat.physical({ ...o, clearcoat: 1, clearcoatRoughness: .05 }) : K.mat(o);
     MAT.name = 'Vehicles'; MAT.userData.keepEnv = true;
     const N = SURF.length, tab = SURF.map(s => new T.Color(s[1])).map(c => c.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5)), U = { uAtlas: { value: atlas() } };
     MAT.onBeforeCompile = sh => {
@@ -1002,7 +1002,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
         }`);
     };
     MAT.customProgramCacheKey = () => 'cars2';
-    if (K.shared) K.shared(MAT); MATS = new T.MeshLambertMaterial({ color: '#000000' }); if (K.shared) K.shared(MATS);
+    if (K.shared) K.shared(MAT); MATS = K.mat.lambert({ color: '#000000' }); if (K.shared) K.shared(MATS);
     if (K.surface) K.surface.tame(MAT, .56);   // white trucks and vans in full sun keep their shape
     return MAT;
   }

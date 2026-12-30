@@ -617,10 +617,10 @@ window.SC = (() => {
     const posts = [], N = 160, tmp = new T.Vector3(), tan = new T.Vector3();
     for (let i = 0; i < N; i++) { cc.getPointAt(i / N, tmp); cc.getTangentAt(i / N, tan); const nx = -tan.z, nz = tan.x, nl = Math.hypot(nx, nz) || 1; for (const s of [-1.4, 1.4]) posts.push([tmp.x + nx / nl * s, tmp.y, tmp.z + nz / nl * s]); }
     const pg = new T.BoxGeometry(.3, 1, .3); pg.translate(0, .5, 0);
-    const im = new T.InstancedMesh(pg, white, posts.length + N * 3), M = new T.Matrix4(), Q = new T.Quaternion(), Sv = new T.Vector3(); let n = 0;
-    posts.forEach(([x, y, z]) => { M.compose(V3(x, 0, z), Q, Sv.set(1, y, 1)); im.setMatrixAt(n++, M); });
-    for (let i = 0; i < N; i++) { const a2 = posts[i * 2], b2 = posts[i * 2 + 1]; for (let k = 1; k <= 3; k++) { const y = Math.min(a2[1], b2[1]) * k / 3.4; const dx = b2[0] - a2[0], dz = b2[2] - a2[2]; M.compose(V3(a2[0], y, a2[2]), Q.setFromAxisAngle(V3(0, 1, 0), -Math.atan2(dz, dx)).multiply(new T.Quaternion().setFromAxisAngle(V3(0, 0, 1), -Math.PI / 2)), Sv.set(1, Math.hypot(dx, dz), 1)); im.setMatrixAt(n++, M); } }
-    im.count = n; im.castShadow = true; cg.add(im);
+    const im = K.kit({ tint: false, receive: () => false }), M = new T.Matrix4(), Q = new T.Quaternion(), Sv = new T.Vector3();
+    posts.forEach(([x, y, z]) => { M.compose(V3(x, 0, z), Q, Sv.set(1, y, 1)); im.part(pg, white, null, M); });
+    for (let i = 0; i < N; i++) { const a2 = posts[i * 2], b2 = posts[i * 2 + 1]; for (let k = 1; k <= 3; k++) { const y = Math.min(a2[1], b2[1]) * k / 3.4; const dx = b2[0] - a2[0], dz = b2[2] - a2[2]; M.compose(V3(a2[0], y, a2[2]), Q.setFromAxisAngle(V3(0, 1, 0), -Math.atan2(dz, dx)).multiply(new T.Quaternion().setFromAxisAngle(V3(0, 0, 1), -Math.PI / 2)), Sv.set(1, Math.hypot(dx, dz), 1)); im.part(pg, white, null, M); } }
+    im.finish(cg, true);
     // the cargo jet wreck on the beach
     const shore = toWater(D, pj[0], pj[1], 0, 1);
     const jp = [shore[0] + 40, shore[1] - 28];

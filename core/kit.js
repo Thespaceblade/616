@@ -27,7 +27,7 @@
 //             turns an instance's, so a joined part is lit exactly as the instance was.
 //             A shape that brings colours of its own is never joined: they would be lost under the part's colour.
 //             K.kit.baked: these together, as the scenes use them.
-//             Both work without colours too (tint: false), and keep texture coordinates when every shape has them.
+//             Both work without colours too (tint: false), and keep the texture coordinates of the shapes that have them.
 //   merge     true: no instances at all: everything of one finish becomes one mesh, colours in its corners (the finish needs
 //             vertexColors), with its texture coordinates; for a model that stands still and whose shapes seldom repeat (expo2010)
 //   cars      'own': a fleet of its own, added by finish(); else what CARS.of() takes (S or an object); axis: 'x' for cars that face +x
@@ -136,9 +136,10 @@
       };
     }
     // Shapes used a few times each, of one finish: one mesh, the colours in its corners (a kit without colours keeps the
-    // finish itself), and the texture coordinates when every shape has them.
+    // finish itself), and the texture coordinates of every shape that has them (one without reads the corner of the
+    // texture, as it did as an instance).
     function weld(m, few) {
-      const uvs = few.every(({ g }) => g.attributes.uv), feet = [], spots = [], parts = few.flatMap(({ g, list }) => list.filter(([a]) => a.elements.every(isFinite)).map(([a, c]) => {   // a part with no place (a bad number in its frame) was never drawn
+      const uvs = few.some(({ g }) => g.attributes.uv), feet = [], spots = [], parts = few.flatMap(({ g, list }) => list.filter(([a]) => a.elements.every(isFinite)).map(([a, c]) => {   // a part with no place (a bad number in its frame) was never drawn
         const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a);
         // as instances: three's shader turns an instance's normal by its matrix over the squared length of each column, which
         // is not the true normal where a frame is sheared or squashed and then turned; the same sum here, so the light falls alike
@@ -151,7 +152,7 @@
         else if (o.bake && o.feet !== false) { if (!g.boundingBox) g.computeBoundingBox(); feet.push(g.boundingBox.clone().applyMatrix4(a)); }
         return [q, c]; })), n = parts.reduce((k, [g]) => k + g.attributes.position.count, 0);
       const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = tint ? new Float32Array(n * 3) : null, U = uvs ? new Float32Array(n * 2) : null; let i = 0;
-      for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); if (U) U.set(g.attributes.uv.array, i * 2); if (C) for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); else i += g.attributes.position.count; g.dispose(); }
+      for (const [g, c] of parts) { P.set(g.attributes.position.array, i * 3); N.set(g.attributes.normal.array, i * 3); if (U && g.attributes.uv) U.set(g.attributes.uv.array, i * 2); if (C) for (let k = g.attributes.position.count; k--; i++) c.toArray(C, i * 3); else i += g.attributes.position.count; g.dispose(); }
       const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3));
       if (C) out.setAttribute('color', new T.BufferAttribute(C, 3)); if (U) out.setAttribute('uv', new T.BufferAttribute(U, 2));
       // the welded twin is the same finish in everything: its limit on brightness (defines) and its wear (the shader patch) are not

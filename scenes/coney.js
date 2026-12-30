@@ -25,7 +25,7 @@
   const bladeGeo = (() => { const sh = new T.Shape([[-.5, 0], [.5, 0], [.5, .7], [.1, 1], [-.5, .86]].map(([x, y]) => new T.Vector2(x, y)));
     return new T.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5).rotateX(-pi / 2); })();
   function kit() {
-    const k = K.kit({ ...K.kit.marked, cull: false }), { at, finish } = k;
+    const k = K.kit({ ...K.kit.marked, ...K.kit.baked, feet: 'each', cull: false }), { at, finish } = k;
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, rx, ry, rz) => k.put(drum, m, col, x, y, z, r, h, r, rx, ry, rz);
     const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(egg, m, col, x, y, z, w, h, d, rx, ry, rz);

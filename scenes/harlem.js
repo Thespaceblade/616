@@ -231,13 +231,13 @@
     // a heavy chain lying in the street (the fight ends with the Hulk choking the Abomination with a chain)
     {
       const link = new T.TorusGeometry(.16, .045, 6, 12); link.scale(1, 1.6, 1);
-      const n = 34, im = new T.InstancedMesh(link, std('#4d4943', .55, .8), n), Mx = new T.Matrix4(), q = new T.Quaternion(), e3 = new T.Euler();
+      const n = 34, k = K.kit({ tint: false, receive: () => false, each: m => { m.name = 'Chain'; } }), iron = std('#4d4943', .55, .8), Mx = new T.Matrix4(), q = new T.Quaternion(), e3 = new T.Euler();
       for (let i = 0; i < n; i++) {
         const s = i * .42, [x, z] = at2(FE + 7 + s * .9, UC - 3.2 + Math.sin(s * .5) * 1.4);
         e3.set(PI / 2, K.GRID + Math.sin(s * .5) * .4 + PI / 2, i % 2 ? PI / 2 : 0, 'YXZ'); q.setFromEuler(e3);
-        Mx.compose(new T.Vector3(x, .26, z), q, new T.Vector3(1, 1, 1)); im.setMatrixAt(i, Mx);
+        Mx.compose(new T.Vector3(x, .26, z), q, new T.Vector3(1, 1, 1)); k.part(link, iron, null, Mx);
       }
-      im.castShadow = true; im.name = 'Chain'; S.add(im);
+      k.finish({ add: o => S.add(o) }, true);
     }
     await SC._h.pause();
     // roll-down shutters on the shopfronts near the fight, and a street vendor's table knocked over
