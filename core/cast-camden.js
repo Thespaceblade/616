@@ -161,6 +161,8 @@ window.CAMDEN = (() => {
   }
 
   // who a slot of the Camden event asks for
-  const POSE = { sersi: { does: 'touch' }, dane: { does: 'back' } }, slot = name => ({ S }) => { if (name === 'kro') return kro({ light: !!(window.LOOK && LOOK.state.tier !== 'full') }); const G = new T.Group(), f = CAMDEN[name](Object.assign(G, { up: S && S.up ? S.up.bind(S) : undefined }), 0, 0, POSE[name] || {}); f.position.set(0, 0, 0); return G; };
+  const POSE = { sersi: { does: 'touch' }, dane: { does: 'back' } }, slot = name => ({ S }) => { if (name === 'kro') return kro({ light: !!(window.LOOK && LOOK.state.tier !== 'full') }); const G = new T.Group(), f = CAMDEN[name](Object.assign(G, { up: S && S.up ? S.up.bind(S) : undefined }), 0, 0, POSE[name] || {}); f.position.set(0, 0, 0);
+    // Hair would be drawn into the sun's map a second time for a shadow the head already casts. Sprite and Dane stand far enough back for the middle level (heads about 75 px high).
+    each(f, m => { if (m.material.defines?.NYC_HAIR) m.userData.noShadow = true; }); if (name !== 'sersi' && window.LOOK && LOOK.state.tier === 'full') { f.rig.mid = 1; CH.settle(f, 0); } return G; };
   return { sersi, sprite, dane, kro, slot };
 })();
