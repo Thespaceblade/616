@@ -99,7 +99,7 @@ window.LOOK = (() => {
     village: { at: 'nyc', date: '2018-04-27', hour: 11.5, weather: 'overcast', see: [220, 2300] },
     grc: { at: 'nyc', date: '2024-04-18', hour: 21.5, weather: 'clear' },
     reveal: { at: 'nyc', date: '2024-07-10', hour: 19.1, weather: 'clear' },
-    bridge: { at: 'nyc', date: '2024-10-25', hour: 14, weather: 'broken' },   // autumn, grey with the sun coming through: the scene's own note (day and hour judged)
+    bridge: { at: 'nyc', date: '2024-10-25', hour: 14, weather: 'overcast:.5' },   // autumn, grey with the sun coming through: the scene's own note (day and hour judged)
     liberty: { at: 'nyc', date: '2024-11-15', hour: 21, weather: 'clear', see: [500, 6400] },
     rockefeller: { at: 'nyc', date: '2024-12-24', hour: 22, weather: 'snow', see: [160, 1500] },   // Christmas Eve: pages/data.js (the series' Christmas party)
     gargantos: { at: 'nyc', date: '2025-05-10', hour: 12, weather: 'clear', see: [260, 2600] },
@@ -233,7 +233,7 @@ window.LOOK = (() => {
   // Weather lies over the sky as weights from 0 to 1, and a state is a name for a set of them:
   //   cloud: how much of a fair sky its heaped clouds cover (unsaid: what the hour usually has)    overcast: a closed deck
   //   brood: a broken storm sky    rain, snow: falling, under a deck of their own    smoke: fire in the air    haze: thick air
-  const WEATHER = { clear: {}, cloudless: { cloud: 0 }, fair: { cloud: .55 }, broken: { overcast: .5 }, overcast: { overcast: 1 },
+  const WEATHER = { clear: {}, cloudless: { cloud: 0 }, fair: { cloud: .55 }, broken: { overcast: .3, cloud: .6 }, overcast: { overcast: 1 },
     brooding: { overcast: .3, brood: 1 },   // slate to near black away from the sun, gold low toward it
     veiled: { overcast: .5, veil: 1 },      // a high bright deck the sun comes through: soft shadows that still have a shape
     rain: { rain: 1 }, snow: { snow: 1 }, smoke: { smoke: 1 }, haze: { haze: 1 }, mist: { haze: .6, overcast: .6 } };
