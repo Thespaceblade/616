@@ -20,7 +20,7 @@ window.ASGARDIANS = (() => {
   const hex = m => '#' + m.color.getHexString(), each = (o, f) => o.traverse(m => { if (m.isMesh && m.material && m.material.color) f(m, hex(m.material)); });
   const dyed = new Map(), dye = (m, c) => { const k = m.uuid + c; if (!dyed.has(k)) { const n = K.lend(K.twin(m)); n.color.set(c); dyed.set(k, n); } return dyed.get(k); };
   const paint = (o, map) => each(o, (m, c) => { if (map[c]) m.material = dye(m.material, map[c]); });
-  const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+  const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; o.userData.fixed = true; parent.add(o); return o; };
   const SKINS = ['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e'], skin = c => Object.fromEntries(SKINS.map(s => [s, c]));
 
   // ---------- metal that has been worn: scratches and dull patches, and the world tree cut into the breastplate
@@ -49,7 +49,8 @@ window.ASGARDIANS = (() => {
     const c = new T.CatmullRomCurve3(rows.map(r => V(...r[0]))), at = (k, t) => { const q = t * (rows.length - 1), i = min(rows.length - 2, q | 0); return lerp(rows[i][k], rows[i + 1][k], step(0, 1, q - i) * .5 + (q - i) * .5); }, F = V(...face);
     return ring(m, n, (u, v) => { const p = c.getPoint(v), t = c.getTangent(v), w = V().crossVectors(t, F).normalize(), h = V().crossVectors(w, t).normalize(), a = u * 2 * PI, x = cos(a), y = sin(a), k = 1 / (abs(x) ** 1.35 + abs(y) ** 1.35) ** (1 / 1.35); return p.addScaledVector(w, at(1, v) * x * k).addScaledVector(h, at(2, v) * y * k).toArray(); }, false);
   }
-  const tube = (pts, r, n = 40, closed = false, m = 5) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => V(...p)), closed), n, r, m, closed);
+  let fine = 1;   // how finely borders are rounded: less for a figure made at a coarser level
+  const tube = (pts, r, n = 40, closed = false, m = 5) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => V(...p)), closed), max(5, n * fine | 0), r, fine < 1 ? 3 : m, closed);
 
   // ---------- helmets, in the frame of rig.head: the eyes at y 0, the crown near .155. They are let out to the head they go on.
   const HR = (a, y, out = 0) => { const p = sqrt(max(0, 1 - max(0, (y - .05) / .135) ** 2)), c = cos(a), r = p + out / .13; return [.119 * r * sin(a), y, .012 + (c > 0 ? .162 : .14) * r * c]; };
@@ -60,10 +61,13 @@ window.ASGARDIANS = (() => {
       edge: geo(key + 'e' + n, () => { const g = []; for (const s of [0, 1]) for (let i = 0; i <= 8; i++) { const v = s ? i / 8 : 1 - i / 8, y = lerp(low(0), .055, v), a = open(y); g.push(HR(s ? a : -a, y, .008)); } const L = g.slice(0, 9), Rr = g.slice(9); return join([tube(L.reverse(), .0048, n), tube(Rr, .0048, n)]); }) };
   }
   function join(list) { const P = [], N = [], U = [], I = []; for (const g of list) { const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); for (const i of g.index.array) I.push(i + o); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
+  // the pieces that never move against each other become one mesh a material: fewer things to draw
+  const weld = (...groups) => { for (const G of groups) { const by = new Map(); for (const m of G.children) if (m.isMesh && m.userData.fixed) by.set(m.material, [...by.get(m.material) || [], m]); for (const [k, list] of by) { if (list.length < 2) continue; const g = join(list.map(m => { m.updateMatrix(); return (m.geometry.index ? m.geometry : flat(m.geometry)).clone().applyMatrix4(m.matrix); })); list.forEach(m => G.remove(m)); const o = on(G, g, k); if (list.some(m => m.userData.keepSmall)) o.userData.keepSmall = true; } } };
+  const flat = g => { const c = g.clone(); c.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); return c; };
   const pair = f => join([-1, 1].map(s => { const g = f(s); return g; }));
   function wear(f, G) {
     const H = CH.skull(f); let k = 1; if (H) for (const y of [.02, .06, .1, .13]) for (let a = .6; a < 5.7; a += .15) { const q = H(a, y), r = HR(a, y), l = Math.hypot(r[0], r[2] - .012); k = max(k, (Math.hypot(q[0], q[2] - .012) + .006) / max(.02, l)); }
-    G.scale.set(min(1.16, k), 1 + (min(1.16, k) - 1) * .7, min(1.16, k)); G.name = 'helmet'; f.rig.head.add(G); G.traverse(m => { m.userData.keepSmall = true; }); f.helm = G; return G;
+    G.scale.set(min(1.16, k), 1 + (min(1.16, k) - 1) * .7, min(1.16, k)); G.name = 'helmet'; f.rig.head.add(G); weld(G); G.traverse(m => { m.userData.keepSmall = true; }); f.helm = G; return G;
   }
   // Heimdall's: a crescent that starts in a point over the nose, runs back over the temples and rises in two horns that turn in; two fins under it on
   // either side; long cheek plates with straight front edges.
@@ -113,20 +117,20 @@ window.ASGARDIANS = (() => {
     // the guard: two wings out and down, and two teeth beside the blade
     on(G, geo('hof-guard', () => join([new T.CylinderGeometry(.03, .036, .09, 8), ...[-1, 1].flatMap(s => [blade([[[0, .0, 0], .03, .02], [[s * .06, .012, 0], .024, .016], [[s * .118, .0, 0], .016, .011], [[s * .158, .014, 0], .002, .002]], [0, 0, 1], 12), blade([[[s * .035, -.005, 0], .02, .015], [[s * .088, -.04, 0], .02, .012], [[s * .1, -.1, 0], .015, .009], [[s * .07, -.16, 0], .002, .002]], [0, 0, 1], 12)])])), M, [0, -.205, 0]);
     on(G, geo('hof-blade', () => blade([[[0, -.22, 0], .03, .009], [[0, -.36, 0], .025, .009], [[0, -.6, 0], .033, .009], [[0, -.9, 0], .036, .008], [[0, -1.06, 0], .026, .006], [[0, -1.13, 0], .002, .002]], [0, 0, 1], 24, 8)), B);
-    return G;
+    weld(G); return G;
   }
-  function spear(film = 2013) {
-    const L = LOOK[film], G = new T.Group(), M = metal(L.edge, .35); G.name = 'spear'; on(G, geo('sp-pole', () => new T.CylinderGeometry(.0145, .0145, 2.1, 8)), metal(L.dark, .5)); on(G, geo('sp-head', () => blade([[[0, 0, 0], .014, .014], [[0, .05, 0], .034, .012], [[0, .13, 0], .03, .01], [[0, .36, 0], .001, .001]], [0, 0, 1], 10, 8)), M, [0, 1.04, 0]);
-    for (const [y, h] of [[.98, .09], [.12, .03], [-.12, .03], [-1.03, .07]]) on(G, geo('sp-ring' + h, () => new T.CylinderGeometry(.021, .021, h, 8)), M, [0, y, 0]); return G;
+  function spear(film = 2013, far) {
+    const e = far ? 5 : 8, w = far ? 'far' : '', L = LOOK[film], G = new T.Group(), M = metal(L.edge, .35); G.name = 'spear'; on(G, geo('sp-pole' + w, () => new T.CylinderGeometry(.0145, .0145, 2.1, e)), metal(L.dark, .5)); on(G, geo('sp-head' + w, () => blade([[[0, 0, 0], .014, .014], [[0, .05, 0], .034, .012], [[0, .13, 0], .03, .01], [[0, .36, 0], .001, .001]], [0, 0, 1], far ? 4 : 10, far ? 4 : 8)), M, [0, 1.04, 0]);
+    for (const [y, h] of [[.98, .09], [.12, .03], [-.12, .03], [-1.03, .07]]) on(G, geo('sp-ring' + h + w, () => new T.CylinderGeometry(.021, .021, h, e)), M, [0, y, 0]); weld(G); return G;
   }
-  function shield(film = 2013) {
-    const L = LOOK[film], G = new T.Group(); G.name = 'shield'; on(G, geo('sh-disc', () => { const g = new T.LatheGeometry([[0, .085], [.07, .078], [.09, .062], [.2, .05], [.31, .022], [.385, -.012], [.392, -.02]].map(p => V(p[0], p[1], 0)), 36); g.rotateX(PI / 2); return g; }), metal(L.plate, L.rough));
-    for (const [r, z, w] of [[.386, -.012, .011], [.215, .05, .006], [.088, .066, .006]]) on(G, geo('sh-r' + r, () => new T.TorusGeometry(r, w, 6, 40)), metal(L.edge, .3), [0, 0, z]); for (let i = 0; i < 8; i++) on(G, geo('sh-rib', () => blade([[[0, .1, .066], .008, .005], [[0, .24, .047], .014, .006], [[0, .375, -.004], .005, .004]], [0, 0, 1], 8, 6)), metal(L.edge, .3), [0, 0, 0], [1, 1, 1], [0, 0, i * PI / 4]); return G;
+  function shield(film = 2013, far) {
+    const w = far ? 'far' : '', L = LOOK[film], G = new T.Group(); G.name = 'shield'; on(G, geo('sh-disc' + w, () => { const g = new T.LatheGeometry([[0, .085], [.07, .078], [.09, .062], [.2, .05], [.31, .022], [.385, -.012], [.392, -.02]].map(p => V(p[0], p[1], 0)), far ? 18 : 36); g.rotateX(PI / 2); return g; }), metal(L.plate, L.rough));
+    for (const [r, z, k] of [[.386, -.012, .011], [.215, .05, .006], [.088, .066, .006]]) on(G, geo('sh-r' + r + w, () => new T.TorusGeometry(r, k, far ? 3 : 6, far ? 18 : 40)), metal(L.edge, .3), [0, 0, z]); for (let i = 0; i < 8; i++) on(G, geo('sh-rib' + w, () => blade([[[0, .1, .066], .008, .005], [[0, .24, .047], .014, .006], [[0, .375, -.004], .005, .004]], [0, 0, 1], far ? 3 : 8, far ? 4 : 6)), metal(L.edge, .3), [0, 0, 0], [1, 1, 1], [0, 0, i * PI / 4]); weld(G); return G;
   }
 
   // ---------- the people
   function heimdall(into, x, z, o = {}) {
-    const { film = 2013, sword = 'down', helmet = true, up = 0, ...rest } = o, L = lookOf(o), old = film === 2011, n = rest.lod ? 14 : 30;
+    const { film = 2013, sword = 'down', helmet = true, up = 0, ...rest } = o, L = lookOf(o), old = film === 2011, n = rest.lod ? 14 : 30; fine = rest.lod ? .4 : 1;
     const f = CH.figure(into, 'civilian', x, z, { build: 'heroic', scale: 1.05, lod: 0, ...(sword ? { hands: 'grip' } : {}), ...rest, outfit: 'under', sleeves: '', hair: 'crew', beard: 'short', head: 'heimdall', hatted: helmet, coat: { len: .84, open: .17, flare: .13 } }), r = f.rig, B = r.trunk;
     f.name = 'heimdall'; paint(f, skin('#5a3a2b')); each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, '#14100e'); }); under(f, o, L); amber(f);
     const M = metal(L.plate, L.rough), E = metal(L.edge, L.rough * .8), D = metal(L.dark, .5), hide = mat(L.leather, .62);
@@ -157,12 +161,12 @@ window.ASGARDIANS = (() => {
     for (const q of r.feet) each(q, m => { m.material = mat('#2a1a14', .55); });
     if (helmet) gateHelm(f, L, n); if (up) r.head.rotation.x -= up;
     if (sword === 'down') { const h = hofund(film), k = f.scale.y; h.position.set(0, 1.135 / k, .315); f.add(h); f.sword = h; const y = 1.135 / k - B.getWorldPosition(V()).sub(f.getWorldPosition(V())).y / k; for (const [i, d] of [[1, .072], [0, -.066]]) { const a = r.arms[i], s = i ? 1 : -1; a.reach(0, y + d, .315 / r.body.scale.z, s, -.55, -.1); a.wrist.axis = [0, 1, 0]; a.orient(); } }
-    return f;
+    weld(B); return f;
   }
 
   const MEN = [['m1', '#d9a583', '#4a3323'], ['m0', '#cf9470', '#2b1d15'], ['m5', '#e0b090', '#7a5733'], ['m4', '#b9805c', '#1d1512'], ['m2', '#dca888', '#6d6256']];
   function guard(into, x, z, o = {}) {
-    const { film = 2013, look = 0, spear: lance = true, shield: disc = true, ...rest } = o, L = { ...lookOf(o), leather: '#26211f', trews: '#1d1a19', skirt: '#2b2523' }, [face, tone, hair] = MEN[abs(look) % MEN.length], n = rest.lod ? 12 : 24, cloth = film === 2011 ? '#a8772a' : '#8f6426';
+    const { film = 2013, look = 0, spear: lance = true, shield: disc = true, ...rest } = o, L = { ...lookOf(o), leather: '#26211f', trews: '#1d1a19', skirt: '#2b2523' }, [face, tone, hair] = MEN[abs(look) % MEN.length], n = rest.lod ? 12 : 24, cloth = film === 2011 ? '#a8772a' : '#8f6426'; fine = rest.lod ? .3 : 1;
     const f = CH.figure(into, 'civilian', x, z, { build: 'heroic', scale: 1, lod: 0, hands: 'grip', ...rest, outfit: 'under', sleeves: '', hair: 'crew', beard: look % 2 ? 'short' : '', head: face, hatted: true, coat: { len: .52, open: .3, flare: .16 } }), r = f.rig, B = r.trunk;
     f.name = 'einherjar'; paint(f, skin(tone)); each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, hair); }); under(f, o, L);
     const M = metal(L.plate, L.rough), E = metal(L.edge, L.rough * .8), D = metal(L.dark, .5);
@@ -180,9 +184,9 @@ window.ASGARDIANS = (() => {
     const wool = mat(cloth, .92), nu = rest.lod ? 14 : 34; for (const i of [0, 1]) for (const [s0, s1, off] of [[.02, .34, .024], [.26, .5, .03], [.44, .62, .022]]) laid(f, wool, { k: 'cuff', limb: 'arm', i, s0, s1, off }, r.arms[i].upper);
     on(B, sheet(nu, rest.lod ? 8 : 16, (u, v) => { const q = 2 * u - 1, t = max(0, v - .1) / .9, w = lerp(.24, .275, t), fold = .013 * sin(u * 38) * step(0, .3, t); return [q * w, v < .1 ? lerp(.575 - .06 * q * q, .5, v / .1) : lerp(.5, -.6, t), -.2 - .05 * t + .05 * q * q * (1 - .5 * t) - fold]; }), wool);
     guardHelm(f, L, n);
-    if (lance) { const h = spear(film), a = r.arms[0], k = r.body.scale; a.reach(-.33, .2, .2, -1, -.7, -.4); a.wrist.axis = [0, 1, 0]; a.orient(); h.position.copy(a.hand.position); B.add(h); h.scale.set(1 / k.x, 1, 1 / k.z); const foot = B.getWorldPosition(V()).y - f.getWorldPosition(V()).y; h.children.forEach(m => { m.position.y += 1.07 - (foot + a.hand.position.y * f.scale.y) / f.scale.y; }); f.lance = h; }
-    if (disc) { const h = shield(film), a = r.arms[1]; a.reach(.3, .06, .2, 1, -.6, -.6); a.wrist.axis = [0, .5, .85]; a.orient(); h.position.set(.36, .13, .16); h.rotation.set(-.04, .62, 0); B.add(h); f.disc = h; }
-    return f;
+    if (lance) { const h = spear(film, !!rest.lod), a = r.arms[0], k = r.body.scale; a.reach(-.33, .2, .2, -1, -.7, -.4); a.wrist.axis = [0, 1, 0]; a.orient(); h.position.copy(a.hand.position); B.add(h); h.scale.set(1 / k.x, 1, 1 / k.z); const foot = B.getWorldPosition(V()).y - f.getWorldPosition(V()).y; h.children.forEach(m => { m.position.y += 1.07 - (foot + a.hand.position.y * f.scale.y) / f.scale.y; }); f.lance = h; }
+    if (disc) { const h = shield(film, !!rest.lod), a = r.arms[1]; a.reach(.3, .06, .2, 1, -.6, -.6); a.wrist.axis = [0, .5, .85]; a.orient(); h.position.set(.36, .13, .16); h.rotation.set(-.04, .62, 0); B.add(h); f.disc = h; }
+    weld(B); return f;
   }
 
   // ---------- many guards, far off: two men are made once at the coarsest level, joined, and drawn at every place
