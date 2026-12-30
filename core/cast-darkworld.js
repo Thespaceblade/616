@@ -120,7 +120,7 @@ window.CASTDW = (() => {
 
   // ---------- Malekith
   function malekith(into, x, z, o = {}) {
-    const { mask: on1 = false, arms = '', ...rest } = o, f = CH.figure(into, 'civilian', x, z, { lod: 0, ...rest, build: 'heroic', outfit: 'longcoat', coat: { len: .86, open: .85, flare: .2 }, hair: 'bald', beard: '', head: 'malekith', hands: arms === 'wide' ? 'open' : 'relaxed' }), r = f.rig, bone = ivory('#c0b8a8'), pale = '#b3a498';
+    const { mask: on1 = false, arms = '', ...rest } = o, f = CH.figure(into, 'civilian', x, z, { lod: 0, scale: 1.005, ...rest, build: 'heroic', outfit: 'longcoat', coat: { len: .86, open: .85, flare: .2 }, hair: 'bald', beard: '', head: 'malekith', hands: arms === 'wide' ? 'open' : 'relaxed' }), r = f.rig, bone = ivory('#c0b8a8'), pale = '#b3a498';
     paint(r.head, skin(pale)); each(r.head, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, '#7d7369'); }); suit(f); if (arms === 'wide') for (let i = 0; i < 2; i++) { const s = SIDES[i]; r.arms[i].reach(s * .55, .86, .1, s, -.5, -.6); }
     if (on1) { hood(f); mask(f, 'malekith', { fins: false, fine: true }); }
     else {
@@ -182,7 +182,7 @@ window.CASTDW = (() => {
   const r0 = (f, k) => f.rig.laid.find(l => l.k === k).m.material;
   // Their faces, builds and hair are those of Puente Antiguo in 2011 (core/cast2011.js); only the clothes are this film's.
   function jane(into, x, z, o = {}) {
-    const f = CH.figure(into, 'civilian', x, z, { lod: 0, scale: .87, ...o, build: 'female', outfit: 'longcoat', coat: { len: .2, open: .16, flare: .05 }, hair: 'long', beard: '', head: 'jane' });
+    const f = CH.figure(into, 'civilian', x, z, { lod: 0, scale: .935, ...o, build: 'female', outfit: 'longcoat', coat: { len: .2, open: .16, flare: .05 }, hair: 'long', beard: '', head: 'jane' });
     paint(f, { ...skin('#e2b08e'), '#17171a': '#3a2f28', '#0c0c0e': '#15161a' }); locks(f, '#4a3022'); wear(f, { seat: '#20242c', thigh: '#20242c', shin: '#20242c' }); CH.layer(f, r0(f, 'upper'), -.05, .14, .036, { open: .1 }); return f;
   }
   // o.device: false leaves out the instrument he reads the field with
