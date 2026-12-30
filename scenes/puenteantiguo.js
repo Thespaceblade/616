@@ -2,8 +2,8 @@
 //
 // The place as the film shows it: Main Street from the edge of town to Smith Motors, where Jane Foster works, with Isabela's Diner, the pet shop,
 // the liquor store, the filling station and the plain around it. What each still shows is noted beside each entry of the layout. Nobody is
-// in it unless the layout names a moment (cast, below); every other slot for a figure is empty (WHAT IS MISSING). It has no event in pages/data.js, so the site does not list it; it opens on
-// dev/puenteantiguo.html.
+// in it unless the layout names a moment (cast, below); every other slot for a figure is empty (WHAT IS MISSING). The site shows the moment 'stand' (event puenteantiguo in pages/data.js);
+// dev/puenteantiguo.html opens the empty town, and any preset or moment.
 //
 // THE LAYOUT (scenes/puenteantiguo-layout.js) is a list of props and a list of slots. To change it, set window.PUENTE_LAYOUT before the scene
 // loads. Nothing in the builder has to be edited:
