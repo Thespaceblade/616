@@ -44,7 +44,8 @@
   "incursion": { "local": { "tris": 871994, "calls": 175, "secs": 6.2 }, "ci": { "tris": 913132, "calls": 180, "secs": 159.1 } },
   "battleworld": { "local": { "tris": 369392, "calls": 19, "secs": 7 }, "ci": { "tris": 387324, "calls": 20, "secs": 553.6 } },
   "triskelion": { "ci": { "tris": 1617056, "calls": 404, "secs": 241.9 } },
-  "veniceRialto": { "ci": { "tris": 2326478, "calls": 328, "secs": 474.4 } }
+  "veniceRialto": { "ci": { "tris": 2326478, "calls": 328, "secs": 474.4 } },
+  "hammercrater": { "ci": { "tris": 1323370, "calls": 386, "secs": 113.5 } }
  },
  "environments": {
   "local": { "renderer": "a Mac's GPU (Metal)" },
@@ -97,6 +98,7 @@
   "veniceRialto": 224,
   "caveescape": 63,
   "monaco": 188,
-  "malibuFlight": 72
+  "malibuFlight": 72,
+  "hammercrater": 116
  }
 }
