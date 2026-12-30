@@ -81,6 +81,7 @@ window.LOOK = (() => {
     sf: { at: [37.79, -122.425], tz: 'America/Los_Angeles', glow: .55 }, london: { at: [51.507, -.08], tz: 'Europe/London', glow: .7 },
     leipzig: { at: [51.4186, 12.2211], tz: 'Europe/Berlin', glow: .25 }, venice: { at: [45.438, 12.3359], tz: 'Europe/Rome', glow: .3 },
     kunar: { at: [34.85, 71.1], tz: 'Asia/Kabul', glow: .04 },
+    malibu: { at: [34.0031, -118.8068], tz: 'America/Los_Angeles', glow: .12 }, longbeach: { at: [33.77, -118.19], tz: 'America/Los_Angeles', glow: .6 },
   };
   const WHEN = {
     // the site's own present (owner's choice): a clear evening late in August, the sun 28 degrees up in the west
@@ -94,6 +95,10 @@ window.LOOK = (() => {
     times: { at: 'nyc', date: '2011-04-21', hour: 14, weather: 'overcast' },
     battle: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
     caveescape: { at: 'kunar', date: '2008-04-01', hour: 16.6, weather: 'clear', see: [900, 6800] },   // the site has only the year; day and hour judged: a low sun raking across the cliff, about 17 degrees up in the west
+    // Iron Man: the film shows a clear night and no more. The dates only place the moon, and are shown nowhere: the real one stands
+    // where the light of each scene was composed, over the water beside the headland and before the roof.
+    malibuFlight: { at: 'malibu', date: '2008-04-18', hour: 2, weather: 'clear', see: [260, 5200], light: { key: 1.7, fill: 1.5, mist: 0 } },   // a bare coast with no light but the moon's
+    starkroof: { at: 'longbeach', date: '2008-09-14', hour: 23, weather: 'clear', see: [260, 3000] },
     heist: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
     damage: { at: 'nyc', date: '2012-05-04', hour: 14.2, weather: 'smoke' },
     centralpark: { at: 'nyc', date: '2012-05-05', hour: 12.2, weather: 'clear' },
@@ -116,7 +121,7 @@ window.LOOK = (() => {
     roosevelt: { at: 'nyc', date: '2027-08-20', hour: 18.6, weather: 'clear', see: [1100, 8000] },
     leipzig: { at: 'leipzig', date: '2016-05-07', hour: 17, weather: 'veiled', see: [900, 7600] },   // moved: 33 degrees up in the west-south-west, through high cloud
     londonGreenwich: { at: 'london', date: '2013-11-08', hour: 11, weather: 'clear', see: [900, 6500] },   // November, when the film came out (day and hour judged): the sun low in the south, beside the domes
-    londonBridge: { at: 'london', date: '2024-07-06', hour: 10.4, weather: 'clear', see: [1300, 9000] },
+    londonBridge: { at: 'london', date: '2024-07-06', hour: 15.5, weather: 'overcast', see: [220, 2600], light: { exposure: .65 } },   // the attack: a grey, heavy afternoon in the film (day and hour judged)
     londonCamden: { at: 'london', date: '2024-05-17', hour: 22.5, weather: 'clear', see: [260, 2200] },
     sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfLombard: { at: 'sf', date: '2018-05-12', hour: 9.4, weather: 'clear', see: [700, 9500] },
@@ -299,7 +304,7 @@ window.LOOK = (() => {
     return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post

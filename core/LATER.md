@@ -33,3 +33,6 @@ Paths and line numbers are as of that commit. Anything that changes a picture ne
 - Days, months and hours in `WHEN` are judged unless a row names a source.
 - The front page's picture has no words of its own for a failure: after the graphics card is lost three times in five minutes, or when a
   scene cannot be fetched, the picture stays empty and only the page's text and links remain (the map says "This view could not load.").
+- Malibu's sea is still a shader of its own (surf on the rocks, swell, lamps in the water); it takes the moon from `WHEN` but its sky colours are
+  written in it. `K.water` would need surf along a shore first.
+- The Stark roof's fires and smoke, the drones' smoke (`DRONES.clouds`) and the flames of `core/flight.js` are their own effects, beside `K.fx.billows`.
