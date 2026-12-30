@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tower Bridge event · development</title>
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  .tb{position:fixed;left:12px;right:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+  .tb>*{pointer-events:auto}
+  .tb a,.tb button{color:#fff;background:#000a;padding:6px 10px;border:0;border-radius:6px;font:inherit;text-decoration:none;cursor:pointer}
+  .tb a[aria-current]{background:#fff;color:#111}
+  .tb i{flex-basis:100%;height:0}
+  .tb label{display:flex;gap:6px;align-items:center;background:#000a;padding:5px 9px;border-radius:6px;font-size:12px}
+  .tb input{width:86px}
+  #views{top:12px} #tools{bottom:44px}
+  footer.dev{position:fixed;left:12px;right:12px;bottom:8px;z-index:5;font-size:12px;text-shadow:0 1px 3px #000}
+  footer.dev a{color:inherit}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="tb" id="views" aria-label="Views"></nav>
+<div class="tb" id="tools"></div>
+<footer class="dev"><span id="about"></span> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Contains Environment Agency information © Environment Agency and/or database right, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a></footer>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="districts/life.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/drones.js"></script>
+<script src="core/drones-hologram.js"></script>
+<script src="core/engine.js"></script>
+<script>
+// dev/towerbridge.html                 the event itself; #river, #roadway and the other places to stand
+//   ?event=0                           the place without the event            ?damage=0..1  every damage layer at once
+//   ?fail=0..1                         how much of the picture has failed    ?slots=test   plain test blocks in the character slots
+//   ?show=drones | formations | paths | hologram | smoke | damage            the pieces by themselves, on a plain field
+//   ?sky=0                             the place's own sky and light
+//   ?t=1.5                             the second the still shows            ?ui=0  no buttons
+(() => {
+  'use strict';
+  const q = new URLSearchParams(location.search), num = (n, d) => q.has(n) ? +q.get(n) : d, $ = (n, o = {}, ...c) => { const e = Object.assign(document.createElement(n), o); e.append(...c); return e; }, show = q.get('show');
+  const link = o => { const n = new URLSearchParams(q); for (const k in o) o[k] == null ? n.delete(k) : n.set(k, o[k]); const s = n.toString(); return 'dev/towerbridge.html' + (s && '?' + s); };
+  const slide = (name, min, max, val, f) => { const out = $('output', { textContent: (+val).toFixed(2) }), r = $('input', { type: 'range', min, max, step: .01, value: val }); r.oninput = () => { out.textContent = (+r.value).toFixed(2); f(+r.value); NYC.redraw(3); }; return $('label', {}, name, r, out); };
+  const T = THREE, views = document.getElementById('views'), tools = document.getElementById('tools'), about = document.getElementById('about');
+  if (q.get('ui') === '0') document.head.append($('style', { textContent: '.tb, footer.dev, .stage .ctl { display: none !important }' }));
+
+  // ------------------------------------------------------------ the pieces by themselves
+  const DAY = { tod: 'afternoon', weather: 'overcast', sky: { top: '#4f7fb5', mid: '#cdd8e1', bot: '#9aa4ab', sun: [.5, .55, .35], sunCol: '#fff1d6', fog: '#c3ccd3', near: 700, far: 5200 }, li: { sky: '#d9e4ef', ground: '#4b4439', hemi: 1.1, sunCol: '#fff0d8', sun: 2.4, dir: [.5, .7, .35] }, lit: .1, exp: 1 };
+  const house = (w, h, d, c) => { const g = new T.Group(), m = K.std(c, .8), dark = K.std('#28323a', .2, .4), b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.y = h / 2; g.add(b); for (let y = 2.4; y < h - 1; y += 3.2) for (let x = -w / 2 + 1.6; x < w / 2 - 1; x += 2.6) for (const s of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(1.4, 1.9, .12), dark); p.position.set(x, y, s * d / 2); g.add(p); } g.traverse(o => { o.userData.keep = true; }); return g; };
+  const PIECES = {
+    drones: { about: 'The drone at its three levels of detail, one flying on hurt, one shot down.', cam: { p: [2.4, 2.5, 5.2], t: [.3, 1.55, 0], fov: 40 }, make(S) {
+      const one = (at, o = {}) => DRONES.swarm(S, { count: 1, lite: 1, at, face: .35, drift: 0, formation: { type: 'points', at: [[0, 0, 0]] }, ...o });
+      one([0, 1.6, 0]); one([-2.2, 1.7, -.6], { face: -.9 }); one([2.1, 1.6, -1], { face: 2.6 }); one([-1.6, 1.6, -4], { near: 0, face: .4 }); one([.9, 1.6, -4], { near: 0, far: 0, face: .4 }); one([3.6, 1.9, -3.4], { damage: { hurt: 1 } }); one([-4.4, 7, -4], { seed: 4, damage: { down: 1, floor: 0, over: 2 } });
+    } },
+    formations: { about: 'Formations: sphere, wall, ring, stream, loose, and a list of points taken from a model.', cam: { p: [0, 30, 104], t: [0, 15, 0], fov: 48 }, make(S) {
+      const eyes = [[0, 30, 104]], a = [];
+      a.push(DRONES.swarm(S, { count: 260, seed: 2, at: [-52, 30, -10], formation: { type: 'sphere', r: 13 }, face: 'out', eyes }), DRONES.swarm(S, { count: 160, seed: 3, at: [0, 32, -16], formation: { type: 'wall', w: 40, h: 16, d: 4 }, face: 0, eyes, fire: { share: .25, at: [[0, 0, 30], [12, 0, 26], [-14, 0, 34]] } }));
+      a.push(DRONES.swarm(S, { count: 90, seed: 4, at: [52, 30, -10], turn: [Math.PI / 2, 0, 0], formation: { type: 'ring', r: 13, rows: 2, gap: 3 }, face: [52, 30, 60], eyes }));
+      a.push(DRONES.swarm(S, { count: 70, seed: 5, spacing: 2.2, formation: { type: 'stream', width: 5 }, path: { points: [[-74, 4, 22], [-50, 9, 6], [-34, 5, 24], [-16, 12, 10], [-30, 16, -12], [-60, 12, -14]], loop: true, speed: 16 }, eyes }));
+      a.push(DRONES.swarm(S, { count: 60, seed: 6, at: [14, 9, 6], formation: { type: 'loose', size: [30, 12, 20] }, spacing: 3, face: .3, eyes, damage: { hurt: .15, down: .15, floor: 0 } }));
+      const k = new T.Mesh(new T.TorusKnotGeometry(7, 2, 160, 14), K.std('#888888')); k.position.set(52, 11, 6); a.push(DRONES.swarm(S, { seed: 7, formation: { type: 'points', at: DRONES.within(k, 130, { inset: 0, gap: 2.4 }) }, face: [52, 11, 80], drift: .15, eyes })); k.geometry.dispose();
+      S.pieces = a; [['sphere', -52, 47, -10], ['wall, firing', 0, 44, -16], ['ring', 52, 47, -10], ['stream', -44, 1, 20], ['loose, some shot down', 14, 1, 12], ['points of a model', 52, .5, 10]].forEach(l => S.label(...l));
+    } },
+    paths: { about: 'Flight paths: the same loop at three spacings and speeds, and a wall that turns with its path.', cam: { p: [0, 46, 88], t: [0, 8, 0], fov: 46 }, make(S) {
+      const eyes = [[0, 46, 88]], loop = (r, y) => Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 2 * Math.PI; return [Math.cos(a) * r * (i % 2 ? 1 : .72), y + 4 * Math.sin(a * 3), Math.sin(a) * r * .7]; });
+      S.pieces = [[14, 2, 10, 30], [27, 3.4, 18, 38], [44, 6, 30, 34]].map(([r, spacing, speed, count], i) => DRONES.swarm(S, { count, seed: i + 1, spacing, bank: 1.2, formation: { type: 'stream', width: 2 + i * 2 }, path: { points: loop(r, 6 + i * 4), loop: true, speed }, eyes }));
+      S.pieces.push(DRONES.swarm(S, { count: 24, seed: 9, follow: true, formation: { type: 'wall', w: 16, h: 6 }, path: { points: [[-50, 28, -30], [0, 32, -44], [50, 26, -26]], speed: 12, start: 40 }, eyes }));
+    } },
+    hologram: { about: 'The projection over a building, a solid shape and a figure. The sliders set it.', cam: { p: [0, 14, 52], t: [0, 9, 0], fov: 44 }, make(S) {
+      const a = house(14, 20, 10, '#a4683f'), b = new T.Mesh(new T.TorusKnotGeometry(5, 1.7, 160, 18), K.std('#5f7f4a', .5, .2)), c = CH.figure(S, 'spiderman-ffh', 21, 0, { pose: 'stand' }); a.position.x = -18; a.rotation.y = .5; b.position.set(2, 10, 0); b.userData.keep = true; c.scale.setScalar(8); S.add(a); S.add(b);
+      const o = { fail: num('fail', .45), tear: num('tear', .3), scan: num('scan', .4), flicker: num('flicker', .3), cell: 5, net: .8, seed: 3 };
+      S.holo = [HOLOGRAM.lay(S, a, o), HOLOGRAM.lay(S, b, { ...o, seed: 9 }), HOLOGRAM.lay(S, c, { ...o, clone: true, cell: 4, seed: 5 })];
+      S.pieces = [DRONES.swarm(S, { count: 40, seed: 5, at: [-18, 10, 0], formation: { type: 'loose', size: [13, 18, 9] }, spacing: 2.5, face: 0, drift: .2 }), DRONES.swarm(S, { count: 26, seed: 6, at: [2, 10, 0], formation: { type: 'sphere', r: 5 }, face: 'out', drift: .2 })];
+      for (const [n, v] of [['strength', 1], ['scan', o.scan], ['flicker', o.flicker], ['tear', o.tear], ['fail', o.fail]]) tools.append(slide(n, 0, 1, v, x => S.holo.forEach(h => h.set({ [n]: x }))));
+    } },
+    smoke: { about: 'Smoke, fire and dust, and bright lines.', cam: { p: [0, 7, 34], t: [0, 8, 0], fov: 46 }, make(S) {
+      S.smoke = DRONES.clouds(S, [{ at: [-13, 0, 0], h: 22, r: 1.6, n: 34, heat: 1.2, shade: .12, wind: [.3, 0] }, { at: [0, 0, 0], h: 14, r: 1.2, n: 24, shade: .6, wind: [.2, 0] }, { at: [11, 0, 0], h: 7, r: 1, n: 26, heat: 1.6, shade: .1, spread: 1, cool: 1.6 }, { p: [17, 2, 2], r: 3, shade: .8, alpha: .35 }, { p: [19, 1.6, 1], r: 2.4, shade: .7, alpha: .4 }], { seed: 4 });
+    } },
+  };
+  if (show && PIECES[show]) {
+    const P = PIECES[show]; about.textContent = P.about + ' ';
+    SC.tbPieces = { at: [51.5055, -.0754], r: 600, sky: 0, bare: true, away: true, noClear: true, async build(S) {
+      S.key = 'tbPieces'; LOOK.pick(S, 'pieces', { pieces: DAY }); S._pre = DAY; K.sky(S, DAY.sky); K.lights(S, { ...DAY.li, size: 200 }); S.shadowSpan = 70; S.exposure = 1; S.near = .1; S.far = 6000; S.still = num('t', 2); S.swing = 0; S.camPlanned = true; S.maxPolar = Math.PI * .6; S.camFloor = .3;
+      const g = new T.Mesh(new T.PlaneGeometry(4000, 4000), K.std('#8a8d8b', .95)); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; S.add(g); S.cam = P.cam; S.orbit = { dist: [.1, 3], polar: [.2, 1.7] }; P.make(S); await SC._h.pause(true);
+    } };
+    views.append(...[null, ...Object.keys(PIECES), 'damage'].map(n => $('a', { href: n === 'damage' ? 'dev/towerbridge.html?show=damage&damage=1&fail=0#roadway' : 'dev/towerbridge.html' + (n ? '?show=' + n : ''), textContent: n || 'the event', ...(n === show ? { ariaCurrent: 'page' } : {}) })));
+    window.VIEW = NYC.makeView(document.getElementById('stage'), 'tbPieces', { wheel: true });
+    return;
+  }
+
+  // ------------------------------------------------------------ the event
+  const LDN = ['districts/london.js', 'districts/london-spots.js', 'districts/london-light.js', 'scenes/london.js', 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'scenes/towerbridge-event.js'], load = src => new Promise((ok, no) => { const s = $('script', { src, onload: ok, onerror: () => no(new Error(src)) }); s.async = false; document.head.append(s); });
+  // A plain block with a nose, for trying a slot's place, size and heading; it is not a character.
+  const block = label => S => { const g = new T.Group(), b = new T.Mesh(new T.BoxGeometry(.5, 1.8, .32), K.std('#e0a030', .8)), n = new T.Mesh(new T.BoxGeometry(.12, .12, .4), K.std('#303030', .8)); b.position.y = .9; n.position.set(0, 1.6, .3); g.add(b, n); g.traverse(m => { m.userData.keep = true; }); return g; };
+  Promise.all(LDN.map(load)).then(() => {
+    const spot = location.hash.slice(1), o = TOWERBRIDGE.options = {}, P = TOWERBRIDGE.DEFAULTS.projection, LAYERS = ['parapet', 'glazing', 'scorch', 'fire', 'smoke', 'debris', 'cars'];
+    if (q.get('event') === '0') o.on = false; if (q.has('damage')) o.damage = Object.fromEntries(LAYERS.map(n => [n, num('damage', 1)])); for (const n of LAYERS) if (q.has(n)) (o.damage ||= {})[n] = num(n, 1);
+    if (q.get('sky') === '0') o.sky = null; else if (q.has('weather')) o.sky = { weather: q.get('weather'), exposure: num('exposure', 1), tod: q.get('tod') || 'afternoon' };
+    for (const n of ['strength', 'scan', 'flicker', 'tear', 'fail']) if (q.has(n)) (o.projection ||= {})[n] = num(n, 0);
+    if (show === 'damage') Object.assign(o, { giant: null, spouts: [], drones: null, slots: { mysterio: null, peter: null } }); if (q.get('slots') === 'test') o.slots = { mysterio: { figure: block('Mysterio') }, peter: { figure: block('Peter Parker') } }; if (q.get('slots') === '0') o.slots = { mysterio: null, peter: null };
+    LONDON.spot = spot; const NAMES = { '': 'Main view', roadway: 'On the roadway', high: 'In the high walkway', mysterio: 'Beside Mysterio', peter: 'Beside Spider-Man', swarm: 'Among the drones', above: 'From above', river: 'The place\u2019s own river view', footway: 'Its footway' };
+    views.append(...Object.entries(NAMES).map(([n, t]) => $('a', { href: link({}) + (n && '#' + n), textContent: t, ...(n === spot ? { ariaCurrent: 'page' } : {}) })), $('i'), $('a', { href: link({ event: o.on === false ? null : 0 }) + location.hash, textContent: o.on === false ? 'with the event' : 'without the event' }), ...[0, .5, 1].map(n => $('a', { href: link({ damage: n }) + location.hash, textContent: 'damage ' + n })), $('a', { href: link({ slots: 'test' }) + location.hash, textContent: 'test blocks' }), ...Object.keys(PIECES).map(n => $('a', { href: 'dev/towerbridge.html?show=' + n, textContent: n })));
+    about.textContent = 'Tower Bridge in Spider-Man: Far From Home (2019).'; addEventListener('hashchange', () => location.reload());
+    window.VIEW = NYC.makeView(document.getElementById('stage'), 'londonBridge', { wheel: true, onReady() { const E = TOWERBRIDGE.event; if (!E?.projection) return; for (const n of ['strength', 'scan', 'flicker', 'tear', 'fail']) tools.append(slide(n, 0, 1, o.projection?.[n] ?? P[n], x => E.projection.set({ [n]: x }))); } });
+  });
+})();
+</script>
+</body>
+</html>
