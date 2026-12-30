@@ -54,6 +54,7 @@
 //   ?event=0                           the place without the event            ?damage=0..1  every damage layer at once
 //   ?fail=0..1                         how much of the picture has failed    ?slots=test   plain test blocks in the character slots
 //   ?show=drones | formations | paths | hologram | smoke | damage            the pieces by themselves, on a plain field
+//   ?sky=0                             the place's own sky and light
 //   ?t=1.5                             the second the still shows            ?ui=0  no buttons
 (() => {
   'use strict';
@@ -114,7 +115,7 @@
   Promise.all(LDN.map(load)).then(() => {
     const spot = location.hash.slice(1), o = TOWERBRIDGE.options = {}, P = TOWERBRIDGE.DEFAULTS.projection, LAYERS = ['parapet', 'glazing', 'scorch', 'fire', 'smoke', 'debris', 'cars'];
     if (q.get('event') === '0') o.on = false; if (q.has('damage')) o.damage = Object.fromEntries(LAYERS.map(n => [n, num('damage', 1)])); for (const n of LAYERS) if (q.has(n)) (o.damage ||= {})[n] = num(n, 1);
-    if (q.has('weather')) o.sky = { weather: q.get('weather'), exposure: num('exposure', 1), tod: q.get('tod') || 'afternoon' };
+    if (q.get('sky') === '0') o.sky = null; else if (q.has('weather')) o.sky = { weather: q.get('weather'), exposure: num('exposure', 1), tod: q.get('tod') || 'afternoon' };
     for (const n of ['strength', 'scan', 'flicker', 'tear', 'fail']) if (q.has(n)) (o.projection ||= {})[n] = num(n, 0);
     if (show === 'damage') Object.assign(o, { giant: null, spouts: [], drones: null, slots: { mysterio: null, peter: null } }); if (q.get('slots') === 'test') o.slots = { mysterio: { figure: block('Mysterio') }, peter: { figure: block('Peter Parker') } }; if (q.get('slots') === '0') o.slots = { mysterio: null, peter: null };
     LONDON.spot = spot; const NAMES = { '': 'Main view', roadway: 'On the roadway', high: 'In the high walkway', mysterio: 'Beside Mysterio', peter: 'Beside Spider-Man', swarm: 'Among the drones', above: 'From above', river: 'The place\u2019s own river view', footway: 'Its footway' };

@@ -26,13 +26,25 @@ window.TOWERBRIDGE = (() => {
     // film's scaled armour with its triangle pattern; the cape is plain; the eye clasps are flat discs.
     mysterio(S, slot) { const g = MYSTERIO.figure(S, V(), 0, { group: true, lean: .5, tilt: -.1, pose: slot.pose || 'cast', phase: .55 }); g.add(g.userData.lamp); const out = new T.Group(); out.add(g); out.userData.hands = g.userData.hands.map(h => h.clone()); return out; },
     // Peter Parker in the red and black suit he makes on the way to London, which is the one he wears here. core/characters.js has it
-    // ('spiderman-ffh', the suit of the last scene of the same film). See ADAPT for what is changed, and the PR for what still differs.
-    peter(S, slot) { const g = new T.Group(); g.userData.hands = MYSTERIO.pose(g, 'spiderman-ffh', { pose: slot.pose || 'swing', phase: slot.phase ?? .2 }); return g; },
+    // ('spiderman-ffh', as he wears it at the end of the same film in scenes/reveal.js), changed here towards the photographs of this
+    // fight: black forearms with one red band and red hands, where the model has long red gloves, and a smaller spider on the chest. Still wrong:
+    // the suit is clean, where the film's is scuffed and scorched by now; its weave and the panel lines on its black parts are not drawn.
+    peter(S, slot) {
+      const g = new T.Group(); g.userData.hands = MYSTERIO.pose(g, 'spiderman-ffh', { pose: slot.pose || 'swing', phase: slot.phase ?? .2 }, f => {
+        const L = f.rig.laid; for (const i of [0, 1]) { const w = L.filter(p => p.k === 'cuff' && p.limb === 'arm' && p.i === i && p.s0 > 1.3), long = w.find(p => p.s1 > 1.9), thin = w.find(p => p.s1 < 1.5); if (long && thin) [long.m.material, thin.m.material] = [thin.m.material, long.m.material]; }
+        // the chest's own surface, so that the smaller spider lies on it: how far forward it is at (x, y)
+        const skin = new Map(), z = (x, y) => { const at = j => { if (!skin.has(j)) skin.set(j, Array.from({ length: 96 }, (_, i) => CH.surface(f, i / 48 * PI, j * .01)).filter(p => p[2] > 0).sort((a, b) => a[0] - b[0])); const l = skin.get(j); let i = 1; while (i < l.length - 1 && l[i][0] < x) i++; return lerp(l[i - 1][2], l[i][2], (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0] || 1)); }, j = floor(y * 100); return lerp(at(j), at(j + 1), y * 100 - j); }, box = new T.Box3();
+        for (const m of f.rig.trunk.children) { if (!m.isMesh || !m.geometry.attributes.position?.count || m.material.color?.r > .1) continue; box.setFromBufferAttribute(m.geometry.attributes.position); if (box.min.z < .04 || box.max.x > .13 || box.min.x < -.13 || box.min.y < .3 || box.max.y > .6) continue;
+          const q = m.geometry = m.geometry.clone(), a = q.attributes.position, k = .68; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), n = .452 + (y - .452) * k; a.setXYZ(i, x * k, n, z(x * k, n) + a.getZ(i) - z(x, y)); } }
+      }); return g;
+    },
   };
 
   const DEFAULTS = {
     on: true,
-    sky: { weather: 'overcast', tod: 'afternoon', fog: [220, 2600], exposure: .68 },         // the grey storm light of the film
+    // Everything this event changes in the sky, the light, the fog and the exposure: the grey daylight of the film. null leaves the place's own,
+    // and nothing else here depends on it, so it can be taken out whole once the sky of every scene is set in one place.
+    sky: { weather: 'overcast', tod: 'afternoon', fog: [220, 2600], exposure: .68 },
     camera: null,                                                             // { p: [x, y, z], t, fov } in place of the main view
     // The giant. The film's own model stands about as high as the bridge's towers in the finished shots, whatever the published figures say
     // (30 m); height is from the river bed to the top of the head.
@@ -163,6 +175,7 @@ window.TOWERBRIDGE = (() => {
   async function stage(k, step) {
     const S = k.S, o = merge(DEFAULTS, API.options); API.event = null; if (!o.on) return; const small = lite(), tall = innerWidth < innerHeight * .8, spot = LONDON.spot, E = API.event = { options: o, k, S, swarms: {}, spouts: [] };
     S.still = 1; if (VIEWS[spot]) S.cam = VIEWS[spot]; else if (!(SC.londonBridge.spots || []).includes(spot)) S.cam = o.camera || (tall ? VIEWS.tall : VIEWS.main); const eye = S.cam.p;
+    // the sky, all of it (see DEFAULTS.sky)
     if (o.sky) { S._pre = { ...S._pre, tod: o.sky.tod, weather: o.sky.weather }; S.lookAs = 'overcast'; const [a, b] = o.sky.fog; S.up(() => { if (o.sky.exposure) S.exposure = o.sky.exposure; if (S.scene.fog) { S.scene.fog.near = a; S.scene.fog.far = b; } });
       // The still stops before the sky has had a frame to draw its clouds in: it finishes them once the picture is up (as scenes/dc.js does).
       let once = 0; S.up(() => { if (once++) return; const f = S.onStill; S.onStill = t => { f?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (o.sky.exposure) S.exposure = o.sky.exposure; if (++n > 400 || u && u.value.x >= 1) { NYC.redraw(3); return; } if (u) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; }); }
@@ -183,7 +196,7 @@ window.TOWERBRIDGE = (() => {
         // and all the way up the waterspouts, which are more spray than water
         for (const c of small ? o.spouts.slice(0, 2) : o.spouts) for (let i = 0, n = small ? 30 : 120; i < n; i++) { const y = (i + R()) / n * 1.16, a = R() * 6.28, w = c.height * (.045 + .05 * abs(y - .35) + .02 * R()); mist.push({ p: A3(c.at[0] + c.lean[0] * c.height * y * y + cos(a) * w, wy + c.height * y, c.at[1] + c.lean[1] * c.height * y * y + sin(a) * w), r: c.height * (.035 + .045 * R() + .03 * y), shade: .4 + .3 * R(), alpha: .72 - .3 * y, v: [.8, .5, .8] }); }
         // thickest where they rise out of the river and where they break up at the top
-        for (const c of small ? o.spouts.slice(0, 2) : o.spouts) for (let i = 0; i < 34; i++) { const top = i % 2, y = top ? .8 + .32 * R() : .05 + .06 * R(), a = R() * 6.28, w = c.height * (top ? .07 : .15) * sqrt(R()); mist.push({ p: A3(c.at[0] + c.lean[0] * c.height * y * y + cos(a) * w, wy + c.height * y, c.at[1] + c.lean[1] * c.height * y * y + sin(a) * w), r: c.height * (.07 + .05 * R()), shade: .5 + .22 * R(), alpha: .7, v: [1, .6, 1] }); }
+        for (const c of small ? o.spouts.slice(0, 2) : o.spouts) for (let i = 0; i < 60; i++) { const top = i % 3 ? 1 : 0, y = top ? .74 + .36 * R() : .05 + .06 * R(), a = R() * 6.28, w = c.height * (top ? .07 + .06 * R() : .15 * sqrt(R())); mist.push({ p: A3(c.at[0] + c.lean[0] * c.height * y * y + cos(a) * w, wy + c.height * y, c.at[1] + c.lean[1] * c.height * y * y + sin(a) * w), r: c.height * (.07 + .05 * R()), shade: .5 + .22 * R(), alpha: .7, v: [1, .6, 1] }); }
         E.smoke = DRONES.clouds(S, list, { seed: 4, name: 'Giant smoke', near: 6, order: 5 }); E.mist = DRONES.clouds(S, mist, { seed: 9, name: 'Spray', near: 8, order: 8 }); lay.push(E.smoke.mesh, E.mist.mesh); k.noMirror.push(E.smoke.mesh, E.mist.mesh);
       });
     }
