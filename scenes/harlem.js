@@ -58,7 +58,7 @@
   }
 
   // Where the two of them have planted their feet, and the blows that broke the road: metres east and downtown of the fight.
-  const STANCE = [[-1.7, -.5], [-.4, -.3], [.5, .2], [1.75, .45]], BLOWS = [{ x: .1, z: -.1, r: 2.5, lift: .16 }, { x: 5.4, z: -4.6, r: 1.25 }, { x: -7.4, z: -1.2, r: 1.5 }, { x: 9.6, z: 1.4, r: 1 }];
+  const STANCE = [[-.87, .29], [-1.23, -.97], [2.0, -.23], [.5, .64]], BLOWS = [{ x: .1, z: -.1, r: 2.5, lift: .16 }, { x: 5.4, z: -4.6, r: 1.25 }, { x: -7.4, z: -1.2, r: 1.5 }, { x: 9.6, z: 1.4, r: 1 }];
 
   SC.harlem.data = 'harlem';
   SC.harlem.build = async function (S, D) {
@@ -82,7 +82,6 @@
     const ix = B.ix;
 
     const A = workshop(S, true), Far = workshop(S, false);
-    const M = A.M;
 
     await SC._h.pause();
     // ---------------------------------------------------------------- the two landmarks
@@ -129,7 +128,7 @@
     wreck('nypd', FE - 74, UC + 3, EAST + .1, {});
     wreck('sedan', FE + 62, UC - 6, WEST + .1, { col: '#3a1d1d' });
     // two more nearer by, whose cars dress() stands in the road
-    for (const [e, z, k] of [[-9.5, 3.4, .55], [-16, -5.5, .8]]) { const [x, q] = at2(FE + e, UC - z); fires.push({ at: [x, .9, q], k, w: 1.1, d: .9, h: 1.7 * k, smoke: .7 }); }
+    if (K.still) for (const [e, z, k] of [[-9.5, 3.4, .55], [-16, -5.5, .8]]) { const [x, q] = at2(FE + e, UC - z); fires.push({ at: [x, .9, q], k, w: 1.1, d: .9, h: 1.7 * k, smoke: .7 }); }
     HARLEM.fires(S, fires);
     // the light of the nearest: warm pools on the road and the walls beside them, not an orange street
     for (const { at: [x, y, z], k } of fires.filter(f => Math.hypot(f.at[0] - F[0], f.at[2] - F[1]) < 50).sort((a, b) => b.k - a.k).slice(0, 4)) { const l = K.lamp('fire', '#ff8a3c', 3 * k, 30, 2); l.position.set(x, y + 1.7, z); S.add(l); }
@@ -221,7 +220,7 @@
       const h = sl.shadow, f = h.getFrustum(), test = f.intersectsObject; sl.castShadow = true; h.mapSize.set(1024, 1024); h.camera.near = 20; h.camera.far = 110; h.bias = -.0004; h.normalBias = .03;
       f.intersectsObject = o => !o.isInstancedMesh && test.call(f, o);
     }
-    const Fv = new T.Vector3(F[0], 0, F[1]), up = new T.Vector3(), aim = new T.Vector3(), tmp = new T.Vector3();
+    const up = new T.Vector3(), aim = new T.Vector3(), tmp = new T.Vector3();
     const heliAt = t => { const a = t * .11; return up.set(F[0] + Math.cos(a) * 55, 58, F[1] + Math.sin(a) * 55); };
     S.up(t => {
       const p = heliAt(t), a = t * .11; heli.position.copy(p); heli.rotation.set(-.12, -a - PI / 2, -.07, 'YXZ'); heli.userData.spin(t); heli.updateMatrixWorld(true); p.copy(heli.userData.lamp).applyMatrix4(heli.matrixWorld);
@@ -253,12 +252,12 @@
     // the still's frame: x east along 125th Street from the fight, z uptown
     S.frameAt = (e, y, u) => { const q = at2(FE + e, UC + u); return [q[0], y, q[1]]; };
     if (K.still) {
-      // One frame: the two of them locked chest to chest in the middle of 125th Street, the Hulk's car-door fist
+      // One frame: the two of them at arm's length in the middle of 125th Street, the front half of the squad car
       // coming up under the Abomination's jaw, the Apollo's marquee and blade sign lit over their shoulders.
-      // From the gutter on the downtown side, a car's length east of them.
+      // From the gutter on the downtown side, a car's length from them.
       S.still = 3; S.maxPolar = PI * .7; S.swing = 0; S.scene.onBeforeRender = () => {};
       const tall = innerWidth < innerHeight * .8;
-      S.cam = tall ? { p: S.frameAt(.9, .9, -8.7), t: S.frameAt(-.6, 3.4, .2), fov: 70 } : { p: S.frameAt(-1.3, .8, -6.8), t: S.frameAt(.35, 2.2, .2), fov: 52 };
+      S.cam = tall ? { p: S.frameAt(.9, .9, -8.7), t: S.frameAt(-.25, 3.4, .2), fov: 70 } : { p: S.frameAt(-1.3, .8, -6.8), t: S.frameAt(.35, 2.2, .2), fov: 52 };
       S.orbit = { az: [-.5, .55], dist: [.55, 1.8], polar: [.9, PI * .64] };
       S.onStill = () => {
         const h = hulk.rig, a = abom.rig;
@@ -282,7 +281,7 @@
     k.shards(3.6, 5.2, 2, 34, '#5c6a70'); k.shards(-2.5, 2, 2.6, 26, '#5c6a70'); k.shards(7.5, 6.5, 1.4, 30, '#6a777c');
     // what is left of the squad car between them and the camera: its light bar and a wheel (the panels are below)
     k.box('matte', '#15171a', 4.9, .02, 3.6, 1.2, .08, .26, -.7); k.glow('#ff2a2a', 4.62, .1, 3.37, .46, .09, .2, 3, -.7); k.glow('#2a5cff', 5.18, .1, 3.83, .46, .09, .2, 1, -.7);
-    k.cyl('matte', '#151516', 1.2, 0, 6.3, .33, .24, 12); k.cyl('metal', '#8f9499', 1.2, .2, 6.3, .2, .06, 10);
+    k.cyl('matte', '#151516', 3.9, 0, 4.7, .33, .24, 18); k.cyl('metal', '#8f9499', 3.9, .2, 4.7, .2, .06, 14);
     k.papers(6, -3, 4, 12); k.papers(-6, -5, 5, 14);
     // the block's own wrecks, near enough to read: a burnt cab behind them, a squad car nosed into the kerb
     k.car(-9.5, 3.4, 2.5, { type: 'taxi', wreck: .8, burnt: .5 }); k.car(12.5, 6.2, -.7, { type: 'police', wreck: .35, lit: 1 });
