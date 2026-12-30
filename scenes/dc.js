@@ -31,6 +31,7 @@
         const hedge = W.ln2(W.site.hedge).flatMap(l => l.slice(1).map((b, i) => [...l[i], ...b])), clear = (x, z) => hedge.every(([a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t) > .75; }), beds = []; for (const P of W.site.ground[6].map(W.mv)) { const xs = P[0].map(p => p[0]), zs = P[0].map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...zs), d = Math.max(...zs); if (Math.hypot((a + b) / 2, (c + d) / 2 - 40) > 150) continue; for (let i = 0, n = Math.min(3000, (b - a) * (d - c) * (Math.hypot((a + b) / 2, (c + d) / 2 - 70) < 60 ? 7 : 2)); i < n; i++) { const x = a + q() * (b - a), z = c + q() * (d - c); if (W.kind(x, z) === 6 && clear(x, z)) beds.push([x, z]); } }
         W.flowers(beds);
         for (const p of W.pools) W.jet(p);
+        return K.dc.events?.whitehouse?.(W, S);   // scenes/whitehouse-event.js, where it is loaded (dev/whitehouse.html)
       } },
     // The path along the sea wall under the trees, and the fight on it, from just off the wall. eye: where the grass and the petals are thickest.
     dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],

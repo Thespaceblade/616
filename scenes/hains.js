@@ -6,6 +6,7 @@
 // have done to the park. The film's street was a set, so where each blow landed here is staged, not copied.
 //   K.dc.hains.felled / dug / hit / rails   what of the park is no longer standing, asked by scenes/dc.js as it dresses the place
 //   K.dc.hains.stage(W, S)             the damage, the petals in the air and the figures (core/brave.js)
+//   K.dc.hains.pit / furrow / shards / soil   the broken ground, slabs and the earth's texture, also used by scenes/whitehouse-event.js
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, TAU = PI * 2, { rng, std, C } = K, D = K.dc, { V, clamp } = D;
@@ -133,5 +134,5 @@
     return { red, sam, wing, disc };
   }
 
-  D.hains = { felled, dug, hit, rails, stage(W, S) { wreck(W, S); air(W, S); S.hains = people(W, S); STK.hold(S); } };
+  D.hains = { felled, dug, hit, rails, pit, furrow, shards, soil, stage(W, S) { wreck(W, S); air(W, S); S.hains = people(W, S); STK.hold(S); } };
 })();
