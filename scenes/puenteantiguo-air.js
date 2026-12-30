@@ -1,4 +1,4 @@
-// 616 — fire, smoke, dust and flying debris for the desert town (scenes/deserttown.js). Each is a prop with a place:
+// 616 — fire, smoke, dust and flying debris for the desert town (scenes/puenteantiguo.js). Each is a prop with a place:
 //
 //   fire    { strength 0..2, scale, w, d, wind: [x, z] }                       flames over an area w by d metres
 //   smoke   { strength 0..2, scale, height, wind: [x, z], tone 0..1, hot }      a column; tone 0 is black, 1 white; wind is its drift at the top, in metres
@@ -7,12 +7,12 @@
 //             kind: 'masonry' | 'timber' | 'sheet' | 'paper' | 'mixed'; moment: how old the blast is in the still (seconds); every: how often it repeats when the scene runs
 //
 // Everything is worked out from the scene's clock and a seed made of the prop's id, so a moment always looks the same.
-//   const A = DTOWN.air(S, still);  A.add(type, id, [x, y, z], options);  A.finish(sunDirection)
-window.DTOWN = window.DTOWN || {};
+//   const A = PUENTE.air(S, still);  A.add(type, id, [x, y, z], options);  A.finish(sunDirection)
+window.PUENTE = window.PUENTE || {};
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, C = c => new T.Color(c), { rng, std, cv, tex } = K, held = {}, once = (k, f) => held[k] ??= f();
-  const { noise, sm, clamp, lerp, seedOf } = DTOWN, fr = x => x - Math.floor(x), r2 = R => (R() - .5) * 2;
+  const { noise, sm, clamp, lerp, seedOf } = PUENTE, fr = x => x - Math.floor(x), r2 = R => (R() - .5) * 2;
 
   // Four billows in one picture: red and green lean, blue thickness, alpha edge.
   const billows = () => once('billows', () => {
@@ -135,9 +135,9 @@ window.DTOWN = window.DTOWN || {};
       const lump = () => { const g = new T.IcosahedronGeometry(.6, 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = .55 + noise(x * 2.9 + 5, y * 2.9 + 5, z * 2.9 + 5) * .95; a.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; };
       const plate = () => { const g = new T.PlaneGeometry(1, 1, 4, 3), a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(a.getX(i) * 3) * .12 + a.getX(i) * a.getY(i) * .4); g.computeVertexNormals(); return g; };
       const KIND = {
-        masonry: { geo: lump, mat: () => std('#fff', .96, 0, { map: DTOWN.SURF.of('adobe').map }), make: (R, b) => { const k = (.035 + R() * .05 + R() ** 7 * .42) * b.scale; return { s: [k * (1 + R()), k * (.45 + R() * .5), k], c: C(b.col).multiplyScalar(.6 + R() * .6) }; }, drag: .06 },
-        timber: { geo: () => new T.BoxGeometry(1, 1, 1), mat: () => std('#fff', .85, 0, { map: DTOWN.SURF.of('wood').map }), make: (R, b) => ({ s: [(.25 + R() ** 2 * 1.5) * b.scale, .025 + R() * .06, .05 + R() * .1], c: C(['#8a6545', '#6d4e35', '#a78a64'][R() * 3 | 0]) }), drag: .16 },
-        sheet: { geo: plate, mat: () => std('#fff', .5, .5, { side: T.DoubleSide, map: DTOWN.SURF.of('metal').map }), make: (R, b) => ({ s: [(.4 + R() * 1.1) * b.scale, (.3 + R() * .6) * b.scale, 1], c: C(['#a59c8c', '#8c6f55', '#b3b4ae'][R() * 3 | 0]) }), drag: .5 },
+        masonry: { geo: lump, mat: () => std('#fff', .96, 0, { map: PUENTE.SURF.of('adobe').map }), make: (R, b) => { const k = (.035 + R() * .05 + R() ** 7 * .42) * b.scale; return { s: [k * (1 + R()), k * (.45 + R() * .5), k], c: C(b.col).multiplyScalar(.6 + R() * .6) }; }, drag: .06 },
+        timber: { geo: () => new T.BoxGeometry(1, 1, 1), mat: () => std('#fff', .85, 0, { map: PUENTE.SURF.of('wood').map }), make: (R, b) => ({ s: [(.25 + R() ** 2 * 1.5) * b.scale, .025 + R() * .06, .05 + R() * .1], c: C(['#8a6545', '#6d4e35', '#a78a64'][R() * 3 | 0]) }), drag: .16 },
+        sheet: { geo: plate, mat: () => std('#fff', .5, .5, { side: T.DoubleSide, map: PUENTE.SURF.of('metal').map }), make: (R, b) => ({ s: [(.4 + R() * 1.1) * b.scale, (.3 + R() * .6) * b.scale, 1], c: C(['#a59c8c', '#8c6f55', '#b3b4ae'][R() * 3 | 0]) }), drag: .5 },
         paper: { geo: plate, mat: () => std('#fff', .9, 0, { side: T.DoubleSide }), make: (R, b) => ({ s: [.2 * b.scale, .28 * b.scale, .5], c: C(['#ece7d8', '#ddd2b6', '#e4e6e2'][R() * 3 | 0]) }), drag: 1.3 },
         ember: { geo: () => new T.OctahedronGeometry(1, 0), mat: () => std('#000', 1, 0, { emissive: '#ff8a2c', emissiveIntensity: 6 }), make: R => ({ s: Array(3).fill(.008 + R() * .014), c: C('#fff') }) },
       };
@@ -153,5 +153,5 @@ window.DTOWN = window.DTOWN || {};
     }
     return { types: Object.keys(MAKE), add(type, id, p, o = {}) { MAKE[type](id, p, o); }, finish(sun) { smokeMesh(sun); flameMesh(); pieces(); return { puffs: puffs.length, flames: tongues.length }; } };
   }
-  DTOWN.air = air;
+  PUENTE.air = air;
 })();

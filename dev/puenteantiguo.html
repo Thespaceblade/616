@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Desert town environment (development)</title>
-<!-- scenes/deserttown.js on its own page: dev/deserttown.html?view=main|wide|street|detail|north|back|roofs|phone&preset=intact|partial|heavy
+<!-- scenes/puenteantiguo.js on its own page: dev/puenteantiguo.html?view=main|wide|street|detail|north|back|roofs|phone&preset=intact|partial|heavy
      ?still=0 runs the loop.  ?slots=test puts a plain labelled block in every slot, to check them.
      ?damage=0..1 sets one damage level on every building in the main street.  ?bad=1 adds broken entries, to check that they are reported and skipped. -->
 <base href="../">
@@ -48,13 +48,13 @@
   views.innerHTML = row('views', 'view', VIEWS); presets.innerHTML = row('presets', 'preset', PRESETS) + `<a href="${link({ still: now.still === '0' ? '' : '0' })}">${now.still === '0' ? 'Hold still' : 'Run'}</a><a href="${link({ slots: now.slots ? '' : 'test' })}">${now.slots ? 'Empty the slots' : 'Test blocks in the slots'}</a>`;
   document.body.classList.toggle('bare', q.has('bare') || q.has('bench'));
 
-  const T = THREE, D = window.DESERT_TOWN = { preset: now.preset, props: [], slots: {} };
+  const T = THREE, D = window.PUENTE_LAYOUT = { preset: now.preset, props: [], slots: {} };
   // A technical block, 1.8 m tall, with an arrow for its front. It stands for nobody.
   const block = name => { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(.5, 1.8, .3), K.std('#4f8fd0', .7)); m.position.y = .9; const a = new T.Mesh(new T.ConeGeometry(.12, .35, 12), K.std('#f0f0f0', .7)); a.rotation.x = Math.PI / 2; a.position.set(0, 1.2, .32); const t = K.sign(name, { w: 1024, h: 128, bg: '#ffffff', col: '#16202a', font: 'Arial, sans-serif', size: 74 }), s = new T.Mesh(new T.PlaneGeometry(2.4, .3), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, toneMapped: false })); s.position.y = 2.15; g.add(m, a, s); return g; };
   if (now.slots) for (const n of ['street-centre', 'street-north', 'street-south', 'crossroads', 'sidewalk-west', 'sidewalk-east', 'cafe-door', 'garage-forecourt', 'roof-hardware', 'balcony-hotel']) D.slots[n] = { figure: () => block(n) };
   if (now.damage != null) for (const id of ['garage', 'trading', 'hardware', 'cafe', 'hotel', 'barber', 'cinema', 'feed', 'diner', 'drugs', 'bakery', 'bank', 'laundry', 'furniture', 'post', 'tires']) D.props.push({ id, options: { damage: +now.damage, hit: { side: 'front', at: .6, up: .55 } } });
   if (q.get('bad')) D.props.push({ id: 'x1', type: 'spaceship', x: 0, z: 0 }, { id: 'x2', type: 'bench' }, { type: 'bin', x: 0, z: 0 }, { id: 'x3', type: 'vehicle', x: 0, z: 0, options: { kind: 'boat' } });
-  window.townView = NYC.makeView(document.getElementById('stage'), 'deserttown', { wheel: true });
+  window.townView = NYC.makeView(document.getElementById('stage'), 'puenteantiguo', { wheel: true });
   NYC.redraw();
 })();
 </script>

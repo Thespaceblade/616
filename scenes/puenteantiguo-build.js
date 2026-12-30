@@ -1,8 +1,8 @@
-// 616 — small-town buildings of the American Southwest, with damage as a setting (used by scenes/deserttown.js).
+// 616 — small-town buildings of the American Southwest, with damage as a setting (used by scenes/puenteantiguo.js).
 //
 // An original design: the buildings copy no film set and the signs are plain trade words.
 //
-//   const B = DTOWN.builder(S, seed, ground)  one per scene: everything it makes is merged, one mesh per surface. ground(x, z): height, for what falls on it
+//   const B = PUENTE.builder(S, seed, ground)  one per scene: everything it makes is merged, one mesh per surface. ground(x, z): height, for what falls on it
 //   B.building(entry, y)                     entry is a prop of type 'building' (options below), y the ground under it
 //   B.finish()                               adds the meshes
 //
@@ -20,7 +20,7 @@
 //   hit            where it was struck: { side: 'front' | 'back' | 'left' | 'right' | 'roof', at: 0..1 along it, up: 0..1 of its height }
 //   burnt          0 to 1: soot over the openings and a charred inside
 //   windows        broken glass: a number 0 to 1 for all, or { all, front0, front1, upper0, left0, right0 ... }. Left out, it follows the damage
-window.DTOWN = window.DTOWN || {};
+window.PUENTE = window.PUENTE || {};
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, C = c => new T.Color(c);
@@ -124,7 +124,7 @@ window.DTOWN = window.DTOWN || {};
     // returns [u0, v0, u1, v1] and the picture's width to height
     return (text, o = {}) => {
       const key = JSON.stringify([text, o]); if (made[key]) return made[key]; const R = rng(seedOf(key)), H = ROW, face = o.font || '700 92px Georgia, "Times New Roman", serif'; g.save(); g.font = face; const wide = Math.min(SW - 8, Math.ceil(g.measureText(text).width) + (o.bg ? 90 : 20)); if (left + wide + 8 > SW) { row++; left = 0; }
-      if (row >= SH / ROW) { g.restore(); console.error('deserttown: no room for another sign: ' + text); return made[key] = [0, 0, .01, .01, 4]; } const y = row * ROW, X0 = left + 4; left += wide + 8;
+      if (row >= SH / ROW) { g.restore(); console.error('puenteantiguo: no room for another sign: ' + text); return made[key] = [0, 0, .01, .01, 4]; } const y = row * ROW, X0 = left + 4; left += wide + 8;
       g.beginPath(); g.rect(X0, y + 2, wide, H - 4); g.clip(); if (o.bg) { g.fillStyle = o.bg; g.fillRect(X0, y, wide, H); g.strokeStyle = o.col || '#fff'; g.lineWidth = 5; g.strokeRect(X0 + 12, y + 13, wide - 24, H - 26); }
       g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = o.col || '#fff'; g.fillText(text, X0 + wide / 2, y + H / 2 + 5, wide - 16);
       // weather: specks and streaks lost from the paint
@@ -344,5 +344,5 @@ window.DTOWN = window.DTOWN || {};
     }
     return { P, building, write, stats, mul, finish(name = 'Town') { const out = []; for (const k of Object.keys(P.L)) { const m = P.mesh(k, name); if (m) { S.add(m); out.push(m); } } return out; } };
   }
-  Object.assign(DTOWN, { builder, pile, noise, fbm, wrapFbm, wrapNoise, hash, SURF, seedOf, sm, clamp, lerp });
+  Object.assign(PUENTE, { builder, pile, noise, fbm, wrapFbm, wrapNoise, hash, SURF, seedOf, sm, clamp, lerp });
 })();

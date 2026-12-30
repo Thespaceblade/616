@@ -1,10 +1,10 @@
-// 616 — what stands in the desert town, and where (built by scenes/deserttown.js, which documents the format).
+// 616 — what stands in the desert town, and where (built by scenes/puenteantiguo.js, which documents the format).
 //
 // An original town in the manner of the small places along New Mexico's two-lane roads. It is not a copy of any film set:
 // the street plan and buildings are this file's own, and every sign is a plain trade word.
 //
 // +x is east, +z south, metres. The main street runs north to south along x = 0; a side street crosses it at z = -3.
-window.DTOWN = window.DTOWN || {};
+window.PUENTE = window.PUENTE || {};
 (() => {
   'use strict';
   const PI = Math.PI, W = PI / 2, E = -PI / 2;   // which way a front faces: W stands on the west side and looks east
@@ -88,5 +88,5 @@ window.DTOWN = window.DTOWN || {};
       { id: 'litter1', type: 'litter', x: 0, z: 14, options: { r: 20, n: 90 } }, { id: 'litter2', type: 'litter', x: 0, z: -20, options: { r: 18, n: 60 } }, { id: 'crater1', type: 'scorch', x: 1, z: 18.5, options: { r: 4.4 } }, { id: 'scorch2', type: 'scorch', x: -4.9, z: 20.5, options: { r: 3 } }, { id: 'scorch3', type: 'scorch', x: 3.6, z: 14, options: { r: 3 } }, { id: 'scorch4', type: 'scorch', x: 1.4, z: -13, options: { r: 4 } },
     ] },
   };
-  Object.assign(DTOWN, { LAYOUT: { props: [...BUILDINGS, ...VEHICLES, ...FURNITURE], slots: SLOTS }, PRESETS });
+  Object.assign(PUENTE, { LAYOUT: { props: [...BUILDINGS, ...VEHICLES, ...FURNITURE], slots: SLOTS }, PRESETS });
 })();

@@ -1,13 +1,13 @@
 // 616 — a small desert town on a two-lane road in New Mexico, by day: an environment to stage things in.
 //
 // An original design. It copies no film set, holds no characters and tells no story: every slot for a figure is empty.
-// It has no event in pages/data.js, so the site does not list it. It opens on dev/deserttown.html.
+// It has no event in pages/data.js, so the site does not list it. It opens on dev/puenteantiguo.html.
 //
-// THE LAYOUT (scenes/deserttown-layout.js) is a list of props and a list of slots. To change it, set window.DESERT_TOWN before the scene
+// THE LAYOUT (scenes/puenteantiguo-layout.js) is a list of props and a list of slots. To change it, set window.PUENTE_LAYOUT before the scene
 // loads. Nothing in the builder has to be edited:
 //
-//   window.DESERT_TOWN = {
-//     preset: 'intact' | 'partial' | 'heavy',                    which damage preset to start from (DTOWN.PRESETS)
+//   window.PUENTE_LAYOUT = {
+//     preset: 'intact' | 'partial' | 'heavy',                    which damage preset to start from (PUENTE.PRESETS)
 //     props: [
 //       { id: 'bank', options: { damage: .6, hit: { side: 'front', at: .3, up: .7 } } },     an id that exists: only what is given changes
 //       { id: 'van1', x: 2, z: 5, ry: 1, options: { pose: 'side', wreck: .8 } },             moved, and on its side
@@ -22,14 +22,14 @@
 //                                                           ground between the feet). null is empty. Slots are named for their place.
 // A bad entry or an unknown type logs one console error and is left out; everything else still builds.
 //
-// Types: building, church (options in scenes/deserttown-build.js: style, sign, damage, hit, burnt, windows ...)
+// Types: building, church (options in scenes/puenteantiguo-build.js: style, sign, damage, hit, burnt, windows ...)
 //        vehicle { kind (any name in core/cars.js), col, pose: 'wheels' | 'side' | 'roof', tilt, wreck, burnt, dirt, doors }
-//        fire, smoke, dust, debris (options in scenes/deserttown-air.js)      litter { r, n }   scorch { r }
+//        fire, smoke, dust, debris (options in scenes/puenteantiguo-air.js)      litter { r, n }   scorch { r }
 //        pole { h, arms, to, lean, dir, broken, box }   wire { h, to: [x, z], h2 }   and small things: see SMALL below
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, C = c => new T.Color(c), { std, cv, tex, rng } = K;
-  const { noise, fbm, wrapFbm, sm, clamp, lerp, seedOf, SURF } = DTOWN, held = {}, once = (k, f) => held[k] ??= f();
+  const { noise, fbm, wrapFbm, sm, clamp, lerp, seedOf, SURF } = PUENTE, held = {}, once = (k, f) => held[k] ??= f();
   const KERB = 7, FRONT = 11.3, SIDE = [-8.4, 2.4], NORTH = -72, SOUTH = 66;     // half the roadway, the building line, the side street, how far the pavements go
 
   // ------------------------------------------------------------------ the land
@@ -50,7 +50,7 @@
     return { map: K.shared(tex(cv(n, n, g => { px(g, v => clamp(208 + (v - .5) * 85, 90, 255)); for (let i = 0; i < 1500; i++) { const s = R() ** 5 * 5 + .7, v = R() < .55 ? 95 : 240; g.fillStyle = `rgba(${v},${v - 6},${v - 14},${.25 + R() * .4})`; g.beginPath(); g.ellipse(R() * n, R() * n, s, s * .7, R() * 3, 0, 7); g.fill(); } }))), bump: K.shared(tex(cv(n, n, g => px(g, v => v * 255)), false)) }; });
 
   // gullies and ribs too fine for the mountains' mesh
-  const crags = () => once('crags', () => { const n = 1024, h = (u, v) => { let s = 0, a = .55, w = 1; for (let i = 0, f = 9; i < 6; i++, f *= 2, a *= .55) { let q = 1 - Math.abs(DTOWN.wrapNoise(u, v, f, 60 + i) * 2 - 1); q *= q; s += q * a * w; w = clamp(q * 1.6); } return s; }; return K.shared(tex(cv(n, n, g => { const d = g.createImageData(n, n); for (let i = 0; i < n * n; i++) { const c = clamp(h(i % n / n, (i / n | 0) / n) * 235, 0, 255); d.data.set([c, c, c, 255], i * 4); } g.putImageData(d, 0, 0); }), false)); });
+  const crags = () => once('crags', () => { const n = 1024, h = (u, v) => { let s = 0, a = .55, w = 1; for (let i = 0, f = 9; i < 6; i++, f *= 2, a *= .55) { let q = 1 - Math.abs(PUENTE.wrapNoise(u, v, f, 60 + i) * 2 - 1); q *= q; s += q * a * w; w = clamp(q * 1.6); } return s; }; return K.shared(tex(cv(n, n, g => { const d = g.createImageData(n, n); for (let i = 0; i < n * n; i++) { const c = clamp(h(i % n / n, (i / n | 0) / n) * 235, 0, 255); d.data.set([c, c, c, 255], i * 4); } g.putImageData(d, 0, 0); }), false)); });
   const SAND = C('#b8946b'), PALE = C('#cdb088'), RED = C('#9c6a4c'), ROCK = C('#86684f'), SAGE = C('#8f8b66'), PINE = C('#4d5a45');
   function land(S, lite) {
     const parts = [[0, 1000, lite ? 120 : 200, 4.2, .055], [1000, 8600, lite ? 380 : 700, 30, .0195]];
@@ -84,7 +84,7 @@
 
   // ------------------------------------------------------------------ the streets
   function streets(S, lite) {
-    SURF.asphalt ??= () => { const n = 1024, R = rng(8); const pic = cv(n, n, g => { const d = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 118 + (wrapFbm(x / n, y / n, 14, 5, 31) - .5) * 46 + (DTOWN.hash(x, y, 3) - .5) * 40; d.data.set([v + 3, v, v - 5, 255], (y * n + x) * 4); } g.putImageData(d, 0, 0);
+    SURF.asphalt ??= () => { const n = 1024, R = rng(8); const pic = cv(n, n, g => { const d = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 118 + (wrapFbm(x / n, y / n, 14, 5, 31) - .5) * 46 + (PUENTE.hash(x, y, 3) - .5) * 40; d.data.set([v + 3, v, v - 5, 255], (y * n + x) * 4); } g.putImageData(d, 0, 0);
       for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(48,47,46,${.12 + R() * .16})`; g.fillRect(R() * n * .8, R() * n * .8, 50 + R() * 120, 40 + R() * 150); }
       const crack = (x, y, a, l, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < l; i++) { a += (R() - .5) * .9; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); if (w > 1.2 && R() < .07) { g.stroke(); crack(x, y, a + (R() < .5 ? 1.2 : -1.2), l * .4, w * .6); g.lineWidth = w; g.beginPath(); g.moveTo(x, y); } } g.stroke(); }; for (let i = 0; i < 15; i++) { const tar = i < 3; g.strokeStyle = tar ? 'rgba(38,37,36,.7)' : 'rgba(58,53,47,.55)'; crack(R() * n, R() * n, R() * 6.3, 20 + R() * 40, tar ? 3.2 : 1 + R() * .7); } });
       return std('#fff', .93, 0, { vertexColors: true, map: tex(pic), bumpMap: tex(pic, false), bumpScale: .012, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); };
@@ -92,7 +92,7 @@
     const veil = (key, draw, o) => once(key, () => K.shared(std('#fff', 1, 0, { vertexColors: true, transparent: true, depthWrite: false, map: K.shared(tex(cv(512, 512, draw))), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...o })));
     const speck = (lo, hi, f, seed) => g => { const n = 512, d = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = wrapFbm(x / n, y / n, f, 6, seed); d.data.set([255, 255, 255, 255 * sm(lo, hi, v)], (y * n + x) * 4); } g.putImageData(d, 0, 0); };
     const DUST = veil('dust', speck(.36, .66, 7, 9)), MARK = veil('mark', speck(.32, .5, 26, 12), { polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
-    const P = DTOWN.pile(), W = C('#fff');
+    const P = PUENTE.pile(), W = C('#fff');
     const strip = (x0, x1, z0, z1, y, st) => { const nx = 6, nz = Math.ceil(Math.abs(z1 - z0) / st); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = lerp(x0, x1, i / nx), b = lerp(x0, x1, (i + 1) / nx), c = lerp(z1, z0, j / nz), d = lerp(z1, z0, (j + 1) / nz), q = [[a, c], [b, c], [b, d], [a, d]]; P.poly('asphalt', q.map(([x, z]) => [x, Math.max(0, H(0, z)) * (Math.abs(z) > 86 ? 1 : 0) + (Math.abs(z) > 86 ? H(0, z) - Math.max(0, H(0, z)) : 0) + y, z]), q.map(([x, z]) => [x / 14 + z * .0013, z / 14.6]), q.map(([x, z]) => { const track = .06 * Math.cos(Math.abs(Math.abs(x) - 2.3) * 2.2), k = .8 + (fbm(x * .16, 6, z * .07, 3) - .5) * .5 - track; return C(k, k, k).setRGB(k, k * .985, k * .96); })); } };
     strip(-KERB, KERB, -1500, -72, .025, 16); strip(-KERB, KERB, -72, 72, .025, 4); strip(-KERB, KERB, 72, 640, .025, 16);
     { const st = P; for (const s of [-1, 1]) for (let i = 0; i < 24; i++) { const a = s > 0 ? KERB + i * 6 : -KERB - (i + 1) * 6, q = [[a, SIDE[1]], [a + 6, SIDE[1]], [a + 6, SIDE[0]], [a, SIDE[0]]]; st.poly('asphalt', q.map(([x, z]) => [x, H(x, z) * (Math.abs(x) > 86 ? 1 : 0) + .012, z]), q.map(([x, z]) => [x / 9, z / 9]), q.map(([x, z]) => { const k = lerp(.8, 1.15, sm(20, 110, Math.abs(x))); return C('#fff').setRGB(k, k * lerp(.98, .86, sm(20, 110, Math.abs(x))), k * lerp(.95, .7, sm(20, 110, Math.abs(x)))); }), [0, 1, 0]); } }
@@ -158,9 +158,9 @@
     return [...L.values()];
   };
   function layout(over = {}, bad = () => {}) {
-    const name = over.preset || 'intact', P = DTOWN.PRESETS[name]; if (!P) bad({ id: 'preset' }, `"${name}" is not one of ${Object.keys(DTOWN.PRESETS).join(', ')}`);
-    const slots = {}; for (const [k, s] of [...Object.entries(DTOWN.LAYOUT.slots), ...Object.entries(over.slots || {})]) slots[k] = { figure: null, ...slots[k], ...s };
-    return { props: patch(patch(DTOWN.LAYOUT.props, P?.props, bad), over.props, bad), slots };
+    const name = over.preset || 'intact', P = PUENTE.PRESETS[name]; if (!P) bad({ id: 'preset' }, `"${name}" is not one of ${Object.keys(PUENTE.PRESETS).join(', ')}`);
+    const slots = {}; for (const [k, s] of [...Object.entries(PUENTE.LAYOUT.slots), ...Object.entries(over.slots || {})]) slots[k] = { figure: null, ...slots[k], ...s };
+    return { props: patch(patch(PUENTE.LAYOUT.props, P?.props, bad), over.props, bad), slots };
   }
 
   // ------------------------------------------------------------------ cameras: the same ones for every preset
@@ -170,14 +170,14 @@
   };
 
   async function build(S) {
-    S.key = 'deserttown'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, still = 4;
-    const bad = (e, why) => console.error(`deserttown: ${e && e.id ? '"' + e.id + '"' : 'an entry'} ${why}. It was left out.`);
+    S.key = 'puenteantiguo'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, still = 4;
+    const bad = (e, why) => console.error(`puenteantiguo: ${e && e.id ? '"' + e.id + '"' : 'an entry'} ${why}. It was left out.`);
     const pre = { tod: 'afternoon', weather: 'clear', sky: { top: '#3f74b4', mid: '#c4d6e4', bot: '#a99b84', fog: '#b4c8dc', near: 500, far: 11500 }, li: { sky: '#cfdcea', ground: '#8a6c4c', hemi: 1.1, sunCol: '#fff0d6', sun: 2.7, dir: [-.6, .62, .5] }, lit: .1, exp: 1 };
-    S.shadowSpan = 58; LOOK.pick(S, 'deserttown', { deserttown: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 220 });
-    const { props, slots } = layout(window.DESERT_TOWN || {}, bad), box = []; S.layout = { props, slots };
+    S.shadowSpan = 58; LOOK.pick(S, 'puenteantiguo', { puenteantiguo: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 220 });
+    const { props, slots } = layout(window.PUENTE_LAYOUT || {}, bad), box = []; S.layout = { props, slots };
     land(S, lite); await pause(); streets(S, lite); await pause();
 
-    const B = DTOWN.builder(S, 11, ground), P = B.P, k = STK.kit(S, { seed: 616 }), fleet = CARS.of(S), air = DTOWN.air(S, still), trees = [], ids = new Map(props.map(e => [e.id, e])), sun = LOOK.sunDir(15.5).clone();
+    const B = PUENTE.builder(S, 11, ground), P = B.P, k = STK.kit(S, { seed: 616 }), fleet = CARS.of(S), air = PUENTE.air(S, still), trees = [], ids = new Map(props.map(e => [e.id, e])), sun = LOOK.sunDir(15.5).clone();
     const level = e => e.y ?? ground(e.x, e.z);
     const TYPES = {
       building(e) { const o = e.options || {}; B.building(e, (e.y ?? H(e.x, e.z)) + .08); box.push([e.x, e.z, Math.hypot(o.w || 10, o.d || 14) * .62, Math.sin(e.ry || 0), Math.cos(e.ry || 0), (o.w || 10) / 2, o.d || 14]); },
@@ -226,6 +226,6 @@
     S.orbit = { az: [-.8, .8], dist: [.4, 1.5], polar: [.7, 1.64] };
     S.buildings = B.stats; await pause(true); SC._h.batchScene(S);
   }
-  Object.assign(DTOWN, { layout, ground, VIEWS });
-  SC.deserttown = { at: [34.5, -106.2], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the town', build };
+  Object.assign(PUENTE, { layout, ground, VIEWS });
+  SC.puenteantiguo = { at: [34.5, -106.2], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the town', build };
 })();
