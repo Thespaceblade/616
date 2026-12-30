@@ -19,6 +19,7 @@
 //
 // How it is made: a dark core with the slats standing clear of it, so the glow is the core seen through real gaps. The slats of a limb
 // run along one curve through its joints, and a bend spreads over the slats near it, which is also how the film's own model was rigged.
+// EFFECTS.metal is not used: its plates follow straight planes through a mesh, not the lines of these slats.
 //
 // As in the film (stills of Luma Pictures, Legacy Effects and Marvel, named in the pull request): the body of a couple of hundred separate
 // slats; the plain helmet with a nose bar, two slits for eyes and four slats a side below them; the flat angular plate on top, with its
@@ -40,8 +41,8 @@ window.DESTROYER = (() => {
     return A.slice(1).map((a, k) => { const b = B[k + 1], ma = P === A ? b - a : (b - P[k + 1]) / (B[0] - P[0]) * h, mb = N === B ? b - a : (N[k + 1] - a) / (N[0] - A[0]) * h; return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * ma + (3 * t2 - 2 * t3) * b + (t3 - t2) * mb; });
   };
 
-  // ------------------------------------------------------------------ the numbers of the body, in a figure of 1.85
-  const HIP = .925, UPPER = .30, FORE = .28, THIGH = .432, SHIN = .416, SOLE = .092, SHOULDER = [.264, .54, -.008], HEAD = [0, .818, .014], PELVIS = .1;
+  // ------------------------------------------------------------------ the numbers of the body, in a figure of 1.85 (1.83 with the plate on its head)
+  const HIP = .925, UPPER = .30, FORE = .28, THIGH = .432, SHIN = .416, SOLE = .092, SHOULDER = [.264, .54, .002], HEAD = [0, .818, .014], PELVIS = .1;
   // the trunk by height above the hips: half its width, front and back
   const TRUNK = rows([[-.13, .03, .035, .04], [-.09, .075, .07, .085], [-.03, .138, .098, .122], [.04, .168, .108, .13], [.12, .160, .105, .108], [.2, .164, .110, .1], [.3, .2, .124, .12], [.4, .232, .142, .142], [.47, .23, .144, .14], [.53, .2, .126, .13], [.575, .166, .108, .118], [.615, .134, .093, .106], [.66, .104, .08, .092], [.7, .085, .073, .08], [.76, .076, .069, .073]]);
   // a limb by its joints (whole numbers): outwards, inwards, to the front, to the back
@@ -83,14 +84,14 @@ window.DESTROYER = (() => {
         const y0 = lo(a), y1 = hi(a), d = Math.min(edge / Math.max(1e-4, Math.abs(y1 - y0)), .25), R = fine === 0 ? [[0, -deep, -1, .3], [0, -.0012, -.8, .6], [d, puff, -.05, 1], [1 - d, puff, .05, 1], [1, -.0012, .8, .6], [1, -deep, 1, .3]] : fine === 1 ? [[0, -deep, -1, .3], [0, 0, -.2, .75], [1, 0, .2, .75], [1, -deep, 1, .3]] : [[0, 0, -.16, .68], [1, 0, .16, .68]];
         for (const [t, hv, tv, cv] of R) {
           const y = mix(y0, y1, t), e = 1e-3; f(a, y, P); f(a + .02, y, v1).sub(f(a - .02, y, v2)).normalize(); f(a, y + e, v2).sub(f(a, y - e, v3)).normalize(); N.crossVectors(v2, v1).multiplyScalar(way).normalize();
-          P.addScaledVector(N, off + Math.min(ha, 0) + (ha < -.002 && hv > 0 ? 0 : hv < -.002 && ha < -.002 ? 0 : hv)); const k = Math.min(1, ca * (cv === 1 ? 1 : cv)), flat = 1 - .7 * Math.max(Math.abs(ta) === 1 ? 1 : 0, Math.abs(tv) === 1 ? 1 : 0); N.multiplyScalar(flat).addScaledVector(v1, ta).addScaledVector(v2, tv).normalize();
+          P.addScaledVector(N, off + (ha < -.002 ? ha : ha + hv)); const k = ca * cv, flat = Math.abs(ta) === 1 || Math.abs(tv) === 1 ? .3 : 1; N.multiplyScalar(flat).addScaledVector(v1, ta).addScaledVector(v2, tv).normalize();
           this.put(P, N, [tone[0] * k, tone[1] * k, tone[2] * k], (a * wide + shift) / tile, (y + shift * 1.7) / tile);
         }
         V0.push(R.length);
       }
       const m = V0[0]; for (let i = 0; i < cols.length - 1; i++) for (let j = 0; j < m - 1; j++) { const q = first + i * m + j, r = q + m; way > 0 ? this.i.push(q, q + 1, r, r, q + 1, r + 1) : this.i.push(q, r, q + 1, r, r + 1, q + 1); }
     },
-    // The plain surface of f, for the core. hold: where its sheet of flames sits.
+    // The plain surface of f, for the core and the furnace. tile: metres to one sheet of flames.
     skin(f, a0, a1, y0, y1, nu, nv, way, off, tile = .2) {
       const first = this.p.length / 3, P = V(), N = V(); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = mix(a0, a1, i / nu), y = mix(y0, y1, j / nv); f(a, y, P); f(a + .02, y, v1).sub(f(a - .02, y, v2)); f(a, y + 1e-3, v2).sub(f(a, y - 1e-3, v3)); N.crossVectors(v2, v1).multiplyScalar(way).normalize(); P.addScaledVector(N, off); this.put(P, N, [1, 1, 1], a * .1 / tile, y / tile); }
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = first + i * (nv + 1) + j, r = q + nv + 1; way > 0 ? this.i.push(q, q + 1, r, r, q + 1, r + 1) : this.i.push(q, r, q + 1, r, r + 1, q + 1); }
@@ -189,7 +190,7 @@ window.DESTROYER = (() => {
   const FOOT = rows([[-.088, .02, .03], [-.075, .042, .07], [-.03, .05, .1], [.03, .051, .098], [.09, .058, .068], [.14, .061, .05], [.185, .053, .038], [.21, .036, .024], [.218, .025, .021]]);
   const boot = (a, z, to) => { const [w, h] = FOOT(z), c = Math.cos(a), s = Math.sin(a); return to.set(Math.sign(s) * Math.pow(Math.abs(s), .8) * w, c > 0 ? -SOLE + .012 + (h - .012) * Math.pow(c, .8) : -SOLE + .012 * (1 - Math.pow(-c, .35)), z); };
   function foot(M, C, s, fine) {
-    const tone = toner(91 + s), n = [9, 7, 5][fine]; for (let i = 0; i < n; i++) { const z0 = mix(-.088, .218, i / n), z1 = mix(-.088, .218, (i + 1) / n); M.slat(boot, -PI, PI, a => z0 + .002 + .018 * Math.abs(Math.sin(a)) * -smooth(.02, .1, z0) * (i > 0), a => z1 - .002 + .018 * Math.abs(Math.sin(a)) * -smooth(.02, .1, z1) * (i < n - 1), [16, 10, 8][fine], { way: 1, fine, ring: true, wide: .06, tone: tone(), shift: i * .21 }); }
+    const tone = toner(91 + s), n = [9, 7, 5][fine]; for (let i = 0; i < n; i++) { const z0 = mix(-.088, .218, i / n), z1 = mix(-.088, .218, (i + 1) / n); M.slat(boot, -PI, PI, a => z0 + .002 + .018 * Math.abs(Math.sin(a)) * -smooth(.02, .1, z0) * (i > 0), a => z1 - .002 + .018 * Math.abs(Math.sin(a)) * -smooth(.02, .1, z1) * (i < n - 1), [13, 9, 7][fine], { way: 1, fine, ring: true, wide: .06, tone: tone(), shift: i * .21 }); }
     for (const [z, k] of [[-.088, -1], [.218, 1]]) { const Q = []; for (let i = 0; i < 10; i++) Q.push(boot(i / 10 * 2 * PI - PI, z, V()).toArray()); M.faces([Q], tone(), V(0, -SOLE / 2, .06 * (k > 0) - .02)); } C.skin(boot, -PI, PI, -.08, .2, 14, 6, 1, -.006);
   }
 
@@ -201,7 +202,7 @@ window.DESTROYER = (() => {
     return to.set(side * x * kx, y, z * kz);
   }
   const SLOT = 0, slotTop = u => mix(.019, .032, clamp(Math.abs(u) - 1, 0, 1));
-  function head(M, C, F, fine, visor) {
+  function helmet(M, C, F, fine, visor) {
     const tone = toner(31), g = .001, plain = { way: -1, fine, wide: .06, deep: .006, puff: .0005, edge: .0024 };
     const n = fine === 2 ? 5 : 8; for (let i = 0; i < n; i++) { const y0 = mix(CHIN, BRIM, i / n), y1 = mix(CHIN, BRIM, (i + 1) / n), t = tone(), bow = u => -.006 * Math.sin((u - 2.1) / 7.8 * PI) * (i > 0), up = u => -.006 * Math.sin((u - 2.1) / 7.8 * PI) * (i < n - 1); M.slat(helm, 2.1, 9.9, u => y0 + bow(u) + g, u => y1 + up(u) - g, [18, 12, 9][fine], { ...plain, wide: .055, tone: t, shift: i * .19 }); }
     C.skin(helm, 2.02, 9.98, CHIN + .002, BRIM, [20, 14, 9][fine], 2, -1, -.005);
@@ -209,13 +210,13 @@ window.DESTROYER = (() => {
       const across = (a, b, lo, hi, o) => s > 0 ? M.slat(helm, a, b, lo, hi, o.nu || 1, { ...plain, ...o }) : M.slat(helm, -b, -a, lo, hi, o.nu || 1, { ...plain, ...o });
       across(1.86, 2.1, () => CHIN, () => BRIM, { off: .0026, deep: .012, nu: 2, tone: [.95, .93, .9] }); across(.98, 1.88, () => CHIN, () => CHIN + .013, { off: .0022, deep: .012, tone: [.95, .93, .9] }); across(.98, 1.88, slotTop, () => BRIM, { off: .0022, deep: .012, nu: 2, tone: [.85, .83, .8] });
       // the four slats of the face: they sink behind the chin, the lowest first, and are gone when it is open
-      if (visor < .985) { const y0 = CHIN + .014, n = 4; for (let i = 0; i < n; i++) { const a = mix(y0, SLOT, i / n), b = mix(y0, SLOT, (i + 1) / n), k = clamp(visor * 1.0), down = k * (a - CHIN + .03), inn = smooth(0, .12, k) * .011 + (n - 1 - i) * .0014 * smooth(0, .3, k), slope = u => -.005 * (1 - clamp(Math.abs(u) - 1)) * (1 - k); across(1.03, 1.85, u => a + slope(u) * (i > 0) + g - down, u => b + slope(u) * (i < n - 1) - g - down, { off: -inn, nu: fine === 2 ? 1 : 3, tone: tone(), shift: i * .3 }); } }
+      if (visor < .985) { const y0 = CHIN + .014, n = 4; for (let i = 0; i < n; i++) { const a = mix(y0, SLOT, i / n), b = mix(y0, SLOT, (i + 1) / n), k = visor, down = k * (a - CHIN + .03), inn = smooth(0, .12, k) * .011 + (n - 1 - i) * .0014 * smooth(0, .3, k), slope = u => -.005 * (1 - clamp(Math.abs(u) - 1)) * (1 - k); across(1.03, 1.85, u => a + slope(u) * (i > 0) + g - down, u => b + slope(u) * (i < n - 1) - g - down, { off: -inn, nu: fine === 2 ? 1 : 3, tone: tone(), shift: i * .3 }); } }
     }
     // the nose bar: two raised borders and a sunken middle
     const bar = [[-.0215, .094], [-.0215, .1235], [-.0195, .1275], [-.0125, .1275], [-.0105, .1235], [.0105, .1235], [.0125, .1275], [.0195, .1275], [.0215, .1235], [.0215, .094]], S = y => { const t = (BRIM - y) / (BRIM - CHIN); return [1 - .08 * t, 1 - .1 * t]; }, at = ([x, z], y) => { const [a, b] = S(y); return [x * a, y, z * b]; };
     const strips = bar.slice(1).map((b, i) => [at(bar[i], CHIN - .002), at(b, CHIN - .002), at(b, BRIM), at(bar[i], BRIM)]); strips.forEach((f, i) => M.faces([f], i === 4 ? [.42, .4, .38] : [1, .97, .92], V(0, -.04, .06))); M.faces([bar.map(b => at(b, CHIN - .002))], [.7, .68, .65], V(0, 0, .1));
     // under the chin, so that nobody looks up into it past the neck
-    { const Q = [], w = []; for (let i = 0; i <= 14; i++) { const u = mix(-2, 10, i / 14); Q.push(helm(u < 0 ? u : u, CHIN + .003, V()).toArray()); } for (let i = 0; i < 14; i++) w.push([Q[i], Q[i + 1], [0, CHIN + .003, 0]]); M.faces(w, [.4, .38, .36], V(0, 0, 0)); }
+    { const Q = [], w = []; for (let i = 0; i <= 14; i++) { const u = mix(-2, 10, i / 14); Q.push(helm(u, CHIN + .003, V()).toArray()); } for (let i = 0; i < 14; i++) w.push([Q[i], Q[i + 1], [0, CHIN + .003, 0]]); M.faces(w, [.4, .38, .36], V(0, 0, 0)); }
     brim(M);
     // the furnace: the inside of the shell, seen through the windows and the eyes
     F.skin(helm, 1.95, 10.05, CHIN + .008, BRIM - .002, [18, 12, 8][fine], 2, 1, .013, .12); const Q = []; for (let i = 0; i < 12; i++) Q.push(helm(1 + i / 11 * 10, CHIN + .009, V()).multiply(V(.97, 1, .97)).toArray()); F.faces([Q], [1, 1, 1], V(0, -1, 0));
@@ -225,8 +226,7 @@ window.DESTROYER = (() => {
     const H = .061, half = [[.022, .15], [.128, .062], [.122, -.1], [.03, -.15]], rim = [...half, ...half.map(([x, z]) => [-x, z]).reverse()], mid = V(0, .05, 0), ring = (k, y) => rim.map(([x, z]) => [x * k, y, z * k]), wall = (a, b) => a.map((p, i) => { const j = (i + 1) % a.length; return [p, a[j], b[j], b[i]]; });
     const A = ring(.93, BRIM), B = ring(.93, .047), D = ring(1, .0485), E = ring(1, H - .002), G = ring(.985, H); M.faces([A], [.55, .53, .5], mid); M.faces([...wall(A, B), ...wall(B, D)], [.6, .58, .55], mid); M.faces(wall(D, E), [.9, .87, .82], mid); M.faces(wall(E, G), [1.1, 1.06, 1], V(0, 0, 0));
     const [a, b, c, d] = half.map(([x, z]) => [x * .985, H, z * .985]), P = [.107, H + .018, -.045], Q = [.032, H + .014, -.014], q = [.031, H + .002, -.014], m = p => [-p[0], p[1], p[2]];
-    for (const f of [p => p, m]) { M.faces([[a, b, P]], [1.08, 1.05, 1].map(v => v * .96), V()); M.faces([[b, c, P], [d, Q, P]], [.95, .92, .88], V()); M.faces([[c, d, P]], [.9, .87, .83], V()); M.faces([[a, Q, P]], [1.04, 1.01, .97], V()); }
-    for (const f of [m]) { const [a2, b2, c2, d2, P2, Q2, q2] = [a, b, c, d, P, Q, q].map(f); M.faces([[a2, b2, P2], [a2, Q2, P2]], [1, .97, .93], V()); M.faces([[b2, c2, P2], [d2, Q2, P2], [c2, d2, P2]], [.92, .89, .85], V()); }
+    for (const [f, k] of [[p => p, 1], [m, .96]]) { const face = (t, ...L) => M.faces([L.map(f)], [t * k, t * k * .97, t * k * .925], V()); face(1.04, a, b, P); face(1, a, Q, P); face(.95, b, c, P); face(.95, d, Q, P); face(.9, c, d, P); }
     // the channel, and the inner faces of the wings above it
     M.faces([[a, q, m(q), m(a)], [q, d, m(d), m(q)]], [.86, .83, .8], V()); for (const f of [p => p, m]) M.faces([[a, q, Q].map(f), [q, d, Q].map(f)], [.6, .58, .55], V(f === m ? -.2 : .2, H, 0));
   }
@@ -248,7 +248,7 @@ window.DESTROYER = (() => {
   function stance(pose, phase) {
     if (pose === 'walk') {
       // one foot is always down: each ankle goes round a flat loop, heel first and off the toe; long, slow, heavy steps
-      const p = 4.2 * phase, L = sides.map(s => { const q = p + (s > 0 ? PI : 0), c = Math.cos(q), air = Math.max(0, -Math.sin(q)), toe = .24 * Math.max(0, c) * (1 - smooth(.2, .75, air)) - .42 * smooth(-.55, -1, c); return { x: s * .125, y: SOLE + .07 * air + .12 * Math.max(0, -toe) + .05 * Math.max(0, toe), z: .27 * c - .02, toe, out: s * .06 }; });
+      const p = 4.2 * phase, L = sides.map(s => { const q = p + (s > 0 ? PI : 0), c = Math.cos(q), air = Math.max(0, -Math.sin(q)), toe = .24 * Math.max(0, c) * (1 - smooth(.2, .75, air)) - .42 * smooth(-.55, -1, c); const sole = Math.max(...[-.088, .2].map(z => SOLE * Math.cos(toe) - z * Math.sin(toe))); return { x: s * .125, y: sole + .07 * air, z: .27 * c - .02, toe, out: s * .06 }; });
       return { hip: HIP - .02 - .03 * Math.cos(p) ** 2, lean: .06, twist: .06 * Math.cos(p), look: .02, legs: L, arms: sides.map(s => { const c = Math.cos(p + (s > 0 ? PI : 0)); return [s * .37, -.02 + .02 * Math.abs(c), .02 - .2 * c, s * .6, -.3, -1]; }) };
     }
     if (pose === 'fire') return { hip: HIP - .035, lean: .13, twist: 0, look: .02, legs: [{ x: -.17, y: SOLE, z: .17, toe: 0, out: -.1 }, { x: .18, y: SOLE, z: -.2, toe: 0, out: .3 }], arms: sides.map(s => [s * .43, -.005, -.07, s * .7, -.2, -1]) };
@@ -272,15 +272,14 @@ window.DESTROYER = (() => {
     };
     part(trunk, torso);
     sides.forEach((s, i) => {
-      const A = arms[i], seed = 40 + i * 7, arm = () => { const a = place(A.shoulder), e = place(A.elbow), w = place(A.hand), d = V().subVectors(e, a).normalize(), P = V(s * .03, .632, -.022), Q = V(s * .232, .604, .012), B = a.clone().addScaledVector(d, .085), pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([t, P.clone().multiplyScalar((1 - t) ** 2).addScaledVector(Q, 2 * t * (1 - t)).addScaledVector(B, t * t)]); } pts.push([2, e], [3, w]); const L = [pts[0]]; for (let k = 1; k < pts.length; k++) { const [q0, p0] = pts[k - 1], [q1, p1] = pts[k], n = Math.max(1, Math.round((q1 - q0) * 6)); for (let j = 1; j <= n; j++) L.push([mix(q0, q1, j / n), p0.clone().lerp(p1, j / n)]); } return limbs(L, V(0, 1, 0), ARM, s); };
+      const A = arms[i], seed = 40 + i * 7, arm = () => { const a = place(A.shoulder), e = place(A.elbow), w = place(A.hand), d = V().subVectors(e, a).normalize(), P = V(s * .03, .632, -.022), Q = V(s * .232, .604, .02), B = a.clone().addScaledVector(d, .085), pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([t, P.clone().multiplyScalar((1 - t) ** 2).addScaledVector(Q, 2 * t * (1 - t)).addScaledVector(B, t * t)]); } pts.push([2, e], [3, w]); const L = [pts[0]]; for (let k = 1; k < pts.length; k++) { const [q0, p0] = pts[k - 1], [q1, p1] = pts[k], n = Math.max(1, Math.round((q1 - q0) * 6)); for (let j = 1; j <= n; j++) L.push([mix(q0, q1, j / n), p0.clone().lerp(p1, j / n)]); } return limbs(L, V(0, 1, 0), ARM, s); };
       part(A.upper, (M, C, fine) => { const [f, c] = arm(); limb(M, C, f, c, .02, 2, s, fine, .041, seed); }); part(A.fore, (M, C, fine) => { const [f, c] = arm(); limb(M, C, f, c, 2, 3, s, fine, .038, seed + 1, { long: .9 }); }); A.palm.scale.setScalar(1.14); part(A.palm, (M, C, fine) => hand(M, C, s, fine), true);
       const leg = () => { const h = place(legs[i]), k = place(knees[i]), f = place(feet[i]), up = V(s, 0, 0).transformDirection(new T.Matrix4().multiplyMatrices(I, legs[i].matrixWorld)), a = h.clone().addScaledVector(V().subVectors(h, k), .3), L = []; [[-.3, a], [1, k], [2, f]].forEach(([q, p], j, all) => { if (!j) return L.push([q, p]); const [q0, p0] = all[j - 1], n = j > 1 ? 7 : 8; for (let g = 1; g <= n; g++) L.push([mix(q0, q, g / n), p0.clone().lerp(p, g / n)]); }); return limbs(L, up, LEG, s); };
       part(thighs[i], (M, C, fine) => { const [f, c] = leg(); limb(M, C, f, c, -.27, 1, s, fine, .039, seed + 2, { lean: -.028 }); }); part(shins[i], (M, C, fine) => { const [f, c] = leg(); limb(M, C, f, c, 1, 1.99, s, fine, .037, seed + 3, { long: .9 }); }); part(feet[i], (M, C, fine) => foot(M, C, s, fine), true);
     });
-    part(head, (M, C, F, fine) => DESTROYER_HEAD(M, C, F, fine, rig.look.visor), true, ['steel', 'core', 'fire']);
+    part(head, (M, C, F, fine) => helmet(M, C, F, fine, rig.look.visor), true, ['steel', 'core', 'fire']);
     rig.parts = parts; for (const p of parts) p.m.geometry = p.make(); dress(root); return root;
   }
-  const DESTROYER_HEAD = head;
   const limbs = (L, up, size, s) => { const c = curve(L, 18, up); return [tube(c, size, s), c]; };
   function dress(f) { const of = { steel: steel(), core: coreOf(f), fire: fireOf(f) }; for (const p of f.rig.parts) p.m.material = p.m.userData.kit = of[p.n]; }
   function lay(f) { for (const p of f.rig.parts) { const was = p.m.geometry; p.m.geometry = p.make(); was.dispose(); } return f; }
