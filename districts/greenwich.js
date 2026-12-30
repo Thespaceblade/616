@@ -301,11 +301,16 @@
 
     // ================================================================ Washington Square Park
     const PAVE = '#b5afa3', LAWN = ctx.season === 'winter' ? '#8a8a6a' : '#5f8a45', LEAF = ctx.season === 'winter' ? null : ctx.season === 'autumn' || ctx.season === 'fall' ? ['#b8742e', '#c99a3a', '#8a5a2a'] : ['#4f7a3a', '#5a8a42', '#456e34'];
+    // The map takes itself for the middle of every district (ctx.away is 0 there), so its far copy grew the park's 119 trees
+    // as trees across the street: 391,000 triangles in a copy whose limit is 16,000. On a computer the map shows that copy
+    // only from more than a kilometre off (districts.js onMap: nearer, the full model stands in its place): the shape for
+    // trees blocks away, 104 triangles each. A phone keeps the copy however close it comes, and keeps its trees.
+    const far = !near && ctx.map && !ctx.phone;
     function trees(list, scale = 1) {
       list.forEach(([x, z], i) => {
         if (!near && i % 3) return; if (near && !some()) return;
         const q = rng(i * 7 + 3), hgt = (7 + q() * 6) * scale, rr = (2.6 + q() * 1.8) * scale;
-        K.nature.tree(A.any, x, 0, z, hgt * 1.3, rr * 1.15, { kind: ['oak', 'elm', 'oak'][i % 3], col: LEAF && LEAF[i % 3], bare: !LEAF, lod: K.nature.cityLod(ctx.away(x, z)) });
+        K.nature.tree(A.any, x, 0, z, hgt * 1.3, rr * 1.15, { kind: ['oak', 'elm', 'oak'][i % 3], col: LEAF && LEAF[i % 3], bare: !LEAF, lod: far ? 4 : K.nature.cityLod(ctx.away(x, z)) });
       });
     }
     function benches(f) {
