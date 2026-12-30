@@ -20,7 +20,24 @@
 //
 // fig.rig: trunk, head, arms[i].reach(x, y, z, elbow hint x, y, z), hands[i], legs[i], knees[i], feet[i], wings[i] (falcon); i = 0 is the
 // -x side, his right. Some poses keep moving (rig values set by hand are then overwritten while the clock runs); 'stand' does not.
-// `scale` replaces a suit's own (.98 to 1.03). The skin, face and hair colour of wintersoldier come from the kit's civilians, which choose by x and z:
+//
+// Another film's version of a suit is made on one figure, right after it is built; no other figure changes:
+//   CIVILWAR.dye(what, { '#from': '#to' })   other colours. what: the figure, or one of its parts. Copies the materials, as BNW.dye does
+//   fig.rig.parts.<name>                     an array of meshes and groups, to hide (o.visible = false), to dye, or to hang something else beside
+//     cap             cowl, shield   (under the cowl is a bare head: with hair: 'side', or another CH.hairStyles, hiding it leaves him bareheaded)
+//     falcon          wings (-x, +x), goggles, hood, pack, shield
+//     antman          helmet, pack, panels (red, on chest, back and flanks; those on his -x side face inwards, so only a DoubleSide material shows them),
+//                     head (the kit's masked head under the helmet, hidden: a mask, no face)
+//     wintersoldier   arm (all of the steel arm, its star and its hand), star, harness (chest straps, belt), hair. He wears no mask
+//     warmachine      gun, pod
+// The colours to name in dye:
+//     cap             suit and cowl #203c69, gloves and boots #7d1c28, white #eee9dc, red stripes #b51c30, belt #182c49, shield #c21c28 #acbdc9 #183d83, hair if any #211e22
+//     falcon          upper body #f2eee9, chest and legs #182c49, white bands and hood #eee9dc, red stripes #b51c30, gloves and boots #15171c, goggles
+//                     #a3131c in #3d454e, wings #c6cfd1 #283645 #acbdc9 and one feather #c21c28, the shield as cap's
+//     antman          red #a3161f, silver #aab0b6, body #1d1e22, dark parts #1a1b1f. The red eyes and buckle glow: give those meshes another material
+//     wintersoldier   jacket #1d2026, shirt #33191d, trousers #1b1d23, straps #0e0f12, steel #aeb5bb, its seams #4c5258, star #b3141f, hair #2c1d16
+//
+// `scale` replaces a suit's own (.98 to 1.03). The face and the shade of the hair of wintersoldier come from the kit's civilians, which choose by x and z:
 // build him at a spot whose face you like, then set fig.position.
 window.CIVILWAR = (() => {
   'use strict';
@@ -52,22 +69,43 @@ window.CIVILWAR = (() => {
   // the kit's own figure under a name of the film
   const kit = (kind, own) => (S, x, z, o) => CH.figure(S, kind, x, z, { ...own, ...o });
 
+  // Colours on one figure, or on one part of it (an array): a copy of each material, kept, so that two dyed alike still draw together.
+  const made = new Map();
+  function dye(what, to) {
+    for (const root of [what].flat()) root.traverse(o => {
+      const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return;
+      const key = o.material.uuid + c; if (!made.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); made.set(key, K.shared(m)); }
+      o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;
+    });
+    return what;
+  }
+  // Names for parts: the meshes under a joint in these colours, what a joint has got since `had`, and the shield.
+  const inColour = (root, ...cs) => { const out = []; each(root, (m, c) => cs.includes(c) && out.push(m)); return out; };
+  const since = (had, ...joints) => joints.flatMap(j => j.children.filter(c => !had.has(c)));
+  const shieldOf = f => { const out = []; f.traverse(g => { if (g.isGroup && g.children[0]?.geometry?.type === 'LatheGeometry') out.push(g); }); return out; };
+
   const SUIT = {
-    cap: kit('cap'), falcon: kit('falcon'), ironman: kit('ironman', { armor: 'xlvi' }), hawkeye: kit('hawkeye'), blackwidow: kit('blackwidow'), spiderman: kit('spiderman-homecoming'),
+    cap(S, x, z, o) { const f = CH.figure(S, 'cap', x, z, o); f.rig.parts = { cowl: inColour(f.rig.head, '#203c69', '#eee9dc'), shield: shieldOf(f) }; return f; },
+    falcon(S, x, z, o) {
+      const f = CH.figure(S, 'falcon', x, z, o), { head, trunk, wings } = f.rig;
+      f.rig.parts = { wings, goggles: inColour(head, '#3d454e', '#a3131c'), hood: inColour(head, '#eee9dc'), pack: trunk.children.filter(m => m.isMesh && m.material.color.getHexString() === '3d454e'), shield: shieldOf(f) }; return f;
+    },
+    ironman: kit('ironman', { armor: 'xlvi' }), hawkeye: kit('hawkeye'), blackwidow: kit('blackwidow'), spiderman: kit('spiderman-homecoming'),
     // Bucky: dark jacket with the left sleeve gone, and the whole arm in banded steel with the red star
     wintersoldier(S, x, z, o = {}) {
       const f = CH.figure(S, 'civilian', x, z, { scale: .99, ...o, build: 'heroic', outfit: 'tailored', hair: 'long', beard: '' });
       each(f, (m, c, D) => { if (D.NYC_HAIR) { m.scale.y *= .8; m.position.y += .022; } });
       STK.dress(f, { ...skinTo('#dba27e'), '#323541': '#1d2026', ...Object.fromEntries(['#e9e7e1', '#5a1d24', '#22252e', '#1f3352', '#3a3d44'].map(c => [c, '#33191d'])), '#161922': '#1b1d23', '#513227': '#2c1d16' });
-      const steel = mat('#aeb5bb', .3, .82), seam = mat('#4c5258', .45, .7), strap = mat('#0e0f12', .55), [a, e, w] = armOf(f, 1), arm = f.rig.arms[1];
+      const steel = mat('#aeb5bb', .3, .82), seam = mat('#4c5258', .45, .7), strap = mat('#0e0f12', .55), [a, e, w] = armOf(f, 1), arm = f.rig.arms[1], T0 = f.rig.trunk, had = new Set([...arm.upper.children, ...arm.fore.children, ...T0.children]);
       for (let i = 0; i < 6; i++) { limb(arm.upper, steel, a, e, .098 - i * .0045, .094 - i * .0045, .05 + i * .16, .19 + i * .16); limb(arm.upper, seam, a, e, .091 - i * .0042, .091 - i * .0042, .18 + i * .16, .22 + i * .16); }
       for (let i = 0; i < 6; i++) { limb(arm.fore, steel, e, w, .073 - i * .0045, .07 - i * .0045, .02 + i * .16, .165 + i * .16); limb(arm.fore, seam, e, w, .067 - i * .0042, .067 - i * .0042, .15 + i * .16, .19 + i * .16); }
       on(arm.upper, ballG(), steel, [a[0] + .012, a[1] + .004, a[2]], [.105, .1, .102]); on(arm.fore, ballG(), seam, e, [.07, .07, .07]);
       each(f.rig.hands[1], m => { m.material = steel; });
       const st = new T.Shape(); for (let i = 0; i < 10; i++) { const t = i * PI / 5, r = i % 2 ? .4 : 1; st[i ? 'lineTo' : 'moveTo'](r * Math.sin(t), r * Math.cos(t)); }
-      on(arm.upper, new T.ExtrudeGeometry(st, { depth: .15, bevelEnabled: false }), mat('#b3141f', .45, .2), [a[0] + .097, a[1] - .035, a[2]], [.042, .042, .1], [0, PI / 2, 0]);
+      const star = on(arm.upper, new T.ExtrudeGeometry(st, { depth: .15, bevelEnabled: false }), mat('#b3141f', .45, .2), [a[0] + .097, a[1] - .035, a[2]], [.042, .042, .1], [0, PI / 2, 0]);
       for (const y of [.2, .3, .4]) { trace(f, strap, .011, [[-.75, y + .03], [-.3, y], [.3, y], [.75, y + .03]], .024); on(f.rig.trunk, boxG(), seam, CH.surface(f, .12, y, .034), [.03, .026, .012]); }
       CH.layer(f, strap, .045, .1, .026); for (const s of [-1, 1]) { const [h, k] = legOf(s > 0 ? 1 : 0); limb(f.rig.legs[s > 0 ? 1 : 0].children[0], strap, h, k, .098, .094, .4, .48); on(f.rig.legs[s > 0 ? 1 : 0].children[0], boxG(), strap, [h[0] + s * .085, -.2, .02], [.04, .13, .075]); }
+      f.rig.parts = { arm: [...since(had, arm.upper, arm.fore), f.rig.hands[1]], star: [star], harness: since(had, T0), hair: [] }; each(f.rig.head, (m, c, D) => { if (D.NYC_HAIR || c === '#2c1d16') f.rig.parts.hair.push(m); });
       return f;
     },
     // Wanda: a long dark red coat over a black bodice, red light gathering in both hands
@@ -92,11 +130,11 @@ window.CIVILWAR = (() => {
     },
     // Scott: red panels on black, silver piping, the closed helmet with its red eyes
     antman(S, x, z, o = {}) {
-      const f = unarmed(CH.figure(S, 'bullseye', x, z, { scale: .99, ...o })), red = mat('#a3161f', .5, .1), silver = mat('#aab0b6', .32, .75), dark = mat('#1a1b1f', .55), T0 = f.rig.trunk, H = f.rig.head;
-      each(f, (m, c) => { let p = m.parent; while (p && p !== H && p !== f) p = p.parent; if (p === H || c === '#acbdc9') m.visible = false; });
+      const f = unarmed(CH.figure(S, 'bullseye', x, z, { scale: .99, ...o })), red = mat('#a3161f', .5, .1), silver = mat('#aab0b6', .32, .75), dark = mat('#1a1b1f', .55), T0 = f.rig.trunk, H = f.rig.head, panels = [];
+      const masked = new Set(H.children); each(f, (m, c) => { let p = m.parent; while (p && p !== H && p !== f) p = p.parent; if (p === H || c === '#acbdc9') m.visible = false; });
       STK.dress(f, { '#0d0f12': '#1d1e22', '#15171c': '#1a1b1f' });
       for (const s of [-1, 1]) {
-        patch(f, red, s * .12, s * 1.15, .3, .55, .013); patch(f, red, s * 2.0, s * 2.95, .25, .55, .013); patch(f, red, s * .75, s * 1.6, .1, .28, .013);
+        panels.push(patch(f, red, s * .12, s * 1.15, .3, .55, .013), patch(f, red, s * 2.0, s * 2.95, .25, .55, .013), patch(f, red, s * .75, s * 1.6, .1, .28, .013));
         trace(f, silver, .0065, [[s * .1, .56], [s * .1, .4], [s * .24, .29], [s * .72, .27], [s * .68, .1]], .02);
         const i = s > 0 ? 1 : 0, [a, e, w] = armOf(f, i), [h, k, n] = legOf(i), thigh = f.rig.legs[i].children[0], shin = f.rig.knees[i].children[0];
         on(f.rig.arms[i].upper, ballG(), red, [a[0] + s * .006, a[1] + .004, a[2]], [.092, .085, .09]); limb(f.rig.arms[i].upper, red, a, e, .073, .066, .3, .78); limb(f.rig.arms[i].fore, red, e, w, .062, .05, .22, .8); limb(f.rig.arms[i].fore, silver, e, w, .054, .052, .8, .86);
@@ -107,7 +145,8 @@ window.CIVILWAR = (() => {
       on(H, ballG(), silver, [0, .022, -.004], [.128, .163, .15]); on(H, ballG(), dark, [0, .03, -.03], [.134, .158, .142]); on(H, ballG(), silver, [0, -.075, .045], [.092, .082, .098]);
       for (const s of [-1, 1]) { on(H, ballG(), dark, [s * .054, .012, .108], [.05, .042, .044], [0, s * .42, s * -.2]); on(H, ballG(), lamp('#e0121e', .75), [s * .056, .012, .118], [.039, .031, .041], [0, s * .42, s * -.2]); pipe(H, dark, .012, [[s * .05, -.105, .115], [s * .11, -.1, .07], [s * .135, -.05, .0], [s * .12, .02, -.06]]); on(H, geo('disc'), silver, [s * .132, .012, -.005], [.034, .02, .034], [0, 0, PI / 2]); pipe(H, silver, .0055, [[s * .1, .1, .03], [s * .085, .185, -.01], [s * .07, .22, -.05]]); }
       on(H, boxG(), silver, [0, .085, .118], [.03, .12, .04], [-.5, 0, 0]); for (let i = 0; i < 4; i++) on(H, boxG(), dark, [0, -.06 - i * .019, .143 - i * .004], [.07 - i * .008, .007, .012]);
-      on(T0, boxG(), dark, [0, .4, -.18], [.19, .22, .07]); on(T0, boxG(), silver, [0, .4, -.218], [.1, .15, .012]);
+      const pack = [on(T0, boxG(), dark, [0, .4, -.18], [.19, .22, .07]), on(T0, boxG(), silver, [0, .4, -.218], [.1, .15, .012])];
+      f.rig.parts = { helmet: since(masked, H), pack, panels, head: [...masked] };
       return f;
     },
     // Rhodes: the kit's armour in gunmetal, with the gun on the right shoulder and the pod on the left
@@ -119,6 +158,7 @@ window.CIVILWAR = (() => {
       for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; on(mount, geo('disc'), dark, [Math.cos(a) * .03, .07 + Math.sin(a) * .03, .33], [.0105, .38, .0105], [PI / 2, 0, 0]); } for (const q of [.27, .5]) on(mount, geo('disc'), gun, [0, .07, q], [.045, .02, .045], [PI / 2, 0, 0]);
       const pod = new T.Group(); pod.position.set(.2, .68, -.06); if (fly) pod.rotation.x = -PI / 2; T0.add(pod); on(pod, boxG(), gun, [0, 0, 0], [.14, .12, .25]); for (let i = 0; i < 6; i++) on(pod, geo('disc'), dark, [(i % 3 - 1) * .04, ((i / 3 | 0) - .5) * .05, .126], [.015, .01, .015], [PI / 2, 0, 0]);
       on(T0, boxG(), plate, [0, .42, -.2], [.3, .3, .12]); f.rig.hands.forEach(h => on(h, boxG(), dark, [0, .07, -.045], [.035, .2, .035]));
+      f.rig.parts = { gun: [mount], pod: [pod] };
       return f;
     },
     // T'Challa: black weave under fine silver lines, the necklace and cat ears
@@ -158,5 +198,5 @@ window.CIVILWAR = (() => {
   };
 
   // full detail unless the caller asks for less, and the figure carries its name
-  return Object.fromEntries(Object.entries(SUIT).map(([name, make]) => [name, (S, x, z, o) => { const f = make(S, x, z, { lod: 0, ...o }); f.name = name; return f; }]));
+  return { ...Object.fromEntries(Object.entries(SUIT).map(([name, make]) => [name, (S, x, z, o) => { const f = make(S, x, z, { lod: 0, ...o }); f.name = name; return f; }])), dye };
 })();
