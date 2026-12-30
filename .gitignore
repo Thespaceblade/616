@@ -13,6 +13,7 @@ shot.html
 .cache-osm/
 dev/*
 !dev/dc.html
+!dev/deserttown.html
 !dev/molten.html
 !dev/molten.js
 !dev/venice.html
