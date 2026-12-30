@@ -14,7 +14,7 @@
   "dcmonument": { "local": { "tris": 1258500, "calls": 392, "secs": 10.4 } },
   "dcwhitehouse": { "local": { "tris": 1899003, "calls": 474, "secs": 13.6 } },
   "dchains": { "local": { "tris": 1604437, "calls": 347, "secs": 12.6 } },
-  "malibuFlight": { "local": { "tris": 1443743, "calls": 266, "secs": 11.2 } },
+  "malibuFlight": { "local": { "tris": 1442351, "calls": 265, "secs": 12.8 } },
   "sfCalifornia": { "local": { "tris": 1660962, "calls": 77, "secs": 36.8 } },
   "sfLombard": { "local": { "tris": 1779887, "calls": 73, "secs": 15.8 } },
   "sfBuenaVista": { "local": { "tris": 1918096, "calls": 67, "secs": 15 } },

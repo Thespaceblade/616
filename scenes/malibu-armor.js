@@ -29,7 +29,7 @@
 // B. A FIGURE BUILT IN CODE. Set `figure` to a function (S) => fig, where fig is a THREE.Object3D with fig.rig as core/characters.js gives one
 //   (see core/flight.js), or => { fig, jets } with a jet list as core/flight.js takes. Without a list, jets start at the rig's feet and hands.
 //
-// Then: node tools/perf/run.mjs --update malibuFlight, and add the event to core/engine.js and pages/data.js when the rest of it is ready.
+// Then: node tools/perf/run.mjs --update malibuFlight.
 window.MALIBU_ARMOR = (() => {
   const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), slot = { file: null, figure: markII, scale: 1 };
   // one flame under each boot, along the shin, and one from each palm
