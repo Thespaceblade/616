@@ -21,6 +21,10 @@ on:
         description: Scenes to open (empty for every scene)
         required: false
         default: ''
+      phone:
+        description: On a phone's screen, against the phone budgets (name the scenes)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -103,8 +107,10 @@ jobs:
         env:
           KEYS: ${{ needs.plan.outputs.keys }}
           BASE: ${{ needs.plan.outputs.base }}
+          PHONE: ${{ inputs.phone }}
         run: |
           if [ -n "$BASE" ] && git fetch -q --depth=1 origin "$BASE" && git worktree add -q --detach "$RUNNER_TEMP/base" "$BASE"; then set -- "--base=$RUNNER_TEMP/base"; else set --; fi
+          if [ "$PHONE" = true ]; then set -- "$@" --phone; fi
           node tools/perf/run.mjs --ci "$@" --shard ${{ matrix.shard }}/${{ needs.plan.outputs.runners }} --out perf-${{ matrix.shard }}.json $KEYS
       - uses: actions/upload-artifact@v7
         if: always()

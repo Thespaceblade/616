@@ -13,7 +13,7 @@
 //            --shard 2/10 (the second of ten shares that should take about equally long)
 //            --env=jason-pc (that Windows PC's GPU, with a budget of its own; --env=ci is the same as --ci)
 //            --phone (a phone's screen, which gets the lighter look and the cameras for tall screens; its budget is kept under
-//            `phone` beside the desktop's. By hand only: no check on GitHub opens scenes this way)
+//            `phone` beside the desktop's. By hand only: on GitHub with the workflow's `phone` input)
 //
 //            --base=<folder> (the site before the change: a scene that is only slow is opened there too, slow.mjs)
 //
