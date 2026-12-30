@@ -103,7 +103,7 @@ All 48 events, in order: 23 in New York, 24 elsewhere on Earth, and one beyond i
 
 Four of them show the place as it stands, without the action: Greenwich in London, and the three in San Francisco.
 
-Four more events are on the map but not in the table yet. [The attack on Tony Stark's house](https://616.jasonindata.com/map.html#malibuAttack), from *Iron Man 3*, is at Point Dume in Malibu. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. [Thor faces the Destroyer](https://616.jasonindata.com/map.html#puenteantiguo), from the same film, is in the town of Puente Antiguo, which was a set near Galisteo. The third is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+Four more events are on the map but not in the table yet. [The attack on Tony Stark's house](https://616.jasonindata.com/map.html#malibuAttack), from *Iron Man 3*, is at Point Dume in Malibu. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. [Thor faces the Destroyer](https://616.jasonindata.com/map.html#puenteantiguo), from the same film, is in the town of Puente Antiguo, which was a set near Galisteo. The fourth is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
 
 ## How it works
 
