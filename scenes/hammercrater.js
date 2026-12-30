@@ -92,13 +92,13 @@ window.CRATER = window.CRATER || {};
       // light
       { id: 'flood_nw', type: 'floodlight', x: -21, z: -21, options: { aim: [1, 2], shadow: true } },
       { id: 'flood_ne', type: 'floodlight', x: 22, z: -20.5, options: { aim: [-2, 1] } },
-      { id: 'cube_light_1', type: 'floodlight', x: 4.7, z: 4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .5, power: 1.5, shadow: true } },
-      { id: 'cube_light_2', type: 'floodlight', x: -4.7, z: -4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .5, power: 1.1 } },
+      { id: 'cube_light_1', type: 'floodlight', x: 4.7, z: 4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .3, power: 3.4, shadow: true } },
+      { id: 'cube_light_2', type: 'floodlight', x: -4.7, z: -4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .34, power: 1.8 } },
       { id: 'pit_light_1', type: 'floodlight', x: -3, z: 2.4, options: { kind: 'stand', aim: [0, 0] } },
       { id: 'flood_se', type: 'floodlight', x: 30, z: 21.5, options: { aim: [8, 6] } },
       { id: 'flood_gate', type: 'floodlight', x: 53, z: 37, options: { aim: [60, 25], color: '#fff0d6' } },
-      { id: 'flood_yard', type: 'floodlight', x: -30, z: 40, options: { aim: [-34, 22], color: '#fff0d6' } },
-      { id: 'flood_yard_2', type: 'floodlight', x: 29, z: 38, options: { aim: [42, 20], color: '#fff0d6' } },
+      { id: 'flood_yard', type: 'floodlight', x: -30, z: 40, options: { aim: [-32, 24], color: '#fff0d6', power: 1.5 } },
+      { id: 'flood_yard_2', type: 'floodlight', x: 29, z: 38, options: { aim: [40, 22], color: '#fff0d6', power: 1.5 } },
       // round the yard
       // the crane bucket, out over the cube
       { id: 'lift_1', type: 'lift', x: 10.5, z: 20.5, ry: -2.67, options: { reach: 19, up: .66 } },
@@ -120,7 +120,7 @@ window.CRATER = window.CRATER || {};
       { id: 'road', type: 'track', options: { points: [[190, -20], [120, 14], [82, 27], [60, 26.5], [46, 27], [30, 29.5], [8, 31], [-14, 33], [-34, 27], [-46, 24]], passes: 5, deep: 1.1 } },
       { id: 'track_1', type: 'track', options: { points: [[50, 27], [43, 30], [42, 35]], passes: 2 } }, { id: 'track_2', type: 'track', options: { points: [[48, 27], [42, 24], [36, 20], [33, 12], [36, 8]], passes: 3 } }, { id: 'track_3', type: 'track', options: { points: [[24, 30], [15, 33.5], [2, 37], [-9, 37.2], [-22, 36], [-32, 31]], passes: 3 } }, { id: 'track_4', type: 'track', options: { points: [[-30, 28], [-42, 28], [-49, 33]], passes: 2 } }, { id: 'track_5', type: 'track', options: { points: [[34, 26], [24, 25], [12, 21.4]], passes: 2, w: 1.9 } }, { id: 'track_6', type: 'track', options: { points: [[36, 8], [36, -4], [36, -26], [32, -40]], passes: 2 } },
       { id: 'steps_1', type: 'footpath', options: { points: [[-2.5, 4.6], [-1.8, 1.6], [1.7, 1.9], [2.8, -.6], [.6, -2.6], [-2.7, -1.2], [-2.2, 2.6]], n: 4 } }, { id: 'steps_2', type: 'footpath', options: { points: [[43, 8], [36, 16], [28, 18.6], [21.6, 17], [14, 26], [0, 27.4], [-14, 26.4], [-26, 23.6]], n: 4 } }, { id: 'steps_3', type: 'footpath', options: { points: [[-38, 30], [-30, 27], [-26.6, 23.4]], n: 3 } }, { id: 'steps_4', type: 'footpath', options: { points: [[-10, 26], [-8, 17.6], [-7, 13.6]], n: 3 } },
-      { id: 'mud_pit', type: 'mud', x: 0, z: 0, options: { r: 5.6, water: .34 } }, { id: 'mud_gate', type: 'mud', x: 56, z: 27, options: { r: 9, water: .5 } }, { id: 'mud_yard', type: 'mud', x: 38, z: 27, options: { r: 13, water: .55 } }, { id: 'mud_south', type: 'mud', x: 10, z: 32, options: { r: 10, water: .45 } }, { id: 'mud_west', type: 'mud', x: -36, z: 27, options: { r: 12, water: .5 } }, { id: 'mud_east', type: 'mud', x: 38, z: 3, options: { r: 9, water: .4 } }, { id: 'mud_lab', type: 'mud', x: -36, z: -10, options: { r: 8, water: .3 } }, { id: 'mud_north', type: 'mud', x: 34, z: -32, options: { r: 9, water: .35 } },
+      { id: 'mud_pit', type: 'mud', x: 0, z: 0, options: { r: 6.4, water: .2 } }, { id: 'mud_gate', type: 'mud', x: 56, z: 27, options: { r: 9, water: .5 } }, { id: 'mud_yard', type: 'mud', x: 38, z: 27, options: { r: 13, water: .55 } }, { id: 'mud_south', type: 'mud', x: 10, z: 32, options: { r: 10, water: .45 } }, { id: 'mud_west', type: 'mud', x: -36, z: 27, options: { r: 12, water: .5 } }, { id: 'mud_east', type: 'mud', x: 38, z: 3, options: { r: 9, water: .4 } }, { id: 'mud_lab', type: 'mud', x: -36, z: -10, options: { r: 8, water: .3 } }, { id: 'mud_north', type: 'mud', x: 34, z: -32, options: { r: 9, water: .35 } },
     ],
     slots: {
       // in the cube
@@ -317,10 +317,10 @@ window.CRATER = window.CRATER || {};
 
   // ------------------------------------------------------------------ the scene
   const VIEWS = {
-    main: { p: [2.6, 11.2, 11.2], t: [-.2, -3.7, -5], fov: 56 }, cube: { p: [2.6, -1.3, 4.9], t: [-.4, -2.7, -1.4], fov: 60 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
-    wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-58, 17.6, 136], t: [3, .5, 0], fov: 32 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [1.4, .1, 11.2], t: [-1.6, -2.2, 2], fov: 58 },
-    tube: { p: [-17.4, 4.3, -.15], t: [-5, 1, 0], fov: 64 }, entrance: { p: [-31, 1.7, 31.5], t: [-21, 2.6, 10], fov: 56 }, command: { p: [30.5, 1.8, 24], t: [21, 2.1, 8], fov: 54 }, gate: { p: [73, 1.7, 26], t: [50, 2.3, 25.5], fov: 48 }, yard: { p: [31.5, 1.6, 34.5], t: [40, 2, 14], fov: 54 },
-    north: { p: [-13, 4.2, -27], t: [2, 1.6, -6], fov: 56 }, above: { p: [4, 66, 34], t: [0, -2, -2], fov: 50 }, phone: { p: [2.2, 12.4, 12.2], t: [-.2, -3.7, -3.4], fov: 66 },
+    main: { p: [1.75, -2.75, 3.5], t: [-.75, -2.05, -2.4], fov: 64 }, crane: { p: [1.6, 12.6, 8.2], t: [-.1, -3.6, -2.2], fov: 48 }, cube: { p: [3.3, .1, 4.9], t: [-.5, -2.9, -1], fov: 62 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
+    wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-58, 17.6, 136], t: [4, .5, 0], fov: 25 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [1.4, .1, 11.2], t: [-1.6, -2.2, 2], fov: 58 },
+    tube: { p: [-17.4, 4.3, -.15], t: [-5, 1, 0], fov: 64 }, entrance: { p: [-21.5, 1.7, 33.5], t: [-22.6, 2.8, 12], fov: 52 }, command: { p: [20.5, 1.9, 25.4], t: [24.2, 2.1, 12], fov: 58 }, gate: { p: [73, 1.7, 26], t: [50, 2.3, 25.5], fov: 48 }, yard: { p: [31.5, 1.6, 34.5], t: [40, 2, 14], fov: 54 },
+    north: { p: [-13, 4.2, -27], t: [2, 1.6, -6], fov: 56 }, above: { p: [4, 66, 34], t: [0, -2, -2], fov: 50 }, phone: { p: [1.7, -2.6, 4.3], t: [-.25, -2.2, -2.4], fov: 74 },
   };
   async function build(S) {
     S.key = 'hammercrater'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, L = resolve(window.CRATER_LAYOUT), set = L.settings; S.layout = L;
@@ -353,7 +353,7 @@ window.CRATER = window.CRATER || {};
 
     S.near = .12; S.far = 6000; S.camPlanned = true; S.swing = 0; S.still = 3.2; S.maxPolar = PI * .56; S.camFloor = -99; S.blocked = (x, y, z) => y < H(x, z) + .3; Object.assign(VIEWS, L.views);
     const v = Object.hasOwn(VIEWS, q.get('view') || '') ? q.get('view') : tall ? 'phone' : 'main'; S.cam = { ...VIEWS[v] }; if (tall && v !== 'phone') S.cam.fov = Math.min(80, S.cam.fov * 1.35); S.views = Object.keys(VIEWS);
-    S.orbit = /main|wide|phone|above|ridge/.test(v) ? { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } : { az: [-1, 1], dist: [.4, 1.3], polar: [.7, 1.75] };
+    S.orbit = /crane|wide|above|ridge/.test(v) ? { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } : { az: [-1, 1], dist: [.4, 1.3], polar: [.7, 1.75] };
     S.label('The hammer', 0, H(0, 0) + 1.2, 0); S.label('Containment cube', 0, 4.2, -5.5); S.label('Command trailer', 25, 4.6, 13.4); S.label('Research tents', -44, 5.6, -4); S.label('Gate', 60, 3.6, 26.5); S.label('Site trailers', 46, 4, 5);
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Hammer crater environment (development)</title>
-<!-- The crater site in New Mexico (scenes/hammercrater.js): dev/hammercrater.html?view=main, cube, hammer, walkway, ridge,
+<!-- The crater site in New Mexico (scenes/hammercrater.js): dev/hammercrater.html?view=main, crane, cube, hammer, walkway, ridge,
      wide, lip, mud, tube, entrance, command, gate, yard, north, above, phone. It is an environment with empty character slots, not an event on the site.
        ?still=0        runs the loop (the rain falls)
        ?slots=test     a labelled test block in every slot, to check the slots themselves
@@ -45,7 +45,7 @@
 <script src="core/engine.js"></script>
 <script>
 (() => {
-  const VIEWS = { main: 'From the crane', cube: 'In the cube', hammer: 'The hammer', walkway: 'Walkway', ridge: 'From the ridge', wide: 'Wide', lip: 'Crater lip', mud: 'In the crater', tube: 'In a tube', entrance: 'Entrance tube', command: 'Command trailer', gate: 'Gate', yard: 'Yard', north: 'North side', above: 'From above', phone: 'Phone' };
+  const VIEWS = { main: 'Main', crane: 'From the crane', cube: 'In the cube', hammer: 'The hammer', walkway: 'Walkway', ridge: 'From the ridge', wide: 'Wide', lip: 'Crater lip', mud: 'In the crater', tube: 'In a tube', entrance: 'Entrance tube', command: 'Command trailer', gate: 'Gate', yard: 'Yard', north: 'North side', above: 'From above', phone: 'Phone' };
   const q = new URLSearchParams(location.search), now = VIEWS[q.get('view')] ? q.get('view') : null, test = q.get('slots') === 'test';
   if (q.get('ui') === '0') document.body.classList.add('bare');
 

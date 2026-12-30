@@ -64,7 +64,7 @@ window.CRATER = window.CRATER || {};
         vec2 cUV( vec2 p ) { return ( p - mudR.xy ) * mudR.z; }
         float cUp( vec2 p ) {
           return ( texture2D( mudH, p / 1.7 ).r - .5 ) * .034 * smoothstep( 70., 18., gFar ) + ( texture2D( mudH, mat2( .8, .6, -.6, .8 ) * p / 6.1 ).r - .5 ) * .075 + ( texture2D( mudH, mat2( .3, -.954, .954, .3 ) * p / 34. + .37 ).r - .5 ) * .2
-            + ( texture2D( mudM, cUV( p ) ).r - .5 ) * .34 + ( texture2D( mudH, mat2( .6, .8, -.8, .6 ) * p / .47 ).r - .5 ) * .016 * smoothstep( 16., 4., gFar ); }
+            + ( texture2D( mudM, cUV( p ) ).r - .5 ) * .34 + ( texture2D( mudH, mat2( .6, .8, -.8, .6 ) * p / .83 ).r - .5 ) * .03 * smoothstep( 16., 4., gFar ); }
         // rings where drops land in standing water: each cell of a grid has one drop at a time and its ring stays in the cell
         vec2 cRing( vec2 p, float s, float k ) {
           vec2 i = floor( p / s ), f = p / s - i; float w = uT * ( 1.5 + cH( i + k ) ) + cH( i + k + 7. ) * 9., n = floor( w ), a = w - n;
@@ -81,7 +81,7 @@ window.CRATER = window.CRATER || {};
           float gap = level - gUp; gWat = smoothstep( -.003, .012, gap ) * fl * step( .02, uWet );
           float shore = smoothstep( -.06, 0., gap ) * fl;
           float churn = gM.g, tone = texture2D( mudH, cP / 11.3 ).r, bits = mix( .5, texture2D( mudH, cP / .53 ).r, smoothstep( 45., 10., gFar ) );
-          vec3 soil = diffuseColor.rgb * ( .72 + .56 * tone ), wet = mix( soil * vec3( .36, .31, .27 ), vec3( .058, .041, .028 ) * ( .7 + .6 * tone ), churn * .72 );
+          vec3 soil = diffuseColor.rgb * ( .72 + .56 * tone ), wet = mix( soil * vec3( .36, .31, .27 ), vec3( .046, .031, .021 ) * ( .55 + .5 * tone + .5 * bits ), churn * .85 );
           soil = mix( soil, wet, uWet ); soil *= mix( 1., .62, shore * uWet ); soil *= .82 + .36 * smoothstep( .35, .75, bits ) * ( 1. - .4 * churn );
           diffuseColor.rgb = mix( soil, mix( vec3( .052, .038, .026 ), soil * .5, exp( - max( gap, 0. ) * 26. ) ), gWat );
           vec3 nG = normalize( cN - vec3( g.x, 0., g.y ) * mix( 1.15, .7, smoothstep( 20., 90., gFar ) ) );
@@ -103,7 +103,7 @@ window.CRATER = window.CRATER || {};
                   reflectedLight.indirectSpecular = mix( reflectedLight.indirectSpecular, r * F * 1.15, on * gWat ); }
                 if ( damp > 0. ) { vec3 b = vec3( 0. ); vec2 o = ( gN.xz - cN.xz ) * .22; for ( int i = 0; i < 5; i ++ ) b += min( texture2D( natRT, clamp( uv + o + vec2( ( float( i ) - 2. ) * .006, ( float( i ) - 1. ) * .022 ), .002, .998 ) ).rgb, vec3( 3. ) ); reflectedLight.indirectSpecular += b * .2 * F * damp * on * 1.6; } }
             #endif
-            reflectedLight.directSpecular *= mix( .32, 1., smoothstep( .6, 1., gWat ) );   // broken ground scatters what a sheet of water would throw back
+            reflectedLight.directSpecular *= mix( .15, 1., smoothstep( .6, 1., gWat ) );   // broken ground scatters what a sheet of water would throw back
             float own = ( gWat + damp * .22 ) * ( 1. - on );   // water the picture does not hold: lamps and corridors, worked out
             if ( own > .01 ) { vec3 r = reflect( vw, gN ), s = vec3( .006, .009, .014 );
               for ( int i = 0; i < NL; i ++ ) { vec3 q = uLP[ i ].xyz - cW; float t = max( 0., dot( q, r ) ), d = length( q - r * t ), w = uLC[ i ].w + t * .02; s += uLC[ i ].rgb * .55 * w * w / ( d * d + w * w * .35 ) * smoothstep( w * 9., 0., d ) * step( .1, t ); }
