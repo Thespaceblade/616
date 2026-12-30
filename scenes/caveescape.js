@@ -263,7 +263,7 @@
 
   // ------------------------------------------------------------------ the scene
   const VIEWS = {
-    main: { p: [3.2, 2.1, 20.6], t: [-3.3, 3.5, 6.6], fov: 52 }, phone: { p: [1.4, 2.4, 24], t: [-3.7, 3.5, 7], fov: 60 },
+    main: { p: [1.7, 1.75, 14.6], t: [-2.6, 2.1, 7], fov: 48 }, phone: { p: [.3, 1.7, 14.2], t: [-2.2, 1.7, 7.4], fov: 50 },
     workshop: { p: [1.4, 2.1, -3], t: [-1.2, 1.5, -12.4], fov: 62 }, armor: { p: [1.9, 1.9, 13.4], t: [-1.9, 1.62, 7.6], fov: 38 },
     camp: { p: [31, 17, 50], t: [-2, 3.5, 11], fov: 50 }, out: { p: [2.3, 2.3, -4.2], t: [-2.2, 2.2, 14], fov: 58 },
   };
@@ -295,5 +295,5 @@
     S.label('The workshop', 1.2, 3.2, -6); S.label('Camp stores', STORE.x - 1, 3.4, STORE.z - 1); S.label('Fuel truck', 17.6, 5.2, 4); S.label('Watchtower', -18.8, 9.6, .4); S.label('The blown door', 3.4, 1.1, 3.9); S.label('The camp', 0, 4, 40);
     STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
-  SC.caveescape = { at: [24.6, 9.9], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the desert', build };
+  SC.caveescape = { at: [34.85, 71.1], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the desert', build };
 })();
