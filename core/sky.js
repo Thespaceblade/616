@@ -371,10 +371,10 @@
   // The layer is marched properly (many steps, light marched toward the sun) but only once, into a panorama of
   // the upper sky: r = sunlight reaching the cloud, g = height in the layer (for the shade colour), b = thin edges
   // toward the light, a = cover; r, g, b premultiplied. The dome reads one texel, so a phone pays what a desktop does.
-  const CLOUD = `
+  // FIELD is the cloud itself, map( place in noise units, height in the layer 0 to 1, fine ); core/cloudsea.js marches it from above.
+  const FIELD = `
     uniform sampler2D nz;
-    uniform vec3 ld; uniform vec4 cA, cB, cC; uniform float camY, ragged;
-    varying vec2 vUv;
+    uniform vec3 ld; uniform vec4 cA, cB, cC; uniform float ragged;
     const mat2 R2 = mat2( 1.6, 1.2, -1.2, 1.6 );
     float n2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return texture2D( nz, ( i + f + .5 ) / 256. ).r; }
     float n3( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f );
@@ -394,7 +394,9 @@
       if ( fine > 0 ) { vec3 r = q * 5.3; d -= cB.z * ( .6 * abs( 2. * n3( r ) - 1. ) + .3 * abs( 2. * n3( r * 2.1 + 5. ) - 1. ) + .15 * abs( 2. * n3( r * 4.3 + 9. ) - 1. ) ) * ( 1.2 - .5 * hf ); }
       // a deck (cover above 1) never thins to a hole
       return clamp( max( d, deck ) / cB.y, 0., 1. );
-    }
+    }`;
+  const CLOUD = FIELD + `
+    uniform float camY; varying vec2 vUv;
     void main() {
       float az = vUv.x * 6.2831853, el = vUv.y * vUv.y * 1.5707963;   // more rows near the horizon, where the camera looks
       vec3 d = vec3( cos( el ) * cos( az ), max( sin( el ), .0005 ), cos( el ) * sin( az ) );
@@ -798,7 +800,7 @@
     return tex;
   }
 
-  const api = { warm, apply, envMap, resolve, fromWorld, fromLook, fromLegacy, looks: LOOKS, times: TIME, kinds: KIND, tier };
+  const api = { warm, apply, field: { glsl: FIELD, noise }, envMap, resolve, fromWorld, fromLook, fromLegacy, looks: LOOKS, times: TIME, kinds: KIND, tier };
   if (!window.K) window.K = {};
   if (typeof K.sky === 'function') Object.assign(K.sky, api); else K.sky = api;
 })();
