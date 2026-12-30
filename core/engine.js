@@ -98,12 +98,11 @@
   const views = [];
   const built = new Map(); // key -> finished scene, shared by every view that shows it
   function makeView(el, key, opts = {}) {
-    const v = { el, key, opts, labels: el.querySelector('.labels'), load: el.querySelector('.load'), ctl: el.querySelector('.ctl'), other: opts.other || el.querySelector('[data-w]'), state: key ? 'idle' : 'empty' };
+    const v = { el, key, opts, labels: el.querySelector('.labels'), load: el.querySelector('.load'), ctl: el.querySelector('.ctl'), state: key ? 'idle' : 'empty' };
     views.push(v);
     if (key && opts.mist !== false && !built.get(key)?.drawn) mist(v, key);
     el.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => dolly(v, +b.dataset.z)));
     const r = el.querySelector('[data-r]'); if (r) r.addEventListener('click', () => resetView(v));
-    if (v.other) v.other.addEventListener('click', () => otherView(v));
     if (!opts.passive) pointing(v);
     // Buttons inside the stage must not start an orbit drag (OrbitControls captures the pointer, which eats the click).
     el.querySelectorAll('.ctl').forEach(c => c.addEventListener('pointerdown', e => e.stopPropagation()));
@@ -198,7 +197,7 @@
     if (tr) { const cam = tr.cams.get(tr.S); v.past = cam ? { S: tr.S, cam, q: tr.pose.q.clone().sub(tr.S.org) } : null; }
     else if (v.state === 'ready') v.past = { S: v.S, cam: v.cam, q: v.controls.target.clone() };
     mist(v, key, tr || v.mist || v.past && { day: dayOf(v.key) });   // it closes in the light of the scene that leaves
-    v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.key = key; v.fly = null; v.hold = false; v.trip = null; nameOther(v);
+    v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.key = key; v.fly = null; v.hold = false; v.trip = null;
     v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.state = 'idle';
   }
   // Loading is the cloud the flights go through (fog, below), and nothing else. A view that has to wait for its scene is
@@ -254,30 +253,8 @@
     off.setLength(to);
     v.cam.position.copy(c.target).add(off); c.autoRotate = false; v.fly = null; v.swing = 0;
   }
-  // A scene may have a second view: S.wide = { p, t, fov, orbit, label, back, over, only }. The button data-w goes there and back, over a
-  // height of `over` metres so that the way between does not lead through the buildings; reset always returns to the first view.
-  // `only`: objects that are behind the camera in the first view, and drawn in the second alone.
-  function limits(v, o, d) {
-    const c = v.controls, off = v.cam.position.clone().sub(c.target), a0 = Math.atan2(off.x, off.z);
-    c.minAzimuthAngle = o?.az ? a0 + o.az[0] : -Infinity; c.maxAzimuthAngle = o?.az ? a0 + o.az[1] : Infinity;
-    [c.minDistance, c.maxDistance] = o?.dist ? [d * o.dist[0], d * o.dist[1]] : [0, Infinity]; [c.minPolarAngle, c.maxPolarAngle] = o?.polar || [0, Math.PI];
-  }
-  function nameOther(v) { const w = v.S?.wide, b = v.other; if (w && !v.wide && !v.fly?.end) for (const o of w.only || []) o.visible = false; if (!b) return; b.hidden = !w; if (w) b.textContent = v.wide ? w.back : w.label; }
-  function otherView(v) {
-    const w = v.S?.wide; if (!w || !v.home || v.swoop) return;
-    v.wide = !v.wide; for (const o of w.only || []) o.visible = true;
-    const f = v.wide ? { p: new T.Vector3(...w.p), t: new T.Vector3(...w.t), fov: w.fov } : v.home;
-    limits(v); v.controls.autoRotate = false; v.swing = 0;
-    v.fly = { t0: performance.now(), f0: v.cam.fov, f1: f.fov, p0: v.cam.position.clone(), q0: v.controls.target.clone(), p1: f.p.clone(), q1: f.t.clone(), over: w.over, end: () => arrive(v) }; nameOther(v);
-  }
-  // Where a flight between the two views ends, or is cut short by a drag: the camera is put there and held to that view's own range.
-  function arrive(v) {
-    const w = v.S.wide, f = v.fly; v.fly = null; v.cam.position.copy(f.p1); v.controls.target.copy(f.q1); v.cam.fov = f.f1;
-    limits(v, v.wide ? w.orbit : v.home.orbit, f.p1.distanceTo(f.q1)); nameOther(v); redraw(2);
-  }
   function resetView(v) {
     if (!v.home || !v.controls) return;
-    if (v.wide || v.fly?.end) { v.wide = false; limits(v); v.fly = { p1: v.home.p, q1: v.home.t, f1: v.home.fov }; arrive(v); }
     v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t);
     v.swing = v.S.frozen ? 0 : v.S.swing; v.swingStart = v.S.t;
     v.controls.autoRotate = !reduce && !v.swing && !v.S.frozen; v.fly = null;
@@ -347,10 +324,10 @@
     // Start the swing from the home angle; a cached scene's clock has kept running.
     v.swing = S.frozen ? 0 : S.swing; v.swingStart = S.t;
     v.azimuth = Math.atan2(v.cam.position.x - c.target.x, v.cam.position.z - c.target.z);
-    c.addEventListener('start', () => { v.swing = 0; c.autoRotate = false; if (v.fly?.end) v.fly.end(); v.fly = null; });
+    c.addEventListener('start', () => { v.swing = 0; c.autoRotate = false; v.fly = null; });
     v.el.style.touchAction = v.opts.passive ? 'auto' : v.opts.wheel ? 'none' : 'pan-y';
-    v.controls = c; v.home = { fov: cfg.fov, p: v.cam.position.clone(), t: c.target.clone(), orbit: S.frozen && S.orbit || S.turns };
-    v.S = S; v.wide = false; nameOther(v);
+    v.controls = c; v.home = { fov: cfg.fov, p: v.cam.position.clone(), t: c.target.clone() };
+    v.S = S;
     // Hidden until the first frame places them, so they never flash in the corner.
     v.labels.innerHTML = S.labels.map(l => `<span style="visibility:hidden"${l.href ? ` data-href="${l.href}" class="pin"` : ''}>${l.t}</span>`).join('');
     v.labelEls = [...v.labels.children]; v.spots = []; v.hot = -1;
@@ -574,7 +551,7 @@
     const at = v.trip ? v.trip.pose : pose(v.cam.position.clone().add(cur.org), v.controls.target.clone().add(cur.org), v.cam.fov);
     const a = ground(cur.key, cur.at), b = ground(key);
     const was = v.trip || v.mist; v.mist = v.past = null; v.labels.style.opacity = '';   // off again before the cloud has parted: it goes on from there
-    v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.fly = null; v.swing = 0; v.hold = false; v.pin = null; nameOther(v);
+    v.controls?.dispose(); v.controls = null; v.S = null; v.home = null; v.fly = null; v.swing = 0; v.hold = false; v.pin = null;
     v.labels.innerHTML = ''; v.labelEls = []; v.spots = []; v.hot = -1; v.hold = false; v.key = key; v.state = 'trip';
     if (v.load) v.load.hidden = true;
     v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, veil: was ? was.veil : 0, flow: was ? was.flow : 0, day: was ? was.day : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
@@ -1620,9 +1597,8 @@
         const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
         v.cam.position.lerpVectors(f.p0, f.p1, e);
         v.controls.target.lerpVectors(f.q0, f.q1, e);
-        if (f.over) v.cam.position.y += f.over * 4 * e * (1 - e);
         v.cam.fov = T.MathUtils.lerp(f.f0, f.f1, e);
-        if (k === 1) { if (f.end) f.end(); v.fly = null; }
+        if (k === 1) v.fly = null;
       }
       if (v.swing && !reduce) {
         const a = v.azimuth + v.swing * Math.sin((S.t - (v.swingStart || 0)) * .055);
@@ -1632,7 +1608,7 @@
       const spin = v.controls.autoRotate; if (v.hold || v.hot >= 0) v.controls.autoRotate = false;
       v.controls.update(); v.controls.autoRotate = spin;
       if (S.maxPolar && v.cam.position.y < (S.camFloor ?? .8)) { v.cam.position.y = S.camFloor ?? .8; v.cam.lookAt(v.controls.target); }
-      if (S.frozen && !v.fly?.end) keepOut(v, S);
+      if (S.frozen) keepOut(v, S);
       // A passive view's camera is the scene's own: k runs from -1 to 1 over its turn in a reel, 0 when it stands still.
       if (v.opts.passive && S.cover) { v.cam.aspect = r.width / r.height; S.cover(v.cam, v.controls.target, R ? v.u / R.hold * 2 - 1 : 0); v.cam.updateMatrixWorld(); }
       if (S.flys) { const d = v.cam.position.distanceTo(v.controls.target); if (!v.swoop && !v.mist) S.closeUp?.(v.cam.position, v.controls.target, v.fly ? v.fly.p1.distanceTo(v.fly.q1) : d, v.fly?.q1); mapFog(S, d, (v.cam.position.y - v.controls.target.y) / d); }
@@ -1709,5 +1685,5 @@
     if (asked.length) hand();
   }
   requestAnimationFrame(loop);
-  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, otherView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
+  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }

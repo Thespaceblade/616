@@ -199,9 +199,11 @@ window.SC = (() => {
     if (K.still && !heist) {
       // On a wide screen it stands clear of the Vanderbilt statue's pedestal, whose bare side would fill the left of the view.
       S.still = 28; S.cam = innerWidth < innerHeight * .8 ? cam(fr(-2.5, 2.4, -7.5), fr(2, 7, 30), 60) : cam(fr(-3, 2.5, -5.3), fr(8.5, 7, 30), 60); S.orbit = { az: [-.5, .5], dist: [.45, 1.05], polar: [1.05, Math.PI * .62] };
-      // The second view, from the button: the portal over Stark Tower and the Leviathans on their way down, from over Murray Hill.
+      // The other viewpoint (core/viewpoints.js): the portal over Stark Tower and the Leviathans on their way down, from over Murray Hill.
       const tall = innerWidth < innerHeight * .8, w = tall ? [mg(met, 330, -760), 190, 350, 74] : [mg(met, 330, -620), 150, 370, 62];
-      S.wide = { p: [w[0][0], w[1], w[0][1]], t: [met[0], w[2], met[1]], fov: w[3], over: 120, orbit: { az: [-.3, .3], dist: [.8, 1.15], polar: [1.6, 2] }, only: divers, label: 'See the portal', back: 'Back to the team' };
+      // Those two are behind the camera of the main view, and drawn from here alone.
+      divers.forEach(o => { o.visible = false; });
+      S.viewpoints = [{ id: '', name: 'The team' }, { id: 'portal', name: 'The portal', p: [w[0][0], w[1], w[0][1]], t: [met[0], w[2], met[1]], fov: w[3], orbit: { az: [-.3, .3], dist: [.8, 1.15], polar: [1.6, 2] }, only: divers }];
       if (window.STK) { await pause(); const k = battleStill(S, fr, deckY); await pause(); battleStreets(S, k, paved, fr, deckY, mid.anchors); k.finish('Park Avenue viaduct, still'); STK.hold(S); }
     }
     if (K.still && heist) {
@@ -995,7 +997,7 @@ window.SC = (() => {
   function streetlightsAuto(S, B, cx, cz, rad, R) { const pts = spots(B.ix, 50, cx, cz, rad, R, 2); K.streetlights(S, pts.map(([x, z, a]) => [x, z, a])); pts.slice(0, 10).forEach(([x, z]) => { const p = new T.PointLight('#ffcf8a', 1.6, 30, 1.6); p.position.set(x, 8, z); S.add(p); }); }
 
   const REG = {
-    battle: { data: 'battle', build: async (S, D) => battle(S, D, false) },
+    battle: { data: 'battle', build: async (S, D) => battle(S, D, false), points: S => S.viewpoints || [] },   // none while the scene runs (?still=0): its beats drive the camera
     heist: { data: 'battle', build: async (S, D) => battle(S, D, true) },
     void: { data: 'battle', build: voidScene },
     rebirth: { data: 'rebirth', build: rebirth, batch: false },   // few draws to save; merged, its walls lost their front-to-back order (+0.9 ms)

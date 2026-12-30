@@ -36,7 +36,6 @@
     onReady: v => { if (v.key !== 'today') setTimeout(function behind() { if (v.swoop) setTimeout(behind, 1200); else N.warm(v.key === 'world' || !outside(v.key) ? 'today' : 'world'); }, 2500); },
     // The page is dark out at Battleworld and ivory everywhere else: it changes as the picture does.
     onScene: k => space(k === 'battleworld'),
-    other: ctl.querySelector('[data-w]'),   // to a scene's second view and back
     onSky: space,   // and with the sky itself, in an incursion
     // Keep the subject out from under the event panel: beside it on wide screens, above it on narrow ones.
     inset: r => {
