@@ -100,7 +100,7 @@ window.CLIFFHOUSE = (() => {
   const FIRES = [[-7, F1 + .6, 17, 2.6, 4.2, .26], [-22, F1 + .6, 11, 2.2, 3.6, .4], [2.5, F2 + .5, 19, 2, 3.4, .3], [13, F2 + .4, 15, 1.6, 2.8, .46], [-4, F1 + .3, -4, 1.4, 2.4, .56]];   // site axes: x, y, z, how wide, how high, from which damage
   function effects(S, parts, o, lite) {
     const few = lite ? .45 : 1, E = K.fx.billows.emitters(few, 300), [wx, wz] = o.wind || [7, 3], L = [], gate = (e, f) => L.push({ n: e.n, at(q, i, t, k) { e.at(q, i, t); const g = f(k); q.a *= g; if (e.hot) q.heat *= g; } });
-    for (const [x, y, z, w, h, from] of FIRES) { const p = turned([x, y, z]), on = k => ss(from, from + .1, k); gate({ ...E.flame(p, w, w * .7, h, 20, 1.5), hot: 1 }, on); gate(E.plume([p[0], p[1] + h * .5, p[2]], [wx * (1.4 + w * .4), 21 + w * 5, wz * 1.6], w * .9, 8 + w * 2.6, 34, { life: 15, hot: .05, tone: .05, pale: .2, a: .6 }), on); }
+    for (const [x, y, z, w, h, from] of FIRES) { const p = turned([x, y, z]), on = k => ss(from, from + .1, k); gate({ ...E.flame(p, w, w * .7, h, 20, 1.5), hot: 1 }, on); gate(E.plume([p[0], p[1] + h * .5, p[2]], [wx * (1.4 + w * .4), 21 + w * 5, wz * 1.6], w * 1.5, 12 + w * 4, 84, { life: 17, hot: .035, tone: .05, pale: .19, a: .52, curl: .3 }), on); }
     const bump = (a, b, c, d) => k => ss(a, b, k) * (1 - .75 * ss(c, d, k));   // dust while a part goes, thinner after
     for (const x of [-9, 0, 9]) { const p = turned([x, TOP - 9, foot(x) + 7]); gate(E.plume(p, [wx * .7, 9, wz + 7], 3, 10, 20, { life: 11, hot: 0, tone: .38, pale: .5, a: .4 }), bump(.5, .62, .86, 1)); }
     gate(E.plume(turned([-14, F1 + .5, 12]), [wx, 8, wz], 4, 11, 22, { life: 12, hot: 0, tone: .4, pale: .5, a: .36 }), bump(.32, .45, .72, .9));
@@ -114,14 +114,18 @@ window.CLIFFHOUSE = (() => {
     // stones and splinters out of a hit, on their own arcs
     const PER = lite ? 26 : 60, bits = new T.InstancedMesh(new T.TetrahedronGeometry(1, 0), K.mat({ color: '#8b8378', roughness: .9 }), HITS * PER), A = new T.Matrix4(), q = new T.Quaternion(), ax = V(), p = V(), s = V(); bits.name = 'Thrown pieces'; bits.frustumCulled = false; bits.castShadow = false; bits.userData.noContact = bits.userData.keep = true; S.add(bits);
     const lampF = K.lamp('fire', '#ff8a3c', 0, 46, 1.4), lampH = K.lamp('fire', '#ffb066', 0, 60, 1.4); lampF.position.set(...turned([-7, F1 + 3, 14])); S.add(lampF); S.add(lampH);
-    let next = 0; const api = {
+    // loose rock the deck takes with it: stones that leave the brow one after another and bounce down the face. Where each is follows from the damage alone
+    const ROCKS = lite ? 60 : 150, RR = rng(4411), rocks = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), K.mat({ color: '#5f4f3a', roughness: 1 }), ROCKS), stones = Array.from({ length: ROCKS }, () => { const x = (RR() - .5) * 30, z0 = -20 - RR() * 5; return { x, z0, z1: foot(x) - 1 - RR() * 9, dx: (RR() - .5) * 8, k: .54 + RR() * .3, s: .18 + Math.pow(RR(), 3) * 1.1, sp: 2 + RR() * 9, hop: 1 + RR() * 3 }; });
+    rocks.name = 'Falling rock'; rocks.frustumCulled = false; rocks.castShadow = true; rocks.userData.noContact = rocks.userData.keep = true; S.add(rocks);
+    const roll = k => { stones.forEach((r, i) => { const u = clamp((k - r.k) / .12), X = r.x + r.dx * u, Z = lerp(r.z0, r.z1, u), y = Math.max(land(X, Z), Z < foot(X) ? -3 : -99) + r.s * .6 + Math.abs(Math.sin(u * PI * 3)) * r.hop * (1 - u); s.set(r.s, r.s * .75, r.s * 1.15).multiplyScalar(u > 0 && u < 1 ? 1 : 0); A.compose(p.set(-X, y, -Z), q.setFromAxisAngle(ax.set(1, .3, .2).normalize(), u * r.sp), s); rocks.setMatrixAt(i, A); }); rocks.instanceMatrix.needsUpdate = true; };
+    let next = 0, rolled = -1; const api = {
       mesh, falls,
       hit({ at, time = 0, size = 4 }) {
         let t = time; for (let again = true; again;) { again = false; for (const h of slots) if (h && Math.abs(h.time - t) < GAP - 1e-6) { t = h.time + GAP; again = true; } }
         const x = -at[0], z = -at[2], wet = at[1] < 3 && z < foot(x) - 1; slots[next] = { at: at.slice(), time: t, size, wet, e: wet ? splash(at[0], at[2], size, 34, (now) => clamp((now - t) / 3.4)) : E.burst(at, size, 34, { every: 14, t0: t, tone: .12, to: [0, .35, .15] }), seed: 70 + next * 13 + Math.round(at[0]) }; next = (next + 1) % HITS; return t;
       },
       update(t, k) {
-        list.forEach(([e, i], j) => e.at(st[j], i, t, k)); mesh.userData.refresh(); let glow = 0;
+        if (k !== rolled) roll(rolled = k); list.forEach(([e, i], j) => e.at(st[j], i, t, k)); mesh.userData.refresh(); let glow = 0;
         slots.forEach((h, j) => { const R = rng(h ? h.seed : 1); for (let i = 0; i < PER; i++) { const g = h ? t - h.time : -1, a = R() * TAU, up = .35 + R() * .9, v = h ? h.size * (1.6 + R() * 2.4) : 0, r = .05 + R() * R() * .3, sp = R() * 9; s.setScalar(0); if (g > 0 && g < 9) { p.set(h.at[0] + Math.cos(a) * v * g * .8, h.at[1] + v * up * g - 4.9 * g * g, h.at[2] + Math.sin(a) * v * g * .8); const X = -p.x, Z = -p.z, floor = Z < foot(X) ? -.5 : Math.hypot(X, Z - CZ) < RO && Z > EDGE ? F1 : land(X, Z); if (p.y > floor) s.set(r, r * .5, r * 1.4); else if (floor > 0 && g < 9) p.y = -50; } A.compose(p, q.setFromAxisAngle(ax.set(Math.cos(sp), .5, Math.sin(sp)).normalize(), Math.max(0, g) * sp), s); bits.setMatrixAt(j * PER + i, A); }
           if (h && !h.wet && t >= h.time) { const g = t - h.time, b = 9 * ss(0, .2, g) * Math.exp(-g * 1.1); if (b > glow) { glow = b; lampH.position.set(h.at[0], h.at[1] + 2, h.at[2] + 1.5); } } });
         bits.instanceMatrix.needsUpdate = true; lampH.intensity = glow; lampF.intensity = 5 * ss(.26, .45, k) * (.93 + .07 * Math.sin(t * 5.1) * Math.sin(t * 3.3));
