@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Desert cave environment (development)</title>
 <!-- The unfinished cave escape (scenes/caveescape.js) and its cameras: dev/caveescape.html?view=main, armor, workshop, camp, out, phone.
-     The armor model is pending, so the scene is not on the site. Options: ?still=0 runs the loop; ?armor=placeholder fills the
-     armor slot with a labelled test block (dev/armor-placeholder.glb), to check the slot itself. -->
+     Options: ?still=0 runs the loop; ?armor=none empties the armor slot; ?armor=placeholder fills it with a labelled test block
+     (dev/armor-placeholder.glb), to check that it reads a model file. -->
 <base href="../">
 <link rel="stylesheet" href="pages/site.css">
 <style>
@@ -39,12 +39,12 @@
 <script src="core/engine.js"></script>
 <script>
 (() => {
-  const VIEWS = { main: 'Main', armor: 'Armor slot', workshop: 'The workshop', camp: 'The camp', out: 'From the cave', phone: 'Phone' };
+  const VIEWS = { main: 'Main', armor: 'Mark I', workshop: 'The workshop', camp: 'The camp', out: 'From the cave', phone: 'Phone' };
   const q = new URLSearchParams(location.search), now = VIEWS[q.get('view')] ? q.get('view') : 'main', loop = q.get('still') === '0', test = q.get('armor') === 'placeholder';
-  if (test) window.CAVE_ARMOR_TEST = 'dev/armor-placeholder.glb';
+  if (test || q.get('armor') === 'none') window.CAVE_ARMOR_TEST = test ? 'dev/armor-placeholder.glb' : 'none';
   const link = (k, run, fill) => `${location.pathname}?view=${k}${run ? '&still=0' : ''}${fill ? '&armor=placeholder' : ''}`;
   document.getElementById('dcbar').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="${link(k, loop, test)}"${k === now ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<a href="${link(now, !loop, test)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link(now, loop, !test)}">${test ? 'Empty the slot' : 'Test block in the slot'}</a>`;
-  document.getElementById('dcnote').textContent = test ? 'Technical placeholder in the armor slot. It is not part of the event.' : 'Not finished: the environment only. The armor model is pending.';
+  document.getElementById('dcnote').textContent = test ? 'Technical placeholder in the armor slot. It is not part of the event.' : 'Not on the site yet.';
   window.caveView = NYC.makeView(document.getElementById('dc-stage'), 'caveescape', { wheel: true });
   NYC.redraw();
 })();

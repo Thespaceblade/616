@@ -29,7 +29,7 @@
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['scenes/leipzig.js'],
-    caveescape: ['scenes/caveescape-armor.js', 'scenes/caveescape.js'],   // no event in pages/data.js yet: dev/caveescape.html only
+    caveescape: ['core/armor.js', 'scenes/caveescape-armor.js', 'scenes/caveescape.js'],   // no event in pages/data.js yet: dev/caveescape.html only
     londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
     veniceRialto: VEN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,

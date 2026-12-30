@@ -1,9 +1,10 @@
 // 616 — the armor slot of the desert cave scene (scenes/caveescape.js).
 //
-// PENDING: the Mark I model. None is in this repository, and none is drawn here. While `file` is null the slot is empty: the
-// scene builds without a figure, a flamethrower jet or a reactor light, and without an error.
+// Filled by the Mark I of core/armor.js. `figure` is an armor built in code, S => THREE.Object3D; `file`, if set, is a model file and
+// takes its place. With neither the slot is empty: the scene builds without a figure, a flamethrower jet or a reactor light, and without
+// an error. An armor whose userData.dynamic is not set is merged with the scene, so it holds one pose.
 //
-// To put a supplied model in, save it as assets/models/mark-1.glb and set `file` below to that path. The model must be:
+// To use a model file instead, save it as assets/models/mark-1.glb and set `file` below to that path. The model must be:
 //   format    one binary glTF 2.0 file (.glb) with its buffers and its PNG or JPEG textures inside. Triangles only. No compression
 //             (Draco, meshopt, KTX2), no rig and no animation: apply the pose before exporting. Metal-roughness materials.
 //   scale     metres, at real size (a height outside 1.5 to 3.5 m is reported). Use `scale` for a file in other units.
@@ -17,7 +18,12 @@
 //   size      up to about 250,000 triangles and 20 materials, to stay inside the scene's performance target.
 // Then: node tools/perf/run.mjs --update caveescape, and add the event to pages/data.js when the rest of it is ready.
 window.CAVE_ARMOR = (() => {
-  const T = THREE, slot = { file: null, scale: 1, x: -1.7, z: 7.6, ry: -.12 };
+  const T = THREE, slot = { file: null, figure: markI, scale: 1, x: -1.7, z: 7.6, ry: -.12 };
+  // striding out of the cave with its right arm out at the stores
+  function markI(S) {
+    const g = ARMOR.figure(S, 'mark1', { pose: { bend: .07, twist: -.42, nod: .06, look: -.5, hip: [[-.36, .08], [.27, .08]], knee: [.3, .3], foot: [0, .2], hand: [[.86, .36, .3], [.52, .12, .22]], pole: [[.1, -1, -.6], [1, -.2, -.7]], palm: [[0, -1, .2], [-1, -.1, .2]] } });
+    g.getObjectByName('flamethrower_left').name = 'nozzle, not lit'; g.traverse(o => { delete o.userData.dynamic; }); return g;
+  }
 
   // A reader for what the list above allows, and no more: the site has no glTF loader.
   const ARRAY = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -53,16 +59,16 @@ window.CAVE_ARMOR = (() => {
 
   // Stands the model in the scene. Gives back where its effects start: { flames: [{ p, d }], reactor: { p, d } or null }.
   slot.place = async S => {
-    const none = { flames: [], reactor: null }, file = window.CAVE_ARMOR_TEST || slot.file; if (!file) return none;   // CAVE_ARMOR_TEST: dev/caveescape.html only
+    const none = { flames: [], reactor: null }, file = window.CAVE_ARMOR_TEST || slot.file, name = file || 'the figure'; if (!file && !slot.figure || file === 'none') return none;   // CAVE_ARMOR_TEST: dev/caveescape.html only
     try {
-      const r = await fetch(file); if (!r.ok) throw new Error('did not load (' + r.status + ')');
-      const g = await read(await r.arrayBuffer()); g.name = 'Armor'; g.scale.setScalar(slot.scale); g.position.set(slot.x, 0, slot.z); g.rotation.y = slot.ry; g.updateMatrixWorld(true);
-      const box = new T.Box3().setFromObject(g), tall = box.max.y - box.min.y; if (!(tall > 1.5 && tall < 3.5)) console.warn(`Armor slot: ${file} is ${tall.toFixed(2)} m tall; is it in metres?`); if (Math.abs(box.min.y) > .1) console.warn(`Armor slot: the lowest point of ${file} is ${box.min.y.toFixed(2)} m from the ground.`);
+      let g; if (file) { const r = await fetch(file); if (!r.ok) throw new Error('did not load (' + r.status + ')'); g = await read(await r.arrayBuffer()); } else g = await slot.figure(S);
+      g.name = 'Armor'; g.scale.setScalar(slot.scale); g.position.set(slot.x, 0, slot.z); g.rotation.y = slot.ry; g.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(g), tall = box.max.y - box.min.y; if (!(tall > 1.5 && tall < 3.5)) console.warn(`Armor slot: ${name} is ${tall.toFixed(2)} m tall; is it in metres?`); if (Math.abs(box.min.y) > .1) console.warn(`Armor slot: the lowest point of ${name} is ${box.min.y.toFixed(2)} m from the ground.`);
       const ends = []; g.traverse(o => { if (/^(flamethrower|reactor)/i.test(o.name)) ends.push({ name: o.name.toLowerCase(), p: o.getWorldPosition(new T.Vector3()), d: o.getWorldDirection(new T.Vector3()) }); });
       const flames = ends.filter(e => e.name.startsWith('flamethrower')), reactor = ends.find(e => e.name.startsWith('reactor')) || null;
-      if (!flames.length) console.warn(`Armor slot: ${file} has no node named flamethrower, so there is no jet.`); if (!reactor) console.warn(`Armor slot: ${file} has no node named reactor, so there is no reactor light.`);
+      if (!flames.length) console.warn(`Armor slot: ${name} has no node named flamethrower, so there is no jet.`); if (!reactor) console.warn(`Armor slot: ${name} has no node named reactor, so there is no reactor light.`);
       S.add(g); return { flames, reactor };
-    } catch (e) { console.error(`Armor slot: ${file} ${e.message}. The slot stays empty.`); return none; }
+    } catch (e) { console.error(`Armor slot: ${name} ${e.message}. The slot stays empty.`); return none; }
   };
   return slot;
 })();
