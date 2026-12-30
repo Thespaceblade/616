@@ -2,7 +2,8 @@
 //
 //   const X = RUIN.effects(S, { seed, wind: [x, z], ground(x, z) -> y, cycle: 40, amount: 1, keep: [[x0, z0, x1, z1]] })
 //                    keep: rooms under a roof, where nothing thrown by a blast may come down
-//     X.fire({ at, size, height, spread, n, power, seed })                      flames that burn all the time, `spread` metres across
+//     X.fire({ at, size, height, spread, n, power, seed, light, when })         flames that burn all the time, `spread` metres across
+//                    light: how far a lamp in it reaches (0: none). when(t): its strength from 0 to 1, for a fire that starts or dies
 //     X.smoke({ at, size, top, rise, life, n, dark, thick, hot, seed })          a column: `size` at its foot, `top` across at its head
 //     X.blast({ at, size, time, every, seed, to: [x, y, z], heat, dust, debris, sparks, light })
 //                    one explosion of `size` metres, `time` seconds into the scene, thrown towards `to`; again `every` seconds
@@ -123,10 +124,10 @@ window.RUIN = (() => {
 
     const api = {
       blasts, glows, get strength() { return Math.min(1.2, power); },
-      fire({ at, size = 1, height = size * 1.9, spread = size, n = Math.ceil(3 + spread * 1.6), power: k = 1, lean = .22, light = 0, seed }) {
+      fire({ at, size = 1, height = size * 1.9, spread = size, n = Math.ceil(3 + spread * 1.6), power: k = 1, lean = .22, light = 0, seed, when }) {
         const R = seedOf(at, seed);
-        for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * spread * .5, h = height * (.55 + R() * .6) * (1 - r / spread * .5); flames.push([at[0] + Math.cos(a) * r, at[1], at[2] + Math.sin(a) * r, h, size * (.75 + R() * .6), R(), k, lean]); }
-        glows.push({ p: V(at[0], at[1] + height * .35, at[2]), r: spread * .7 + height * 1.3, k: Math.min(1.6, .7 + size * .22) * k, light, w: R() * 9 }); return api;
+        for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * spread * .5, h = height * (.55 + R() * .6) * (1 - r / spread * .5); flames.push([at[0] + Math.cos(a) * r, at[1], at[2] + Math.sin(a) * r, h, size * (.75 + R() * .6), R(), k, lean, when]); }
+        glows.push({ p: V(at[0], at[1] + height * .35, at[2]), r: spread * .7 + height * 1.3, k: Math.min(1.6, .7 + size * .22) * k, light, when, w: R() * 9 }); return api;
       },
       smoke({ at, size = 2, top = size * 6, rise = 30, life = 14, n = 40, dark = .05, pale = .16, thick = .7, hot = 0, lean = 1, seed }) {
         const R = seedOf(at, seed); n = Math.max(4, n * few | 0);
@@ -155,6 +156,7 @@ window.RUIN = (() => {
       },
       embers({ at, spread = 3, rise = 7, n = 40 }) { const R = seedOf(at, 5); for (let i = 0; i < n * few; i++) { const a = R() * TAU, r = Math.sqrt(R()) * spread, life = 2.6 + R() * 3; sparks.push([at[0] + Math.cos(a) * r, at[1] + R() * .5, at[2] + Math.sin(a) * r, R() * life, (R() - .5) * .7, rise / life * (.6 + R() * .7), (R() - .5) * .7, life, 0, .011 + R() * .012, life]); } return api; },
       power(k) { power = clamp(k, 0, 1.5); if (made) { made.u.k.value = Math.min(1, power); sweep = -1; api.at(made.t); } return api; },
+      refresh: () => made ? api.at(made.t) : api,
       // how much light the blasts give at second t, for a scene's own lamps
       flash(t, b) { const a = b.every ? mod(t - b.time, b.every) : t - b.time; return a < 0 ? 0 : sm(0, .2, a) * Math.exp(-Math.max(0, a - .2) / (b.hold * .75)) * b.light * power; },
       finish,
@@ -164,7 +166,7 @@ window.RUIN = (() => {
       const u = { t: { value: 0 }, k: { value: Math.min(1, power) }, wind: { value: new T.Vector2(...wind) } }, group = new T.Group(); group.name = 'Fire and smoke'; group.userData.keep = true; S.add(group);
       made = { u, t: 0 };
       const add = (g, m, name, order) => { const e = stay(new T.Mesh(g, m)); e.name = name; e.renderOrder = order; group.add(e); return e; };
-      if (flames.length) { const n = flames.length, { g, a: [P, D] } = quads(n, ['iP', 'iD']); flames.forEach((f, i) => { P.setXYZW(i, f[0], f[1], f[2], f[3]); D.setXYZW(i, f[4], f[5], f[6], f[7]); }); made.flames = { D, n }; add(g, flameMat({ t: u.t, wind: u.wind, tint: { value: C(o.tint || '#ffffff') } }), 'Flames', 5); }
+      if (flames.length) { const n = flames.length, { g, a: [P, D] } = quads(n, ['iP', 'iD']); flames.forEach((f, i) => { P.setXYZW(i, f[0], f[1], f[2], f[3]); D.setXYZW(i, f[4], f[5], f[6], f[7]); }); made.flames = { D, n, vary: flames.some(f => f[8]) }; add(g, flameMat({ t: u.t, wind: u.wind, tint: { value: C(o.tint || '#ffffff') } }), 'Flames', 5); }
       if (sparks.length) { const n = sparks.length, { g, a: [P, W, D] } = quads(n, ['iP', 'iV', 'iD']); sparks.forEach((s, i) => { P.setXYZW(i, s[0], s[1], s[2], s[3]); W.setXYZW(i, s[4], s[5], s[6], s[7]); D.setXYZW(i, s[8], s[9], s[10], 0); }); add(g, sparkMat({ t: u.t, k: u.k, wind: u.wind }), 'Sparks', 7); }
       if (puffs.length) {
         const n = puffs.length, { g, a } = quads(n, ['iP', 'iC', 'iD']), L = o.light || {};
@@ -191,10 +193,11 @@ window.RUIN = (() => {
     api.at = t => {
       if (!made) return api; made.t = t; made.u.t.value = t; sweep++;
       const flash = blasts.map(b => api.flash(t, b) * b.heat), beat = g => 1 + .06 * Math.sin(t * 7.1 + g.w) + .04 * Math.sin(t * 11.3 + g.w * 3);
-      if (made.puffs) { const st = made.puffs.state; for (let i = 0; i < st.length; i++) { const e = st[i]; puffs[i].run(e, t); if (e.a <= .004) continue; let k = 0; for (const g of glows) { const d2 = (e.x - g.p.x) ** 2 + (e.y - g.p.y) ** 2 + (e.z - g.p.z) ** 2, r = g.r; if (d2 < r * r * 9) k += g.k * power / (1 + d2 / (r * r) * 3); } for (let q = 0; q < blasts.length; q++) if (flash[q] > .01) { const b = blasts[q], r = b.size * 1.6, d2 = (e.x - b.at[0]) ** 2 + (e.y - b.at[1]) ** 2 + (e.z - b.at[2]) ** 2; k += 1.8 * flash[q] / (1 + d2 / (r * r) * 2.4); } e.glow = Math.min(2.6, k); } }
-      if (made.flames && made.flames.k !== power) { made.flames.k = power; flames.forEach((f, i) => made.flames.D.setZ(i, f[6] * Math.min(1.25, power))); made.flames.D.needsUpdate = true; }
+      if (made.puffs) { const st = made.puffs.state; for (let i = 0; i < st.length; i++) { const e = st[i]; puffs[i].run(e, t); if (e.a <= .004) continue; let k = 0; for (const g of glows) { const d2 = (e.x - g.p.x) ** 2 + (e.y - g.p.y) ** 2 + (e.z - g.p.z) ** 2, r = g.r; if (d2 < r * r * 9) k += g.k * (g.now ?? 1) * power / (1 + d2 / (r * r) * 3); } for (let q = 0; q < blasts.length; q++) if (flash[q] > .01) { const b = blasts[q], r = b.size * 1.6, d2 = (e.x - b.at[0]) ** 2 + (e.y - b.at[1]) ** 2 + (e.z - b.at[2]) ** 2; k += 1.8 * flash[q] / (1 + d2 / (r * r) * 2.4); } e.glow = Math.min(2.6, k); } }
+      for (const g of glows) if (g.when) g.now = clamp(g.when(t), 0, 1);
+      if (made.flames && (made.flames.k !== power || made.flames.vary)) { made.flames.k = power; flames.forEach((f, i) => made.flames.D.setZ(i, f[6] * Math.min(1.25, power) * (f[8] ? clamp(f[8](t), 0, 1) : 1))); made.flames.D.needsUpdate = true; }
       for (const { m, L } of made.bits || []) { L.forEach((b, i) => { const a = b.age(t), on = a >= 0 && power > .02; const f = Math.min(a, b.land), out = b.every ? sm(b.every - .1, b.every - 1.6, a) : 1; Z.setScalar(on ? b.k * out : 0); P.set(b.p0.x + b.v.x * f, b.p0.y + b.v.y * f - 4.9 * f * f, b.p0.z + b.v.z * f); E.set(b.q[0] + b.spin.x * f, b.q[1] + b.spin.y * f, b.q[2] + b.spin.z * f); if (b.flat) { const e = sm(b.land * .8, b.land, a); E.x *= 1 - e; E.z *= 1 - e; } m.setMatrixAt(i, M.compose(P, Q.setFromEuler(E), Z)); }); m.instanceMatrix.needsUpdate = true; }
-      for (const { l, g } of made.lamps) l.intensity = 1.5 * g.k * beat(g) * power;
+      for (const { l, g } of made.lamps) l.intensity = 1.5 * g.k * (g.now ?? 1) * beat(g) * power;
       if (made.flash.length) { const top = flash.map((f, i) => [f * blasts[i].size, i]).sort((a, b) => b[0] - a[0]); made.flash.forEach((l, i) => { const [w, q] = top[i] || [0, 0]; if (w < .01) { l.intensity = 0; return; } const b = blasts[q]; l.position.set(b.at[0], b.at[1] + b.size * .4, b.at[2]); l.distance = b.size * 11; l.intensity = 5 * flash[q]; }); }
       return api;
     };

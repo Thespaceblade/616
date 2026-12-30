@@ -143,8 +143,8 @@
       const p0 = s < 0 ? -P : D, p1 = s < 0 ? -D : P, f = -19.4, H = 24.5, pil = (c, y1 = H) => B.panel(conc, c, { thick: .6, cell: 2.1, hold: .74 }); pil([[p0, 0, f], [p1, 0, f], [p1, H, f], [p0, H, f]]); pil([[p1, 0, f], [p1, 0, -26], [p1, H, -26], [p1, H, f]]); pil([[p0, 0, -26], [p0, 0, f], [p0, H, f], [p0, H, -26]]); pil([[p1, 14, -26], [p0, 14, -26], [p0, H, -26], [p1, H, -26]]); pil([[p0, H, f], [p1, H, f], [p1, H, -26], [p0, H, -26]]); }
     for (let j = 0; j < 6; j++) { const x0 = lerp(-D, D, j / 6), x1 = lerp(-D, D, (j + 1) / 6); front(x0, x1, 11, arc(x0) + 1, arc(x1) + 1, { hold: .72, thick: .8 }); } B.part(steel, frame([[[-D, 11, Z + .35], [D, 11, Z + .35], .5, .7]]), { hold: .9 });
     for (let j = 0; j < 12; j++) { const x0 = lerp(W, -W, j / 12), x1 = lerp(W, -W, (j + 1) / 12); B.panel(conc, [[x0, 0, end], [x1, 0, end], [x1, arc(x1) + .3, end], [x0, arc(x0) + .3, end]], { thick: .5, cell: 2.6, hold: .6 }); }
-    B.finish();
-    const sign = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshStandardMaterial({ map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide })); sign.position.set(0, 16.7, Z + .25); sign.name = 'Emblem'; sign.castShadow = true; Object.assign(sign.userData, { keep: true, dynamic: true, noContact: true }); S.add(sign); B.sign = sign;
+    // the sign comes down with the first piece of the wall it hangs on
+    const sign = new T.PlaneGeometry(6.4, 6.4), on = B.parts.filter(e => Math.abs(e.c.x) < 3 && Math.abs(e.c.y - 16.7) < 3 && Math.abs(e.c.z - Z) < 1 && e.m === conc); sign.translate(0, 16.7, Z + .25); B.part(new T.MeshStandardMaterial({ name: 'emblem', map: emblem(), alphaTest: .5, roughness: .4, metalness: .8, side: T.DoubleSide }), sign, { thr: Math.min(...on.map(e => e.thr)), out: [0, 1] }); B.finish();
     // floor
     const g = new T.PlaneGeometry(W * 2, bay * n); g.rotateX(-PI / 2); g.translate(0, .04, (Z + end) / 2); { const q = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, q.getX(i) / 4, q.getZ(i) / 4); }
     const f = new T.Mesh(g, new T.MeshStandardMaterial({ map: concrete(), color: '#6b6863', roughness: .5 })); f.receiveShadow = true; f.name = 'Hall floor'; f.userData.keep = true; S.add(f);
@@ -334,13 +334,15 @@
   }
 
   // ------------------------------------------------------------------ fire
-  function burn(S, { seed, blasts, few }) {
+  function burn(S, { seed, blasts, B }) {
+    // a fire up on a roof goes out when that roof has gone
+    const over = (n, a) => () => 1 - sm(a, a + .04, B[n].level), after = (n, a) => () => sm(a, a + .04, B[n].level);
     const X = RUIN.effects(S, { seed: 43 + seed, wind: [.42, -.12], cycle: LOOP, keep: [[-61, -63, -25, -19], [39, -111, 67, -69], [-23, -158, 23, -22]], light: { moon: [.36, .72, -.6], key: '#a4b4d6', keyK: 1.5, sky: '#5a6884', skyK: 1.5, low: '#2c2320', fire: '#ffa566', fireK: .7 } });
     const F = (at, size, height, spread, o) => X.fire({ at, size, height, spread, ...o }), Q = (at, size, top, rise, n, o) => X.smoke({ at, size, top, rise, n, life: 16, dark: .07, pale: .24, ...o });
     // the hall: the broken corner, the roof, the floor inside
-    F([-17.5, .2, -24], 2.6, 6.5, 8, { light: 34 }); F([-15, 13.8, -30], 2, 4.5, 7); F([-7, 19.6, -54], 3.4, 8, 17, { n: 16, light: 46 }); F([12, 19, -66], 2.4, 5, 8); F([15.5, .1, -33], 2.2, 5.6, 5, { light: 30 }); F([-13.5, .1, -47], 2.3, 6, 7); F([13, .1, -62], 2.2, 5.5, 7, { light: 34 }); F([-15, .1, -78], 2.4, 6, 8); F([22, 4, -82], 2.6, 6.5, 8);
+    F([-17.5, .2, -24], 2.6, 6.5, 8, { light: 34 }); F([-15, 13.8, -30], 2, 4.5, 7, { when: over('hall', .53) }); F([-13, .8, -28], 2.2, 4.6, 8, { when: after('hall', .55) }); F([-7, 19.6, -54], 3.4, 8, 17, { n: 16, light: 46, when: over('hall', .8) }); F([-7, 1, -54], 3.2, 7.5, 15, { n: 14, when: after('hall', .8) }); F([12, 19, -66], 2.4, 5, 8, { when: over('hall', .72) }); F([15.5, .1, -33], 2.2, 5.6, 5, { light: 30 }); F([-13.5, .1, -47], 2.3, 6, 7); F([13, .1, -62], 2.2, 5.5, 7, { light: 34 }); F([-15, .1, -78], 2.4, 6, 8); F([22, 4, -82], 2.6, 6.5, 8, { when: over('hall', .86) });
     // tanks, power house, a lorry, scraps in the yard
-    F([58, .4, -34], 3.6, 11, 10, { n: 14, light: 50 }); F([71, 6.6, -21], 2.2, 5, 5); F([-28, .1, -37], 1.4, 2.8, 3.4, { light: 20 }); F([50, 10.6, -90], 2.8, 7, 9, { light: 40 }); F([22.8, .7, 1.3], 1.2, 2.9, 3.2, { light: 18 }); F([-22.5, .1, -11], 1, 1.8, 2.4); F([9, .05, -10], .7, 1.2, 1.6); F([-9.5, .05, 4], .6, .9, 1.1);
+    F([58, .4, -34], 3.6, 11, 10, { n: 14, light: 50 }); F([71, 6.6, -21], 2.2, 5, 5, { when: over('tanks', .7) }); F([71, .4, -21], 3, 9, 8, { when: after('tanks', .72) }); F([-28, .1, -37], 1.4, 2.8, 3.4, { light: 20 }); F([50, 10.6, -90], 2.8, 7, 9, { light: 40, when: over('power', .7) }); F([50, .6, -90], 2.8, 6.5, 9, { when: after('power', .72) }); F([22.8, .7, 1.3], 1.2, 2.9, 3.2, { light: 18 }); F([-22.5, .1, -11], 1, 1.8, 2.4); F([9, .05, -10], .7, 1.2, 1.6); F([-9.5, .05, 4], .6, .9, 1.1);
     Q([-7, 22, -54], 11, 52, 100, 74, { thick: .95, hot: .6, life: 22 }); Q([-18, 8, -26], 5, 27, 60, 40, { hot: .4, thick: .8 }); Q([59, 9, -34], 8, 48, 95, 60, { thick: .95, hot: .7, life: 20 }); Q([50, 15, -92], 6, 38, 76, 40, { thick: .7, hot: .5, life: 18 }); Q([22.8, 2.6, 1.3], 1.6, 12, 26, 24, { thick: .55, hot: .3 }); Q([23, 9, -84], 4, 26, 52, 30, { hot: .4, thick: .65 });
     Q([0, 12.4, -46], 7, 13, 5, 20, { thick: .26, dark: .07, pale: .1, lean: .8, life: 13 }); Q([4, 10.5, -90], 8, 15, 6, 22, { thick: .3, dark: .07, pale: .09, life: 14 });
     X.embers({ at: [-12, 9, -26], spread: 12, rise: 16, n: 170 }); X.embers({ at: [58, 6, -34], spread: 8, rise: 20, n: 90 }); X.embers({ at: [2, 1, -2], spread: 30, rise: 10, n: 260 }); X.embers({ at: [0, 5, -44], spread: 14, rise: 8, n: 130 });
@@ -359,17 +361,17 @@
     terrain(S); await pause(); forest(S, few); await pause(); const k = STK.kit(S, { seed: 1943 + o.seed });
     const B = { hall: hall(S, k) }; await pause(); works(k, R); cranes(k); gallery(k); bombs(S); await pause(); machine(S, k); await pause(); const jail = cells(S, k, o.doors); B.cells = jail.B; await pause(); B.power = power(S, k); B.tanks = tanks(S, k); await pause(); compound(S, k, R); beams(S, [{ p: tower(k, -34, 24, 1.1), a0: 2.05, da: .34, dip: .17, w: 0 }, { p: tower(k, 48, 46, -2.4), a0: 3.4, da: .32, dip: .15, w: 2 }, { p: tower(k, -74, -80, .8), a0: 1.3, da: .6, dip: .16, w: 4 }]); await pause(); k.finish('Compound'); await pause();
     RUIN.rubble(S, [{ at: [-19, -17], r: 7, n: few ? 160 : 420, h: 1.8, big: .75 }, { at: [-9, -14], r: 6, n: 130, h: .3, big: .3 }, { at: [27, -80], r: 6, n: 200, h: 1.5, big: .7 }, { at: [8, -8], r: 14, n: 150, h: .02, big: .16 }, { at: [-14, -44], r: 7, n: 160, h: .8, big: .5 }], { seed: 5 + o.seed });
-    const X = burn(S, { seed: o.seed, blasts: o.blasts, few }); X.power(o.power); await pause();
+    const X = burn(S, { seed: o.seed, blasts: o.blasts, B }); X.power(o.power); await pause();
     // the glare of the hall on the yard, with the shadows of whoever crosses it
     const glare = new T.SpotLight('#ffa060', 9, 95, 1.05, .7, .75); glare.position.set(1, 8.5, -30); glare.target.position.set(1, 0, 24); glare.castShadow = true; glare.shadow.mapSize.setScalar(few ? 1024 : 2048); glare.shadow.camera.near = 6; glare.shadow.camera.far = 95; glare.shadow.bias = -.0006; glare.shadow.normalBias = .05; S.add(glare, glare.target);
     for (const x of [-17, 19]) { const l = new T.PointLight('#ffdcae', 3.2, 36, 1.3); l.position.set(x, 8.2, 15.4); S.add(l); }
-    const gate = new T.PointLight('#ffdcb0', 2.2, 46, 1); gate.position.set(0, 6, 60); S.add(gate);
+    const gate = new T.PointLight('#ffdcb0', 2.2, 46, 1); gate.position.set(0, 6.6, 70); S.add(gate);
     // the masts' lamps are turned on the buildings too
     for (const [x, z, tx, ty, i] of [[15, 16, -4, 9, 3.2], [-19, 18, -44, 3, 1.8]]) { const l = new T.SpotLight('#ffd9ae', i, 80, .72, .8, .9); l.position.set(x, 9, z); l.target.position.set(tx, ty, -22); S.add(l, l.target); }
     S.up(t => { glare.intensity = 4 * X.strength * (1 + .05 * Math.sin(t * 6.3) + .035 * Math.sin(t * 9.7 + 1)); });
     const E = people(S, { doors: o.doors, seed: o.seed }); if (o.doors) E.doors(jail.doors); await pause();
-    for (const n in B) { if (o.damage != null) B[n].set(o.damage); else B[n].play(LEVEL[n], LOOP); } const wall = B.hall.parts.filter(e => Math.abs(e.c.x) < 3 && Math.abs(e.c.y - 16.7) < 3 && Math.abs(e.c.z - HALL.z0) < 1 && e.size.z < 2), sign = () => { B.hall.sign.visible = wall.every(e => e.u < .02); };   // the sign goes with the wall it hangs on S.up(sign);
-    S.hydra = { fx: X, buildings: B, troupe: E, slots: SLOTS, damage(q) { for (const n in B) B[n].pin(q); sign(); return this; }, power(q) { X.power(q); return this; } };
+    for (const n in B) { if (o.damage != null) B[n].set(o.damage); else B[n].play(LEVEL[n], LOOP); }
+    S.hydra = { fx: X, buildings: B, troupe: E, slots: SLOTS, damage(q) { for (const n in B) B[n].pin(q); X.refresh(); return this; }, power(q) { X.power(q); return this; } };
     const [e, l, f] = tall && PHONE[o.spot] || SPOTS[o.spot] || SPOTS[''], far = Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]), u = Math.min(1, 15 / far);
     // the camera turns about a point 15 m ahead of it, so that a swing stays clear of the towers and lorries
     S.cam = { p: e, t: o.spot === 'air' ? l : l.map((v, i) => lerp(e[i], v, u)), fov: tall && !PHONE[o.spot] ? Math.min(74, f * 1.35) : f }; if (o.eye) S.cam = { p: o.eye.slice(0, 3), t: o.eye.slice(3, 6), fov: o.eye[6] }; S.near = .15; S.far = 9000; S.camPlanned = true; S.swing = .22; S.camFloor = .7; S.maxPolar = 1.75; S.solid = () => 0; S.orbit = { az: [-.8, .8], dist: [.5, 1.6], polar: [.7, 1.72] };
