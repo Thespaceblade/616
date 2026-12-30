@@ -50,9 +50,11 @@ window.BNW = (() => {
   }
 
   function redHulk(S, x, z, { scale = 1, roar = 0, ...o } = {}) {
-    const f = CH.figure(S, 'hulk', x, z, { ...o, scale: scale * 1.075, lod: 0 }), r = f.rig;
+    // With the heads of core/people.js the roar is an expression, as wide as it is loud; the older head has its jaw opened by hand.
+    const loud = roar && window.PEOPLE?.on && Object.fromEntries(Object.entries(PEOPLE.EXPRESSIONS.roar).map(([k, v]) => [k, v * roar]));
+    const f = CH.figure(S, 'hulk', x, z, { head: 'ross', ...(loud ? { face: loud } : {}), ...o, scale: scale * 1.075, lod: 0 }), r = f.rig;
     dye(f, { '#304a22': '#6c0e09', '#392745': '#23252b', '#211e22': '#3a3634' });
-    if (roar) {
+    if (roar && !loud) {
       const a = .5 * roar, l = r.levels.find(q => q.m.parent === r.head && (q.m.material.defines || {}).NYC_SKIN), was = l.make;
       l.make = () => openMouth(was(), a); l.m.geometry = l.make(); insides(r.head, a);
     }

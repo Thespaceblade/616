@@ -56,6 +56,8 @@ jobs:
         run: git ls-files -z '*.js' '*.mjs' ':!vendor' | xargs -0 -P 4 -n 1 node --check
       - name: The selector's own tests
         run: node --test tools/ci/*.test.mjs
+      - name: Every character can be made, in every pose
+        run: node --test tools/people/*.test.mjs
       - name: Select scenes
         id: select
         env:

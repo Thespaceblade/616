@@ -94,8 +94,8 @@ window.CIVILWAR = (() => {
     ironman: kit('ironman', { armor: 'xlvi' }), hawkeye: kit('hawkeye'), blackwidow: kit('blackwidow'), spiderman: kit('spiderman-homecoming'),
     // Bucky: dark jacket with the left sleeve gone, and the whole arm in banded steel with the red star
     wintersoldier(S, x, z, o = {}) {
-      const f = CH.figure(S, 'civilian', x, z, { scale: .99, ...o, build: 'heroic', outfit: 'tailored', hair: 'long', beard: '' });
-      each(f, (m, c, D) => { if (D.NYC_HAIR) { m.scale.y *= .8; m.position.y += .022; } });
+      const f = CH.figure(S, 'civilian', x, z, { scale: .99, ...o, build: 'heroic', outfit: 'tailored', hair: 'lank', beard: '', head: 'bucky' });
+      if (!window.PEOPLE?.on) each(f, (m, c, D) => { if (D.NYC_HAIR) { m.scale.y *= .8; m.position.y += .022; } });
       STK.dress(f, { ...skinTo('#dba27e'), '#323541': '#1d2026', ...Object.fromEntries(['#e9e7e1', '#5a1d24', '#22252e', '#1f3352', '#3a3d44'].map(c => [c, '#33191d'])), '#161922': '#1b1d23', '#513227': '#2c1d16' });
       const steel = mat('#aeb5bb', .3, .82), seam = mat('#4c5258', .45, .7), strap = mat('#0e0f12', .55), [a, e, w] = armOf(f, 1), arm = f.rig.arms[1], T0 = f.rig.trunk, had = new Set([...arm.upper.children, ...arm.fore.children, ...T0.children]);
       for (let i = 0; i < 6; i++) { limb(arm.upper, steel, a, e, .098 - i * .0045, .094 - i * .0045, .05 + i * .16, .19 + i * .16); limb(arm.upper, seam, a, e, .091 - i * .0042, .091 - i * .0042, .18 + i * .16, .22 + i * .16); }
@@ -111,7 +111,7 @@ window.CIVILWAR = (() => {
     },
     // Wanda: a long dark red coat over a black bodice, red light gathering in both hands
     scarletwitch(S, x, z, o = {}) {
-      const f = CH.figure(S, 'civilian', x, z, { scale: .98, ...o, build: 'female', outfit: 'mj', hair: 'long', hands: 'cast' });
+      const f = CH.figure(S, 'civilian', x, z, { scale: .98, ...o, build: 'female', outfit: 'mj', hair: 'long', hands: 'cast', head: 'wanda' });
       each(f, (m, c) => { if (c === '#fe8227' || c === '#000000') m.visible = false; });
       STK.dress(f, { ...skinTo('#e7b990'), '#282b39': '#6b1220', '#161922': '#131318', '#301c19': '#4e2718' });
       const red = mat('#6b1220', .55, 0, both), black = mat('#121115', .5), T0 = f.rig.trunk;
