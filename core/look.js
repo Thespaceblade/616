@@ -98,7 +98,7 @@ window.LOOK = (() => {
     valkyrie: { at: [79, -8], tz: 'Etc/GMT+1', glow: 0, air: 1, facing: 255, date: '1945-03-30', hour: 12.3, weather: 'cloud:.3', see: [2600, 27000] },   // flying to New York; the low midday sun of the Arctic spring off the left bow
     expo43: { at: 'nyc', date: '1943-06-14', hour: 22, weather: 'clear' },   // moved: full night needs 22 h in June
     expo: { at: 'nyc', date: '2010-06-05', hour: 22.5, weather: 'clear' },   // moved likewise; no moon until after midnight: the fair's own light
-    harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear' },   // the moon not yet up: the street's own lamps and the city's glow
+    harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear', light: { key: 1.25, fill: 1.6 } },   // the moon not yet up: the street's own lamps and the city's glow
     times: { at: 'nyc', date: '2011-04-21', hour: 14, weather: 'overcast' },
     battle: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
     caveescape: { at: 'kunar', date: '2008-04-01', hour: 16.6, weather: 'clear', see: [900, 6800] },   // the site has only the year; day and hour judged: a low sun raking across the cliff, about 17 degrees up in the west
@@ -135,6 +135,9 @@ window.LOOK = (() => {
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
     triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)
     monaco: { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: .3, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [500, 6500] },   // the Grand Prix's own Sunday in 2010; a bright morning, the sun over the harbour (hour judged)
+    // The Incredible Hulk: filmed here in the second half of 2007, and the daylight in it is low and warm under broken cloud. So the middle of
+    // September, the sun 31 degrees up in the west-south-west, on the front of University College (year as in pages/data.js; day and hour judged)
+    culver: { at: [43.6615, -79.3956], tz: 'America/Toronto', glow: .7, date: '2010-09-15', hour: 16.4, weather: 'broken', see: [500, 6000] },
     randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
     // Thor: a night of heavy rain in New Mexico is what the film gives. The place is the country it was shot in, near Galisteo. Date and hour are judged:
     // the night before this site's Stark Expo, since Iron Man 2 sends Coulson to New Mexico just before it; the moon is down. Overcast for the closed

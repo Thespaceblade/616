@@ -16,11 +16,11 @@
   const T = THREE, { PI, sin, cos, atan2, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), A = p => p.toArray();
   const cam = (p, t, fov) => ({ p, t, fov });
   const CAMS = { main: cam([-76.75, 3.36, -46.4], [-77.2, 3.06, -41], 45), tall: cam([-76.9, 3.7, -50.8], [-77.1, 3.45, -41], 48) };
-  // The other places to stand, in the order of their buttons (core/viewpoints.js)
+  // The other places to stand. The site has those with glide (core/viewpoints.js), tall on an upright screen; all of them are on dev/monaco.html
   const POINTS = [
     { id: '', name: 'The confrontation' }, { id: 'vanko', name: 'Vanko', ...cam([-76.5, 3.35, -44.1], [-75.7, 3.1, -40.5], 44) }, { id: 'mark5', name: 'The Mark V', ...cam([-75.9, 3.3, -45], [-77.9, 3.15, -42], 44) },
-    { id: 'car', name: 'The cut car', ...cam([-76.3, 3.7, -40.3], [-79.7, 2.9, -38.7], 58), tall: cam([-75.7, 4, -40], [-79.8, 2.95, -39], 60), orbit: { az: [-.3, .3], dist: [.7, 1.15], polar: [1.2, 1.55] } }, { id: 'stand', name: 'Over the fence', ...cam([-86.6, 7.2, -49.5], [-76.6, 2.7, -39.6], 40) },
-    { id: 'harbour', name: 'From the harbour wall', ...cam([-68.4, 4.0, -40.6], [-77.4, 3.1, -41], 48) }, { id: 'air', name: 'From above', ...cam([-52, 26, -76], [-78, 2, -34], 46) },
+    { id: 'car', name: 'The cut car', glide: true, lift: 2.2, ...cam([-76.3, 3.7, -40.3], [-79.7, 2.9, -38.7], 58), tall: cam([-75.7, 4, -40], [-79.8, 2.95, -39], 60), orbit: { az: [-.3, .3], dist: [.7, 1.15], polar: [1.2, 1.55] } }, { id: 'stand', name: 'Over the fence', ...cam([-86.6, 7.2, -49.5], [-76.6, 2.7, -39.6], 40) },
+    { id: 'harbour', name: 'From the harbour wall', ...cam([-68.4, 4.0, -40.6], [-77.4, 3.1, -41], 48) }, { id: 'air', name: 'From above', glide: true, ...cam([-52, 26, -76], [-78, 2, -34], 46) },
   ];
   const points = () => innerWidth < innerHeight * .8 ? POINTS.map(({ tall, ...p }) => ({ ...p, ...tall })) : POINTS;   // tall: where to stand on a phone
   const VAN = { x: -75.5, z: -40.5, ry: -2.62 }, TONY = { x: -78.35, z: -42, ry: 1.5 };
@@ -85,5 +85,5 @@
     S.label('Stark’s car, cut in two', -77, r.Y + 1.7, -33); S.label('Swimming pool corner', -78, r.Y + 6, 14);
   }
   SC.monaco = { at: [43.7356, 7.4227], r: 900, sky: 0, build, bare: true, away: true, building: 'Building the Monaco harbour front', still: 3 };
-  SC.monaco.points = points;
+  SC.monaco.points = () => points().filter(p => !p.id || p.glide); SC.monaco.spots = POINTS;
 })();
