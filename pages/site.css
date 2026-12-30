@@ -201,7 +201,6 @@ h1 .box{font-family:Anton,Impact,sans-serif;font-size:.86em;letter-spacing:.005e
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font:700 14px/1.4 var(--roman);letter-spacing:.04em;color:#3d382c;margin:0 0 16px}
 .meta span+span::before{content:'';display:inline-block;width:6px;height:6px;background:var(--gold);transform:rotate(45deg);margin-right:14px;vertical-align:middle}
 .copy p{max-width:60ch}
-.after{color:#3d382c;border-left:4px solid;border-image:var(--gilt) 1;padding-left:16px}
 .src{margin:0 0 18px}
 
 /* ---------- map page */
