@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Racers, wrecks and whips · development</title>
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  nav.dev{position:fixed;left:12px;top:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  form.dev{position:fixed;left:12px;bottom:12px;z-index:5;background:#000a;padding:10px 12px;border-radius:6px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Test sets"></nav>
+<form class="dev"><span id="about"></span><label>Time <input type="range" id="time" min="0" max="8" step="0.02" value="3"></label><label><input type="checkbox" id="run"> Let it run</label></form>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/armor.js"></script>
+<script src="core/armor-mark5.js"></script>
+<script src="core/effects.js"></script>
+<script src="core/effects-bolt.js"></script>
+<script src="core/effects-whip.js"></script>
+<script src="core/racers.js"></script>
+<script src="core/whiplash.js"></script>
+<script>
+// The test scene of core/racers.js, core/effects-whip.js, core/armor-mark5.js and core/whiplash.js: no event, not on the map.
+(() => {
+  const T = THREE, q = new URLSearchParams(location.search), [set, spot] = location.hash.slice(1).split('.'), P = { n: '11' };
+  const SETS = {
+    cars: { about: 'RACERS.car: whole, damaged, cut, and one wheel.', cam: { p: [5.5, 2.6, 6.5], t: [0, .4, 0], fov: 42 }, spots: { side: { p: [9, 1.4, 0], t: [0, .5, 0], fov: 40 }, back: { p: [-5, 2.2, -6], t: [0, .4, -.6], fov: 42 }, cut: { p: [-1.2, 1.7, 3.6], t: [-3.6, .4, 0], fov: 45 } },
+      make(S) { RACERS.car(S, { number: P.n, driver: '#c8272d', x: 1 }); RACERS.car(S, { x: 4, z: -1.5, col: '#e0b52c', col2: '#1b1b1d', trim: '#1b1b1d', number: '7', damage: .8, hit: [0, .3, 2], off: ['fl'], seed: 3 }); for (const s of [1, -1]) RACERS.car(S, { x: -3.4, z: s < 0 ? .7 : -.2, ry: s * .3, rz: s * .1, col: '#b3212a', number: '3', cut: { n: [.2, .1, 1], d: .1 }, side: s, heat: 1, damage: .3, seed: 5 }); RACERS.wheel(S, { x: -1.2, y: .24, z: 3, rz: 1.4, rear: true }); RACERS.debris(S, { x: -3, z: 2, n: 50, r: 3 }); RACERS.scorch(S, { x: -3.2, z: .4, r: 1.8 }); RACERS.skid(S, [[-6, -8], [-5, -4], [-3.4, 0]]); } },
+    crash: { about: 'RACERS.crash and RACERS.debris: move the time.', cam: { p: [13, 5, 6], t: [0, .8, 8], fov: 48 }, spots: {}, make(S) { const c = RACERS.crash(S, { number: P.n, seed: 4, hop: 1.5, gap: 2.4, z: -4, t: 0 }), v = new T.Vector3(); let d = null; const go = t => { c.set(t); if (d) { S.scene.remove(d); d.traverse(m => m.geometry?.dispose()); } d = RACERS.debris(S, { z: 2, n: 70, r: 9, dir: 0, spread: .7, t, seed: 2 }); }; S.up(go); void v; EFFECTS.sparks(S, { position: [0, .4, -2], direction: [0, .5, 1], mode: 'burst', n: 160, speed: 11, spread: .5, life: 1.2, floor: 0, time: 0 }); } },
+    whip: { about: 'EFFECTS.whip, EFFECTS.sparks and EFFECTS.score.', cam: { p: [1.5, 1.6, 5], t: [0, .7, 0], fov: 42 }, spots: { near: { p: [.6, .6, 2], t: [.2, .1, .6], fov: 42 } }, make(S) { const w = EFFECTS.whip(S, { points: [[-1.6, 1.3, 0], [-1.3, .9, .3], [-1, .3, .5], [-.4, .05, .6], [.3, .06, .4], [.9, .05, .8]], ground: 0, sway: .03 }); EFFECTS.whip(S, { points: [[1.4, 1.2, 0], [1.2, 1.6, .3], [.4, 1.9, .2], [-.4, 1.5, 0], [-1, 1.7, -.3]], sway: .12, seed: 4, flare: .3 }); EFFECTS.sparks(S, { position: [.9, .06, .8], direction: [.3, 1, .4], n: 110, speed: 4, floor: 0 }); EFFECTS.score(S, { points: [[-.6, 1.4], [0, 1.1], [.5, 1.2], [.9, .8]], y: 0 }); void w; } },
+    figures: { about: 'WHIPLASH.build and the armor library\'s mark5.', cam: { p: [.6, 1.4, 4.4], t: [0, .95, 0], fov: 38 }, spots: { vanko: { p: [-.6, 1.4, 2.4], t: [-.9, 1.1, 0], fov: 38 }, back: { p: [-.8, 1.5, -3.6], t: [0, .95, 0], fov: 38 }, mark5: { p: [1.1, 1.4, 2.4], t: [.9, 1.15, 0], fov: 38 }, lash: { p: [-4.4, 1.5, 3.2], t: [-3, 1, 0], fov: 38 } }, make(S) { WHIPLASH.build(S, { x: -.9, pose: 'stride' }); WHIPLASH.build(S, { x: -3, pose: 'lash' }); ARMOR.build(S, 'mark5', { x: .9, ry: -.15 }); ARMOR.build(S, 'mark3', { x: 2.6, ry: -.15 }); } },
+  }, here = SETS[set] ? set : 'cars', D = SETS[here];
+  SC.wreck = { at: [0, 0], r: 200, sky: 0, bare: true, away: true, still: +(q.get('t') || 3), async build(S) {
+    S.when = { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: 0, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [200, 2500] }; LOOK.start(S, 'wreck', { size: 24, at: [0, 0, 2] }); const g = new T.Mesh(new T.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), K.mat({ color: '#6c6c69', roughness: .95 })); g.receiveShadow = true; g.position.y = -.002; S.add(g); D.make(S); S.camPlanned = true; S.cam = D.spots[spot] || D.cam; S.swing = 0; S.near = .05; } };
+  const link = (h, t, on) => `<a href="dev/wreck.html${location.search}#${h}"${on ? ' aria-current="true"' : ''}>${t}</a>`; window.WRECK = { SETS, link, here, spot };
+  document.querySelector('nav.dev').innerHTML = Object.keys(SETS).map(k => link(k, k, k === here)).join('') + Object.keys(D.spots).map(k => link(here + '.' + k, k, k === spot)).join(''); document.getElementById('about').textContent = D.about;
+})();
+</script>
+<script src="core/engine.js"></script>
+<script>
+  { const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), v = window.VIEW = NYC.makeView($('stage'), 'wreck', { wheel: true }); $('time').value = q.get('t') || 3; $('run').checked = q.get('still') === '0';
+    addEventListener('hashchange', () => location.reload()); $('time').oninput = e => { const t = +e.target.value; if (v.S) for (const f of v.S.ups) f(t, 0); NYC.redraw(); }; $('run').onchange = e => { q.set('still', e.target.checked ? '0' : '1'); location.search = q; }; }
+</script>
+</body>
+</html>
