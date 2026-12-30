@@ -37,7 +37,8 @@ window.WEAR = (() => {
   const FIT = { fedora: [.113, .138, .066, 1.12], flat: [.108, .126, .074, 1.75], cloche: [.121, .147, .058, 1.12], garrison: [.1, .132, .07, 1.3], dixie: [.103, .125, .076, 1.25] };
   function hat(f, kind, c = '#4a4038', band = '#231d1a') {
     // It is let out to the head it goes on, with room for the hair: in = half the width and length of its opening, at = how high it sits, up = how much taller it is made.
-    const [g, b, p, r] = HATS[kind](), G = new T.Group(), [iw, il, at, up] = FIT[kind], H = CH.skull(f); let wide = 0, front = 0, back = 0; for (let a = 0; a < 6.28; a += .1) { const q = H(a, at); wide = Math.max(wide, q[0]); front = Math.max(front, q[2]); back = Math.min(back, q[2]); }
+    const [g, b, p, r] = HATS[kind](), G = new T.Group(), [iw, il, at, up] = FIT[kind], H = f.rig.skull; let wide = iw - .012, front = il - .012, back = -front; if (H) wide = front = back = 0;   // a hat by itself has nobody under it
+    if (H) for (let a = 0; a < 6.28; a += .1) { const q = H(a, at); wide = Math.max(wide, q[0]); front = Math.max(front, q[2]); back = Math.min(back, q[2]); }
     const sx = (wide + .012) / iw, sz = ((front - back) / 2 + .012) / il; G.name = 'hat'; G.position.set(p[0], at, (front + back) / 2 + p[2]); G.rotation.set(...r); G.scale.set(sx, up, sz); f.rig.head.add(G);
     on(G, g, mat(c, .92, 0, { side: T.DoubleSide })); if (b) { if (kind === 'flat') on(G, b, mat(c, .92, 0, { side: T.DoubleSide }), [0, -.012, .098], [1, 1, 1], [.28, 0, 0]); else on(G, b, mat(band, .7, 0, { side: T.DoubleSide })); }
     G.children.forEach(m => { m.userData.keepSmall = true; }); return f;
