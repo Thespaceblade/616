@@ -7,6 +7,46 @@ window.K = (() => {
   const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
   const tex = (c, srgb = true) => { const t = new T.CanvasTexture(c); if (srgb) t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
   const C = h => new T.Color(h);
+
+  // ---------- files: the one way a data file is fetched
+  // K.data(url, o) -> the file, as JSON for .json and as bytes (Uint8Array) for anything else (o.as: 'json' | 'bytes').
+  // The deploy's stamp of data/ goes on the address (V616.d), so a copy may be cached for good. A request that brings
+  // no byte for 30 s (o.limit) is given up and fails: one that hangs would otherwise never end, and everything waiting
+  // on it with it. Nothing is kept here but requests under way (two askers share one); a caller that keeps what it made
+  // of the file lets go of that when the promise fails, so asking again fetches anew.
+  // o.stamp: false for an address that carries its own. o.onBytes(chunk, got, total) as the bytes come in. An error of the 30 s kind has .stalled.
+  // data.beat: when any file last brought bytes (engine.js: a builder's sign of life).
+  const asked = new Map();
+  function data(url, o = {}) {
+    const as = o.as || (/\.json(\?|$)/.test(url) ? 'json' : 'bytes'), key = as + ' ' + url;
+    if (asked.has(key) && !o.onBytes) return asked.get(key);
+    const stop = new AbortController(), limit = o.limit || 30000; let timer = 0, why = null;
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => { why = new Error(url + ': nothing for ' + limit / 1000 + ' s'); why.stalled = true; stop.abort(); }, limit); };
+    const p = (async () => {
+      arm();
+      try {
+        const v = o.stamp !== false && window.V616 && V616.d, res = await fetch(v && !url.includes('?') && !/^(data|blob):/.test(url) ? url + '?v=' + v : url, { signal: stop.signal });
+        if (!res.ok) throw new Error(url + ' HTTP ' + res.status);
+        const total = +res.headers.get('content-length') || 0, parts = []; let got = 0;
+        if (res.body) { const rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; data.beat = performance.now(); arm(); o.onBytes && o.onBytes(value.length, got, total); } }
+        else { parts.push(new Uint8Array(await res.arrayBuffer())); got = parts[0].length; }
+        const buf = new Uint8Array(got); let at = 0; for (const q of parts) { buf.set(q, at); at += q.length; }
+        return as === 'json' ? JSON.parse(new TextDecoder().decode(buf)) : buf;
+      } catch (e) { throw why || e; } finally { clearTimeout(timer); asked.delete(key); }
+    })();
+    if (!o.onBytes) asked.set(key, p);
+    return p;
+  }
+  data.beat = 0;
+  // A picture from a file (or from a data: address), decoded and ready to draw: the same limit while it arrives.
+  async function picture(src) {
+    const img = new Image();
+    if (/^data:/.test(src)) { img.src = src; await img.decode(); return img; }
+    const bytes = await data(src, { as: 'bytes' }), type = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', avif: 'image/avif' }[(src.split('?')[0].match(/\.(\w+)$/) || [])[1]] || '';
+    const at = URL.createObjectURL(new Blob([bytes], type ? { type } : {}));
+    try { img.src = at; await img.decode(); } finally { URL.revokeObjectURL(at); }
+    return img;
+  }
   const OUT = '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n';
 
   // ---------- facades: one tile = 4 bays x 6 floors = 12.8m x 21.6m
@@ -663,6 +703,9 @@ window.K = (() => {
       }
     }
     S.own = r => retain(r);
+    // What a scene made that nothing here can find (a render target, an entry in some list of a module): S.onDrop(f) has f
+    // called once, when the scene is let go.
+    const drops = []; S.onDrop = f => { drops.push(f); };
     S.add = (...m) => { m.forEach(x => { scene.add(x); x.traverse(record); }); return m[0]; };
     // Some builders attach empty groups first, then populate them. Finish
     // tracking once after construction and again on eviction for late additions.
@@ -683,6 +726,7 @@ window.K = (() => {
         else { users.delete(r); if (!permanent.has(r)) r.dispose?.(); }
       }
       owned.clear();
+      for (const f of drops.splice(0)) { try { f(); } catch (e) { console.warn('scene let go', e); } }
     };
     S.label = (t, x, y, z) => S.labels.push({ t, p: new T.Vector3(x, y, z) });
     S.labelObj = (t, o, dy = 0) => S.labels.push({ t, p: new T.Vector3(), o, dy });
@@ -1759,5 +1803,5 @@ window.K = (() => {
   const mg = (o, east, up) => [o[0] + EAST[0] * east + UP[0] * up, o[1] + EAST[1] * east + UP[1] * up];
 
   return { realCity, realCityParts, lotLook, streets, streetsParts, lod2, landSea, landSeaParts, overviewRoof, ll, mg, GRID, UP, EAST, pickStyle, extrude, polyShape, toPts, area, surfaces: { road: asphaltTex, walk: concreteTex },
-    T, rng, cv, tex, C, OUT, shared, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
+    T, rng, cv, tex, C, OUT, data, picture, shared, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
 })();

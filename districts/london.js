@@ -15,7 +15,7 @@ window.LONDON = (() => {
   // Rings run so that the outside is on the right of each edge as it goes: normal (dz, -dx).
   const wind = (r, hole) => { r = clean(r); return (area(r) > 0) !== !!hole ? r : r.slice().reverse(); };
   const store = {};
-  const fetchData = n => store[n] || (store[n] = fetch(`data/london/${n}.json${window.V616 && V616.d ? '?v=' + V616.d : ''}`).then(r => { if (!r.ok) throw new Error('data/london/' + n + ' ' + r.status); return r.json(); }).catch(e => { delete store[n]; throw e; }));
+  const fetchData = n => store[n] || (store[n] = K.data(`data/london/${n}.json`).catch(e => { delete store[n]; throw e; }));
 
   // ---------------------------------------------------------------- solids
   // Everything made here goes into a few of these: triangles with a colour each, one draw a material.

@@ -71,7 +71,7 @@
       const go = () => { location.href = 'map.html'; }, t0 = performance.now();
       orb.classList.add('going');
       let doc; try { doc = await ready(); await surround(); } catch { return go(); }
-      while (!N.drawn('world')) { if (performance.now() - t0 > 15000) return go(); N.warm('world', true); await sleep(40); }
+      while (!N.drawn('world')) { if (N.plain || performance.now() - t0 > 15000) return go(); N.warm('world', true); await sleep(40); }   // (N.plain: no WebGL, engine.js; the map opens as a page)
       // What the page's 3D windows show now stays in them as a picture while the canvas goes to the globe.
       const seen = [...document.querySelectorAll('.stage')].filter(el => { const r = el.getBoundingClientRect(); return !el.hidden && r.bottom > 0 && r.top < innerHeight; });
       await Promise.race([Promise.all(seen.map(async el => { const c = await N.picture(el); c.className = 'kept'; el.prepend(c); if (el.id === 'cover-stage') window.KEPT = c; })), sleep(600)]);

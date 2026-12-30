@@ -17,9 +17,7 @@
 
   // ------------------------------------------------------------------ the file
   let file;
-  const load = () => file || (file = fetch('data/s/dc.bin' + (window.V616 && V616.d ? '?v=' + V616.d : '')).then(async r => {
-    if (!r.ok) throw new Error('data/s/dc.bin HTTP ' + r.status);
-    const u = new Uint8Array(await r.arrayBuffer());
+  const load = () => file || (file = K.data('data/s/dc.bin').then(async u => {   // (lib.js: stamped, given up after 30 s without a byte)
     // some servers unpack a gzipped file on the way
     return read(u[0] === 31 ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : u);
   }).catch(e => { file = null; throw e; }));

@@ -303,8 +303,7 @@
     const q = new URLSearchParams(location.search), small = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause;
     S.shadowSoft = .045; S.shadowSpan = 64;   // the sun is through the cloud: shadows with a shape, and out as far as the parked airliners
     LOOK.start(S, 'leipzig', { size: 160 });   // look.js: a high bright deck ('veiled') over the afternoon sun
-    const v = window.V616 && V616.d ? '?v=' + V616.d : '', res = await fetch('data/s/leipzig.json' + v); if (!res.ok) throw new Error('leipzig HTTP ' + res.status);
-    const D = await res.json(), root = new T.Group(); root.name = 'Apron frame'; root.rotation.y = -A; S.add(root); root.updateMatrixWorld(true);
+    const D = await K.data('data/s/leipzig.json'), root = new T.Group(); root.name = 'Apron frame'; root.rotation.y = -A; S.add(root); root.updateMatrixWorld(true);
     const M = surfaces(small); M.glassP = std({ side: T.DoubleSide, roughness: .1, metalness: .4, ...over(2) }); await pause();
     const { ring } = ground(root, D, M); await pause();
     buildings(root, D, M, ring); await pause();

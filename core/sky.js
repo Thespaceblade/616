@@ -702,7 +702,7 @@
       h.weather = wx;
     };
 
-    let time = 0, dead = false;
+    let time = 0, dead = false, mine = null;
     const span = new T.Vector3();
     const cloudKey = () => JSON.stringify([o.clouds, u.ld.value.toArray().map(x => +x.toFixed(1))]);
     let bakedKey = cloudKey();
@@ -747,11 +747,12 @@
         const key = cloudKey();
         if (key !== bakedKey) { bakedKey = key; releaseBake(baked); baked = null; u.bake.value.x = 0; }
       },
-      env(renderer) { return envMap(renderer, preset, o); },
+      // (the reflection map is counted: this sky holds one at a time, and lets it go when it takes another or is let go itself)
+      env(renderer) { const e = envEntry(renderer, preset, o); if (e !== mine) { take(e); if (mine) release(mine); mine = e; } return e.tex; },
       dispose() {
         if (dead) return; dead = true;
         for (const x of objs) { if (x.parent) x.parent.remove(x); if (x.geometry !== box) x.geometry.dispose(); x.material.dispose(); }
-        releaseBake(baked);
+        releaseBake(baked); baked = null; if (mine) { release(mine); mine = null; }
         if (S.skyMesh === dome) { S.skyMesh = prev.skyMesh; S.skyKey = prev.skyKey; if (prev.skyMesh) scene.add(prev.skyMesh); }
         scene.fog = prev.fog;
         if (active === h) { G.tint[3] = 0; G.sun[3] = 0; active = null; }
@@ -765,7 +766,19 @@
   // ---------- reflections: the sky, prefiltered, for scene.environment
   const envs = new Map();
   let pmrem = null, pmremFor = null;
-  function envMap(renderer, preset, resolved) {
+  // Each is a 768 x 1024 half-float picture (6 MB). A scene's sky holds the one it reflects (h.env); when no sky holds one
+  // any more it waits in `idle`, the last two of which are kept for a scene that comes back, and the others are freed.
+  const idle = [];
+  const take = e => { e.refs++; const i = idle.indexOf(e); if (i >= 0) idle.splice(i, 1); };
+  function release(e) {
+    if (--e.refs > 0) return; e.refs = 0; idle.push(e);
+    while (idle.length > 2) { const x = idle.shift(); envs.delete(x.key); x.rt.dispose(); }
+  }
+  // (asked for by preset alone, with no sky to hold it: kept for good, as before)
+  const envMap = (renderer, preset, resolved) => { const e = envEntry(renderer, preset, resolved); if (e.refs !== Infinity) { take(e); e.refs = Infinity; } return e.tex; };
+  // What is held now, for engine.js NYC.held(): cloud panoramas and reflection maps, with their bytes as calculated.
+  const held_ = () => ({ panoramas: bakes.size, panoramaBytes: [...bakes.values()].reduce((n, b) => n + b.rt.width * b.rt.height * 4, 0), reflections: envs.size, reflectionsIdle: idle.length, reflectionBytes: [...envs.values()].reduce((n, e) => n + e.rt.width * e.rt.height * 8, 0) });
+  function envEntry(renderer, preset, resolved) {
     const key = JSON.stringify(preset || {}, (k, v) => v && v.isColor ? v.getHexString() : typeof v === 'number' ? +v.toFixed(2) : v);
     if (envs.has(key)) return envs.get(key);
     if (pmremFor !== renderer) { pmrem = new T.PMREMGenerator(renderer); pmremFor = renderer; }
@@ -777,12 +790,13 @@
     // blur programs the first call builds) so later reflections do not compile it again.
     const list = renderer.info.programs, push = list.push;
     list.push = function (p) { p.usedTimes++; return push.apply(this, arguments); };
-    let tex; try { tex = pmrem.fromScene(sc, 0, .1, 100).texture; } finally { if (push === Array.prototype.push) delete list.push; else list.push = push; }
-    hold('env', m); releaseBake(b); envs.set(key, tex);
-    return tex;
+    let rt; try { rt = pmrem.fromScene(sc, 0, .1, 100); } finally { if (push === Array.prototype.push) delete list.push; else list.push = push; }
+    const e = { key, rt, tex: rt.texture, refs: 0 };
+    hold('env', m); releaseBake(b); envs.set(key, e);
+    return e;
   }
 
-  const api = { warm, apply, envMap, resolve, fromWorld, times: TIME, kinds: KIND, tier };
+  const api = { warm, apply, envMap, held: held_, resolve, fromWorld, times: TIME, kinds: KIND, tier };
   if (!window.K) window.K = {};
   if (typeof K.sky === 'function') Object.assign(K.sky, api); else K.sky = api;
 })();
