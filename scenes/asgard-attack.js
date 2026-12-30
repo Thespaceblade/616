@@ -14,16 +14,12 @@
 //   The view up the bridge between two blades is still ASG0004, which shows the city before the attack; smoke and damage in it are this file's.
 // ---------- judged here
 //   The height of the breach and which side of the door it is on; which guns are hit; the two broken towers, the hole in the terrace wall and the burnt quays; where the
-//   ships' paths run and how large they are (Harrow 70 m, skiff 13 m, Ark 900 m high); where Heimdall stands on the bridge;
+//   ships' paths run and how large they are (Harrow 70 m long, skiff 10 m, the Ark 260 m high as at Greenwich); where Heimdall and the guards stand;
 //   the shape of the guns ("Gatling-like" is all that is said: a ring of barrels, dressed as the city is).
-// ---------- missing: every one of these is an empty place
-//   in the film                          place                                          still to be made
-//   the Ark                              ark (air)                                      model
-//   the Harrows                          harrow-1 .. harrow-5, harrow-upright-1, -2     model, whole
-//   the Harrow in the palace             harrow-palace                                  the same, wrecked
-//   skiffs of Asgard's army              skiff-1 .. skiff-4                             model, with its crew and guns
-//   Heimdall                             heimdall                                       figure of this film, horned helmet, sword
-//   the palace guard                     guard-gate-left, -right, guard-<gun>           figure, helmet, shield, spear
+// ---------- who and what stands in the places
+//   ark, harrow-1 .. harrow-5, harrow-upright-1, -2, harrow-palace (crashed), skiff-1 .. skiff-4     core/ships-darkworld.js
+//   heimdall, guard-post-left, -right, guard-<gun> and a guard at the helm of each skiff              core/cast-asgard.js
+//   A page without those files has the places empty.
 //   Left out, because no source says where they stand: Frigga, Jane, Thor, Odin, Loki, Malekith, Algrim. The Throne Room itself is not built.
 (() => {
   'use strict';
@@ -44,14 +40,14 @@
   ];
   const HARROW = { size: [13, 15, 70], what: 'Harrow' }, UPRIGHT = { size: [13, 70, 15], what: 'Harrow' }, SKIFF = { size: [3.7, 3, 10], what: 'skiff' };
   const AIR = () => { const a = {
-    ark: { x: -190, y: 34, z: 1700, heading: PI, size: [195, 260, 195], what: 'the Ark' }, 'harrow-upright-1': { x: -52, y: 128, z: 1668, heading: PI, ...UPRIGHT }, 'harrow-upright-2': { x: -318, y: 142, z: 1690, heading: PI, ...UPRIGHT },
+    ark: { x: -176, y: -44, z: 1660, heading: PI, size: [195, 260, 195], what: 'the Ark' }, 'harrow-upright-1': { x: -50, y: 104, z: 1640, heading: PI, ...UPRIGHT }, 'harrow-upright-2': { x: -300, y: 112, z: 1650, heading: PI, ...UPRIGHT },
     ...ASGARD_WAR.along([[-190, 250, 900], [-92, 150, 300], [30, 104, 10], [-14, 128, -250], [-40, 146, -430]], { name: 'harrow-', n: 5, side: 26, spread: 18, ...HARROW }),
-    'harrow-palace': { x: -46, y: 144, z: -560, heading: PI + .1, pitch: -.06, bank: .25, ...HARROW },
-    ...ASGARD_WAR.along([[-230, 74, 60], [-120, 84, 40], [-20, 92, -40], [70, 96, -170]], { name: 'skiff-', n: 4, side: 9, spread: 10, ...SKIFF }),
-  }; if (window.SHIPSDW) for (const n in a) a[n].figure = n === 'ark' ? SHIP.ark : n === 'harrow-palace' ? SHIP.wreck : n.startsWith('harrow-upright') ? SHIP.upright : n.startsWith('harrow') ? SHIP.harrow(n < 'harrow-3' ? 0 : 1) : SHIP.skiff(n > 'skiff-2' ? 1 : 0); return a; };
+    'harrow-palace': { x: -44, y: 137, z: -566, heading: PI + .22, pitch: -.17, bank: .5, ...HARROW },
+    ...ASGARD_WAR.along([[85, 104, 270], [48, 110, 215], [0, 118, 130], [-60, 126, 20]], { name: 'skiff-', n: 4, side: 9, spread: 10, ...SKIFF }),
+  }; if (window.SHIPSDW) for (const n in a) a[n].figure = n === 'ark' ? SHIP.ark : n === 'harrow-palace' ? SHIP.wreck : n.startsWith('harrow-upright') ? SHIP.upright : n.startsWith('harrow') ? SHIP.harrow(n < 'harrow-3' ? 0 : 1) : SHIP.skiff(n < 'skiff-3' ? 1 : 0); return a; };
   const SHOTS = {
     main: { name: 'Up the bridge', p: [17, 126, 392], t: [-3, 160, -300], fov: 51, orbit: [-.5, .5], tall: { p: [10, 128, 430], t: [-2, 122, -300], fov: 66 } },
-    gun: { name: 'A gun', p: [-131, 29.5, 154], t: [-97, 26.5, 113], fov: 52, near: .3, orbit: [-1, 1] },
+    gun: { name: 'A gun and its guard', p: [-55, 20.8, -43], t: [-36, 24, -6], fov: 60, near: .3, orbit: [-1, 1] },
     breach: { name: 'The breach', p: [-168, 176, -392], t: [-42, 132, -556], fov: 46, orbit: [-.7, .9] },
     street: { name: 'From the terrace', p: [-15, D + 1.8, 3], t: [2, D + 42, -160], fov: 64, near: .2, orbit: [-.6, .6] },
     air: { name: 'Over the bay', p: [-404, 236, 214], t: [30, 62, -330], fov: 46, orbit: [-.9, .9] },
@@ -70,7 +66,7 @@
     options() {
       const s = API.set, guns = GUNS.slice(0, Math.round(GUNS.length * s.guns)), has = new Set(guns.map(g => 'gun:' + g.id)), slots = {}; for (const n of Object.keys(ASGARD.LAYOUT().slots)) slots[n] = null;
       slots.heimdall = { along: 1310, across: -1.4, ry: 0, figure: null }; slots['guard-post-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-post-right'] = { x: 9, z: -12, ry: 0, figure: null };
-      for (const g of guns) { const k = g.scale || 1, a = 5.4 * k * Math.sign(g.x), b = -1.6 * k, d = DAMAGE.find(q => q.target === 'gun:' + g.id); if (d) continue; slots['guard-' + g.id.slice(4)] = { x: g.x + Math.cos(g.ry) * a + Math.sin(g.ry) * b, z: g.z - Math.sin(g.ry) * a + Math.cos(g.ry) * b, ry: g.ry, figure: null }; }
+      for (const g of guns) { const k = g.scale || 1, a = 3.4 * k * Math.sign(g.x), b = -4.2 * k, d = DAMAGE.find(q => q.target === 'gun:' + g.id); if (d) continue; slots['guard-' + g.id.slice(4)] = { x: g.x + Math.cos(g.ry) * a + Math.sin(g.ry) * b, z: g.z - Math.sin(g.ry) * a + Math.cos(g.ry) * b, ry: g.ry, figure: null }; }
       if (window.ASGARDIANS) slots.heimdall.figure = person('heimdall', [-1.4, D + 1.9, 1316], { up: .25 });
       const o = { light: { day: 1 }, guns, damage: DAMAGE.filter(q => !q.target?.startsWith('gun:') || has.has(q.target)).map(q => ({ ...q, severity: q.severity * s.damage })), smoke: { amount: s.smoke, drift: [.62, .14] }, fire: s.fire, shield: { strength: s.shield }, air: AIR(), slots, after: people, props: [{ id: 'pylon-2', remove: true }] };
       return API.change ? API.change(o) || o : o;

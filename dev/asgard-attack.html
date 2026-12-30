@@ -89,7 +89,7 @@
     if (names) for (const set of [o.slots, o.air]) for (const n in set) if (set[n] && (names === 'all' || names.split(',').includes(n))) set[n] = { ...set[n], figure: block(n, set[n]) };
     return o; };
   const dial = [['damage', 0, 1, .05, 'Damage'], ['smoke', 0, 2, .05, 'Smoke'], ['fire', 0, 2, .05, 'Fire'], ['guns', 0, 1, .1, 'Guns'], ['shield', 0, 1, .05, 'Golden dome (unverified)']];
-  $('about').textContent = test ? 'A test of the settings in scenes/asgard-war.js: a city on fire from end to end. Not an event.' : 'Attack on Asgard, Thor: The Dark World (2013). Ships and people are empty places. Not shown on the site.' + (names ? ' The blocks only test the places.' : '');
+  $('about').textContent = test ? 'A test of the settings in scenes/asgard-war.js: a city on fire from end to end. Not an event.' : 'Attack on Asgard, Thor: The Dark World (2013). Not shown on the site.' + (names ? ' The blocks only test the places.' : '');
   $('dials').innerHTML = dial.map(([n, a, b, s, t]) => `<label>${t} <input type="range" name="${n}" min="${a}" max="${b}" step="${s}" value="${A.set[n]}"><output>${A.set[n]}</output></label>`).join('');
   $('fill').checked = !!names; $('run').checked = q.get('still') === '0'; const go = (n, v) => { v == null ? q.delete(n) : q.set(n, v); location.search = q; };
   $('fill').onchange = e => go('fill', e.target.checked ? 'all' : null); $('run').onchange = e => go('still', e.target.checked ? '0' : null);
