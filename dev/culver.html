@@ -56,10 +56,10 @@
 <script src="scenes/culver.js"></script>
 <script src="core/engine.js"></script>
 <script>
-  // dev/culver.html#vanko and the like for the scene's viewpoints (SC.culver.points); #@x,y,z,tx,ty,tz,fov for any other
+  // dev/culver.html#hulk and the like for every camera of the scene (SC.culver.spots); #@x,y,z,tx,ty,tz,fov for any other
   const spot = decodeURIComponent(location.hash.slice(1));
   CULVER.spot = spot;
-  document.querySelector('nav.dev').innerHTML = SC.culver.points().map(({ id: k, name: v }) => `<a href="dev/culver.html#${k}"${k === spot ? ' aria-current="page"' : ''}>${v}</a>`).join('');
+  document.querySelector('nav.dev').innerHTML = SC.culver.spots.map(({ id: k, name: v }) => `<a href="dev/culver.html#${k}"${k === spot ? ' aria-current="page"' : ''}>${v}</a>`).join('');
   document.getElementById('about').textContent = 'Culver University (The Incredible Hulk), at the University of Toronto.';
   addEventListener('hashchange', () => location.reload());
   window.VIEW = NYC.makeView(document.getElementById('stage'), 'culver', { wheel: true });
