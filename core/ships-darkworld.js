@@ -4,18 +4,37 @@
 //     lit      true: red light in the core, the pods and the slit at the foot, small lit windows. false: dark, for a derelict
 //     detail   1: everything. 0: about a quarter of the triangles, for a ship far off
 //     shadow   false: casts none
+//   SHIPSDW.harrow(S, { lit, detail, broken, shadow })     a Harrow, the Dark Elves' fighter, flying level: 70 m long, 13 m across the wings, 15 m high
+//     broken   true: crashed. The point torn off, the blade bent, a wing crushed, plates gone, its light low
+//     detail   0: about a fifth of the triangles, for the sky
+//   SHIPSDW.harrows(S, [{ at: [x, y, z], turn: [x, y, z], scale }, ...], options)     as many as listed in the same two draws. turn: radians, as rotation.set
+//   SHIPSDW.skiff(S, { guns, lit, detail, shadow })     an Asgardian skiff, an open boat of bronze that flies: 10 m long, 3.7 m wide in the hull, for people to stand in
+//     guns     true: a gun of six barrels on each side, forward
+//     detail   0: about a sixth of the triangles
+//   SHIPSDW.skiffs(S, [{ at, turn, scale }, ...], options)     as harrows
 //
 // Returns a THREE.Group that is NOT yet in the scene: the caller places it. Metres, +y up, y = 0 the ground at its foot, +z its front, the way it travels and
 // the side with the red core and the slit. The shaft goes on 15 m below the ground, for a ship that stands in a trench. Two draws, one a material; ships with
 // the same options share their geometry.
 //   .size    { height, span, shaft, foot }     .slots  { core, door, top }  Object3Ds: the middle of the red light, the foot of the slit, the highest tip
+// A Harrow's 0, 0, 0 is its middle, +z the way it flies, +y up, the long blade under it. Upright as in HAS0580, point down and blade to the front (+z):
+//   ship.rotation.set(PI / 2, PI, 0, 'YXZ').     .size { length, span, height }     .slots { core, point }
+//
+// A skiff's 0, 0, 0 is on the ground under its middle, +z its bow. .deck: the height of the deck. .slots { steer, left, right, gunLeft, gunRight }: places for feet, facing the bow
 //
 // ---------- where it comes from: fxguide's article on the film's effects, 18 November 2013, and the finished frames in it
 //   https://www.fxguide.com/fxfeatured/the-dark-side-behind-the-vfx-of-thor-the-dark-world/
 //   HAS0580 (Heimdall faces it): the whole upper ship. TRD1230 and the trailer frame over the Thames: the shaft, clad in long overlapping plates, narrowing to
 //   the foot, small lights in rows. TM_SDCC 3min30: the tall red slit at the foot. MJD0120: the arms from below, a star with hollow sides.
 //   Said by its makers: "a huge crucifix thing that hangs in space", made over into "a vertical battleship" with "steel plating and nurnies and greebles".
+//   The Harrows: HAS0580 has two upright, one from the front and one from the side: a long blade, blunt above and pointed below; under a third of the way down
+//   short wings with torn tips, a red light between blade and body, and a second, shorter point beside the blade. HM1185, a drawing for the shot, from below.
+//   Said by Atomhawk, who designed them: bird wings and the blades of ancient swords; they hang under the great ship like stalactites.
+//   The skiff: TRB2530, Thor, Loki and Jane Foster aboard, seen from the bow: a rim of several ridges that sweeps up to the bow, ribs on the planking, two domed
+//   shells at the stern with the helm between them, a tall fin on each side with glowing vents at its foot, bent pipes under it, gratings, one lit grille.
 // ---------- judged
+//   The skiff's outside from the side and from behind, which that frame does not show, and its length. Its guns: their shape and where they stand.
+//   That a Harrow flies point first: no frame at hand shows which end leads. Its length (70 m, judged against the great ship); its other sizes follow the frame.
 //   Every size: none was published; they are judged against the College at Greenwich. The back, which no frame shows: a longer arm and the same plating. The three
 //   fins stand evenly here; in HAS0580 they are seen from one side. Where each plate, pipe and window sits.
 (() => {
@@ -32,16 +51,23 @@
     for (let i = 0; i < 260; i++) { const x = R() * N, y = R() * N, l = 60 + 320 * R(), q = g.createLinearGradient(0, y, 0, y + l), d = R() < .7; q.addColorStop(0, d ? 'rgba(14,14,16,.3)' : 'rgba(240,240,240,.16)'); q.addColorStop(1, 'rgba(14,14,16,0)'); g.fillStyle = q; g.fillRect(x, y, 2 + 9 * R(), l); }
     const t = K.shared(K.tex(c, true)); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   });
+  const worn = () => once('worn', () => {
+    const N = 512, R = K.rng(23), c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#c6c6c6'; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 900; i++) { const v = R() < .5 ? 40 : 255, x = R() * N, y = R() * N, l = 30 + 190 * R(); g.fillStyle = `rgba(${v},${v},${v},${.015 + .03 * R()})`; for (const d of [0, -N]) R() < .5 ? g.fillRect(x + d, y, l * .4, 1) : g.fillRect(x, y + d, 1, l * .4); }
+    for (let i = 0; i < 60; i++) { const x = R() * N, y = R() * N, q = 14 + 60 * R(), e = g.createRadialGradient(x, y, 0, x, y, q); e.addColorStop(0, R() < .6 ? 'rgba(30,28,26,.22)' : 'rgba(255,255,255,.14)'); e.addColorStop(1, 'rgba(120,120,120,0)'); g.fillStyle = e; g.fillRect(x - q, y - q, 2 * q, 2 * q); }
+    const t = K.shared(K.tex(c, true)); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  });
   const MAT = {
+    bronze: () => once('bronze', () => K.shared(K.mat({ map: worn(), bumpMap: worn(), bumpScale: .004, vertexColors: true, roughness: .33, metalness: .9, envMapIntensity: 1.7, side: T.DoubleSide }))),
     hull: () => once('hull', () => K.shared(K.mat({ map: plating(), bumpMap: plating(), bumpScale: .06, vertexColors: true, roughness: .4, metalness: .72, envMapIntensity: 1.25, side: T.DoubleSide }))),
     glow: () => once('glow', () => K.shared(K.mat.basic({ vertexColors: true, side: T.DoubleSide }))),
   };
 
   // ---------------------------------------------------------------- triangles, one list a material
   class Heap {
-    constructor() { this.L = { hull: [[], [], []], glow: [[], [], []] }; this.on = 'hull'; this.k = [1, 1, 1]; }
+    constructor() { this.L = { hull: [[], [], []], glow: [[], [], []], bronze: [[], [], []] }; this.on = 'hull'; this.k = [1, 1, 1]; this.warp = null; }
     ink(on, h, v = 1) { this.on = on; const c = new T.Color(h); this.k = [c.r * v, c.g * v, c.b * v]; return this; }
-    tri(a, b, c, ka, kb, kc) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = hypot(x, y, z); if (l < 1e-9) return; x /= l; y /= l; z /= l; const [P, N, C] = this.L[this.on]; P.push(...a, ...b, ...c); N.push(x, y, z, x, y, z, x, y, z); C.push(...(ka || this.k), ...(kb || this.k), ...(kc || this.k)); }
+    tri(a, b, c, ka, kb, kc) { if (this.warp) { a = this.warp(a); b = this.warp(b); c = this.warp(c); } const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = hypot(x, y, z); if (l < 1e-9) return; x /= l; y /= l; z /= l; const [P, N, C] = this.L[this.on]; P.push(...a, ...b, ...c); N.push(x, y, z, x, y, z, x, y, z); C.push(...(ka || this.k), ...(kb || this.k), ...(kc || this.k)); }
     // four corners in order; out: a direction the face must look in
     quad(a, b, c, d, out, k) { if (out) { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; if ((u[1] * v[2] - u[2] * v[1]) * out[0] + (u[2] * v[0] - u[0] * v[2]) * out[1] + (u[0] * v[1] - u[1] * v[0]) * out[2] < 0) [b, d] = [d, b], k && (k = [k[0], k[3], k[2], k[1]]); } this.tri(a, b, c, ...(k ? [k[0], k[1], k[2]] : [])); this.tri(a, c, d, ...(k ? [k[0], k[2], k[3]] : [])); }
     // a block on three axes given as half vectors
@@ -147,12 +173,112 @@
     return { hull: h.geo('hull'), glow: h.geo('glow') };
   }
 
-  function ark(S, o = {}) {
-    const lit = o.lit !== false, detail = (o.detail ?? 1) > .5 ? 1 : 0, parts = once(`ark${lit}${detail}`, () => arkParts({ lit, detail })), g = new T.Group(); g.name = 'The Ark';
-    for (const [k, geo] of Object.entries(parts)) if (geo) { const m = new T.Mesh(geo, MAT[k]()); m.name = 'The Ark, ' + k; m.castShadow = k === 'hull' && o.shadow !== false; m.receiveShadow = k === 'hull'; g.add(m); }
-    g.size = { height: 260, span: 195, shaft: 33, foot: 17 }; g.slots = {}; for (const [n, p] of Object.entries({ core: [0, 218.6, 14], door: [0, 0, 9], top: [-5.4, 260, 12] })) { const q = new T.Object3D(); q.name = n; q.position.set(...p); g.add(q); g.slots[n] = q; }
-    return g;
+  // ---------------------------------------------------------------- a Harrow. Built upright, blunt end up, blade to +z, then laid down
+  function harrowParts({ lit, detail, broken }) {
+    const h = new Heap(), R = K.rng(41), full = detail > .5, F = p => lit ? p : [.02, .018, .018], CY = 10, CUT = broken ? -21 : -99;
+    if (broken) { const N = (a, b) => sin(a * 1.7 + b * 2.3) * .5 + sin(a * 3.1 - b * 1.3) * .5; h.warp = p => { let [x, y, z] = p; if (y < -4) { const k = (-4 - y) / 17; x += 2.6 * k * k; z -= 1.8 * k * k; } if (x > 2.4 && y > 4 && y < 17) { const k = x - 2.4; x -= k * .5; z -= k * .55; y -= k * .3; } return [x + .16 * N(y, z), y + .1 * N(z, x), z + .16 * N(x, y)]; }; }
+    const body = new Skin([[-9, .12, .15, .2, 2], [-6, .5, .6, .9, 1.6], [0, 1.4, 1.2, 2.2, 1.2], [4, 2.5, 1.7, 3.8, .92], [7, 4.4, 2, 6.4, .74], [9, 6, 2.1, 8.6, .66], [11, 6.1, 2.1, 8.9, .66], [13, 4.6, 2, 6.6, .74], [15.5, 2.9, 1.7, 4.2, .95], [20, 1.8, 1.4, 2.4, 1.6], [26, 1.4, 1.2, 1.4, 2.4], [30.5, 1, .8, .8, 2.4]]);
+    h.ink('hull', '#2c3138', .7); body.shell(h, full ? 64 : 28, full ? [-9, -6, -3, 0, 2, 4, 5.5, 7, 8, 9, 10, 11, 12, 13, 14, 15.5, 18, 20, 26, 30.5] : [-9, -4, 0, 4, 7, 9, 11, 13, 15.5, 20, 30.5]); body.lid(h, 30.5, 1, 24);
+    // long narrow plates that lie along the ship like feathers
+    const gone = broken ? .5 : .88; for (const [a, b, rows, wide] of [[-6, 6, [3, 6], [.5, 1.2]], [5, 15, [1.6, 3.4], [.6, 1.7]], [15, 30, [4, 9], [.5, 1.4]]]) body.clad(h, R, { y0: a, y1: b, rows: full ? rows : rows.map(v => v * 1.8), wide: full ? wide : wide.map(v => v * 2.6), off: [.05, .34], keep: gone, col: DARK, cut: 1 });
+    // a blade from a to b: a flat six-sided bar that narrows to a point
+    const vane = (a, b, w, t, flat, n = full ? 4 : 2) => { const d = V(...b).sub(V(...a)).normalize(), f = V(...flat), u = V().crossVectors(d, f).normalize(), q = u.clone().cross(d); h.loft(ROW(0, 1, n).map(k => { const c = a.map((v, i) => lerp(v, b[i], k)), W = w * (1 - k ** 1.6 * .93), H = t * (1 - k * .8); return [[W, 0], [W * .5, H], [-W * .5, H], [-W, 0], [-W * .5, -H], [W * .5, -H]].map(([x, y]) => [c[0] + u.x * x + q.x * y, c[1] + u.y * x + q.y * y, c[2] + u.z * x + q.z * y]); })); };
+    const tint = () => h.ink('hull', R() < .3 ? PALE[floor(R() * 3)] : DARK[floor(R() * 4)], lerp(.7, 1.1, R()));
+    // the torn tips of both wings and of the fin behind: feathers of unequal length in two groups with a gap between them
+    const FEATHERS = full ? [[14.4, 14, .56], [13.2, 13.4, .8], [12, 12.8, 1.03], [11, 11.8, .9], [9.4, 9.4, .74], [8.2, 8.2, 1.05], [7, 7.6, .82], [5.6, 6.8, .58]] : [[13, 12.8, .95], [8.4, 8, 1]];
+    for (const s of [-1, 1]) for (const [y0, y1, k] of FEATHERS) { tint(); vane([s * 1.2, y0 + 1.4 * R(), .4 - R()], [s * 6.5 * k, y1, -.6 - .5 * R()], full ? .95 : 1.5, .2, [0, .15, 1]); }
+    for (const [y0, y1, k] of FEATHERS) { tint(); vane([.3 * (R() - .5), y0 + 1.4 * R(), -1.6], [.5 * (R() - .5), y1, -9.5 * k], full ? 1 : 1.6, .22, [1, .1, 0]); }
+
+    // the two blades with the slit between them. [height, across, front edge, back edge, half thickness]
+    const LONG = [[35, -.95, 3.4, 1.2, .35], [34.2, -.95, 4.6, -.1, .7], [30, -.95, 5.2, -.6, .82], [22, -.95, 5.45, -.4, .85], [16, -.95, 5.5, .6, .85], [13.4, -.95, 5.5, 2.3, .8], [4, -.9, 5.45, 2.7, .74], [-7, -.75, 5.1, 2.7, .68], [-8.6, -.7, 5, 2.5, .68], [-10, -.65, 4.95, 1.2, .66], [-16, -.5, 4.6, 1.1, .58], [-21, -.4, 4.3, 1.2, .5], [-27, -.2, 3.8, 1.3, .38], [-32, 0, 3.2, 1.5, .22], [-33.4, .05, 2.9, 1.6, .16], [-33.6, .05, 2.3, 1.6, .14], [-35, .1, 1.9, 1.75, .04]];
+    const SHORT = [[33.6, .85, 3.2, 1.2, .3], [32.8, .85, 4.3, .1, .6], [28, .9, 4.9, -.3, .72], [20, .95, 5.1, .3, .76], [15, .95, 5.1, 1.2, .74], [13.4, .95, 5.1, 2.4, .7], [4, .9, 5, 2.7, .66], [-7, .7, 4.6, 2.7, .55], [-14, .5, 4.1, 2.5, .42], [-22, .3, 3.5, 2.5, .24], [-27, .2, 3, 2.7, .05]];
+    const edge = (B, y) => { for (let i = 1; i < B.length; i++) if (y >= B[i][0]) { const k = (y - B[i][0]) / (B[i - 1][0] - B[i][0]); return B[i].map((v, j) => lerp(v, B[i - 1][j], clamp(k, 0, 1))); } return B[B.length - 1]; };
+    for (const [n, B0] of [[0, LONG], [1, SHORT]]) {
+      const B = B0.filter(b => b[0] > CUT); if (B.length < B0.length) { const e = edge(B0, CUT); B.push([CUT, ...e.slice(1)], [CUT - 1.6, e[1], e[2], lerp(e[2], e[3], .4), e[4] * .7], [CUT - 2.6, e[1], e[2] - .3, e[2] - .5, .06]); }
+      h.ink('hull', '#4a525c', .85); h.loft(B.map(([y, x, f, b, t]) => { const c = min(1, (f - b) * .34), m = min(.4, (f - b) * .2); return [[x, y, f], [x + t, y, f - c], [x + t, y, b + m], [x, y, b], [x - t, y, b + m], [x - t, y, f - c]]; }));
+      // plates and slots on its sides, a pale worn edge along its front
+      for (let i = 0; i < (full ? 120 : 14); i++) { const y = lerp(max(B[B.length - 1][0] + 6, -30), 32, R()), [, x, f, b, t] = edge(B, y), L = (full ? 1 : 2.2) * (.8 + 3.2 * R() * R()), w = (f - b - 1.4) * (.12 + .25 * R()); if (w < .1 || broken && R() < .4) continue; tint(); h.block([x + (R() < .5 ? 1 : -1) * t, y, lerp(b + .5 + w, f - 1.1 - w, R())], [.04 + .1 * R(), 0, 0], [0, L, 0], [0, 0, w]); }
+      if (full) { h.ink('hull', PALE[1], .9); for (let y = 31; y > B[B.length - 1][0] + 5; y -= 2.3) { if (R() < .25) continue; const a = edge(B, y), b = edge(B, y - 2); h.rod([a[1], y, a[2] + .02], [b[1], y - 2, b[2] + .02], .09, .09, 4); } }
+    }
+    // ties between the two blades, above and below the light
+    for (const y of full ? [31, 27, 23, 19, 15.5, 2, -3, -8, -13] : [24, 0, -10]) { const a = edge(LONG, y), b = edge(SHORT, y); h.ink('hull', '#363c44'); h.block([(a[1] + b[1]) / 2, y, (a[2] + a[3]) / 2 - .3], [abs(a[1] - b[1]) / 2, 0, 0], [0, .7 + .8 * R(), 0], [0, 0, .7]); }
+
+    // the light: a red ember held between the blades and the body, dark bars over it
+    h.ink('glow', '#ffffff'); { const n = full ? 24 : 12, m = full ? 14 : 8, p = (i, j) => { const a = i / m * PI, b = j / n * 2 * PI; return [1.95 * sin(a) * cos(b), CY + 3.1 * cos(a), 2.75 + 1.5 * sin(a) * sin(b)]; }, c = i => { const a = sin(i / m * PI), k = broken ? .35 : 1; return F([(.22 + 1 * a * a) * k, (.004 + .016 * a ** 4) * k, .005 * k]); }; for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const q = [p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j)]; h.quad(...q, [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2 - CY, (q[0][2] + q[2][2]) / 2 - 2.75], [c(i), c(i), c(i + 1), c(i + 1)]); } }
+    h.ink('hull', '#22252a'); for (let i = -2; i <= 2; i++) { const y = CY + i * 1.05, w = 2.05 * Math.sqrt(1 - (i / 3.3) ** 2); for (const s of [-1, 1]) { h.rod([s * w, y, 2.2], [s * w * .72, y, 4.1], .1, .1, 4); h.rod([s * w, y, 2.2], [s * w * .8, y, 1], .1, .1, 4); } }
+    if (lit && !broken) { h.ink('glow', '#ffffff'); for (let i = 0; i < 16; i++) { const y = lerp(-26, 30, R()), s = R() < .5 ? 1 : -1, [, x, f, b, t] = edge(LONG, y); h.k = [.9, .05, .02]; h.quad([x + s * (t + .16), y, b + .8], [x + s * (t + .16), y + .5, b + .8], [x + s * (t + .16), y + .5, b + .92], [x + s * (t + .16), y, b + .92], [s, 0, 0]); } }
+    // laid down: the point to +z, the blade underneath
+    const lay = new T.Matrix4().set(-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, 0, 1), out = { hull: h.geo('hull', 9), glow: h.geo('glow') }; for (const g of Object.values(out)) g && g.applyMatrix4(lay); return out;
   }
 
-  window.SHIPSDW = { ark };
+  // ---------------------------------------------------------------- an Asgardian skiff, bow to +z, its deck at .6
+  const DECK = .6;
+  function skiffParts({ lit, detail, guns }) {
+    const h = new Heap(), R = K.rng(53), full = detail > .5, F = p => lit ? p : [.03, .025, .02], BR = ['#8a7d6a', '#756a5b', '#978873'], PEW = ['#a09f9b', '#8f8f8d', '#aaa8a2'], ink = (c, v = 1) => h.ink('bronze', c, v);
+    // along the boat: [z, half width at the rim, height of the rim, height of the keel]
+    const ST = [[-4.7, .95, 1.5, .95], [-4.2, 1.45, 1.36, .62], [-3.2, 1.76, 1.2, .34], [-1.8, 1.86, 1.1, .22], [0, 1.82, 1.1, .2], [1.5, 1.6, 1.28, .26], [2.7, 1.25, 1.68, .46], [3.7, .84, 2.3, .9], [4.4, .48, 3, 1.62], [4.85, .22, 3.65, 2.5], [5.05, .05, 4.15, 3.5]], N = ST.length - 1;
+    const st = t => { const i = min(N - 1, floor(t)), k = t - i, p = j => ST[clamp(j, 0, N)]; return ST[i].map((_, a) => { const [q, b, c, d] = [p(i - 1)[a], p(i)[a], p(i + 1)[a], p(i + 2)[a]]; return .5 * (2 * b + (c - q) * k + (2 * q - 5 * b + 4 * c - d) * k * k + (3 * b - q - 3 * c + d) * k ** 3); }); };
+    const sec = (t, a, d = 0) => { const [z, W, G, Kz] = st(t), w = max(.01, W - d), b = min(G - .02, Kz + d), u = a * PI / 2; return [sign(u) * abs(sin(u)) ** .72 * w, G - (G - b) * cos(u) ** .62, z]; }, tz = z => { let a = 0, b = N; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; st(m)[0] < z ? a = m : b = m; } return (a + b) / 2; };
+    const nt = full ? 40 : 14, na = full ? 18 : 8, TS = ROW(0, N, nt), AS = ROW(-1, 1, na);
+    for (const d of [0, .1]) { ink(d ? '#6a635a' : '#5d554b', d ? .85 : 1); for (let i = 0; i < nt; i++) for (let j = 0; j < na; j++) { const q = [sec(TS[i], AS[j], d), sec(TS[i], AS[j + 1], d), sec(TS[i + 1], AS[j + 1], d), sec(TS[i + 1], AS[j], d)], m = (AS[j] + AS[j + 1]) / 2 * PI / 2, k = d ? -1 : 1; h.quad(...q, [k * sin(m), -k * cos(m), 0]); } }
+    ink('#5d554b'); for (let j = 0; j < na; j++) h.quad(sec(0, AS[j]), sec(0, AS[j + 1]), [0, 1.5, -4.7], [0, 1.5, -4.7], [0, 0, -1]);
+    // the rim: one profile of several ridges drawn along the gunwale. [outward, up]
+    const RIM = full ? [[-.14, -.2], [-.14, .02], [-.09, .065], [-.03, .065], [-.01, .015], [.04, .075], [.1, .07], [.13, .01], [.19, 0], [.23, -.07], [.2, -.15], [.16, -.165], [.2, -.23], [.18, -.32], [.13, -.345], [.15, -.41], [.05, -.46]] : [[-.12, -.16], [-.1, .05], [.1, .05], [.17, -.08], [.07, -.25]], nr = full ? 48 : 14, TR = ROW(0, N, nr);
+    for (const s of [-1, 1]) for (let i = 0; i < nr; i++) for (let j = 0; j + 1 < RIM.length; j++) { const P = (t, [o, u]) => { const [z, W, G] = st(t), k = clamp(W / .5, .02, 1); return [s * max(0, W + o * k), G + u, z]; }, a = RIM[j], b = RIM[j + 1]; ink(j % 4 === 1 || j % 4 === 2 ? '#b3a58c' : BR[j % 3], j % 3 === 2 ? .7 : 1); h.quad(P(TR[i], a), P(TR[i], b), P(TR[i + 1], b), P(TR[i + 1], a), [s * -(b[1] - a[1]) * -1, -(b[0] - a[0]) * -1, 0].map((v, q) => q === 0 ? s * (a[1] - b[1]) : q === 1 ? b[0] - a[0] : 0)); }
+    // the stem, which closes the bow between the two sides
+    ink('#978873'); for (const [a, b] of [[7.6, 8.4], [8.4, 9.2], [9.2, N]]) { const p = st(a), q = st(b); h.loft([[p, .09], [q, .07]].map(([[z, , G], w]) => [[-w, G + .06, z - .1], [w, G + .06, z - .1], [w, G - .34, z + .06], [-w, G - .34, z + .06]])); }
+    // ribs and long strakes on the outside, thin and brighter
+    const rib = full ? 34 : 8; for (let i = 1; i < rib; i++) { const t = i / rib * N, A = ROW(.16, .93, full ? 5 : 2); for (const s of [-1, 1]) for (let j = 0; j + 1 < A.length; j++) { ink(i % 3 ? '#a09078' : '#bdae92'); h.rod(sec(min(N, t + .07 * j), s * A[j], -.012), sec(min(N, t + .07 * j + .07), s * A[j + 1], -.012), i % 3 ? .016 : .028, i % 3 ? .016 : .028, 4); } }
+    if (full) for (const s of [-1, 1]) for (const a of [.3, .52, .74]) for (let i = 1; i < 32; i++) { ink('#93866f'); h.rod(sec(i / 32 * N, s * a, -.01), sec((i + 1) / 32 * N, s * a, -.01), .018, .018, 4); }
+    ink('#93866f'); for (let i = 0; i < nt; i++) h.rod(sec(TS[i], 0, -.02), sec(TS[i + 1], 0, -.02), .06, .06, full ? 6 : 4);
+
+    // the deck, its gratings, and the one lit grille
+    const half = z => { const [, W, G, Kz] = st(tz(z)), b = Kz + .1, c = clamp((G - DECK) / (G - b), 0, 1) ** (1 / .62); return (W - .1) * Math.sqrt(1 - c * c) ** .72 + .02; }, Z = ROW(-4, 2.9, full ? 18 : 7); ink('#5a5148', .8); for (let i = 0; i + 1 < Z.length; i++) h.quad([-half(Z[i]), DECK - .02, Z[i]], [half(Z[i]), DECK - .02, Z[i]], [half(Z[i + 1]), DECK - .02, Z[i + 1]], [-half(Z[i + 1]), DECK - .02, Z[i + 1]], [0, 1, 0]);
+    if (full) for (const s of [-1, 1]) for (let z = -2.5; z < 2.2; z += .82) { const w = min(.5, half(z) * .4), x = s * (.18 + w); ink('#8c8272'); h.block([x, DECK, z - .36], [w, 0, 0], [0, .022, 0], [0, 0, .02]); h.block([x, DECK, z + .36], [w, 0, 0], [0, .022, 0], [0, 0, .02]); for (const e of [-1, 1]) h.block([x + e * w, DECK, z], [.02, 0, 0], [0, .022, 0], [0, 0, .36]); ink('#6f675b'); for (let i = 0; i < 9; i++) h.block([x, DECK - .005, z - .3 + i * .075], [w, 0, 0], [0, .012, 0], [0, 0, .016]); }
+    h.ink('glow', '#ffffff'); for (let i = 0; i < 4; i++) { h.k = F([1.4, .24, .03]); const z = -2.15 + i * .13; h.quad([.98, .72, z], [1.5, .872, z], [1.5, .872, z + .08], [.98, .72, z + .08], [-.3, 1, 0]); } ink('#6b604f'); h.block([1.25, .745, -1.93], [.31, .09, 0], [-.012, .03, 0], [0, 0, .33]);
+
+    // two domed shells at the stern, panels between raised seams, and the helm between them
+    for (const s of [-1, 1]) {
+      // the shell: an arched hood open to the bow, from the rim to the helm
+      const n = full ? 16 : 7, m = full ? 8 : 3, P = (i, j, o = 0) => { const a = i / n * PI, k = j / m, w = lerp(.84, .5, k * k), t = lerp(.92, .34, k * k); return [s * (1 - cos(a) * (w + o)), 1.02 + sin(a) ** .8 * (t + o), -2.75 - 1.62 * k + .32 * sin(a) * (1 - k)]; };
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], a = (i + .5) / n * PI; ink(i < 3 || i >= n - 2 ? BR[(i + j) % 3] : PEW[(i >> 1) % 3], .95); h.quad(...q, [-s * cos(a), sin(a), .1]); }
+      if (full) for (const i of [2, 5, 8, 11, 14]) for (let j = 0; j < m; j++) { ink('#b0a288'); h.rod(P(i, j, .012), P(i, j + 1, .012), .026, .026, 5); }
+      for (let i = 0; i < n; i++) { ink('#b0a188'); h.rod(P(i, 0, .02), P(i + 1, 0, .02), .045, .045, full ? 6 : 4); }
+const mb = full ? 6 : 2, B = (i, j, o = 0) => { const a = P(i, 0, -.02), u = 1 - j / mb, c = [s, .66, -2.8], q = .62 * Math.sqrt(1 - u * u) + o; return [lerp(c[0], a[0], u), lerp(c[1], a[1], u), lerp(c[2], a[2], u) + q]; }; for (let i = 0; i < n; i++) for (let j = 0; j < mb; j++) { ink(PEW[(i >> 1) % 3], j === 0 ? .8 : 1); h.quad(B(i, j), B(i + 1, j), B(i + 1, j + 1), B(i, j + 1), [0, .3, 1]); } if (full) for (const i of [2, 5, 8, 11, 14]) for (let j = 0; j + 1 < mb; j++) { ink('#b5aa96'); h.rod(B(i, j, .012), B(i, j + 1, .012), .022, .022, 5); }
+      // the tall fin beside it, two flat tubes side by side, and the vents at its foot
+      const fin = (o, w) => { const B = [[2.05, .7, .09], [2.08, 1.2, .115], [2.15, 2.1, .11], [2.29, 3.4, .085], [2.41, 4.5, .045], [2.46, 5, .012]]; ink(o ? PEW[0] : BR[2]); h.loft(B.map(([x, y, t]) => [[t * .55, w * t * .5], [t * .55, -w * t * .5], [0, -w * t], [-t * .55, -w * t * .5], [-t * .55, w * t * .5], [0, w * t]].map(([a, b]) => [s * (x + a), y, -3.05 + o * t + b]))); }; fin(-.85, 1); fin(1.05, .75);
+      ink('#575048'); h.block([s * 1.94, .86, -3.05], [.12, 0, 0], [0, .36, 0], [0, 0, .32]); h.ink('glow', '#ffffff'); for (let i = 0; i < 4; i++) { const z = -3.31 + i * .16, x = s * 2.075, lo = F([1.5, .27, .035]), hi = F([.6, .07, .008]); h.quad([x, .54, z], [x, .54, z + .1], [x + s * .03, 1.3, z + .1], [x + s * .03, 1.3, z], [s, 0, 0], [lo, lo, hi, hi]); } h.k = F([1.1, .17, .02]); h.quad([s * 1.84, .6, -2.72], [s * 2.04, .6, -2.72], [s * 2.04, 1.15, -2.72], [s * 1.84, 1.15, -2.72], [0, 0, 1]);
+      // bent pipes that come down to the ground: it stands on them
+      for (const z of full ? [-3.2, -2.9, 1.1] : [-3, 1.1]) { const x = z > 0 ? 1.5 : 1.7, L = [[x, .62], [x + .26, .6], [x + .34, .48], [x + .34, .02]]; ink('#998d7b'); for (let i = 0; i < 3; i++) h.rod([s * L[i][0], L[i][1], z], [s * L[i + 1][0], L[i + 1][1], z], .05, .05, full ? 7 : 4); h.rod([s * (x + .34), .05, z], [s * (x + .34), 0, z], .06, .13, full ? 8 : 4); }
+    }
+    // the helm: a pedestal, a bar to hold, two small lamps
+    ink('#70675a'); h.block([0, .98, -3.3], [.13, 0, 0], [0, .4, .05], [0, -.02, .1]); ink('#b0a188'); h.rod([0, 1.38, -3.26], [0, 1.55, -2.98], .035, .03, 6); h.rod([-.2, 1.55, -2.98], [.2, 1.55, -2.98], .026, .026, 6);
+    for (const s of [-1, 1]) { const n = full ? 12 : 6; ink('#8f836e'); h.turn(s * .22, 1.2, [[.1, -3.3], [.1, -3.12], [.075, -3.1]], n); h.ink('glow', '#ffffff', 1); h.k = F([1.6, .6, .14]); h.turn(s * .22, 1.2, [[.075, -3.11], [.01, -3.09]], n); }
+    // a gun of six barrels on each side, on a fork at the rim
+    if (guns) for (const s of [-1, 1]) { const x = s * 1.36, y = 1.86, z = 1.75, n = full ? 6 : 4; ink('#70675a'); h.rod([x, 1.05, z], [x, 1.6, z], .07, .05, n); h.rod([x - .17, 1.62, z], [x + .17, 1.62, z], .04, .04, n); for (const e of [-1, 1]) h.rod([x + e * .17, 1.6, z], [x + e * .17, y, z], .03, .03, n); ink('#5b554c'); h.turn(x, y, [[.02, z - .5], [.12, z - .48], [.15, z - .3], [.15, z + .2], [.11, z + .3], [.02, z + .3]].reverse(), full ? 14 : 7); ink('#8f8272'); for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI, u = x + .075 * cos(a), v = y + .075 * sin(a); h.rod([u, v, z + .25], [u, v, z + 1.35], .024, .024, full ? 6 : 3); } ink('#b0a188'); for (const q of [.55, 1, 1.3]) h.turn(x, y, [[.115, z + q + .05], [.115, z + q]], full ? 14 : 7); h.rod([x - .1, y - .02, z - .48], [x - .1, y - .02, z - .72], .02, .02, 4); h.rod([x + .1, y - .02, z - .48], [x + .1, y - .02, z - .72], .02, .02, 4); }
+    return { bronze: soften(h.geo('bronze', 1.6), 32), glow: h.geo('glow') };
+  }
+
+  // faces that meet at less than an angle share their light, so that a curved shell looks curved
+  const soften = (g, deg) => { const P = g.attributes.position.array, N = g.attributes.normal.array, n = P.length / 3, at = new Map(), lim = cos(deg * PI / 180), out = new Float32Array(N.length); for (let i = 0; i < n; i++) { const k = `${Math.round(P[i * 3] * 2e3)},${Math.round(P[i * 3 + 1] * 2e3)},${Math.round(P[i * 3 + 2] * 2e3)}`; at.has(k) ? at.get(k).push(i) : at.set(k, [i]); } for (const L of at.values()) for (const i of L) { let x = 0, y = 0, z = 0; for (const j of L) if (N[i * 3] * N[j * 3] + N[i * 3 + 1] * N[j * 3 + 1] + N[i * 3 + 2] * N[j * 3 + 2] > lim) { x += N[j * 3]; y += N[j * 3 + 1]; z += N[j * 3 + 2]; } const l = hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; } g.attributes.normal.array.set(out); return g; };
+
+  // one ship as a group of meshes, or many of one kind in the same draws
+  const ship = (name, parts, o) => { const g = new T.Group(); g.name = name; for (const [k, geo] of Object.entries(parts)) if (geo) { const m = new T.Mesh(geo, MAT[k]()); m.name = `${name}, ${k}`; m.castShadow = k !== 'glow' && o.shadow !== false; m.receiveShadow = k !== 'glow'; g.add(m); } return g; };
+  const many = (name, parts, list, o) => { const g = new T.Group(), M = new T.Matrix4(), q = new T.Quaternion(); g.name = name; for (const [k, geo] of Object.entries(parts)) if (geo) { const m = new T.InstancedMesh(geo, MAT[k](), list.length); m.name = `${name}, ${k}`; m.frustumCulled = false; m.castShadow = k !== 'glow' && o.shadow !== false; m.receiveShadow = k !== 'glow'; list.forEach((p, i) => m.setMatrixAt(i, M.compose(V(...p.at), q.setFromEuler(new T.Euler(...(p.turn || [0, 0, 0]))), V(1, 1, 1).multiplyScalar(p.scale || 1)))); g.add(m); } return g; };
+  const slots = (g, L) => { g.slots = {}; for (const [n, p] of Object.entries(L)) { const q = new T.Object3D(); q.name = n; q.position.set(...p); g.add(q); g.slots[n] = q; } return g; };
+
+  const harrowOf = o => { const lit = o.lit !== false, detail = (o.detail ?? 1) > .5 ? 1 : 0, broken = !!o.broken; return once(`harrow${lit}${detail}${broken}`, () => harrowParts({ lit, detail, broken })); };
+  const harrow = (S, o = {}) => { const g = slots(ship('Harrow', harrowOf(o), o), { core: [0, -2.75, -10], point: [0, -1.8, o.broken ? 23 : 35] }); g.size = { length: 70, span: 13, height: 15 }; return g; };
+  const harrows = (S, list, o = {}) => many('Harrows', harrowOf(o), list, o);
+
+  const skiffOf = o => { const lit = o.lit !== false, detail = (o.detail ?? 1) > .5 ? 1 : 0, guns = !!o.guns; return once(`skiff${lit}${detail}${guns}`, () => skiffParts({ lit, detail, guns })); };
+  const skiff = (S, o = {}) => { const g = slots(ship('Skiff', skiffOf(o), o), { steer: [0, DECK, -2.6], left: [-.62, DECK, -.6], right: [.62, DECK, .5], gunLeft: [1.36, DECK, .75], gunRight: [-1.36, DECK, .75] }); g.deck = DECK; g.size = { length: 10, span: 5, height: 5 }; return g; };
+  const skiffs = (S, list, o = {}) => many('Skiffs', skiffOf(o), list, o);
+
+  function ark(S, o = {}) {
+    const lit = o.lit !== false, detail = (o.detail ?? 1) > .5 ? 1 : 0, g = ship('The Ark', once(`ark${lit}${detail}`, () => arkParts({ lit, detail })), o);
+    g.size = { height: 260, span: 195, shaft: 33, foot: 17 }; return slots(g, { core: [0, 218.6, 14], door: [0, 0, 9], top: [-5.4, 260, 12] });
+  }
+
+  window.SHIPSDW = { ark, harrow, harrows, skiff, skiffs };
 })();
