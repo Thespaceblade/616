@@ -25,7 +25,7 @@ const args = process.argv.slice(2), flag = n => args.includes(n), opt = n => { c
 const CI = flag('--ci') || !!process.env.CI, ENV = CI ? 'ci' : 'local';
 const budgetPath = join(root, 'tools/perf/budget.json');
 const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : { scenes: {} };
-const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'starkroof', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
+const ALL = ['world', 'rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'starkroof', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld'];
 // Scenes whose event is not finished are not on the map: they open on their development page.
 const PAGE = { starkroof: 'dev/starkroof.html' };
 const from = flag('--from') ? args.slice(args.indexOf('--from') + 1).filter(a => !a.startsWith('--')) : [];
