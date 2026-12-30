@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Monaco set · development</title>
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  nav.dev{position:fixed;left:12px;top:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  footer.dev{position:fixed;left:12px;right:12px;bottom:10px;z-index:5;font-size:12px;text-shadow:0 1px 3px #000}
+  footer.dev a{color:inherit}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading Monaco</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Monaco views"></nav>
+<footer class="dev"><div id="about"></div><div>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</div></footer>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="districts/life.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/armor.js"></script>
+<script src="core/armor-mark5.js"></script>
+<script src="core/effects.js"></script>
+<script src="core/effects-bolt.js"></script>
+<script src="core/effects-whip.js"></script>
+<script src="core/racers.js"></script>
+<script src="core/limousine.js"></script>
+<script src="core/whiplash.js"></script>
+<script src="districts/london.js"></script>
+<script src="districts/london-light.js"></script>
+<script src="districts/monaco.js"></script>
+<script src="districts/monaco-race.js"></script>
+<script src="scenes/monaco.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  // dev/monaco.html#vanko and the like for the scene's viewpoints (SC.monaco.spots); #@x,y,z,tx,ty,tz,fov for any other
+  const spot = decodeURIComponent(location.hash.slice(1));
+  MONACO.spot = spot;
+  document.querySelector('nav.dev').innerHTML = SC.monaco.spots.map(({ id: k, name: v }) => `<a href="dev/monaco.html#${k}"${k === spot ? ' aria-current="page"' : ''}>${v}</a>`).join('');
+  document.getElementById('about').textContent = 'The Monaco Grand Prix attack (Iron Man 2).';
+  addEventListener('hashchange', () => location.reload());
+  window.VIEW = NYC.makeView(document.getElementById('stage'), 'monaco', { wheel: true });
+</script>
+</body>
+</html>

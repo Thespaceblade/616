@@ -163,6 +163,7 @@ window.K.districts = (() => {
       up: f => S.up(t => { if (group.visible && group.parent) f(t); }),
       built: lotAt ? (x, z) => lotAt(o0[0] + x * sx, o0[1] + z) : () => undefined,
       has: name => !without.includes(name),
+      fine: !!o.fine,                      // drawn for a camera that stands in it: worn surfaces and rounder small parts, where a district has them
       away: (x, z) => o.map ? 0 : Math.hypot(o0[0] + x * sx, o0[1] + z),      // metres from the middle of the scene (0 on the map)
       clear: (x, z) => clear.some(c => Math.hypot(o0[0] + x * sx - c[0], o0[1] + z - c[1]) < c[2]),
     };
@@ -220,7 +221,7 @@ window.K.districts = (() => {
           if (!e.near && !building) {
             building = true;
             try {
-              e.near = make(S, D, e.d, 'near', e.o); e.far.near = e.near;
+              const ups = S.ups.length; e.near = make(S, D, e.d, 'near', e.o); e.far.near = e.near; e.ups = new Set(S.ups.slice(ups));
               // On the daytime map a model's lamps light nothing, and each new light rebuilds every program
               // on the map. Its first frames are drawn out of sight (engine.js K.stage) before it is shown.
               const lamps = []; e.near.group.traverse(q => { if (q.isPointLight || q.isSpotLight) lamps.push(q); }); for (const q of lamps) q.removeFromParent();
@@ -232,7 +233,7 @@ window.K.districts = (() => {
         for (const e of M.list) { if (e.near && e.ready) e.near.group.visible = e.want; e.far.group.visible = !e.want; }
         // full models left far behind are let go, the farthest first
         const kept = M.list.filter(e => e.near && e.ready && !e.want).sort((a, b) => b.dist - a.dist);
-        while (kept.length > MAP_KEEP - MAP_NEAR) { const e = kept.shift(); e.near.group.traverse(q => { if (q.geometry) q.geometry.dispose(); }); e.near.group.removeFromParent(); e.near = e.far.near = null; }
+        while (kept.length > MAP_KEEP - MAP_NEAR) { const e = kept.shift(); S.release(e.near.group); S.ups = S.ups.filter(f => !e.ups.has(f)); if (S.live) S.live = S.live.filter(f => !e.ups.has(f)); e.near = e.far.near = null; }
       };
     }
     S._districtMap.list.push({ d, o, far, near: null, dist: 1e9 });

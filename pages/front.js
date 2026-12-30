@@ -9,7 +9,6 @@
     ${UI.script(e.title, 20)}
     ${e.place ? `<p class="meta"><span>${e.place}</span>${e.boro ? `<span>${e.boro}</span>` : ''}</p>` : ''}
     <p>${e.text}</p>
-    <p class="after">${e.after}</p>
     <p class="src">${UI.badge(e)}</p>
     <a class="btn" href="map.html#${e.id}">See it on the map</a>`;
 
@@ -71,7 +70,7 @@
       const go = () => { location.href = 'map.html'; }, t0 = performance.now();
       orb.classList.add('going');
       let doc; try { doc = await ready(); await surround(); } catch { return go(); }
-      while (!N.drawn('world')) { if (performance.now() - t0 > 15000) return go(); N.warm('world', true); await sleep(40); }
+      while (!N.drawn('world')) { if (N.plain || performance.now() - t0 > 15000) return go(); N.warm('world', true); await sleep(40); }   // (N.plain: no WebGL, engine.js; the map opens as a page)
       // What the page's 3D windows show now stays in them as a picture while the canvas goes to the globe.
       const seen = [...document.querySelectorAll('.stage')].filter(el => { const r = el.getBoundingClientRect(); return !el.hidden && r.bottom > 0 && r.top < innerHeight; });
       await Promise.race([Promise.all(seen.map(async el => { const c = await N.picture(el); c.className = 'kept'; el.prepend(c); if (el.id === 'cover-stage') window.KEPT = c; })), sleep(600)]);
@@ -135,7 +134,7 @@
   list.innerHTML = E.map(e => `<li><button data-id="${e.id}"><b>${e.year.replace('c. ', '')}</b><span>${e.title}</span>${UI.badge(e, 'sm')}</button></li>`).join('');
 
   const items = [...rail.querySelectorAll('[data-id]'), ...list.querySelectorAll('[data-id]')];
-  const stage = $('tl-stage'), still = $('tl-still'), view = N.makeView(stage, null);
+  const stage = $('tl-stage'), still = $('tl-still'), view = N.makeView(stage, null, { onReady: () => points.arrive() }), points = window.VIEWPOINTS.row(view, stage.querySelector('.ctl'));   // its other places to stand (core/viewpoints.js)
   const out = $('tl-copy');
   let current = null;
   function pick(id, scroll) {
@@ -147,7 +146,8 @@
     // An event whose scene is not built yet gets a still window in place of the stage.
     const has = UI.hasScene(id);
     stage.hidden = !has; still.hidden = has;
-    if (has) N.show(view, id);
+    points.leave();
+    if (has) { N.show(view, id); if (view.state === 'ready') points.arrive(); }
     else { still.innerHTML = `<div class="glass" data-glass="${id === 'incursion' ? 'incursion' : 'window'}"></div>`; UI.glass(still); }
     // The arrows lead to the neighbours: have their scene code in the cache.
     const L = shown(), i = L.indexOf(e); [L[i + 1] || L[0], L[i - 1] || L[L.length - 1]].forEach(n => N.soon?.(n.id));

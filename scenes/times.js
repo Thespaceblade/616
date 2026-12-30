@@ -16,38 +16,23 @@
   // ------------------------------------------------------------------ instanced parts
   // One draw per geometry/finish (as in rebirth43.js): vehicles, steps, furniture.
   function workshop(S, shadow = true, lod = 1) {
-    const groups = new Map(); let parent = new T.Matrix4();
-    const wheel = new T.CylinderGeometry(1, 1, 1, lod < 1 ? 8 : 18); wheel.rotateZ(PI / 2);
-    const G = { box: new T.BoxGeometry(), cyl: new T.CylinderGeometry(1, 1, 1, lod < 1 ? 7 : 14), wheel, ball: new T.SphereGeometry(1, lod < 1 ? 8 : 14, lod < 1 ? 6 : 10) };
+    const SH = K.kit.shape, wheel = SH.own('times-wheel' + (lod < 1 ? 8 : 18), () => new T.CylinderGeometry(1, 1, 1, lod < 1 ? 8 : 18).rotateZ(PI / 2));
+    const G = { box: SH.cube, cyl: SH.drum(lod < 1 ? 7 : 14), wheel, ball: SH.ball(lod < 1 ? 8 : 14, lod < 1 ? 6 : 10) };
     const M = {
-      paint: std('#fff', .26, .35, { envMapIntensity: 1.25 }), matte: std('#fff', .84), metal: std('#fff', .32, .85),
-      glass: std('#fff', .05, .3, { envMapIntensity: 1.7 }), rubber: std('#fff', .92),
-      lit: new T.MeshBasicMaterial({ color: '#fff' }),
+      paint: K.surface('enamel', { envMapIntensity: 1.25 }), matte: K.surface('matte'), metal: K.surface('metal'),
+      glass: K.surface('glass'), rubber: K.surface('rubber'),
+      lit: K.mat.basic({ color: '#fff' }),
       redglass: std('#fff', .12, .05, { emissive: '#ff1d22', emissiveIntensity: .55, envMapIntensity: 1.4 }),
       clear: std('#fff', .04, .1, { transparent: true, opacity: .28, envMapIntensity: 1.8, depthWrite: false }),
     };
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = parent; parent = parent.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); parent = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
-    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => part(G.box, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0) => part(G.cyl, m, col, mat(x, y, z, r, h, r, rx, 0, rz));
-    const whl = (col, x, y, z, r, w, m = M.rubber) => part(G.wheel, m, col, mat(x, y, z, w, r, r));
-    const ball = (col, x, y, z, w, h, d, m = M.matte) => part(G.ball, m, col, mat(x, y, z, w, h, d));
-    function rod(col, a, b, r, m = M.metal) {
-      const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A);
-      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize());
-      part(G.cyl, m, col, new T.Matrix4().compose(A.lerp(B, .5), q, new T.Vector3(r, u.length(), r)));
-    }
-    function finish(name) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
-        im.castShadow = shadow && m !== M.lit && m !== M.clear; im.receiveShadow = shadow && m !== M.lit;
-        im.name = name || 'Times Square props'; S.add(im);
-      }
-      groups.clear();
-    }
-    return { S, here: () => parent.clone(), at, box, cyl, whl, ball, rod, finish, M };
+    const k = K.kit({ ...K.kit.baked, to: S, cast: (m, s) => s && m !== M.lit && m !== M.clear, receive: (m, s) => s && m !== M.lit }), { at } = k;
+    const box = (col, x, y, z, w, h, d, m = M.matte, rx = 0, ry = 0, rz = 0) => k.put(G.box, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (col, x, y, z, r, h, m = M.matte, rx = 0, rz = 0) => k.put(G.cyl, m, col, x, y, z, r, h, r, rx, 0, rz);
+    const whl = (col, x, y, z, r, w, m = M.rubber) => k.put(G.wheel, m, col, x, y, z, w, r, r);
+    const ball = (col, x, y, z, w, h, d, m = M.matte) => k.put(G.ball, m, col, x, y, z, w, h, d);
+    const rod = (col, a, b, r, m = M.metal) => k.rod(G.cyl, m, col, a, b, r);
+    const finish = name => { for (const im of k.finish(S, shadow)) im.name = name || 'Times Square props'; };
+    return { S, here: () => k.frame.clone(), at, box, cyl, whl, ball, rod, finish, M };
   }
 
   // ------------------------------------------------------------------ 2011 vehicles (local +z forward)
@@ -85,9 +70,9 @@
 
   // Bake a posed CH figure into one vertex-coloured geometry; `cell` > 0 clusters vertices (crowd LOD).
   function bake(kind, o, cell) {
-    const holder = new T.Group(), S0 = { add: x => holder.add(x), up() {} };
+    const holder = new T.Group(), S0 = { add: x => holder.add(x), up() {} }, nor = [];
     // Clustered (far) crowd variants start from the figure's light build.
-    const f = CH.figure(S0, kind, o.seed || 0, o.seed2 || 0, { pose: o.pose || 'stand', outfit: o.outfit || '', phase: o.phase || 0, lod: cell ? 1 : 0 });
+    const f = o.make ? o.make(S0) : CH.figure(S0, kind, o.seed || 0, o.seed2 || 0, { pose: o.pose || 'stand', outfit: o.outfit || '', phase: o.phase || 0, lod: cell ? 1 : 0 });
     f.position.set(0, 0, 0); f.rotation.set(0, 0, 0);
     if (o.after) o.after(f);
     if (CH.settle) CH.settle(f, cell ? 2 : 1);
@@ -100,17 +85,17 @@
       const mm = Array.isArray(m.material) ? m.material[0] : m.material;
       const hx = hexOf(mm), to = o.map && o.map(hx, m);
       tmp.copy(to ? C(to) : mm.color || C('#808080'));
-      const p = g0.attributes.position.array, paint = CH.shade && CH.shade(mm, g0), c1 = new T.Color();
-      for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); c1.copy(tmp); if (paint) paint(i / 3, c1); col.push(c1.r, c1.g, c1.b); }
+      const p = g0.attributes.position.array, nn = g0.attributes.normal.array, paint = CH.shade && CH.shade(mm, g0), c1 = new T.Color();
+      for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); nor.push(nn[i], nn[i + 1], nn[i + 2]); c1.copy(tmp); if (paint) paint(i / 3, c1); col.push(c1.r, c1.g, c1.b); }
       g0.dispose();
     });
     if (cell) return cluster(pos, col, cell);
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    g.computeVertexNormals(); return g;
+    g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return g;
   }
-  // Vertex-clustering LOD that keeps each surviving triangle's own colour and flat shading,
-  // so collars, sleeves, hair and trousers stay crisp instead of bleeding into one another.
+  // Vertex-clustering LOD that keeps each surviving triangle's own colour, so collars, sleeves, hair and trousers stay
+  // crisp instead of bleeding into one another; the shading runs smoothly over the joined corners, as on the full figure.
   function cluster(pos, col, cell) {
     const map = new Map(), P = [], N = [], ids = new Int32Array(pos.length / 3);
     for (let i = 0; i < pos.length / 3; i++) {
@@ -121,16 +106,17 @@
       N[id]++; P[id * 3] += x; P[id * 3 + 1] += y; P[id * 3 + 2] += z; ids[i] = id;
     }
     for (let id = 0; id < N.length; id++) { P[id * 3] /= N[id]; P[id * 3 + 1] /= N[id]; P[id * 3 + 2] /= N[id]; }
-    const seen = new Set(), out = [], oc = [];
+    const seen = new Set(), out = [], oc = [], who = [], sum = new Float32Array(P.length);
     for (let t = 0; t < ids.length; t += 3) {
       const a = ids[t], b = ids[t + 1], c = ids[t + 2];
       if (a === b || b === c || a === c) continue;
       const k = [a, b, c].sort((p, q) => p - q).join(','); if (seen.has(k)) continue; seen.add(k);
-      for (const v of [a, b, c]) { out.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); oc.push(col[t * 3], col[t * 3 + 1], col[t * 3 + 2]); }
+      const at = v => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], [p, q, r] = [at(a), at(b), at(c)], u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], w = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      for (const v of [a, b, c]) { out.push(...at(v)); oc.push(col[t * 3], col[t * 3 + 1], col[t * 3 + 2]); who.push(v); for (let i = 0; i < 3; i++) sum[v * 3 + i] += n[i]; }
     }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(out, 3)); g.setAttribute('color', new T.Float32BufferAttribute(oc, 3));
-    g.computeVertexNormals(); return g;
+    g.setAttribute('normal', new T.Float32BufferAttribute(who.flatMap(v => { const l = Math.hypot(sum[v * 3], sum[v * 3 + 1], sum[v * 3 + 2]) || 1; return [sum[v * 3] / l, sum[v * 3 + 1] / l, sum[v * 3 + 2] / l]; }), 3)); return g;
   }
   // Crowd poses on top of the CH rig (applied before baking)
   const POSE = {
@@ -152,9 +138,9 @@
     let tris = 0;
     for (const [v, ps] of byV) {
       const g = variants[v](near);
-      const im = new T.InstancedMesh(g, mat, ps.length);
-      ps.forEach((p, i) => { Q.setFromAxisAngle(Y, p.ry); const s = p.s || 1; Mx.compose(P.set(p.x, p.y || 0, p.z), Q, Sc.set(s, s, s)); im.setMatrixAt(i, Mx); im.setColorAt(i, C('#ffffff').multiplyScalar(.86 + ((i * 37) % 23) / 100)); });
-      im.castShadow = near === true; im.receiveShadow = true; im.name = near === true ? 'Crowd near' : 'Crowd'; S.add(im);
+      const ck = K.kit({ cast: () => near === true, receive: () => true, each: m => { m.name = near === true ? 'Crowd near' : 'Crowd'; } });
+      ps.forEach((p, i) => { Q.setFromAxisAngle(Y, p.ry); const s = p.s || 1; Mx.compose(P.set(p.x, p.y || 0, p.z), Q, Sc.set(s, s, s)); ck.part(g, mat, C('#ffffff').multiplyScalar(.86 + ((i * 37) % 23) / 100), Mx); });
+      ck.finish({ add: o => S.add(o) }, true);
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * ps.length;
     }
     return tris;
@@ -181,7 +167,7 @@
     let TK = { e: -19, u: 133, w: 10.5, l: 21 };          // the red steps (the district's survey replaces this below)
     const eB = u => -43 - .234 * (u - 150);   // Broadway's line through the bowtie, from the survey
     { const c0 = at2(TK.e, TK.u); S.streetCut = [[H[0], H[1], 14], [c0[0], c0[1], 30]]; for (let u = -240; u <= 110; u += 30) { const q = at2(eB(u), u); S.streetCut.push([q[0], q[1], 12]); } }
-    const B = await SC._h.baseA(S, D, 'day', { shadow: 300, at: [H[0], 0, H[1]] });
+    const B = await SC._h.baseA(S, D, { shadow: 300, at: [H[0], 0, H[1]] });
     const ix = B.ix, ST = surveyTests(D);
     const open = (x, z) => !ix.inside(x, z, .6);
 
@@ -204,8 +190,8 @@
     await SC._h.pause();
     // ---------------------------------------------------------------- traffic: stopped dead around him
     const SUV = [   // e, u, heading (rad), open doors — six black Suburbans box him in at the 47th Street crossing
-      [HE - 5.2, HU + 6.5, UPT + 1.15, [11]], [HE + 5.4, HU + 7.2, UPT - 1.0, [-11]], [HE + 10.5, HU + .8, WESTW + .25, [11, 12]],
-      [HE - 10.5, HU - .2, EASTW - .3, [-11]], [HE + 3.2, HU - 8.2, DOWN + .32, [11, -11]], [HE - 2.6, HU - 9.8, DOWN - .28, [-11, 12]],
+      [HE - 4.6, HU + 7.4, UPT + 1.15, [11]], [HE + 5.4, HU + 7.2, UPT - 1.0, [-11]], [HE + 10.5, HU + .8, WESTW + .25, [11, 12]],
+      [HE - 18, HU + 3, EASTW - .3, [-11]], [HE + 4.6, HU - 12.4, DOWN + .32, [11, -11]], [HE - 3.2, HU - 13.2, DOWN - .28, [-11, 12]],
     ];
     const suvs = SUV.map(([e, u, ry, doors]) => { const [x, z] = at2(e, u); vehicle(A, 'suv', x, z, ry, { col: '#08090b', doors }); return { x, z, ry }; });
     const near = [];
@@ -247,33 +233,7 @@
     // Steve Rogers, mid-stop, in his own clothes from the staged room: a tight white crew-neck T-shirt with short sleeves,
     // high-waisted pleated khaki trousers, a brown belt and brown shoes; dark-blond hair cut short at the back and sides,
     // longer on top and parted on his left, combed over (a 1940s cut).
-    const steve = CH.figure(S, 'civilian', H[0], H[1], { ry: DOWN - .5, outfit: 'casual', build: 'heroic', hair: 'side' }); steve.name = 'steve';
-    const SKIN_S = '#d9a27f', TEE = '#f3f1ea', KHAKI = '#a08c62', HAIR = '#9c7440';
-    recolor(steve, h => h === '161922' || h === '3d5577' ? KHAKI : h === '15171c' ? '#3c2617' : h === 'e4e0d8' ? TEE : isSkin(h) ? SKIN_S : null);
-    limbsTo(steve, SKIN_S, 'fore'); limbsTo(steve, SKIN_S, 'upper');      // bare arms below the short sleeves
-    { const r = steve.rig;
-      r.trunk.scale.x *= 1.09; r.trunk.scale.z *= 1.04;                     // the serum build: broad chest and shoulders
-      const tee = std(TEE, .78), kh = std(KHAKI, .82), hairM = std(HAIR, .62), belt = std('#4a2e1b', .45, .1), brass = std('#b89a4e', .3, .8);
-      const mesh = (g, m, parent, p, sc, rot) => { const o = new T.Mesh(g, m); o.position.set(...p); if (sc) o.scale.set(...sc); if (rot) o.rotation.set(...rot); o.castShadow = true; parent.add(o); return o; };
-      const ball = new T.SphereGeometry(1, 20, 14), tube = new T.CylinderGeometry(.96, 1.04, 1, 18, 1, false);
-      // short sleeves: closed tubes round the top of each upper arm (rest-pose shoulder -> elbow axis in the arm's frame)
-      r.arms.forEach((arm, i) => {
-        const s = i ? 1 : -1, wide = r.build ? r.build.wide : .27;
-        const A0 = new T.Vector3(s * wide, .518, 0), E0 = arm.bindE ? new T.Vector3(...arm.bindE) : new T.Vector3(s * .31, .24, .035), d = E0.clone().sub(A0);
-        const c = A0.clone().addScaledVector(d, .1), o = mesh(tube, tee, arm.upper, c.toArray(), [.097, d.length() * .6, .097]);
-        o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); o.material.side = T.DoubleSide;
-      });
-      // crew neck and the tucked-in hem
-      mesh(new T.TorusGeometry(.082, .014, 8, 24), tee, r.trunk, [0, .6, .012], null, [PI / 2 - .2, 0, 0]);
-      // trousers: high waistband, belt and buckle, front pleats
-      mesh(new T.CylinderGeometry(.176, .18, .1, 24), kh, r.trunk, [0, .045, 0], [1, 1, .74]);
-      mesh(new T.CylinderGeometry(.18, .182, .035, 24), belt, r.trunk, [0, .075, 0], [1, 1, .75]);
-      mesh(new T.BoxGeometry(.045, .032, .012), brass, r.trunk, [0, .075, .136]);
-      // his own belt and buckle replace the stock ones
-      r.trunk.children.forEach(o => { if (o.isMesh && ['2a211c', 'acbdc9'].includes(o.material.color.getHexString())) o.visible = false; });
-      // hair: the figure's side-parted cut (short back and sides, longer on top), in his colour
-      r.head.children.forEach(o => { if (o.isMesh && o.material.color.getHexString() === 'af8049') o.material = hairM; });
-    }
+    const steve = WEAR.steve(S, H[0], H[1], { ry: DOWN - .5 });
     legs(steve, [-.52, .72, .3, .12], .06);
     steve.rig.trunk.rotation.x = .16;
     steve.rig.arms[0].reach(-.44, .2, .18); steve.rig.arms[1].reach(.46, .26, -.02);
@@ -282,46 +242,33 @@
     await SC._h.pause();
     // Nick Fury: long black leather coat, black turtleneck, eyepatch, shaved head; walking up through the cars.
     const FU = K.still ? at2(HE + 2.4, HU - 1.3) : at2(HE + 2, HU - 16.5);   // the still has him already through the cars, a few steps from Steve
-    const fury = CH.figure(S, 'civilian', FU[0], FU[1], { ry: head(H[0] - FU[0], H[1] - FU[1]), outfit: 'tailored' });
-    const fs = '#4b2f22';
-    recolor(fury, (h, o) => isSkin(h) ? fs : h === '513227' ? fs : h === '323541' ? '#0d0d0f' : h === '161922' ? '#0c0c0e' : null);
+    const fury = WEAR.fury(S, FU[0], FU[1], { ry: head(H[0] - FU[0], H[1] - FU[1]) });
     legs(fury, [-.3, .1, .25, .05], .03);
     fury.rig.arms[0].reach(-.3, -.06, -.1); fury.rig.arms[1].reach(.3, -.06, .14);
-    { const coat = std('#111113', .42, .05, { side: T.DoubleSide }), sk = new T.Mesh(new T.CylinderGeometry(.215, .36, .68, 20, 1, true), coat); sk.position.set(0, -.3, -.01); sk.scale.z = .78; fury.rig.trunk.add(sk);
-      const col = new T.Mesh(new T.CylinderGeometry(.11, .17, .13, 16, 1, true), coat); col.position.set(0, .62, 0); fury.rig.trunk.add(col);
-      const patch = new T.Mesh(new T.SphereGeometry(.05, 12, 8), std('#050505', .5)); patch.position.set(.052, .01, .128); patch.scale.set(1, .85, .35); fury.rig.head.add(patch);
-      const strap = new T.Mesh(new T.TorusGeometry(.142, .006, 4, 28), std('#050505', .5)); strap.position.set(0, .03, -.02); strap.rotation.set(PI / 2 - .35, 0, 0); fury.rig.head.add(strap); }
     cast.push(fury);
     await SC._h.pause();
-    // S.H.I.E.L.D. agents at the open doors: dark suits and tactical black, sidearms up
-    const agents = [[HE - 3.2, HU + 4.2, 1], [HE + 3.6, HU + 4.6, 1], [HE + 7.8, HU - .6, 1], [HE - 7.6, HU + 1.6, 1], [HE + 5.6, HU - 6.2, 1], [HE - 4.9, HU - 7.6, 0], [HE + 8.8, HU + 3.2, 0], [HE - 1.2, HU + 9.8, 1], [HE + .2, HU - 6.4, 0]];
+    // S.H.I.E.L.D. agents at the open doors: dark suits, sidearms up
+    const agents = [[HE - 3.2, HU + 4.2, 1], [HE + 3.6, HU + 4.6, 1], [HE + 7.8, HU - .6, 1], [HE - 7.6, HU + 1.6, 1], [HE + 7.2, HU - 10.4, 1], [HE - 5.6, HU - 11.4, 0], [HE + 8.8, HU + 3.2, 0], [HE - 1.2, HU + 9.8, 1], [HE + .7, HU - 11.2, 0]];
     agents.forEach(([e, u, aim], i) => {
-      const [x, z] = at2(e, u), f = CH.figure(S, 'civilian', x, z, { ry: head(H[0] - x, H[1] - z) + (R() - .5) * .3, outfit: 'tailored', pose: 'stand' });
-      const tac = i % 3 === 2;
-      recolor(f, h => h === '323541' ? (tac ? '#141518' : '#1a1c21') : h === '161922' ? '#121316' : h === '513227' ? '#1b1410' : null);
-      if (aim) { f.rig.arms[1].reach(.06, .5, .58); f.rig.arms[0].reach(-.02, .48, .55); const gun = new T.Mesh(new T.BoxGeometry(.04, .12, .2), std('#151515', .4, .6)); gun.position.set(0, .06, .1); f.rig.hands[1].add(gun); legs(f, [-.28, .2, .22, .12], .03); }
-      else { f.rig.arms[0].reach(-.28, -.08, .04); f.rig.arms[1].reach(.18, .1, .3); }
+      const [x, z] = at2(e, u), f = WEAR.agent(S, x, z, { ry: head(H[0] - x, H[1] - z) + (R() - .5) * .3, aim: !!aim, look: i + (i === 3 ? 2 : 0), lod: i === 8 || i === 0 ? 0 : 1 });
+      if (aim) legs(f, [-.28, .2, .22, .12], .03); else { f.rig.arms[0].reach(-.28, -.08, .04); f.rig.arms[1].reach(.18, .1, .3); }
       cast.push(f);
     });
 
     await SC._h.pause();
     // ---------------------------------------------------------------- the crowd: same figure style, true scale
-    const outfits = [['', 1], ['casual', 2], ['student', 3], ['mj', 4], ['tailored', 5], ['', 6], ['crew', 7], ['', 8], ['mj', 9], ['', 10], ['student', 11], ['', 12]];
     const poses = ['rest', 'phone', 'walk', 'photo', 'point', 'rest', 'hips', 'walk', 'phone', 'rest', 'photo', 'walk'];
-    const tints = ['#2b3442', '#7a2c2a', '#c8c1b3', '#3d5f3a', '#1d1f24', '#6e5a7d', '#b46b2c', '#253f66', '#8b8f96', '#d9cfb8', '#5a3b2a', '#a83b5b'];
-    const variant = i => near => bake('civilian', {
-      seed: 3 + i * 7, seed2: 11 + i * 13, outfit: outfits[i][0], pose: 'stand',
-      after: f => POSE[poses[i]](f, i % 2 ? 1 : -1),
-      map: h => h === '161922' || h === '3d5577' ? ['#22262e', '#3a3f4a', '#5b4b3a', '#2f3e57', '#111'][i % 5] : (['ac5237', 'c59949', '58848b', '43556f', '927593', '383b40', '747b89', 'e4e0d8', '282b39', '323541', 'be6e1f'].includes(h) ? tints[i] : null),
-    }, near === true ? 0 : near || CELL);
-    const variants = outfits.map((_, i) => variant(i));
     const seatCols = ['#3b6fb0', '#c2463e', '#e9e4d8', '#2a2c31', '#5d7d3c', '#d68a2e'];
     const seatVs = seatCols.map((col, i) => near => bake('civilian', { seed: 5 + i * 3, seed2: 9 + i, outfit: i % 2 ? 'mj' : 'student', after: POSE.sit, map: h => ['747b89', '282b39'].includes(h) ? col : h === '161922' ? ['#2b3a55', '#23262c', '#5a4a38'][i % 3] : null }, near === true ? 0 : near || CELL));
-    const people = [], close = [];
+    // everybody on the pavement wears the clothes of 2011 (core/streetwear.js); near = true is the whole figure, a number its LOD cell
+    const street = Array.from({ length: 14 }, (_, i) => near => bake('civilian', { make: S0 => WEAR.y11(S0, 0, 0, { look: i, lod: 1, pose: 'stand' }), after: f => POSE[poses[i % 12]](f, i % 2 ? 1 : -1) }, near === true ? 0 : near || CELL));
+    // and nobody stands where that camera is, or where it swings to
+    const E0 = [-1.5, -5.8], E1 = [2.3, 12], swept = Array.from({ length: 29 }, (_, i) => { const a = (i - 14) * .06, de = E0[0] - E1[0], du = E0[1] - E1[1]; return at2(HE + E1[0] + de * Math.cos(a) - du * Math.sin(a), HU + E1[1] + de * Math.sin(a) + du * Math.cos(a)); });
+    const people = [];
     const toward = (x, z) => head(H[0] - x, H[1] - z);
     await SC._h.pause();
     // onlookers along the curbs and on Duffy Square, many turned towards him, phones up
-    for (let k = 0; k < 4200 && people.length < 340; k++) {
+    for (let k = 0; k < 4200 && people.length < 374; k++) {
       const a = R() * 6.283, d = 10 + Math.pow(R(), 1.6) * 230, x = H[0] + Math.cos(a) * d, z = H[1] + Math.sin(a) * d;
       const [e, u] = toEU(x, z), band = bandOf(u);
       const inSquare = e > band[0] + 18 && e < band[1] - 18 && u > -270 && u < 200;
@@ -330,11 +277,12 @@
       if (ST.road(x, z)) continue;
       if (Math.hypot(e - TK.e, u - TK.u) < Math.max(TK.w, TK.l) / 2 + 1.5) continue;
       if (people.some(p => Math.hypot(p.x - x, p.z - z) < .9)) continue;
+      if (swept.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
       const looks = d < 60 ? .85 : .35;
-      const v = (R() * variants.length) | 0;
+      const v = (R() * street.length) | 0;
       const ry = R() < looks ? toward(x, z) + (R() - .5) * .5 : (R() < .5 ? DOWN : UPT) + (R() - .5) * .4;
       const p = { x, z, ry, v, s: .93 + R() * .12 };
-      p.d = d; (d < 15 && close.length < 16 ? close : people).push(p);
+      p.d = d; people.push(p);
     }
     await SC._h.pause();
     // people sitting on the red steps, looking down the square
@@ -346,13 +294,16 @@
       seated.push({ x, z, y: (i + 1) * rise - .44, ry: DOWN + (R() - .5) * .35, v: (R() * 6) | 0 });
     }
     await SC._h.pause();
-    // three tiers: full detail near him, a finer LOD across the square, a coarse one only far off where it is a few pixels
-    const mid = people.filter(p => p.d < 55).slice(0, 70), far = people.filter(p => !mid.includes(p));
-    let crowdTris = crowd(S, mid, variants, .07);
+    // three tiers, by how near the camera can come to each of them: whole figures, a finer LOD across the square, and a coarse
+    // one only far off, where it is a few pixels
+    for (const p of people) p.d = Math.min(...swept.map(q => Math.hypot(q[0] - p.x, q[1] - p.z))); people.sort((a, b) => a.d - b.d);
+    people.slice(0, 112).forEach((p, i, all) => { const by = all.slice(0, i).filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 7).map(o => o.v); for (let j = 0; j < street.length && by.includes(p.v); j++) p.v = (p.v + 5) % street.length; });   // nobody next to their double
+    const close = people.slice(0, 26), mid = people.slice(26, 112), far = people.slice(112);
+    let crowdTris = crowd(S, mid, street, .055);
     await SC._h.pause();
-    crowdTris += crowd(S, far, variants, .16);
+    crowdTris += crowd(S, far, street, .16);
     await SC._h.pause();
-    crowdTris += crowd(S, close, variants, true);
+    crowdTris += crowd(S, close, street, true);
     await SC._h.pause();
     crowdTris += crowd(S, seated, seatVs, .1);
 
@@ -363,7 +314,7 @@
     const s0 = suvs[2]; S.label('S.H.I.E.L.D. SUVs', s0.x, 3.2, s0.z);
     for (const [name, x, y, z] of TS.anchors.labels || []) { const q = TS.at([x, y, z]); S.label(name, q[0], q[1], q[2]); }
     { const p = at2(HE, HU - 120); S.label('Seventh Avenue', p[0], 3, p[1]); }
-    S.stats = { ads: TS.anchors.signs, crowd: people.length + close.length + seated.length, crowdTris: Math.round(crowdTris) };
+    S.stats = { ads: TS.anchors.signs, crowd: people.length + seated.length, crowdTris: Math.round(crowdTris) };
 
     await SC._h.pause();
     // ---------------------------------------------------------------- camera: wide, push in, circle him, Fury, pull back
@@ -386,12 +337,30 @@
     }
   };
 
+  // The roadway close up. The shared asphalt is made for streets seen from above, so here the stones in the tar are laid over it,
+  // and the avenue gets its paint, worn through where the wheels run.
+  function roadway(S, c, on, kerb) {
+    const grain = new T.CanvasTexture(K.cv(512, 512, g => { const R = rng(88); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 26000; i++) { const v = 128 + (R() - .5) * 190 | 0, r = .5 + R() * R() * 2.6; g.fillStyle = `rgba(${v},${v},${v},.75)`; g.beginPath(); g.ellipse(R() * 512, R() * 512, r, r * (.6 + R() * .4), R() * 3, 0, 7); g.fill(); } })); grain.wrapS = grain.wrapT = T.RepeatWrapping; grain.anisotropy = 8;   // stones in tar, 1.5 m of it, linear about a half
+    const map = K.surfaces.road(), done = new Map(); S.scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || m.map !== map) return; if (!done.has(m)) { const n = K.twin(m), prev = n.onBeforeCompile, was = n.customProgramCacheKey(); n.roughness = .86; n.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.gritMap = { value: grain }; sh.fragmentShader = 'uniform sampler2D gritMap;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= .55 + .9 * texture2D(gritMap, vUv * 6.).r;'); }; n.customProgramCacheKey = () => was + '-avenueGrit'; done.set(m, n); } o.material = done.get(m); });
+    const worn = K.tex(K.cv(256, 256, g => { const R = rng(61); g.fillStyle = 'rgba(172,172,164,.74)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${R() * .5})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, .4 + R() * R() * 2, .4 + R() * R() * 1.6, R() * 3, 0, 7); g.fill(); } g.strokeStyle = 'rgba(0,0,0,.8)'; for (let i = 0; i < 16; i++) { g.lineWidth = .3 + R() * .8; let x = R() * 256, y = R() * 256; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += (R() - .5) * 40, y += (R() - .5) * 40); g.stroke(); } })); worn.wrapS = worn.wrapT = T.RepeatWrapping;
+    const b = new K.Batch(), Y = .047, bar = (e0, u0, e1, u1) => { if (![[e0, u0], [e1, u0], [e1, u1], [e0, u1], [(e0 + e1) / 2, (u0 + u1) / 2]].every(q => on(...q))) return; const P = (e, u) => { const q = at2(c.HE + e, c.HU + u); return [q[0], Y, q[1]]; }, k = 1.7; b.quad(P(e0, u0), P(e1, u0), P(e1, u1), P(e0, u1), [0, 1, 0], [[e0 / k, u0 / k], [e1 / k, u0 / k], [e1 / k, u1 / k], [e0 / k, u1 / k]]); };
+    // the crossing south of 47th Street: a ladder of bars from kerb to kerb, and the lanes either side of the junction
+    const w = kerb(-3, -1), r = kerb(-3, 1); for (let e = w + .5; e < r - .7; e += 1.22) bar(e, -4.5, e + .61, -1.5);
+    for (const e of [-2.8, .4, 3.6]) { for (let u = -9; u > -90; u -= 9.1) bar(e - .06, u - 3, e + .06, u); for (let u = 16; u < 90; u += 9.1) bar(e - .06, u, e + .06, u + 3); }
+    for (let u = -9; u > -90; u -= 6) bar(6.75, u - 6, 6.87, u);
+    const m = b.mesh(std('#ffffff', .8, 0, { map: worn, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), false); m.receiveShadow = true; m.name = 'Avenue markings'; S.add(m);
+  }
+
   // The avenue at the frozen moment: what a stopped Seventh Avenue has on it at this distance, and the precinct
   // holding the kerbs. Local frame: x east of Steve, z downtown (metres).
   function dress(S, c) {
     const k = STK.kit(S, { seed: 2011 }), rnd = k.rnd, on = (e, u) => { const q = at2(c.HE + e, c.HU + u); return c.ST.road(q[0], q[1]); };
     const kerb = (u, sg) => { let e = 0; while (Math.abs(e) < 30 && on(e, u)) e += sg * .25; return e; };
+    roadway(S, c, on, kerb);
     k.push(c.H[0], 0, c.H[1], GRID);
+    // a steam pipe's orange-and-white stack over an open cover, and a hot-dog cart under its umbrella
+    const PIPE = [-5.4, 16.5]; k.push(PIPE[0], 0, -PIPE[1]); k.cyl('matte', '#33363a', 0, 0, 0, .62, .1, 12); for (let i = 0; i < 6; i++) k.cyl('paint', i % 2 ? '#eceae2' : '#e2571c', 0, .1 + i * .52, 0, .3, .52, 16); k.pop(); for (const [a, b] of [[-1.1, .8], [1.1, .7], [.1, -1.2]]) k.trafficCone(PIPE[0] + a, -PIPE[1] + b);
+    const cart = kerb(5, -1); if (Math.abs(cart) < 28) { k.push(cart - 1.5, .16, -5, PI / 2 + .1); k.box('metal', '#c3c8cb', 0, .42, 0, 1.9, .62, .95); k.box('metal', '#8f9599', 0, 1.04, 0, 2, .05, 1.05); for (const e of [-.55, .1]) k.box('metal', '#d9dddf', e, 1.09, 0, .5, .16, .7); k.box('paint', '#c8102e', 0, .5, .485, 1.7, .42, .012); k.box('paint', '#f4d23a', 0, .62, .495, 1.2, .16, .01); for (const e of [-.7, .7]) for (const z of [-.42, .42]) k.cyl('matte', '#1b1c1e', e, .02, z, .22, .07, 14, PI / 2); for (let i = 0; i < 8; i++) k.cyl('glass', ['#a33a1c', '#d8a02c', '#3f7f4a'][i % 3], .62 + (i % 4) * .1, 1.09, -.3 + (i >> 2) * .16, .035, .22, 8); k.rod('metal', '#9aa0a3', [-.75, 1.06, 0], [-.75, 2.35, 0], .02); for (let i = 0; i < 8; i++) { const a = i * PI / 4; k.push(-.75, 2.12, 0, a); k.box('matte', i % 2 ? '#1f56a8' : '#f2c12e', 0, .2, .56, .88, .015, 1.2, 0, .36, 0, [.06, 1]); k.pop(); } k.pop(); }
     // the roadway: utility patches, sealed cracks, covers, a steaming one uptown, tyre marks where the SUVs stopped hard
     for (let i = 0; i < 34; i++) { const e = rnd(-7, 8), u = rnd(-30, 34); if (!on(e, u) || !on(e + 1.5, u) || !on(e - 1.5, u)) continue; k.slab(k.pick(['#3b3d41', '#4a4c50', '#414347', '#35373a']), e, -u, rnd(.8, 2.6), rnd(1.2, 5), rnd(-.04, .04), .012); }
     for (let i = 0; i < 26; i++) { const e = rnd(-7, 8), u = rnd(-28, 30); if (on(e, u)) k.crack(e, -u, rnd(2, 7), rnd(-.5, .5) + (i % 3 ? 0 : 1.5), '#232427'); }
@@ -411,8 +380,9 @@
       else if (i % 7 === 2) k.newsbox(w, -u - .5, -sg * PI / 2, '#b3261e'), k.newsbox(w, -u + .1, -sg * PI / 2, '#24427c'), k.newsbox(w, -u + .7, -sg * PI / 2, '#d9a520');
       else if (i % 7 === 5) k.hydrant(w, -u, '#1b1c1e');   // the city's hydrants are black with a silver cap
     }
-    k.trafficCone(-5.2, 4.4); k.trafficCone(5.9, -3.6); k.trafficCone(6.4, 3.1, 1);
+    k.trafficCone(5.9, -3.6); k.trafficCone(6.8, -9.4, 1);
     k.pop();
+    { const q = at2(c.HE + PIPE[0], c.HU + PIPE[1]); k.plume(q[0], 3.3, q[1], 7, { n: 10, size: 1.1, shade: .72, alpha: .22, wind: [.25, .1] }); }
     const P = (e, u, face, o) => { const q = at2(c.HE + e, c.HU + u); return k.person(q[0], q[1], face == null ? head(c.H[0] - q[0], c.H[1] - q[1]) : face, o); };
     for (const [sg, u, pose] of [[-1, -9, 'gesture'], [-1, 2.5, 'stand'], [-1, 13, 'watch'], [1, -12, 'stand'], [1, -1.5, 'gesture'], [1, 9.5, 'watch']]) {
       const e = kerb(u, sg); if (Math.abs(e) > 28) continue; const q = at2(c.HE + e + sg * .2, c.HU + u);

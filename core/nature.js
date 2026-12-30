@@ -1,11 +1,11 @@
-// 616 | Trees and water for every scene, from one place. Nothing here belongs to a scene: change it once and it changes everywhere.
+// 616 | Trees for every scene, from one place. Nothing here belongs to a scene: change it once and it changes everywhere.
 //
 //   Trees   K.nature.plant(S, [{ x, z, y, h, r, kind, col }], { season, eye })     a whole planting: the detail follows the distance from eye
 //           K.nature.tree(put, x, y, z, h, r, { kind, col, bark, lod, bare, ry })   one tree into a scene's own batch; put(geometry, material, colour, x, y, z, w, h, d, ry)
 //           K.nature.unit(kind, seed, lod) -> { wood, leaf }                        the shapes alone, one high and one in radius
 //           kind: oak, elm, cherry, holly, magnolia, or a genus from the city's tree survey (KIND)
 //   Leaves  K.leaves.mat, K.leaves.clump(full), K.leaves.far                        shrubs, hedges, planters, ivy
-//   Water   K.water(S, { y, ... })  (core/lib.js)                                   ripples, and what stands over it mirrored in it: K.nature.mirror
+//   Water   core/water.js
 (() => {
   'use strict';
   const T = THREE, { std, rng, C, tex, cv } = K, PI = Math.PI, TAU = PI * 2;
@@ -24,12 +24,15 @@
   // How much of a tree is drawn, by level. sides: of the trunk, limbs, branches, twigs (0: left out). seg: lengths the trunk is made of (8). every: one leaf card in so many. card: how much larger the rest are.
   const DETAIL = [
     { sides: [10, 7, 5, 3], every: 1, card: 1 },        // 0 within arm's reach
-    { sides: [6, 4, 0, 0], every: 4, card: 1.6 },       // 1 across the street
-    { sides: [4, 0, 0, 0], every: 22, card: 3.2, seg: 5 },      // 2 across the park
-    { sides: [5, 3, 0, 0], every: 12, card: 2.5 },       // 3 between 1 and 2: city streets, where there are hundreds
+    { sides: [6, 4, 0, 0], every: 2, card: 1.2 },       // 1 across the street
+    { sides: [4, 0, 0, 0], every: 14, card: 2.6, seg: 5 },      // 2 across the park
+    { sides: [5, 3, 0, 0], every: 5, card: 1.7 },       // 3 between 1 and 2: city streets, where there are hundreds
     { sides: [3, 0, 0, 0], every: 60, card: 4.8, seg: 2 },      // 4 blocks away
     { sides: [3, 0, 0, 0], every: 220, card: 8.2, seg: 1 },       // 5 the far end of the city: over a thousand at once (cityLod)
   ];
+  // The light tier (phones, LOOK in core/look.js) keeps the thinner crowns: fewer cards, each larger.
+  const THIN = { 1: { every: 4, card: 1.6 }, 2: { every: 22, card: 3.2 }, 3: { every: 12, card: 2.5 } };
+  const detail = lod => window.LOOK?.state.tier === 'full' ? DETAIL[lod] : { ...DETAIL[lod], ...THIN[lod] };
   const SPECIES = {
     oak:      { h: 15, r: .36, clear: .2, limbs: 11, len: .4, a0: 1.25, a1: .45, rise: .16, sub: 5, twig: 4, card: .84, per: 10 },
     elm:      { h: 17, r: .36, clear: .26, limbs: 7, len: .56, a0: .7, a1: .3, rise: -.05, sub: 6, twig: 4, card: .8, per: 10 },
@@ -39,7 +42,7 @@
   };
   function grow(kind, seed, lod) {
     return once(`tree ${kind} ${seed} ${lod}`, () => {
-      const o = SPECIES[kind], R = rng(seed * 131 + kind.length * 17), wood = { p: [], n: [], u: [], i: [] }, leaf = { p: [], n: [], u: [], c: [], i: [] }, cards = [], sides = DETAIL[lod].sides;
+      const o = SPECIES[kind], R = rng(seed * 131 + kind.length * 17), wood = { p: [], n: [], u: [], i: [] }, leaf = { p: [], n: [], u: [], c: [], i: [] }, cards = [], sides = detail(lod).sides;
       const tube = (P, r0, r1, n) => { // P: points along it
         if (!n) return; const b = wood.p.length / 3; let len = 0;
         P.forEach((p, i) => { const d = (P[i + 1] || p).clone().sub(P[i - 1] || p).normalize(), e = V().crossVectors(d, Math.abs(d.y) > .9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), f = V().crossVectors(d, e), u = i / (P.length - 1), flare = r0 > .15 && P[0].y < .2 && i === 0 ? 1.7 : 1, r = (r0 + (r1 - r0) * u) * flare; if (i) len += p.distanceTo(P[i - 1]);
@@ -54,10 +57,10 @@
         if (level < 3) { const n = level === 1 ? o.sub : o.twig; for (let i = 0; i < n; i++) { const t = .3 + .7 * (i + R() * .8) / n; branch(at(P, t), lean(P.dir, .5 + R() * .6, i * 2.4 + R()), len * (level === 1 ? .5 : .48) * (1.15 - t * .4), r * .36, level + 1); } if (level === 2) branch(at(P, 1), P.dir, len * .4, r * .4, 3); }
         else for (let i = 0; i < o.per; i++) { const c = at(P, .15 + .85 * (i + R()) / o.per); c.x += (R() - .5) * o.card * .8; c.y += (R() - .5) * o.card * .6; c.z += (R() - .5) * o.card * .8; cards.push(c); }
       };
-      const stem = path(V(0, -.3, 0), V((R() - .5) * .12, 1, (R() - .5) * .12).normalize(), o.h * (o.low ? .34 : .84) + .3, 8, o.low ? .22 : .07, o.low ? 0 : .05); { const q = DETAIL[lod].seg; tube(q ? Array.from({ length: q + 1 }, (_, i) => at(stem, i / q)) : stem, o.r, o.low ? o.r * .55 : .04, sides[0]); } if (o.low) { const e = stem[stem.length - 1]; tube([e, e.clone().add(V(0, .05, 0)), e.clone().add(V(0, .08, 0))], o.r * .55, .005, sides[0]); }
+      const stem = path(V(0, -.3, 0), V((R() - .5) * .12, 1, (R() - .5) * .12).normalize(), o.h * (o.low ? .34 : .84) + .3, 8, o.low ? .22 : .07, o.low ? 0 : .05); { const q = detail(lod).seg; tube(q ? Array.from({ length: q + 1 }, (_, i) => at(stem, i / q)) : stem, o.r, o.low ? o.r * .55 : .04, sides[0]); } if (o.low) { const e = stem[stem.length - 1]; tube([e, e.clone().add(V(0, .05, 0)), e.clone().add(V(0, .08, 0))], o.r * .55, .005, sides[0]); }
       for (let i = 0; i < o.limbs; i++) { const u = (i + R() * .5) / o.limbs, t = o.low ? .5 + .5 * u : o.clear + (1 - o.clear) * u, ang = o.a0 + (o.a1 - o.a0) * u, size = o.cone ? 1.12 - u * o.cone * .95 : .72 + .5 * Math.sin(PI * (.2 + u * .66)); branch(at(stem, t), lean(V(0, 1, 0), ang * (.85 + R() * .3), i * 2.39996 + R() * .6), o.h * o.len * size, o.r * (o.low ? .55 : .42) * (1.05 - u * .5), 1); }
       // leaves: each card shades as part of the whole crown, darker within
-      const box = new T.Box3().setFromPoints(cards), c = box.getCenter(V()), s = box.getSize(V()).multiplyScalar(.5), every = DETAIL[lod].every, big = o.card * DETAIL[lod].card * .5;
+      const box = new T.Box3().setFromPoints(cards), c = box.getCenter(V()), s = box.getSize(V()).multiplyScalar(.5), every = detail(lod).every, big = o.card * detail(lod).card * .5;
       for (let i = (seed * 3) % every; i < cards.length; i += every) {
         const p = cards[i], d = V((p.x - c.x) / s.x, (p.y - c.y) / s.y, (p.z - c.z) / s.z), k = Math.min(1, d.length()), m = V(d.x + (R() - .5) * .7, d.y * .8 + .3 + (R() - .5) * .5, d.z + (R() - .5) * .7).normalize(), w = big * (.7 + R() * .6), b = V(p.x + (R() - .5) * s.x, (p.y - c.y) * .5 + (R() - .62) * s.y * .8, p.z + (R() - .5) * s.z).normalize(), a = V().crossVectors(b, V(R() - .5, .25 + R(), R() - .5).normalize()).normalize().multiplyScalar(w), q = leaf.p.length / 3, sh = (o.low ? .4 + .64 * k * k : .3 + .74 * k * k) * (.9 + .2 * d.y) * (.8 + R() * .4);
         b.multiplyScalar(w); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { leaf.p.push(p.x + a.x * x + b.x * y, p.y + a.y * x + b.y * y, p.z + a.z * x + b.z * y); leaf.n.push(m.x, m.y, m.z); leaf.u.push((x + 1) / 2, (y + 1) / 2); leaf.c.push(sh, sh, sh); } leaf.i.push(q, q + 1, q + 2, q, q + 2, q + 3);
@@ -94,7 +97,8 @@
   const formOf = k => SPECIES[k] ? k : KIND[k] || 'oak';
   const unit = (kind, seed = 1, lod = 1) => once(`unit ${formOf(kind)} ${seed} ${lod}`, () => {
     const g = grow(formOf(kind), seed, lod), fit = q => { const c = q.clone(); c.scale(1 / g.r, 1 / g.h, 1 / g.r); c.computeBoundingSphere(); return K.shared(c); };
-    return { wood: fit(g.wood), leaf: fit(g.leaf) };
+    const u = { wood: fit(g.wood), leaf: fit(g.leaf) }; for (const part of ['wood', 'leaf']) u[part].userData.tree = { form: formOf(kind), seed, lod, part };   // so refine can grow it again
+    return u;
   });
   // Detail for a distance in metres; many: hundreds of trees share the view.
   const lodAt = (d, many = true) => { const k = small() ? .6 : 1; return many ? d < 20 * k ? 1 : d < 95 * k ? 3 : d < 260 * k ? 2 : 4 : d < 18 * k ? 0 : d < 60 * k ? 1 : d < 130 * k ? 3 : d < 300 * k ? 2 : 4; };
@@ -127,61 +131,39 @@
   });
   K.leaves = { get mat() { return leafMat(1); }, get far() { return clump(8); }, clump: full => clump(full ? 36 : 12) };
 
-  // ------------------------------------------------------------------ water with what stands over it in it
-  // A second camera, mirrored in the surface, draws the scene before each picture; the water shows that by its angle, broken by ripples.
-  // userData.dry: left out of the reflection (grass, small far things).
-  // o: chop (how rough), size (pixels across), land(x, z) -> true where the surface is hidden by ground: no picture is drawn while only hidden water is in view.
-  function mirror(S, mesh, y, o = {}) {
-    const mat = mesh.material, cam = new T.PerspectiveCamera(), rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }), tm = new T.Matrix4(), size = new T.Vector2(), u = { natRT: { value: rt.texture }, natTM: { value: tm }, natT: { value: 0 }, natOn: { value: 0 } };
-    let busy = false; cam.layers.set(1);
-    const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.onBeforeCompile = function (sh, ren) { before?.call(this, sh, ren);
-      Object.assign(sh.uniforms, u); sh.vertexShader = 'varying vec3 natW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nnatW = (modelMatrix * vec4(transformed, 1.)).xyz;');
-      sh.fragmentShader = 'varying vec3 natW; uniform sampler2D natRT; uniform mat4 natTM; uniform float natT, natOn;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `
-        float natD = length(vViewPosition), natF = 1. / (1. + natD * natD / 1600.), natG = 1. / (1. + natD * natD / 90000.); vec2 natQ = natW.xz;
-        vec2 natN = (texture2D(normalMap, natQ / 61. + natT * vec2(.004, .003)).xy * 2. - 1.) * .55 * natG + (texture2D(normalMap, natQ.yx / 17. + natT * vec2(-.013, .01)).xy * 2. - 1.) * .5 * natG + (texture2D(normalMap, natQ / 4.3 + natT * vec2(.03, -.04)).xy * 2. - 1.) * .55 * natF + (texture2D(normalMap, natQ.yx / 1.3 + natT * vec2(.07, .05)).xy * 2. - 1.) * .3 * natF;
-        vec3 natUp = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); normal = normalize((viewMatrix * vec4(natN.x * ${(o.chop ?? .17).toFixed(3)}, 1., natN.y * ${(o.chop ?? .17).toFixed(3)}, 0.)).xyz);`)
-        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        { vec4 q = natTM * vec4(natW, 1.); vec2 uv = q.xy / q.w + (normal - natUp).xy * vec2(.35, .8); float e = max(0., dot(normal, normalize(vViewPosition)));
-          vec2 st = vec2(0., .004 + .012 * (1. - natF)); vec3 r = texture2D(natRT, clamp(uv, .002, .998)).rgb * .4 + (texture2D(natRT, clamp(uv + st, .002, .998)).rgb + texture2D(natRT, clamp(uv - st, .002, .998)).rgb) * .3;
-          reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, r * (.03 + .97 * pow(1. - e, 4.2)) * .94, natOn); }`);
-    };
-    mat.customProgramCacheKey = () => key + '616-mirror' + (o.chop ?? ''); mat.needsUpdate = true; mesh.userData.dry = true; S.up(t => { u.natT.value = t; });
-    const eye = V(), look = V(), up = V(), q = new T.Vector4(), pl = new T.Plane(), cp = new T.Vector4();
-    // Is open water on the screen? A grid of sight lines meets the surface; the answer holds until the camera moves.
-    const seen = new T.Matrix4(), ray = V(); let wet = !o.land;
-    const inView = main => {
-      if (!o.land) return true; if (seen.equals(main.matrixWorld)) return wet; seen.copy(main.matrixWorld); wet = false; let n = 0; const near = o.near || 900;
-      for (let j = 0; j < 9; j++) for (let i = 0; i < 12; i++) { ray.set(i / 11 * 2 - 1, j / 8 * 2 - 1, .5).unproject(main).sub(eye).normalize(); if (ray.y > -.002) continue; const t = (y - eye.y) / ray.y; if (t > near) continue; if (!o.land(eye.x + ray.x * t, eye.z + ray.z * t)) n++; }
-      return wet = n >= (o.least ?? 3);
-    };
-    // The picture is kept until the camera, its lens, the window or what stands in the scene changes; small street fittings are left out of it.
-    // Moves too small to see do not count, but they add up against the last picture. While only the lens moves (the engine eases a
-    // scene's zoom and slides its view into the open part of the page), what is mirrored stays true: the next picture waits for it to stop.
-    let last = null, was = null, tick = null, easing = false;   // the engine draws a scene more than once a frame: the lens is judged once in each
-    const same = (r, scene, main) => {
-      if (!S.frozen) return false; let n = 0; scene.traverse(m => { if (m.isMesh) n++; }); r.getDrawingBufferSize(size);
-      const P = main.projectionMatrix.elements, k = { n, w: size.x, h: size.y, at: [...main.matrixWorld.elements], lens: [P[0], P[5], P[8], P[9]] }, px = 1 / size.x;
-      const off = (a, b, by) => a.some((e, i) => Math.abs(e - b[i]) > by);
-      if (S.frame !== tick || S.frame == null) { easing = !!was && off(k.lens, was.lens, 1.2 * px); was = k; tick = S.frame; }
-      if (last && n === last.n && k.w === last.w && k.h === last.h && !off(k.at, last.at, .001) && (easing || !off(k.lens, last.lens, 3 * px))) return true;
-      last = k; return false;
-    };
-    const fitting = m => m.userData.dry || m.name.startsWith('NYC ') && !m.name.includes('~');
-    const draw = (r, scene, main) => {
-      eye.setFromMatrixPosition(main.matrixWorld); if (eye.y < y + .02 || !inView(main)) { u.natOn.value = 0; return; } u.natOn.value = 1; if (same(r, scene, main)) return;
-      scene.traverse(m => { if (!m.isMesh && !m.isLight && !m.isPoints) return; const k = m.layers; if (k.mask & 1) fitting(m) ? k.disable(1) : k.enable(1); });
-      r.getDrawingBufferSize(size); const w = Math.min(o.size || (small() ? 512 : 1280), Math.ceil(size.x / 2)), h = Math.ceil(w * size.y / size.x); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
-      look.set(0, 0, -1).transformDirection(main.matrixWorld).multiplyScalar(100).add(eye); up.set(0, 1, 0).transformDirection(main.matrixWorld); up.y *= -1; look.y = 2 * y - look.y; cam.position.set(eye.x, 2 * y - eye.y, eye.z); cam.up.copy(up); cam.lookAt(look); cam.near = main.near; cam.far = main.far; cam.updateMatrixWorld(); cam.projectionMatrix.copy(main.projectionMatrix);
-      tm.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-      // nothing under the water's surface is drawn: the near plane is laid on it (Lengyel)
-      pl.set(V(0, 1, 0), -y + .02).applyMatrix4(cam.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const P = cam.projectionMatrix.elements; q.set((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-      const sm = r.shadowMap, was = [r.getRenderTarget(), r.toneMapping, sm.autoUpdate, sm.needsUpdate, r.outputEncoding, r.autoClear, r.getActiveCubeFace(), r.getActiveMipmapLevel()]; sm.autoUpdate = sm.needsUpdate = false; r.toneMapping = T.NoToneMapping; r.outputEncoding = T.LinearEncoding; r.autoClear = true;
-      try { r.setRenderTarget(rt); r.render(scene, cam); } finally { [, r.toneMapping, sm.autoUpdate, sm.needsUpdate, r.outputEncoding, r.autoClear] = was; r.setRenderTarget(was[0], was[6], was[7]); }
-    };
-    S.scene.onBeforeRender = (r, scene, main) => { if (busy || !main.isPerspectiveCamera || main === cam) return; busy = true; try { draw(r, scene, main); } finally { busy = false; } };
-    return u;
+  // The city grows its street trees to the detail their distance from the middle of the district asks for. A scene whose
+  // eye stands somewhere else sees coarse ones close to: a few wide cards for leaves. Once the scene knows where it looks
+  // from, the trees round that spot are grown again as they would be at arm's reach (near) and across the street (mid).
+  // Every tree drawn from K.nature.unit is known by its shape (the city's, a district's, a scene's); position, size and colour stay.
+  function refine(root, eye, o = {}) {
+    const near = o.near ?? (small() ? 12 : 24), mid = o.mid ?? (small() ? 36 : 70), rank = [0, 1, 3, 2, 4, 5], P = V(), sets = new Map(), olds = [], back = new T.Matrix4();
+    root.updateWorldMatrix(true, false); back.copy(root.matrixWorld).invert();   // eye is in the scene's own metres
+    root.traverse(m => { const t = m.isInstancedMesh && m.geometry.userData.tree; if (t) olds.push([m, [0, m.name.replace(/ ?~ \w+ \d+ \d (leaf|wood)$/, ''), t.form, t.seed, t.lod, t.part]]); });
+    // Summer leaves in the survey's colours stand paler and yellower than the standard's (Washington's): brought to it.
+    if (o.tone !== false) for (const [im, q] of olds) { const c = im.instanceColor && im.instanceColor.array; if (q[5] !== 'leaf' || !c || im.userData.toned || !im.name.includes('~')) continue;   // the city's own (city-detail.js names them so) im.userData.toned = true;
+      for (let i = 0; i < im.count * 3; i += 3) if (c[i + 1] > c[i] && c[i + 1] > c[i + 2]) { c[i] *= .76; c[i + 1] *= .82; c[i + 2] *= .62; } im.instanceColor.needsUpdate = true; }
+    for (const [im, q] of olds) {
+      im.updateWorldMatrix(true, false); const lod = +q[4], a = im.instanceMatrix.array, keep = [];
+      for (let i = 0; i < im.count; i++) {
+        P.set(a[i * 16 + 12], a[i * 16 + 13], a[i * 16 + 14]).applyMatrix4(im.matrixWorld).applyMatrix4(back); const d = Math.hypot(P.x - eye[0], P.z - eye[2]), want = d < near ? 0 : d < mid ? 1 : lod;
+        if (rank.indexOf(want) >= rank.indexOf(lod)) { keep.push(i); continue; }
+        const v = lod === 2 || lod >= 4 ? (q[2] === 'oak' ? 1 + Math.abs(Math.round(P.x * 7.3 + P.z * 3.1)) % 2 : 1) : +q[3], key = `${im.uuid} ${v} ${want}`;
+        if (!sets.has(key)) sets.set(key, { im, name: `${q[1]} ~ ${q[2]} ${v} ${want} ${q[5]}`, geo: unit(q[2], v, want)[q[5]], mat: want === 0 && im.material === leafMat(1) ? leafMat(0) : im.material, L: [] }); sets.get(key).L.push(i);
+      }
+      if (keep.length === im.count) continue;
+      im.userData.refine = keep;
+    }
+    for (const { im, name, geo, mat, L } of sets.values()) {
+      const n = new T.InstancedMesh(geo, mat, L.length), a = im.instanceMatrix.array, c = im.instanceColor && im.instanceColor.array;
+      L.forEach((i, k) => { n.instanceMatrix.array.set(a.subarray(i * 16, i * 16 + 16), k * 16); if (c) { n.instanceColor ??= new T.InstancedBufferAttribute(new Float32Array(L.length * 3), 3); n.instanceColor.array.set(c.subarray(i * 3, i * 3 + 3), k * 3); } });
+      Object.assign(n, { name, castShadow: true, receiveShadow: im.receiveShadow, renderOrder: im.renderOrder, frustumCulled: im.frustumCulled }); n.position.copy(im.position); n.quaternion.copy(im.quaternion); n.scale.copy(im.scale); n.userData = { ...im.userData, refine: undefined };
+      im.parent.add(n);
+    }
+    for (const [im] of olds) { const keep = im.userData.refine; if (!keep) continue; delete im.userData.refine; const a = im.instanceMatrix.array, c = im.instanceColor && im.instanceColor.array;
+      keep.forEach((i, k) => { if (i === k) return; a.copyWithin(k * 16, i * 16, i * 16 + 16); if (c) c.copyWithin(k * 3, i * 3, i * 3 + 3); });
+      im.count = keep.length; im.visible = keep.length > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    return sets.size;
   }
 
-  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, cityLod, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, mirror };
+  K.nature = { SPECIES, DETAIL, grow, unit, tree, plant, pick, lodAt, cityLod, formOf, clump, leafy, spray, leafMat, bloomMat, barkMat, barkTex, refine };
 })();
