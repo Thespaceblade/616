@@ -47,13 +47,13 @@
 <script>
 (() => {
   const q = new URLSearchParams(location.search), VIEWS = { main: 'Main Street', lab: 'Smith Motors', south: 'Looking south', sign: 'Past the star', diner: 'Diner', crossing: 'Traffic light', entrance: 'Edge of town', roofs: 'Over the roofs', street: 'Down the block', phone: 'Phone' }, PRESETS = { intact: 'Intact', partial: 'Partly damaged', heavy: 'Heavily damaged', storm: 'The storm' };
-  const now = { view: VIEWS[q.get('view')] ? q.get('view') : 'main', preset: PRESETS[q.get('preset')] ? q.get('preset') : 'intact', still: q.get('still'), slots: q.get('slots'), damage: q.get('damage') };
+  const now = { view: VIEWS[q.get('view')] ? q.get('view') : 'main', preset: PRESETS[q.get('preset')] ? q.get('preset') : 'intact', still: q.get('still'), slots: q.get('slots'), damage: q.get('damage'), cast: q.get('cast') };
   const link = o => location.pathname + '?' + new URLSearchParams(Object.entries({ ...now, ...o }).filter(([, v]) => v != null && v !== ''));
   const row = (id, key, L) => Object.entries(L).map(([k, n]) => `<a href="${link({ [key]: k })}"${k === now[key] ? ' aria-current="page"' : ''}>${n}</a>`).join('');
-  views.innerHTML = row('views', 'view', VIEWS); presets.innerHTML = row('presets', 'preset', PRESETS) + `<a href="${link({ still: now.still === '0' ? '' : '0' })}">${now.still === '0' ? 'Hold still' : 'Run'}</a><a href="${link({ slots: now.slots ? '' : 'test' })}">${now.slots ? 'Empty the slots' : 'Test blocks in the slots'}</a>`;
+  views.innerHTML = row('views', 'view', VIEWS); presets.innerHTML = row('presets', 'preset', PRESETS) + `<a href="${link({ still: now.still === '0' ? '' : '0' })}">${now.still === '0' ? 'Hold still' : 'Run'}</a><a href="${link({ slots: now.slots ? '' : 'test' })}">${now.slots ? 'Empty the slots' : 'Test blocks in the slots'}</a><a href="${link(now.cast ? { cast: '' } : { cast: 'stand', preset: 'heavy' })}">${now.cast ? 'Without people' : 'Thor and the others'}</a>`;
   document.body.classList.toggle('bare', q.has('bare') || q.has('bench'));
 
-  const T = THREE, D = window.PUENTE_LAYOUT = { preset: now.preset, props: [], slots: {} };
+  const T = THREE, D = window.PUENTE_LAYOUT = { preset: now.preset, props: [], slots: {}, ...(now.cast ? { cast: now.cast } : {}) };
   // A technical block, 1.8 m tall, with an arrow for its front. It stands for nobody.
   const block = name => { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(.5, 1.8, .3), K.std('#4f8fd0', .7)); m.position.y = .9; const a = new T.Mesh(new T.ConeGeometry(.12, .35, 12), K.std('#f0f0f0', .7)); a.rotation.x = Math.PI / 2; a.position.set(0, 1.2, .32); const t = K.sign(name, { w: 1024, h: 128, bg: '#ffffff', col: '#16202a', font: 'Arial, sans-serif', size: 74 }), s = new T.Mesh(new T.PlaneGeometry(2.4, .3), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, toneMapped: false })); s.position.y = 2.15; g.add(m, a, s); return g; };
   if (now.slots) for (const n of ['street-centre', 'street-south', 'crossing', 'plaza', 'plaza-east', 'town-edge', 'lab-door', 'lab-hall', 'lab-roof', 'trailer-door', 'diner-door', 'diner-window', 'pet-shop-door', 'newsstand', 'furniture-corner', 'roof-northwest', 'station-forecourt', 'first-street-west', 'cocktails-door']) D.slots[n] = { figure: () => block(n) };

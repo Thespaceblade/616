@@ -1,8 +1,8 @@
 // 616 — Puente Antiguo, New Mexico, the desert town of Thor (2011), by day: an environment to stage things in.
 //
 // The place as the film shows it: Main Street from the edge of town to Smith Motors, where Jane Foster works, with Isabela's Diner, the pet shop,
-// the liquor store, the filling station and the plain around it. What each still shows is noted beside each entry of the layout. Nobody is in
-// it: every slot for a figure is empty (WHAT IS MISSING, below). It has no event in pages/data.js, so the site does not list it; it opens on
+// the liquor store, the filling station and the plain around it. What each still shows is noted beside each entry of the layout. Nobody is
+// in it unless the layout names a moment (cast, below); every other slot for a figure is empty (WHAT IS MISSING). It has no event in pages/data.js, so the site does not list it; it opens on
 // dev/puenteantiguo.html.
 //
 // THE LAYOUT (scenes/puenteantiguo-layout.js) is a list of props and a list of slots. To change it, set window.PUENTE_LAYOUT before the scene
@@ -10,6 +10,7 @@
 //
 //   window.PUENTE_LAYOUT = {
 //     preset: 'intact' | 'partial' | 'heavy' | 'storm',          which damage preset to start from (PUENTE.PRESETS)
+//     cast: 'stand',                                             who is there (PUENTE.MOMENTS, scenes/puenteantiguo-cast.js); left out: nobody
 //     props: [
 //       { id: 'video', options: { damage: .6, hit: { side: 'front', at: .3, up: .7 } } },     an id that exists: only what is given changes
 //       { id: 'minivan', x: 2, z: 5, ry: 1, options: { pose: 'side', wreck: .8 } },             moved, and on its side
@@ -207,6 +208,7 @@
   function layout(over = {}, bad = () => {}) {
     const name = over.preset || 'intact', P = PUENTE.PRESETS[name]; if (!P) bad({ id: 'preset' }, `"${name}" is not one of ${Object.keys(PUENTE.PRESETS).join(', ')}`);
     const slots = {}; for (const [k, s] of [...Object.entries(PUENTE.LAYOUT.slots), ...Object.entries(over.slots || {})]) slots[k] = { figure: null, ...slots[k], ...s };
+    if (over.cast) { const M = PUENTE.MOMENTS?.[over.cast]; if (!M) bad({ id: 'cast' }, `"${over.cast}" is not one of ${Object.keys(PUENTE.MOMENTS || {}).join(', ')}`); for (const [k, s] of Object.entries(M || {})) if (!slots[k]?.figure) slots[k] = { figure: null, ...slots[k], ...s, ...over.slots?.[k] }; }
     return { props: patch(patch(PUENTE.LAYOUT.props, P?.props, bad), over.props, bad), slots };
   }
 
@@ -275,15 +277,15 @@
     // the slots
     S.slots = {}; for (const [name, s] of Object.entries(slots)) {
       if (![s.x, s.z].every(Number.isFinite)) { bad({ id: name }, 'is a slot with no place: x and z must be numbers'); continue; }
-      if (!s.figure) continue; let f; try { f = await s.figure(s, name); } catch (x) { bad({ id: name }, 'has a figure that failed (' + x.message + ')'); continue; }
+      if (!s.figure) continue; let f; try { f = await s.figure(s, name, S); } catch (x) { bad({ id: name }, 'has a figure that failed (' + x.message + ')'); continue; }
       if (!f || !f.isObject3D) { bad({ id: name }, 'has a figure that is not a THREE.Object3D'); continue; }
-      const g = new T.Group(); g.name = 'Slot ' + name; g.position.set(s.x, s.y ?? ground(s.x, s.z), s.z); g.rotation.y = s.ry || 0; g.scale.setScalar(s.scale || 1); g.add(f); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); S.add(g); S.slots[name] = g;
+      const g = new T.Group(); g.name = 'Slot ' + name; g.position.set(s.x, s.y ?? ground(s.x, s.z), s.z); g.rotation.y = s.ry || 0; g.scale.setScalar(s.scale || 1); g.add(f); if (!f.rig) g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); S.add(g); S.slots[name] = g;
     }
 
     S.near = .25; S.far = 14000; S.camPlanned = true; S.swing = 0; S.still = still; S.maxPolar = PI * .56; S.camFloor = .5; S.solid = () => 0;
     const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main', c = VIEWS[v]; const near = { main: 13, phone: 13, south: 16, crossing: 14, entrance: 16, street: 11, diner: 13 }[v], L = Math.hypot(...c.p.map((a, i) => a - c.t[i])), f = near ? near / L : 1; S.cam = { p: [...c.p], t: c.t.map((a, i) => lerp(c.p[i], a, f)), fov: c.fov };   // in a street the camera turns about a point close by, so that turning keeps it out of the buildings S.views = Object.keys(VIEWS);
     S.orbit = { az: [-.8, .8], dist: [.4, 1.5], polar: [.7, 1.64] };
-    S.buildings = B.stats; await pause(true); SC._h.batchScene(S);
+    S.buildings = B.stats; if (Object.values(slots).some(s => s.figure)) STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
   Object.assign(PUENTE, { layout, ground, VIEWS });
   SC.puenteantiguo = { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the town', build };
