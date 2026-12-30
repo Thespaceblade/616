@@ -6,6 +6,16 @@
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.setScissorTest(true);
   window.LOOK?.init(renderer);
+  // The browser can take the graphics card away (a driver that restarts, too little memory). three.js starts again with what it
+  // uploads, but not with what was drawn once and kept (reflections, the painted sky, still shadows): the page is opened anew at the
+  // same place. The second time within five minutes it opens in the light look (look.js), and the third time it says so and stops.
+  canvas.addEventListener('webglcontextlost', e => {
+    console.error('Graphics context lost', e.statusMessage || ''); if (/[?&]bench=/.test(location.search)) return;
+    let was = []; try { was = JSON.parse(sessionStorage.getItem('nycLost') || '[]').filter(t => Date.now() - t < 3e5); was.push(Date.now()); sessionStorage.setItem('nycLost', JSON.stringify(was)); if (was.length > 1) sessionStorage.setItem('nycLite', '1'); } catch { was = [0, 0, 0]; }
+    if (was.length > 2) { for (const v of views) if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } return; }
+    const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); setTimeout(() => location.reload(), 1000); };
+    document.addEventListener('visibilitychange', again); again();
+  });
   const pmrem = new T.PMREMGenerator(renderer), environments = new Map();
   let header = document.querySelector('header'), overlay = document.body.dataset.overlay != null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

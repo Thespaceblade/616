@@ -8,7 +8,8 @@
 (() => {
   const T = THREE, q = new URLSearchParams(location.search), C = v => new T.Color(v);
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  const pin = q.get('skytier') || q.get('look');
+  let weak = null; try { weak = sessionStorage.getItem('nycLite') && 'lite'; } catch {}   // as in look.js
+  const pin = q.get('skytier') || q.get('look') || weak;
   const tier = pin === 'lite' || pin === 'full' ? pin
     : (innerWidth < 760 || (coarse && Math.min(screen.width, screen.height) < 820)) ? 'lite' : 'full';
   const FULL = tier === 'full';

@@ -7,7 +7,8 @@ window.LOOK = (() => {
 
   // ---------- tier: phones get the light path (small shadow map, no screen passes)
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  const pinned = q.get('look');
+  let weak = null; try { weak = sessionStorage.getItem('nycLite') && 'lite'; } catch {}   // set for this visit when the graphics card gave up twice (engine.js)
+  const pinned = q.get('look') || weak;
   const L = {
     tier: pinned === 'lite' || pinned === 'full' ? pinned
       : (innerWidth < 760 || (coarse && Math.min(screen.width, screen.height) < 820)) ? 'lite' : 'full',
