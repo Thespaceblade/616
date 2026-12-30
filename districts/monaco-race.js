@@ -9,7 +9,7 @@
 // What stands where on a race weekend is judged from photographs in words and from the film; the line, the quay and the pool are mapped.
 // No sponsor's name or mark: the hoardings are plain colours.
 window.MONACO_RACE = (() => {
-  const T = THREE, { PI, sin, cos, abs, min, max, hypot, atan2, floor, round } = Math, { line, ribbon, QUAY, hash } = MONACO, { lerp, clamp, small, aged } = LONDON.parts, { wind } = LONDON;
+  const T = THREE, { PI, sin, cos, abs, min, max, hypot, atan2, floor, round, pow } = Math, { line, ribbon, QUAY, hash } = MONACO, { lerp, clamp, small, aged } = LONDON.parts, { wind } = LONDON;
   const Y = QUAY + .06, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   // the asphalt's edges: wider between the corners than on the day, so that it reads as in the film
   const LEFT = p => -lerp(5.2, 7.2, ss(-92, -70, p.z) * (1 - ss(2, 20, p.z))), RIGHT = p => lerp(5.2, 8.6, ss(-92, -70, p.z) * (1 - ss(-2, 16, p.z)));
@@ -107,22 +107,49 @@ window.MONACO_RACE = (() => {
   }
 
   // ---------------------------------------------------------------- yachts, moored stern-to
-  function yacht(k, x, z, ry, L, seed) {
-    const w = L * .105, pt = k.paint, gl = k.glass, set = [pt, gl, k.metal, k.stone]; const M = new T.Matrix4().makeRotationY(ry).setPosition(x, 0, z), old = set.map(s => s.m); set.forEach(s => s.m = M);
-    const N = 14, H = L * .085 + .6, beam = u => u < .55 ? w : w * Math.pow(max(0, 1 - ((u - .55) / .45) ** 2.2), .8), top = u => H * (1 + .45 * u * u), hull = hash(seed) < .25 ? '#22324a' : '#f3f3f0';
-    for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, za = a * L, zb = b * L; for (const s of [1, -1]) { const q = (A, B, C, D) => s > 0 ? pt.quad(A, B, C, D) : pt.quad(B, A, D, C); pt.tint('#7c2a2a'); q([s * beam(b) * .72, -.4, zb], [s * beam(a) * .72, -.4, za], [s * beam(a) * .84, .25, za], [s * beam(b) * .84, .25, zb]); pt.tint(hull); q([s * beam(b) * .84, .25, zb], [s * beam(a) * .84, .25, za], [s * beam(a), top(a), za], [s * beam(b), top(b), zb]); k.stone.tint('#a98f6c'); s > 0 ? k.stone.quad([beam(b), top(b), zb], [beam(a), top(a), za], [0, top(a), za], [0, top(b), zb]) : k.stone.quad([-beam(a), top(a), za], [-beam(b), top(b), zb], [0, top(b), zb], [0, top(a), za]); } }
-    pt.tint(hull); pt.quad([-w, 0, 0], [w, 0, 0], [w, H, 0], [-w, H, 0]); pt.quad([-w * .8, -.4, 0], [w * .8, -.4, 0], [w, .3, 0], [-w, .3, 0]);
-    const tiers = L > 34 ? 3 : 2; let y = H * 1.02; for (let t = 0; t < tiers; t++) { const z0 = L * (.13 + t * .07), z1 = L * (.66 - t * .13), v = w * (.84 - t * .13), h = 2.35; pt.tint('#f7f7f4'); const f = (yy, k0) => [[-v, yy, z0], [v, yy, z0], [v, yy, z1 - k0], [-v, yy, z1 - k0]];
-      const A = f(y, 0), B = f(y + .75, .35), C = f(y + 1.65, 1.1), D = f(y + h, 1.3), ring = (s, P, Q) => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; s.quad(P[j], P[i], Q[i], Q[j]); } }; ring(pt, A, B); gl.tint('#141c24'); ring(gl, B, C); pt.tint('#f7f7f4'); ring(pt, C, D); pt.box(-v - .25, y + h, z0 - L * .05, v + .25, y + h + .14, z1 - .6, ''); y += h + .14; }
-    k.metal.tint('#e6e8e8'); k.metal.bar([-w * .4, y, L * .3], [-w * .32, y + 2.2, L * .27], .16); k.metal.bar([w * .4, y, L * .3], [w * .32, y + 2.2, L * .27], .16); k.metal.bar([-w * .5, y + 2.1, L * .27], [w * .5, y + 2.1, L * .27], .16); pt.tint('#f4f4f0'); pt.turn(0, 0, [[0, 0]], 3); set.forEach((s, i) => s.m = old[i]);
-    return [y, H];
+  // Its own frame: the stern at z = 0, the bow at z = L, the water at y = 0. Gives back where people can stand: [x, y, z] in the world.
+  function yacht(k, x, z, ry, L, seed, sail) {
+    const pt = k.paint, gl = k.glass, set = [pt, gl, k.metal, k.stone], M = new T.Matrix4().makeRotationY(ry).setPosition(x, 0, z), old = set.map(s => s.m), spots = [], h1 = hash(seed), h2 = hash(seed * 7 + 2); set.forEach(s => s.m = M);
+    const w = L * (sail ? .125 : .108), H = sail ? 1.25 : L * .07 + .75, hull = h1 < .22 ? '#1d2c44' : h1 > .9 ? '#5b636b' : '#f3f3f0', white = '#f6f5f1', N = 16;
+    // a face turned to look away from the middle line of the boat
+    const face = (S, a, b, c, d) => { const n = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), nz = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]), mx = (a[0] + b[0] + c[0] + d[0]) / 4, mz = (a[2] + b[2] + c[2] + d[2]) / 4 - L * .4; n * mx * 9 + nz * mz / 9 >= 0 ? S.quad(a, b, c, d) : S.quad(d, c, b, a); };
+    // hull: widest a third of the way along, flared at the bow, with a sheer that rises to the stem; boot stripe, a line of ports, the deck
+    const beam = u => w * (u < .5 ? .93 + .07 * sin(u * PI) : pow(max(0, 1 - ((u - .5) / .5) ** 2.3), .72)), top = u => H * (1 + .42 * u * u * u + .06 * (1 - u)), stem = (u, k0) => u * L - (1 - k0) * u ** 6 * L * .075;
+    const HL = [[-.5, .74, '#7a2626'], [.22, .86, '#7a2626'], [.34, .88, hull === '#f3f3f0' ? '#24344c' : '#e9e9e6'], [.6, .95, hull], [1, 1, hull]], at = (u, l) => { const [f, b] = HL[l], y = l < 2 ? f : lerp(.34, top(u), (l - 2) / 2 * (l === 3 ? .92 : 1)); return [beam(u) * b, y, stem(u, l / 4)]; };
+    for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N; for (const e of [1, -1]) { const m = v => [v[0] * e, v[1], v[2]]; for (let l = 0; l < 4; l++) { pt.tint(HL[l + 1][2]); face(pt, m(at(a, l)), m(at(b, l)), m(at(b, l + 1)), m(at(a, l + 1))); } if (!sail && i > 1 && i < 11) { gl.tint('#10171e'); const o = [.012 * e, 0, 0], q = (u, f) => { const c = at(u, 3), d = at(u, 4); return [lerp(c[0], d[0], f) * e + o[0], lerp(c[1], d[1], f), lerp(c[2], d[2], f)]; }; face(gl, q(a + .012, .05), q(b - .012, .05), q(b - .012, .42), q(a + .012, .42)); } }
+      k.stone.tint(sail ? '#b08f62' : '#b59a74'); k.stone.quad([-beam(a), top(a), stem(a, 1)], [beam(a), top(a), stem(a, 1)], [beam(b), top(b), stem(b, 1)], [-beam(b), top(b), stem(b, 1)]);
+      if (i > 5) for (const e of [1, -1]) { const p = [beam(a) * e * .97, top(a), stem(a, 1)], q = [beam(b) * e * .97, top(b), stem(b, 1)]; k.metal.tint('#dfe3e4'); k.metal.bar([p[0], p[1] + .8, p[2]], [q[0], q[1] + .8, q[2]], .035); if (i % 2) k.metal.bar(p, [p[0], p[1] + .8, p[2]], .03); } }
+    pt.tint(hull); pt.quad([w * .93, -.4, 0], [-w * .93, -.4, 0], [-w * .93, top(0), 0], [w * .93, top(0), 0]); k.stone.tint('#b59a74'); k.stone.box(-w * .8, .1, -1.1, w * .8, .32, .02, '');      // the bathing platform
+    if (sail) {
+      const c = L * .46, mast = L * 1.18; pt.tint(white); pt.box(-w * .5, H, L * .28, w * .5, H + .5, L * .6, ''); gl.tint('#18222b'); gl.box(-w * .51, H + .14, L * .32, w * .51, H + .36, L * .57, ''); k.metal.tint('#e3e6e6'); k.metal.turn(0, c + L * .12, [[.11, H], [.08, H + mast], [0, H + mast + .1]], 6); const m = c + L * .12; k.metal.bar([0, H + 1.5, m], [0, H + 1.4, L * .16], .08); pt.tint(h2 > .5 ? '#24344c' : '#e8e4d8'); pt.box(-.16, H + 1.52, L * .18, .16, H + 1.86, m - .2, '');
+      k.metal.tint('#aab0b2'); for (const [X, Z] of [[0, L * .97], [0, .2], [w * .9, m], [-w * .9, m]]) k.metal.bar([X, H + .1, Z], [0, H + mast * .98, m], .018); for (const f of [.4, .7]) k.metal.bar([-w * .5, H + mast * f, m], [w * .5, H + mast * f, m], .035); spots.push([0, H, L * .14], [w * .4, H, L * .2]);
+    } else {
+      // the decks, each shorter and narrower than the one below, rounded and raked in front, open aft under the deck above
+      const tiers = L > 33 ? 3 : 2, plan = (v, a, b, e = 0) => { const n = (b - a) * .3; return [[-v, a], [v, a], [v, b - n], [v * .88, b - n * .42], [v * .52, b - n * .08], [0, b], [-v * .52, b - n * .08], [-v * .88, b - n * .42], [-v, b - n]].map(([X, Z]) => [X, Z - e * (Z > b - n - .01 ? 1 : 0)]); };
+      const wall = (S, A, B, y0, y1) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; S.quad([A[j][0], y0, A[j][1]], [A[i][0], y0, A[i][1]], [B[i][0], y1, B[i][1]], [B[j][0], y1, B[j][1]]); } }, lid = (S, A, y) => { const c = A.reduce((o, p) => [o[0] + p[0] / A.length, o[1] + p[1] / A.length], [0, 0]); A.forEach((p, i) => { const q = A[(i + 1) % A.length]; S.tri([p[0], y, p[1]], [c[0], y, c[1]], [q[0], y, q[1]]); }); };
+      let y = H * 1.05; for (let t = 0; t < tiers; t++) {
+        const last = t === tiers - 1, a = L * (.2 + t * .055), b = L * (.74 - t * .125), v = w * (.8 - t * .13), h = last ? 1.15 : 2.35, over = L * .11;
+        if (last) { pt.tint(white); wall(pt, plan(v, a, b), plan(v, a, b, .25), y, y + .7); gl.tint('#1a242c'); wall(gl, plan(v * .98, b - 1.2, b, .3), plan(v * .9, b - 1.2, b, .8), y + .7, y + 1.2); for (const e of [-1, 1]) { pt.tint('#d8c9ab'); pt.box(e * v * .72 - .42, y, a + .7, e * v * .72 + .42, y + .45, b - 2, ''); } spots.push([v * .2, y, a + 1.2], [-v * .3, y, a + 2.6]);
+          // the arch with its radar domes
+          pt.tint(white); const m = lerp(a, b, .34); for (const e of [-1, 1]) { const q = (X, Y1, Z) => [e * X, Y1, Z]; for (const [d0, d1] of [[0, .7]]) { face(pt, q(v * .98, y + .5, m + d0), q(v * .98, y + .5, m + d1 + .5), q(v * .8, y + 2.5, m - .5 + d1), q(v * .8, y + 2.5, m - .7)); face(pt, q(v * .9, y + .5, m + d1 + .5), q(v * .9, y + .5, m), q(v * .72, y + 2.5, m - .7), q(v * .72, y + 2.5, m - .5 + d1)); } } pt.box(-v * .82, y + 2.42, m - .85, v * .82, y + 2.62, m + .3, ''); for (const e of [-.5, .5]) pt.turn(e * v, m - .2, [[.05, y + 2.6], [.34, y + 2.72], [.36, y + 2.95], [.22, y + 3.18], [0, y + 3.24]], 10); k.metal.tint('#dfe3e4'); k.metal.bar([0, y + 2.6, m - .3], [0, y + 4.6, m - .6], .05); break; }
+        pt.tint(white); wall(pt, plan(v, a, b), plan(v, a, b, .15), y, y + .72); gl.tint('#121a21'); wall(gl, plan(v * .985, a + .1, b, .2), plan(v * .97, a + .1, b, .95), y + .72, y + 1.75); pt.tint(white); wall(pt, plan(v, a, b, .95), plan(v, a, b, 1.15), y + 1.75, y + h); for (let i = 1; i < 6; i++) { const Z = lerp(a, b - (b - a) * .32, i / 6); for (const e of [-1, 1]) pt.box(min(e * v * .97, e * v * 1.004), y + .7, Z - .09, max(e * v * .97, e * v * 1.004), y + 1.78, Z + .09, ''); }
+        // the deck above: past the walls all round and well out over the one below, on two posts, with a rail
+        const D = plan(v * 1.12, a - over, b - .9), y1 = y + h; pt.tint(white); wall(pt, D, D, y1, y1 + .2); k.stone.tint('#bda27c'); lid(k.stone, D, y1 + .2); pt.tint('#d9d8d2'); lid(pt, D.slice().reverse(), y1); k.metal.tint('#dfe3e4'); for (const e of [-1, 1]) k.metal.bar([e * v, y, a - over + .5], [e * v, y1, a - over + .5], .07); for (let i = 0; i < D.length; i++) { const p = D[i], q = D[(i + 1) % D.length]; if (p[1] > lerp(a, b, .4) && q[1] > lerp(a, b, .4)) continue; k.metal.bar([p[0], y1 + 1.1, p[1]], [q[0], y1 + 1.1, q[1]], .035); gl.tint('#9fb4bd'); }
+        spots.push([v * .5, y, a - over * .55], [-v * .4, y, a - over * .4], [v * .05, y1 + .2, a - over * .6], [-v * .6, y1 + .2, a - over * .5]); y = y1 + .2;
+      }
+    }
+    // the ensign at the stern, fenders along the side
+    k.metal.tint('#e6e8e8'); k.metal.bar([0, H, .15], [0, H + 2.4, -.5], .035); k.cloth.at(x, 0, z, ry, c => { for (const [f0, f1, col] of [[0, .5, '#c8232c'], [.5, 1, '#f1f0ea']]) { c.tint(col); const P = (u, v) => [u * .16 * sin(seed), H + 2.3 - v * .75 - u * .35, -.48 - u * 1.05]; for (const d of [0, 1]) d ? c.quad(P(0, f1), P(1, f1), P(1, f0), P(0, f0)) : c.quad(P(0, f0), P(1, f0), P(1, f1), P(0, f1)); } });
+    for (const u of [.12, .3, .48]) for (const e of [1, -1]) { pt.tint(h2 > .5 ? '#1f3350' : '#efefe9'); const b = beam(u) + .14; pt.turn(e * b, u * L, [[0, .5], [.14, .6], [.14, 1.25], [0, 1.35]], 7); }
+    set.forEach((s, i) => s.m = old[i]); return spots.map(q => new T.Vector3(...q).applyMatrix4(M).toArray());
   }
   function yachts(r, people) {
-    const { k } = r, R = K.rng(15); let i = 0; const put = (x, z, ry, L) => { yacht(k, x, z, ry, L, i++); };
-    // along the harbour front, sterns to the quay
-    for (const s of [40, 51.5, 63, 74, 85.5, 97]) { const p = r.at(s), u = -12.5 - (hash(s) * .8), L = 25 + hash(s * 3) * 15; const x = p.x + p.rx * u, z = p.z + p.rz * u; if (!k.wet(x + 3, z)) continue; put(x, z, atan2(-p.rx, -p.rz), L); }
-    // and at the pontoons across the basin
+    const { k } = r, R = K.rng(15); let i = 0; const put = (x, z, ry, L, sail) => { const spots = yacht(k, x, z, ry, L, ++i, sail); for (const [X, Y1, Z] of spots) if (R() < .75) people.push({ x: X, y: Y1, z: Z, ry: ry + PI + (R() - .5) * 1.2, r: R(), far: 1 }); };
+    // along the harbour front, sterns to the quay, all the way past the fight
+    for (const s of [40, 51.5, 63, 74, 85.5, 97, 108.5, 119, 130, 140.5, 151.5, 162.5, 173.5, 185, 196, 206]) { const p = r.at(s), u = -12.5 - (hash(s) * .8), L = 24 + hash(s * 3) * 15; const x = p.x + p.rx * u, z = p.z + p.rz * u; if (!k.wet(x + 3, z)) continue; put(x, z, atan2(-p.rx, -p.rz), L); }
+    // at the pontoons across the basin, and a few sailing boats between them
     for (const [x, z, ry, L] of [[24, -52, PI / 2, 38], [26, -36, PI / 2, 33], [28, -20, PI / 2, 41], [118, -70, -PI / 2 - .15, 36], [122, -54, -PI / 2 - .15, 30], [172, -96, PI / 2 - .15, 44], [176, -72, PI / 2 - .15, 36], [180, -50, PI / 2 - .15, 40], [60, -122, 0, 42]]) put(x, z, ry, L);
+    for (const [x, z, ry, L] of [[4, -8, 1.3, 17], [10, -66, 1.9, 19], [-4, -30, 1.7, 15], [46, 4, 1.4, 20], [70, -30, 1.6, 18]]) if (k.wet(x, z)) put(x, z, ry, L, true);
   }
 
   // ---------------------------------------------------------------- people

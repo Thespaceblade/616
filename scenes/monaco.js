@@ -7,7 +7,9 @@
 // the straight between the Tabac corner and the swimming pool, looking south to the pool and the Rock. The film cut plates of Monaco into a
 // set in Los Angeles, so the exact spot is a judgement: this is where the harbour wall, the stand and the terraces lie as in the film.
 // The suits are core/armor-mark5.js and core/whiplash.js, the cars and wrecks core/racers.js, the whips core/effects-whip.js.
-// Left out, as nothing in the library stands for them: Happy Hogan, Pepper Potts and their car, and the open suitcase.
+// Happy Hogan has driven Tony's car at Vanko with Pepper Potts in the back, and the whips have cut its nose off and its side open
+// (core/limousine.js). The two are the site's plain figures (core/characters.js), and what they wear is judged. In the film they have the car
+// kicked clear before the fight; where it came to rest is judged. Left out: the open suitcase.
 //   dev/monaco.html#<id> has every camera of POINTS below
 (() => {
   'use strict';
@@ -33,7 +35,7 @@
     const k = await MONACO.site(S, { eye: CAMS.main.p, at: [-74, -38], race: true });
     for (const f of ['ground', 'sea', 'hills']) await step(() => MONACO[f](k)); await step(() => MONACO.buildings(k, { at: [-74, -38], tone: { [k.D.n.heracles]: '#dcbf98', [k.D.n.shangrila]: '#e3cba6' } })); await step(() => MONACO.trees(k));
     const r = await step(() => MONACO_RACE.build(k)); await step(() => k.finish());
-    await step(() => people(S, r)); await step(() => wrecks(S, r));
+    await step(() => people(S, r)); await step(() => wrecks(S, r)); await step(() => limousine(S, r));
     S.cam = c; S.camPlanned = true; S.still = 3; S.swing = .22; S.solid = k.solid; S.camFloor = 2.5; S.maxPolar = 1.62; S.orbit = { az: [-.8, .8], dist: [.55, 2.2], polar: [.9, 1.6] }; LONDON.keepShadow(S); LONDON.sunReach(S, 90);
   }
 
@@ -52,10 +54,27 @@
     S.label('Ivan Vanko', VAN.x, r.Y + 2.15, VAN.z); S.label('Iron Man, Mark V', TONY.x, r.Y + 2.3, TONY.z);
   }
 
+  // The car, tail to the rail, its open side to the fight; he is at the wheel, she is behind him.
+  const LIMOUSINE = { x: -79.65, z: -38.7, ry: .82, seed: 4 };
+  function limousine(S, r) {
+    const { x, z } = LIMOUSINE, y = r.top(x, z), car = LIMO.car(S, { ...LIMOUSINE, y, wreck: true, heat: .85 }); LIMO.doors(S, { x: -78.3, z: -39.8, y: r.top(-78.3, -39.8), ry: 1.05 });
+    const [hx, hy, hz] = LIMO.SEATS.driver, [px, py, pz] = LIMO.SEATS.rear;
+    aboard(car, [hx, hy, hz], { name: 'Happy Hogan', born: [3, 4], o: { outfit: 'tailored', build: 'heavy', hair: 'crew' }, dye: { '#323541': '#1a1b1f', '#513227': '#2a1c14' }, lean: .02, look: .75, nod: .02, hands: [[-.17, .3, .44], [.2, .34, .42]], pole: [[-1, -.8, -.2], [1, -.8, -.2]] });
+    aboard(car, [px, py, pz], { name: 'Pepper Potts', born: [3, 4], o: { outfit: 'plain', build: 'female', hair: 'long' }, dye: { '#39353c': '#5a1420', '#161922': '#5a1420', '#513227': '#a4562a' }, lean: -.06, look: .85, nod: .06, hands: [[-.2, .2, .42], [.1, .47, .24]], pole: [[-1, -.6, -.3], [1, -.9, 0]] });
+    EFFECTS.sparks(S, { position: car.localToWorld(V(.6, 1, 1.5)).toArray(), direction: [.2, 1, -.5], n: 40, speed: 2.6, spread: .9, floor: y, seed: 14 }); RACERS.smoke(S, { x: x + 1.6, y: y + .9, z: z + 1.5, h: 5, r: .4, n: 18, a: .3, rate: .08, seed: 9, col: '#c2beb7', drift: [-.3, 0, .3] });
+    RACERS.debris(S, { x: x + 1.5, z: z - .9, y: r.Y + .03, n: 46, r: 2.6, seed: 11, col: ['#0b0c10', '#0b0c10', '#d9cdb4', '#c3c7ca', '#d4d8db'] }); S.label('Happy Hogan and Pepper Potts', x, y + 2.1, z); S.anchors.limousine = car;
+  }
+  // Somebody in a seat: hips at `seat` in the car's frame, hands and elbows in the trunk's.
+  function aboard(car, seat, { name, born, o, dye, lean, look, nod, hands, pole }) {
+    const f = CH.figure({ add() {}, up() {}, label() {}, labelObj() {} }, 'civilian', born[0], born[1], { ...o, lod: 0 }), g = f.rig, k = f.scale.y; f.name = name; STK.dress(f, dye);
+    g.legs.forEach((l, i) => l.rotation.set(-1.4, 0, (i ? 1 : -1) * .07)); g.knees.forEach(n => n.rotation.set(1.22, 0, 0)); g.feet.forEach(n => n.rotation.set(.12, 0, 0)); g.trunk.rotation.set(lean, .1, 0); g.head.rotation.set(nod, look, 0); g.arms.forEach((a, i) => a.reach(...hands[i], ...pole[i]));
+    f.position.set(seat[0], seat[1] - .94 * k, seat[2]); f.rotation.set(0, 0, 0); CH.settle(f, 0); car.add(f); f.updateMatrixWorld(true); return f;
+  }
+
   function wrecks(S, r) {
     const { top } = r, cut = { n: [.14, .12, 1], d: .1 }, put = (x, z, o) => RACERS.car(S, { x, z, y: top(x, z) + (o.dy || 0), ...o }), Y = r.Y + .03;
     // Tony's car, blue and white with the 11, in two halves
-    put(-75.3, -32.6, { ry: .75, rz: -.05, dy: .03, number: '11', cut, side: -1, damage: .28, heat: .9, seed: 5, off: ['fr'] }); put(-78.7, -33.6, { ry: 2.15, rz: .1, rx: -.03, dy: .05, number: '11', cut, side: 1, damage: .3, heat: 1, seed: 6 });
+    put(-75.3, -32.6, { ry: .75, rz: -.05, dy: .03, number: '11', cut, side: -1, damage: .28, heat: .9, seed: 5, off: ['fr'] }); put(-77.9, -32.3, { ry: 2.15, rz: .1, rx: -.03, dy: .05, number: '11', cut, side: 1, damage: .3, heat: 1, seed: 6 });
     // the others he has cut or stopped, in plain colours
     put(-80.9, -27.6, { ry: .7, rz: .05, col: '#e0b52c', col2: '#1b1b1d', trim: '#1b1b1d', number: '7', damage: .75, hit: [.3, .3, 2], off: ['fl'], seed: 3 }); put(-71.9, -23.6, { ry: 2.6, col: '#141416', col2: '#c9a24c', trim: '#c9a24c', number: '5', damage: .5, hit: [-.5, .3, 1.4], seed: 8 }); put(-77.6, -15, { ry: -.35, col: '#a9242a', number: '3', damage: .15, seed: 9, driver: '#e8e6de' });
     RACERS.wheel(S, { x: -73.0, z: -35.4, y: top(-73, -35.4) + .23, rz: PI / 2 - .05, ry: .4 }); RACERS.wheel(S, { x: -80.6, z: -36.2, y: top(-80.6, -36.2) + .335, ry: .9, rear: true }); RACERS.wheel(S, { x: -78.6, z: -24, y: top(-78.6, -24) + .26, ry: -.6, rz: .1 });
