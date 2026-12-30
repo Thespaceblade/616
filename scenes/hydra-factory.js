@@ -17,6 +17,13 @@
 // anonymous and their clothes are clean; none of them stands for a named character, and the tank some of them take in the film is not here. What
 // differs in the figures themselves is noted in core/cast1943.js. The lorries are generic.
 //
+// STILL TO DO, OR VISIBLY WRONG:
+//   - Steve's jump across the gap (see THE MOMENT).
+//   - When the loop starts again, Bucky vanishes from the far side. The opening view does not show it; a view from the side can.
+//   - Seen from the door (spot `gallery`), two roof fires burn on bare trusses, where the roof between them has gone.
+//   - At full damage the cranes, galleries and machines are left standing.
+//   - Steve's jacket has small gaps at the shoulder and no buckles. The guards' uniform and guns are plain stand-ins.
+//
 // What breaks and burns comes from core/destruction.js, who runs where from core/escape.js, who they are from core/cast1943.js.
 //   SC.hydraFactory.options = { spot, eye, moment, damage, power, seed, doors, blasts }   read by build, set by dev/hydra-factory.html
 //     spot     one of SPOTS below ('' the beam)          moment   the second of the loop the still shows
