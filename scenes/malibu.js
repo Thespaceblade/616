@@ -99,7 +99,7 @@ window.MALIBU = (() => {
     const mat = groundMat(true); [[small, 1, 'Rocks'], [big, lite ? 3 : 4, 'Boulders']].forEach(([L, detail, name]) => [0, 1].forEach(v => { const l = L.filter((_, i) => i % 2 === v), im = new T.InstancedMesh(boulder(v * 7 + detail, detail), mat, l.length); l.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, q.setScalar(c)); }); im.name = name; im.castShadow = name === 'Boulders'; im.receiveShadow = true; im.frustumCulled = false; im.userData.noContact = true; S.add(im); }));
   }
   // White water thrown up where a swell meets rock: puffs that rise and fall with the surf (the same swell as the sea's shader).
-  function spray(S, lite) {
+  function spray(S, lite, day) {
     const R = rng(77), n = lite ? 260 : 700, p = new Float32Array(n * 3), a = new Float32Array(n * 4), put = (i, x, z, sh, k) => { p.set([x, .2, z], i * 3); a.set([R(), sh * .105 + Math.sin(x * .017) * 2.4, k, R()], i * 4); };
     for (let i = 0; i < n; i++) { if (i % 3) { const x = (R() - .5) * (i % 2 ? 190 : 620); put(i, x, foot(x) - 1 - R() * 4, 3, 1); } else { const [x, d, s] = STACKS[R() * STACKS.length | 0], t = PI + (R() - .5) * 2.4; put(i, x + Math.sin(t) * s * 1.25, foot(x) - d + Math.cos(t) * s * 1.15, d, 1.15); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('a', new T.BufferAttribute(a, 4)); const u = { time: { value: 0 }, px: { value: 900 } };
@@ -108,11 +108,18 @@ window.MALIBU = (() => {
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }` });
+    if (day) { u.white = day.white; m.fragmentShader = 'uniform vec3 white;\n' + swap(m.fragmentShader, [['vec3(.2, .245, .32)', 'white']]); }
     const o = new T.Points(g, m); o.name = 'Spray'; o.frustumCulled = false; o.renderOrder = 4; o.userData.noContact = o.userData.keep = true; o.onBeforeRender = (r, sc, cam) => { u.px.value = r.getDrawingBufferSize(new T.Vector2()).y * .5 * cam.projectionMatrix.elements[5]; m.uniformsNeedUpdate = true; }; S.add(o); S.up(t => { u.time.value = t; });
   }
 
   // ================================================================ the sea
-  function sea(S, lamps, lite) {
+  // By day: the same water under the scene's own sky and sun, whatever the hour. Without `day` the night's shader is untouched.
+  const swap = (text, list) => { for (const [a, b] of list) { if (!text.includes(a)) throw new Error('malibu day: not in the shader: ' + a); text = text.replace(a, b); } return text; };
+  const DAY = [['mix(vec3(.052, .058, .086), vec3(.008, .013, .03), pow(up, .45))', 'mix(low, high, pow(up, .45))'], ['vec3(.075, .044, .026)', 'glow'],
+    ['mix(vec3(.0015, .006, .012), vec3(.004, .02, .026), smoothstep(46., 2., sh))', 'mix(vec3(.006, .040, .062), vec3(.024, .115, .118), smoothstep(46., 2., sh)) * lit'], ['vec3(.72, .82, 1.) * (pow(g, 420.) * 5.', 'disc * (pow(g, 420.) * 9.'],
+    ['vec3(.20, .245, .32) * (.4', 'white * (.4'], ['mix(col, vec3(.034, .038, .054)', 'mix(col, haze']];
+  // day: { sun (its direction in the site's axes), low, high, glow, disc, white, haze, lit }, each a uniform the caller may change at any time
+  function sea(S, lamps, lite, day) {
     const xs = axis(lite ? 220 : 360, 260, 6600, 4.6), ds = []; for (let i = 0; i <= (lite ? 80 : 130); i++) { const u = i / (lite ? 80 : 130); ds.push(9 - u * 170 - Math.pow(u, 5) * 7200); }
     const g = grid(xs, ds, (x, d, o) => { const f = foot(x), k = Math.exp(d * .004); o.x = x; o.y = 0; o.z = d > 0 ? f + d : lerp(-120, f, d > -170 ? 1 : k) + d; }), n = g.attributes.position.count, sh = new Float32Array(n), P = g.attributes.position;
     for (let i = 0; i < n; i++) { const x = P.getX(i), s = (foot(x + 3) - foot(x - 3)) / 6; sh[i] = (foot(x) - P.getZ(i)) / Math.sqrt(1 + Math.min(9, s * s)); } g.setAttribute('shore', new T.BufferAttribute(sh, 1)); g.deleteAttribute('color'); g.deleteAttribute('uv');
@@ -142,6 +149,7 @@ window.MALIBU = (() => {
           #include <tonemapping_fragment>
           #include <encodings_fragment>
         }` });
+    if (day) { u.moon = day.sun; for (const k of ['low', 'high', 'glow', 'disc', 'white', 'haze', 'lit']) u[k] = day[k]; m.fragmentShader = 'uniform vec3 low, high, glow, disc, white, haze; uniform float lit;\n' + swap(m.fragmentShader, DAY); }
     const e = new T.Mesh(g, m); e.name = 'Sea'; e.frustumCulled = false; e.userData.noContact = true; S.add(e); S.up(t => { u.time.value = t; });
     return { lamp(p, c, k) { u.lp.value[N - 1].copy(p); u.lc.value[N - 1].set(c).multiplyScalar(k); } };
   }
@@ -182,8 +190,8 @@ window.MALIBU = (() => {
   }
   const PLANT = [-1.12, -.86, -.3, .3, .86, 1.12];   // where the terrace has planters, as angles
   const A0 = -1.34, A1 = 1.34, U0 = -.62, U1 = 1.12, RI = 19, RO = 30, PAD = { z: CZ - 13.5, r: 9.6 };
-  function house(S, M) {
-    const X = works(S), f2 = F1 + 4.1;
+  function house(S, M, X = works(S)) {   // X: who gathers the shapes (scenes/cliffhouse.js takes them in pieces that can fall)
+    const f2 = F1 + 4.1;
     // the lower floor: slab, deep eaves, rooms, a wall of glass toward the sea
     X.arc('plaster', A0 - .05, A1 + .05, 15.4, RO + 1.2, F1 - .45, F1); X.arc('floor', A0, A1, RI, RO - .3, F1 + .01, F1 + .04, { faces: 't' }); X.arc('ceil', A0, A1, RI, RO - .3, F1 + 3.5, F1 + 3.52, { faces: 'b' });
     X.arc('plaster', A0 - .07, A1 + .07, 16.4, RO + 1.1, F1 + 3.52, F1 + 4.05); X.arc('room', A0, A1, RO - .32, RO - .3, F1, F1 + 3.5, { faces: 'i' }); X.arc('plaster', A0, A1, RO - .28, RO, F1, F1 + 3.6, { faces: 'oe' });
@@ -277,7 +285,7 @@ window.MALIBU = (() => {
   }
 
   // ================================================================ far off: houses on the hills, the bay's lights, haze over the sea
-  function far(S, glow, lite) {
+  function far(S, glow, lite, day) {
     const R = rng(733);
     // streets that follow the hill, one above the other, with their lamps and the homes along them
     const homes = [[], [], []], X = works(S), pool = []; let lane = 0;
@@ -297,7 +305,8 @@ window.MALIBU = (() => {
     const M4 = new T.Matrix4(), Q = new T.Quaternion(), kind = v => { const p = [], n = [], u = [], c = [], put = (w, h, d, x, y, z, t, lit) => { const b = new T.BoxGeometry(w, h, d).toNonIndexed(); b.translate(x, y + h / 2, z); const P = b.attributes.position, N = b.attributes.normal, U = b.attributes.uv; for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); const f = lit && Math.abs(N.getY(i)) < .5; u.push(f ? U.getX(i) * (N.getZ(i) < -.5 ? 1 : .4) : .002, f ? U.getY(i) * .5 + (lit - 1) * .5 : .002); c.push(t, t, t); } };
       put(1, .8, 1, 0, 0, 0, 1, 1); put(1.12, .06, 1.16, 0, .8, -.04, .55); put(.56, .72, .8, [-.2, .18, .22][v], .86, .06, .9, 2); put(.68, .06, .98, [-.2, .18, .22][v], 1.58, .02, .5); put(1.3, .5, 1.5, 0, -.5, -.1, .6); put(.1, 1.1, .16, [.36, -.38, -.34][v], .8, .2, .7);
       const g = new T.BufferGeometry(); for (const [k, a, w] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(a, w)); return g; };
-    homes.forEach((L, v) => { const e = new T.InstancedMesh(kind(v), K.mat({ color: '#a39a8c', vertexColors: true, roughness: .85, emissive: '#ffffff', emissiveMap: wins(v), emissiveIntensity: 1.5 }), L.length); L.forEach(([x, y, z, w, h, d, a], i) => { e.setMatrixAt(i, M4.compose(V(x, y + .5, z), Q.setFromAxisAngle(V(0, 1, 0), a), V(w, h, d))); e.setColorAt(i, C(['#d8d2c4', '#a99f8f', '#c8b9a0', '#77736c'][i % 4])); if (i % 3) pool.push([x, y + .8, z - d * .5 - 3, w * .55, '#ffb268', .32]); }); e.name = 'Homes'; e.frustumCulled = false; e.castShadow = false; e.userData.noContact = true; S.add(e); });
+    homes.forEach((L, v) => { const e = new T.InstancedMesh(kind(v), K.mat({ color: '#a39a8c', vertexColors: true, roughness: .85, emissive: '#ffffff', emissiveMap: wins(v), emissiveIntensity: day ? .05 : 1.5 }), L.length); L.forEach(([x, y, z, w, h, d, a], i) => { e.setMatrixAt(i, M4.compose(V(x, y + .5, z), Q.setFromAxisAngle(V(0, 1, 0), a), V(w, h, d))); e.setColorAt(i, C(['#d8d2c4', '#a99f8f', '#c8b9a0', '#77736c'][i % 4])); if (i % 3) pool.push([x, y + .8, z - d * .5 - 3, w * .55, '#ffb268', .32]); }); e.name = 'Homes'; e.frustumCulled = false; e.castShadow = false; e.userData.noContact = true; S.add(e); });
+    if (day) return;   // no lamps
     // the town where the bay curves out: too far for shapes, close lamps low on the shore thinning up the hill
     for (let i = 0; i < (lite ? 600 : 1500); i++) { const s = R() < .5 ? -1 : 1, x = s * (900 + Math.pow(R(), .8) * 2300), k = Math.pow(R(), 2.6), z = foot(x) + 26 + k * 620; glow.push([x, land(x, z) + 4 + R() * 5, z, 2.4 + R() * 2.4, ['#ffb566', '#ffd9a0', '#ff9a48', '#ffcf94', '#ffe9c4'][R() * 5 | 0], .35 + R() * R() * .65]); }
     lightPools(S, [...pool, ...(S.lampPools || [])]);
@@ -353,5 +362,7 @@ window.MALIBU = (() => {
     await pause(true); SC._h.batchScene(S);
   }
   SC.malibuFlight = { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true, noClear: true, build };
-  return { SHOTS, KEYS, land, foot, shot: null };
+  // for a scene that stands on the same coast (scenes/cliffhouse.js): all of it in the site's axes, the sea toward -z
+  const site = { coast, spray, sea, works, stuff, house, grounds, far, turned, at, TOP, F1, CX, CZ, PAD, A0, A1, U0, U1, RI, RO };
+  return { SHOTS, KEYS, land, foot, site, shot: null };
 })();
