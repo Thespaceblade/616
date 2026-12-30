@@ -30,7 +30,7 @@
       // That she kneels to it is a guess from her power, which works by touch. Drives the softened and set paving, and the light at her hand.
       sersi: { x: 50.4, z: 5.3, ry: 1.48, figure: null, pose: 'touching the ground', touch: [.1, .62], label: 'Sersi' },
       // Sprite: her everyday clothes; the size of a girl of about twelve. Standing, behind Sersi. Her illusions come later in the fight, so she drives nothing here.
-      sprite: { x: 48.9, z: 3.7, ry: 1.2, figure: null, pose: 'standing back', label: 'Sprite' },
+      sprite: { x: 49.5, z: 4.1, ry: 1.25, figure: null, pose: 'standing back', label: 'Sprite' },
       // Dane Whitman: his ordinary clothes, no Black Knight armor or sword. He has no part in the fight. Drives nothing.
       dane: { x: 49.0, z: 6.3, ry: 1.7, figure: null, pose: 'standing back', label: 'Dane Whitman' },
       // Kro as he first appears: the large beast, before he takes a man's shape. Facing Sersi, `y` sunk into the paving. sunk: what of him is in the ground, in his
@@ -44,7 +44,7 @@
     lamp: [47.5, 9.4], lean: [-.16, .1],
     tall: { p: [52, 3.4, -3.2], t: [52.9, 1.7, 6.4], fov: 72 },       // the first view on an upright screen
     views: {
-      attack: { p: [52.6, 3.2, -1], t: [53, 1.4, 7.4], fov: 62 }, behind: { p: [49.9, 3.3, -.6], t: [53.6, 1.5, 7.4], fov: 62 }, water: { p: [58.5, 3.3, 17.5], t: [53.2, 1.6, 5.6], fov: 55 }, gate: { p: [52, 3.4, 17.5], t: [53.5, 1.5, 6], fov: 52 },
+      attack: { p: [52.7, 2.7, -1], t: [52.6, 1.75, 7.4], fov: 51 }, behind: { p: [49.9, 3.3, -.6], t: [53.6, 1.5, 7.4], fov: 62 }, water: { p: [58.5, 3.3, 17.5], t: [53.2, 1.6, 5.6], fov: 55 }, gate: { p: [52, 3.4, 17.5], t: [53.5, 1.5, 6], fov: 52 },
       paving: { p: [51.7, 3.1, 2.7], t: [54.6, 1.1, 7.2], fov: 60 }, wall: { p: [50.6, 2.5, 4.2], t: [46.9, 2, 6.2], fov: 56 }, railing: { p: [47.8, 2.9, 14.5], t: [44.6, 1.6, 12.4], fov: 60 }, bridge: { p: [83.5, 5.4, -1.2], t: [78.2, 3.8, 2.8], fov: 58 },
     },
   };

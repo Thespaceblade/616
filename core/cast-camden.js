@@ -64,7 +64,7 @@ window.CAMDEN = (() => {
 
   function sersi(into, x, z, o = {}) {
     const { does = 'stand', ...rest } = o, f = CH.figure(into, 'civilian', x, z, { scale: 1.0, lod: 0, hands: 'open', ...rest, pose: does === 'cast' ? 'fight' : 'stand', build: 'female', outfit: 'longcoat', hair: 'wavy', hatted: true, head: 'sersi', coat: { len: .34, open: .5, flare: .16 } }), R = f.rig;
-    f.name = 'sersi'; const green = '#5d6b3c', M = () => R.laid.find(l => l.k === 'skirt').m.material;
+    f.name = 'sersi'; const green = '#525c3d', M = () => R.laid.find(l => l.k === 'skirt').m.material;
     paint(f, { '#17171a': green, '#0c0c0e': '#262c42', '#161922': '#24262c', ...skin('#d9a47f') }); hairs(f, '#3a2620'); tuck(f); boots(f, '#26262a');
     // the parka hangs open: its two edges with their storm flap, the cord at the waist, pockets, and the hood lying down
     const cloth = M(), dark = mat('#434d2c', .8); for (const s of [-1, 1]) { patch(f, cloth, s * .3, s * .52, -.05, .555, (u, v) => .034 + .004 * sin(u * PI) - .012 * step(.3, 1, v), 5, 16); patch(f, cloth, s * .72, s * 1.32, -.03, .1, (u, v) => .042 + .008 * sin(v * PI), 6, 4); patch(f, dark, s * .7, s * 1.34, .085, .12, .05, 6, 2); } hips(f, cloth, .3);
@@ -78,7 +78,7 @@ window.CAMDEN = (() => {
   const isle = () => MAT.isle || (MAT.isle = K.shared(K.tex(K.cv(64, 256, (g, W, H) => { const C = ['#23303a', '#a59b86', '#4c3b34', '#6d7f86', '#c9c0aa', '#2b2a30']; for (let y = 0; y < H; y += 4) { const b = y / 4 | 0, k = b % 16, bg = C[(b / 16 | 0) % 2 ? 0 : 2]; for (let x = 0; x < W; x += 4) { const i = x / 4 % 8, d = abs(i - 4); g.fillStyle = k < 2 ? C[4] : k < 4 ? C[3] : k < 11 ? (abs(k - 7) + d === 3 || abs(k - 7) + d < 2 ? C[1] : bg) : k < 13 ? C[5] : (i + k) % 2 ? C[3] : bg; g.fillRect(x, y, 4, 4); } } }))));
   function sprite(into, x, z, o = {}) {
     const f = CH.figure(into, 'civilian', x, z, { lod: 0, scale: .845, ...o, build: 'child', outfit: 'tailored', hair: 'swept', beard: '', head: 'sprite', coat: { len: .52, open: .3, flare: .12 } }), R = f.rig; f.name = 'sprite';
-    paint(f, { '#323541': '#2c434c', '#e9e7e1': '#c8ced2', '#5a1d24': '#2f6a88', '#161922': '#27292f', ...skin('#e6b596') }); hairs(f, '#b8622f'); boots(f, '#25211f', .45);
+    paint(f, { '#323541': '#2c434c', '#e9e7e1': '#c8ced2', '#5a1d24': '#2f6a88', '#161922': '#27292f', ...skin('#e6b596') }); hairs(f, '#d9803f'); boots(f, '#25211f', .45);
     // the cardigan under the coat, and the scarf: once round the neck, its two ends hanging in front
     const knit = mat('#6a5a50', .95); for (const s of [-1, 1]) patch(f, knit, s * .15, s * .42, .1, .43, .013, 4, 6); hips(f, R.laid.find(l => l.k === 'skirt').m.material, .22, .03, -.05, .12);
     const wool = MAT.wool || (MAT.wool = K.lend(K.mat({ color: '#d8d8d8', roughness: .97, map: isle(), ...both }))), scarf = (g, m) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * m[0], U.getY(i) * m[1]); return g; };
@@ -104,7 +104,7 @@ window.CAMDEN = (() => {
     stand: { spine: [[0, 1.32, -1.6], [0, 1.62, -1.15], [0, 2.05, -.5], [0, 2.3, .2], [0, 2.24, .72], [0, 2.06, 1.2]], arm: [[.12, 2.25, -.25], [.45, 2.3, .28], [.8, 1.8, .4], [.92, 1.15, .32], [.84, .5, .62], [.82, .07, .86]], leg: [[.1, 1.8, -.8], [.34, 1.55, -1.15], [.56, 1.05, -.75], [.52, .58, -1.25], [.5, .16, -1.3], [.5, .05, -1.05]], head: [[0, 1.95, 1.22], .22], jaw: .2 },
   };
   const THICK = { spine: [.02, .3, .4, .52, .46, .3], arm: [.1, .27, .25, .17, .15, .1], leg: [.12, .27, .23, .13, .1, .09] };
-  const TONES = [['#2c4443', 5], ['#3f615d', 4], ['#6a3640', 3], ['#4c3a5c', 2.4], ['#84403a', 1.5], ['#70857d', 2]], GOLD = [.8, .54, .2];
+  const TONES = [['#2c4443', 5], ['#3f615d', 4], ['#4f3239', 2.6], ['#433850', 2.4], ['#63382f', 1.2], ['#66776f', 2.4], ['#33393c', 3]], GOLD = [.8, .54, .2];
   // One growing mesh with colours: every strand, claw and core goes into it, so that he is few things to draw
   class Skein {
     constructor() { this.p = []; this.c = []; this.i = []; }
@@ -124,7 +124,8 @@ window.CAMDEN = (() => {
       S.loft(n, light ? 4 : 5, t => { const [c, out] = P(t), d = P(min(1, t + .02))[0].sub(P(max(0, t - .02))[0]).normalize(), s = V().crossVectors(d, out).normalize(), v = w * (.35 + .65 * sin(PI * min(1, max(0, .06 + t * .9))) ** .5); return [c, s, out, v, v * .8]; }, (q, t) => { const g = gold * step(.55, 1, abs(cos(q))) * step(.05, .4, t), s = .75 + .5 * step(-.2, 1, sin(q)); return col.map((v, i) => lerp(v * s, GOLD[i], g)); }); };
     const tone = () => pal[R() * pal.length | 0], side = (pts, s) => pts.map(p => [p[0] * s, p[1], p[2]]);
     // trunk: strands from the neck to the tail end, sweeping down round the ribs
-    const spine = rail(D.spine); core(spine, THICK.spine); for (let i = 0; i < 74 * k; i++) { const t0 = .02 + .45 * R(), a = R() * 2 * PI; strand(spine, THICK.spine, t0, min(.99, t0 + .35 + .3 * R()), a, (R() - .5) * 1.1, .026 + .03 * R(), tone(), R() < .16 ? .5 : .04, .06); }
+    const spine = rail(D.spine); core(spine, THICK.spine); for (let i = 0; i < 96 * k; i++) { const t0 = .02 + .45 * R(), a = R() * 2 * PI; strand(spine, THICK.spine, t0, min(.99, t0 + .35 + .3 * R()), a, (R() - .5) * 1.1, .02 + .028 * R(), tone(), R() < .16 ? .5 : .04, .06); }
+    for (let i = 0; i < 40 * k; i++) { const t0 = .55 + .22 * R(); strand(spine, THICK.spine, t0, min(1, t0 + .3 + .15 * R()), R() * 2 * PI, (R() - .5) * .8, .02 + .024 * R(), tone(), R() < .16 ? .5 : .04, .05); }   // the neck, up to the skull
     const sunk = []; for (const s of [-1, 1]) {
       const arm = rail(side(D.arm, s)), leg = rail(side(D.leg, s)); core(arm, THICK.arm); core(leg, THICK.leg);
       for (let i = 0; i < 46 * k; i++) { const t0 = R() ** 1.6 * .5; strand(arm, THICK.arm, t0, min(1, t0 + .5 + .5 * R()), R() * 2 * PI, (R() - .5) * 1.5, .02 + .024 * R(), tone(), R() < .3 ? .55 : .05, .2 * R()); }
