@@ -448,7 +448,7 @@ window.LOOK = (() => {
 			float nycMax = max( floor( shadowRadius / 4096. ), 1.25 ), nycGrow = ( shadowRadius - floor( shadowRadius / 4096. ) * 4096. ) * 16.;
 			float nycRad = 1.25, nycHit = 1.;
 			#if ${SEARCH} > 0
-				float nycGap = max( nycZ - unpackRGBAToDepth( textureLod( shadowMap, shadowCoord.xy, 0. ) ), 0. ); nycHit = nycGap > 0. ? 1. : 0.;   // the pixel's own caster first: a thin one can slip between the samples below
+				float nycGap = max( nycZ - nycRead( shadowMap, shadowCoord.xy ), 0. ); nycHit = nycGap > 0. ? 1. : 0.;   // the pixel's own caster first: a thin one can slip between the samples below
 				for ( int i = 0; i < ${SEARCH}; i ++ ) {
 					float fi = float( i ), th = nycN + fi * 2.39996323;
 					vec2 o = sqrt( ( fi + .5 ) / ${SEARCH}. ) * vec2( cos( th ), sin( th ) ) * nycMax * .8 * texelSize;
