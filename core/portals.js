@@ -1,6 +1,6 @@
 // 616 | Openings between worlds: round views in the air, each showing another place, alone or stacked in a line; the air bent
 // round them; and things that leave the ground where weight fails. For any scene. Load after look.js and lib.js; a scene lists
-// 'core/portals.js' before its own file in NEED (engine.js). First used by scenes/greenwich-event.js; dev/greenwich.html#portals shows it.
+// 'core/portals.js' before its own file in NEED (engine.js). First used by scenes/greenwich-event.js; dev/greenwich.html shows it.
 //
 //   const p = PORTALS.open(S, { x, y, z, dir: [0, 0, 1], radius: 3, open: 1, view: 'waste' });
 //   const a = PORTALS.align(S, { at: [x, y, z], dir: [0, 1, 0], list: [{ along: 0, radius: 60, view: 'green' }, { along: 90, ... }] });
