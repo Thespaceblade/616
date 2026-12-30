@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Malibu mansion attack (development)</title>
+<!-- The attack on Tony Stark's house (scenes/malibu-attack.js) and all its cameras: dev/malibu-attack.html#rooms, #under, #court, #heli.
+     Options: ?still=0 runs the 40 seconds; ?at=<seconds> holds a moment. -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .cbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
+  .cbar a, .cbar label { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .cbar a[aria-current] { background: #16202a; color: #fff; }
+  .cbar input { vertical-align: middle; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="m-stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="cbar" id="cbar" aria-label="Views and damage"></nav>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="core/characters.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/destruction.js"></script>
+<script src="core/flight.js"></script>
+<script src="core/glb.js"></script>
+<script src="core/bell407.js"></script>
+<script src="core/armor.js"></script>
+<script src="core/armor-expo.js"></script>
+<script src="core/armor-mark42.js"></script>
+<script src="scenes/malibu-armor.js"></script>
+<script src="scenes/malibu.js"></script>
+<script src="scenes/cliffhouse.js"></script>
+<script src="scenes/malibu-attack.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  const D = SC.malibuAttack, here = location.hash.slice(1), bar = document.getElementById('mbar'), note = document.getElementById('mnote'); D.spot = here;
+  if (bar) bar.innerHTML = D.spots.map(p => `<a href="dev/malibu-attack.html${location.search}#${p.id}"${p.id === here ? ' aria-current="page"' : ''}>${p.name}</a>`).join('');
+  if (note) note.textContent = 'Empty slots: ' + D.slots.filter(s => !s.file && !s.figure).map(s => s.name + (s.wreck ? ' (under water)' : '')).join(', ') + '.';
+  addEventListener('hashchange', () => location.reload());
+  window.VIEW = NYC.makeView(document.querySelector('.stage'), 'malibuAttack', { wheel: true });
+</script>
+</body>
+</html>
