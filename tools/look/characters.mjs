@@ -27,7 +27,7 @@ const WHO = [...readFileSync(join(root, 'dev/characters.js'), 'utf8').matchAll(/
 // record: every character from four sides, by day; faces: the bare faces close; lights: a few under each light; poses: the shared poses
 const SETS = {
   record: () => WHO.map(w => `who=${w}&sheet=turn&lod=0`),
-  faces: () => ['thor', 'loki', 'blackwidow', 'strange', 'wong', 'falcon', 'kingpin', 'docock', 'katebishop', 'hawkeye', 'sentry', 'fury', 'hulk', 'abomination', 'cap', 'civ-casual', 'civ-mj'].map(w => `who=${w}&view=face&lod=0`),
+  faces: () => ['thor', 'loki', 'blackwidow', 'strange', 'wong', 'falcon', 'kingpin', 'docock', 'katebishop', 'hawkeye', 'sentry', 'fury', 'hulk', 'abomination', 'cap', 'civ-casual', 'civ-mj'].map(w => `who=${w}&view=face&lod=-1`),
   lights: () => ['hulk', 'thor', 'civ-tailored', 'spiderman-homecoming'].flatMap(w => ['day', 'grey', 'night', 'fire'].map(l => `who=${w}&light=${l}&lod=0`)),
   poses: () => ['hulk', 'abomination', 'civ-casual', 'cap', 'spiderman-homecoming', 'ironman'].map(w => `who=${w}&sheet=poses&lod=0`),
   lods: () => ['hulk', 'thor', 'civ-casual'].flatMap(w => [0, 1, 2].map(l => `who=${w}&lod=${l}`)),
