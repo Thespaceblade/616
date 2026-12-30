@@ -46,6 +46,8 @@
     sprite: { r: { sex: 1, child: .6, t: { 'head-oval': .3, 'cheek-volume': .25, 'eye-scale': .12, 'nose-point-up': .2, 'chin-width': .1, 'mouth-lowerlip-volume': .15 } }, brow: .25, lip: .6 },
     dane: { r: man({ 'head-oval': .3, 'head-square': .1, 'cheek-bones': .3, 'cheek-volume': -.05, 'nose-scale-vert': .05, 'nose-point-width': .1, 'eyebrows-trans': -.1, 'eye-height2': -.1, 'mouth-lowerlip-volume': .25, 'chin-prominent': .1 }, { muscle: .4, old: .08 }), brow: .7, stubble: .5 },
     c0: { r: { sex: 0, child: .85, t: { 'cheek-volume': .3, 'eye-scale': .2 } }, brow: .3, lip: .7 }, c1: { r: { sex: 1, child: .85, t: { 'head-oval': .3, 'eye-scale': .25, 'nose-point-up': .2 } }, brow: .3, lip: .8 },
+    // Asgard (core/cast-asgard.js). Heimdall: a long strong face, heavy-lidded and grave, a broad nose, a full mouth.
+    heimdall: { r: man({ 'head-rectangular': .3, 'head-oval': .15, 'cheek-bones': .35, 'cheek-volume': -.05, 'nose-width3': .3, 'nose-point-width': .3, 'nose-scale-vert': .05, 'eye-height2': -.3, 'eye-bag': .3, 'eyebrows-trans': -.1, 'mouth-scale-horiz': .15, 'mouth-lowerlip-volume': .3, 'chin-width': .2, 'chin-prominent': .15, 'neck-scale-horiz': .45 }, { race: { af: 1 }, old: .3, muscle: .6 }), brow: .4, stubble: .4 },
   };
   Object.assign(F, { 'thor-street': F.thor, 'loki-muzzled': F.loki, 'loki-suit': F.loki, 'cap-ww2': F.cap, 'hawkeye-2021': F.hawkeye });
   // One of the crowd in a colouring: 'm3/af'. Made once.
