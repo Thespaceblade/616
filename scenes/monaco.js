@@ -14,7 +14,7 @@
   const T = THREE, { PI, sin, cos, atan2, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), A = p => p.toArray();
   const LIGHT = { day: { tod: 'morning', weather: 'clear', look: 'day', lit: 0, exp: 1, sky: { top: '#3f78b8', mid: '#b9d0e2', bot: '#9fb0b8', sun: [.82, .72, .3], sunCol: '#fff3dc', fog: '#b9cbd6', near: 500, far: 6500 }, li: { sky: '#cfe0f2', ground: '#8a8271', hemi: .95, sunCol: '#fff0d6', sun: 3.4, dir: [.82, .74, .1] } } };
   const cam = (p, t, fov) => ({ p, t, fov });
-  const CAMS = { main: cam([-76.75, 3.36, -46.4], [-76.8, 3.06, -41], 41), tall: cam([-76.9, 3.7, -50.8], [-77.1, 3.45, -41], 48) };
+  const CAMS = { main: cam([-76.75, 3.36, -46.4], [-77.2, 3.06, -41], 45), tall: cam([-76.9, 3.7, -50.8], [-77.1, 3.45, -41], 48) };
   // The other places to stand, in the order of their buttons (core/viewpoints.js)
   const POINTS = [
     { id: '', name: 'The confrontation' }, { id: 'vanko', name: 'Vanko', ...cam([-76.5, 3.35, -44.1], [-75.7, 3.1, -40.5], 44) }, { id: 'mark5', name: 'The Mark V', ...cam([-75.9, 3.3, -45], [-77.9, 3.15, -42], 44) },
