@@ -62,12 +62,21 @@
     I.clods({ x: 34.5, z: -3.5, r: 5, n: 90 }).burst({ at: [31.4, -.2, -5.4], dir: [-.25, 1, -.35], size: 2.7 }); return I;
   }
 
+  // The lamps of all the vehicles as one mesh: they stand too far apart for the batcher to join, and each set would be a draw of its own
+  function lamps(S) {
+    const by = new Map(); S.scene.updateMatrixWorld(true); for (const g of S.scene.children) if (['humvee', 'sonic', 'armoured'].includes(g.userData.kind)) for (const q of g.children) if (q.isMesh && !q.castShadow) by.set(q.material, [...by.get(q.material) || [], q]);
+    for (const [m, L] of by) if (L.length > 1) {
+      const parts = L.map(q => { const g = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); return g.applyMatrix4(q.matrixWorld); }), geo = new T.BufferGeometry();
+      for (const [n, a] of Object.entries(parts[0].attributes)) { const all = new Float32Array(parts.reduce((s, g) => s + g.attributes[n].array.length, 0)); let at = 0; for (const g of parts) { all.set(g.attributes[n].array, at); at += g.attributes[n].array.length; } geo.setAttribute(n, new T.BufferAttribute(all, a.itemSize)); }
+      const o = new T.Mesh(geo, m); o.name = 'Lamps'; o.receiveShadow = true; S.scene.add(o); for (const q of L) q.removeFromParent();
+    }
+  }
   function vehicles(S, k) {
     const ground = k.top, HY = k.H(HX, HZ), cannons = CANNONS.map(([x, z], i) => ARMY.sonic(S, { x, z, ry: at(x, z, HX, HZ) + (i ? .35 : -.35), ground, lift: .03, aim: [HX, HY + 1.7, HZ], seed: 2 + 2 * i }));
     ARMY.humvee(S, { x: 16.6, z: -26, ry: 2.3, rz: .05, ground, burnt: .9, crumple: .5, glass: false, off: ['fl'], hits: [{ at: [.3, 1.6, .8], r: 1.4, push: [-.1, -.7, -.2] }], seed: 3 });
     ARMY.humvee(S, { x: 39.8, z: -20.2, y: k.top(39.8, -20.2), ry: .5, rz: 2.99, rx: .05, roll: 1.8, crumple: .25, hits: [{ at: [-1, 1, 0], r: 1.3, push: [.7, 0, 0] }], seed: 5, gun: false }); ARMY.wheel(S, { x: 24.2, y: k.top(24.2, -23.4) + .14, z: -23.4, rx: PI / 2 + .02 });
     ARMY.humvee(S, { x: 53.5, z: 8.5, ry: -1.9, ground, lift: .02, seed: 6 }); ARMY.humvee(S, { x: 20.5, z: 11.5, ry: 1.9, ground, lift: .02, seed: 7 }); ARMY.armoured(S, { x: -37.8, z: -3.6, ry: 1.15, ground, turret: .2 });
-    S.anchors.apache = ARMY.apache(S, { x: 44, y: 24, z: -66, ry: -.12, rx: .12, rz: .05 }); return cannons;
+    S.anchors.apache = ARMY.apache(S, { x: 44, y: 24, z: -66, ry: -.12, rx: .12, rz: .05 }); lamps(S); return cannons;
   }
 
   function cast(S, k, cars) {
