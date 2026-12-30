@@ -76,7 +76,7 @@
   const crags = () => once('crags', () => { const n = 1024, h = (u, v) => { let s = 0, a = .55, w = 1; for (let i = 0, f = 9; i < 6; i++, f *= 2, a *= .55) { let q = 1 - Math.abs(PUENTE.wrapNoise(u, v, f, 60 + i) * 2 - 1); q *= q; s += q * a * w; w = clamp(q * 1.6); } return s; }; return K.shared(tex(cv(n, n, g => { const d = g.createImageData(n, n); for (let i = 0; i < n * n; i++) { const c = clamp(h(i % n / n, (i / n | 0) / n) * 235, 0, 255); d.data.set([c, c, c, 255], i * 4); } g.putImageData(d, 0, 0); }), false)); });
   const SAND = C('#b0966a'), PALE = C('#cbb68a'), RED = C('#a5805a'), ROCK = C('#86705a'), SAGE = C('#96905f'), PINE = C('#4d5a45'), SNOW = C('#eef1f4');
   function land(S, lite) {
-    const parts = [[0, 1000, lite ? 120 : 200, 4.2, .055], [1000, 8600, lite ? 380 : 700, 30, .0195]];
+    const parts = [[0, 1000, lite ? 120 : 200, 4.2, .055], [1000, 8600, lite ? 380 : 620, 30, .0205]];
     for (const [r0, r1, A, dr, gr] of parts) {
       const rs = [r0]; for (let r = r0 || dr; r < r1; r += Math.max(dr, r * (lite ? gr * 1.5 : gr))) if (r > r0) rs.push(r); rs.push(r1);
       const P = [], N = [], U = [], L = [], I = [], c = C(0), w = A + 1, n = new T.Vector3();
@@ -99,7 +99,7 @@
   function brush(S, lite, keep) {
     const make = (n, blades, hgt, lean, w) => { const R = rng(n), p = [], c = [], nn = []; for (let i = 0; i < blades; i++) { const a = R() * 6.3, l = lean * (.35 + R()), h = hgt * (.55 + R() * .6), o = R() * .16, x = Math.cos(a), z = Math.sin(a), sx = -z * w * (.6 + R() * .8), sz = x * w * (.6 + R() * .8); const b0 = [x * o, 0, z * o], m = [x * (o + l * .55), h * .62, z * (o + l * .55)], t = [x * (o + l), h, z * (o + l)]; p.push(b0[0] - sx * .4, 0, b0[2] - sz * .4, b0[0] + sx * .4, 0, b0[2] + sz * .4, m[0] + sx, m[1], m[2] + sz, b0[0] - sx * .4, 0, b0[2] - sz * .4, m[0] + sx, m[1], m[2] + sz, m[0] - sx, m[1], m[2] - sz, m[0] - sx, m[1], m[2] - sz, m[0] + sx, m[1], m[2] + sz, ...t); for (let k = 0; k < 9; k++) { const q = [0, 0, .75, 0, .75, .75, .75, .75, 1][k]; const v = .42 + q * .68; c.push(v, v, v); nn.push(x * .5, .85, z * .5); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; };
     const R = rng(77), M = new T.Matrix4(), Q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), p = new T.Vector3(), s = new T.Vector3(), mat = std('#fff', 1, 0, { vertexColors: true, side: T.DoubleSide }); mat.onBeforeCompile = m => { m.fragmentShader = m.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };   // a blade is lit the same from both sides
-    for (const [name, geo, n, cols, r0, r1, k0] of [['Sagebrush', make(3, 14, .62, .5, .105), 3000, ['#8a9075', '#7b8268', '#9a9a78', '#6f7a5c'], 16, 420, .8], ['Dry grass', make(4, 13, .5, .24, .017), 2300, ['#cdb27a', '#b99a62', '#d8c391'], 11.6, 150, .6], ['Far brush', make(5, 6, .7, .62, .28), 8000, ['#7d8267', '#8d8a68', '#6e7459'], 200, 1500, 1.1]]) {
+    for (const [name, geo, n, cols, r0, r1, k0] of [['Sagebrush', make(3, 14, .62, .5, .105), 1000, ['#757658', '#686b4e', '#827e58', '#5e6346'], 16, 180, .8], ['Sagebrush far', make(3, 11, .62, .5, .13), 2000, ['#757658', '#686b4e', '#827e58', '#5e6346'], 120, 440, .85], ['Dry grass', make(4, 10, .5, .24, .02), 2300, ['#cdb27a', '#b99a62', '#d8c391'], 11.6, 150, .6], ['Far brush', make(5, 4, .7, .62, .34), 8000, ['#6f7052', '#7d7752', '#5f6144'], 200, 1500, 1.1]]) {
       const N = lite ? n * .5 | 0 : n, im = new T.InstancedMesh(geo, mat, N); let i = 0, guard = 0;
       while (i < N && guard++ < N * 8) { const a = R() * PI * 2, r = r0 + (r1 - r0) * Math.sqrt(R()) * (name === 'Far brush' ? 1 : R() ** .5), x = Math.sin(a) * r, z = Math.cos(a) * r; if (road(x, z, 1.6) || paved(x, z, .3) || keep(x, z) || fbm(x * .04, 5, z * .04, 2) < .3 + .25 * R()) continue; const k = k0 * (.6 + R() * .9); im.setMatrixAt(i, M.compose(p.set(x, H(x, z) - .03, z), Q.setFromAxisAngle(up, R() * 6.3), s.set(k, k * (.75 + R() * .5), k))); im.setColorAt(i, C(cols[R() * cols.length | 0]).multiplyScalar(.75 + R() * .4)); i++; }
       im.count = i; im.name = name; im.frustumCulled = false; im.castShadow = name === 'Sagebrush'; im.receiveShadow = true; im.userData.noContact = true; S.add(im);
@@ -211,7 +211,7 @@
     entrance: { p: [-3.4, 2, 96], t: [3.4, 5, 40], fov: 50 },         // mculocationscout 011: coming into town
     roofs: { p: [13, 24, 84], t: [-1, 0, -8], fov: 46 },              // 64g: over the filling station
     street: { p: [6.4, 5.2, -38], t: [-3.4, 1.6, -6], fov: 58 },      // 64i: from the diner down the block
-    phone: { p: [2, 3, 36], t: [-.6, 5.4, -20], fov: 58 },
+    phone: { p: [1.8, 2.7, 28], t: [-.6, 7, -20], fov: 58 },
   };
 
   async function build(S) {
@@ -272,7 +272,7 @@
     }
 
     S.near = .25; S.far = 14000; S.camPlanned = true; S.swing = 0; S.still = still; S.maxPolar = PI * .56; S.camFloor = .5; S.solid = () => 0;
-    const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main', c = VIEWS[v]; S.cam = { p: [...c.p], t: [...c.t], fov: c.fov }; S.views = Object.keys(VIEWS);
+    const v = VIEWS[q.get('view')] ? q.get('view') : tall ? 'phone' : 'main', c = VIEWS[v]; near = { main: 13, phone: 13, south: 16, crossing: 14, entrance: 16, street: 11, diner: 13 }[v], L = Math.hypot(...c.p.map((a, i) => a - c.t[i])), f = near ? near / L : 1; S.cam = { p: [...c.p], t: c.t.map((a, i) => lerp(c.p[i], a, f)), fov: c.fov };   // in a street the camera turns about a point close by, so that turning keeps it out of the buildings S.views = Object.keys(VIEWS);
     S.orbit = { az: [-.8, .8], dist: [.4, 1.5], polar: [.7, 1.64] };
     S.buildings = B.stats; await pause(true); SC._h.batchScene(S);
   }
