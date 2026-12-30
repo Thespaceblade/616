@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Valkyrie · development</title>
+<!-- scenes/valkyrie.js on its own page: dev/valkyrie.html?view=hero, or any name in the bar. Options: ?still=0 (let it run)  ?ui=0 (picture only)
+     ?figure=1 (a plain 1.8 m dummy in the engineer's seat, for scale)  ?energy= ?tesseract= (0 or 1) ?power= ?boost= ?pitch= ?bank= ?heading= ?flap= ?ramp= ?lights= (set by hand, the descent off) -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#cbd6e1;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  .dev{position:fixed;left:12px;right:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  nav.dev{top:12px}
+  nav.dev button{color:#fff;background:#000a;padding:7px 11px;border:0;border-radius:6px;font:inherit;cursor:pointer}
+  nav.dev button[aria-pressed=true]{background:#fff;color:#111}
+  form.dev{bottom:12px;background:#000a;padding:8px 12px;border-radius:6px;gap:6px 14px}
+  form.dev label{display:flex;gap:6px;align-items:center}
+  form.dev input[type=range]{width:92px}
+  form.dev p{flex-basis:100%;margin:0}
+  .bare .dev{display:none}
+  @media (max-width:700px){nav.dev{flex-wrap:nowrap;overflow-x:auto}form.dev{max-height:30vh;overflow:auto}}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Cameras"></nav>
+<form class="dev"><p id="about"></p><span id="knobs" style="display:contents"></span>
+  <label><input type="checkbox" id="auto"> The descent</label><label><input type="checkbox" id="figure"> Scale dummy</label><label><input type="checkbox" id="run"> Let it run</label>
+</form>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/valkyrie.js"></script>
+<script src="scenes/valkyrie.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), view = window.VIEW = NYC.makeView($('stage'), 'valkyrie', { wheel: true });
+  if (q.get('ui') === '0') document.body.classList.add('bare');
+  const KNOBS = [['energy', 0, 1.5, .4], ['tesseract', 0, 1, 0], ['power', 0, 1, .75], ['boost', 0, 1, 0], ['heading', -45, 45, 0], ['pitch', -20, 20, -6], ['bank', -40, 40, 0], ['y', -250, 300, 0], ['elevator', -1, 1, 0], ['aileron', -1, 1, 0], ['rudder', -1, 1, 0], ['flap', 0, 1, 0], ['spoiler', 0, 1, 0], ['ramp', 0, 1, 0], ['lights', 0, 1, 1]], FLIGHT = ['heading', 'pitch', 'bank', 'y', 'elevator', 'aileron', 'rudder'];
+  $('knobs').innerHTML = KNOBS.map(([k, a, b, v]) => `<label>${k === 'y' ? 'height' : k} <input type="range" id="k-${k}" min="${a}" max="${b}" step="${k === 'tesseract' ? 1 : 'any'}" value="${q.get(k) ?? v}"></label>`).join('');
+  $('run').checked = !NYC.still; $('run').onchange = e => { q.set('still', e.target.checked ? '0' : '1'); location.search = q; };
+  $('auto').checked = !KNOBS.some(([k]) => FLIGHT.includes(k) && q.has(k)); $('figure').checked = q.get('figure') === '1';
+  let off = null, name = q.get('view') || 'hero';
+  // a plain jointed dummy, 1.8 m tall when it stands, its hips on the seat
+  function dummy() { const g = new THREE.Group(), m = K.std('#c9c2b0', .8), limb = (a, b, r) => { const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), o = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 4, 12), m); o.position.copy(p).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(o); };
+    limb([0, .14, 0], [0, .5, .06], .16); const h = new THREE.Mesh(new THREE.SphereGeometry(.115, 18, 14), m); h.position.set(0, .8, .02); g.add(h); for (const s of [-1, 1]) { limb([s * .11, .09, -.02], [s * .14, .1, -.46], .075); limb([s * .14, .06, -.48], [s * .18, -.38, -.7], .05); limb([s * .2, .52, .04], [s * .25, .27, -.17], .046); limb([s * .25, .27, -.17], [s * .16, .2, -.44], .036); } return g; }
+  const ready = f => view.state === 'ready' && view.S?.craft ? f(view.S) : setTimeout(ready, 60, f);
+  ready(S => {
+    const names = [...Object.keys(S.views), ...Object.keys(S.craft.cams)], nav = document.querySelector('nav.dev');
+    nav.innerHTML = names.map(n => `<button type="button" data-n="${n}">${n}</button>`).join('');
+    const go = window.GO = n => { name = n; S.shoot(view, n); $('about').textContent = (S.views[n] || S.craft.cams[n]).about; nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n)); };
+    nav.onclick = e => e.target.dataset.n && go(e.target.dataset.n);
+    const read = keys => Object.fromEntries(KNOBS.filter(([k]) => keys(k)).map(([k]) => [k, +$('k-' + k).value]));
+    const apply = () => { S.fly({ auto: $('auto').checked }); S.craft.set(read(k => !$('auto').checked || !FLIGHT.includes(k))); if (NYC.still) S.craft.update(S.t); S.ride(); NYC.redraw(4); };
+    $('knobs').oninput = e => { if (FLIGHT.includes(e.target.id.slice(2))) $('auto').checked = false; apply(); }; $('auto').onchange = apply;
+    const seat = () => { off?.(); off = $('figure').checked ? S.craft.attach('engineer', dummy()) : null; NYC.redraw(4); }; $('figure').onchange = seat;
+    apply(); seat(); go(names.includes(name) ? name : 'hero'); window.READY = true;
+  });
+})();
+</script>
+</body>
+</html>
