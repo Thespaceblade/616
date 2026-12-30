@@ -184,8 +184,9 @@ window.SC = (() => {
       // The circle shot: the six Avengers back to back on the viaduct deck in front of the terminal, at real scale,
       // Chitauri closing in (chitauri.js puts the troops round them). Loki watches from the tower.
       const ring = [['cap', 0, 'fight'], ['blackwidow', 1, 'fight'], ['thor', 2, 'fight'], ['hulk', 3, 'fight'], ['hawkeye', 4, 'shoot-bow'], ['ironman', 5, 'hover']];
-      cast(S, ring.map(([k, i, pose]) => { const a = GRID + i * Math.PI / 3, r = k === 'hulk' ? 2.3 : 1.7, x = hero[0] + Math.sin(a) * r, z = hero[1] + Math.cos(a) * r; return [k, x, deckY + (k === 'ironman' ? .35 : 0), z, { pose, ry: a }]; })
-        .concat([['loki', met[0], 205, met[1] - 20, { pose: 'stand' }]]));
+      // (one at a time, with a frame between when it is due: the seven together were the longest frame of this scene, four tenths of a second)
+      for (const one of ring.map(([k, i, pose]) => { const a = GRID + i * Math.PI / 3, r = k === 'hulk' ? 2.3 : 1.7, x = hero[0] + Math.sin(a) * r, z = hero[1] + Math.cos(a) * r; return [k, x, deckY + (k === 'ironman' ? .35 : 0), z, { pose, ry: a }]; })
+        .concat([['loki', met[0], 205, met[1] - 20, { pose: 'stand' }]])) { cast(S, [one]); await pause(); }
     }
     else { const lob = mg(met, 0, -30); cast(S, [['loki-muzzled', lob[0] + 4, 0, lob[1] + 4, { pose: 'run' }]]); }
     await pause();
