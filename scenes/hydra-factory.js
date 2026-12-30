@@ -409,7 +409,7 @@
     const [e, l, f] = tall && PHONE[o.spot] || SPOTS[o.spot] || SPOTS[''], far = Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]), u = Math.min(1, 15 / far);
     // the camera turns about a point 15 m ahead of it, so that a swing stays clear of the towers and lorries
     S.cam = { p: e, t: o.spot === 'air' ? l : l.map((v, i) => lerp(e[i], v, u)), fov: tall && !PHONE[o.spot] ? Math.min(74, f * 1.35) : f }; if (o.eye) S.cam = { p: o.eye.slice(0, 3), t: o.eye.slice(3, 6), fov: o.eye[6] }; S.near = .15; S.far = 9000; S.camPlanned = true; S.swing = .22; S.camFloor = .7; S.maxPolar = 1.75; S.solid = () => 0; S.orbit = { az: [-.8, .8], dist: [.5, 1.6], polar: [.7, 1.72] };
-    S.still = Number.isFinite(o.moment) ? o.moment : (tall && STILL_TALL[o.spot]) || STILL[o.spot] || 8.7; S.stillFrom = S.still;
+    S.still = Number.isFinite(o.moment) ? o.moment : (tall && STILL_TALL[o.spot]) || STILL[o.spot] || 8.7; S.stillFrom = S.still; if (!K.still) S.t = S.still;   // the loop starts at the moment too, so that reduced motion, which stops the clock, shows it
     S.label('Hydra weapons factory', 0, 22, -22); S.label('Cell block', -43, 8, -20); S.label('Power house', 52, 13, -70); STK.hold(S); await pause(true); SC._h.batchScene(S);
   }
   SC.hydraFactory = { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true, noClear: true, building: 'Building the factory', spots: Object.keys(SPOTS).slice(1), blasts: BLASTS, build };
