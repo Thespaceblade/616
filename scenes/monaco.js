@@ -14,11 +14,11 @@
   const T = THREE, { PI, sin, cos, atan2, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), A = p => p.toArray();
   const LIGHT = { day: { tod: 'morning', weather: 'clear', look: 'day', lit: 0, exp: 1, sky: { top: '#3f78b8', mid: '#b9d0e2', bot: '#9fb0b8', sun: [.82, .72, .3], sunCol: '#fff3dc', fog: '#b9cbd6', near: 500, far: 6500 }, li: { sky: '#cfe0f2', ground: '#8a8271', hemi: .95, sunCol: '#fff0d6', sun: 3.4, dir: [.82, .74, .1] } } };
   const cam = (p, t, fov) => ({ p, t, fov });
-  const CAMS = { main: cam([-76.75, 3.36, -46.4], [-76.85, 3.12, -41], 46), tall: cam([-76.9, 3.7, -50.8], [-77.1, 3.45, -41], 48) };
+  const CAMS = { main: cam([-76.75, 3.36, -46.4], [-76.8, 3.06, -41], 41), tall: cam([-76.9, 3.7, -50.8], [-77.1, 3.45, -41], 48) };
   // The other places to stand, in the order of their buttons (core/viewpoints.js)
   const POINTS = [
     { id: '', name: 'The confrontation' }, { id: 'vanko', name: 'Vanko', ...cam([-76.5, 3.35, -44.1], [-75.7, 3.1, -40.5], 44) }, { id: 'mark5', name: 'The Mark V', ...cam([-75.9, 3.3, -45], [-77.9, 3.15, -42], 44) },
-    { id: 'car', name: 'The cut car', ...cam([-77, 3.7, -38.6], [-77, 2.5, -33], 52) }, { id: 'stand', name: 'From the grandstand', ...cam([-90.5, 7.4, -50], [-77, 2.9, -39.5], 40) },
+    { id: 'car', name: 'The cut car', ...cam([-77, 3.7, -38.6], [-77, 2.5, -33], 52) }, { id: 'stand', name: 'Over the fence', ...cam([-86.6, 7.2, -49.5], [-76.6, 2.7, -39.6], 40) },
     { id: 'harbour', name: 'From the harbour wall', ...cam([-68.4, 4.0, -40.6], [-77.4, 3.1, -41], 48) }, { id: 'air', name: 'From above', ...cam([-52, 26, -76], [-78, 2, -34], 46) },
   ];
   const VAN = { x: -75.5, z: -40.5, ry: -2.62 }, TONY = { x: -78.35, z: -42, ry: 1.5 };
@@ -30,7 +30,7 @@
     S.year = 2010; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); K.lights(S, { ...p.li, size: 110, at: [-76, 0, -32] }); S.exposure = p.exp; S.near = .15; S.far = 9000;
     const step = async f => { const r = await f(); if (K.slice) await K.slice(); return r; }, tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(MONACO.spot || ''), q = m && m[1].split(',').map(Number), spot = MONACO.spot && POINTS.find(p => p.id === MONACO.spot && p.p);
     const c = q ? cam(q.slice(0, 3), q.slice(3, 6), q[6] || 45) : spot || (tall ? CAMS.tall : CAMS.main);
-    const k = await MONACO.site(S, { eye: c.p, at: [-74, -38], race: true });
+    const k = await MONACO.site(S, { eye: CAMS.main.p, at: [-74, -38], race: true });
     for (const f of ['ground', 'sea', 'hills']) await step(() => MONACO[f](k)); await step(() => MONACO.buildings(k, { at: [-74, -38], tone: { [k.D.n.heracles]: '#dcbf98', [k.D.n.shangrila]: '#e3cba6' } })); await step(() => MONACO.trees(k));
     const r = await step(() => MONACO_RACE.build(k)); await step(() => k.finish());
     await step(() => people(S, r)); await step(() => wrecks(S, r));
@@ -47,7 +47,7 @@
     EFFECTS.sparks(S, { position: tip, direction: [.35, 1, -.3], n: 130, speed: 4.4, spread: .7, floor: y - .02, seed: 5 });
     // the other: out of his left hand, slack in the air, then three turns round the suit's right forearm and off its end
     const a = s.rig.arms[0], E = a.elbow.getWorldPosition(V()), H = (a.hand || s.rig.hands[0]).getWorldPosition(V()), ax = H.clone().sub(E), L = ax.length(); ax.normalize(); const u = V(0, 1, 0).cross(ax).normalize(), v = ax.clone().cross(u).normalize(), n = 26, wrap = Array.from({ length: n }, (_, i) => { const f = i / (n - 1), t = -.5 + f * 3 * 2 * PI, R = .098 - .02 * f; return A(E.clone().addScaledVector(ax, L * (.92 - .62 * f)).addScaledVector(u, cos(t) * R).addScaledVector(v, sin(t) * R)); }), W0 = V(...wrap[0]), mid = f => gl.p.clone().lerp(W0, f);
-    const end = V(...wrap[n - 1]); EFFECTS.whip(S, { points: [A(gl.p), A(gl.p.clone().addScaledVector(gl.d, .25)), A(mid(.3).add(V(0, .1, .05))), A(mid(.55).add(V(0, -.05, .1))), A(mid(.8).add(V(0, .02, .06))), ...wrap, A(end.clone().add(V(-.02, -.16, -.1))), A(end.clone().add(V(.05, -.36, -.16)))], sway: 0, flare: .26, arcs: 20, seed: 8, charge: x => .5 + .5 * x });
+    const end = V(...wrap[n - 1]); EFFECTS.whip(S, { points: [A(gl.p), A(gl.p.clone().addScaledVector(gl.d, .25)), A(mid(.3).add(V(0, .1, .05))), A(mid(.55).add(V(0, -.05, .1))), A(mid(.8).add(V(0, .02, .06))), ...wrap, A(end.clone().add(V(-.02, -.16, -.1))), A(end.clone().add(V(.05, -.36, -.16)))], sway: 0, flare: .26, arcs: 12, seed: 8, charge: x => x < .5 ? .6 : .6 - .42 * Math.min(1, (x - .5) * 6) });
     EFFECTS.sparks(S, { position: A(E.clone().lerp(H, .6)), direction: [.3, .8, -.6], n: 60, speed: 3.2, spread: .9, floor: y - .02, seed: 9 });
     S.label('Ivan Vanko', VAN.x, r.Y + 2.15, VAN.z); S.label('Iron Man, Mark V', TONY.x, r.Y + 2.3, TONY.z);
   }

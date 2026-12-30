@@ -151,8 +151,8 @@ window.MONACO_RACE = (() => {
   }
   // Marshals behind the rail in white overalls and helmets, one in red.
   function marshals(r) {
-    const { k } = r, a = r.sOf(-49), g = man({ seed: [24, 8], cell: .05, legs: '#e6e4dc', reach: REACH[2] }), spots = [[a + 7, 0], [a + 9.2, 0], [a + 11, 1], [a + 26, 0], [a + 27.6, 0]], m = new T.InstancedMesh(g, wear(), spots.length), M = new T.Matrix4(), c = new T.Color(), hat = new T.InstancedMesh(new T.SphereGeometry(.155, 14, 10), new T.MeshStandardMaterial({ color: '#f2f1ec', roughness: .25 }), spots.length);
-    spots.forEach(([s, red], i) => { const p = r.at(s), u = RIGHT(p) + 1.9; M.makeRotationY(atan2(-p.rx, -p.rz) - .5).setPosition(p.x + p.rx * u, Y - .03, p.z + p.rz * u); m.setMatrixAt(i, M); m.setColorAt(i, c.set(red ? '#b0302a' : '#e6e4dc')); hat.setMatrixAt(i, M.clone().multiply(new T.Matrix4().makeTranslation(0, 1.665, .005))); });
+    const { k } = r, a = r.sOf(-49), g = man({ seed: [24, 8], cell: .05, legs: '#e6e4dc', reach: REACH[2] }), spots = [[a + 7, 0], [a + 9.2, 0], [a + 11, 1], [a + 26, 0], [a + 27.6, 0]], m = new T.InstancedMesh(g, wear(), spots.length), M = new T.Matrix4(), c = new T.Color(), hat = new T.InstancedMesh(new T.SphereGeometry(.142, 16, 12), new T.MeshStandardMaterial({ color: '#f2f1ec', roughness: .25 }), spots.length);
+    spots.forEach(([s, red], i) => { const p = r.at(s), u = RIGHT(p) + 1.9; M.makeRotationY(atan2(-p.rx, -p.rz) - .5).setPosition(p.x + p.rx * u, Y - .03, p.z + p.rz * u); m.setMatrixAt(i, M); m.setColorAt(i, c.set(red ? '#b0302a' : '#e6e4dc')); hat.setMatrixAt(i, M.clone().multiply(new T.Matrix4().makeTranslation(0, 1.715, -.03))); });
     for (const q of [m, hat]) { q.castShadow = true; q.name = 'Marshals'; q.userData.keep = true; q.frustumCulled = false; k.S.add(q); }
   }
 
