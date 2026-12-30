@@ -547,10 +547,10 @@
       const f = person0(S, root, kind, at, ry, o, map, extra); if (st) st.fig[name] = f; return f;
     };
     // Thor: long blond hair, short beard, dark jacket over a henley; snatching up Mjolnir and swinging for Ultron.
-    person(S, root, 'thor-street', [16.9, FL, 5.6], face(16.9, 5.6) - .35, { pose: 'punch', phase: 1.1 }, { '#15171c': '#2f3441', '#314057': '#262a30' }, f => {
-      const h = f.rig.hands; h[0].children.filter(c => c.isGroup).forEach(c => c.visible = false);
+    person(S, root, 'thor-street', [16.9, FL, 5.6], face(16.9, 5.6) - .35, { pose: 'punch', phase: 1.1, hands: 'haft' }, { '#15171c': '#2f3441', '#314057': '#262a30' }, f => {
+      const h = f.rig.hands; h[0].children.filter(c => c.isGroup && c !== f.rig.arms[0].palm).forEach(c => c.visible = false);   // the umbrella, not the hand that held it
       f.traverse(o => { if (o.isMesh && o.morphTargetInfluences) o.visible = false; });   // no coat tails at the party
-      const kk = kit(h[1]); mjolnir(kk, [-.02, -.13, .047], [0, 0, .25], false); kk.finish();
+      const ham = new T.Group(), kk = kit(ham); mjolnir(kk, [0, -.08, 0], [0, pi / 2, 0], false); kk.finish(); CH.wield(f.rig.arms[1], ham, { palm: [-.8, .6, 0] });   // raised beside his head, not before his face
     });
     // Steve: blue-grey shirt, dark trousers; squared up to Ultron.
     person(S, root, 'civilian', [19.6, FL, -7.6], face(19.6, -7.6) , { pose: 'fight', outfit: 'tailored', phase: .2 }, { '#323541': '#8ea7c2', '#161922': '#3a3d44', '#513227': '#9c7a4a', ...skinMap('#e2ad88') });
