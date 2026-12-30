@@ -124,7 +124,7 @@ window.EVENTS = [
     after: "The stranger brings it down, and Peter's class calls him Mysterio. The giant was his own trick: drones and holograms, sent so that he could be seen stopping it." },
   { id: 'londonBridge', where: 'london', y: 2024.3, year: '2024', title: 'Mysterio over the Thames', place: 'Tower Bridge', boro: 'London', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Quentin Beck, who calls himself Mysterio, needs one more disaster to be the hero of. Over Tower Bridge his drones project a giant made of all four Elementals, and under the picture they fire on the city for real. Peter Parker flies in with Happy Hogan and goes into the illusion to break it up.",
-    after: "On the bridge's high walkway Peter finds the real Beck by trusting his own senses. Beck is hit by a shot from one of his own drones and dies. The scene shows the bridge on a clear day, with no drones and no damage." },
+    after: "On the bridge's high walkway Peter finds the real Beck by trusting his own senses. Beck is hit by a shot from one of his own drones and dies. The scene shows the picture coming apart over the bridge, with the drones behind it in view." },
   { id: 'reveal', y: 2024.4, year: '2024', title: 'Identity revealed', place: 'Eighth Avenue at West 33rd Street', boro: 'Manhattan', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Back from Europe, Peter Parker takes MJ for a swing over Midtown. They land on Eighth Avenue outside Madison Square Garden, across from the old General Post Office, just as the giant screen on the Garden's front carries TheDailyBugle.net airing Mysterio's doctored last recording.",
     after: 'The video blames Spider-Man for the drone attack in London and gives his name to the world: Peter Parker.' },
