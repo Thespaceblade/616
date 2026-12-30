@@ -562,11 +562,11 @@
     const [x, z] = D.flag.map(v => v / 10);
     for (const [r, y0, y1] of [[2.4, 0, .35], [1.7, .35, .7], [.5, .7, 1.5]]) inst.put('post', M.cope, x, GY + y0, z, r, y1 - y0, r);
     inst.put('post', M.white, x, GY + 1.5, z, .16, 23.5, .16); inst.put('ball', M.lamp, x, GY + 25.15, z, .26, .26, .26);
-    const map = K.shared(tex(cv(256, 128, (c, w, h) => {
+    const map = tex(cv(256, 128, (c, w, h) => {
       for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#e9e6df' : '#b22234'; c.fillRect(0, i * h / 13, w, h / 13 + 1); }
       c.fillStyle = '#27336b'; c.fillRect(0, 0, w * .4, h * 7 / 13); c.fillStyle = '#e9e6df';
       for (let j = 0; j < 9; j++) for (let i = 0; i < (j % 2 ? 5 : 6); i++) { c.beginPath(); c.arc(w * .4 * ((i + (j % 2 ? 1 : .5)) / 6), h * 7 / 13 * ((j + .7) / 10), 2.1, 0, tau); c.fill(); }
-    })));
+    }));
     map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
     const geo = new T.PlaneGeometry(6.4, 3.4, 18, 6); geo.translate(3.2, 0, 0);
     const flag = new T.Mesh(geo, K.mat({ map, side: T.DoubleSide, roughness: .85 })); flag.position.set(x, GY + 23.2, z); flag.rotation.y = -.5; flag.castShadow = true; g.add(flag);

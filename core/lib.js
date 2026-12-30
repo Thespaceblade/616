@@ -66,6 +66,15 @@ window.K = (() => {
   // transforms and are owned by the scenes which use them.
   const permanent = new WeakSet(), users = new WeakMap();
   function shared(resource) { permanent.add(resource); return resource; }
+  // A material some module keeps in a list of its own (a cloth, a hero's red) goes from scene to scene too, though the card may let go
+  // of it in between. lend(m) says so; lent(m): is it one of those, or a shared one? A scene that wants to alter such a material alters
+  // a twin of it: the same finish in everything, with the limit on brightness (defines) and the shader patches clone() leaves behind.
+  const lends = new WeakSet(), lend = m => { lends.add(m); return m; }, lent = m => permanent.has(m) || lends.has(m);
+  function twin(m) {
+    const ud = m.userData; let w; m.userData = {}; try { w = m.clone(); } finally { m.userData = ud; }
+    w.userData = { ...ud }; w.extensions = m.extensions; if (m.defines) w.defines = { ...m.defines };
+    w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; return w;
+  }
   const fcache = {};
   function facade(name, variant = 0) {
     const key = name + variant;
@@ -690,41 +699,54 @@ window.K = (() => {
       if (!r || permanent.has(r) || owned.has(r)) return;
       owned.add(r); users.set(r, (users.get(r) || 0) + 1);
     }
-    function record(obj) {
-      if (obj.isInstancedMesh || obj.shadow?.dispose) retain(obj.isInstancedMesh ? obj : obj.shadow);
+    function record(obj, found = retain) {
+      if (obj.isInstancedMesh || obj.shadow?.dispose) found(obj.isInstancedMesh ? obj : obj.shadow);
       if (!obj.material) return;
       for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (!m || permanent.has(m)) continue;
-        retain(m);
-        for (const v of Object.values(m)) if (v?.isTexture && !v.isRenderTargetTexture) retain(v);
+        found(m);
+        for (const v of Object.values(m)) if (v?.isTexture && !v.isRenderTargetTexture) found(v);
         for (const u of Object.values(m.uniforms || {})) {
-          if (u.value?.isTexture && !u.value.isRenderTargetTexture) retain(u.value);
+          if (u.value?.isTexture && !u.value.isRenderTargetTexture) found(u.value);
         }
       }
     }
+    // One thing less in this scene's hands; the last scene to let go of it takes it off the card.
+    function let_(r) {
+      const n = users.get(r) - 1;
+      if (n) users.set(r, n);
+      else { users.delete(r); if (!permanent.has(r)) r.dispose?.(); }
+    }
     S.own = r => retain(r);
+    // A second scene drawn inside this one (the picture on a screen): it goes with this one.
+    S.within = root => { (S.inner ||= []).push(root); return root; };
+    // A part taken out for good while the scene stays (the map's near models): what only that part used goes with it.
+    S.release = root => {
+      root.removeFromParent();
+      const its = new Set(), still = new Set();
+      root.traverse(o => { record(o, r => its.add(r)); if (o.geometry) its.add(o.geometry); if (o.skeleton) its.add(o.skeleton); });
+      scene.traverse(o => { record(o, r => still.add(r)); if (o.geometry) still.add(o.geometry); });
+      for (const r of its) { if (still.has(r) || permanent.has(r)) continue; if (owned.delete(r)) let_(r); else if (!users.has(r)) r.dispose?.(); }
+      if (S._bt) S._bt.batches = S._bt.batches.filter(b => { let p = b.mesh; while (p && p !== scene) p = p.parent; return !!p; });   // (hidden ones stay)
+    };
     // What a scene made that nothing here can find (a render target, an entry in some list of a module): S.onDrop(f) has f
     // called once, when the scene is let go.
     const drops = []; S.onDrop = f => { drops.push(f); };
-    S.add = (...m) => { m.forEach(x => { scene.add(x); x.traverse(record); }); return m[0]; };
+    S.add = (...m) => { m.forEach(x => { scene.add(x); x.traverse(o => record(o)); }); return m[0]; };
     // Some builders attach empty groups first, then populate them. Finish
     // tracking once after construction and again on eviction for late additions.
     let initialized = false;
     S.up(() => {
       if (initialized) return;
       initialized = true;
-      scene.traverse(record);
+      scene.traverse(o => record(o));
       S.fitSun?.();
     });
     S.dispose = () => {
       if (disposed) return;
       disposed = true;
-      scene.traverse(record);
-      for (const r of owned) {
-        const n = users.get(r) - 1;
-        if (n) users.set(r, n);
-        else { users.delete(r); if (!permanent.has(r)) r.dispose?.(); }
-      }
+      for (const s of [scene, ...(S.inner || [])]) s.traverse(o => record(o));
+      for (const r of owned) let_(r);
       owned.clear();
       for (const f of drops.splice(0)) { try { f(); } catch (e) { console.warn('scene let go', e); } }
     };
@@ -1803,5 +1825,5 @@ window.K = (() => {
   const mg = (o, east, up) => [o[0] + EAST[0] * east + UP[0] * up, o[1] + EAST[1] * east + UP[1] * up];
 
   return { realCity, realCityParts, lotLook, streets, streetsParts, lod2, landSea, landSeaParts, overviewRoof, ll, mg, GRID, UP, EAST, pickStyle, extrude, polyShape, toPts, area, surfaces: { road: asphaltTex, walk: concreteTex },
-    T, rng, cv, tex, C, OUT, data, picture, shared, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
+    T, rng, cv, tex, C, OUT, data, picture, shared, lend, lent, twin, batch, facade, facadeMat, Batch, ctx, sky, lights, ground, city, box, cyl, std, emis, glow, cars, traffic, streetlights, trees, fire, precip, rain, haze, sign, panel, lines, spell, heli, silhouette, crowd, curve, streak, glowTex, dotTex, smokeTex, TW, TH };
 })();

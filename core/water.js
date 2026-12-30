@@ -83,7 +83,7 @@
     const mat = mesh.material, cam = Object.assign(new T.PerspectiveCamera(), { userData: { mirror: true } }), rt = o.still || o.share ? null : new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }), tm = new T.Matrix4(), size = new T.Vector2(), u = o.share || { natRT: { value: rt ? rt.texture : null }, natTM: { value: tm }, natT: { value: 0 }, natOn: { value: 0 }, natY: { value: y } };
     let busy = false; cam.layers.set(1);
     if (rt || o.share) { mat.userData.mirrored = true; mat.userData.gloss = 0; }   // look.js: it has its reflection, the screen pass adds none
-    if (o.shore) u.natShore = { value: o.shore.map };
+    if (o.shore) { u.natShore = { value: o.shore.map }; S.own?.(o.shore.map); }   // (only the shader has it: the scene would not find it)
     const before = mat.onBeforeCompile, key = mat.customProgramCacheKey(), chop = (o.chop ?? .17).toFixed(3), sheen = (o.night ? .03 : 0).toFixed(3);
     mat.onBeforeCompile = function (sh, ren) { before?.call(this, sh, ren);
       Object.assign(sh.uniforms, u); sh.vertexShader = 'varying vec3 natW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nnatW = (modelMatrix * vec4(transformed, 1.)).xyz;');

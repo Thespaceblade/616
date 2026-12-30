@@ -54,13 +54,13 @@ window.STK = (() => {
     if (sf === 'wet') return K.mat({ ...o, roughness: .04, metalness: .55, transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     return K.mat({ ...o, roughness: .95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // decal
   }
-  const DRESS = new Map();
+  const DRESS = new WeakMap();
   function dress(root, map) {
     root.traverse(o => {
       if (!o.isMesh || !o.material || !o.material.color) return;
       const to = map['#' + o.material.color.getHexString()]; if (!to) return;
-      const key = o.material.uuid + to; let m = DRESS.get(key);
-      if (!m) { m = o.material.clone(); m.color.set(to); DRESS.set(key, m); }
+      let of = DRESS.get(o.material); if (!of) DRESS.set(o.material, of = new Map()); let m = of.get(to);
+      if (!m) { m = K.lend(o.material.clone()); m.color.set(to); of.set(to, m); }
       o.material = m;
     });
   }

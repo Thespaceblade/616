@@ -49,7 +49,12 @@
       Object.assign(m.onBeforeCompile, { batchSafe: true, prev });   // world-space only: K.batch may merge (lib.js)
       m.customProgramCacheKey = () => key + (rim ? '|voidrim' + rk : '|void');
     };
-    return (root, isLate) => { late = !!isLate; root.traverse(o => { if (o.isMesh && !o.userData.noVoid) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patch); }); };
+    // Cars, leaves and the figures' cloths go from scene to scene (lib.js lent). The dark is laid on a twin of each, or it would follow
+    // them out of here, and be laid on them again the next time.
+    const twins = new Map(), mine = m => { if (!m || !K.lent(m)) return m; if (!twins.has(m)) twins.set(m, K.twin(m)); return twins.get(m); };
+    return (root, isLate) => { late = !!isLate; root.traverse(o => { if (!o.isMesh || o.userData.noVoid) return;
+      const was = o.material, own = Array.isArray(was) ? was.map(mine) : mine(was); if (Array.isArray(was) ? own.some((m, i) => m !== was[i]) : own !== was) { o.material = own; if (o.userData.kit === was) o.userData.kit = own; if (o.userData.tintOf === was) o.userData.tintOf = own; }
+      [].concat(own).forEach(patch); }); };
   }
 
   // ---------------------------------------------------------------- instanced struts

@@ -13,11 +13,11 @@
 // height, the exact colours, how far the grey runs in the hair.
 window.BNW = (() => {
   'use strict';
-  const T = THREE, made = new Map();
+  const T = THREE, made = new WeakMap();
   // Other colours on a figure: one copy of each material, kept, so that its parts still draw together.
   const dye = (fig, to) => fig.traverse(o => {
     const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return;
-    const key = o.material.uuid + c; if (!made.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); made.set(key, K.shared ? K.shared(m) : m); } o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;
+    const was = o.material; if (!made.has(was)) made.set(was, new Map()); const of = made.get(was); if (!of.has(c)) { const m = was.clone(); m.defines = { ...was.defines }; m.color.set(c); of.set(c, K.lend(m)); } o.material = of.get(c); if (o.userData.kit) o.userData.kit = o.material;
   });
 
   // ------------------------------------------------------------------ the roar

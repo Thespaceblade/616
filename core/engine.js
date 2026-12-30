@@ -21,6 +21,11 @@ engine: {
   // Every render target made from here on is listed until it is disposed, so that what the page holds can be read (NYC.held).
   // (three's own, made inside it, are not: shadow maps are found through their lights, reflection maps through sky.js.)
   const targets = new Set();
+  // For leaves, fences and glass, whose shadow has their holes in it, three keeps a copy of its shadow material for each material that
+  // ever cast one, and has no way to let one go. The copies are listed here, and dropped with the picture they cut their holes by.
+  const cutouts = new Set();
+  for (const M of [T.MeshDepthMaterial, T.MeshDistanceMaterial]) { const copy = M.prototype.copy; M.prototype.copy = function (s) { cutouts.add(this); return copy.call(this, s); }; }
+  function uncut(gone) { for (const c of cutouts) if (gone(c.map) || gone(c.alphaMap)) { c.dispose(); c.map = c.alphaMap = null; cutouts.delete(c); } }
   { const Base = T.WebGLRenderTarget;
     try { T.WebGLRenderTarget = class extends Base { constructor(...a) { super(...a); targets.add(this); this.addEventListener('dispose', () => targets.delete(this)); } }; } catch (e) { console.warn(e); } }
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -272,7 +277,7 @@ engine: {
       return;
     }
     m.veil = Math.min(1, m.veil + dt / .5); if (!reduce) m.flow += dt * .12;
-    if (m.veil >= 1) v.past = null;
+    if (m.veil >= 1 && v.past) { v.past = null; evict(); }   // the scene it left was held for the fade: only now may it go
   }
   function evict(keep) {
     const busy = new Set(views.map(v => v.key).concat(keep));
@@ -288,10 +293,12 @@ engine: {
     S.dropped = true;
     // Its sky first (sky.js): the cloud panorama and the reflection map it holds are counted, and freed when no other scene has them.
     try { S._sky?.dispose?.(); } catch (e) { console.warn(e); } S.scene.environment = null;
+    const cut = new Set(); S.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m && !K.lent(m)) for (const t of [m.map, m.alphaMap]) if (t) cut.add(t); });
     if (S.dispose) S.dispose();   // (lib.js: materials, textures, shadow maps, and what the scene asked to have let go, S.onDrop: water's mirrors)
     window.LOOK?.forget?.(S);
-    const keep = new Set(); for (const L of built.values()) L.scene.traverse(o => { if (o.geometry) keep.add(o.geometry); });
-    S.scene.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); });
+    const keep = new Set(); for (const L of built.values()) L.scene.traverse(o => { if (o.geometry) keep.add(o.geometry); for (const m of [].concat(o.material || [])) if (m) { cut.delete(m.map); cut.delete(m.alphaMap); } });
+    for (const s of [S.scene, ...(S.inner || [])]) s.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); o.skeleton?.dispose?.(); });
+    uncut(t => cut.has(t));
   }
   function dolly(v, k) {
     if (!v.controls) return;

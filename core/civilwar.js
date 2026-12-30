@@ -70,12 +70,13 @@ window.CIVILWAR = (() => {
   const kit = (kind, own) => (S, x, z, o) => CH.figure(S, kind, x, z, { ...own, ...o });
 
   // Colours on one figure, or on one part of it (an array): a copy of each material, kept, so that two dyed alike still draw together.
-  const made = new Map();
+  const made = new WeakMap();
   function dye(what, to) {
     for (const root of [what].flat()) root.traverse(o => {
       const c = o.isMesh && o.material.color && to['#' + o.material.color.getHexString()]; if (!c) return;
-      const key = o.material.uuid + c; if (!made.has(key)) { const m = o.material.clone(); m.defines = { ...o.material.defines }; m.color.set(c); made.set(key, K.shared(m)); }
-      o.material = made.get(key); if (o.userData.kit) o.userData.kit = o.material;
+      const was = o.material; if (!made.has(was)) made.set(was, new Map()); const of = made.get(was);
+      if (!of.has(c)) { const m = was.clone(); m.defines = { ...was.defines }; m.color.set(c); of.set(c, K.lend(m)); }
+      o.material = of.get(c); if (o.userData.kit) o.userData.kit = o.material;
     });
     return what;
   }

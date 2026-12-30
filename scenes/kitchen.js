@@ -659,7 +659,7 @@
   function fiskScreen(S, k, A, x, y, z, ry, w, h) {
     const rt = new T.WebGLRenderTarget(640, 360, { samples: 2 }); S.onDrop?.(() => rt.dispose());
     rt.texture.encoding = T.sRGBEncoding;
-    const mini = new T.Scene(); mini.background = C('#0f1d3a');
+    const mini = new T.Scene(); S.within?.(mini); mini.background = C('#0f1d3a');
     const mcam = new T.PerspectiveCamera(30, 16 / 9, .1, 50); mcam.position.set(.4, 1.55, 4.3); mcam.lookAt(0, 1.35, 0);
     mini.add(K.lamp.round('fill', '#c8d6ff', '#20202a', 1.2)); const key = K.lamp.far('fill', '#fff4e6', 2.2); key.position.set(2, 4, 5); mini.add(key);
     const shim = { add: o => mini.add(o), up: f => S.up(f), label: () => {} };

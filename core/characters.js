@@ -9,6 +9,7 @@ window.CH = (() => {
     'docock','falcon','daredevil','bullseye','kingpin','sentry','void','shadow-burn','civilian'
   ];
   const materials=new Map(), geometries=new Map();
+  materials.set=(k,m)=>Map.prototype.set.call(materials,k,K.lend(m));   // these go from scene to scene (lib.js lend)
   function material(color,metal=0){
     if(typeof color!=='string') return color;
     const key=color+metal;
@@ -21,7 +22,7 @@ window.CH = (() => {
   }
   const black='#161922', white='#eee9dc', red='#b51c30', blue='#20468b', navy='#182c49',
     brown='#513227', gold=material('#e2aa48',.62), steel=material('#acbdc9',.55),
-    gun=material('#3d454e',.5), lacquer=material('#c21c28',.53), light=K.emis('#b8faff',2.7);
+    gun=material('#3d454e',.5), lacquer=material('#c21c28',.53), light=K.lend(K.emis('#b8faff',2.7));
   function mesh(g,geo,m,x=0,y=0,z=0){
     const o=new T.Mesh(geo,material(m));o.position.set(x,y,z);
     o.castShadow=o.receiveShadow=true;g.add(o);return o;
