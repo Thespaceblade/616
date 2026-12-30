@@ -5,7 +5,8 @@
 //   heavy         monger           its own body, 3 m tall: hydraulics, a head sunk between the shoulders, a rotary gun, a missile pod
 //
 //   ARMOR.build(S, name, { x, y, z, ry, scale, pose }) -> the figure: standing on y, facing +z, its own right side at -x
-//   ARMOR.pose(fig, pose, k = 1)                       pose: a name in ARMOR.POSES, or an object of the same kind; k mixes it in from 'stand'
+//   ARMOR.pose(fig, pose, k = 1, from = 'stand')       pose: a name in ARMOR.POSES, or an object of the same kind; k mixes it in from `from`
+//   ARMOR.figure(S, name, { pose })                    the same figure, not put in the scene: for a scene's armor slot
 //   ARMOR.ground(fig)                                  puts the lower foot back on the ground after a pose
 //   ARMOR.SUITS[name]                                  { label, family, poses }
 //
@@ -120,8 +121,8 @@ window.ARMOR = (() => {
   };
   const two = (v, n) => (Array.isArray(REST[n]) ? (Array.isArray(v[0]) ? v : [v, v]) : Array.isArray(v) ? v : [v, v]);
   const mix = (a, b, k) => { const o = {}; for (const n in REST) { const x = a[n] ?? REST[n], y = b[n] ?? REST[n]; if (['bend', 'twist', 'nod', 'look'].includes(n)) o[n] = lerp(x, y, k); else { const X = two(x, n), Y = two(y, n); o[n] = [0, 1].map(i => (Array.isArray(X[i]) ? X[i].map((v, j) => lerp(v, Y[i][j], k)) : lerp(X[i], Y[i], k))); } } return o; };
-  function pose(fig, p, k = 1) {
-    const r = fig.rig, own = SUITS[fig.userData.armor]?.poses || {}, of = n => (typeof n === 'string' ? { ...POSES[n], ...own[n] } : n); if (typeof p === 'string' && !POSES[p]) throw new RangeError('Unknown pose ' + p); const q = mix(of('stand'), of(p), k);
+  function pose(fig, p, k = 1, from = 'stand') {
+    const r = fig.rig, own = SUITS[fig.userData.armor]?.poses || {}, of = n => (typeof n === 'string' ? { ...POSES[n], ...own[n] } : n); if (typeof p === 'string' && !POSES[p]) throw new RangeError('Unknown pose ' + p); const q = mix(of(from), of(p), k);
     r.trunk.rotation.set(q.bend, q.twist, 0); r.head.rotation.set(q.nod, q.look - q.twist * .5, 0);
     for (let i = 0; i < 2; i++) { const s = SIDES[i], h = q.hand[i], e = q.pole[i], w = q.palm[i], a = r.arms[i]; r.legs[i].rotation.set(q.hip[i][0], 0, s * q.hip[i][1]); r.knees[i].rotation.set(q.knee[i], 0, 0); r.feet[i].rotation.set(q.foot[i] - (q.foot[i] > .1 ? 0 : q.hip[i][0] + q.knee[i]), 0, 0); if (a.wrist) { a.wrist.axis = null; a.wrist.bend = fig.userData.own ? 1.15 : 0; a.wrist.hint = [s * w[0], w[1], w[2]]; } a.reach(s * h[0], h[1], h[2], s * e[0], e[1], e[2]);
       if (a.wrist && !fig.userData.own) {   // there `bend` is how far the wrist turns back, not the most it may
@@ -298,5 +299,6 @@ window.ARMOR = (() => {
   function build(S, name, { x = 0, y = 0, z = 0, ry = 0, scale = 1, pose: p = 'stand' } = {}) {
     const d = SUITS[name]; if (!d) throw new RangeError('Unknown suit ' + name); const fig = d.make(S, p); fig.userData.armor = name; fig.name = d.label; pose(fig, p); if (scale !== 1) fig.scale.multiplyScalar(scale); fig.position.set(x, y, z); fig.rotation.y = ry; S.add(fig); ground(fig); return fig;
   }
-  return { SUITS, POSES, build, pose, ground, node };
+  const figure = (S, name, o) => build({ add: () => {}, up: () => {}, scene: S.scene, cam: S.cam }, name, o);
+  return { SUITS, POSES, build, figure, pose, ground, node };
 })();
