@@ -70,6 +70,7 @@ engine: {
     londonGreenwich: LDN, londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: LDN,
     veniceRialto: VEN,
     monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/limousine.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
+    culver: ['districts/london.js', 'districts/london-light.js', 'core/destruction.js', 'core/impacts.js', 'core/army.js', 'core/cast2008.js', 'districts/culver.js', 'districts/culver-halls.js', 'scenes/culver.js'],
     randys: ['core/armor.js', 'core/armor-mark4.js', 'core/fury.js', 'districts/inglewood.js', 'scenes/randys.js'],
     valkyrie: ['core/valkyrie.js', 'scenes/valkyrie.js'],
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
@@ -83,7 +84,7 @@ engine: {
     hydro: ['core/hydro.js', 'dev/hydro.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'randys', 'valkyrie', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
@@ -93,6 +94,7 @@ engine: {
     sfCalifornia: { at: [37.79195, -122.40925], r: 600, sky: 0, bare: true, away: true }, sfLombard: { at: [37.8021, -122.4186], r: 600, sky: 0, bare: true, away: true }, sfBuenaVista: { at: [37.76695, -122.44393], r: 600, sky: 0, bare: true, away: true },
     veniceRialto: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
     monaco: { at: [43.7356, 7.4227], r: 900, sky: 0, bare: true, away: true },
+    culver: { at: [43.6615, -79.3956], r: 900, sky: 0, bare: true, away: true },
     randys: { at: [33.9618, -118.37037], r: 900, sky: 0, bare: true, away: true },
     valkyrie: { at: [79, -8], r: 900, sky: 0, bare: true, away: true },
     triskelion: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
