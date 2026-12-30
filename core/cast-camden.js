@@ -76,9 +76,17 @@ window.CAMDEN = (() => {
 
   // Fair Isle bands, for the scarf
   const isle = () => MAT.isle || (MAT.isle = K.shared(K.tex(K.cv(64, 256, (g, W, H) => { const C = ['#23303a', '#a59b86', '#4c3b34', '#6d7f86', '#c9c0aa', '#2b2a30']; for (let y = 0; y < H; y += 4) { const b = y / 4 | 0, k = b % 16, bg = C[(b / 16 | 0) % 2 ? 0 : 2]; for (let x = 0; x < W; x += 4) { const i = x / 4 % 8, d = abs(i - 4); g.fillStyle = k < 2 ? C[4] : k < 4 ? C[3] : k < 11 ? (abs(k - 7) + d === 3 || abs(k - 7) + d < 2 ? C[1] : bg) : k < 13 ? C[5] : (i + k) % 2 ? C[3] : bg; g.fillRect(x, y, 4, 4); } } }))));
+  // Sprite's hair in the stills: thick, a fringe to one side, over the ears and down to the nape. CH.figure takes only the styles it knows, so her figure asks for
+  // 'lank' and is given this one while it is made.
+  if (window.PEOPLE?.STYLES) PEOPLE.STYLES.sprite ||= { ...PEOPLE.STYLES.lank, line: 'low', part: 0, len: [.125, .1, .07], lift: .4, fall: .4, pile: .017, clump: .5,
+    flow: p => { const t = step(.035, .085, p[1]), z = step(.01, .07, p[2]), t2 = t * (p[0] > .055 ? .35 : 1); return [lerp(.1 * Math.sign(p[0]), -lerp(.45, .8, z), t2), lerp(-1, -.1, t2), lerp(-.2, lerp(-.7, .55, z), t2)]; } };
+  const grown = (style, make) => { const P = window.PEOPLE, h = P && P.hair; if (!h || !P.STYLES[style]) return make(); P.hair = o => h({ ...o, style }); try { const f = make(); for (const l of f.rig.levels) if (l.hair === 'lank') l.hair = style; return f; } finally { P.hair = h; } };
+  // 1.51 m: her hair comes up to Sersi's chin
   function sprite(into, x, z, o = {}) {
-    const f = CH.figure(into, 'civilian', x, z, { lod: 0, scale: .845, ...o, build: 'child', outfit: 'tailored', hair: 'swept', beard: '', head: 'sprite', coat: { len: .52, open: .3, flare: .12 } }), R = f.rig; f.name = 'sprite';
-    paint(f, { '#323541': '#1f3037', '#e9e7e1': '#c8ced2', '#5a1d24': '#2a5c76', '#161922': '#27292f', ...skin('#e6b596') }); hairs(f, '#c4713a'); boots(f, '#25211f', .45);
+    const f = grown('sprite', () => CH.figure(into, 'civilian', x, z, { lod: 0, scale: .83, ...o, build: 'child', outfit: 'tailored', hair: 'lank', beard: '', head: 'sprite', coat: { len: .52, open: .3, flare: .12 } })), R = f.rig; f.name = 'sprite';
+    paint(f, { '#323541': '#1f3037', '#e9e7e1': '#c8ced2', '#5a1d24': '#2a5c76', '#161922': '#27292f', ...skin('#e6b596') }); hairs(f, '#c4713a'); boots(f, '#25211f', .45); f.scale.x *= .92; f.scale.z *= .94; R.head.scale.set(R.head.scale.x * 1.09 / .92, R.head.scale.y * 1.09, R.head.scale.z * 1.09 / .94); R.head.position.y -= .022; f.updateMatrixWorld(true);
+    // under the strands, so that no scalp shows between them: a close cap of the same red
+    { const H = CH.skull(f), low = a => lerp(.092, .004, step(.55, 1.5, front(a))); on(R.head, sheet(32, 9, (u, v) => { const a = u * 2 * PI, y = lerp(low(a), .128, sin(v * PI / 2)), q = H(a, min(y, .125)), l = hypot(q[0], q[2] + .012), k = (l + .0035) / l * sqrt(max(0, 1 - max(0, v - .6) ** 2 / .16)); return [q[0] * k, y + .004 * v, (q[2] + .012) * k - .012]; }, true), mat('#a4582b', .8)).castShadow = false; }
     // the cardigan under the coat, and the scarf: once round the neck, its two ends hanging in front
     const knit = mat('#6a5a50', .95); for (const s of [-1, 1]) patch(f, knit, s * .15, s * .42, .1, .43, .013, 4, 6); hips(f, R.laid.find(l => l.k === 'skirt').m.material, .22, .03, -.05, .12);
     const wool = MAT.wool || (MAT.wool = K.lend(K.mat({ color: '#d8d8d8', roughness: .97, map: isle(), ...both }))), scarf = (g, m) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * m[0], U.getY(i) * m[1]); return g; };
