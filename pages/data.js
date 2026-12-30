@@ -19,11 +19,13 @@ window.PLACES = {
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   monaco: { name: 'Monaco', at: [43.7356, 7.4227],
     credit: 'Streets, buildings and the circuit: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground levels: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">sources</a>).' },
+  miami: { name: 'Miami', at: [25.774, -80.17] },
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
 };
+PLACES.miami.credit = 'Coastline: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).';
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,
 // c = plate colour, k = colour of the year tag. Lettering is set in open-licence fonts (assets/fonts/LICENSES.md); nothing is copied artwork.
@@ -33,6 +35,7 @@ window.FILMS = {
   'Iron Man 2': { phase: 1, look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { phase: 1, look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { phase: 1, look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
+  'Iron Man 3': { phase: 2, look: 'ironman', t: 'Iron Man 3', c: '#140c07', k: '#e8b44c' },
   'Thor: The Dark World': { phase: 2, look: 'darkworld', t: 'Thor', sub: 'The Dark World', c: '#10161c', k: '#cfd8de' },
   'Captain America: The Winter Soldier': { phase: 2, look: 'lines', t: 'Captain America', sub: 'The Winter Soldier', c: '#22303a', k: '#d5dee3' },
   'Avengers: Age of Ultron': { phase: 2, look: 'avengers', t: 'Avengers', sub: 'Age of Ultron', finish: 'ultron', c: '#131519', k: '#d5d9df' },
@@ -86,6 +89,8 @@ window.EVENTS = [
     text: "Steve Rogers runs out of a fake 1940s recovery room and stops dead as Nick Fury's cars box him in, in the Times Square of 2011." },
   { id: 'battle', y: 2012, year: '2012', title: 'The Battle of New York', place: 'Park Avenue and 42nd Street', boro: 'Manhattan', film: "Marvel's The Avengers", rel: '2012',
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
+  { id: 'airForceOne', where: 'miami', y: 2012.97, year: '2012', title: 'The Air Force One rescue', place: 'High over the sea, off Miami', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
+    text: 'Thirteen people blown out of Air Force One link hands as they fall toward the sea off Miami. Behind them, smoke pours from the hole in the aircraft.' },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
