@@ -1,5 +1,5 @@
 // The places events happen in, in the order a phase lists them (ui.js phases). An event says where it is with `where`; one that says
-// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world.
+// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world; via = the way there (GATES, below).
 // left: its name goes to the left of the pin, clear of a neighbour's. credit: data used there and nowhere else, named under its write-ups on the map.
 window.PLACES = {
   nyc: { name: 'New York', at: [40.7128, -74.006] },
@@ -23,6 +23,14 @@ window.PLACES = {
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
+  asgard: { name: 'Asgard', via: 'bifrost' },
+};
+// The ways off the Earth (core/crossings.js), for places with `via`. Each has one gate on the globe, over `at`, that stands for every place
+// on it; it shows once one of them has an event, under that place's name while there is only one.
+// The Bifrost comes down near Puente Antiguo, New Mexico, in Thor. The jump stands over St. Charles, Missouri, Peter Quill's home town.
+window.GATES = {
+  bifrost: { name: 'The Nine Realms', at: [35.37, -105.95] },
+  jump: { name: 'Across the galaxy', at: [38.78, -90.48] },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,

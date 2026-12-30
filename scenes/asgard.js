@@ -229,5 +229,5 @@
   }
 
   window.ASGARD = { LAYOUT, SHOTS, layout: null, shot: 'main', deckAt, DECK, START, layoutOf };
-  SC.asgard = { at: [0, 0], r: 2600, sky: 0, build, noClear: true, bare: true, away: true, beyond: true };
+  SC.asgard = { at: [35.37, -105.95], r: 2600, sky: 0, build, noClear: true, bare: true, away: true, beyond: true, via: 'bifrost' };
 })();

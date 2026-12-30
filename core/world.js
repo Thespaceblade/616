@@ -185,9 +185,11 @@
     const red = K.mat.basic({ color: new T.Color('#f0161f'), toneMapped: false }), dark = K.mat.basic({ color: new T.Color('#a50d14'), toneMapped: false, side: T.DoubleSide });
     const spots = [], held = [];   // held: the places whose pins stand, all of them until the page chooses (engine.js only)
     const Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
+    const ways = {}, gates = [];
     for (const [id, P] of Object.entries(window.PLACES || {})) {
       const here = (window.EVENTS || []).filter(e => (e.where || 'nyc') === id); if (!here.length) continue;
       const name = `<b>${P.name}</b>`;
+      if (P.via) { (ways[P.via] = ways[P.via] || []).push(P); continue; }   // by a gate, below
       if (!P.at) {   // a world of its own
         const orb = new T.Mesh(new T.SphereGeometry(120, 64, 40), poured(PASS, INCURSION.tones(1), { OTHER: 1, ORB: 1 })); orb.rotation.y = INCURSION.TURN;
         orb.name = P.name; orb.userData.nycFx = 1; orb.material.userData.nycFx = 1; S.add(orb);
@@ -198,6 +200,43 @@
       const n = at(...P.at).normalize(); n.id = '@' + id; spots.push(n); held.push(true);
       S.labels.push({ t: name, p: n.clone().multiplyScalar(R + 112), href: '@' + id, pin: 1, left: P.left });
     }
+    // ---------- gates: where the ways to other worlds start (core/crossings.js), one for each way, whatever number of places is on it
+    // The Bifrost comes down in a beam and leaves its ring on the ground, as in Thor. The jump hangs over it: a hexagon, open to the sky.
+    const gilt = K.mat.basic({ color: new T.Color('#b8790c'), toneMapped: false, side: T.DoubleSide });
+    for (const [way, list] of Object.entries(ways)) {
+      const G = window.GATES?.[way]; if (!G) { console.warn(`GATES has no "${way}"`); continue; }
+      let foot = null; const n = at(...G.at).normalize(), g = new T.Group(), high = way === 'jump' ? 300 : 460; n.id = '@' + way;
+      const piece = (geo, mat) => { const m = new T.Mesh(geo, mat); m.frustumCulled = false; g.add(m); return m; };
+      if (way === 'jump') {
+        const ring = (a, b, mat, z) => { const m = piece(new T.RingGeometry(a, b, 6, 1, PI / 6), mat); m.position.z = z; return m; };
+        ring(0, 74, K.mat.basic({ color: new T.Color('#123a86'), toneMapped: false, transparent: true, opacity: .82, depthWrite: false, side: T.DoubleSide }), 0).renderOrder = 2;
+        ['#2f8fd6', '#7fd0f2', '#f2a53a'].forEach((c, i) => ring(20 + i * 17, 25 + i * 17, K.mat.basic({ color: new T.Color(c), toneMapped: false, side: T.DoubleSide }), 1 + i));
+        ring(72, 86, gilt, 2);
+        g.userData.faces = true;
+      } else {
+        // light coming down, as in the films: cream and blown out in the middle, its colours only a thread at each edge, wider where it strikes
+        const beam = piece(new T.PlaneGeometry(120, high), K.mat.shader({ uniforms: {}, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+          fragmentShader: 'varying vec2 u; void main(){ float x = abs(u.x * 2. - 1.), w = .24 + .34 * exp(-u.y * 13.), e = x / w, up = smoothstep(1., .45, u.y); vec3 rim = e < .82 ? mix(vec3(1., .74, .30), vec3(.20, .78, .66), smoothstep(.60, .82, e)) : mix(vec3(.30, .42, .95), vec3(.72, .34, .86), smoothstep(.82, 1.05, e)); vec3 c = mix(vec3(1., .985, .92), rim, smoothstep(.50, .72, e)); float glow = exp(-max(e - 1., 0.) * 2.2) * .30 * smoothstep(1., .75, x); gl_FragColor = vec4(mix(vec3(.95, .80, .98), c, step(e, 1.08)), max(smoothstep(1.12, .98, e), glow) * up); }' }));
+        beam.position.y = high / 2; beam.renderOrder = 3;
+        // and the mark it burns into the ground: rings with a knot of arcs between them
+        foot = new T.Group(); const burnt = K.mat.basic({ color: new T.Color('#4a2a08'), toneMapped: false, side: T.DoubleSide }), lay = (geo, x = 0, y = 0) => { const m = new T.Mesh(geo, burnt); m.position.set(x, y, 0); m.frustumCulled = false; foot.add(m); };
+        lay(new T.RingGeometry(58, 63, 64)); lay(new T.RingGeometry(50, 52, 64)); lay(new T.RingGeometry(15, 18, 40));
+        for (let i = 0; i < 8; i++) lay(new T.RingGeometry(17, 19.5, 32), Math.cos(i * PI / 4) * 32, Math.sin(i * PI / 4) * 32);
+        foot.quaternion.setFromUnitVectors(Z, n); foot.position.copy(n).multiplyScalar(R + 3); foot.traverse(o => { o.userData.dynamic = true; }); S.add(foot);
+      }
+      g.name = 'Gate: ' + way; g.traverse(o => { o.userData.dynamic = true; }); S.add(g);
+      const p = new T.Vector3(); gates.push({ n, g, foot, high, p, way }); S.labels.unshift({ t: `<b>${list.length > 1 ? G.name : list[0].name}</b>`, p, href: '@' + way, pin: 1 });
+    }
+    // They turn to the camera about the line they stand on, and keep much their size on screen as the pins do. Close to, they stay: the flight goes through them.
+    S.strike = {};   // where across the screen each stands, -1 to 1: its way opens from there (engine.js cross)
+    const gx = new T.Vector3(), gz = new T.Vector3(), gm = new T.Matrix4();
+    const gated = cam => { for (const o of gates) {
+      const k = Math.min(1, Math.max(.30, (cam.position.length() - R) / 2600)) * (S.pinned ?? 1); o.g.visible = o.on !== false && k > .01;
+      if (o.g.userData.faces) { o.g.position.copy(o.n).multiplyScalar(R + o.high * k); o.g.lookAt(cam.position); o.p.copy(o.n).multiplyScalar(R + (o.high + 100) * k); }
+      else { gz.copy(cam.position).addScaledVector(o.n, -cam.position.dot(o.n)); if (gz.lengthSq() < 1) gz.set(0, 0, 1); gx.crossVectors(o.n, gz.normalize()); o.g.quaternion.setFromRotationMatrix(gm.makeBasis(gx, o.n, gz)); o.g.position.copy(o.n).multiplyScalar(R - 2); o.p.copy(o.n).multiplyScalar(R + (o.high + 16) * k); }
+      if (!o.g.userData.faces) S.strike[o.way] = Math.max(-1, Math.min(1, gx.copy(o.n).multiplyScalar(R).project(cam).x));
+      o.g.scale.setScalar(k); if (o.foot) { o.foot.visible = o.g.visible; o.foot.scale.setScalar(k); }
+    } };
     // The way to the other world, and back from it.
     const eye = new T.Vector3();
     if (others.length) S.show = INCURSION(S, { tall, pieces, cuts, earth, other: others[0][0],
@@ -211,10 +250,10 @@
     spots.forEach((n, i) => put(stems, i, 46, Y, 1));
     // Coming down toward the ground they shrink away: up close they would be columns across the picture.
     let size = -1;
-    S.choose = f => { spots.forEach((n, i) => { held[i] = f(n.id); }); size = -1; };
+    S.choose = f => { spots.forEach((n, i) => { held[i] = f(n.id); }); gates.forEach(o => { o.on = f(o.n.id); }); size = -1; };
     S.cull = cam => {
       const d = cam.position.length(), k = Math.min(1, Math.max(.16, (d - R) / 2600)) * T.MathUtils.smoothstep(d, 1350, 1900) * (S.pinned ?? 1);
-      sky.material.uniforms.dpr.value = N616.dpr(); beside(cam);
+      sky.material.uniforms.dpr.value = N616.dpr(); beside(cam); gated(cam);
       if (Math.abs(k - size) < 1e-4) return; size = k; S.pins.visible = k > .01;
       spots.forEach((n, i) => { const q = held[i] ? k : 0; put(stems, i, 46 * Math.max(k, .01), Y, q); put(heads, i, 96 * k, null, q); put(rings, i, 2.5, Z, q); });
     };
