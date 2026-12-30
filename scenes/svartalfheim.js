@@ -54,7 +54,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const at = (x, z, ry = 0, figure = null) => ({ x, z, ry, figure }), crag = (id, x, z, width, height, seed, ry = 0, more = {}) => ({ id, type: 'crag', x, z, ry, options: { width, height, seed, ...more } });
     // the line of still 1: where each soldier is in the picture, at the distance his height gives
     const LINE = [[-12.6, -51], [-11.3, -53.4], [-8.2, -52], [-5.1, -52.6], [-4.1, -51.2], [-2.9, -53], [-.2, -52.2], [1.3, -51], [2.7, -53.2], [3.6, -51.8]];
-    const slots = { malekith: at(.8, -5.4), kurse: at(-1.5, -7.2, .1), thor: at(-1.5, 8.2, PI + .06, S => gloom(CH.figure(S, 'thor', 0, 0, { pose: 'stand' }), { '#971427': '#5e0d18', '#272a31': '#211f20' })), loki: at(1.2, 9.4, PI - .1, S => gloom(CH.figure(S, 'loki-suit', 0, 0, { pose: 'stand' }))), jane: at(.1, 10.6, PI) };
+    const slots = { malekith: at(.8, -5.4), kurse: at(-1.5, -7.2, .1), thor: at(-1.5, 8.2, PI + .06, S => gloom(CH.figure(S, 'thor', 0, 0, { pose: 'stand', beard: 'short' }), { '#971427': '#5e0d18', '#272a31': '#211f20' })), loki: at(1.2, 9.4, PI - .1, S => gloom(CH.figure(S, 'loki-suit', 0, 0, { pose: 'stand' }))), jane: at(.1, 10.6, PI) };
     LINE.forEach(([x, z], i) => { slots['elf' + (i + 1)] = at(x, z, (noise(i * 3.3, 1, 3) - .5) * .3); });
     return {
       set: { haze: 1, sand: 1, glow: 1, wind: [.92, .38], seed: 616 },
@@ -177,8 +177,9 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
         float deck( vec2 p ) { vec2 w = vec2( n1( turn( p, .4 ) / 31. ), n1( turn( p, 1.3 ) / 27. + .4 ) ) - .5; p += w * 1.1;
           return ( n1( p / 38. + off ) - .5 ) * .8 + ( n1( turn( p, .9 ) / 13.5 + off.yx ) - .5 ) * .55 + ( lump( turn( p, 2.1 ) / 8.3 ) - .5 ) * .26 + ( lump( turn( p, .3 ) / 3.7 ) - .5 ) * .19 + ( n1( turn( p, 1.7 ) / 1.9 ) - .5 ) * .15 + ( texture2D( map, turn( p, .8 ) / 5.3 ).a - .5 ) * .12; }
         void main() { vec3 d = normalize( v ); float y = max( d.y, 0. ), R = 900., h = 1.5, k = R * y, far = sqrt( k * k + 2. * R * h ) - k; vec2 p = d.xz * far + wind * t * .012;
-          vec2 s = normalize( sun.xz ); float low = exp( -y * 6.5 ), side = dot( normalize( d.xz + 1e-5 ), s ) * .5 + .5, w = smoothstep( .10, .34, y ), az = atan( d.x, -d.z ), el = asin( clamp( d.y, 0., 1. ) ), up = sin( az - atan( s.x, -s.y ) ) * -.03;
+          vec2 s = normalize( sun.xz ); float low = exp( -y * 6.5 ), side = dot( normalize( d.xz + 1e-5 ), s ) * .5 + .5, w = smoothstep( .10, .34, y ), az = atan( d.x, -d.z ), az2 = atan( -d.x, d.z ) + 3.14159265, el = asin( clamp( d.y, 0., 1. ) ), up = sin( az - atan( s.x, -s.y ) ) * -.03;
           // thick cloud hangs lower: look the place up again where the eye meets its underside
+          if ( fwidth( az2 ) < fwidth( az ) ) az = az2;   // the angle jumps by a whole turn due south: there it is counted from the other side, or a line shows
           float c0 = deck( p ); p -= d.xz / max( y, .12 ) * clamp( c0 + .4, 0., 1. ) * .22; float c = mix( bank( vec2( az, el ) ), deck( p ), w ), c1 = mix( bank( vec2( az + up, el - .012 ) ), deck( p + s * .45 ), w ), c2 = mix( bank( vec2( az + up * 3., el - .04 ) ), deck( p + s * 1.5 ), w );
           float cover = mix( .10 - .16 * side, .62, smoothstep( .10, .36, y ) ) + .22 * smoothstep( .05, .0, y ) * ( 1. - side ), a = smoothstep( -.05, .17, c + cover ), thick = smoothstep( -.02, .60, c + cover );
           // the pale air behind and over it
@@ -196,16 +197,16 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   }
 
   // The site's figures are made for daylight: here their cloth and gold would shine out of the gloom. Every material is taken down to what the light leaves
-  // of it, on copies of its own; `dye` changes a colour first (from: to). Settling a figure draws its hair, hands and weapon again, so it is done once more then.
-  const dim = new Map(), done = new Set(); function gloom(f, dye = {}, k = .2) {
-    f.traverse(o => { if (!o.isMesh || !o.material?.color || done.has(o.material)) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); const metal = m.metalness > .4; m.color.multiplyScalar(metal ? k * .45 : k); if (metal) m.envMapIntensity = (m.envMapIntensity ?? 1) * .5; if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); done.add(m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
-    f.userData.gloom = () => gloom(f, dye, k); return f;
+  // of it, on copies of its own; `dye` changes a colour first (from: to).
+  const dim = new Map(); function gloom(f, dye = {}, k = .2) {
+    f.traverse(o => { if (!o.isMesh || !o.material?.color) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); const metal = m.metalness > .4; m.color.multiplyScalar(metal ? k * .32 : k); if (metal) m.envMapIntensity = (m.envMapIntensity ?? 1) * .5; if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
+    return f;
   }
 
   // ------------------------------------------------------------------ the empty places
   async function fill(S, land, L) {
-    const slots = {}, put = async (name, s, ship) => { const y = s.y ?? land.H(s.x, s.z), f = new T.Group(); f.name = 'slot ' + name; f.position.set(s.x, y, s.z); f.rotation.set(s.pitch || 0, s.ry || 0, s.roll || 0, 'YXZ'); f.scale.setScalar(s.scale ?? 1); S.add(f); const q = slots[name] = { x: s.x, y, z: s.z, ry: s.ry || 0, ...(ship ? { size: s.size } : {}), frame: f, filled: false }; if (!s.figure) return;
-      try { const g = await s.figure(S, q); if (!g?.isObject3D) { bad(`"${name}"`, 'was given something that is not an Object3D'); return; } f.add(g); f.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh && !m.material?.transparent) m.castShadow = m.receiveShadow = true; }); if (g.rig) { if (CH.fit) CH.fit(S, g, { view: S, at: [s.x, y, s.z] }); else CH.settle(g, 0); g.userData.gloom?.(); } q.filled = true; } catch (e) { bad(`"${name}"`, `could not be filled (${e.message})`); } };
+    const slots = {}, put = async (name, s, ship) => { const y = s.y ?? land.H(s.x, s.z) - (ship ? 0 : .02), f = new T.Group(); f.name = 'slot ' + name; f.position.set(s.x, y, s.z); f.rotation.set(s.pitch || 0, s.ry || 0, s.roll || 0, 'YXZ'); f.scale.setScalar(s.scale ?? 1); S.add(f); const q = slots[name] = { x: s.x, y, z: s.z, ry: s.ry || 0, ...(ship ? { size: s.size } : {}), frame: f, filled: false }; if (!s.figure) return;
+      try { const g = await s.figure(S, q); if (!g?.isObject3D) { bad(`"${name}"`, 'was given something that is not an Object3D'); return; } f.add(g); f.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh && !m.material?.transparent) m.castShadow = m.receiveShadow = true; }); q.filled = true; } catch (e) { bad(`"${name}"`, `could not be filled (${e.message})`); } };
     for (const [n, s] of Object.entries(L.slots)) await put(n, s); for (const [n, s] of Object.entries(L.ships)) await put(n, s, true); return slots;
   }
 
@@ -227,11 +228,12 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const eye = [v.p[0], v.p[2]], land = LAND.make(L.set, shapesOf(L), lite, eye, v.az), lit = S._sun || S.sunLight, sun = lit.position.clone().sub(lit.target.position).normalize(); await pause();
     await land.mesh(S, sun); await pause();
     strew(S, land, L, [[0, 0], [v.p[0], v.p[2]]], lite); await pause(); haze(S, land, L.set, lite); clouds(S, land, L.set); blown(S, land, L.set, lite, eye); await pause();
+    // the camera comes first: the engine settles each figure as finely as it is seen from there
+    const [x, h, z] = v.p, y = land.H(x, z) + h, far = spot === 'air' ? 320 : spot === 'main' || spot === 'phone' ? 14 : 22; S.cam = { p: [x, y, z], t: [x + sin(v.az) * far, y + v.up * far, z - cos(v.az) * far], fov: v.fov }; S.orbit = { az: [-.9, .9], dist: [.5, 1.6], polar: [.9, 1.68] };
     const slots = await fill(S, land, L); STK.hold?.(S); await pause(true); SC._h.batchScene(S); await pause();
     // the red light in the slit at the foot of the ship comes with the ship
     if (slots.ship?.filled && L.set.glow > 0) { const s = L.ships.ship, k = s.scale ?? 1, r = s.size.foot * k; const l = K.lamp('tech', '#ff2a12', 1.5 * L.set.glow, r * 4, 1.6); l.position.set(s.x + sin(s.ry || 0) * r * .75, slots.ship.y + r * .5, s.z + cos(s.ry || 0) * r * .75); S.add(l); }
     S.near = .2; S.far = 14000; S.camPlanned = true; S.swing = .09; S.still = 3; S.maxPolar = PI * .58; S.camFloor = -30; S.solid = (x, z) => land.quick(x, z) + .1;
-    const [x, h, z] = v.p, y = land.H(x, z) + h, far = spot === 'air' ? 320 : spot === 'main' || spot === 'phone' ? 14 : 22; S.cam = { p: [x, y, z], t: [x + sin(v.az) * far, y + v.up * far, z - cos(v.az) * far], fov: v.fov }; S.orbit = { az: [-.9, .9], dist: [.5, 1.6], polar: [.9, 1.68] };
     if (slots.thor?.filled) S.labelObj('Thor', slots.thor.frame, 2.15); if (slots.loki?.filled) S.labelObj('Loki', slots.loki.frame, 2.1);
     S.svartalfheim = { ground: land.H, slots, layout: L };
   }
