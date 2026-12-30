@@ -32,6 +32,8 @@ dev/*
 !dev/army.html
 !dev/army.js
 !dev/wreck.html
+!dev/destroyer.html
+!dev/destroyer.js
 !dev/towerbridge.html
 !dev/whitehouse.html
 notes/
