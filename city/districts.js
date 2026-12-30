@@ -163,6 +163,7 @@ window.K.districts = (() => {
       up: f => S.up(t => { if (group.visible && group.parent) f(t); }),
       built: lotAt ? (x, z) => lotAt(o0[0] + x * sx, o0[1] + z) : () => undefined,
       has: name => !without.includes(name),
+      fine: !!o.fine,                      // drawn for a camera that stands in it: worn surfaces and rounder small parts, where a district has them
       away: (x, z) => o.map ? 0 : Math.hypot(o0[0] + x * sx, o0[1] + z),      // metres from the middle of the scene (0 on the map)
       clear: (x, z) => clear.some(c => Math.hypot(o0[0] + x * sx - c[0], o0[1] + z - c[1]) < c[2]),
     };
