@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+<title>People (development)</title>
+<!-- Look at any figure of core/people.js, or of core/characters.js, alone or beside another.
+     dev/people.html?who=maren&pose=walk&t=.4&expression=smile&light=night&view=face&wire=1&lod=1&hands=fist
+     who: a name in PEOPLE.CAST, or ch:<kind> for CH.figure      with: a second one, beside the first (before and after)
+     view: body | face | hands | feet | sheet (eight sides)      still=1: no controls, one frame, window.READY when drawn -->
+<base href="../">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;font:13px/1.4 system-ui,sans-serif;background:#8d949c;color:#111}
+  canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+  form{position:fixed;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+  label{background:#fffd;border-radius:6px;padding:4px 8px;display:flex;gap:6px;align-items:center}
+  select{font:inherit;max-width:9.5em}
+  p{position:fixed;left:8px;bottom:8px;margin:0;padding:4px 8px;background:#fffd;border-radius:6px;z-index:2;white-space:pre-line}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><form></form><p id="note"></p>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/people.js"></script>
+<script>
+(() => {
+  const T = THREE, q = Object.fromEntries(new URLSearchParams(location.search)), o = { who: 'maren', with: '', pose: 'stand', expression: '', light: 'day', view: 'body', wire: '', lod: '', hands: 'relaxed', ...q }, still = !!o.still, $ = s => document.querySelector(s);
+  const r = new T.WebGLRenderer({ canvas: $('#c'), antialias: true, preserveDrawingBuffer: still }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .03, 200), ctl = new T.OrbitControls(cam, r.domElement), pm = new T.PMREMGenerator(r);
+  const LIGHT = { day: { bg: '#a9bccb', wall: '#7f8c99', key: ['#fff1dc', 1.5, [-3, 6, 5]], sky: ['#cfe0f2', '#6d6353', .3], box: 1.6 }, night: { bg: '#0b1018', wall: '#0e1420', key: ['#8fb0ff', .55, [4, 7, -2]], sky: ['#26344f', '#14100c', .5], box: .25, lamp: ['#ffb566', 3.5, [-1.6, 2.6, 1.6]] }, fire: { bg: '#120b08', wall: '#1a0f0a', key: ['#5f78b0', .25, [4, 7, -3]], sky: ['#241a18', '#3a1c0c', .5], box: .15, lamp: ['#ff7a2a', 4.5, [1.3, .4, 1.5]] } };
+  let lit = [], figs = [], cost = 0;
+  function light() {
+    const L = LIGHT[o.light] || LIGHT.day; lit.forEach(x => scene.remove(x)); lit = []; scene.background = new T.Color(L.bg); const room = new T.Scene(); room.add(new T.Mesh(new T.BoxGeometry(20, 12, 20), new T.MeshBasicMaterial({ color: L.wall, side: T.BackSide }))); for (const [x, y, z, w, h] of [[0, 5.9, 0, 9, 9], [-9.8, 2, 3, 7, 6], [9.8, 2, 4, 5, 7]]) { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(L.box, L.box, L.box), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); } scene.environment = pm.fromScene(room, .03).texture;
+    const k = new T.DirectionalLight(L.key[0], L.key[1]); k.position.set(...L.key[2]); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); Object.assign(k.shadow.camera, { left: -2.5, right: 2.5, top: 3.2, bottom: -1 }); k.shadow.bias = -.0003; k.shadow.normalBias = .012; lit.push(k, new T.HemisphereLight(...L.sky)); if (L.lamp) { const p = new T.PointLight(L.lamp[0], L.lamp[1], 9, 2); p.position.set(...L.lamp[2]); lit.push(p); } scene.add(...lit);
+  }
+  const floor = new T.Mesh(new T.CircleGeometry(30, 64), new T.MeshStandardMaterial({ color: '#565c62', roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const S = { scene, add: x => scene.add(x), up: () => {}, cam: { p: [0, 1.2, 3], t: [0, 1, 0], fov: 28 } };
+  const CHPOSE = { stand: 'stand', bind: 'stand', walk: 'stand', run: 'run', fight: 'fight', fly: 'fly', crouch: 'crouch' };
+  function make(who, x) { if (who.startsWith('ch:')) { const f = CH.figure(S, who.slice(3), x, 0, { pose: CHPOSE[o.pose] || 'stand' }); CH.settle(f, +(o.lod || 0)); return f; } return PEOPLE.figure(S, who, x, 0, { hands: o.hands, pose: o.pose, expression: o.expression || undefined, lod: o.lod === '' ? undefined : +o.lod }); }
+  const focus = new T.Vector3();
+  function aim() { const f = figs[0]; scene.updateMatrixWorld(true); const box = new T.Box3(); (f.rig ? [f.rig.head, ...f.rig.hands, ...f.rig.feet] : [f]).forEach(n => box.expandByPoint(n.getWorldPosition(new T.Vector3()))); const h = f.rig.head.getWorldPosition(new T.Vector3()), k = f.scale.y, H = Math.max(1.8 * k, h.y + .3 * k), wide = Math.max(1, 1 / cam.aspect * (figs[1] ? 1 : .62)); let d;
+    if (o.view === 'face') { focus.copy(h); focus.y += .1 * k * (f.spec?.headScale || 1); d = .95 * k; if (figs[1]) { focus.x = 0; d = 3; } } else if (o.view === 'hands') { f.rig.hands[1].getWorldPosition(focus); d = .8 * k; } else if (o.view === 'feet') { f.rig.feet[1].getWorldPosition(focus); focus.x = 0; d = 1.3 * k; } else { focus.set(figs[1] ? 0 : f.position.x, H / 2, figs[1] ? 0 : (box.min.z + box.max.z) / 2); d = H * 2.25 * wide; }
+    const a = +(o.az ?? .45), e = +(o.el ?? .08); cam.position.set(focus.x + Math.sin(a) * Math.cos(e) * d, focus.y + Math.sin(e) * d, focus.z + Math.cos(a) * Math.cos(e) * d); ctl.target.copy(focus); ctl.update(); }
+  function build(keep) { figs.forEach(f => scene.remove(f)); const t = performance.now(); figs = [make(o.who, o.with ? -.62 : 0)]; if (o.with) figs.push(make(o.with, .62)); cost = performance.now() - t; scene.traverse(m => { if (m.isMesh && m !== floor) m.material.wireframe = !!o.wire; }); if (!keep) aim(); }
+  const pick = (name, list) => { const l = document.createElement('label'), s = document.createElement('select'); l.append(name, s); for (const [v, n] of list) s.add(new Option(n, v, false, v === o[name])); s.onchange = () => { o[name] = s.value; const u = new URLSearchParams(Object.entries(o).filter(e => e[1] !== '')); history.replaceState(null, '', location.pathname + '?' + u); if (name === 'light') light(); build(!['who', 'with', 'view'].includes(name)); }; $('form').append(l); }, all = l => l.map(v => [v, v]);
+  const people = [...Object.entries(PEOPLE.CAST).map(([k, v]) => [k, v.label]), ...CH.kinds.map(k => ['ch:' + k, 'CH ' + k])];
+  if (!still) { pick('who', people); pick('with', [['', 'nobody'], ...people]); pick('pose', all(PEOPLE.POSES)); pick('expression', [['', 'neutral'], ...all(PEOPLE.EXPRESSIONS)]); pick('hands', all(PEOPLE.HANDS)); pick('light', all(Object.keys(LIGHT))); pick('view', all(['body', 'face', 'hands', 'feet'])); pick('lod', [['', 'by distance'], ['0', 'near'], ['1', 'middle'], ['2', 'far']]); pick('wire', [['', 'solid'], ['1', 'wireframe']]); }
+  const size = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size(); light(); build();
+  const note = ms => { const n = figs.map(f => f.rig.shown ? Object.entries(PEOPLE.stats(f)).map(([l, s]) => `level ${l}: ${Math.round(s.tris).toLocaleString()} triangles, ${s.draws} draws`).join('; ') : 'CH figure').join('\n'); $('#note').textContent = `${n}\ndrawn: ${r.info.render.triangles.toLocaleString()} triangles, ${r.info.render.calls} calls; made in ${Math.round(cost)} ms${ms ? '; ' + ms.toFixed(1) + ' ms a frame' : ''}; ${r.info.memory.geometries} geometries, ${r.info.memory.textures} textures`; };
+  if (still) {
+    figs.forEach(f => f.rig.shown && PEOPLE.pose(f, o.pose, +(o.t || 0))); r.info.reset();
+    if (o.view === 'sheet') { r.setScissorTest(true); const W = innerWidth / 4, H = innerHeight / 2; cam.aspect = W / H; cam.updateProjectionMatrix(); for (let i = 0; i < 8; i++) { o.az = i * Math.PI / 4; aim(); r.setViewport(i % 4 * W, i < 4 ? H : 0, W, H); r.setScissor(i % 4 * W, i < 4 ? H : 0, W, H); r.render(scene, cam); } } else r.render(scene, cam);
+    note(); window.READY = { cost: Math.round(cost), info: { ...r.info.render }, stats: figs.map(f => f.rig.shown && PEOPLE.stats(f)) }; document.title = 'READY ' + JSON.stringify(window.READY); return;
+  }
+  let was = performance.now(), avg = 16, n = 0; const t0 = was;
+  (function loop(now) { requestAnimationFrame(loop); avg += ((now || was) - was - avg) * .05; was = now || was; figs.forEach(f => f.rig.shown && PEOPLE.pose(f, o.pose, (was - t0) / 1000)); ctl.update(); r.info.reset(); r.render(scene, cam); if (n++ % 30 === 0) note(avg); })();
+})();
+</script>
+</body>
+</html>
