@@ -63,7 +63,7 @@ window.CRATER = window.CRATER || {};
   // ------------------------------------------------------------------ the default layout
   const ring = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
   const LAYOUT = {
-    settings: { rain: 1, wet: 1, wind: [1.7, .6], crater: { r: 16, depth: 4.4, rim: 1.6 }, scrub: 1, light: 1, mirror: true, seed: 616 },
+    settings: { rain: 1, wet: 1, wind: [1.7, .6], crater: { r: 16, depth: 4.4, rim: 1.6 }, scrub: 1, light: 1, mirror: true, seed: 616, cast: 'attempt' },
     props: [
       { id: 'hammer', type: 'hammer', x: 0, z: 0, ry: .5 },
       // the containment cube over it, and what is at work in there
@@ -124,7 +124,7 @@ window.CRATER = window.CRATER || {};
     ],
     slots: {
       // in the cube
-      at_the_hammer: { x: .5, z: .85, ry: -2.6, figure: null }, cube_floor: { x: 2.6, z: 2.4, ry: -2.3, figure: null }, cube_equipment: { x: -3.5, z: -2.2, ry: -PI / 2, figure: null }, cube_walkway: { x: 1.4, z: -4.75, figure: null }, cube_walkway_east: { x: 4.8, z: 2.2, ry: -PI / 2, figure: null },
+      at_the_hammer: { x: .1, z: -.49, ry: -.2, figure: null }, cube_floor: { x: 2.6, z: 2.4, ry: -2.3, figure: null }, cube_equipment: { x: -3.5, z: -2.2, ry: -PI / 2, figure: null }, cube_walkway: { x: 1.4, z: -4.75, figure: null }, cube_walkway_east: { x: 4.8, z: 2.2, ry: -PI / 2, figure: null },
       // in the crater and on its lip
       cube_door: { x: -2.5, z: 6.7, ry: PI, figure: null }, crater_mud: { x: 3.2, z: 7.6, ry: -2.7, figure: null }, crater_mud_2: { x: 4.4, z: 8.6, ry: -2.5, figure: null }, crater_rim: { x: 5, z: 16.6, ry: -2.85, figure: null },
       // in the tubes
@@ -291,15 +291,23 @@ window.CRATER = window.CRATER || {};
     }
     return anchors;
   }
+  // The people of settings.cast (scenes/hammercrater-cast.js) go into the slots the layout leaves empty.
+  function people(L) {
+    const name = L.settings.cast; if (!name || !CRATER.MOMENTS) return; const M = CRATER.MOMENTS[name]; if (!M) return wrong(`there is no moment "${name}"; nobody is placed`);
+    for (const [slot, w] of Object.entries(M)) { const { as, o, ...place } = typeof w === 'string' ? { as: w } : w, had = L.slots[slot]; if (!had || had.figure != null) continue; if (!CRATER.POSES[as]) { wrong(`there is nobody called "${as}"`); continue; } L.slots[slot] = { ...had, ...place, figure: ctx => CRATER.POSES[as](ctx, o) }; }
+  }
   // The slots: each figure stands where its slot says, and throws a shadow on sheeting beside it.
   function fill(S, B, slots, anchors) {
-    S.slots = {};
+    S.slots = {}; S.anchors = anchors;
     for (const [name, s] of Object.entries(slots || {})) {
       let x = s?.x, y = s?.y, z = s?.z; if (s?.on) { const a = anchors[s.on]; if (!a) { if (s.figure) wrong(`slot "${name}" stands on "${s.on}", which is not there; it stays empty`); continue; } x = a.p.x; z = a.p.z; y ??= a.p.y; }
       if (![x, z, s.ry ?? 0, s.scale ?? 1, y ?? 0].every(Number.isFinite)) { wrong(`slot "${name}" has a place that is not a number; it is left out`); continue; }
       const at = { p: V(x, y ?? B.floorAt(x, z), z), ry: s.ry ?? 0, scale: s.scale ?? 1 }; S.slots[name] = at; if (s.figure == null) continue;
-      let f; try { f = typeof s.figure === 'function' ? s.figure() : null; } catch (e) { wrong(`the figure of slot "${name}" failed: ${e.message}; the slot stays empty`); continue; } if (!f || !f.isObject3D) { wrong(`the figure of slot "${name}" must be a function that returns a THREE.Object3D; the slot stays empty`); continue; }
-      const g = new T.Group(); g.name = 'Slot ' + name; g.position.copy(at.p); g.rotation.y = at.ry; g.scale.setScalar(at.scale); g.add(f); S.add(g); g.updateMatrixWorld(true); f.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); at.figure = f;
+      const g = new T.Group(); g.name = 'Slot ' + name; g.position.copy(at.p); g.rotation.y = at.ry; g.scale.setScalar(at.scale); S.add(g); g.updateMatrixWorld(true);
+      let f; try { f = typeof s.figure === 'function' ? s.figure({ S, into: g, at, anchors }) : null; } catch (e) { wrong(`the figure of slot "${name}" failed: ${e.message}; the slot stays empty`); continue; } if (!f || !f.isObject3D) { wrong(`the figure of slot "${name}" must be a function that returns a THREE.Object3D; the slot stays empty`); continue; }
+      if (f.parent !== g) g.add(f); g.updateMatrixWorld(true); at.figure = f;
+      if (f.rig) { const h = f.rig.head.getWorldPosition(V()); B.shades.unshift({ a: [lerp(at.p.x, h.x, .4), at.p.y + .25, lerp(at.p.z, h.z, .4)], b: h.toArray(), r: .23 }); continue; }   // a figure of core/characters.js is not laid on its pose yet: its height is known, not its outline
+      f.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
       const b = new T.Box3().setFromObject(f), q = b.getSize(V()), r = clamp(Math.min(q.x, q.z) * .42, .08, .5); if (q.y > .2) B.shades.unshift({ a: [(b.min.x + b.max.x) / 2, b.min.y + r, (b.min.z + b.max.z) / 2], b: [(b.min.x + b.max.x) / 2, b.max.y - r, (b.min.z + b.max.z) / 2], r });
     }
   }
@@ -329,7 +337,7 @@ window.CRATER = window.CRATER || {};
     // shared sky draws falling rain (and would call this a wet night): the rain here is the scene's own, lit by the lamps and stopped by roofs.
     S.lookAs = 'wetNight'; S.shadowSpan = 50; S.shadowSoft = .16; LOOK.start(S, 'hammercrater', { size: 200 });
     const H = lay(set), B = site(S, H, set, lite); S.ground = H; S.groundAt = (x, z, r) => { const y = H(x, z); return [y, (H(x + r, z) - H(x - r, z)) / (2 * r), (H(x, z + r) - H(x, z - r)) / (2 * r)]; };
-    const anchors = place(B, L); await pause(); fill(S, B, L.slots, anchors); plates(B); await pause();
+    const anchors = place(B, L); await pause(); people(L); fill(S, B, L.slots, anchors); plates(B); await pause();
     for (const l of B.lamps) l.k *= set.light; for (const t of B.tubes) t.k *= set.light;
     const top = topMap(B, lite); S.own(top.tex); await pause(); const U = CRATER.uniforms({ ...set, lamps: B.lamps, tubes: B.tubes, shades: B.shades, top }), M = B.marks.done(); S.own(M.tex); await pause();
     // K.water.mirror draws the place upside down for water at one height: here the yard's. The mud borrows the picture, so it is always taken as seen.
@@ -359,5 +367,7 @@ window.CRATER = window.CRATER || {};
   }
   Object.assign(CRATER, { layout, views: VIEWS, resolve });
   // At the crater of the film, somewhere in the open country round Galisteo, where it was shot: no pin is shown.
-  SC.hammercrater = { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the crater', build };
+  // The other views on the site (core/viewpoints.js): from Barton's bucket, and the whole base from outside the fence.
+  const POINTS = { crane: 'From the crane', wide: 'The whole base' };
+  SC.hammercrater = { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true, noClear: true, building: 'Building the crater', build, points: () => Object.entries(POINTS).map(([id, name]) => ({ id, name, ...VIEWS[id], ...(id === 'crane' ? { glide: true } : {}), orbit: { az: [-1.2, 1.2], dist: [.35, 1.5], polar: [.35, 1.6] } })) };
 })();
