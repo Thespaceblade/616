@@ -67,11 +67,11 @@ window.ASGARD_CITY = (() => {
       if ( asA.z < -.5 && asA.z > -1.5 ) { float fl = abs( fract( q.x / 1.25 ) - .5 ), k = 1. / ( 1. + far * 2.5 ); diffuseColor.rgb *= 1. - k * ( .55 * smoothstep( .16, .02, fl ) - .16 * smoothstep( .2, .45, fl ) ); roughnessFactor = clamp( roughnessFactor + k * .18 * smoothstep( .2, .0, fl ), .1, 1. ); }
       if ( win > 1.5 ) {   // an arcade: round-headed bays, dark behind, some with a lamp
         vec2 b = vec2( fract( q.x / win ) - .5, 0. ); float by = asU.y, cell = floor( q.x / win ), hw = .31, head = win * .92, in_ = step( abs( b.x ), hw ) * smoothstep( .0, .05, by - .6 ) * step( by, head + sqrt( max( 0., hw * hw - b.x * b.x ) ) * win );
-        float soft = 1. / ( 1. + far * .8 ); diffuseColor.rgb *= mix( 1., .12, in_ * soft ); float lampy = step( .52, cxN( vec3( cell * 1.7 + .5, .5, 3.5 ) ) ); totalEmissiveRadiance += vec3( 1., .52, .20 ) * in_ * lampy * soft * .75 * exp( - by * .12 ); roughnessFactor = mix( roughnessFactor, .5, in_ );
+        float soft = 1. / ( 1. + far * .8 ); diffuseColor.rgb *= mix( 1., .12, in_ * soft ); float lampy = step( .52, cxN( vec3( cell * 1.7 + .5, .5, 3.5 ) ) ); totalEmissiveRadiance += vec3( 1., .52, .20 ) * in_ * lampy * soft * .75 * exp( - by * .12 ) * ( 1. - .92 * asDay ); roughnessFactor = mix( roughnessFactor, .5, in_ );
       } else if ( win > .01 ) {
         vec2 g = vec2( 2.6, 4.2 ), w = q / g, wi = floor( w ), wf = fract( w ); float r1 = cxN( vec3( wi * 2.31 + .5, 5.5 ) ), r2 = cxN( vec3( wi * 1.77 + .5, 15.5 ) ), rows = step( .35, cxN( vec3( wi.y * 3.3 + .5, 1.5, floor( q.x / 31. ) + .5 ) ) );
         float on = smoothstep( .78 - win * .55, .84 - win * .55, r1 ) * rows, sl = smoothstep( .16 + fw.x * .3, .16 - fw.x * .1, abs( wf.x - .5 ) ) * smoothstep( .30 + fw.y * .3, .30 - fw.y * .1, abs( wf.y - .5 ) ), av = .19, k = mix( sl, av, smoothstep( .3, 1.6, far ) ) * on;
-        diffuseColor.rgb *= 1. - .82 * k; totalEmissiveRadiance += mix( vec3( 1., .50, .19 ), vec3( 1., .74, .42 ), r2 ) * k * smoothstep( .42, .6, r2 ) * 1.5; metalnessFactor *= 1. - .6 * k;
+        diffuseColor.rgb *= 1. - .82 * k; totalEmissiveRadiance += mix( vec3( 1., .50, .19 ), vec3( 1., .74, .42 ), r2 ) * k * smoothstep( .42, .6, r2 ) * 1.5 * ( 1. - .96 * asDay ); metalnessFactor *= 1. - .6 * k;
       }`;
   const VERT = sh => { Object.assign(sh.uniforms, { cxT: { value: CRYSTAL.noise() } }); sh.vertexShader = 'attribute vec3 aM; varying vec3 asA; varying vec2 asU; varying vec3 asO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nasA = aM; asU = uv; asO = position;'); };
   let shared = null;
@@ -153,7 +153,7 @@ window.ASGARD_CITY = (() => {
     for (let i = 0; i < 4; i++) { const [r, y] = TIERS[i], y0 = i ? TIERS[i - 1][1] : FORE, n = round((y - y0) / .7), z1 = r - 1, run = (y - y0) * 2.1; for (let k = 0; k < n; k++) B.quad([-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 0) / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 1) / n)], [-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - (k + 1) / n)], M.pave), B.quad([-19, y0 + k / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + k / n * (y - y0), z1 + run * (1 - k / n)], [19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], [-19, y0 + (k + 1) / n * (y - y0), z1 + run * (1 - k / n)], M.pave); for (const s of [-1, 1]) { B.box(s * 21, z1 + run / 2, 4, run + 6, y0 - 8, y - y0 + 9.4, M.stone); B.push(s * 21, y + 1.4, z1 + run + 1); B.lathe([[1.5, 0], [1.3, 5], [2.1, 5.4, M.gold], [2.1, 6, M.gold], [0, 9, M.pale]], 8, M.gold); B.pop(); } }
   }
   // Everything that fills them, and what stands on the shore to both sides. o: { seed, count, tone, keep }. tone: a colour over all of it, [r, g, b];
-  // keep: places left free, [[x, z, radius], ...] from its middle. It returns what it built: [x, z, radius, y, height, kind].
+  // keep: places left free, [[x, z, radius], ...] from its middle; tree(B, R, height): what to do where a tree stands, in place of the plain ones. It returns what it built: [x, z, radius, y, height, kind].
   // Tall towers stand together in quarters of different heights; between them it is low and green, so the skyline has peaks and gaps.
   const QUARTERS = [[-.52, 470, 175, 62], [.62, 430, 150, 58], [-1.02, 400, 125, 60], [1.12, 455, 185, 66], [-.24, 330, 70, 46], [.30, 372, 84, 50], [-1.5, 440, 140, 70], [1.7, 420, 120, 70], [.02, 505, 46, 60]];   // angle, distance, height, how wide
   function city(B, o = {}) {
@@ -174,7 +174,7 @@ window.ASGARD_CITY = (() => {
       const a = (R() < .5 ? -1 : 1) * (.5 + 1.0 * R()), r = 612 + 330 * R(), x = sin(a) * r, z = cos(a) * r, L = (u, v) => W.land(W.CITY[0] + x + u, W.CITY[1] + z + v), y = L(0, 0); if (y < 4 || y > 75) continue; const big = R() < .4, h = big ? 50 + 80 * R() * R() : 14 + 16 * R(), kind = big ? ['spire', 'shell', 'spire', 'blades'][R() * 4 | 0] : ['dome', 'terrace', 'block', 'steps', 'hall'][R() * 5 | 0], foot = h * FOOT[kind] + 2, low = min(L(foot, 0), L(-foot, 0), L(0, foot), L(0, -foot)); if (y - low > 9 || low < 1 || !free(x, z, foot * 1.15)) continue; done++;
       B.push(x, 0, z); B.lathe([[foot * 1.02, low - 4], [foot, y + 1], [foot * .97, y + 1.6, M.gold], [0, y + 1.6, M.pave]], 14, M.stone); B.pop(); put(kind, x, z, y + 1.6, h, a, foot);
     }
-    for (let i = 0, k = 0; i < 6000 && k < (W.lite() ? 220 : 560); i++) { const r = 150 + 410 * sqrt(R()), a = (R() - .5) * 2 * PI * .66, x = sin(a) * r, z = cos(a) * r, s = 3.4 + 5.5 * R() * R() + 2 * R(); if (abs(x) < 27 && z > 0 || hypot(x / 250, z / 160) < 1 || lawn(x, z) < .3 && R() < .85 || !room(r, s) || !free(x, z, s * .5)) continue; k++; B.push(x, tierY(r), z); tree(B, R, s); B.pop(); }
+    for (let i = 0, k = 0; i < 6000 && k < (W.lite() ? 220 : 560); i++) { const r = 150 + 410 * sqrt(R()), a = (R() - .5) * 2 * PI * .66, x = sin(a) * r, z = cos(a) * r, s = 3.4 + 5.5 * R() * R() + 2 * R(); if (abs(x) < 27 && z > 0 || hypot(x / 250, z / 160) < 1 || lawn(x, z) < .3 && R() < .85 || !room(r, s) || !free(x, z, s * .5)) continue; k++; B.push(x, tierY(r), z); o.tree ? o.tree(B, R, s) : tree(B, R, s); B.pop(); }
     if (o.tone) B.wash(null); return taken;
   }
   // One building by itself, for a prop. o: { height, seed }

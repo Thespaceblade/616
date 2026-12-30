@@ -69,7 +69,7 @@ window.ASGARD_WORLD = (() => {
   const AIR_F = `
     uniform float asDay;    vec3 asAir( vec3 c, vec3 w ) {
       vec3 ray = w - cameraPosition; float d = length( ray ), b = .0042, e0 = exp( - clamp( cameraPosition.y * b, 0., 9. ) - max( 0., - min( w.y + 40., cameraPosition.y ) ) * .008 ), dy = ray.y * b; ray /= max( d, 1e-3 );
-      float od = d * .000105 * e0 * ( abs( dy ) > .004 ? ( 1. - exp( - clamp( dy, -4., 30. ) ) ) / dy : 1. ) + d * .000012; float k = 1. - exp( - od ), s = max( dot( ray, ${glsl(SUN)} ), 0. );
+      float od = d * .000105 * e0 * ( abs( dy ) > .004 ? ( 1. - exp( - clamp( dy, -4., 30. ) ) ) / dy : 1. ) + d * .000012; od *= 1. + 1.3 * asDay; float k = 1. - exp( - od ), s = max( dot( ray, ${glsl(SUN)} ), 0. );
       vec3 h = mix( vec3( .105, .150, .205 ), vec3( .70, .38, .20 ), s * s * .8 + .08 ); h = mix( h, mix( vec3( .30, .43, .56 ), vec3( .92, .84, .74 ), s * s * .7 ), asDay ); return c * exp( - od * vec3( .8, 1., 1.25 ) ) + h * k;
     }`;
   const AIR = { key: ' asgard-air', patch(sh) {
@@ -130,7 +130,7 @@ window.ASGARD_WORLD = (() => {
   const DAY_F = SKY_F.replace(/void main\(\) \{[\s\S]*$/, `
     void main() {
       vec3 v = normalize( vDir ); float y = v.y, s = dot( v, sd ), h = max( y, 0. ), under = smoothstep( .02, -.13, y ), day = pow( max( s * .5 + .5, 0. ), 2. );
-      vec3 c = mix( vec3( .060, .170, .355 ), vec3( .30, .50, .68 ), exp( - h * 3.6 ) ); c = mix( c, mix( vec3( .56, .70, .78 ), vec3( .95, .88, .76 ), day * .8 ), exp( - h * 9. ) ); c = mix( c, vec3( .012, .035, .075 ), under );
+      vec3 c = mix( vec3( .060, .170, .355 ), vec3( .30, .50, .68 ), exp( - h * 3.6 ) ); c = mix( c, mix( vec3( .56, .70, .78 ), vec3( .95, .88, .76 ), day * .8 ), exp( - h * 9. ) ); c = mix( c, mix( vec3( .46, .60, .69 ), vec3( .05, .11, .18 ), smoothstep( -.02, -.55, y ) ), smoothstep( .01, -.03, y ) );
       vec3 q = v * 1.9, w = vec3( cxF( q + 3., 4 ), cxF( q + 17., 4 ), cxF( q + 31., 4 ) ) - .5; float n1 = cxF( q * 1.5 + w * 2.8 + 9., 6 ), n2 = cxF( q * 2.6 + w * 3.6 + 41., 6 ), up = smoothstep( .16, .60, y ), side = smoothstep( -.5, .6, v.x * .9 + w.x * 1.2 );
       vec3 hue = mix( vec3( .52, .16, .34 ), vec3( .10, .26, .56 ), side ); float body = smoothstep( .42, .78, n1 ), thread = pow( 1. - abs( n2 * 2. - 1. ), 8. ) * smoothstep( .38, .62, n1 );
       c += ( hue * body * .62 + mix( hue, vec3( 1., .9, .95 ), .5 ) * thread * .26 ) * up;
@@ -149,7 +149,7 @@ window.ASGARD_WORLD = (() => {
         c = mix( c, vec3( .86, .88, .90 ), smoothstep( .50, .86, d0 ) * smoothstep( .02, .2, y ) * .62 );
         // heaps along the horizon: flat below, full above, white on the sun's side
         float az = atan( v.x, v.z ); vec3 k = vec3( cos( az ) * 3.2 + 9., y * 7.5, sin( az ) * 3.2 + 5. ); vec3 kw = vec3( cxF( k * 1.7 + 7., 4 ), cxF( k * 1.7 + 19., 4 ), 0. ) - .5; float hp = cxF( k + kw * .8, 6 ), top = .10 + .15 * cxN( vec3( cos( az ) * 1.7 + 3., 1.5, sin( az ) * 1.7 + 8. ) );
-        float a = smoothstep( .40, .52, hp + ( top - y ) * 2.6 - .10 ) * smoothstep( top + .10, top - .02, y ), lit = clamp( .55 + ( hp - cxF( k + kw * .8 + vec3( -.16, .30, .06 ), 5 ) ) * 4.2, 0., 1. );
+        float a = smoothstep( .40, .52, hp + ( top - y ) * 2.6 - .10 ) * smoothstep( top + .10, top - .02, y ) * smoothstep( .004, .05, y ), lit = clamp( .55 + ( hp - cxF( k + kw * .8 + vec3( -.16, .30, .06 ), 5 ) ) * 4.2, 0., 1. );
         c = mix( c, mix( vec3( .40, .50, .60 ), vec3( 1.22, 1.16, 1.06 ), lit ), a * .92 * mix( .62, 1., smoothstep( .0, .07, y ) ) );
       }
       gl_FragColor = vec4( max( c, 0. ), 1. );

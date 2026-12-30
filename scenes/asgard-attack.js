@@ -35,11 +35,11 @@
     { id: 'gun-palace-left', ...at(-.74, 312), tower: 34, scale: 1.4, aim: [.5, .24] }, { id: 'gun-palace-right', ...at(.74, 312), tower: 34, scale: 1.4, aim: [-.6, .3] },
   ];
   const DAMAGE = [
-    { target: 'palace', x: -46, up: 82, radius: 29, severity: .92, seed: 5 },
-    { target: 'gun:gun-mole-right', severity: .9, smoke: 1 }, { target: 'gun:gun-terrace-left', severity: .66 },
-    { kind: 'break', near: polar(.44, 490), severity: .62, seed: 4 }, { kind: 'break', near: polar(-.56, 450), severity: .42, seed: 9 },
-    { kind: 'breach', at: [polar(.165, 564)[0], 17, polar(.165, 564)[1]], facing: .165, radius: 13, severity: .8, smoke: .45, seed: 6 },
-    { kind: 'scorch', at: polar(-.30, 612), radius: 26, severity: .8, smoke: 1 }, { kind: 'scorch', at: polar(.36, 606), radius: 22, severity: .6 }, { kind: 'scorch', at: [15, -44], radius: 20, severity: .7, fire: .3, smoke: .3 },
+    { target: 'palace', x: -46, up: 86, radius: 40, severity: .92, seed: 5 },
+    { target: 'gun:gun-mole-right', severity: .9, smoke: .4 }, { target: 'gun:gun-terrace-left', severity: .66 },
+    { kind: 'break', near: polar(.44, 490), severity: .62, smoke: .5, seed: 4 }, { kind: 'break', near: polar(-.56, 450), severity: .42, seed: 9 },
+    { kind: 'breach', at: [polar(.165, 564)[0], 17, polar(.165, 564)[1]], facing: .165, radius: 13, severity: .8, smoke: .15, seed: 6 },
+    { kind: 'scorch', at: polar(-.30, 612), radius: 26, severity: .8, smoke: .7 }, { kind: 'scorch', at: polar(.36, 606), radius: 22, severity: .6, smoke: .2 }, { kind: 'scorch', at: [15, -44], radius: 20, severity: .7, fire: .3, smoke: .3 },
   ];
   const HARROW = { size: [9, 15, 70], what: 'Harrow' }, SKIFF = { size: [5, 3, 13], what: 'skiff' };
   const AIR = () => ({
@@ -49,10 +49,10 @@
     ...ASGARD_WAR.along([[-230, 74, 60], [-120, 84, 40], [-20, 92, -40], [70, 96, -170]], { name: 'skiff-', n: 4, side: 9, spread: 10, ...SKIFF }),
   });
   const SHOTS = {
-    main: { name: 'Up the bridge', p: [15, 112, 352], t: [-3, 112, -300], fov: 50, orbit: [-.5, .5], tall: { p: [10, 128, 430], t: [-2, 122, -300], fov: 66 } },
+    main: { name: 'Up the bridge', p: [17, 126, 392], t: [-3, 150, -300], fov: 50, orbit: [-.5, .5], tall: { p: [10, 128, 430], t: [-2, 122, -300], fov: 66 } },
     gun: { name: 'A gun', p: [-131, 29.5, 154], t: [-97, 26.5, 113], fov: 52, near: .3, orbit: [-1, 1] },
-    breach: { name: 'The breach', p: [-168, 176, -392], t: [-42, 138, -556], fov: 46, orbit: [-.7, .9] },
-    street: { name: 'From the terrace', p: [57, 24.2, -112], t: [6, 62, -420], fov: 62, near: .2, orbit: [-.6, .6] },
+    breach: { name: 'The breach', p: [-168, 176, -392], t: [-42, 132, -556], fov: 46, orbit: [-.7, .9] },
+    street: { name: 'From the terrace', p: [-15, D + 1.8, 3], t: [2, D + 42, -160], fov: 64, near: .2, orbit: [-.6, .6] },
     air: { name: 'Over the bay', p: [-404, 236, 214], t: [30, 62, -330], fov: 46, orbit: [-.9, .9] },
     ark: { name: 'From the bridge', p: [3.6, D + 2.3, 1318], t: [-1.4, D + 26, 1450], fov: 58, near: .2, orbit: [-.6, .6] },
   };

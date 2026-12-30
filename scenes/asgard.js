@@ -95,7 +95,7 @@
     [[-784, 78, 13], [-1048, 158, 11], [-1098, -131, 12], [1093, 98, 13], [1332, 227, 11], [1205, -187, 12]].forEach(([x, z, width], i) => props.push({ id: `fall-mountain-${i + 1}`, type: 'waterfall', x, z, options: { run: 900, width } }));
     const slot = (along, across, turn = 0) => ({ along, across, ry: turn, figure: null }), at = (x, z, ry = 0, y) => ({ x, z, ry, ...(y == null ? {} : { y }), figure: null });
     return {
-      light: { day: 0, sun: [-.60, .50, .46], colour: '#fff0da', strength: 3.0, sky: .78 },
+      light: { day: 0, sun: [.74, .46, -.34], colour: '#ffeacb', strength: 3.1, sky: .44 },
       bridge: { length, width: 14, depth: 2.4, cell: 3.1, segment: 20, lip: .007, glow: 1.25, material: { color: '#d5ebf7', spectrum: ['#ff7a6a', '#ffc27a', '#4fd6c8', '#5a8cff', '#c66bff', '#ff9a4a'], facet: .8, grain: 7, cut: .17, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.1, spread: 26, pulse: .55 } } },
       bifrost: { strength: 0, to: [60, 210, 2600], colour: '#ffd7a6', colour2: '#8fc4ff', radius: 1.7 },
       broken: { at: 1350, severity: 0, spread: 15, fall: 0, moment: 1.6 },
@@ -169,7 +169,7 @@
     const onDeck = (x, z) => abs(x) <= width / 2 && z >= START && z <= START + length, far = [];
 
     // ---------- the props
-    const B = A.kit(), rocks = [], falls = [], mists = [], pylons = [], loose = [], seen = new Set(), ctx = { S, L, B, A, W, V, ground, raised, rocks, falls, mists, loose, lite, DECK, START, bad, taken: null };
+    const B = A.kit(), rocks = [], falls = [], mists = [], pylons = [], loose = [], seen = new Set(), ctx = { S, L, B, A, W, V, ground, raised, rocks, falls, mists, loose, lite, DECK, START, bad, taken: null, cam };
     const MAKE = {
       city: (o, p) => { at(p, () => { ctx.taken = A.city(B, o).map(q => [q[0] + p.x, q[1] + p.z, ...q.slice(2)]); }); }, palace: (o, p) => { at(p, () => A.palace(B, o)); }, gate: (o, p) => { at(p, () => A.gate(B, o)); },
       observatory: (o, p) => { const g = A.observatory(o); place(g, p); S.add(g); far.push(g); }, pylon: (o, p) => { pylons.push([p, o]); },
