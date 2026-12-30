@@ -40,6 +40,7 @@
 <script src="scenes/dc.js"></script>
 <script src="scenes/triskelion.js"></script>
 <script src="scenes/monument.js"></script>
+<script src="scenes/hains.js"></script>
 <script src="core/engine.js"></script>
 <script>
 (() => {
@@ -48,7 +49,7 @@
     triskelion: ['Triskelion', 'A helicarrier runs into the headquarters of S.H.I.E.L.D. on the same island: Captain America: The Winter Soldier (2014).'],
     dcmonument: ['Monument', 'The Washington Monument, 169 metres of marble, finished in 1884. Spider-Man: Homecoming (2017): the elevator rescue, with one side of the top cut away.'],
     dcwhitehouse: ['White House', 'The White House from the South Lawn, with the East Wing as it stood until 2025. The last fight of Captain America: Brave New World (2025) begins here.'],
-    dchains: ['Hains Point', 'The foot of East Potomac Park, lined with cherry trees. The last fight of Captain America: Brave New World (2025) moves on to here.'],
+    dchains: ['Hains Point', 'Sam Wilson and the Red Hulk among the cherry trees at the foot of East Potomac Park: the end of the last fight of Captain America: Brave New World (2025).'],
   };
   const at = location.pathname + location.search, bar = document.getElementById('dcbar'), key = NOTE[location.hash.slice(1)] ? location.hash.slice(1) : 'dcriver';
   bar.innerHTML = Object.entries(NOTE).map(([k, [n]]) => `<a href="${at}#${k}"${k === key ? ' aria-current="page"' : ''}>${n}</a>`).join('');
