@@ -1,11 +1,15 @@
-// 616 — more than one place to stand in a scene: a small row of buttons on the map, the main view and each of the scene's
-// other viewpoints. Nothing is shown for a scene without them.
+// 616 — more than one place to stand in a scene: two small arrows on the map and the front page that go round its views, and which
+// of them this is (1/3). Nothing is shown for a scene with one view.
+//
+// Which views. The main view comes first, and at most two more: one to three in all. Each has to show something the others do not:
+//   the whole place, wide;   the subject, closer;   or what is hidden or too small to see from there.
+// The same thing from a little to the side is not a view. A scene's other cameras belong on its page in dev/.
 //
 // A scene says where its viewpoints are with one line beside its entry in the registry:
 //
-//   SC.<key>.points = S => [ { id, name, ... }, ... ]      in the order of the buttons; called when the finished scene S is on screen
+//   SC.<key>.points = S => [ { id, name, ... }, ... ]      in the order the arrows go; called when the finished scene S is on screen
 //
-//   id, name      a short word for the code, and the few words on the button
+//   id, name      a short word for the code, and a few words that say what is seen (read out by screen readers, and the arrow's tooltip)
 //   and the camera, in the scene's own metres (the same as S.cam):
 //   p, t, fov     the eye, what it looks at, the field of view
 //   eye: true     a person's eye: the camera turns about a point 2.4 m ahead of it, so a drag looks round and does not circle t
@@ -18,16 +22,20 @@
 //                                 then built once more for it, behind the cloud, with the camera and limits that build sets
 //                                 (S.cam and the rest); p, t and fov are not read.
 //
-// Between two viewpoints the camera goes through the cloud the flights go through (engine.js), never through the houses. With
-// reduced motion it is simply there.
+//   glide: true                   the camera travels to it in the open. Only where the way is clear from the main view and from every other
+//                                 point that glides; lift: metres it rises on the way, over what stands between.
+//
+// Without glide the camera goes through the cloud the flights go through (engine.js), never through the houses. With reduced
+// motion it is simply there.
 // Any point, of either kind, may also have
 //   only: [objects]                things drawn only while that viewpoint is chosen (what is behind the camera in the main view, say).
 //                                 The scene makes them with visible = false. They are shown inside the cloud, before the camera is
 //                                 put there, and hidden again when another viewpoint is chosen or the view goes somewhere else.
-// The first button says "Main view". An entry { id: '', name: 'The team' } gives it a name of the scene's own; it has no camera.
-// A scene that has nowhere else to stand after all (with ?still=0, say) returns [], and has no buttons.
+// The main view is called "Main view". An entry { id: '', name: 'The team' } gives it a name of the scene's own; it has no camera.
+// A scene that has nowhere else to stand after all (with ?still=0, say) returns [], and has no arrows.
 //
-//   const row = VIEWPOINTS.row(view, host)     puts the buttons in host, for one view of engine.js
+//   const row = VIEWPOINTS.row(view, host)     puts the arrows in host, for one view of engine.js. An arrow's data-point is the id of the
+//                                              view it leads to, so with three views or fewer each can be gone to directly (tools/perf)
 //   row.arrive()                               the view's scene has been finished (opts.onReady)
 //   row.leave()                                the view is about to go somewhere else
 //   row.ahead()                                the scenes its viewpoints will need, to be made ready early (NYC.next)
@@ -47,8 +55,8 @@
     return name;
   };
 
-  // Stand a view's camera at a viewpoint, with the limits engine.js would have set had the scene opened there.
-  function stand(v, c, main) {
+  // The camera at a viewpoint, with the limits engine.js would have set had the scene opened there.
+  function shot(v, c, main) {
     const S = v.S, p = new T.Vector3(...c.p), t = new T.Vector3(...c.t), orbit = c.orbit || S.orbit;
     if (c.eye) t.sub(p).setLength(AHEAD).add(p);
     const d = p.distanceTo(t), az = Math.atan2(p.x - t.x, p.z - t.z), lim = { minDistance: d * .25, maxDistance: d * 2.4, minPolarAngle: 0, maxPolarAngle: c.maxPolar || S.maxPolar || Math.PI * .49, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity };
@@ -57,38 +65,58 @@
       if (orbit.dist) [lim.minDistance, lim.maxDistance] = orbit.dist.map(k => d * k);
       if (orbit.polar) [lim.minPolarAngle, lim.maxPolarAngle] = orbit.polar;
     }
-    set(v, { p, t, fov: c.fov, lim, floor: c.camFloor ?? main.floor, near: c.near ?? main.near });
+    return { p, t, fov: c.fov, lim, floor: c.camFloor ?? main.floor, near: c.near ?? main.near };
   }
   function set(v, { p, t, fov, lim, floor, near }) {
-    Object.assign(v.controls, lim); v.home = { p: p.clone(), t: t.clone(), fov }; v.S.camFloor = floor; v.S.nearest = near; v.azimuth = Math.atan2(p.x - t.x, p.z - t.z); v.hot = -1;
+    v.controls.enabled = true; Object.assign(v.controls, lim); v.home = { p: p.clone(), t: t.clone(), fov }; v.S.camFloor = floor; v.S.nearest = near; v.azimuth = Math.atan2(p.x - t.x, p.z - t.z); v.hot = -1;
     NYC.resetView(v); NYC.redraw(3);
   }
 
+  // The way there in the open: engine.js carries the camera (v.fly), free of the limits of both ends, and nobody turns it meanwhile.
+  function glide(v, to, look, lift) {
+    const c = v.controls; c.enableDamping = false; c.update(); c.enableDamping = true;   // what is left of the last drag would push it off its way
+    Object.assign(c, { enabled: false, autoRotate: false, minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity });
+    v.S.camFloor = Math.min(v.S.camFloor ?? .8, to.floor ?? .8); v.home = { p: to.p.clone(), t: to.t.clone(), fov: to.fov }; v.swing = 0; v.hot = -1;
+    v.fly = { t0: performance.now(), f0: v.cam.fov, f1: to.fov, p0: v.cam.position.clone(), q0: c.target.clone(), p1: to.p.clone(), q1: look, lift };
+  }
+
   function row(v, host) {
-    const el = document.createElement('div'); el.className = 'points'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Viewpoints');
-    const zoom = document.createElement('div'); zoom.className = 'zoom'; zoom.append(...host.children); host.append(el, zoom);   // the zoom and Reset stay together where the row takes a line of its own
+    const el = document.createElement('div'); el.className = 'points'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Views of this scene');
+    el.innerHTML = '<button type="button" class="prev"></button><span class="at" aria-hidden="true"></span><span class="said" role="status"></span><button type="button" class="next"></button>'; host.prepend(el);
+    const [prev, at, said, next] = el.children;
     // key: the event on screen; list: its viewpoints; first: the name of its main view; now: the one chosen ('' the main view); main: the camera the event opened
     // with, and S the scene it belongs to; turn: counts the choices, so that a later one ends the wait of an earlier one.
     let key = null, list = [], first = '', now = '', main = null, turn = 0, moving = false;
-    const press = () => el.querySelectorAll('button').forEach(b => { const on = b.dataset.point === now; b.setAttribute('aria-pressed', on); if (on && el.scrollWidth > el.clientWidth) el.scrollLeft += b.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - b.offsetWidth) / 2; });
+    // What the arrows lead to from here, round and round, and which view this is.
+    const press = said_ => {
+      const all = [{ id: '', name: first }, ...list], n = all.length, i = Math.max(0, all.findIndex(c => c.id === now));
+      for (const [b, c, w] of [[prev, all[(i + n - 1) % n], 'Previous'], [next, all[(i + 1) % n], 'Next']]) { b.dataset.point = c.id; b.setAttribute('aria-label', `${w} view: ${c.name}`); b.title = c.name; }
+      at.textContent = `${i + 1}/${n}`; said.textContent = said_ ? `View ${i + 1} of ${n}: ${all[i].name}` : '';
+    };
     const find = id => list.find(c => c.id === id), sceneOf = id => { const c = find(id); return c?.stand ? other(key, c) : key; };
     const until = (test, mine) => new Promise(ok => { (function look() { if (turn !== mine) ok(false); else if (test()) ok(true); else requestAnimationFrame(look); })(); });
     const show = id => { for (const c of list) for (const o of c.only || []) o.visible = c.id === id; };
-    const place = () => { const c = find(now); show(now); if (c && !c.stand) stand(v, c, main); else if (main && main.S === v.S) set(v, main); };
+    const place = () => { const c = find(now); show(now); if (c && !c.stand) set(v, shot(v, c, main)); else if (main && main.S === v.S) set(v, main); };
 
     async function choose(id) {
       if (id === now && !moving) { NYC.resetView(v); return; }
-      const mine = ++turn, want = sceneOf(id); now = id; press();
+      const from = now;
+      const mine = ++turn, want = sceneOf(id), open = i => !i || !!find(i).glide, clear = open(now) && open(id); now = id; press(true);
       if (want !== v.key) { moving = true; NYC.show(v, want); return; }   // on through arrive()
       if (v.state !== 'ready') return;                                    // the scene is on its way already, and arrive() puts the camera there
       moving = true;
+      if (clear && !reduce() && !v.mist && main?.S === v.S) {
+        const c = find(id); show(id); glide(v, c ? shot(v, c, main) : main, c ? new T.Vector3(...c.t) : main.t.clone(), (c || find(from))?.lift || 0);
+        if (!await until(() => !v.fly, mine)) return;
+        moving = false; place(); return;
+      }
       if (!reduce()) { v.cloak(); if (!await until(() => v.mist?.veil >= 1, mine)) return; }
       place();
       let drawn = 0; if (v.mist && !await until(() => ++drawn > 3, mine)) return;   // what has not been drawn before goes to the graphics card inside the cloud, not as it opens
       moving = false; if (v.mist) v.part();
     }
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.point); });
-    // A scene built for a viewpoint takes a moment: it starts when the pointer or the keyboard comes to its button.
+    // A scene built for a viewpoint takes a moment: it starts when the pointer or the keyboard comes to its arrow.
     let lean = 0; const near = e => { const b = e.target.closest?.('button'), c = b && find(b.dataset.point); clearTimeout(lean); if (c?.stand && c.id !== now) lean = setTimeout(() => NYC.warm(sceneOf(c.id), true), 60); };
     el.addEventListener('pointerover', near); el.addEventListener('focusin', near); el.addEventListener('pointerleave', () => clearTimeout(lean));
 
@@ -98,12 +126,12 @@
       list = all.filter(c => c.id); first = all.find(c => !c.id)?.name || 'Main view'; show(null);
     }
     function leave() {
-      turn++; clearTimeout(lean); show(null);
+      turn++; clearTimeout(lean); show(null); if (v.controls) v.controls.enabled = true;
       if (main && !main.S.dropped) { main.S.camFloor = main.floor; main.S.nearest = main.near; }
       if (main && main.S === v.S && v.controls) {   // shown again without a flight, it is at its main view
         v.home = { p: main.p, t: main.t, fov: main.fov }; Object.assign(v.controls, main.lim); if (moving && v.mist && !v.mist.open) v.part();
       }
-      v.points = null; v.ctlW = 0; key = main = null; list = []; now = ''; moving = false; el.hidden = true; el.textContent = '';
+      v.points = null; v.ctlW = 0; key = main = null; list = []; now = ''; moving = false; el.hidden = true; at.textContent = said.textContent = ''; for (const b of [prev, next]) delete b.dataset.point;
     }
     function arrive() {
       const S = v.S, own = S.point ? null : { S, p: v.home.p.clone(), t: v.home.t.clone(), fov: v.home.fov, lim: Object.fromEntries(LIMITS.map(k => [k, v.controls[k]])), floor: S.camFloor, near: S.nearest };
@@ -113,10 +141,9 @@
       leave();
       read(S); if (!list.length) return;
       key = S.key; main = own; v.points = list;
-      el.innerHTML = [{ id: '', name: first }, ...list].map(c => `<button type="button" data-point="${c.id}">${c.name}</button>`).join('');
       // A flight that turned back before it had left can end in the build for a viewpoint. An event opens at its main view.
       if (S.point) { now = S.point; v.key = sceneOf(now); choose(''); }
-      press(); const mine = turn; until(() => !v.mist && !v.trip && v.state === 'ready', mine).then(ok => { if (ok) { el.hidden = false; v.ctlW = 0; press(); } });
+      press(); const mine = turn; until(() => !v.mist && !v.trip && v.state === 'ready', mine).then(ok => { if (ok) { el.hidden = false; v.ctlW = 0; } });
     }
     const ahead = () => list.filter(c => c.stand && c.id !== now).slice(0, 2).map(c => sceneOf(c.id));
     return { el, arrive, leave, ahead };

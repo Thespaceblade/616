@@ -1614,6 +1614,7 @@
         const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
         v.cam.position.lerpVectors(f.p0, f.p1, e);
         v.controls.target.lerpVectors(f.q0, f.q1, e);
+        if (f.lift) v.cam.position.y += f.lift * Math.sin(Math.PI * e);   // over what stands between (core/viewpoints.js)
         v.cam.fov = T.MathUtils.lerp(f.f0, f.f1, e);
         if (k === 1) v.fly = null;
       }
