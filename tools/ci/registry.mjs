@@ -36,13 +36,13 @@ function past(src, i, out = () => {}) {
 }
 // `const NAME = {...}` or `window.NAME = [...]`: where it is, and its text without comments. Only data is allowed in it (no
 // calls, no functions), so that a change inside it cannot change what the engine does with the rest.
-function table(src, name) {
+function table(src, name, loose) {
   const m = new RegExp(`^[ \\t]*(?:const |window\\.)${name} = (?=[[{])`, 'm').exec(src);
   if (!m) throw new Error('no table ' + name);
   const from = m.index + m[0].length; let text = '', code = '';
   const to = past(src, from, (t, quoted) => { text += t; if (!quoted) code += t; });
-  if (/[^\w\s[\]{}:,.*/+$-]/.test(code)) throw new Error(name + ' holds more than data');
-  return { name, from, to, text };
+  const plain = !/[^\w\s[\]{}:,.*/+$-]/.test(code); if (!plain && !loose) throw new Error(name + ' holds more than data');
+  return { name, from, to, text, plain };
 }
 // An object table as key -> value text, so that two versions can be compared entry by entry.
 function entries(text) {
@@ -63,20 +63,24 @@ function rest(src, tables) {
   return s.split('\n').filter(l => !/^\s*(\/\/.*)?$/.test(l)).join('\n');
 }
 
-// core/engine.js: KIT, the shared lists (LDN, DC ...), NEED, OWN and STUB stand in one block of plain constants.
+// core/engine.js: KIT, the shared lists (LDN, DC ...), NEED, OWN and STUB stand together as plain constants. Code put between them
+// does not hide them: it is part of the rest, so it counts as a change to the engine. So does a table with anything but data in it: it is
+// still worked out, to know the scenes, but the whole file then counts as the rest.
 export function engine(src) {
   const from = src.search(/^[ \t]*const KIT = /m); if (from < 0) throw new Error('no KIT');
-  const names = [], tables = []; let i = from;
-  for (;;) {
-    const m = /^(?:\s|\/\/[^\n]*)*const (\w+) = (?=[[{])/.exec(src.slice(i)); if (!m) break;
-    const t = table(src.slice(i), m[1]); names.push(m[1]); tables.push({ ...t, from: t.from + i, to: t.to + i });
-    i += t.to; const end = /^\s*;/.exec(src.slice(i)); if (!end) throw new Error(m[1] + ' does not end with ;'); i += end[0].length;
+  const MUST = ['KIT', 'NEED', 'OWN', 'STUB'], tables = []; let i = from, m;
+  while (MUST.some(n => !tables.some(t => t.name === n)) && (m = /^[ \t]*const (\w+) = (?=[[{])/m.exec(src.slice(i)))) {
+    let t; try { t = table(src.slice(i + m.index), m[1], true); } catch (e) { if (MUST.includes(m[1])) throw e; i += m.index + m[0].length; continue; }
+    const at = i + m.index; tables.push({ ...t, name: m[1], from: t.from + at, to: t.to + at }); i = at + t.to;
   }
-  for (const n of ['KIT', 'NEED', 'OWN', 'STUB']) if (!names.includes(n)) throw new Error('no ' + n);
+  for (const n of MUST) if (!tables.some(t => t.name === n)) throw new Error('no ' + n);
   const get = n => tables.find(t => t.name === n), places = table(src, 'EV_LL');
   const { KIT, NEED, OWN } = JSON.parse(vm.runInNewContext(`${tables.map(t => `const ${t.name} = ${t.text};`).join('\n')}\nJSON.stringify({ KIT, NEED, OWN })`, {}, { timeout: 1000 }));
+  // A shared list shows in the entries that use it, so a new one is no change to the code.
+  const lists = tables.filter(t => !MUST.includes(t.name)).map(t => t.name);
+  if (tables.some(t => !t.plain)) return { KIT, NEED, OWN, STUB: new Map(), EV_LL: new Map(), rest: src };
   return { KIT, NEED, OWN, STUB: entries(get('STUB').text), EV_LL: entries(places.text),
-    rest: rest(src.slice(0, from), []) + '\n<registry>\n' + rest(src.slice(i), [{ ...places, from: places.from - i, to: places.to - i }]) };
+    rest: rest(src, [...tables, places]).split('\n').filter(l => !lists.some(n => l.replace(/\/\/.*/, '').trim() === `const ${n} = <${n}>;`)).join('\n') };
 }
 // core/look.js: the hour and weather of each scene.
 export function look(src) { const t = table(src, 'TIMES'); return { TIMES: entries(t.text), rest: rest(src, [t]) }; }

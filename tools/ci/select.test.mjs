@@ -1,5 +1,6 @@
 // node --test tools/ci/*.test.mjs      the selector (select.mjs) against a small made-up site, and against this one
 import { test } from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { select, runners, SMOKE } from './select.mjs';
@@ -97,8 +98,8 @@ test('an edited NEED line: the scene it belongs to', () => is(change(engine("['s
 test('an edited list that several lines use: all their scenes', () => is(change(engine("const LDN = ['districts/london.js',", "const LDN = ['core/molten.js', 'districts/london.js',")), 'scenes', plus('bridge', 'camden'), 'edited'));
 test('an existing scene that gets its first line in a table is an edit, not an addition', () => is(change(engine('STUB = {', 'STUB = { expo: { at: [1, 2] },')), 'scenes', plus('expo'), 'edited'));
 test('a new line together with engine code: everything', () => is(change({ 'core/engine.js': ENGINE.replace('    world:', "    train: ['scenes/train.js'],\n    world:").replace('build(k);', 'build(k, 1);') }), 'full', ALL, 'behavioral'));
-test('a registry that is no longer plain data: no guess at the scenes, an error', () => {
-  assert.throws(() => change(engine("['scenes/expo.js']", "[pick('scenes/expo.js')]")), /NEED holds more than data/);
+test('a registry whose scenes cannot be worked out: no guess, an error', () => {
+  assert.throws(() => change(engine("['scenes/expo.js']", "[pick('scenes/expo.js')]")), /pick is not defined/);
   assert.throws(() => change(engine('const STUB = {', 'const STUB = make({')), /no STUB/);
 });
 test('the figure kit list changed: everything', () => is(change(engine("KIT = ['core/characters.js']", "KIT = ['core/characters.js', 'core/molten.js']")), 'full', ALL, 'behavioral'));
@@ -162,7 +163,7 @@ test('this site: every event is found and every registered file is there', () =>
 
 // ---------- the last step (report.mjs)
 test('the result: passes only when every scene asked for was opened and passed', () => {
-  const plan = { keys: ['expo', 'page:index.html'] }, good = [{ key: 'expo', errors: [], files: ['map.html', 'core/lib.js', 'scenes/expo.js', 'data/tiles/1.bin'] }, { key: 'page:index.html', errors: [] }], jobs = { plan: 'success', scenes: 'success' }, here = site(SITE);
+  const plan = { scope: 'scenes', keys: ['expo', 'page:index.html'] }, good = [{ key: 'expo', errors: [], files: ['map.html', 'core/lib.js', 'scenes/expo.js', 'data/tiles/1.bin'] }, { key: 'page:index.html', errors: [] }], jobs = { plan: 'success', scenes: 'success' }, here = site(SITE);
   const says = (o, re) => { const bad = verdict({ plan, results: good, jobs, site: here, ...o }); if (re) assert.match(bad.join('\n'), re); else assert.deepEqual(bad, []); };
   says({});
   says({ results: good.slice(1) }, /expo: never measured/);
@@ -170,7 +171,7 @@ test('the result: passes only when every scene asked for was opened and passed',
   says({ results: [{ ...good[0], fail: 'scene did not show' }, good[1]] }, /did not show/);
   for (const scenes of ['failure', 'cancelled', 'skipped']) says({ jobs: { ...jobs, scenes } }, /a runner did not pass/);
   for (const p of ['failure', 'cancelled', 'skipped']) says({ jobs: { plan: p, scenes: 'skipped' } }, /the first job did not pass/);
-  says({ plan: { keys: [] }, results: [], jobs: { plan: 'success', scenes: 'skipped' } });
+  says({ plan: { scope: 'none', keys: [] }, results: [], jobs: { plan: 'success', scenes: 'skipped' } });
   says({ plan: null }, /no plan/);
   says({ results: [{ ...good[0], files: ['scenes/camden.js'] }, good[1]] }, /expo loads scenes\/camden\.js, which the selector does not count/);
 });
@@ -189,4 +190,54 @@ test('a slow scene: the runner when it is as slow without the change, the change
   is({ limit: 334, secs: null, base: null }, false, 'runner');            // nothing shows here: never a pass, the scene was not counted
   is({ limit: 334, secs: 700, again: 690, base: null }, true, 'runner');
   is({ limit: 334, secs: 539, again: 510 }, false, 'unknown');            // a new scene: nothing to compare with
+});
+
+// ---------- the fallback, on the real site: nothing shared, and nothing unknown, may get away with less than every scene
+const real = R.folder(fileURLToPath(new URL('../..', import.meta.url))), D = R.discover(real);
+const withFile = (path, text) => ({ read: p => p === path ? text : real.read(p), list: real.list });
+const all = p => p.scope === 'full' && D.scenes.every(k => p.keys.includes(k));
+const edit = (path, text) => select({ base: real, head: withFile(path, text), files: [{ path, status: 'M' }] });
+
+test('real site: a statement put in anywhere in engine.js or look.js opens every scene', () => {
+  // Every line where the tables stand, and every 25th elsewhere (every line of both was tried once: pull request #256).
+  const step = +process.env.EVERY || 25;
+  for (const path of [R.ENGINE, R.LOOK]) {
+    const lines = real.read(path).split('\n'), missed = []; let tried = 0;
+    const near = i => /^\s*(const (KIT|LDN|DC|SFO|VEN|NEED|OWN|STUB|EV_LL|TIMES)\b|\w+: \[|\};?$)/.test(lines[i]);
+    for (let i = 0; i <= lines.length; i++) if (i % step === 0 || i < lines.length && near(i)) {
+      const text = [...lines.slice(0, i), 'window.fault = 1;', ...lines.slice(i)].join('\n');
+      try { new vm.Script(text); } catch { continue; }   // no JavaScript any more: the workflow's node --check stops it
+      tried++; if (!all(edit(path, text))) missed.push(i);
+    }
+    assert.deepEqual(missed, [], path); assert.ok(tried > 10, `${path}: ${tried} tried`); if (step === 1) console.log(`${path}: ${tried} places tried`);
+  }
+});
+test('real site: every shared script opens every scene, changed or deleted', () => {
+  const special = [R.ENGINE, R.LOOK, R.DATA], shared = [...D.shared].filter(p => !special.includes(p));
+  assert.ok(shared.length > 20);
+  for (const path of shared) {
+    const text = real.read(path);
+    if (text && !path.startsWith('vendor/') && !R.pageOnly(path, text)) assert.ok(all(edit(path, text + '\nwindow.fault = 1;')), path);
+    if (!R.pageOnly(path, text)) assert.ok(all(select({ base: real, head: withFile(path, null), files: [{ path, status: 'D' }] })), path + ' deleted');
+  }
+  for (const path of special) assert.ok(all(select({ base: real, head: real, files: [{ path, status: 'A' }] })), path + ' new');
+});
+test('real site: files nobody has heard of open every scene', () => {
+  for (const path of ['core/new.js', 'new/thing.js', 'thing.js', 'package.json', 'data/unknown.bin', 'scenes/unregistered.js', 'shaders/a.glsl', 'core/engine.ts', 'vendor/new.js', 'pages/new.js', 'new.html', '.gitmodules'])
+    assert.ok(all(select({ base: real, head: withFile(path, 'window.x = 1'), files: [{ path, status: 'A' }] })), path);
+});
+test('real site: one shared file among many small ones still opens every scene', () => {
+  const files = [{ path: 'README.md', status: 'M' }, { path: 'scenes/liberty2024.js', status: 'M' }, { path: 'core/lib.js', status: 'M' }];
+  assert.ok(all(select({ base: real, head: real, files })));
+});
+test('result: a full suite that is not full, an empty plan and an unknown scope do not pass', () => {
+  const jobs = { plan: 'success', scenes: 'success' }, keys = [...D.scenes, 'page:index.html'], results = keys.map(key => ({ key, errors: [], files: [] }));
+  assert.deepEqual(verdict({ plan: { scope: 'full', keys }, results, jobs, site: real }), []);
+  assert.match(verdict({ plan: { scope: 'full', keys: keys.slice(1) }, results, jobs, site: real }).join(), /left out world/);
+  for (const scope of ['full', 'scenes', 'smoke']) assert.ok(verdict({ plan: { scope, keys: [] }, results: [], jobs: { ...jobs, scenes: 'skipped' }, site: real }).length, scope);
+  assert.ok(verdict({ plan: { keys: [] }, results: [], jobs, site: real }).length);
+});
+test('real site: a table that is no longer plain data opens every scene', () => {
+  const src = real.read(R.ENGINE), odd = src.replace(/(const NEED = \{)/, "$1\n    zoo: ['a', 'b'].filter(x => x !== 'b').map(() => 'scenes/liberty2024.js'),");
+  assert.notEqual(odd, src); assert.ok(all(edit(R.ENGINE, odd)));
 });

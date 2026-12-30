@@ -14,13 +14,19 @@ export function verdict({ plan, results, jobs, site }) {
   const bad = [];
   if (jobs.plan !== 'success') return [`the first job did not pass (${jobs.plan})`];
   if (!plan) return ['there is no plan'];
+  // The plan is held against the site once more, by the scenes found here: a full suite is every scene, and only a plan that
+  // says why nothing is needed may be empty.
+  if (!['full', 'scenes', 'smoke', 'none'].includes(plan.scope)) return [`the plan has no scope (${plan.scope})`];
+  const d = R.discover(site), left = plan.scope === 'full' ? d.scenes.filter(k => !plan.keys.includes(k)) : [];
+  if (left.length) bad.push(`the full suite left out ${left.join(', ')}`);
+  if (!plan.keys.length && plan.scope !== 'none') bad.push(`nothing was to be opened, though the plan says ${plan.scope}`);
   if (!plan.keys.length) { if (!['skipped', 'success'].includes(jobs.scenes)) bad.push(`no scene was asked for, yet the scene job ended as ${jobs.scenes}`); return bad; }
   if (jobs.scenes !== 'success') bad.push(`a runner did not pass (${jobs.scenes})`);
   for (const k of plan.keys) { const r = results.find(r => r.key === k); if (!r) bad.push(`${k}: never measured`); else if (r.fail) bad.push(`${k}: ${r.fail}`); else if (r.errors?.length) bad.push(`${k}: uncaught: ${r.errors[0]}`); }
-  const d = R.discover(site), loads = R.loader(site, d);
+  const loads = R.loader(site, d);
   for (const r of results) {
     if (d.at[r.key] !== R.MAP || r.fail) continue;
-    const odd = (r.files || []).filter(f => { if (!/\.(js|json|bin|webp|glb)$/.test(f)) return false; const by = loads(f); return by !== 'all' && !by.includes(r.key); });
+    const odd = (r.files || []).filter(f => { if (/\.(html|css|woff2?|ico)$|^assets\/|^$/.test(f)) return false; const by = loads(f); return by !== 'all' && !by.includes(r.key); });
     if (odd.length) bad.push(`${r.key} loads ${odd.slice(0, 5).join(', ')}, which the selector does not count as its own (tools/ci/registry.mjs)`);
   }
   return bad;
