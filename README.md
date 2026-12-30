@@ -164,8 +164,10 @@ Then open http://localhost:8616.
 - **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
   which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
 - **Viewpoints.** A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
-  timeline show a button for each (`core/viewpoints.js`; the format is at the top of the file). The camera moves inside the
-  same cloud. A viewpoint is a camera in the scene already built, or `stand`, which builds the scene again for that place.
+  timeline show two arrows that go round them, and a counter (`core/viewpoints.js`; the format is at the top of the file). A scene has
+  one to three views, the main one included: the whole place, the subject closer, or something hidden from the others. With one there
+  are no arrows. The camera travels there where the way is clear (`glide`), or moves inside the same cloud. A viewpoint is a camera
+  in the scene already built, or `stand`, which builds the scene again for that place.
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
   `data/` be cached for a year. The deploy workflow runs `node tools/stamp.mjs`, which adds each file's hash
   to its URL (`core/lib.js?v=…`, and `window.V616` for files loaded later), so a deploy still reaches everyone.
