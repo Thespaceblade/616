@@ -42,13 +42,13 @@
     { kind: 'breach', at: [polar(.165, 564)[0], 17, polar(.165, 564)[1]], facing: .165, radius: 13, severity: .8, smoke: .15, seed: 6 },
     { kind: 'scorch', at: polar(-.30, 612), radius: 26, severity: .8, smoke: .7 }, { kind: 'scorch', at: polar(.36, 606), radius: 22, severity: .6, smoke: .2 }, { kind: 'scorch', at: [15, -46], radius: 25, severity: .85, fire: .35, smoke: .3 },
   ];
-  const HARROW = { size: [9, 15, 70], what: 'Harrow' }, SKIFF = { size: [5, 3, 13], what: 'skiff' };
-  const AIR = () => ({
-    ark: { x: -330, y: 330, z: 2150, heading: PI, size: [430, 900, 150], what: 'the Ark' }, 'harrow-upright-1': { x: -20, y: 300, z: 1960, heading: PI, pitch: PI / 2, ...HARROW }, 'harrow-upright-2': { x: -620, y: 320, z: 1990, heading: PI, pitch: PI / 2, ...HARROW },
+  const HARROW = { size: [13, 15, 70], what: 'Harrow' }, UPRIGHT = { size: [13, 70, 15], what: 'Harrow' }, SKIFF = { size: [3.7, 3, 10], what: 'skiff' };
+  const AIR = () => { const a = {
+    ark: { x: -190, y: 34, z: 1700, heading: PI, size: [195, 260, 195], what: 'the Ark' }, 'harrow-upright-1': { x: -52, y: 128, z: 1668, heading: PI, ...UPRIGHT }, 'harrow-upright-2': { x: -318, y: 142, z: 1690, heading: PI, ...UPRIGHT },
     ...ASGARD_WAR.along([[-190, 250, 900], [-92, 150, 300], [30, 104, 10], [-14, 128, -250], [-40, 146, -430]], { name: 'harrow-', n: 5, side: 26, spread: 18, ...HARROW }),
     'harrow-palace': { x: -46, y: 144, z: -560, heading: PI + .1, pitch: -.06, bank: .25, ...HARROW },
     ...ASGARD_WAR.along([[-230, 74, 60], [-120, 84, 40], [-20, 92, -40], [70, 96, -170]], { name: 'skiff-', n: 4, side: 9, spread: 10, ...SKIFF }),
-  });
+  }; if (window.SHIPSDW) for (const n in a) a[n].figure = n === 'ark' ? SHIP.ark : n === 'harrow-palace' ? SHIP.wreck : n.startsWith('harrow-upright') ? SHIP.upright : n.startsWith('harrow') ? SHIP.harrow(n < 'harrow-3' ? 0 : 1) : SHIP.skiff(n > 'skiff-2' ? 1 : 0); return a; };
   const SHOTS = {
     main: { name: 'Up the bridge', p: [17, 126, 392], t: [-3, 160, -300], fov: 51, orbit: [-.5, .5], tall: { p: [10, 128, 430], t: [-2, 122, -300], fov: 66 } },
     gun: { name: 'A gun', p: [-131, 29.5, 154], t: [-97, 26.5, 113], fov: 52, near: .3, orbit: [-1, 1] },
@@ -58,15 +58,21 @@
     ark: { name: 'From the bridge', p: [2.6, D + 2.2, 1308], t: [-17, D + 27, 1450], fov: 56, near: .2, orbit: [-.6, .6] },
   };
   // The people, from core/cast-asgard.js: Heimdall looks up at the Ark from the end of the bridge, and a guard stands at the gate and by each gun that still works.
-  // Each is as fine as the view shows him. A page without that file has their places empty.
+  // The guards, and the men at the helms of the skiffs, are drawn as one crowd (ASGARDIANS.crowd) wherever a guard's place is still empty once the rest is built:
+  // a figure put in such a place takes the crowd's man away, and a place set to null has nobody. A page without that file has all of them empty.
   const person = (name, p, o) => S => { const g = new THREE.Group(), f = ASGARDIANS[name]({ add: q => g.add(q), up() {}, label() {}, labelObj() {} }, 0, 0, o); CH.fit(S, f, { view: S, at: p }); return g; };
+  const people = ({ S, slots }) => { if (!window.ASGARDIANS) return; const L = []; for (const n in slots) { const s = slots[n]; if (n.startsWith('guard-') && !s.filled) L.push({ x: s.x, y: s.y, z: s.z, ry: s.ry });
+    if (n.startsWith('skiff-') && s.filled) s.frame.traverse(o => { if (o.name !== 'helm') return; const p = o.getWorldPosition(new THREE.Vector3()); L.push({ x: p.x, y: p.y, z: p.z, ry: s.ry }); }); } if (L.length) ASGARDIANS.crowd(S, L); };
+  // The ships, from core/ships-darkworld.js. The Ark is as large as it is at Greenwich. A page without that file has the air empty.
+  const SHIP = { ark: S => SHIPSDW.ark(S, { lit: true }), harrow: detail => S => SHIPSDW.harrow(S, { lit: true, detail }), wreck: S => SHIPSDW.harrow(S, { lit: true, broken: true }), upright: S => { const g = new THREE.Group(), h = SHIPSDW.harrow(S, { lit: true, detail: 1 }); h.rotation.set(PI / 2, PI, 0, 'YXZ'); g.add(h); return g; },
+    skiff: detail => S => { const g = SHIPSDW.skiff(S, { guns: true, lit: true, detail }), h = new THREE.Group(), at = g.slots?.steer; h.name = 'helm'; if (at) { h.position.copy(at.position); g.add(h); } return g; } };
   const API = window.ASGARD_ATTACK = { set: { damage: 1, smoke: 1, fire: 1, guns: 1, shield: 0 }, shot: 'main', SHOTS, GUNS, DAMAGE, change: null,
     options() {
       const s = API.set, guns = GUNS.slice(0, Math.round(GUNS.length * s.guns)), has = new Set(guns.map(g => 'gun:' + g.id)), slots = {}; for (const n of Object.keys(ASGARD.LAYOUT().slots)) slots[n] = null;
-      slots.heimdall = { along: 1310, across: -1.4, ry: 0, figure: null }; slots['guard-gate-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-gate-right'] = { x: 9, z: -12, ry: 0, figure: null };
-      for (const g of guns) { const k = (g.scale || 1) * 4.6, d = DAMAGE.find(q => q.target === 'gun:' + g.id); if (d) continue; slots['guard-' + g.id.slice(4)] = { x: g.x - Math.sin(g.ry) * k + 1.5, z: g.z - Math.cos(g.ry) * k, ry: g.ry, figure: null }; }
-      if (window.ASGARDIANS) { slots.heimdall.figure = person('heimdall', [-1.4, D + 1.9, 1310], { up: .25 }); let i = 0; for (const n in slots) if (n.startsWith('guard-')) slots[n].figure = person('guard', [slots[n].x, D + 1.8, slots[n].z], { look: i++ }); }
-      const o = { light: { day: 1 }, guns, damage: DAMAGE.filter(q => !q.target?.startsWith('gun:') || has.has(q.target)).map(q => ({ ...q, severity: q.severity * s.damage })), smoke: { amount: s.smoke, drift: [.62, .14] }, fire: s.fire, shield: { strength: s.shield }, air: AIR(), slots, props: [{ id: 'pylon-2', remove: true }] };
+      slots.heimdall = { along: 1310, across: -1.4, ry: 0, figure: null }; slots['guard-post-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-post-right'] = { x: 9, z: -12, ry: 0, figure: null };
+      for (const g of guns) { const k = g.scale || 1, a = 5.4 * k * Math.sign(g.x), b = -1.6 * k, d = DAMAGE.find(q => q.target === 'gun:' + g.id); if (d) continue; slots['guard-' + g.id.slice(4)] = { x: g.x + Math.cos(g.ry) * a + Math.sin(g.ry) * b, z: g.z - Math.sin(g.ry) * a + Math.cos(g.ry) * b, ry: g.ry, figure: null }; }
+      if (window.ASGARDIANS) slots.heimdall.figure = person('heimdall', [-1.4, D + 1.9, 1316], { up: .25 });
+      const o = { light: { day: 1 }, guns, damage: DAMAGE.filter(q => !q.target?.startsWith('gun:') || has.has(q.target)).map(q => ({ ...q, severity: q.severity * s.damage })), smoke: { amount: s.smoke, drift: [.62, .14] }, fire: s.fire, shield: { strength: s.shield }, air: AIR(), slots, after: people, props: [{ id: 'pylon-2', remove: true }] };
       return API.change ? API.change(o) || o : o;
     } };
   SC.asgardAttack = { at: [0, 0], r: 2600, sky: 0, build: S => ASGARD.build(S, { key: 'asgardAttack', year: 2013, layout: ASGARD_WAR.layout(API.options()), shots: SHOTS, shot: API.shot }), noClear: true, bare: true, away: true, beyond: true, building: 'Building Asgard' };

@@ -22,6 +22,7 @@
 //     air     { name: { x, y, z, heading, pitch, bank, scale, size, what, figure } }   empty places in the air. heading: turn about y, 0 is +z, away from the city;
 //             pitch: nose up; bank: right wing down; radians. size: [wide, high, long] in metres, JUDGED, used only by test blocks. figure: null, or as in slots
 //     slots, props, bridge, broken, bifrost        go to scenes/asgard.js as they are
+//     after(ctx)   called last, with { S, slots, ... }: for what needs to know where the places ended up
 //   ASGARD_WAR.along(points, { name, n, spread, side, bank, size, what })     n air places in a line along a path, each turned the way it flies
 //   ASGARD_WAR.SMOKE_AT, .floor(x, z)      after a build: where smoke rises
 //
@@ -293,7 +294,7 @@
       const air = {}; for (const [n, a] of Object.entries(O.air || {})) air[n] = { figure: null, ...a, ry: a.heading || 0 };
       const rest = {}; for (const k of ['props', 'bridge', 'broken', 'bifrost']) if (O[k]) rest[k] = O[k];
       const mixed = Object.keys(rest).length || O.slots ? mix(l, { ...rest, slots: O.slots }) : l; mixed.slots = { ...mixed.slots, ...air }; mixed.light = { ...mixed.light, day: O.film === false ? 0 : 1, ...O.light };
-      mixed.before = ctx => wreck(ctx, { ...O, guns }); mixed.after = ctx => { plant(ctx, ctx.wounds || []); burn(ctx, O); if (O.shield?.strength > 0) shield(ctx, O.shield); }; mixed.war = { ...O, guns }; return mixed;
+      mixed.before = ctx => wreck(ctx, { ...O, guns }); mixed.after = ctx => { plant(ctx, ctx.wounds || []); burn(ctx, O); if (O.shield?.strength > 0) shield(ctx, O.shield); return O.after?.(ctx); }; mixed.war = { ...O, guns }; return mixed;
     };
   }
   // the same rules as ASGARD.layout, over a layout that is already changed
