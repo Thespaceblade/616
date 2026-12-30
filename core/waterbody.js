@@ -19,7 +19,7 @@ window.WATERBODY = (() => {
     return L(L(L(h3(i, j, k), h3(i + 1, j, k), u), L(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v), L(L(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), L(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w) * 2 - 1;
   }
 
-  let rip = null; const LONDON_RIPPLES = () => rip || (rip = K.water({ add() {}, up() {} }, { w: 1, d: 1 }).material.normalMap);
+  const RIPPLES = () => K.water.normals();   // the ripples of every water in the site (core/water.js)
 
   // ---------------------------------------------------------------- falling sheets, drops
   let streak = null;
@@ -35,7 +35,7 @@ window.WATERBODY = (() => {
       for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(a[0], b[0], sqrt(t)), y = lerp(a[1], b[1], t), z = lerp(a[2], b[2], sqrt(t)), W = w * (.75 + .7 * t), sway = sin(t * 5 + u0) * .12 * w * t; for (const s of [-.5, 0, .5]) { const bow = (s === 0 ? .2 : 0) * W; p.push(x + dx * (s * W + sway) - dz * bow, y, z + dz * (s * W + sway) + dx * bow); u.push(u0 + s * W / 3.4, -t * L / 9 - u0); const al = k * min(1, t * 9 + .25) * (1 - .45 * t); c.push(1, 1, 1, s ? al * .5 : al); } if (i) { const e = base + i * 3; for (const j of [0, 1]) ix.push(e + j - 3, e + j, e + j - 2, e + j - 2, e + j, e + j + 1); } }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 4)); g.setIndex(ix); g.computeVertexNormals();
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: streaks(), vertexColors: true, color: o.col || '#e9f5f1', roughness: .5, transparent: true, opacity: o.alpha ?? .9, side: T.DoubleSide, depthWrite: false, emissive: o.glow || '#8a6a50', emissiveIntensity: .22, emissiveMap: streaks() })); m.name = 'Falling water'; m.userData.keep = true; m.renderOrder = 3; S.add(m); return m;
+    const m = new T.Mesh(g, K.mat({ map: streaks(), vertexColors: true, color: o.col || '#e9f5f1', roughness: .5, transparent: true, opacity: o.alpha ?? .9, side: T.DoubleSide, depthWrite: false, emissive: o.glow || '#8a6a50', emissiveIntensity: .22, emissiveMap: streaks() })); m.name = 'Falling water'; m.userData.keep = true; m.renderOrder = 3; S.add(m); return m;
   }
   function spray(S, bursts, o = {}) {
     const R = K.rng(o.seed || 5), M = new T.Matrix4(), q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), v = new T.Vector3(), P = new T.Vector3(), s = new T.Vector3(), all = [];
@@ -43,7 +43,8 @@ window.WATERBODY = (() => {
       const a = b.to != null ? b.to + (R() - .5) * (b.fan ?? 1) : R() * 2 * PI, r = (b.r || 1) * (.6 + .5 * R()), vy = (b.up || 8) * (.35 + .75 * R()), vo = (b.out || 4) * (.4 + .8 * R()), t = R() * vy / 9.81 * 1.75, x = b.at[0] + cos(a) * (r + vo * t), z = b.at[2] + sin(a) * (r + vo * t), y = b.at[1] + vy * t - 4.905 * t * t; if (y < (b.floor ?? -1.1)) continue;
       v.set(cos(a) * vo, vy - 9.81 * t, sin(a) * vo); const sp = v.length(); q.setFromUnitVectors(Y, v.normalize()); const z0 = (b.size || .08) * (.22 + .85 * R() ** 5 + .28 * R()); all.push(new T.Matrix4().compose(P.set(x, y, z), q, s.set(z0, z0 * (1.1 + sp * .11), z0)));
     }
-    const m = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: o.col || '#dcebe6', roughness: .2, metalness: .05, envMapIntensity: 1.6, transparent: true, opacity: .86 }), all.length); all.forEach((a, i) => m.setMatrixAt(i, a)); m.name = 'Drops'; m.userData.keep = true; m.frustumCulled = false; S.add(m); return m;
+    const k = K.kit({ tint: false, cull: false, cast: () => false, receive: () => false, each: m => { m.name = 'Drops'; m.userData.keep = true; } }), drop = new T.OctahedronGeometry(1, 0), wet = K.mat({ color: o.col || '#dcebe6', roughness: .2, metalness: .05, envMapIntensity: 1.6, transparent: true, opacity: .86 });
+    for (const a of all) k.part(drop, wet, null, a); return k.finish({ add: m => S.add(m) }, false)[0] || new T.Group();
   }
 
   // ---------------------------------------------------------------- open water pushed out of level
@@ -56,20 +57,23 @@ window.WATERBODY = (() => {
   }
   // o: y level, at [x, z] the middle, r how far it reaches, shape (from swell), calm(x, z) 0..1 how much of the shape is let through (0 along a wall).
   // A round net, fine in the middle and wide at the rim, so one sheet serves the whole of a canal or a bay.
+  // The water itself is K.water's (core/water.js): kind (canal), col, rough, and soft: the settings of K.water.soft where the
+  // scene shows in it; without them it is the kind's own still water with the shared ripples.
   function surface(S, o) {
-    const seg = small() ? 112 : 192, rings = small() ? 80 : 124, [cx, cz] = o.at, r0 = o.fine || .3, grow = ringGrow(o.r / r0, rings), p = [cx, 0, cz], f = [0], nm = [0, 1, 0], ix = [], H = (x, z) => { const k = o.calm ? o.calm(x, z) : 1; return k ? o.shape.h(x, z) * k : 0; };
+    const seg = small() ? 112 : 192, rings = small() ? 80 : 124, [cx, cz] = o.at, r0 = o.fine || .3, grow = ringGrow(o.r / r0, rings), p = [cx, 0, cz], f = [0], nm = [0, 1, 0], uv = [cx, cz], ix = [], H = (x, z) => { const k = o.calm ? o.calm(x, z) : 1; return k ? o.shape.h(x, z) * k : 0; };
     p[1] = o.y + H(cx, cz); let r = 0, d = r0;
     for (let j = 1; j <= rings; j++) { r += d; d *= grow; for (let i = 0; i < seg; i++) { const t = (i + j % 2 / 2) / seg * 2 * PI, x = cx + cos(t) * r, z = cz + sin(t) * r, y = H(x, z), a = H(x + .3, z) - H(x - .3, z), b = H(x, z + .3) - H(x, z - .3), l = hypot(a, .6, b), k = o.calm ? o.calm(x, z) : 1;
-      p.push(x, o.y + y, z); nm.push(-a / l, .6 / l, -b / l); f.push(clamp(o.shape.foam(x, z) * (.35 + .65 * k) + max(0, hypot(a, b) / .6 - .42) * .8, 0, 1.2));
+      p.push(x, o.y + y, z); uv.push(x, z); nm.push(-a / l, .6 / l, -b / l); f.push(clamp(o.shape.foam(x, z) * (.35 + .65 * k) + max(0, hypot(a, b) / .6 - .42) * .8, 0, 1.2));
       const q = 1 + (j - 1) * seg + i, q1 = 1 + (j - 1) * seg + (i + 1) % seg; if (j === 1) ix.push(0, q1, q); else { const u = q - seg, u1 = q1 - seg; j % 2 ? ix.push(u, u1, q, u1, q1, q) : ix.push(u, q1, q, u, u1, q1); } } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nm, 3)); g.setAttribute('foam', new T.Float32BufferAttribute(f, 1)); g.setIndex(ix); g.computeBoundingSphere();
-    const m = new T.Mesh(g, new T.MeshPhysicalMaterial({ color: o.col || '#2f5a50', roughness: .16, normalMap: null })); m.name = 'Open water'; m.receiveShadow = true; m.userData.keep = true; S.add(m); return { mesh: m, h: (x, z) => o.y + H(x, z) };
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nm, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('foam', new T.Float32BufferAttribute(f, 1)); g.setIndex(ix); g.computeBoundingSphere();
+    const m = K.water(S, { kind: o.kind || 'canal', geometry: g, lying: true, y: o.y, col: o.col || '#2f5a50', rough: o.rough ?? .16, rep: .11, scale: [.34, .34], drift: [.008, .004], soft: o.soft || undefined });
+    m.name = 'Open water' + (o.soft ? ' mirror' : ''); m.userData.keep = true; return { mesh: m, h: (x, z) => o.y + H(x, z) };
   }
   // the growth from ring to ring that makes n of them, the first 1 wide, add up to `sum`
   function ringGrow(sum, n) { let a = 1.00001, b = 1.5; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; (m ** n - 1) / (m - 1) > sum ? b = m : a = m; } return a; }
   // The foam a surface carries, drawn over whatever material it ends up with (its own, or a mirror's), and its slopes given to that mirror.
   function froth(mesh, o = {}) {
-    const m = mesh.material, prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '', n = LONDON_RIPPLES();
+    const m = mesh.material, prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '', n = RIPPLES();
     m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); sh.uniforms.frN = { value: n };
       sh.vertexShader = 'attribute float foam; varying float frF; varying vec3 frN3, frW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfrF = foam; frN3 = normal; frW = position;');
       sh.fragmentShader = 'varying float frF; varying vec3 frN3, frW; uniform sampler2D frN;\n' + sh.fragmentShader.replace('vec2 s0 = slope(vGW.xz);', 'vec2 s0 = slope(vGW.xz) + frN3.xz / max(.2, frN3.y) * .9;')

@@ -74,7 +74,7 @@
 
   // A material that is one scene's own (a suit, a hero prop, a painted texture) is made here too, with the settings
   // three.js takes and nothing added, so every material of every scene comes through this file and can be found:
-  //   K.mat({ ... })          a standard one;   K.mat.physical, .basic, .lambert, .phong, .shader: the other kinds
+  //   K.mat({ ... })          a standard one;   K.mat.physical, .basic, .lambert, .phong, .shader, .depth: the other kinds
   //   K.std(colour, rough, metal, { ... }), K.emis(colour, strength)   the short ways to the same
   //   K.mat.each(root, (material, object, like) => ...)   every material under root: a finish (material.userData.surface names it), or a
   //                                                 scene's own (like: the finish its numbers come nearest, for K.std; else undefined)
@@ -82,7 +82,7 @@
   // Nothing is written on the material itself: the figures (characters.js) join materials that carry no notes, and these must stay as they were.
   const made = new WeakMap(), own = Type => o => { const m = new Type(o); made.set(m, ''); return m; };
   const mat = Object.assign(own(T.MeshStandardMaterial), { physical: own(T.MeshPhysicalMaterial), basic: own(T.MeshBasicMaterial), lambert: own(T.MeshLambertMaterial),
-    phong: own(T.MeshPhongMaterial), shader: own(T.ShaderMaterial),
+    phong: own(T.MeshPhongMaterial), shader: own(T.ShaderMaterial), depth: own(T.MeshDepthMaterial),
     each(root, f) { const seen = new Set(); root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m && !seen.has(m)) { seen.add(m); f(m, o, made.get(m) || undefined); } }); },
     own: m => made.has(m) });
   K.mat = mat;

@@ -22,7 +22,7 @@ const root = normalize(join(fileURLToPath(new URL('.', import.meta.url)), '../..
 const args = process.argv.slice(2), VALUE = ['--before', '--angles', '--out', '--q', '--jobs', '--wait'];
 const flag = n => args.includes(n), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const DC = ['dcriver', 'dcmonument', 'dcwhitehouse', 'dchains'];      // on their own page, dev/dc.html
-const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', ...DC];
+const ALL = ['rebirth', 'expo', 'harlem', 'times', 'battle', 'ultron', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'triskelion', 'sanctum', 'ferry', 'coney', 'village', 'heist', 'grc', 'reveal', 'bridge', 'liberty', 'rockefeller', 'gargantos', 'josie', 'kitchen', 'void', 'dodc', 'roosevelt', 'incursion', 'battleworld', ...DC];
 const named = args.filter((a, i) => !a.startsWith('--') && !VALUE.includes(args[i - 1])), scenes = named.length ? named : ALL;
 // turn and tilt in radians from the scene's own opening view, dist times its distance
 const ANGLES = { home: {}, left: { turn: -.45 }, right: { turn: .45 }, close: { dist: .6 } };
