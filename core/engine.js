@@ -1543,7 +1543,7 @@
   // comes from the near plane instead: as far out as the view allows, by the camera's distance and height.
   function clip(S, cam, target) {
     const d = cam.position.distanceTo(target), h = Math.abs(cam.position.y);
-    cam.near = S.flys ? T.MathUtils.clamp(Math.min(.05 * d, .35 * h), 1, 3000) : T.MathUtils.clamp(.012 * d, .5, 12);
+    cam.near = S.flys ? T.MathUtils.clamp(Math.min(.05 * d, .35 * h), 1, 3000) : T.MathUtils.clamp(.012 * d, S.nearest || .5, 12);   // S.nearest: metres, for a view that stands closer than half a metre to something (it costs precision far off; S.near is only the first guess)
     cam.far = S.far || 9000;
   }
   function lens(v, r, cam) {
