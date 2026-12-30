@@ -135,7 +135,7 @@ window.ASGARD_WORLD = (() => {
       vec3 hue = mix( vec3( .52, .16, .34 ), vec3( .10, .26, .56 ), side ); float body = smoothstep( .42, .78, n1 ), thread = pow( 1. - abs( n2 * 2. - 1. ), 8. ) * smoothstep( .38, .62, n1 );
       c += ( hue * body * .62 + mix( hue, vec3( 1., .9, .95 ), .5 ) * thread * .26 ) * up;
       #ifndef ENV_SKY
-        c += ( stars( v, 70., .03, .07 ) + stars( v, 190., .06, .14 ) * .5 + stars( v, 430., min( .4, .4 * thread + .12 * body ), .28 ) * .4 ) * up * .8;
+        c += ( stars( v, 70., .03, .07 ) + stars( v, 190., .06, .14 ) * .5 + stars( v, 430., clamp( .4 * thread + .12 * body, .01, .4 ), .28 ) * .4 ) * up * .8;
       #endif
       c += sc * ( pow( max( s, 0. ), 9. ) * .10 + pow( max( s, 0. ), 90. ) * .5 ) * ( 1. - under );
       #ifndef ENV_SKY
@@ -148,9 +148,9 @@ window.ASGARD_WORLD = (() => {
         vec2 p = v.xz / ( y + .16 ); vec3 u = vec3( p.x * .8 + 4., .5, p.y * .8 + 11. ), ww = vec3( cxF( u * 1.4 + 9., 3 ), 0., cxF( u * 1.4 + 27., 3 ) ) - .5; float d0 = cxF( u * vec3( 1.6, 1., .8 ) + ww * 1.6, 6 );
         c = mix( c, vec3( .86, .88, .90 ), smoothstep( .50, .86, d0 ) * smoothstep( .02, .2, y ) * .62 );
         // heaps along the horizon: flat below, full above, white on the sun's side
-        float az = atan( v.x, v.z ); vec3 k = vec3( cos( az ) * 3.2 + 9., y * 7.5, sin( az ) * 3.2 + 5. ); vec3 kw = vec3( cxF( k * 1.7 + 7., 4 ), cxF( k * 1.7 + 19., 4 ), 0. ) - .5; float hp = cxF( k + kw * .8, 6 ), top = .10 + .15 * cxN( vec3( cos( az ) * 1.7 + 3., 1.5, sin( az ) * 1.7 + 8. ) );
-        float a = smoothstep( .40, .52, hp + ( top - y ) * 2.6 - .10 ) * smoothstep( top + .10, top - .02, y ) * smoothstep( .004, .05, y ), lit = clamp( .55 + ( hp - cxF( k + kw * .8 + vec3( -.16, .30, .06 ), 5 ) ) * 4.2, 0., 1. );
-        c = mix( c, mix( vec3( .40, .50, .60 ), vec3( 1.22, 1.16, 1.06 ), lit ), a * .92 * mix( .62, 1., smoothstep( .0, .07, y ) ) );
+        float az = atan( v.x, v.z ); vec3 k = vec3( cos( az ) * 5. + 9., y * 11., sin( az ) * 5. + 5. ); vec3 kw = vec3( cxF( k * 1.7 + 7., 4 ), cxF( k * 1.7 + 19., 4 ), 0. ) - .5; float hp = cxF( k + kw * .8, 6 ), top = .11 + .20 * cxN( vec3( cos( az ) * 2.3 + 3., 1.5, sin( az ) * 2.3 + 8. ) );
+        float a = smoothstep( .44, .50, hp + ( top - y ) * 1.9 - .10 ) * smoothstep( top + .10, top - .02, y ) * smoothstep( .004, .05, y ), lit = clamp( .55 + ( hp - cxF( k + kw * .8 + vec3( -.14, .26, .06 ), 5 ) ) * 6.5, 0., 1. );
+        c = mix( c, mix( vec3( .36, .46, .57 ), vec3( 1.25, 1.18, 1.06 ), lit ), a * .92 * mix( .62, 1., smoothstep( .0, .07, y ) ) );
       }
       gl_FragColor = vec4( max( c, 0. ), 1. );
       #include <tonemapping_fragment>

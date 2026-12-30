@@ -211,7 +211,7 @@
     const R = K.rng(4242), edge = (a, out, y) => { const r = W.rim(a) + out; return [W.CITY[0] + sin(a) * r, y, W.CITY[1] + cos(a) * r]; };
     for (let i = 0; i < (lite ? 40 : 96); i++) { const a = (R() - .5) * 2.2, d = R(); mists.push([...edge(a, 30 + 60 * d, -8 - 470 * d), 40 + 120 * d + 30 * R(), .20 + .24 * d, .8, .55 * (1 - d)]); }
     for (let i = 0; i < (lite ? 16 : 40); i++) { const a = (R() - .5) * .34; mists.push([...edge(a, -8 + 26 * R(), 4 + 9 * R()), 16 + 22 * R(), .26, .5, .7]); }
-    for (let i = 0; i < (lite ? 20 : 54); i++) { const a = (R() - .5) * 2.4, r = 566 + 70 * R(); mists.push([W.CITY[0] + sin(a) * r, 6 + 12 * R(), W.CITY[1] + cos(a) * r, 34 + 46 * R(), .17, .34, .75]); }
+    for (let i = 0; i < (lite ? 20 : 54); i++) { const a = (R() - .5) * 2.4, r = 566 + 70 * R(); mists.push([W.CITY[0] + sin(a) * r, 6 + 12 * R(), W.CITY[1] + cos(a) * r, 34 + 46 * R(), day ? .055 : .17, .34, .75]); }
     for (let i = 0; i < (lite ? 24 : 72); i++) { const a = (R() < .5 ? -1 : 1) * (.72 + 1.7 * R()), r = 800 + 1050 * R(), x = W.CITY[0] + sin(a) * r, z = W.CITY[1] + cos(a) * r, h = max(0, W.land(x, z)); mists.push([x, h + 25 + 60 * R(), z, 130 + 170 * R(), .26 + .16 * R(), .26, .7]); }
     for (const f of falls) if (!f.run) mists.push([f.x + sin(f.ry) * 7, f.y - f.drop + 3, f.z + cos(f.ry) * 7, f.width * .9 + 5, .4, .55, .7]);
     if (falls.length) W.falls(S, falls); W.mist(S, mists);
