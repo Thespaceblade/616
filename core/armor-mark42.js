@@ -34,14 +34,14 @@
     { const z = front(fig, .015); D.put(r.trunk, tube(.066, .064, .02, 32), 'seam', [0, .45, z - .002]); D.put(r.trunk, once('mark42 rim', () => new T.TorusGeometry(.064, .0055, 8, 36)), 'steel', [0, .45, z + .008]); D.put(r.trunk, tube(.052, .05, .012, 32), lamp('mark42', '#e9f6ff', 3.2), [0, .45, z + .006]).castShadow = false; }
     r.arms.forEach((a, i) => { const s = SIDES[i], U = D.limb(a.shoulder, a.elbow), E = D.limb(a.elbow, a.hand), W = D.limb(a.elbow, a.hand), m = s * PI / 2, L = E.L;
       // shoulder: a deep gold shell in two laps with a red panel toward the neck; a champagne arm with red over the elbow
-      D.wrap(U, 'gold', m, 1.4, [-.1, .066], [.134, .138], [.106, .112], .018, { narrow: .78, belly: .014 }); D.wrap(U, 'champagne', m, 1.25, [-.142, -.106], [.114, .12], [.122, .128], .014); D.wrap(U, 'red', m * .3, .36, [-.03, .07], [.148, .138], [.138, .126], .012, { edge: .008, narrow: .7 });
+      D.wrap(U, 'gold', m, 1.4, [-.1, .066], [.134, .138], [.106, .112], .018, { narrow: .78, belly: .014 }); D.wrap(U, 'champagne', m, 1.25, [-.142, -.106], [.114, .12], [.122, .128], .014); D.wrap(U, 'red', m * .3, .36, [-.05, .05], [.164, .158], [.156, .144], .012, { edge: .008, narrow: .7 });
       D.wrap(U, 'red', m, .95, [-U.L * .84, -U.L * .62], [.078, .084], [.082, .09], .012, { narrow: .6 });
       // forearm: red, with a gold plate on the outside that narrows to the elbow, then a champagne cuff that covers the wrist
       D.wrap(E, 'gold', m, .62, [-L * .74, -L * .18], [.104, .098], [.102, .098], .014, { narrow: .4 }); D.wrap(E, 'champagne', m + s * .5, 1.5, [-L * .99, -L * .77], [.056, .086], [.058, .088], .013, { edge: .01 });
       D.put(a.palm || a.hand, box(.074, .078, .016, .006), 'champagne', [0, -.052, -.03], [.06, 0, 0]); });
     r.legs.forEach((l, i) => { const s = SIDES[i], G = D.limb(l, r.knees[i]), L = G.L;
       // thigh: one long champagne plate in front, the red diamond outside it
-      D.wrap(G, 'champagne', s * .1, .72, [-L * .86, -L * .2], [.094, .102], [.113, .119], .006, { narrow: 1.15, edge: .006 });
+      D.wrap(G, 'champagne', s * .1, .72, [-L * .86, -L * .2], [.1, .109], [.119, .126], .008, { narrow: 1.1, edge: .007 });
       for (const [y0, y1, q] of [[-.6, -.4, 1], [-.8, -.6, -1]]) D.wrap(G, 'red', s * 1.36, q > 0 ? .5 : .1, [L * y0, L * y1], [.098, .104], [.114, .118], .007, { narrow: q > 0 ? .2 : 5, edge: .006 }); });
     r.knees.forEach((n, i) => { const G = D.limb(n, r.feet[i]), L = G.L;
       // red from the knee to the middle of the shin, with a gold tongue in it, champagne from there down and out over the boot
