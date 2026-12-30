@@ -227,7 +227,8 @@ window.ASGARDIANS = (() => {
     if (old) cuffs(f, 'arm', [[D, 1.12, 1.9, .009], [E, 1.16, 1.27, .014], [E, 1.34, 1.45, .014], [E, 1.52, 1.63, .014], [E, 1.7, 1.86, .014]]); else cuffs(f, 'arm', [[mailOf('#8d7a55'), .3, .62, .012], [M, 1.2, 1.9, .012], [E, 1.16, 1.24, .016], [E, 1.84, 1.92, .016]]);
     boots(f, '#1f1a17'); if (red) cloak(f, mat(old ? '#6a1420' : '#6b1a20', .85), { w0: .23, w1: .36, len: .84 });
     // the eyepatch: a plate shaped to the socket of his right eye, with a ridge across, and no strap
-    const H = CH.skull(f); on(R.head, sheet(10, 10, (u, v) => { const X = (u - .5) * 2, Y = (v - .5) * 2, d = Math.hypot(X, Y), k = d > 1e-6 ? max(abs(X), abs(Y)) / d : 0, a = -.36 + X * k * .27, y = .004 + Y * k * .033, q = H(a, y), e = 1 - min(1, d * k); return [q[0] - .004, q[1] ?? y, q[2] + .016 + .016 * sqrt(e)]; }, [0, 0, 0]), old ? metal('#cfc7b0', .2) : metal('#a98540', .3)).userData.keepSmall = true;
+    const H = CH.skull(f), eye = H(-.36, .004), P = old ? metal('#cfc7b0', .2) : metal('#a98540', .3), patch = new T.Group(); patch.position.set(eye[0] - .001, .005, eye[2] + .002); patch.rotation.set(-.06, -.42, .06); R.head.add(patch);
+    on(patch, geo('patch', () => { const g = new T.SphereGeometry(1, 20, 12); g.scale(.036, .031, .014); return g; }), P); on(patch, geo('patchrib', () => blade([[[-.033, .004, .003], .002, .002], [[0, .006, .0145], .004, .003], [[.033, .002, .003], .002, .002]], [0, 0, 1], 8, 6)), P); weld(patch); patch.traverse(m => { m.userData.keepSmall = true; });
     if (helmet) crownHelm(f, n);
     if (staff) { const h = gungnir(); f.staff = hold(f, 0, h, [-.36, .32, .24], [-1, -.7, -.3], [0, 1, 0]); planted(f, h, 1.12); }
     weld(B); return f;
@@ -238,8 +239,8 @@ window.ASGARDIANS = (() => {
   function sifShield() { const G = new T.Group(), M = metal('#a9a7a0', .28), E = metal('#6f665a', .4), at = (u, v) => { const a = u * 2 * PI, k = .2 * (1 + .12 * cos(2 * a)); return [sin(a) * v * k * .82, cos(a) * v * k * 1.5, .055 * (1 - v * v)]; }; G.name = "Sif's shield"; on(G, geo('sh-sif', () => sheet(32, 8, (u, v) => at(u, v), [0, 0, -1])), M); on(G, geo('sh-sifrim', () => tube(Array.from({ length: 32 }, (_, i) => at(i / 32, 1)), .008, 48, true)), E); on(G, geo('sh-sifrib', () => join([blade([[[0, .29, .008], .004, .004], [[0, 0, .062], .018, .008], [[0, -.29, .008], .004, .004]], [0, 0, 1], 14), ...[-1, 1].map(s => tube([[s * .03, .24, .022], [s * .09, .08, .042], [s * .09, -.08, .042], [s * .03, -.24, .022]], .004, 16))])), E); weld(G); return G; }
   function sif(into, x, z, o = {}) {
     const { film = 2013, armed = 'rest', ...rest } = o, old = film === 2011, n = rest.lod ? 14 : 30; fine = rest.lod ? .4 : 1;
-    const f = CH.figure(into, 'civilian', x, z, { scale: .99, lod: 0, ...(armed ? { hands: 'grip' } : {}), ...rest, build: 'female', outfit: 'under', sleeves: 'short', hair: old ? 'ponytail' : 'long', beard: '', head: 'sif', coat: { len: .4, open: .34, flare: .12 } }), R = f.rig, B = R.trunk, red = '#43161b';
-    f.name = 'sif'; paint(f, skin('#e0b195')); tint(f, '#1d1310'); under(f, o, { leather: '#6a5a45', skirt: red, trews: '#1e1a1b' });
+    const f = CH.figure(into, 'civilian', x, z, { scale: .99, lod: 0, ...(armed ? { hands: 'grip' } : {}), ...rest, build: 'female', outfit: 'under', sleeves: 'short', hair: old ? 'ponytail' : 'wavy', beard: '', head: 'sif', coat: { len: .4, open: .34, flare: .12 } }), R = f.rig, B = R.trunk, red = '#43161b';
+    f.name = 'sif'; paint(f, skin('#cf9d80')); tint(f, '#1d1310'); under(f, o, { leather: '#6a5a45', skirt: red, trews: '#1e1a1b' });
     const M = metal(old ? '#b5b1a8' : '#9b9890', .28), E = metal('#d2cec4', .22), D = metal('#3d3936', .45), hide = mat('#2c2523', .6), wine = mat(red, .8);
     // the breastplate, shaped to her, its upper edge in two curves; higher behind
     const topF = a => { const q = front(a); return q < 1.25 ? .452 + .03 * sin(min(1, q / .95) * PI) - .012 * step(.95, 1.25, q) : lerp(.44, .53, step(1.25, 2.2, q)); }, lowF = a => { const q = front(a); return .315 - .035 * Math.exp(-((q / .4) ** 2)) + .01 * step(.8, 1.5, q); };
@@ -254,9 +255,9 @@ window.ASGARDIANS = (() => {
     // shoulders: a pale strap with a clasp over red cloth and mail in 2011; round silver plates in 2013
     for (const s of [-1, 1]) {
       if (old) { const q = { x0: .075, x1: .165, top: .588, low: .572, lift: 0, drop: .1, deep: .125 }; on(B, pauldron(s, { ...q, n: n / 2 | 0 }), M); on(B, rimOf(s, q, .004), E); on(B, geo('ball'), E, [s * .115, .586, .055], [.032, .012, .032], [.45, 0, 0]); on(B, geo('bossrim' + fine, () => new T.TorusGeometry(1, .1, fine < 1 ? 3 : 6, fine < 1 ? 14 : 30)), D, [s * .115, .588, .056], [.032, .032, .05], [PI / 2 + .45, 0, 0]); }
-      else for (const [q, m] of [[{ x0: .08, x1: .262, top: .6, low: .515, lift: 0, drop: .13, deep: .122 }, M], [{ x0: .17, x1: .282, top: .55, low: .42, lift: 0, drop: .13, deep: .112 }, M]]) { on(B, pauldron(s, { ...q, n: n / 2 | 0 }), m); on(B, rimOf(s, q, .0045), E); }
+      else for (const [q, m] of [[{ x0: .07, x1: .262, top: .612, low: .53, lift: 0, drop: .13, deep: .122 }, M], [{ x0: .17, x1: .282, top: .55, low: .42, lift: 0, drop: .13, deep: .112 }, M]]) { on(B, pauldron(s, { ...q, n: n / 2 | 0 }), m); on(B, rimOf(s, q, .0045), E); }
     }
-    cuffs(f, 'arm', [...(old ? [[wine, .04, .2, .012], [mailOf('#a59c8c'), .16, .34, .014]] : [[wine, .1, .4, .01]]), [hide, 1.1, 1.92, .006], [M, 1.14, 1.4, .013], [M, 1.44, 1.64, .012], [M, 1.68, 1.88, .011]]); cuffs(f, 'leg', [[M, 1.2, 1.84, .007], [E, 1.16, 1.22, .011], [D, .9, 1.18, .01], [E, 1.5, 1.53, .009]]); boots(f, '#1c1817');
+    cuffs(f, 'arm', [...(old ? [[wine, .0, .22, .014], [mailOf('#a59c8c'), .18, .44, .016]] : [[wine, .1, .4, .01]]), [hide, 1.1, 1.92, .006], [M, 1.14, 1.4, .013], [M, 1.44, 1.64, .012], [M, 1.68, 1.88, .011]]); cuffs(f, 'leg', [[M, 1.2, 1.84, .007], [E, 1.16, 1.22, .011], [D, .9, 1.18, .01], [E, 1.5, 1.53, .009]]); boots(f, '#1c1817');
     if (armed) { const up = armed === 'ready'; f.sword = up ? hold(f, 0, sifSword(), [-.27, .27, .27], [-1, -.8, -.2], [-.15, .8, .55]) : hold(f, 0, sifSword(), [-.27, .02, .14], [-1, -.3, -.8], [-.1, -.32, .94]); const g = new T.Group(), h = sifShield(), a = R.arms[1]; a.reach(...(up ? [.12, .27, .3] : [.29, .04, .13]), 1, -.7, -.4); a.wrist.axis = up ? [0, 1, 0] : [0, .5, .85]; a.orient(); g.add(h); g.position.copy(a.hand.position).add(up ? V(0, 0, .055) : V(.055, .05, 0)); g.rotation.y = up ? .15 : 1.35; B.add(g); f.disc = g; }
     weld(B); return f;
   }
