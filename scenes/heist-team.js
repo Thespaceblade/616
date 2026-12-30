@@ -9,15 +9,18 @@
 //   HEIST.look(team)         turns the heads; after the last update, as some poses move them
 //
 // figure is a function of the scene that returns a THREE.Object3D: metres, +y up, facing +z, the origin on the ground between the feet.
-// To put a better model in someone's place, change `figure` in their line of `slots`; nothing else knows how they are made.
+// To put a better model in someone's place, change `figure` in their line of `slots`; nothing else knows how they are made. null leaves the
+// place empty. The head turns if the object has rig.head, as every figure of CH.figure and CIVILWAR does.
 //
-// What is still not as in the film:
-//   stark    no Mark 85: it is not on him here in the film either, and the site has no model of it (the nearest are 'ironman-mk50' and
-//            CIVILWAR.ironman, the Mark 46). The face is one of the kit's plain ones, with his beard and hair
-//   lang     the suit is the one of Civil War (2016) in the darker red of the later one. That one has more black at the ribs and legs, a finer
-//            web in the red and a helmet that folds into its collar; the collar here is a simple stand-in. The face is one of the kit's
-//   rogers   the kit's modern suit, fitted to no one film; the straps on the back are not the 2012 suit's. The face is one of the kit's
-//   banner   the kit's Hulk, with the 2012 face and build: Banner in 2023 is calmer in the face, paler, and grey at the temples
+// What each wears is taken from the arrival in the film. What the models are, and what is still not as in the film:
+//   stark    A navy S.H.I.E.L.D. pullover over a black shirt; he is not in armour here (the Mark 85 forms later, at the tower). Model: the
+//            kit's civilian, as scenes/ultron.js has him out of armour. The face is one of the kit's plain ones; no grey at the temples
+//   lang     The Ant-Man suit, bareheaded. Model: CIVILWAR.antman, the suit of Civil War (2016), in the darker red and with more black.
+//            The suit he had in 2018 and 2023 has other panels and seams and a helmet that folds into its collar, which is a plain stand-in here
+//   rogers   The suit of 2012, bareheaded, the shield on his left arm. Model: CIVILWAR.cap without the cowl, a suit fitted to no one film;
+//            the straps on its back are not the film's
+//   banner   Himself as the Hulk, with his shirt off to pass for the one of 2012. Model: the kit's 'hulk', which has the face and the green of
+//            2012: in 2023 he is paler, calmer in the face and going grey
 window.HEIST = (() => {
   'use strict';
   const T = THREE, PI = Math.PI, { cv, tex } = K;
@@ -26,7 +29,7 @@ window.HEIST = (() => {
   function on(parent, g, m, p, s = [1, 1, 1], r = [0, 0, 0]) { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
   const GEO = {}, geo = (k, f) => GEO[k] || (GEO[k] = K.shared(f())), box = () => geo('box', () => new T.BoxGeometry(1, 1, 1)), ball = () => geo('ball', () => new T.SphereGeometry(1, 14, 10));
 
-  // A bare head from the kit's own people in place of a cowl or a helmet. born: the kit draws a civilian's face from the spot
+  // A bare head from the kit's own people in place of a helmet with nobody in it. born: the kit draws a civilian's face from the spot
   // he is made at, so the spot chooses the face.
   const nowhere = { add() {}, up() {}, label() {} };
   function bareHead(f, born, o, colours) {
@@ -46,40 +49,41 @@ window.HEIST = (() => {
     g.beginPath(); g.moveTo(-9, -22); g.lineTo(-4, -42); g.lineTo(9, -38); g.lineTo(9, -22); g.fill();
   })) })));
 
-  // Tony Stark: a navy S.H.I.E.L.D. pullover with a short zip over a black shirt, dark trousers, brown hair brushed up and the beard.
-  // The site shows him out of armour once more, at the party of scenes/ultron.js; this is the same figure in other clothes.
+  // Tony Stark: a navy pullover with a short zip and the eagle on both sleeves, a black shirt, dark trousers, the beard.
   function stark(S) {
-    const navy = '#222a38', f = CH.figure(S, 'civilian', 3, 7, { pose: 'stand', outfit: 'jacket', build: 'average', hair: 'swept', beard: 'goatee', scale: .955, lod: 0 }), T0 = f.rig.trunk;
+    const navy = '#222a38', f = CH.figure(S, 'civilian', 7, 6, { pose: 'stand', outfit: 'jacket', build: 'average', hair: 'side', beard: 'goatee', scale: .955, lod: 0 }), T0 = f.rig.trunk;
     STK.dress(f, { ...skinTo('#d9a07c'), '#39353c': navy, '#161922': '#1a1c22', '#513227': '#54402f' });
     CH.layer(f, mat('#101114', .85), .585, .63, .005);
     CH.layer(f, mat(navy, .85, 0, { side: T.DoubleSide }), .59, .634, .017, { open: .5, flare: .006 });
     for (let i = 0; i < 7; i++) on(T0, box(), mat('#9aa1ab', .35, .8), CH.surface(f, 0, .47 + i * .02, .009), [.009, .014, .006]);
     on(T0, box(), mat('#9aa1ab', .35, .8), CH.surface(f, 0, .455, .014), [.012, .03, .006]);
     for (const i of [0, 1]) { const s = i ? 1 : -1, A = f.rig.arms[i], a = new T.Vector3(...A.bindA), e = new T.Vector3(...A.bindE), p = a.clone().lerp(e, .36);
-      const b = on(A.upper, geo('patch', () => new T.CircleGeometry(.047, 20)), eagle(), [p.x + s * .077, p.y, p.z], [1, 1, 1], [0, s * PI / 2, 0]); b.rotateX(-.12); b.userData.print = true; b.userData.keepSmall = true; }
+      const b = on(A.upper, geo('patch', () => new T.CircleGeometry(.047, 20)), eagle(), [p.x + s * .07, p.y, p.z], [1, 1, 1], [0, s * PI / 2, 0]); b.rotateX(-.12); b.userData.print = true; b.userData.keepSmall = true; }
     return f;
   }
-  // Scott Lang: the Ant-Man suit with the helmet folded away.
+  // Scott Lang: the Ant-Man suit with the helmet folded away. (Built, then taken apart and dyed, all before it is posed.)
   function lang(S) {
     const f = CIVILWAR.antman(S, 0, 0, { pose: 'stand' }), T0 = f.rig.trunk, steel = mat('#8f979e', .34, .75), dark = mat('#1a1b1f', .55);
-    bareHead(f, [5, 2], { hair: 'messy' }, { ...skinTo('#dba27e'), '#513227': '#2a1c15' });
+    bareHead(f, [4, 2], { hair: 'messy' }, { ...skinTo('#dba27e'), '#513227': '#2a1c15' });
     // Towards the later suit: no straps over the chest, red shoulders that run into black sleeves, legs black but for the outside
     // of the thighs, the pack on the back dark.
-    const red = '#a3161f', hex = m => m.isMesh && m.material.color ? '#' + m.material.color.getHexString() : '', legs = f.rig.legs.concat(f.rig.knees);
-    const under = (m, list) => { for (let p = m.parent; p && p !== f; p = p.parent) if (list.includes(p)) return true; return false; }, bands = [];
+    const { panels, pack } = f.rig.parts, sees = o => { o.material = o.material.clone(); o.material.side = T.DoubleSide; }, under = (m, list) => { for (let p = m.parent; p && p !== f; p = p.parent) if (list.includes(p)) return true; return false; };
+    panels.forEach(sees); CIVILWAR.dye(pack, { '#aab0b6': '#4a4f56' });   // (the panels on his right face inwards)
+    const legs = f.rig.legs.concat(f.rig.knees), fore = f.rig.arms.map(a => a.fore), red = [];
     f.traverse(m => {
-      const c = hex(m), g = m.geometry, q = m.isMesh && g.parameters || {};
+      if (!m.isMesh || !m.material.color) return; const c = '#' + m.material.color.getHexString(), g = m.geometry;
+      if (c === '#a3161f' && !panels.includes(m)) red.push(m);
       if (c === '#1a1b1f' && m.parent === T0 && g.type === 'BufferGeometry') { g.computeBoundingBox(); const y = (g.boundingBox.min.y + g.boundingBox.max.y) / 2; if (y > .2 && y < .5) m.visible = false; }
-      if (c === red && g.type === 'CylinderGeometry') { if (under(m, legs)) bands.push(m); else if (under(m, f.rig.arms.map(a => a.fore))) { m.scale.x *= 1.1; m.scale.z *= 1.1; } else m.visible = false; }
-      if (c === red && g.type === 'SphereGeometry') { m.scale.set(m.scale.x * .98, m.scale.y * 1.75, m.scale.z * .98); m.position.y -= .05; }
-      if (c === '#aab0b6' && g.type === 'BoxGeometry' && m.parent === T0 && m.position.z < -.2) m.material = mat('#4a4f56', .45, .6);
     });
-    for (const m of bands) {
-      const { radiusTop: a, radiusBottom: b, height: h } = m.geometry.parameters, d = new T.Vector3(Math.sign(m.position.x), 0, -.35).applyQuaternion(m.quaternion.clone().invert());
-      if (h < .15) { m.visible = false; continue; }
+    for (const m of red) {
+      if (m.geometry.type === 'SphereGeometry') { m.scale.x *= .98; m.scale.y *= 1.75; m.scale.z *= .98; m.position.y -= .05; continue; }
+      if (under(m, fore)) { m.scale.x *= 1.1; m.scale.z *= 1.1; continue; }
+      const { radiusTop: a, radiusBottom: b, height: h } = m.geometry.parameters;
+      if (!under(m, legs) || h < .15) { m.visible = false; continue; }
+      const d = new T.Vector3(Math.sign(m.position.x), 0, -.35).applyQuaternion(m.quaternion.clone().invert());
       m.geometry = new T.CylinderGeometry(a * 1.1, b * 1.1, h, 8, 1, true, Math.atan2(d.x, d.z) - .75, 1.5);
     }
-    STK.dress(f, { [red]: '#6c1420' });
+    CIVILWAR.dye(f, { '#a3161f': '#6c1420' });
     // the collar the helmet folds into, with a hinge either side of the neck
     CH.layer(f, dark, .59, .648, .014); CH.layer(f, steel, .588, .604, .024);
     for (const s of [-1, 1]) { on(T0, ball(), dark, [s * .088, .655, -.05], [.022, .042, .036], [-.35, 0, s * -.2]); on(T0, box(), steel, [s * .102, .655, -.052], [.012, .05, .034], [-.35, 0, s * -.2]); }
@@ -87,13 +91,16 @@ window.HEIST = (() => {
     return f;
   }
   // Steve Rogers: the suit of 2012, bareheaded, the shield on his left arm.
-  function rogers(S) { return bareHead(CH.figure(S, 'cap', 0, 0, { pose: 'stand' }), [1, 4], { hair: 'side' }, { ...skinTo('#dba27e'), '#513227': '#8a6a42' }); }
+  function rogers(S) {
+    const f = CIVILWAR.cap(S, 0, 0, { pose: 'stand', hair: 'side' }); f.rig.parts.cowl.forEach(o => o.visible = false);
+    return CIVILWAR.dye(f, { '#211e22': '#7d6039' }) || f;
+  }
   // Bruce Banner, who is the Hulk by now, with his shirt off to pass for the one of 2012: in dark grey trousers.
-  function banner(S) { const f = CH.figure(S, 'hulk', 0, 0, { pose: 'stand' }); STK.dress(f, { '#392745': '#34333a' }); return f; }
+  function banner(S) { const f = CH.figure(S, 'hulk', 0, 0, { pose: 'stand' }); CIVILWAR.dye(f, { '#392745': '#34333a' }); return f; }
 
-  // None nearer than z -348.5: seen from the knee-high camera of the still, a step nearer is cut off at the feet by its near plane.
+  // Stark has turned to the others; all have their heads up. None nearer than z -348.5: seen from the knee-high camera of the still, a step nearer is cut off at the feet by its near plane.
   const slots = {
-    stark: { x: 1.9, z: -348.4, ry: -.7, look: [.4, -.3], tall: { x: 3.95, z: -345.6, ry: -.6 }, figure: stark },
+    stark: { x: 1.9, z: -348.4, ry: -1, look: [.32, -.35], tall: { x: 3.95, z: -345.6 }, figure: stark },
     rogers: { x: 3.5, z: -348.3, ry: -.05, look: [.5, 0], tall: { x: 3.35 }, figure: rogers },
     lang: { x: 5, z: -348.2, ry: .45, look: [.4, .5], tall: { x: 4.85 }, figure: lang },
     banner: { x: 6.9, z: -346.6, ry: -.3, look: [.42, 0], tall: { x: 6.2, z: -345.4 }, figure: banner },
