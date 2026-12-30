@@ -92,7 +92,7 @@ window.CRATER = window.CRATER || {};
       // light
       { id: 'flood_nw', type: 'floodlight', x: -21, z: -21, options: { aim: [1, 2], shadow: true } },
       { id: 'flood_ne', type: 'floodlight', x: 22, z: -20.5, options: { aim: [-2, 1] } },
-      { id: 'cube_light_1', type: 'floodlight', x: 4.7, z: 4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .3, power: 3.4, shadow: true } },
+      { id: 'cube_light_1', type: 'floodlight', x: 4.7, z: 4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .3, power: 2.3, shadow: true } },
       { id: 'cube_light_2', type: 'floodlight', x: -4.7, z: -4.7, y: 2.75, options: { kind: 'head', aim: [0, 0], angle: .34, power: 1.8 } },
       { id: 'pit_light_1', type: 'floodlight', x: -3, z: 2.4, options: { kind: 'stand', aim: [0, 0] } },
       { id: 'flood_se', type: 'floodlight', x: 30, z: 21.5, options: { aim: [8, 6] } },
@@ -231,7 +231,7 @@ window.CRATER = window.CRATER || {};
     });
     const wetStone = CRATER.rock(U), dim = lerp(1, .55, set.wet); wetStone.userData.keep = true;
     const COL = ['#8a745c', '#97836a', '#7a5f4b', '#a3927a', '#875f49'], sets = [[], [], [], [], [], []], R0 = set.crater.r, size = (least, most) => Math.min(most, least * (1 - R()) ** -.62);   // many small ones to each big one
-    const put = (x, z, s, col, y, cut) => sets[(R() * 2 | 0) + (cut ?? (s > .24 ? 4 : s > .085 ? 2 : 0))].push([x, (y ?? H(x, z)) + s * .05, z, s * (.8 + R() * .5), s * (.6 + R() * .5), s * (.8 + R() * .5), R() * .8, R() * 6, R() * .8, col || COL[R() * 5 | 0], dim * (.8 + R() * .35)]);
+    const put = (x, z, s, col, y, cut) => sets[(R() * 2 | 0) + (cut ?? (s > .24 ? 4 : s > .085 ? 2 : 0))].push([x, (y ?? H(x, z) - s * .16) + s * .05, z, s * (.8 + R() * .5), s * (.6 + R() * .5), s * (.8 + R() * .5), R() * .8, R() * 6, R() * .8, col || COL[R() * 5 | 0], dim * (.8 + R() * .35)]);
     for (const e of extra) put(e.x, e.z, e.s, e.c, e.y, 4);
     for (let i = 0; i < 1200 * few; i++) { const a = R() * TAU, r = R0 * (.3 + .75 * Math.sqrt(R())), x = Math.sin(a) * r, z = Math.cos(a) * r; if (free(x, z) < .001 && r > R0 * .95) continue; put(x, z, size(.03, .7)); }
     for (let i = 0; i < 1500 * few; i++) { const a = R() * TAU, r = R0 * (1 + 1.5 * R() ** 2), x = Math.sin(a) * r, z = Math.cos(a) * r, s = size(.035, 1.05); if (free(x, z) < (s > .2 ? .05 : .001)) continue; put(x, z, s); }
@@ -263,7 +263,7 @@ window.CRATER = window.CRATER || {};
       link(a, b, h, s0, s1) { const q = [[a, 0, s0], [b, 0, s1], [b, 1, s1], [a, 0, s0], [b, 1, s1], [a, 1, s0]], nx = b[2] - a[2], nz = a[0] - b[0], l = Math.hypot(nx, nz) || 1; for (const [p, v, s] of q) { links.p.push(p[0], p[1] + v * h, p[2]); links.u.push(s / .075, v * h / .075); links.n.push(nx / l, 0, nz / l); } },
       // a coil of razor wire from a to b, r across: two crossed strips of a picture of it
       coil(a, b, r, s0, s1) { const nx = b[2] - a[2], nz = a[0] - b[0], l = Math.hypot(nx, nz) || 1; for (const [ax, ay, az] of [[nx / l * .7, .7, nz / l * .7], [-nx / l * .7, .7, -nz / l * .7]]) for (const [p, v, s] of [[a, 0, s0], [b, 0, s1], [b, 1, s1], [a, 0, s0], [b, 1, s1], [a, 1, s0]]) { const k = (v * 2 - 1) * r; coils.p.push(p[0] + ax * k, p[1] + ay * k, p[2] + az * k); coils.u.push(s / (r * 2), v); coils.n.push(nx / l, .3, nz / l); } },
-      stone(P, x, y, z, s, c) { const p = B.pt(P, x, z); stones.push({ x: p[0], y: P.y + y, z: p[1], s, c }); },
+      stone(P, x, y, z, s, c) { const p = B.pt(P, x, z); stones.push({ x: p[0], y: P.free ? P.y + y : H(p[0], p[1]) + y, z: p[1], s, c }); },
       vehicle(P, o) {
         const f = B.pt(P, 0, 1.4), b = B.pt(P, 0, -1.4), l = B.pt(P, -.8, 0), r = B.pt(P, .8, 0), up = -Math.atan2(H(...f) - H(...b), 2.8), roll = Math.atan2(H(...r) - H(...l), 1.6), flat = P.free ? 0 : 1, m = Y.frame.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(up * flat, 0, roll * flat, 'YXZ'))); m.elements[13] -= .035 * flat;
         fleet.add(o.kind, { m, col: o.color, col2: o.color2 || '#a9aca7', lit: o.lit, dirt: o.dirt, wreck: o.wreck || 0, brake: o.brake || 0, seed: B.seed(P.id) }); plates.push([o.kind, m]);
@@ -317,8 +317,8 @@ window.CRATER = window.CRATER || {};
 
   // ------------------------------------------------------------------ the scene
   const VIEWS = {
-    main: { p: [1.75, -2.75, 3.5], t: [-.75, -2.05, -2.4], fov: 64 }, crane: { p: [1.6, 12.6, 8.2], t: [-.1, -3.6, -2.2], fov: 48 }, cube: { p: [3.3, .1, 4.9], t: [-.5, -2.9, -1], fov: 62 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
-    wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-58, 17.6, 136], t: [4, .5, 0], fov: 25 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [1.4, .1, 11.2], t: [-1.6, -2.2, 2], fov: 58 },
+    main: { p: [1.5, -2.8, 3.05], t: [-.7, -2.15, -2.4], fov: 62 }, crane: { p: [1.6, 12.6, 8.2], t: [-.1, -3.6, -2.2], fov: 48 }, cube: { p: [3.3, .1, 4.9], t: [-.5, -2.9, -1], fov: 62 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
+    wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-54, 17.8, 136], t: [4, .5, 0], fov: 25 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [1.4, .1, 11.2], t: [-1.6, -2.2, 2], fov: 58 },
     tube: { p: [-17.4, 4.3, -.15], t: [-5, 1, 0], fov: 64 }, entrance: { p: [-21.5, 1.7, 33.5], t: [-22.6, 2.8, 12], fov: 52 }, command: { p: [20.5, 1.9, 25.4], t: [24.2, 2.1, 12], fov: 58 }, gate: { p: [73, 1.7, 26], t: [50, 2.3, 25.5], fov: 48 }, yard: { p: [31.5, 1.6, 34.5], t: [40, 2, 14], fov: 54 },
     north: { p: [-13, 4.2, -27], t: [2, 1.6, -6], fov: 56 }, above: { p: [4, 66, 34], t: [0, -2, -2], fov: 50 }, phone: { p: [1.7, -2.6, 4.3], t: [-.25, -2.2, -2.4], fov: 74 },
   };

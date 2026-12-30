@@ -97,7 +97,7 @@ window.CRATER = window.CRATER || {};
     return { n, at, prof, length: s, bulb };
   }
   // A flat wall of sheeting from a to b ([x, z] in the world), lo(x, z) to y1 high, with openings cut in it: [{ u, w, y, h }], u metres along to
-  // the middle of the opening, y its sill. out: which way it faces, [x, z]. lamp: { a, b, k } the line of light behind it. clear 0..1: how much shows through.
+  // the middle of the opening, y its sill, arch: it takes a tube. out: which way it faces, [x, z]. lamp: { a, b, k } the line of light behind it. clear 0..1: how much shows through.
   function wall(B, a, b, lo, y1, o) {
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, holes = o.holes || [], cut = (from, to, step, more) => { const q = new Set(more.filter(v => v > from && v < to)); const n = Math.max(1, Math.round((to - from) / step)); for (let i = 0; i <= n; i++) { const v = from + (to - from) * i / n; if (!more.some(m => Math.abs(m - v) < .12) || i === 0 || i === n) q.add(v); } return [...q].sort((x, y) => x - y); };
     const flip = (-dz * o.out[0] + dx * o.out[1]) > 0, us = cut(0, L, .6, holes.flatMap(h => [h.u - h.w / 2, h.u + h.w / 2])), at = u => [a[0] + ux * u, a[1] + uz * u], base = Math.min(...us.map(u => lo(...at(u)))), vs = cut(base, y1, .8, holes.flatMap(h => [h.y, h.y + h.h]));
@@ -105,6 +105,9 @@ window.CRATER = window.CRATER || {};
     for (const u of us) { const [x, z] = at(u), g = lo(x, z); for (const y of vs) { const s = -.05 * Math.abs(Math.sin(u / 1.5 * PI)) * Math.sin(clamp((y - g) / (y1 - g), 0, 1) * PI); P.push(x + o.out[0] * s - c[0], Math.max(y, g) - c[1], z + o.out[1] * s - c[2]); UV.push(u, y - base); A.push(...o.lamp.a, o.lamp.k); Bb.push(...o.lamp.b, o.clear || 0); } }
     for (let i = 0; i + 1 < us.length; i++) for (let j = 0; j + 1 < nv; j++) { const u = (us[i] + us[i + 1]) / 2, y = (vs[j] + vs[j + 1]) / 2; if (holes.some(h => Math.abs(u - h.u) < h.w / 2 && y > h.y && y < h.y + h.h) || vs[j + 1] < lo(...at(us[i])) && vs[j + 1] < lo(...at(us[i + 1]))) continue; const p = i * nv + j, q = p + nv; if (flip) I.push(p, q, p + 1, q, q + 1, p + 1); else I.push(p, p + 1, q, q, p + 1, q + 1); }
     B.sheet(P, UV, A, Bb, I, c);
+    // the corners between a round tube and its square opening
+    for (const h of holes) { if (!h.arch) continue; const P = [], UV = [], A = [], Bb = [], I = [], n = 16, c = [...at(h.u)], y1 = h.y + h.h; for (let i = 0; i <= n; i++) { const q = i / n * 2 - 1, [x, z] = at(h.u + q * h.w / 2), v = Math.min(h.h, 1.75 + .95 * Math.sqrt(Math.max(0, 1 - (q * h.w / 2.4) ** 2))); for (const y of [h.y + v, y1]) { P.push(x - c[0], y - y1, z - c[1]); UV.push(h.u + q * h.w / 2, y - base); A.push(...o.lamp.a, o.lamp.k); Bb.push(...o.lamp.b, o.clear || 0); } }
+      for (let i = 0; i < n; i++) { const p = i * 2, q = p + 2; if (flip) I.push(p, q, p + 1, q, q + 1, p + 1); else I.push(p, p + 1, q, q, p + 1, q + 1); } B.sheet(P, UV, A, Bb, I, [c[0], y1, c[1]]); }
     const { Y } = B; for (const h of holes) { for (const s of [-1, 1]) { const [x, z] = at(h.u + s * h.w / 2); Y.rod('galv', '#8d9698', [x, Math.max(h.y, lo(x, z) - .1), z], [x, h.y + h.h, z], .035, 6); } const p = at(h.u - h.w / 2), q = at(h.u + h.w / 2); Y.rod('galv', '#8d9698', [p[0], h.y + h.h, p[1]], [q[0], h.y + h.h, q[1]], .035, 6); }
   }
   // The four sides of a rectangle in an entry's own frame: [from, to, outward] with the first side north (-z), then east, south, west.
@@ -154,7 +157,7 @@ window.CRATER = window.CRATER || {};
       const R0 = ring(hw), R1 = ring(hw - .55), lamps = {}; for (const k in SIDES) { const [a, b] = R1[k], y = top - 1.3; lamps[k] = { a: [a[0], y, a[1]], b: [b[0], y, b[1]], k: 3.1 * o.lit }; }
       if (o.lit) { const p = W(0, -hw + .6), q = W(0, hw - .6); B.tubes.push({ a: [p[0], top - .8, p[1]], b: [q[0], top - .8, q[1]], k: 1.5 * o.lit }); }
       for (const [k, [a, b]] of Object.entries(R0)) {
-        const out = turned(P, SIDES[k][2]), holes = o.doors.filter(d => d.side === k).map(d => { const w = d.w || 2.3, u = hw + (d.at || 0), m = [lerp(a[0], b[0], u / o.w), lerp(a[1], b[1], u / o.w)]; return { u, w, h: d.h || 2.62, y: d.deck === false ? Math.min(lo(...m), y0) : dk ?? y0 }; });
+        const out = turned(P, SIDES[k][2]), holes = o.doors.filter(d => d.side === k).map(d => { const w = d.w || 2.3, u = hw + (d.at || 0), m = [lerp(a[0], b[0], u / o.w), lerp(a[1], b[1], u / o.w)]; return { u, w, arch: d.deck !== false, h: d.h || 2.62, y: d.deck === false ? Math.min(lo(...m), y0) : dk ?? y0 }; });
         const A = [a[0] + out[0] * .05, a[1] + out[1] * .05], D = [b[0] + out[0] * .05, b[1] + out[1] * .05]; wall(B, A, D, lo, top, { out, holes, lamp: lamps[k], clear: o.clear });
         const at = u => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)], [i0, i1] = R1[k];
         // posts, ledgers every two metres and braces in the end bays; at the top a second ring inside the first, laced to it
@@ -177,7 +180,7 @@ window.CRATER = window.CRATER || {};
     // A junction box, where tubes meet: a square room of sheeting on legs. y: its floor. options: w 3.6, d as w, h 2.95, doors 'news' (the sides that are open to a tube), ladder side
     junction(B, P) {
       const o = { w: 3.6, h: 2.95, doors: 'ew', lit: 1, ...P.o }, d = o.d || o.w, { Y, H } = B, hw = o.w / 2, hd = d / 2, y = P.y, C1 = '#8d9698', W = (x, z) => B.pt(P, x, z), q0 = W(0, -hd * .7), q1 = W(0, hd * .7), lamp = { a: [q0[0], y + o.h - .25, q0[1]], b: [q1[0], y + o.h - .25, q1[1]], k: 2.1 * o.lit }; Y.world(); if (o.lit) B.tubes.push({ ...lamp });
-      for (const [k, [a, b, n]] of Object.entries(SIDES)) { const A = W(a[0] * hw, a[1] * hd), D = W(b[0] * hw, b[1] * hd), L = Math.hypot(D[0] - A[0], D[1] - A[1]), out = turned(P, n); wall(B, A, D, () => y, y + o.h, { out, lamp, clear: .1, holes: o.doors.includes(k) ? [{ u: L / 2, w: 2.2, y, h: 2.55 }] : [] });
+      for (const [k, [a, b, n]] of Object.entries(SIDES)) { const A = W(a[0] * hw, a[1] * hd), D = W(b[0] * hw, b[1] * hd), L = Math.hypot(D[0] - A[0], D[1] - A[1]), out = turned(P, n); wall(B, A, D, () => y, y + o.h, { out, lamp, clear: .1, holes: o.doors.includes(k) ? [{ u: L / 2, w: 2.3, y, h: 2.62, arch: true }] : [] });
         for (const h of [0, o.h]) Y.rod('galv', C1, [A[0], y + h, A[1]], [D[0], y + h, D[1]], .045, 6); for (const h of [1.75]) if (!o.doors.includes(k)) Y.rod('galv', C1, [A[0], y + h, A[1]], [D[0], y + h, D[1]], .026, 5); }
       const P0 = [], UV = [], A = [], Bb = [], I = [], c = W(0, 0); for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const u = i / 3 - 1, v = j / 3 - 1, p = W(u * hw, v * hd); P0.push(p[0] - c[0], .16 * (1 - Math.max(Math.abs(u), Math.abs(v))), p[1] - c[1]); UV.push(u * hw + 9, v * hd + 9); A.push(...lamp.a, lamp.k); Bb.push(...lamp.b, 0); } for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const a = i * 7 + j; I.push(a, a + 1, a + 7, a + 7, a + 1, a + 8); } B.sheet(P0, UV, A, Bb, I, [c[0], y + o.h, c[1]]);
       for (const s of [-1, 1]) for (const t of [-1, 1]) { const p = W(s * hw, t * hd), g = H(p[0], p[1]); Y.rod('galv', C1, [p[0], g - .15, p[1]], [p[0], y + o.h, p[1]], .045, 7); Y.box('dark', '#4a4a46', p[0], g - .05, p[1], .4, .08, .4); }
@@ -215,11 +218,12 @@ window.CRATER = window.CRATER || {};
       if (!o.off) B.lamps.push({ p: V(top[0], y, top[1]).addScaledVector(d, .25 * k).toArray(), d: d.toArray(), cos: Math.cos(o.angle ?? .62), angle: o.angle ?? .62, col: o.color, k: (stand ? .55 : 1) * o.power, r: o.range ?? (stand ? 26 : 74), size: stand ? .3 : .6, halo: stand ? 2.6 : 6.5, shadow: !!o.shadow, real: o.real !== false, reach: o.reach });
       return {};
     },
-    // Mjolnir, its head in the ground and its handle up, on a low heap of the stone it broke. options: tilt .17, sunk .055, mound true
+    // Mjolnir, its head in the ground and its handle up, on a low heap of the stone it broke. options: tilt .17, sunk .075, mound true
     // (scenes/ultron.js has a simpler one of boxes for a table top; core/characters.js draws one in the hand of 'thor'.)
     hammer(B, P) {
-      const o = { tilt: .17, sunk: .055, mound: true, ...P.o }, { Y, R } = B; if (o.mound) for (let i = 0; i < 90; i++) { const a = i * 2.4 + R(), d = .2 + (i / 90) ** .7 * 1.5, s = .022 + R() ** 3 * .1 * Math.min(1, d * 1.1); B.stone(P, Math.cos(a) * d, -s * .42, Math.sin(a) * d, s, i % 3 ? '#4a392d' : '#5a4637'); }
-      Y.push(0, .02 - o.sunk, 0, .35, 1, o.tilt, -.1); const U = '#7e8488', D = '#565c61';
+      const o = { tilt: .17, sunk: .075, mound: true, ...P.o }, { Y, R } = B; if (o.mound) for (let i = 0; i < 34; i++) { const a = i / 34 * TAU + R() * .15, c = Math.abs(Math.cos(a - .35)), d = .115 + .055 * c + R() * .05; B.stone(P, Math.sin(a) * d, .012 - R() * .02, Math.cos(a) * d, .014 + R() * .026, i % 2 ? '#3a2b21' : '#4a382b'); }
+      if (o.mound) for (let i = 0; i < 90; i++) { const a = i * 2.4 + R(), d = .2 + (i / 90) ** .7 * 1.5, s = .022 + R() ** 3 * .1 * Math.min(1, d * 1.1); B.stone(P, Math.cos(a) * d, -s * .42, Math.sin(a) * d, s, i % 3 ? '#4a392d' : '#5a4637'); }
+      Y.push(0, .02 - o.sunk, 0, .35, 1, o.tilt, -.1); const U = '#76797a', D = '#4e5254';
       Y.bevel('uru', U, 0, 0, 0, .165, .165, .27, 0, 0, 0, .13); for (const s of [-1, 1]) { Y.bevel('uru', D, 0, .012, s * .118, .172, .141, .02, 0, 0, 0, .1); Y.bevel('uru', D, 0, .027, s * .134, .11, .11, .012, 0, 0, 0, .12); } Y.cyl('uru', D, 0, .163, 0, .036, .022, 16);
       Y.cyl('leather', '#4a3324', 0, .175, 0, .0185, .33, 12); Y.small(); for (let i = 0; i < 13; i++) Y.push(0, .19 + i * .0245, 0, i * .8, 1, .32).cyl('leather', '#33231a', 0, 0, 0, .0205, .006, 12), Y.pop(); for (const y of [.17, .335, .5]) Y.cyl('uru', U, 0, y, 0, .023, .013, 14); Y.big(); Y.cyl('uru', U, 0, .51, 0, .024, .028, 14, 0, 0, .8); Y.pipe('leather', '#3b281c', [[.018, .53, 0], [.06, .55, .02], [.085, .47, .035], [.066, .36, .03], [.04, .33, .02], [.028, .4, .01], [.012, .525, -.005]], .0055, 5); Y.pop(); return {};
     },
