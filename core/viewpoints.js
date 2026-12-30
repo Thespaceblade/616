@@ -11,7 +11,8 @@
 //   eye: true     a person's eye: the camera turns about a point 2.4 m ahead of it, so a drag looks round and does not circle t
 //   orbit, maxPolar, camFloor     how far it may be turned and how low it may go, as S.orbit, S.maxPolar and S.camFloor say
 //                                 for the main view; those are used where a point leaves them out
-//   near                          how close to the eye things are still drawn, as S.near says for the main view; left out, the same
+//   near                          how close to the eye things are still drawn, in metres; left out, as in the main view. It is put on S.nearest,
+//                                 which engine.js does not read yet: until it does, nothing nearer than .5 m is drawn, whatever near says
 //   or, for a scene that has to be built for where it is seen from (finer figures and rubble close by):
 //   stand: id => { ... }          tells the scene's own code which viewpoint to build for, '' for the main view. The scene is
 //                                 then built once more for it, behind the cloud, with the camera and limits that build sets
@@ -59,8 +60,7 @@
     set(v, { p, t, fov: c.fov, lim, floor: c.camFloor ?? main.floor, near: c.near ?? main.near });
   }
   function set(v, { p, t, fov, lim, floor, near }) {
-    v.S.near = near; v.cam.near = near || 1; v.cam.updateProjectionMatrix();
-    Object.assign(v.controls, lim); v.home = { p: p.clone(), t: t.clone(), fov }; v.S.camFloor = floor; v.azimuth = Math.atan2(p.x - t.x, p.z - t.z); v.hot = -1;
+    Object.assign(v.controls, lim); v.home = { p: p.clone(), t: t.clone(), fov }; v.S.camFloor = floor; v.S.nearest = near; v.azimuth = Math.atan2(p.x - t.x, p.z - t.z); v.hot = -1;
     NYC.resetView(v); NYC.redraw(3);
   }
 
@@ -82,7 +82,9 @@
       if (v.state !== 'ready') return;                                    // the scene is on its way already, and arrive() puts the camera there
       moving = true;
       if (!reduce()) { v.cloak(); if (!await until(() => v.mist?.veil >= 1, mine)) return; }
-      place(); moving = false; if (v.mist) v.part();
+      place();
+      let drawn = 0; if (v.mist && !await until(() => ++drawn > 3, mine)) return;   // what has not been drawn before goes to the graphics card inside the cloud, not as it opens
+      moving = false; if (v.mist) v.part();
     }
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.point); });
     // A scene built for a viewpoint takes a moment: it starts when the pointer or the keyboard comes to its button.
@@ -96,14 +98,14 @@
     }
     function leave() {
       turn++; clearTimeout(lean); show(null);
-      if (main && !main.S.dropped) { main.S.camFloor = main.floor; main.S.near = main.near; }
+      if (main && !main.S.dropped) { main.S.camFloor = main.floor; main.S.nearest = main.near; }
       if (main && main.S === v.S && v.controls) {   // shown again without a flight, it is at its main view
         v.home = { p: main.p, t: main.t, fov: main.fov }; Object.assign(v.controls, main.lim); if (moving && v.mist && !v.mist.open) v.part();
       }
       v.points = null; v.ctlW = 0; key = main = null; list = []; now = ''; moving = false; el.hidden = true; el.textContent = '';
     }
     function arrive() {
-      const S = v.S, own = S.point ? null : { S, p: v.home.p.clone(), t: v.home.t.clone(), fov: v.home.fov, lim: Object.fromEntries(LIMITS.map(k => [k, v.controls[k]])), floor: S.camFloor, near: S.near };
+      const S = v.S, own = S.point ? null : { S, p: v.home.p.clone(), t: v.home.t.clone(), fov: v.home.fov, lim: Object.fromEntries(LIMITS.map(k => [k, v.controls[k]])), floor: S.camFloor, near: S.nearest };
       if (key && S.key === key) {   // from one of its viewpoints to another, by way of another build
         read(S); if (own) { main = main?.S === S ? main : own; } moving = false; place(); return;
       }
