@@ -83,7 +83,7 @@
     const c = v.controls; c.enableDamping = false; c.update(); c.enableDamping = true;   // what is left of the last drag would push it off its way
     Object.assign(c, { enabled: false, autoRotate: false, minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity });
     v.S.camFloor = Math.min(v.S.camFloor ?? .8, to.floor ?? .8); v.home = { p: to.p.clone(), t: to.t.clone(), fov: to.fov }; v.swing = 0; v.hot = -1;
-    v.fly = { t0: performance.now(), f0: v.cam.fov, f1: to.fov, p0: v.cam.position.clone(), q0: c.target.clone(), p1: rest(v, to), q1: look, lift };
+    v.fly = { quiet: true, f0: v.cam.fov, f1: to.fov, p0: v.cam.position.clone(), q0: c.target.clone(), p1: rest(v, to), q1: look, lift };
   }
 
   function row(v, host) {

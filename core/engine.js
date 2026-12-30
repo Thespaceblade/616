@@ -434,7 +434,7 @@
   }
   // While the front page opens into the globe (swoop, below), or the cloud parts from a scene, nothing is built behind it:
   // the picture has every frame to itself.
-  const hush = () => views.some(v => v.swoop || v.mist?.open), hushed = async () => { while (hush()) await new Promise(r => setTimeout(r, 80)); };
+  const hush = () => views.some(v => v.swoop || v.mist?.open || v.fly?.quiet), hushed = async () => { while (hush()) await new Promise(r => setTimeout(r, 80)); };
   let breath = 0;
   K.breathe = async () => {
     if (hush()) await hushed();
@@ -1588,7 +1588,7 @@
     for (const R of reels) R.step(dt, top);
     let busy = reels.some(R => R.fade) || staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.mist || v.state === 'loading');
     queue();
-    const Se = eager && !views.some(v => v.trip) ? built.get(eager) : null;
+    const Se = eager && !views.some(v => v.trip || v.fly?.quiet) ? built.get(eager) : null;
     if (Se && (Se.drawn || Se.costly && guessed)) eager = null;
     const priming = !!Se && !Se.drawn && !!eager;
     // First, move everything to this frame's state and see whether any view's picture changed.
@@ -1612,7 +1612,7 @@
         else { S.t += reduce ? 0 : dt; for (const f of S.ups) f(S.t, reduce ? 0 : dt); live = true; }
       }
       if (v.fly) {
-        const f = v.fly, k = reduce ? 1 : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);
+        const f = v.fly, k = reduce ? 1 : f.quiet ? f.u = Math.min(1, (f.u || 0) + Math.min(dt, .034) / 1.8) : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);   // quiet: from one viewpoint to another (core/viewpoints.js). Nothing is built meanwhile, and a slow frame slows it down
         const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
         v.cam.position.lerpVectors(f.p0, f.p1, e);
         v.controls.target.lerpVectors(f.q0, f.q1, e);
