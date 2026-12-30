@@ -152,7 +152,7 @@ window.SC = (() => {
     // Real scale: the Avengers stand on the viaduct deck in front of Grand Central, 1.8 m tall among 2 m soldiers.
     // They stand where the bridge from Pershing Square lands on the roadway in front of the terminal (the district's anchor).
     const hp = mid.at('hero'), hero = [hp[0], hp[2]], deckY = mid.anchors.deckY;
-    const lev = CHI.invasion(S, { met, gct, chr, pc, heist, ix: B.ix, gc: mid.anchors.terminal, hero: [hero[0], deckY, hero[1]], spots: spots(B.ix, heist ? 30 : 80, gct[0], gct[1], 300, rng(31), 2) }).lev;
+    const { lev, divers } = CHI.invasion(S, { met, gct, chr, pc, heist, ix: B.ix, when: K.still ? 28 : null, gc: mid.anchors.terminal, hero: [hero[0], deckY, hero[1]], spots: spots(B.ix, heist ? 30 : 80, gct[0], gct[1], 300, rng(31), 2) });
     // the still's frame: origin at the Avengers on the deck, x to the east side of Park Avenue, z south along it
     const sx = Math.sin(GRID), sz = Math.cos(GRID), fr = (lx, ly, lz) => [hero[0] + lx * sz + lz * sx, deckY + ly, hero[1] - lx * sx + lz * sz];
     S.frameAt = fr; S.maxPolar = Math.PI * .8;
@@ -199,6 +199,9 @@ window.SC = (() => {
     if (K.still && !heist) {
       // On a wide screen it stands clear of the Vanderbilt statue's pedestal, whose bare side would fill the left of the view.
       S.still = 28; S.cam = innerWidth < innerHeight * .8 ? cam(fr(-2.5, 2.4, -7.5), fr(2, 7, 30), 60) : cam(fr(-3, 2.5, -5.3), fr(8.5, 7, 30), 60); S.orbit = { az: [-.5, .5], dist: [.45, 1.05], polar: [1.05, Math.PI * .62] };
+      // The second view, from the button: the portal over Stark Tower and the Leviathans on their way down, from over Murray Hill.
+      const tall = innerWidth < innerHeight * .8, w = tall ? [mg(met, 330, -760), 190, 350, 74] : [mg(met, 330, -620), 150, 370, 62];
+      S.wide = { p: [w[0][0], w[1], w[0][1]], t: [met[0], w[2], met[1]], fov: w[3], over: 120, orbit: { az: [-.3, .3], dist: [.8, 1.15], polar: [1.6, 2] }, only: divers, label: 'See the portal', back: 'Back to the team' };
       if (window.STK) { await pause(); const k = battleStill(S, fr, deckY); await pause(); battleStreets(S, k, paved, fr, deckY, mid.anchors); k.finish('Park Avenue viaduct, still'); STK.hold(S); }
     }
     if (K.still && heist) {
