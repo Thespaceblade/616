@@ -16,12 +16,14 @@
 //   RACERS.debris(S, { x, y, z, n, r, dir, spread, seed, col, t })        torn plate, bolts, pipes and glass on the ground (or, with t, on their way)
 //   RACERS.skid(S, points, { w, two, a })      tyre marks along points [[x, z], ...] at height y          RACERS.scorch(S, { x, y, z, r, seed, a })
 //   RACERS.smoke(S, { x, y, z, h, r, n, a, col, drift, rate, seed })      smoke off a wreck, h metres high from a source r across; runs by itself
+//   RACERS.join(S, [G, ...])     wrecks and pieces that lie together and will not move again: one mesh for each surface. The groups stay where they were
+//   RACERS.kit { Soup, slice, crumple, finish, place }     the tools the cars are made and cut with, for another body (core/limousine.js)
 // Marks lie `y` above nothing: give the height of the road. Nothing else here moves unless the scene calls set(t).
 window.RACERS = (() => {
   'use strict';
   const T = THREE, { PI, sin, cos, abs, min, max, hypot, floor, exp } = Math, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v)), SIDES = [-1, 1];
   const lite = () => !!(window.LOOK && LOOK.state && LOOK.state.tier !== 'full');
-  const SURF = ['paint', 'metal', 'rubber', 'dark', 'decal'];
+  const SURF = ['paint', 'metal', 'rubber', 'dark', 'decal', 'glass'];
 
   // ---------------------------------------------------------------- loose triangles that know their surface and their part
   class Soup {
@@ -90,7 +92,7 @@ window.RACERS = (() => {
   let paints = null, NUM = new Map();
   function mats() {
     if (paints) return paints; const N = 256, dirt = K.tex(K.cv(N, N, (g, w) => { const R = K.rng(73); g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(30,26,22,${.05 * R()})`; g.fillRect(R() * w, R() * w, 1 + R() * 5, 1 + R() * 14); } }), true), sh = m => K.shared ? K.shared(m) : m; void N;
-    return paints = { paint: sh(K.mat.physical({ vertexColors: true, roughness: .34, metalness: .12, clearcoat: lite() ? 0 : .8, clearcoatRoughness: .14, side: T.DoubleSide })), metal: sh(K.mat({ vertexColors: true, roughness: .36, metalness: .82, side: T.DoubleSide })), rubber: sh(K.mat({ vertexColors: true, roughness: .86, map: dirt, side: T.DoubleSide })), dark: sh(K.mat({ vertexColors: true, roughness: .75, metalness: .2, side: T.DoubleSide })), rim: sh(K.mat.basic({ vertexColors: true, side: T.DoubleSide, toneMapped: true })) };
+    return paints = { paint: sh(K.mat.physical({ vertexColors: true, roughness: .34, metalness: .12, clearcoat: lite() ? 0 : .8, clearcoatRoughness: .14, side: T.DoubleSide })), metal: sh(K.mat({ vertexColors: true, roughness: .36, metalness: .82, side: T.DoubleSide })), rubber: sh(K.mat({ vertexColors: true, roughness: .86, map: dirt, side: T.DoubleSide })), dark: sh(K.mat({ vertexColors: true, roughness: .75, metalness: .2, side: T.DoubleSide })), rim: sh(K.mat.basic({ vertexColors: true, side: T.DoubleSide, toneMapped: true })), glass: sh(K.mat({ vertexColors: true, roughness: .08, metalness: .3, transparent: true, opacity: .34, depthWrite: false, side: T.DoubleSide })) };
   }
   function numeral(n) { if (NUM.has(n)) return NUM.get(n); const t = K.tex(K.cv(128, 128, (g, w) => { g.clearRect(0, 0, w, w); g.fillStyle = '#f4f3ee'; g.beginPath(); g.arc(w / 2, w / 2, w * .48, 0, 7); g.fill(); g.fillStyle = '#121316'; g.font = `900 ${w * .62}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, w / 2, w * .54); })), m = K.mat({ map: t, transparent: true, roughness: .4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexColors: true }); NUM.set(n, K.shared ? K.shared(m) : m); return NUM.get(n); }
 
@@ -101,7 +103,7 @@ window.RACERS = (() => {
       // normals shared by faces of a part that meet within 40 degrees
       L.forEach((t, i) => t.p.forEach(p => { const k = t.k + ':' + p.map(v => v.toFixed(3)).join(); (key.get(k) || key.set(k, []).get(k)).push(i); }));
       L.forEach((t, i) => t.p.forEach((p, j) => { const l = key.get(t.k + ':' + p.map(v => v.toFixed(3)).join()), m = [0, 0, 0]; for (const e of l) if (fn[e][0] * fn[i][0] + fn[e][1] * fn[i][1] + fn[e][2] * fn[i][2] > .77) for (let q = 0; q < 3; q++) m[q] += fn[e][q]; const r = hypot(...m) || 1; P.push(...p); N.push(m[0] / r, m[1] / r, m[2] / r); const k = 1 - scorch * .75 * clamp(.5 + .5 * wob(p[0], p[1], p[2], seed + 5) - .15, 0, 1); C.push(t.c[0] * k, t.c[1] * k, t.c[2] * k); U.push(...(t.uv ? t.uv[j] : [p[2] * .8 + p[0] * .5, p[1] + p[0] * .5])); }));
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); const m = new T.Mesh(g, s === 'decal' ? numeral(String(o.number)) : M[s]); m.castShadow = s !== 'decal'; m.receiveShadow = true; m.name = 'Racer ' + s; m.userData.keep = true; G.add(m);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); const m = new T.Mesh(g, s === 'decal' ? numeral(String(o.number)) : M[s]); m.castShadow = s !== 'decal' && s !== 'glass'; m.receiveShadow = true; m.name = 'Racer ' + s; m.userData.keep = true; G.add(m);
     }
     if (edges && edges.length && o.heat !== 0) {                                      // molten metal along the cut, brightest where it is thin
       const P = [], C = [], h = o.heat ?? .7, n = new T.Vector3(...o.cut.n).normalize().multiplyScalar(o.side < 0 ? 1 : -1); for (const [a, b] of edges) { if (hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < .002) continue; const w = .012 + .02 * h * (1 + .5 * wob(a[0] * 3, a[1] * 3, a[2] * 3, 9)), e = clamp(h * (.75 + .3 * wob(a[0] * 2, a[1] * 2, a[2] * 2, 4)), .08, 1), c = [2.6 * e + .15, 1.25 * e * e + .03, .5 * e * e * e], up = [n.x * w, n.y * w, n.z * w], q = [a, b, b.map((v, i) => v - up[i] * -1), a.map((v, i) => v - up[i] * -1)], out = p => p.map((v, i) => v + up[i] * -.35); for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...out(q[i])); C.push(...c); } }
@@ -132,6 +134,25 @@ window.RACERS = (() => {
       else if (kind < .75) { q.on('metal', '#a4a9ad'); q.bar([-s * 1.6, .015, 0], [s * 1.2, .015 + s * .2, s * .4], .012, 5); } else if (kind < .92) { q.on('dark', '#1a1b1d'); q.box(0, s * .15, 0, s * .8, s * .3, s * .5); } else { q.on('metal', '#c4a14d'); q.spin(.03, 0, [[-.02, .04], [.02, .04]], 6); } q.m = null; }
     const G = finish(q, null, {}); G.name = 'Racer debris'; if (S) S.add(G); return G;
   }
+  // One mesh for each material of everything in `list`. Each group keeps its place, and its footprint for the shadow under it (look.js contacts).
+  function join(S, list) {
+    const by = new Map(), inv = new T.Matrix4(), rel = new T.Matrix4(), box = new T.Box3();
+    for (const G of list) {
+      G.updateMatrixWorld(true); inv.copy(G.matrixWorld).invert(); const foot = new T.Box3(), all = new T.Box3();
+      const parts = []; G.traverse(m => { if (m.isMesh && /^(Racer |Molten)/.test(m.name)) parts.push(m); }); for (const m of parts) {
+        if (m.castShadow) { m.geometry.computeBoundingBox(); foot.union(box.copy(m.geometry.boundingBox).applyMatrix4(rel.multiplyMatrices(inv, m.matrixWorld))); all.union(box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); }
+        (by.get(m.material) || by.set(m.material, []).get(m.material)).push(m); m.parent.remove(m);
+      }
+      if (!all.isEmpty() && all.max.y - all.min.y >= .3) G.userData.feet = [foot];
+    }
+    const out = new T.Group(); out.name = 'Racer wrecks'; out.userData.keep = out.userData.noContact = true;
+    for (const [mat, L] of by) {
+      const g = new T.BufferGeometry(); for (const n of Object.keys(L[0].geometry.attributes)) { const k = L[0].geometry.attributes[n].itemSize, A = new Float32Array(L.reduce((c, m) => c + m.geometry.attributes[n].array.length, 0)); let i = 0;
+        for (const m of L) { const a = m.geometry.attributes[n].clone(); if (n === 'position') a.applyMatrix4(m.matrixWorld); if (n === 'normal') a.applyNormalMatrix(new T.Matrix3().getNormalMatrix(m.matrixWorld)); A.set(a.array, i); i += a.array.length; } g.setAttribute(n, new T.BufferAttribute(A, k)); }
+      const o = new T.Mesh(g, mat); o.name = L[0].name; o.castShadow = L[0].castShadow; o.receiveShadow = L[0].receiveShadow; o.userData.keep = o.userData.noContact = true; out.add(o); L.forEach(m => m.geometry.dispose());
+    }
+    S.add(out); return out;
+  }
   let soot = null, tread = null; const sootTex = () => soot || (soot = K.shared ? K.shared(K.tex(K.cv(256, 256, burnt))) : K.tex(K.cv(256, 256, burnt)));
   function burnt(g, w) { const R = K.rng(41); g.clearRect(0, 0, w, w); for (let i = 0; i < 240; i++) { const a = R() * 7, d = w * .36 * Math.pow(R(), .8), s = w * (.03 + .1 * R()) * (1 - d / w), x = w / 2 + cos(a) * d, y = w / 2 + sin(a) * d, G = g.createRadialGradient(x, y, 0, x, y, s); G.addColorStop(0, `rgba(10,9,8,${.28 * R()})`); G.addColorStop(1, 'rgba(10,9,8,0)'); g.fillStyle = G; g.fillRect(x - s, y - s, 2 * s, 2 * s); } g.lineCap = 'round'; for (let i = 0; i < 70; i++) { const a = R() * 7, d = w * (.1 + .16 * R()), e = d + w * (.05 + .18 * R()); g.strokeStyle = `rgba(12,10,9,${.1 + .22 * R()})`; g.lineWidth = 1 + R() * 3; g.beginPath(); g.moveTo(w / 2 + cos(a) * d, w / 2 + sin(a) * d); g.lineTo(w / 2 + cos(a + .06) * e, w / 2 + sin(a + .06) * e); g.stroke(); } }
   const lay = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, roughness: .95 };
@@ -146,5 +167,5 @@ window.RACERS = (() => {
     const R = K.rng((o.seed || 1) * 53 + 3), n = Math.round((o.n || 12) * (lite() ? .6 : 1)), h = o.h || 5, r = o.r || .5, d = o.drift || [.5, 0, .2], G = new T.Group(), P = []; G.name = 'Smoke'; G.position.set(o.x || 0, o.y || 0, o.z || 0); for (let i = 0; i < n; i++) { const m = new T.Sprite(K.fx.sprite('smoke', { map: K.smokeTex, color: o.col || '#6d6a66', transparent: true, depthWrite: false, opacity: 0, rotation: R() * 6.3 })); m.renderOrder = 6; m.userData.keep = m.userData.dynamic = true; G.add(m); P.push({ m, ph: (i + .6 * R()) / n, a: R() * 6.3, w: R(), turn: (R() - .5) * .5 }); }
     const set = t => { for (const p of P) { const u = ((t * (o.rate || .11) + p.ph) % 1 + 1) % 1, y = h * u * (.75 + .5 * p.w), s = r * (.9 + 4.2 * u) * (.8 + .5 * p.w); p.m.position.set(sin(p.a) * r * .5 + d[0] * y * u + sin(u * 5 + p.a) * .16 * y * .3, y + s * .2, cos(p.a) * r * .5 + d[2] * y * u); p.m.scale.set(s, s, 1); p.m.material.rotation = p.a + p.turn * u * 3; p.m.material.opacity = (o.a ?? .5) * min(1, u * 9) * (1 - u) ** 1.4; } }; set(S.still ?? 3); S.up(set); S.add(G); return G;
   }
-  return { car, wheel, crash, debris, scorch, skid, smoke, FRONT, REAR };
+  return { car, wheel, crash, debris, scorch, skid, smoke, join, FRONT, REAR, kit: { Soup, slice, crumple, finish, place } };
 })();
