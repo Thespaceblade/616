@@ -12,6 +12,8 @@ window.PLACES = {
   venice: { name: 'Venice', at: [45.438, 12.336],
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
+  monaco: { name: 'Monaco', at: [43.7356, 7.4227],
+    credit: 'Streets, buildings and the circuit: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground levels: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">sources</a>).' },
   beyond: { name: 'Beyond Earth' },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
@@ -50,6 +52,9 @@ window.EVENTS = [
   { id: 'rebirth', y: 1943, year: '1943', title: 'Project Rebirth', place: 'An antique shop in Brooklyn', boro: 'Brooklyn', film: 'Captain America: The First Avenger', rel: '2011',
     text: 'Five recruiting offices have turned Steve Rogers down, but Dr. Abraham Erskine picks him for the Strategic Scientific Reserve. In a lab hidden behind a Brooklyn antique shop, Howard Stark floods him with Vita-Rays and the super-soldier serum works. Seconds later a Hydra agent shoots Erskine and runs with the last vial.',
     after: 'Rogers chases the assassin, Heinz Kruger, to the waterfront and hauls his one-man submarine onto the pier. Kruger swallows a cyanide capsule before he can be questioned.' },
+  { id: 'monaco', where: 'monaco', y: 2009.96, year: 'c. 2010', title: 'Whiplash at the Grand Prix', place: 'The harbour front, Circuit de Monaco', boro: 'Monaco', film: 'Iron Man 2', rel: '2010',
+    text: 'Tony Stark takes the wheel of his own car at the Monaco Historic Grand Prix. Ivan Vanko walks onto the track with two electrified whips and slices the cars apart, Tony’s among them. Happy Hogan and Pepper Potts get a suitcase to him, and it unfolds into the Mark V.',
+    after: 'Tony lets the whips wrap round the suit, gets hold of Vanko and tears the reactor off his chest. Vanko is arrested. Justin Hammer later breaks him out of prison to build armor for him.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Justin Hammer's drone showcase at the Stark Expo turns into an ambush. Ivan Vanko has rewritten the drones and Rhodes's War Machine armor, and they open fire on the crowd. Natasha Romanoff breaks into Hammer Industries and gives Rhodes back control of his suit.",
     after: 'Tony and Rhodes wipe out the drones, then Vanko in his Whiplash armor. The last drones self-destruct across the Expo grounds, and Tony pulls Pepper Potts clear just in time.' },
