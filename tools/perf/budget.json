@@ -16,7 +16,7 @@
   "valkyrie": { "local": { "tris": 445138, "calls": 278, "secs": 13 } },
   "londonGreenwich": { "local": { "tris": 1494203, "calls": 50, "secs": 8.6 }, "ci": { "tris": 1566737, "calls": 52, "secs": 142.6 } },
   "londonBridge": { "local": { "tris": 1539227, "calls": 231, "secs": 18.4 }, "ci": { "tris": 1613947, "calls": 242, "secs": 343.3 } },
-  "londonCamden": { "local": { "tris": 1121583, "calls": 106, "secs": 8.2 }, "ci": { "tris": 1175707, "calls": 110, "secs": 152.8 } },
+  "londonCamden": { "local": { "tris": 1121583, "calls": 106, "secs": 8.2 }, "ci": { "tris": 1269858, "calls": 210, "secs": 152.8, "views": { "railway": { "tris": 463174, "calls": 58 } } } },
   "dcmonument": { "local": { "tris": 1258500, "calls": 392, "secs": 10.4 }, "ci": { "tris": 750254, "calls": 262, "secs": 295 } },
   "dcwhitehouse": { "local": { "tris": 1899003, "calls": 474, "secs": 13.6 }, "ci": { "tris": 1954160, "calls": 448, "secs": 252.4 } },
   "dchains": { "local": { "tris": 1604437, "calls": 347, "secs": 12.6 }, "ci": { "tris": 1574434, "calls": 368, "secs": 304.9 } },

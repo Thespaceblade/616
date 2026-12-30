@@ -137,7 +137,7 @@
   }
 
   // ------------------------------------------------------------------ the towpath
-  // The ground of the stage is cut out of the place's own and laid again in the same material, with one every 7.5 cm where Sersi makes it flow, if she is there, and 11 cm if not: broken, wet, or softened. dm: r where the
+  // The ground of the stage is cut out of the place's own and laid again in the same material, with a vertex every 7.5 cm where Sersi makes it flow, if she is there, and 11 cm if not: broken, wet, or softened. dm: r where the
   // setts are gone, g cracks, b wet.
   const STAGE = [-6.5, 0, 5.3, 8.3];
   function plan(L, set) {
