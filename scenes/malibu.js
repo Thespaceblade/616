@@ -1,9 +1,11 @@
 // 616 | The Malibu coast at night: a headland over the Pacific, a curved house on the cliff, the coast road and the lights up the hills.
-// The setting of an event that is NOT FINISHED: nobody is in it, nothing stands in for who is missing, and no page of the site shows it.
-// It is seen on dev/malibu.html. The armor goes in the slot of scenes/malibu-armor.js; nothing in this file has to change for it.
+// The first flight of the Mark II in Iron Man (2008). The armor is in the slot of scenes/malibu-armor.js. dev/malibu.html has every view.
 //
-// Modelled by hand, not from a survey. The headland and the house are this scene's own designs; the house is not the one in the film. For the
-// moon to stand over the water, the sea is to the north here; in Malibu it is to the south.
+// Modelled by hand, not from a survey. The headland and the house are this scene's own designs; the house is not the one in the film.
+//
+// The land, the sea and the house are laid out in the site's own axes, with the sea toward -z. build() then turns the whole site half round, so in
+// the scene the sea is to the south (+z), as in Malibu, and west is -x. KEYS, SHOTS and all that flies are in the scene's axes: turned() goes
+// from one to the other, either way.
 //
 //   coast    foot(x) the shoreline, land(x, z) the ground, groundMat: rock beds and chaparral per pixel      spray   surf on the rocks
 //   heavens  cloud, glow and stars      sea   swell, surf, foam, the moon and the lamps in it      far   streets, homes and the town
@@ -17,7 +19,7 @@ window.MALIBU = (() => {
   const fbm = (x, y, n = 4) => { let s = 0, a = .5, k = 0; for (let i = 0; i < n; i++) { s += a * noise(x, y); k += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= .5; } return s / k; };
 
   // ================================================================ the coast
-  const TOP = 34, MOON = V(.3, .6, -.5).normalize();   // look.js's moon
+  const TOP = 34, MOON = V(.3, .6, -.5).normalize(), turned = ([x, y, z]) => [-x, y, -z];   // MOON: in the site's axes, over the water
   // The line where the cliff meets the water: a headland under the house, coves either side, and far off the bay's two arms.
   const foot = x => 24 - 58 * Math.exp(-((x / 66) ** 2)) + (fbm(x * .02 + 40, 3.1) - .5) * 26 * ss(30, 90, Math.abs(x)) + (fbm(x * .11, 8.2, 3) - .5) * 7 - 34 * Math.exp(-(((x - 330) / 70) ** 2)) - 30 * Math.exp(-(((x + 300) / 90) ** 2)) - 820 * ss(700, 2700, Math.abs(x)) + 90 * ss(0, 700, Math.abs(x));
   const brow = x => lerp(20 + (fbm(x * .012, 5.5) - .5) * 16, TOP, Math.exp(-((x / 90) ** 4)));   // how high the bluff stands
@@ -53,7 +55,7 @@ window.MALIBU = (() => {
         #endif
         gW = (modelMatrix * q).xyz; gU = normalize(mat3(modelMatrix) * n); }`);
       sh.fragmentShader = 'varying vec3 gW, gU;\n' + GN + sh.fragmentShader.replace('#include <color_fragment>', `
-        vec3 gP = gW; float gD = length(vViewPosition), gFar = smoothstep(900., 200., gD), gS = ${rock ? '1.' : 'smoothstep(.86, .6, normalize(gU).y + (gn(gP * .13) - .5) * .22)'}, gBig = gf(gP * .045), gFine = gf(gP * 1.3);
+        vec3 gP = vec3(-gW.x, gW.y, -gW.z); float gD = length(vViewPosition), gFar = smoothstep(900., 200., gD), gS = ${rock ? '1.' : 'smoothstep(.86, .6, normalize(gU).y + (gn(gP * .13) - .5) * .22)'}, gBig = gf(gP * .045), gFine = gf(gP * 1.3);
         // sandstone and shale: tilted beds of uneven thickness, joints across them, darker partings
         float s = gP.y * .3 + gP.x * .021 + gBig * 2.4, b = floor(s), k = fract(s), hb = gh(vec3(b, 3., 7.)), part = smoothstep(.0, .2, k + (gFine - .5) * .16) * smoothstep(1., .9, k), lam = gn(vec3(gP.x * .3, gP.y * 2.6 + gBig * 4., gP.z * .3)), chunk = gn(vec3(gP.x * .23 + b * 3., gP.y * .16, gP.z * .23));
         float joint = smoothstep(.0, .13, abs(gn(vec3(gP.x * .42, gP.y * .07 + b * 5., gP.z * .42)) - .5)), seep = smoothstep(.55, .75, gn(vec3(gP.x * .16, gP.y * .02, gP.z * .16)));
@@ -114,7 +116,7 @@ window.MALIBU = (() => {
   function heavens(S) {
     // not marked transparent, or it would be drawn after the ground and over it; its own blending works all the same
     const m = new T.ShaderMaterial({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { moon: { value: MOON } }, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-      vertexShader: 'varying vec3 v; void main(){ v = position; vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = q.xyww; }',
+      vertexShader: 'varying vec3 v; void main(){ v = position; vec4 q = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = q.xyww; }',
       fragmentShader: `uniform vec3 moon; varying vec3 v; ${GN}
         float cloud(vec2 p){ vec2 w = vec2(gf(vec3(p * .7, 2.)), gf(vec3(p * .7, 9.))) * 1.5; return gf(vec3(p * vec2(.75, 1.5) + w, 4.)) * .72 + gf(vec3(p * 3.1 + w * 2., 8.)) * .28; }
         void main(){ vec3 d = normalize(v); float y = max(d.y, 0.), coast = smoothstep(-.5, .9, d.z), side = pow(abs(d.x), 3.);
@@ -148,7 +150,7 @@ window.MALIBU = (() => {
         float fb(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * n(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
         float rdg(vec2 p){ return 1. - abs(n(p) * 2. - 1.); }
         float hgt(vec2 p){ vec2 s = p + vec2(n(p * .11 + time * .1), n(p * .13 + 4.)) * 5.; return fb(s * vec2(.13, .26) + vec2(time * .14, time * .25)) * 1.25 + rdg(s * vec2(.21, .42) + vec2(time * .12, time * .33)) * .42 + rdg(p * vec2(.62, 1.05) + vec2(-time * .3, time * .55)) * .2 + n(p * vec2(1.5, 2.3) + vec2(-time * .7, time * .6)) * .15; }
-        void main(){ vec3 e = w - cameraPosition; float D = length(e); vec3 v = e / D; float fade = 1. / (1. + D * .0045), q = .18 + D * .0022;
+        void main(){ vec3 e = w - vec3(-cameraPosition.x, cameraPosition.y, -cameraPosition.z); float D = length(e); vec3 v = e / D; float fade = 1. / (1. + D * .0045), q = .18 + D * .0022;
           vec2 p = w.xz; float c = hgt(p); vec3 nn = normalize(vec3((c - hgt(p + vec2(q, 0.))) / q * fade * .85, 1., (c - hgt(p + vec2(0., q))) / q * fade * .85));
           float fr = .02 + .98 * pow(1. - max(0., dot(-v, nn)), 5.); fr = mix(fr, .34, smoothstep(300., 4000., D) * .5); vec3 r = reflect(v, nn); float up = max(0., r.y);
           vec3 sky = mix(vec3(.052, .058, .086), vec3(.008, .013, .03), pow(up, .45)) + vec3(.075, .044, .026) * exp(-up * 7.) * (.25 + .9 * smoothstep(-.3, .9, r.z)) + vec3(.02, .025, .036) * fb(r.xz / (up + .16) * 2.), deep = mix(vec3(.0015, .006, .012), vec3(.004, .02, .026), smoothstep(46., 2., sh)); vec3 col = mix(deep, sky, fr);
@@ -342,36 +344,39 @@ window.MALIBU = (() => {
     launch: { name: 'On the terrace', from: [-8.4, F1 + 1.75, PAD.z - 5.4], to: [3.4, F1 + 3.1, 8], fov: 58, note: 'The house, from the end of the deck.', fly: { at: 2.75, from: [-3.9, F1 + 1.5, PAD.z - 6.6], to: [.3, F1 + 3.4, PAD.z + 1], fov: 56 } },
     out: { name: 'From the upper terrace', from: [17.3, F1 + 5.7, -1.2], to: [-25, F1 - 3.4, -13], fov: 60, note: 'Over the terrace and the pool to the bay.', fly: { at: 6 } },
     skim: { name: 'Over the water', from: [47, 3.1, -92], to: [2, 21, -22], fov: 54, note: 'Up at the headland from low over the water.', fly: { at: 11.9, on: 1, from: [6.6, 1.1, -4.6], to: [-2.4, .1, 3.4], fov: 52 } },
-    chase: { name: 'From the east', from: [122, 58, -122], to: [4, 27, -4], fov: 36, note: 'The headland from the east.', fly: { at: 16.7, on: 1, from: [5.6, 3.4, -8.2], to: [-2.4, -2.6, 6], fov: 54 } },
+    chase: { name: 'From the west', from: [122, 58, -122], to: [4, 27, -4], fov: 36, note: 'The headland from the west.', fly: { at: 16.7, on: 1, from: [5.6, 3.4, -8.2], to: [-2.4, -2.6, 6], fov: 54 } },
     land: { name: 'Over the terrace', from: [-31, F1 + 13, -47], to: [5, F1 + 1.4, 3], fov: 48, note: 'The terrace and the house from the air.', fly: { at: 21, on: 1, from: [-3.6, -.9, -5.4], to: [.2, -.2, 1.4], fov: 54 } },
     coast: { name: 'The whole coast', from: [-176, 92, -214], to: [22, 34, 20], fov: 46, note: 'The headland, the coast road and the bay.', fly: { at: 8.4 } },
   };
+  for (const k of KEYS) k.p = turned(k.p);
+  for (const s of Object.values(SHOTS)) for (const c of [s, s.tall, s.fly, s.fly.tall]) if (c && c.from) { c.from = turned(c.from); c.to = turned(c.to); }
   async function build(S) {
     const q = new URLSearchParams(location.search), pause = SC._h.pause, lite = innerWidth < 760, tall = innerWidth < innerHeight * .8; S.anchors = S.anchors || {};
-    const pre = { tod: 'night', weather: 'clear', sky: { top: '#03050b', mid: '#1a2333', bot: '#0b0f16', stars: 1, fog: '#141c2b', near: 500, far: 5200 }, li: { sky: '#6076a4', ground: '#262430', hemi: .5, sunCol: '#b4c1e4', sun: .6, dir: MOON.toArray() }, lit: 1, exp: 1.1 };
+    const pre = { tod: 'night', weather: 'clear', sky: { top: '#03050b', mid: '#1a2333', bot: '#0b0f16', stars: 1, fog: '#141c2b', near: 500, far: 5200 }, li: { sky: '#6076a4', ground: '#262430', hemi: .5, sunCol: '#b4c1e4', sun: .6, dir: turned(MOON.toArray()) }, lit: 1, exp: 1.1 };
     S._pre = pre; S.lookAs = 'night'; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 90, at: [0, 30, 0] }); S.exposure = 1.1; await pause();
     // core/look.js gives every clear night one moon, one sky light and one haze, made for a lit city. This coast has only the moon, so it is
     // stronger here and comes from further round the side, which shows the shape of the cliffs. Set before each frame drawn (S.cull):
     // look.js sets its own when the scene is first drawn, after a still has run its S.up for the last time.
     // The night's low mist bank, made for streets, would lie over the hills as a grey sheet: left out. The clouds are heavens()'s.
-    const side0 = V(.66, .52, -.5).normalize(), air = C('#222b42'), night = () => { const w = S._w; if (!w) return; if (w.sun) { w.sun.intensity = 1.25; w.sun.color.set('#a9bff0'); w.sun.position.copy(w.sun.target.position).addScaledVector(side0, w.dist); } S._fit?.dir.copy(side0); if (S._sky && S._sky.preset.fog && S._sky.preset.fog.bank) { S.scene.fog?.color.copy(air); S._sky.set(K.sky.fromWorld(w.state, { fog: { haze: .00011, height: 170, bank: 0 }, clouds: { cover: 0, cirrus: 0 } })); } w.hemi.intensity = .46; w.hemi.color.set('#5d72a4'); w.hemi.groundColor.set('#2b2a30'); if (S.scene.fog) { S.scene.fog.color.copy(air); S.scene.fog.near = 260; S.scene.fog.far = 5200; } }, seen = S.cull; S.cull = c => { seen?.(c); night(); };
-    heavens(S); const M = stuff(); coast(S, lite); spray(S, lite); await pause(); house(S, M); await pause(); const glow = grounds(S, M, lite); await pause(); far(S, glow, lite); await pause();
+    const side0 = V(-.66, .52, .5).normalize(), air = C('#222b42'), night = () => { const w = S._w; if (!w) return; if (w.sun) { w.sun.intensity = 1.25; w.sun.color.set('#a9bff0'); w.sun.position.copy(w.sun.target.position).addScaledVector(side0, w.dist); } S._fit?.dir.copy(side0); if (S._sky && S._sky.preset.fog && S._sky.preset.fog.bank) { S.scene.fog?.color.copy(air); S._sky.set(K.sky.fromWorld(w.state, { fog: { haze: .00011, height: 170, bank: 0 }, clouds: { cover: 0, cirrus: 0 } })); } w.hemi.intensity = .46; w.hemi.color.set('#5d72a4'); w.hemi.groundColor.set('#2b2a30'); if (S.scene.fog) { S.scene.fog.color.copy(air); S.scene.fog.near = 260; S.scene.fog.far = 5200; } }, seen = S.cull; S.cull = c => { seen?.(c); night(); };
+    const before = new Set(S.scene.children); heavens(S); const M = stuff(); coast(S, lite); spray(S, lite); await pause(); house(S, M); await pause(); const glow = grounds(S, M, lite); await pause(); far(S, glow, lite); await pause();
     const water = sea(S, [{ p: [0, F1 + 3, 10], c: '#ffb870', k: 1.5 }, { p: [18, F1 + 7, 4], c: '#ffb870', k: 1.1 }, { p: [0, TOP - 6, -26], c: '#ffb870', k: 1.2 }, { p: [330, 26, 60], c: '#ff9d4a', k: .5 }, { p: [-300, 26, 60], c: '#ff9d4a', k: .5 }], lite); await pause();
     for (const [x, y, z, k, r] of [[0, F1 + 2.9, 12, 1.5, 30], [17, F1 + 6, 6, 1.1, 28], [-17, F1 + 2.8, 6, 1.1, 26], [0, TOP - 5.4, -30, 1, 26], [0, TOP + 5, 38, 1, 34]]) { const l = new T.PointLight('#ffbd7c', k, r, 1.3); l.position.set(x, y, z); S.add(l); }
+    { const site = new T.Group(); site.name = 'Site'; site.rotation.y = PI; for (const o of S.scene.children.slice()) if (!before.has(o)) site.add(o); S.add(site); site.updateMatrixWorld(true); }   // the sea to the south
 
-    // ---- the flight path
-    const path = FLIGHT.path(KEYS, { loop: true }), over = (x, z) => Math.hypot(x, z - PAD.z) < PAD.r || Math.hypot(x, z - CZ) < 15 && z > CZ - 9 ? F1 - .05 : z < foot(x) - 3 ? 0 : null;
+    // ---- the flight path, in the scene's axes from here on
+    const path = FLIGHT.path(KEYS, { loop: true }), over = (X, Z, x = -X, z = -Z) => Math.hypot(x, z - PAD.z) < PAD.r || Math.hypot(x, z - CZ) < 15 && z > CZ - 9 ? F1 - .05 : z < foot(x) - 3 ? 0 : null;
     // Whoever flies comes from the armor slot (scenes/malibu-armor.js). While it is empty the path is too, and nothing below makes a flame or a light.
-    const armor = window.MALIBU_ARMOR ? await MALIBU_ARMOR.place(S) : null, F = armor ? FLIGHT.flier(S, armor.fig, { path, face: [0, -1], ...(armor.jets ? { jets: armor.jets } : {}), trail: { life: 3, width: .11, wind: [.5, .1, .2] }, light: { strength: 4.2, range: 52, wash: .6 }, ground: over }) : null;
+    const armor = window.MALIBU_ARMOR ? await MALIBU_ARMOR.place(S) : null, F = armor ? FLIGHT.flier(S, armor.fig, { path, face: [0, 1], ...(armor.jets ? { jets: armor.jets } : {}), trail: { life: 3, width: .11, wind: [-.5, .1, -.2] }, light: { strength: 4.2, range: 52, wash: .6 }, ground: over }) : null;
     // a soft light that goes with whoever flies, so they read against the night
     const key = new T.PointLight('#a9c2ff', 1.5, 22, 1.2); key.name = 'Flier moonlight'; if (F) S.add(key); const side = V(), p = V();
     const view = k => { const s = SHOTS[k] || SHOTS.shore; return F ? { ...s, ...(s.fly.from ? { tall: null } : {}), ...s.fly } : s; }, SP = view((window.MALIBU || {}).shot || q.get('shot')), place = (s, t) => { const c = tall && s.tall ? { ...s, ...s.tall } : s, o = s.on ? path.at(t) : V(); return { p: o.clone().add(V(...c.from)).toArray(), t: o.clone().add(V(...c.to)).toArray(), fov: tall && !s.tall ? c.fov + 14 : c.fov }; };
-    const fly = t => { if (!F) return; F.at(t); path.at(t, p); water.lamp(p, '#ff8a30', 1.6 * F.state.thrust); const c = place(SP, t); side.set(...c.p).sub(p).normalize(); key.position.copy(p).addScaledVector(side, 3.6).add(V(-1.6, 3, -1.2)); };
+    const fly = t => { if (!F) return; F.at(t); path.at(t, p); water.lamp(V(...turned(p.toArray())), '#ff8a30', 1.6 * F.state.thrust); const c = place(SP, t); side.set(...c.p).sub(p).normalize(); key.position.copy(p).addScaledVector(side, 3.6).add(V(1.6, 3, 1.2)); };
     S.up(fly); const hold = q.has('at') ? +q.get('at') : SP.at || 2; S.still = hold; S.stillFrom = hold; S.flight = F;
     S.cam = place(SP, hold); S.camPlanned = true; S.swing = 0; S.near = .2; S.far = 9500; S.maxPolar = PI * .78; S.camFloor = 1; S.shadowSpan = 60;
     S.orbit = { az: [-.8, .8], dist: [.45, 2.2], polar: [.7, PI * .72] };
-    S.solid = (x, z) => { const a = Math.atan2(x - CX, z - CZ), r = Math.hypot(x - CX, z - CZ); return r > RI && r < RO + 1 && Math.abs(a) < A1 + .05 ? F1 + 9 : land(x, z); };   // the camera stays out of the hill and the house
-    const tag = (t, x, y, z) => S.label(t, x, y, z); tag('House on the cliff', 4, F1 + 12, 20); tag('Terrace', 0, F1 + 1, PAD.z + 6); tag('Pacific Coast Highway', 90, TOP + 6, ROAD(90)); tag('Rooms in the cliff', -10, TOP - 5, -26); tag('Pacific Ocean', -70, 4, -120);
+    S.solid = (X, Z) => { const x = -X, z = -Z, a = Math.atan2(x - CX, z - CZ), r = Math.hypot(x - CX, z - CZ); return r > RI && r < RO + 1 && Math.abs(a) < A1 + .05 ? F1 + 9 : land(x, z); };   // the camera stays out of the hill and the house
+    const tag = (t, x, y, z) => S.label(t, -x, y, -z); tag('House on the cliff', 4, F1 + 12, 20); tag('Terrace', 0, F1 + 1, PAD.z + 6); tag('Pacific Coast Highway', 90, TOP + 6, ROAD(90)); tag('Rooms in the cliff', -10, TOP - 5, -26); tag('Pacific Ocean', -70, 4, -120);
     // the loop: the flight from its places in turn, cut from place to place
     if (!K.still) { const CUT = [[0, 'launch'], [4.3, 'shore'], [6.4, 'out'], [8.2, 'coast'], [10.7, 'skim'], [14.6, 'chase'], [20.2, 'land']], prev = S.cull, one = q.get('shot') || q.get('loop') && window.MALIBU.shot; S.swing = 1e-6;
       S.cull = c => { prev?.(c); const v = window.NYC?.views.find(v => v.cam === c && v.S === S); if (!v || !v.swing || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = S.t % path.dur, e = place(view(one || CUT.filter(x => x[0] <= t).pop()[1]), t); v.controls.target.set(...e.t); c.position.set(...e.p); c.lookAt(...e.t); if (c.fov !== e.fov) { c.fov = e.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }; }

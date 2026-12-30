@@ -57,7 +57,7 @@
   const link = (o, hash) => { const p = new URLSearchParams(q); for (const n in o) o[n] == null ? p.delete(n) : p.set(n, o[n]); const s = p.toString(); return `dev/malibu.html${s ? '?' + s : ''}#${hash}`; };
   document.getElementById('mbar').innerHTML = Object.entries(V).map(([k, v]) => `<a href="${link({}, k)}"${k === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('')
     + `<a href="${link({ still: loop ? null : 0 }, here)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ armor: test ? null : 'rig' }, here)}">${test ? 'The Mark II' : 'Test rig in the slot'}</a>`;
-  document.getElementById('mnote').textContent = here === 'poses' ? V.poses.note : test ? 'A technical test of the armor slot. It is not part of the event.' : 'Not on the site yet. ' + V[here].note;
+  document.getElementById('mnote').textContent = here === 'poses' ? V.poses.note : test ? 'A technical test of the armor slot. It is not part of the event.' : V[here].note;
   addEventListener('hashchange', () => location.reload());
   window.view = NYC.makeView(document.getElementById('m-stage'), here === 'poses' ? 'flightPoses' : 'malibuFlight', { wheel: true });
   NYC.redraw();

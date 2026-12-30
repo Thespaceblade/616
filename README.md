@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-37-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 37">
+  <img src="https://img.shields.io/badge/events-38-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 38">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/city-NYC_Open_Data-ec1d24?style=flat-square&labelColor=0b0f16" alt="city: NYC Open Data">
@@ -82,6 +82,8 @@ The map also leaves New York. In London, the Old Royal Naval College, Tower Brid
 
 Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto](https://616.jasonindata.com/map.html#veniceRialto), on the Grand Canal.
 
+Malibu has one event from *Iron Man*: [First flight of the Mark II](https://616.jasonindata.com/map.html#malibuFlight), over the sea by Tony Stark's house.
+
 ## How it works
 
 - **A real city.** Over a million buildings from NYC Open Data, with real footprints, streets, trees and shorelines.
@@ -131,9 +133,6 @@ Then open http://localhost:8616.
   landmasses, cut along the gaps in its ground: `tools/world/pieces.mjs` reads the gaps off the scene and `tools/world/pieces.py`
   cuts them (`data/earth-pieces.json`, `data/earth-cuts.webp`). Run both again if that ground changes.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
-  A scene whose event is not finished is left out of `core/engine.js` and `pages/data.js`, so no page can open it: it has a page in
-  `dev/`, which `PAGE` in `tools/perf/run.mjs` names so that its budget is still checked. The Malibu coast (`scenes/malibu.js`,
-  `dev/malibu.html`) is one: `scenes/malibu-armor.js` holds the armor slot, filled by the Mark II of `core/armor.js`.
 - **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines for the map's globe
   (`data/earth-*.webp`, `core/world.js`), and `tools/world/medal.mjs` takes the front page's Earth from that globe
   (`data/earth-medal.webp`; run it again if the globe's look changes). A click on it puts the globe itself in the same place, so
