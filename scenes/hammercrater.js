@@ -1,7 +1,32 @@
-// 616 | the hammer crater in the New Mexico desert (Thor, 2011): a research compound built over an impact crater, floodlit in the rain.
+// 616 | the hammer crater in the New Mexico desert (Thor, 2011): S.H.I.E.L.D.'s base round Mjolnir, floodlit at night in the rain.
 //
 // An environment, not an event: it has no entry in pages/data.js and is opened by dev/hammercrater.html only. Nobody stands in it.
 // Its character slots are named for where they are and stay empty until something is put in them.
+//
+// WHERE THE LAYOUT COMES FROM. The film's shooting script (scenes 71A to 90, revisions of March 2010) gives: a crater with vehicles, trailers and
+// barricades round it; a razor-wire fence fifty yards from its edge, with a guarded gate; clear plastic access tubes with junction boxes that lead to
+// a translucent cube, open at the top, in the middle of the crater, with people and machines at work in it round the hammer; an access tunnel into the
+// cube one storey up; an entrance tube with a ramp; ladders down from the junction boxes; a command trailer with glass walls and its own way into the
+// tubes; a crane bucket that swings out over the cube; security lights; mud and a downpour; a ridge above it all.
+// Filled in here, for want of a source: every measurement but the fence's distance, how many tubes and junction boxes there are and where they run,
+// the round section of the tubes, the frame tents at their far ends, the stairs, generators, masts and stores. The script's crater is fifty feet
+// across; this one is about twice that, so that its slopes show round the cube (settings.crater).
+//
+// WHAT IS MISSING. Who and what the film has here, and what the repository could give (nothing of this is built or placed):
+//   who or what                     slot                                           in the repository                                    still wanting
+//   Thor, in borrowed clothes       at_the_hammer, crater_mud, ridge               core/characters.js figure 'thor-street'               his jeans and shirt of this film; wet, muddy; kneeling, and gripping the hammer
+//   Coulson                         cube_walkway, crater_rim, command_trailer_door core/characters.js 'civilian', outfit 'tailored'      his face and hair; a radio
+//   Barton                          crane_bucket                                   core/characters.js figure 'hawkeye'                   the plain dark clothes of this scene, and a rain-soaked bow at the draw
+//   Sitwell, and the technicians    command trailer (behind its glass; no slot)    core/characters.js 'civilian', outfit 'tailored'      his face; seated poses
+//   the big agent in the mud        crater_mud_2                                   core/characters.js 'civilian', 'tactical', 'heroic'   his size; a fighting pose
+//   guards and agents               entrance_guard(_2), gate, tube_*, junction_*   core/characters.js 'civilian', outfit 'tactical'      rifles; running and fallen poses
+//   scientists                      cube_equipment, cube_floor, lab_*              core/characters.js 'civilian', outfit 'crew'          lab clothes and rain gear
+//   Jane Foster                     ridge_2                                        nothing close                                         the character; binoculars
+//   Loki, unseen by the others      cube_floor                                     core/characters.js figure 'loki-suit'                 the coat he wears here, to be checked against the film
+//   the guard's quad bike           none (vehicle)                                 nothing                                               the model
+//   the Pinzgauer Jane arrives in   none (vehicle)                                 nothing                                               the model
+//   Mjolnir's glow and lightning    none (effect)                                  core/effects-bolt.js, core/effects-energy.js          placing them, for the moment that needs them
+//   damage: torn sheeting, a crushed tube   none                                   nothing                                               the environment is as it was before the fight
 //
 // THE LAYOUT. CRATER.layout() returns a fresh copy of the default: { settings, props, slots, views }. To change it, set
 // window.CRATER_LAYOUT before the scene is built, to an object that is laid over the default, or to a function (default) => layout.
@@ -54,8 +79,8 @@ window.CRATER = window.CRATER || {};
       { id: 'tube_entrance', type: 'corridor', options: { points: [[-19.4, 1.8, 2.6], [-20.6, 11, 1.3], [-26, 22]], end: 'flap', contents: [[17, .7, 'cases']] } },
       { id: 'tube_command', type: 'corridor', options: { points: [[19.4, 1.8, 2.6], [22.4, 11.9]] } },
       { id: 'command_trailer', type: 'cabin', x: 25, z: 13.4, options: { w: 9.4, d: 2.8, color: '#9aa3a3', glass: true } },
-      { id: 'pit_stairs', type: 'stairs', options: { points: [[-6.9, 13.2, 1.9], [-3.5, 7.5, -2.5]] } },
-      { id: 'pit_boards', type: 'boards', options: { points: [[-3.4, 7.3], [-2.5, 4.4]] } },
+      { id: 'pit_stairs', type: 'stairs', options: { points: [[-6.2, 11.5, 1.45], [-3.4, 6.9, -2.3]] } },
+      { id: 'pit_boards', type: 'boards', options: { points: [[-3.3, 6.7], [-2.5, 4.4]] } }, { id: 'pit_boards_2', type: 'boards', options: { points: [[-8.4, 15.6], [-6.4, 11.9]] } },
       { id: 'lab_west', type: 'lab', x: -44, z: -4, options: { l: 16, contents: [[3, -2.6, 'bench'], [3.2, 2.7, 'rack'], [6, 2.6, 'bench'], [8.4, -2.7, 'rack'], [10.6, -2.6, 'bench'], [13, 2.6, 'cart']] } },
       { id: 'lab_east', type: 'lab', x: 44, z: -18, options: { l: 18, contents: [[3, 2.7, 'rack'], [5.2, 2.7, 'rack'], [6, -2.6, 'bench'], [10, 2.6, 'bench'], [14, -2.7, 'cases'], [16, 2.5, 'cart']] } },
       { id: 'lab_north', type: 'lab', x: -1, z: -39.6, ry: PI / 2, options: { w: 8, l: 16, h: 3.9, contents: [[4, 2.3, 'bench'], [8, -2.3, 'rack'], [11, 2.3, 'cases']] } },
@@ -108,7 +133,7 @@ window.CRATER = window.CRATER || {};
       lab_west: { x: -44, z: -5, ry: PI / 2, figure: null }, lab_east: { x: 44, z: -17, ry: -PI / 2, figure: null }, lab_north: { x: 0, z: -39.6, figure: null },
       // round the site
       command_trailer_door: { on: 'command_trailer.door', figure: null }, crane_bucket: { on: 'lift_1.basket', ry: -2.67, figure: null }, yard: { x: 33, z: 25.4, ry: -.6, figure: null }, gate: { x: 57.4, z: 22.4, ry: PI / 2, figure: null }, gate_outside: { x: 64.5, z: 30.4, ry: PI / 2, figure: null }, cabin_door: { on: 'cabin_1.door', ry: -PI / 2, figure: null },
-      ridge: { x: -46, z: 121, ry: 2.78, figure: null }, ridge_2: { x: -44.4, z: 120.6, ry: 2.78, figure: null },
+      ridge: { x: -56, z: 131, ry: 2.78, figure: null }, ridge_2: { x: -54.4, z: 131.2, ry: 2.78, figure: null },
     },
     views: {},
   };
@@ -172,7 +197,7 @@ window.CRATER = window.CRATER || {};
   }
   function land(S, H, set, mat, lite) {
     const A = lite ? 256 : 400, rs = [0], R = set.crater.r, step = lite ? .75 : .54; for (let r = .35; r < R * 2.9; r += step) rs.push(r); for (let r = R * 2.9; r < 5200; r += Math.max(step * 1.5, r * .035)) rs.push(r);
-    const w = A + 1, n = rs.length * w, P = new Float32Array(n * 3), L = new Float32Array(n * 3), I = new Uint32Array((rs.length - 1) * A * 6), c = C(0), DRY = C('#87735c'), TAN = C('#9f8d73'), DEEP = C('#675141'), PALE = C('#aa9b84'), RED = C('#7d5742'); let i = 0;
+    const w = A + 1, n = rs.length * w, P = new Float32Array(n * 3), L = new Float32Array(n * 3), I = new Uint32Array((rs.length - 1) * A * 6), c = C(0), DRY = C('#80664d'), TAN = C('#937a5f'), DEEP = C('#675141'), PALE = C('#aa9b84'), RED = C('#7d5742'); let i = 0;
     for (const r of rs) for (let j = 0; j <= A; j++, i++) {
       const a = j / A * TAU, x = Math.sin(a) * r, z = Math.cos(a) * r, y = H(x, z), u = r / R; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
       const m = fbm(x * .06, z * .06, 31, 3), e = 1 + r * .02, s = r < 1400 || r % 2 < 1 ? Math.hypot(H(x + e, z) - y, H(x, z + e) - y) / e : 0; c.copy(DRY).lerp(TAN, sm(.35, .7, m)); if (u < 1.5) { const bed = noise(y * 1.35 + noise(x * .1, z * .1, 33) * 2, 5, 34); c.lerp(DEEP, sm(1.5, .7, u) * .8).lerp(bed > .55 ? PALE : RED, sm(.2, .6, s) * sm(1.1, .8, u) * .55); } if (u > 1 && u < 3.2) c.lerp(PALE, sm(.5, .75, ridge(Math.sin(a) * 9, Math.cos(a) * 9, 35, 2)) * sm(3.2, 1.2, u) * .35); if (r > 600) c.lerp(y > 30 && noise(y * .09, 3, 36) > .5 ? RED : DEEP, sm(.2, .8, s) * .8);
@@ -293,7 +318,7 @@ window.CRATER = window.CRATER || {};
   // ------------------------------------------------------------------ the scene
   const VIEWS = {
     main: { p: [2.6, 11.2, 11.2], t: [-.2, -3.7, -5], fov: 56 }, cube: { p: [2.6, -1.3, 4.9], t: [-.4, -2.7, -1.4], fov: 60 }, hammer: { p: [1.05, -3.25, 1.75], t: [0, -3.62, 0], fov: 38 }, walkway: { p: [-3.4, 1.35, -4.8], t: [1, -2.6, 1.2], fov: 62 },
-    wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-46.5, 17.5, 122], t: [1, 1, 0], fov: 34 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [6.6, -1.1, 9.4], t: [-1.6, -1.9, 2], fov: 58 },
+    wide: { p: [46, 24, 54], t: [0, -2, -3], fov: 44 }, ridge: { p: [-58, 17.6, 136], t: [3, .5, 0], fov: 32 }, lip: { p: [-4.5, 3.6, 20], t: [1.5, -1.6, 0], fov: 56 }, mud: { p: [1.4, .1, 11.2], t: [-1.6, -2.2, 2], fov: 58 },
     tube: { p: [-17.4, 4.3, -.15], t: [-5, 1, 0], fov: 64 }, entrance: { p: [-31, 1.7, 31.5], t: [-21, 2.6, 10], fov: 56 }, command: { p: [30.5, 1.8, 24], t: [21, 2.1, 8], fov: 54 }, gate: { p: [73, 1.7, 26], t: [50, 2.3, 25.5], fov: 48 }, yard: { p: [31.5, 1.6, 34.5], t: [40, 2, 14], fov: 54 },
     north: { p: [-13, 4.2, -27], t: [2, 1.6, -6], fov: 56 }, above: { p: [4, 66, 34], t: [0, -2, -2], fov: 50 }, phone: { p: [2.2, 12.4, 12.2], t: [-.2, -3.7, -3.4], fov: 66 },
   };

@@ -64,7 +64,7 @@ window.CRATER = window.CRATER || {};
         vec2 cUV( vec2 p ) { return ( p - mudR.xy ) * mudR.z; }
         float cUp( vec2 p ) {
           return ( texture2D( mudH, p / 1.7 ).r - .5 ) * .034 * smoothstep( 70., 18., gFar ) + ( texture2D( mudH, mat2( .8, .6, -.6, .8 ) * p / 6.1 ).r - .5 ) * .075 + ( texture2D( mudH, mat2( .3, -.954, .954, .3 ) * p / 34. + .37 ).r - .5 ) * .2
-            + ( texture2D( mudM, cUV( p ) ).r - .5 ) * .34; }
+            + ( texture2D( mudM, cUV( p ) ).r - .5 ) * .34 + ( texture2D( mudH, mat2( .6, .8, -.8, .6 ) * p / .47 ).r - .5 ) * .016 * smoothstep( 16., 4., gFar ); }
         // rings where drops land in standing water: each cell of a grid has one drop at a time and its ring stays in the cell
         vec2 cRing( vec2 p, float s, float k ) {
           vec2 i = floor( p / s ), f = p / s - i; float w = uT * ( 1.5 + cH( i + k ) ) + cH( i + k + 7. ) * 9., n = floor( w ), a = w - n;
@@ -77,18 +77,18 @@ window.CRATER = window.CRATER || {};
           vec2 cP = cW.xz; gFar = length( vViewPosition ); gM = texture2D( mudM, cUV( cP ) );
           float e0 = .035 + gFar * .0012, cy = normalize( cN ).y; gUp = cUp( cP );
           vec2 g = vec2( cUp( cP + vec2( e0, 0. ) ), cUp( cP + vec2( 0., e0 ) ) ) - gUp; g /= e0;
-          float level = mix( -.17, -.056, uWet ) + gM.b * .085, fl = smoothstep( .955, .993, cy );
+          float broad = texture2D( mudH, cP / 71. + .13 ).r - .5, level = mix( -.17, -.05, uWet ) + gM.b * .085 + broad * .11 * uWet, fl = smoothstep( .955, .993, cy );
           float gap = level - gUp; gWat = smoothstep( -.003, .012, gap ) * fl * step( .02, uWet );
           float shore = smoothstep( -.06, 0., gap ) * fl;
           float churn = gM.g, tone = texture2D( mudH, cP / 11.3 ).r, bits = mix( .5, texture2D( mudH, cP / .53 ).r, smoothstep( 45., 10., gFar ) );
-          vec3 soil = diffuseColor.rgb * ( .72 + .56 * tone ), wet = mix( soil * vec3( .42, .38, .34 ), vec3( .058, .041, .028 ) * ( .7 + .6 * tone ), churn * .72 );
+          vec3 soil = diffuseColor.rgb * ( .72 + .56 * tone ), wet = mix( soil * vec3( .36, .31, .27 ), vec3( .058, .041, .028 ) * ( .7 + .6 * tone ), churn * .72 );
           soil = mix( soil, wet, uWet ); soil *= mix( 1., .62, shore * uWet ); soil *= .82 + .36 * smoothstep( .35, .75, bits ) * ( 1. - .4 * churn );
           diffuseColor.rgb = mix( soil, mix( vec3( .052, .038, .026 ), soil * .5, exp( - max( gap, 0. ) * 26. ) ), gWat );
           vec3 nG = normalize( cN - vec3( g.x, 0., g.y ) * mix( 1.15, .7, smoothstep( 20., 90., gFar ) ) );
           float rk = uRain * smoothstep( 34., 9., gFar ); vec2 rr = rk > 0. ? ( cRing( cP, .42, 1. ) + cRing( cP + 3.3, .31, 5. ) + cRing( cP.yx + 1.7, .57, 9. ) ) * .16 * rk : vec2( 0. );
           rr += ( vec2( cV( cP * 5. + uT * 1.3 ), cV( cP.yx * 5. - uT * 1.1 ) ) - .5 ) * .035 * uRain;
           gN = normalize( mix( nG, normalize( vec3( rr.x, 1., rr.y ) ), gWat ) );`)
-        .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix( mix( .95, mix( .62, .4, gM.g ), uWet ) - .14 * smoothstep( -.06, 0., level - gUp ) * uWet, .035 + .06 * smoothstep( 20., 120., gFar ), smoothstep( .5, 1., gWat ) );`)
+        .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix( mix( .95, mix( .7, .46, gM.g ) + .3 * ( .5 - bits ), uWet ) - .14 * smoothstep( -.06, 0., level - gUp ) * uWet, .035 + .06 * smoothstep( 20., 120., gFar ), smoothstep( .5, 1., gWat ) );`)
         .replace('#include <normal_fragment_maps>', `normal = normalize( ( viewMatrix * vec4( gN, 0. ) ).xyz );`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { vec3 s = vec3( 0. ); for ( int i = 0; i < NS; i ++ ) { vec3 q = cLine( cW, i ) - cW; float d2 = dot( q, q ); s += uSA[ i ].w * max( 0., dot( gN, q ) / sqrt( d2 ) * .8 + .2 ) / ( 1.6 + d2 * .3 ); }
