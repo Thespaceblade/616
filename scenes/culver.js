@@ -20,7 +20,7 @@
   const T = THREE, { PI, sin, cos, atan2, hypot, min, max, floor, sqrt } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
   const SUN = [-.72, .52, .5], LIGHT = { day: { tod: 'afternoon', weather: 'broken', look: 'day', lit: 0, exp: 1, sky: { top: '#5d8abb', mid: '#d3d9da', bot: '#a7aba6', sun: SUN, sunCol: '#fff0cf', fog: '#c9ccc6', near: 160, far: 3600 }, li: { sky: '#d5e0ea', ground: '#5a5a42', hemi: .95, sunCol: '#ffe2b4', sun: 3.3, dir: SUN } } };
   const cam = (p, t, fov) => ({ p, t, fov });
-  const CAMS = { main: cam([38, 1.25, 8], [35.2, 1.75, -3.5], 46), tall: cam([38.9, 1.7, 13.6], [35.1, 2.1, -3], 50) };
+  const CAMS = { main: cam([38, 1.25, 8], [35.2, 1.75, -3.5], 46), tall: cam([38.2, 1.45, 10.2], [35.1, 2.0, -3], 54) };
   // The other places to stand, in the order of their buttons (core/viewpoints.js)
   const POINTS = [
     { id: '', name: 'The stand-off' }, { id: 'hulk', name: 'The Hulk', ...cam([36.4, 1.1, 3.2], [34.6, 1.55, -1.4], 42) }, { id: 'cannon', name: 'Sonic cannon', ...cam([45.2, 2.6, -10.4], [38, 1.2, -2.4], 50) },
@@ -37,7 +37,7 @@
     { id: 'betty', name: 'Betty Ross', x: -29.1, z: -2.4, ry: 1.55, make: (S, s) => CAST08.betty(S, s.x, s.z, { ...s.o }), o: { pose: 'watch' } },
     ...[[35.0, 5.4, 'crouch', 'aim'], [32.7, 3.4, 'stand', 'aim'], [40.9, .7, 'stand', 'aim'], [29.6, -1.6, 'crouch', 'aim'], [39.9, -2.6, 'crouch', 'aim', 'launcher'], [30.6, 1.8, 'run', 'ready'], [44.6, -1.6, 'stand', 'ready'], [25.6, -9.4, 'crouch', 'aim'], [45.8, 3.4, 'run', 'ready']].map(([x, z, pose, stance, gun], i) => ({ id: 'soldier' + (i + 1), name: 'Soldier', x, z, ry: at(x, z, HX, HZ), make: (S, s) => CAST08.soldier(S, s.x, s.z, { ...s.o }), o: { look: i, pose, stance, gun } })),
     ...[[-33.6, .6, 1.4, 'ready'], [-35.6, -10.4, 1.7, 'low'], [-94.6, -5.8, .4, 'aim'], [-87.2, -7.4, -.35, 'ready'], [-97.8, -9.2, .6, 'low']].map(([x, z, ry, stance], i) => ({ id: 'guard' + (i + 1), name: 'Soldier', x, z, ry, make: (S, s) => CAST08.soldier(S, s.x, s.z, { ...s.o }), o: { look: i + 11, stance } })),
-    { id: 'student1', name: 'Student', x: -29.2, z: 6.5, ry: 1.75, make: (S, s) => CAST08.student(S, s.x, s.z, { ...s.o }), o: { look: 0, pose: 'crouch' } }, { id: 'student2', name: 'Student', x: -29.6, z: 5.3, ry: 1.7, make: (S, s) => CAST08.student(S, s.x, s.z, { ...s.o }), o: { look: 1 } },
+    { id: 'student1', name: 'Student', x: -29.2, z: 6.5, ry: 1.75, make: (S, s) => CAST08.student(S, s.x, s.z, { ...s.o }), o: { look: 0, pose: 'watch' } }, { id: 'student2', name: 'Student', x: -29.6, z: 5.3, ry: 1.7, make: (S, s) => CAST08.student(S, s.x, s.z, { ...s.o }), o: { look: 1 } },
   ];
 
   async function build(S) {
