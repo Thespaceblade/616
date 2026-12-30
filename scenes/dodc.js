@@ -405,7 +405,7 @@
   // core/cars.js; `bars` are the light bars to flash.
   const bars = [];
   function vehicle(parent, kind, x, z, ry) {   // (core/cars.js; forward along +x)
-    const f = CARS.of(parent); bars.push([f, f.add(kind, { axis: 'x', len: { nypd: 5.05, ems: 6.8, fire: 10.4 }[kind], x, z, ry, lit: 1 }), Math.random() * 6]);
+    const f = CARS.of(parent); bars.push([f, f.add(kind, { axis: 'x', len: { nypd: 5.05, ems: 6.8, fire: 10.4 }[kind], x, z, ry, lit: 1 }), K.rng(Math.round(x * 31 + z * 17))() * 6]);   // where its lights are in their cycle: the same on each load
   }
 
   // ------------------------------------------------------------------ street

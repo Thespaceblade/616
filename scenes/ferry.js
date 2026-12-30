@@ -498,7 +498,7 @@
       });
       // thruster wash on the water under his boots
       const wash = points('rain', 90, .35, '#dfeeff', K.dotTex, false, .45); ferry.add(wash.o);
-      const wv = []; for (let i = 0; i < 90; i++) wv.push([Math.random(), Math.random() * pi * 2, .6 + Math.random()]);
+      const RW = K.rng(501), wv = []; for (let i = 0; i < 90; i++) wv.push([RW(), RW() * pi * 2, .6 + RW()]);
       S.up(t => { for (let i = 0; i < 90; i++) { const [p, a, sp] = wv[i], u = (p + t * sp) % 1; wash.pos.set([IMP.x + Math.cos(a) * u * 2.2, WL + .1 + Math.sin(u * pi) * .5, IMP.z + Math.sin(a) * u * 2.2], i * 3); } wash.g.attributes.position.needsUpdate = true; });
       const ring = new T.Mesh(new T.RingGeometry(.3, 2.4, 32), K.mat.basic({ map: textures().foam, color: '#cfe0ea', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending }));
       ring.rotation.x = -pi / 2; ring.position.set(IMP.x, WL + .04, IMP.z); ferry.add(ring); S.up(t => { ring.rotation.z = t * .8; });

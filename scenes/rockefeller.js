@@ -623,11 +623,12 @@
       tree.lm.size = .53 + Math.sin(t * 2.2) * .05; starGlow.material.opacity = .8 + Math.sin(t * 1.7) * .1;
       setFlags(t);
       // the electromagnet arc
+      const Rf = K.rng((t * 30 | 0) + 616);   // what flickers, by the clock: the same picture at the same moment on each load
       for (let s = 0; s < 3; s++) {
-        const pts = []; for (let i = 0; i <= arcN; i++) { const u0 = i / arcN, h = 3.4 + s * .55, e = i && i < arcN ? 1 : 0; pts.push([magA[0] + (magB[0] - magA[0]) * u0, h - Math.sin(u0 * Math.PI) * .3 + e * (Math.random() - .5) * .3, magA[1] + e * (Math.random() - .5) * .3]); }
+        const pts = []; for (let i = 0; i <= arcN; i++) { const u0 = i / arcN, h = 3.4 + s * .55, e = i && i < arcN ? 1 : 0; pts.push([magA[0] + (magB[0] - magA[0]) * u0, h - Math.sin(u0 * Math.PI) * .3 + e * (Rf() - .5) * .3, magA[1] + e * (Rf() - .5) * .3]); }
         for (let i = 0; i < arcN; i++) { const j = (s * arcN + i) * 6; arcPos.set(pts[i], j); arcPos.set(pts[i + 1], j + 3); }
       }
-      arcG.attributes.position.needsUpdate = true; arcGlow.material.opacity = .45 + Math.random() * .4;
+      arcG.attributes.position.needsUpdate = true; arcGlow.material.opacity = .45 + Rf() * .4;
       // drone hauling its catch up and away over the south flags
       const du = ((tl - 14) % 14 + 14) % 14 / 14, dx = 27 - du * 10, dy = iy + 1.2 + du * 16, dz = -8 + du * 30;
       drone.position.set(dx, dy, dz); drone.rotation.z = .4;
@@ -639,7 +640,7 @@
       // airbag swells and the two are thrown
       const ab = ss(16, 17, tl) * (1 - ss(40, 44, tl)); airbag.scale.set(.2 + 1.7 * ab, .2 + 1.1 * ab, .2 + 1.4 * ab); airbag.visible = ab > .02;
       flung.forEach((f, i) => { if (f) { const fu = ss(16.3, 18, tl); f.position.y = iy + (fu > 0 && fu < 1 ? Math.sin(fu * Math.PI) * (2.6 + i) : 0); f.position.x = (i ? 28.6 : 31.2) + fu * (i ? -3 : 3.5); } });
-      flare.material.opacity = tl > 18 ? .7 + Math.random() * .3 : 0; flareL.intensity = tl > 18 ? 1.8 + Math.random() : 0;
+      flare.material.opacity = tl > 18 ? .7 + Rf() * .3 : 0; flareL.intensity = tl > 18 ? 1.8 + Rf() : 0;
       pepperM.opacity = .55 * ss(20, 21.5, tl);
     });
 
