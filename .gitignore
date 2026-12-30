@@ -13,6 +13,7 @@ shot.html
 .cache-osm/
 dev/*
 !dev/valkyrie.html
+!dev/armor.html
 !dev/dc.html
 !dev/molten.html
 !dev/molten.js
