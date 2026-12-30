@@ -5,8 +5,9 @@
 // What the film shows, and where it is here. The carrier that runs into the building is the one the two of them are still on. Under
 // its hull is the targeting bay, a room walled and floored in glass. Steve has got Bucky out from under a fallen beam, has taken his
 // helmet off, says he will not fight him and lets the shield drop through the broken floor into the river. In the tower Sam has
-// been fighting Brock Rumlow. He sees the carrier coming, runs, and jumps from a window on the 41st floor. The Winter Soldier
-// tore a wing off his flight suit earlier and he came down by parachute, so he has no wings now: a grey T-shirt and dark trousers.
+// been fighting Brock Rumlow. He sees the carrier coming, runs, and jumps from a window high up (the 41st floor by the film's
+// dialogue). The Winter Soldier tore a wing off his flight suit earlier and he came down by parachute, so he has no wings now: a
+// grey T-shirt and dark trousers. It is a dry, bright day with pale cloud.
 // The film cuts between these within a minute or so; this holds them at one instant. Next in the film Nick Fury catches Sam with a
 // helicopter some floors down. That is not shown: the site has no Fury.
 //
@@ -38,8 +39,8 @@
 
   const people = {
     // Steve. From: 'cap-ww2' of core/characters.js, his uniform of 1943 (The First Avenger); in this film he takes that uniform from the
-    // Smithsonian. Changed: helmet and cowl off, his own fair hair, no shield on the arm, a darker blue.
-    // Still differs: no cuts or blood on the face, and the cloth is cleaner than the film's.
+    // Smithsonian. Changed: helmet and cowl off, his own fair hair, no shield on the arm and no ends of its harness, a darker blue.
+    // Still differs: no cuts or blood on the face; the film's cloth is dirtier and greyer, its collar higher; the face is the kit's.
     steve2014({ lod = 0 } = {}) {
       const f = CH.figure(aside(), 'cap-ww2', 0, 0, { lod, hair: 'side', hands: 'open' }), H = f.rig.head, skin = o => (o.material.defines || {}).NYC_SKIN || (o.material.defines || {}).NYC_HAIR;
       f.traverse(g => { if (g.isGroup && g.children[0]?.geometry?.type === 'LatheGeometry') g.visible = false; });
@@ -50,7 +51,7 @@
     // The Winter Soldier. From: Bucky's head, long hair and steel arm of CIVILWAR.wintersoldier (Captain America: Civil War, 2016), on
     // the kit's body in a plate carrier, for the vest, belt, knee pads and laced boots of this film.
     // Changed: the 2016 jacket and dark red shirt are gone, everything he wears is black, three straps cross the vest.
-    // Still differs: the film's vest is one piece of ribbed leather with a buckled strap harness; no scratches on the face.
+    // Still differs: the film's vest is one piece of ribbed leather with a buckled strap harness; no cut on the brow; the face is the kit's.
     winterSoldier2014({ lod = 0 } = {}) {
       const f = CH.figure(aside(), 'civilian', 3, 7, { lod, scale: .99, build: 'heroic', outfit: 'tactical' }), b = CIVILWAR.wintersoldier(aside(), 3, 7, { lod }), r = f.rig, q = b.rig, arm = new Set(q.parts.arm);
       each(f, (o, c) => { const to = { '#22252a': '#15161a', '#2b2e33': '#17171b', '#1a1c20': '#0f1013', '#323541': '#15161a' }[c]; if (to) CIVILWAR.dye(o, { [c]: to }); });
@@ -63,8 +64,8 @@
     },
     // Sam. From: his own head and skin of 'falcon' (core/characters.js, his suit as Captain America, 2021), without the hood and the
     // goggles, on the kit's body in a T-shirt. Neither that suit nor its wings are in this moment.
-    // Changed: grey T-shirt, dark work trousers and boots, bare arms.
-    // Still differs: he has no short beard along the jaw, and the trousers have no knee pads or cargo pockets.
+    // Changed: grey T-shirt with short sleeves, bare arms, dark trousers and boots, a small beard.
+    // Still differs: the film's trousers have knee pads, straps and pockets; the beard is a goatee without the line along the jaw.
     sam2014({ lod = 0 } = {}) {
       const f = CH.figure(aside(), 'civilian', 5, 2, { lod, build: 'heroic', outfit: 'casual', hair: 'crew', beard: '', hands: 'open', scale: 1.79 / 1.85 }), b = CIVILWAR.falcon(aside(), 5, 2, { lod, hood: false, hands: 'open', beard: 'goatee' }), r = f.rig;
       for (const o of [...b.rig.parts.goggles, ...b.rig.parts.hood]) o.removeFromParent(); swap(r.head, b.rig.head);
@@ -256,7 +257,7 @@
     }
     // light, for the close views alone: the river's under the bay, the fire's at the window
     if (at) for (const [c, i, r, k, on, p] of [['#cfe2f2', .9, 17, 1.4, 'bay', [-4.5, 1.2, -1]], ['#ffd6b4', .5, 16, 1.5, 'tower', [Math.sin(41 * RAD) * 62.5, 123.5, Math.cos(41 * RAD) * 62.5]]]) { const l = new T.PointLight(c, i, r, k); l.position.copy(world(on, p)); S.add(l); }
-    const eye = at && world(at.on, at.p.map((v, i) => at.t[i] + (v - at.t[i]) * (tall && at.back || 1))), sam = world('tower', LEAP); TK.near = p => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (at.on === 'tower' ? 26 : 14); };
+    const eye = at && world(at.on, at.p.map((v, i) => at.t[i] + (v - at.t[i]) * (tall && at.back || 1))), sam = world('tower', LEAP); TK.near = (p, name) => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (name === 'Sparks' ? 70 : at.on === 'tower' ? 26 : 14); };
     if (at) { TK.cam = { p: eye.toArray(), t: world(at.on, at.t).toArray(), fov: tall ? at.tall : at.fov }; } else TK.cam = null;
     TK.who = Object.fromEntries(Object.entries(who).map(([k, p]) => [k, { p, ry: p.ry }])); return who;
   }
