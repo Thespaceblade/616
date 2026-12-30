@@ -12,9 +12,16 @@ shot.html
 *-test.html
 .cache-osm/
 dev/*
+!dev/hydra-train.html
+!dev/valkyrie.html
 !dev/armor.html
 !dev/dc.html
+!dev/forest.html
+!dev/forest.js
 !dev/molten.html
 !dev/molten.js
+!dev/starkroof.html
 !dev/venice.html
+!dev/towerbridge.html
+!dev/whitehouse.html
 notes/
