@@ -928,7 +928,7 @@
     // what the chase has already knocked over: a fruit stand's crates, a hat, a dropped case, a bicycle down
     k.push(109.5,.22,-5.4,.5); k.crate(0,0,0); k.pop(); k.push(110.4,.22,-4.7,1.9,1,0,1.35); k.crate(0,0,0); k.pop();
     for(let i=0;i<18;i++)k.ball('paint',k.pick(['#b8321f','#c9a227','#7d9a3a']),109.6+rnd(-1.6,2.2),.1+(i%4?0:.13),-4+rnd(-.6,1.6),.05);
-    k.push(116.8,.22,-4.4,2.2,1,0,1.4); k.bike(0,0,0); k.pop();
+    k.push(116.5,.22,-5.5,2.2,1,0,1.18); k.bike(0,0,0); k.pop();   // lying on its wheels and one end of the handlebar
     k.pop(); k.pop();
     const sm=world(119.6,2.2,-6.6); k.plume(sm[0],sm[1],sm[2],10,{n:16,size:2.4,shade:.22,wind:[.1,.3]});
     const d1=world(118.6,0,-5.4); k.dust(d1[0],d1[2],2.6,12,{y:.8,h:2.6,size:2.4,shade:.4,alpha:.3});
