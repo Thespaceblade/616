@@ -58,9 +58,9 @@ engine: {
   const SFO = ['districts/london.js', 'districts/london-light.js', 'districts/sf.js', 'districts/sf-houses.js', 'districts/sf-street.js', 'districts/sf-places.js', 'scenes/sf.js'];
   const VEN = ['core/waterbody.js', 'core/hydro.js', 'districts/london.js', 'districts/london-light.js', 'districts/venice.js', 'core/mysterio.js', 'scenes/venice-attack.js'];
   const NEED = {
-    rebirth: ['scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['scenes/expo2010.js'],
+    rebirth: ['core/streetwear.js', 'scenes/rebirth-street.js', 'scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['core/armor.js', 'core/armor-expo.js', 'core/destruction.js', 'scenes/expo-drones.js', 'scenes/expo-set.js', 'scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
-    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/fury.js', 'scenes/times.js'], harlem: ['scenes/times.js', 'scenes/harlem.js'],
+    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/streetwear.js', 'scenes/times.js'], harlem: ['scenes/times.js', 'scenes/harlem.js'],
     rockefeller: ['scenes/rockefeller.js'], gargantos: ['scenes/gargantos.js'], ultron: ['scenes/ultron.js'], void: ['scenes/void.js'],
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
@@ -69,14 +69,14 @@ engine: {
     caveescape: ['core/armor.js', 'scenes/caveescape-armor.js', 'scenes/caveescape.js'],
     londonGreenwich: LDN, londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: LDN,
     veniceRialto: VEN,
-    monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
+    monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/limousine.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
     randys: ['core/armor.js', 'core/armor-mark4.js', 'core/fury.js', 'districts/inglewood.js', 'scenes/randys.js'],
     valkyrie: ['core/valkyrie.js', 'scenes/valkyrie.js'],
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
     dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: [...DC, 'core/brave.js', 'scenes/hains.js', 'scenes/whitehouse-event.js'], dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'core/pile.js', 'core/smoke.js', 'core/carrier.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
-    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof.js'],
+    starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
@@ -494,7 +494,10 @@ engine: {
   }
   // While the front page opens into the globe (swoop, below), or the cloud parts from a scene, nothing is built behind it:
   // the picture has every frame to itself.
-  const hush = () => views.some(v => v.swoop || v.mist?.open), hushed = async () => { for (const t0 = performance.now(); hush() && performance.now() - t0 < 10000;) await new Promise(r => setTimeout(r, 80)); };   // (a swoop takes 4 s and a parting 2: ten mean the page has stopped drawing)
+  // On the way from one viewpoint to another of the same finished scene, in the open or in the cloud: no other scene is made or drawn
+  // meanwhile. A viewpoint that has to be built is not 'ready' until it is, so its own making is never held up.
+  const stroll = v => !!(v.fly?.quiet || v.points && v.mist && v.state === 'ready');
+  const hush = () => views.some(v => v.swoop || v.mist?.open || stroll(v)), hushed = async () => { for (const t0 = performance.now(); hush() && performance.now() - t0 < 10000;) await new Promise(r => setTimeout(r, 80)); };   // (a swoop takes 4 s and a parting 2: ten mean the page has stopped drawing)
   // beat: when a builder last gave a sign of life (a slice, a breath, bytes arriving). A wait for someone else's work
   // ends when that work has gone quiet for too long: unless(p, ms, what) is p, or an error after ms without a beat.
   let breath = 0, beat = 0;
@@ -1695,7 +1698,7 @@ engine: {
     for (const R of reels) R.step(dt, top);
     let busy = reels.some(R => R.fade) || staging.some(w => w.kick && views.some(v => v.S === w.S)) || views.some(v => v.trip || v.mist || v.state === 'loading');
     queue();
-    const Se = eager && !views.some(v => v.trip) ? built.get(eager) : null;
+    const Se = eager && !views.some(v => v.trip || stroll(v)) ? built.get(eager) : null;
     if (Se && (Se.drawn || Se.costly && guessed)) eager = null;
     const priming = !!Se && !Se.drawn && !!eager;
     // First, move everything to this frame's state and see whether any view's picture changed.
@@ -1724,10 +1727,11 @@ engine: {
         else { S.t += reduce ? 0 : dt; for (const f of S.ups) f(S.t, reduce ? 0 : dt); live = true; }
       }
       if (v.fly) {
-        const f = v.fly, k = reduce ? 1 : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);
+        const f = v.fly, k = reduce ? 1 : f.quiet ? f.u = Math.min(1, (f.u || 0) + Math.min(dt, .034) / 1.8) : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);   // quiet: from one viewpoint to another (core/viewpoints.js). Nothing is built meanwhile, and a slow frame slows it down
         const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
         v.cam.position.lerpVectors(f.p0, f.p1, e);
         v.controls.target.lerpVectors(f.q0, f.q1, e);
+        if (f.lift) v.cam.position.y += f.lift * Math.sin(Math.PI * e);   // over what stands between (core/viewpoints.js)
         v.cam.fov = T.MathUtils.lerp(f.f0, f.f1, e);
         if (k === 1) v.fly = null;
       }

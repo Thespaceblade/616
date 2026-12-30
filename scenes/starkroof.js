@@ -4,7 +4,7 @@
 //
 // Metres. The roof deck is at y = RY, its front edge toward the camera (+z). It is one 16 s loop, act(t), and it rests at S.still in it;
 // ?still=0 plays it. The roof, reactor, fires and arcs run with the slots empty. Beam, gunfire and thrusters start at the nodes of the
-// armor that is there. Every light swells and fades over a third of a second or more: nothing flashes.
+// armor that is there. The works and the city round it, and the fittings along the roof's edges, are in scenes/starkroof-works.js. Every light swells and fades over a third of a second or more: nothing flashes.
 (() => {
   'use strict';
   const T = THREE, { rng, C, cv, tex, glowTex, smokeTex } = K, PI = Math.PI, TAU = PI * 2;
@@ -58,7 +58,7 @@
     // four bays by four storeys, 16 x 15 m
     const face = (seed, lit, wall, hi) => { const R = rng(seed), on = [...Array(16)].map(() => R() < lit ? ['#ffd59a', '#ffe9c8', '#cfe2ff'][R() * 3 | 0] : null), dr = e => tex(cv(256, 256, g => { g.fillStyle = e ? '#37333f' : wall; g.fillRect(0, 0, 256, 256); if (!e) { const q = rng(seed + 1); for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(0,0,0,${q() * .16})`; g.fillRect(q() * 256, q() * 256, 5, 2); } } on.forEach((c, i) => { const x = (i % 4) * 64 + 8, y = (i >> 2) * 64 + (hi ? 8 : 18), h = hi ? 48 : 30; g.globalAlpha = e ? .5 + (i * 7 % 5) * .1 : 1; g.fillStyle = e ? c || '#000' : '#1b232c'; g.fillRect(x, y, 48, h); g.globalAlpha = 1; g.fillStyle = e ? '#000' : '#30343a'; for (let k = 1; k < 4; k++) g.fillRect(x + k * 12 - 1, y, 2, h); g.fillRect(x, y + h / 2, 48, 2); }); }), true); const a = dr(false), b = dr(true); for (const t of [a, b]) t.repeat.set(1 / 16, 1 / 15); return std({ map: a, emissiveMap: b, emissive: C('#ffffff'), emissiveIntensity: .9, roughness: .75 }); };
     return { deck: std({ map: deck, roughness: .9 }), conc: std({ map: lump, roughness: .95 }), paint: std({ map: paint, roughness: .46, metalness: .3 }), stone: K.mat({ map: lump, color: '#8d8b88', roughness: .95 }), steel: std({ map: paint, roughness: .36, metalness: .8 }), dull: std({ map: paint, roughness: .78, metalness: .25 }), shell: std({ map: paint, roughness: .3, metalness: .08 }), 
-      wallA: face(5, .5, '#5e4a40', true), wallB: face(9, .42, '#59606a', false), out: std({ map: lump, roughness: .95, emissive: C('#17120f') }), city: Object.assign(face(14, .34, '#20242b', false), { emissiveIntensity: .42 }),
+      wallA: face(5, .5, '#5e4a40', true), wallB: face(9, .42, '#59606a', false), out: std({ map: lump, roughness: .95, emissive: C('#17120f') }),
       glass: K.mat({ color: '#a9c6d4', roughness: .08, metalness: .5, transparent: true, opacity: .26, side: T.DoubleSide, depthWrite: false }),
       warm: glowOf('#ffd9a0', 2.4), red: glowOf('#ff2a1c', 2.6), core: glowOf('#8fd0ff', 3.2) };
   }
@@ -111,7 +111,7 @@
     for (const [x, z, l, ry, rz] of [[-9.5, 3.4, 5, .5, .06], [9.8, 2.6, 6, -.35, .05], [12, 8.6, 3.6, 1.1, .1], [-14, 11.6, 4, .2, 0], [.8, .2, 4.4, 1.35, -.22]]) { b.box(M.steel, '#59636b', x, RY + .3, z, l, .05, .3, [0, ry, rz]).box(M.steel, '#59636b', x, RY + .3 + .28, z, l, .05, .3, [0, ry, rz]).box(M.steel, '#59636b', x, RY + .44, z, l, .28, .04, [0, ry, rz]); }
     for (let i = 0; i < 26; i++) b.plate(M.dull, ['#8f979d', '#5d646a', '#59636b'][i % 3], lerp(-15, 15, R()), RY + .06 + R() * .1, lerp(0, 12.6, R()), .3 + R() * 1.1, .02, .3 + R() * .7, [(R() - .5) * .3, R() * 6, (R() - .5) * .3], .005);
     b.plate(M.steel, '#8f979d', 13.4, RY + .5, 11.2, 2.4, .9, .9, [.2, .9, .3], .02);
-    b.into(g, 'Hall');
+    STARK_WORKS.roof(b, M, RY, at); b.into(g, 'Hall');   // the fittings along its edges: scenes/starkroof-works.js
 
     // stones and slivers of glass, by the hundred
     const put = (geo, mat, L, f, name) => { const o = new T.InstancedMesh(geo, mat, L.length), m = new T.Matrix4(); L.forEach((q, i) => { o.setMatrixAt(i, f(q, m)); o.setColorAt(i, C(['#8a8b8c', '#6d6e70', '#a3a19c', '#57585a'][i % 4])); }); o.name = name; o.castShadow = name === 'Rubble'; o.receiveShadow = true; o.userData.keep = o.userData.noContact = true; g.add(o); };
@@ -168,34 +168,6 @@
       for (let i = 0; i < N; i++) str.seg(P[i], P[i + 1], r * w); for (let f = 0; f < forks; f++) { let p = P[2 + R() * (N - 4) | 0].clone(), d = dir.clone().addScaledVector(e1, (R() - .5) * 3).addScaledVector(e2, (R() - .5) * 3).normalize(); for (let i = 0; i < 5; i++) { const q = p.clone().addScaledVector(d, L * .045).add(V(R() - .5, R() - .5, R() - .5).multiplyScalar(L * .035)); str.seg(p, q, r * w * .55 * (1 - i / 6)); p = q; } } }
   }
 
-  // ------------------------------------------------------------------ the works, the freeway and the city
-  function campus(S, M) {
-    const g = new T.Group(); g.name = 'Works'; S.add(g); const b = bag(), R = rng(88);
-    { const p = new T.PlaneGeometry(6000, 6000); p.rotateX(-PI / 2); const m = new T.Mesh(p, K.mat({ color: '#3a3d43', emissive: C('#12141a'), roughness: .95 })); m.receiveShadow = true; m.userData.noContact = true; m.name = 'Ground'; S.add(m); }
-    const hall = (x, z, w, d, h, saw) => { b.box(M.wallA, '#d8d0c8', x, h / 2, z, w, h, d).box(M.conc, '#3c3f43', x, h + .1, z, w + .5, .3, d + .5); if (saw) for (let i = 0, n = Math.round(d / 9); i < n; i++) { const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(9, 0); s.lineTo(0, 4); const q = new T.ExtrudeGeometry(s, { depth: w - 1, bevelEnabled: false }); b.add(M.dull, q, at(x + w / 2 - .5, h + .2, z - d / 2 + i * 9, 0, -PI / 2, 0), '#4b5258'); b.box(M.warm, '#fff', x, h + 2.1, z - d / 2 + i * 9 - .06, w - 3, 1.5, .06); } else for (let i = 0; i < 5; i++) b.box(M.dull, '#555c62', x + (R() - .5) * w * .8, h + 1.1, z + (R() - .5) * d * .7, 3 + R() * 4, 2, 2 + R() * 3); };
-    const office = (x, z, w, d, h) => b.box(M.wallB, '#c8d0d8', x, h / 2, z, w, h, d).box(M.conc, '#3c3f43', x, h + .3, z, w + .6, .8, d + .6).box(M.dull, '#555c62', x, h + 2, z, w * .4, 3, d * .4);
-    hall(-86, -34, 60, 54, 13, true); hall(-20, -88, 74, 45, 12, true); hall(88, -52, 62, 63, 14, true); hall(-92, -106, 56, 36, 11); hall(64, -122, 48, 36, 12, true); office(-66, 34, 30, 22, 17); office(74, 22, 36, 20, 24); office(-140, -20, 26, 44, 32); office(136, -8, 24, 40, 40); hall(150, -96, 44, 60, 12);
-    for (const [x, z, h] of [[34, -66, 46], [44, -66, 46], [54, -66, 46]]) { b.add(M.out, new T.CylinderGeometry(1.9, 2.9, h, 24), at(x, h / 2, z), '#a3968c'); for (const k of [.72, .82, .92]) b.add(M.conc, new T.CylinderGeometry(2.13 - k * .1, 2.2 - k * .1, 1.6, 24), at(x, h * k, z), '#8a2f24'); for (const q of [-1, 1]) b.box(M.red, '#fff', x + q * 1.9, h + .2, z, .5, .5, .5); }
-    for (let i = 0; i < 6; i++) { const x = -52 + (i % 3) * 13, z = -54 - (i / 3 | 0) * 0 - (i > 2 ? 13 : 0); if (i < 3) { b.add(M.dull, new T.SphereGeometry(5, 24, 16), at(x, 7.4, z), '#9aa1a6'); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; b.rod(M.dull, DARK, [x + Math.cos(a) * 4.8, 0, z + Math.sin(a) * 4.8], [x + Math.cos(a) * 4.6, 7.4, z + Math.sin(a) * 4.6], .2, 6); } b.add(M.warm, new T.SphereGeometry(.3, 8, 6), at(x, 13, z)); } }
-    // pipe bridge from the hall, yard lamps, containers
-    for (let i = 0; i < 12; i++) { const z = -28 - i * 8; b.rod(M.dull, '#4b5157', [-6, 0, z], [-6, 9, z], .2, 6).rod(M.dull, '#4b5157', [-1, 0, z], [-1, 9, z], .2, 6).box(M.dull, '#4b5157', -3.5, 9, z, 6, .3, .3); } for (let i = 0; i < 4; i++) b.rod(M.paint, ['#8a9298', '#a24a2a', '#4e7a80', '#8a9298'][i], [-5.4 + i * 1.3, 9.6, -27], [-5.4 + i * 1.3, 9.6, -122], .36, 8);
-    const lamps = []; for (let i = 0; i < 64; i++) { const x = lerp(-150, 150, (i % 16) / 15) + R() * 6, z = [30, -30, -70, -132][i >> 4] + R() * 6; if (Math.abs(x) < 38 && z > -34) continue; b.rod(M.dull, DARK, [x, 0, z], [x, 9.4, z], .1, 5); b.box(M.warm, '#fff', x, 9.4, z, .9, .2, .5); lamps.push([x, z]); }
-    for (let i = 0; i < 70; i++) b.box(M.dull, ['#8a3b2a', '#2f5b66', '#8f979d', '#a5782a', '#48604a'][R() * 5 | 0], 30 + (i % 10) * 7 + R(), 1.35 + (i % 3 ? 0 : 2.7), 44 + (i / 10 | 0) * 3.2, 6.1, 2.6, 2.44);
-    b.into(g, 'Works', { cast: false });
-    { const p = new T.PlaneGeometry(26, 26); p.rotateX(-PI / 2); const o = new T.InstancedMesh(p, K.mat.basic({ map: glowTex, color: '#6b4a26', transparent: true, blending: T.AdditiveBlending, depthWrite: false }), lamps.length); lamps.forEach(([x, z], i) => o.setMatrixAt(i, at(x, .06, z))); o.userData.keep = o.userData.noContact = true; o.name = 'Lamplight'; g.add(o); }
-
-    // the freeway, on columns behind the works
-    const f = bag(), FZ = -176, FY = 11; f.box(M.conc, '#5a5c5f', 0, FY - .6, FZ, 2600, 1.2, 30).box(M.conc, '#77797b', 0, FY + .5, FZ + 15, 2600, 1, .4).box(M.conc, '#77797b', 0, FY + .5, FZ, 2600, 1, .6).box(M.conc, '#77797b', 0, FY + .5, FZ - 15, 2600, 1, .4); for (let i = -30; i <= 30; i++) f.box(M.conc, '#5a5c5f', i * 40, FY / 2, FZ, 2.4, FY, 12).rod(M.dull, DARK, [i * 40 + 20, FY, FZ], [i * 40 + 20, FY + 10, FZ], .16, 5).box(M.warm, '#fff', i * 40 + 20, FY + 10, FZ + 2, .8, .2, 1.6).box(M.warm, '#fff', i * 40 + 20, FY + 10, FZ - 2, .8, .2, 1.6);
-    // the city past it: low blocks, then downtown, then hills
-    for (let i = 0; i < 900; i++) { const x = (R() - .5) * 2600, z = -230 - R() * 1300, h = 6 + R() * R() * 22; f.box(M.city, ['#8a8f98', '#a09488', '#77808a'][i % 3], x, h / 2, z, 16 + R() * 30, h, 14 + R() * 26); } for (let i = 0; i < 74; i++) { const a = (R() + R() + R()) / 3 - .5, x = 210 + a * 620, z = -900 - R() * 330, h = 60 + Math.pow(R(), 1.6) * 230 * (1 - Math.abs(a) * 1.3); f.box(M.city, ['#8a8f98', '#77808a', '#6f7f90'][i % 3], x, h / 2, z, 28 + R() * 26, h, 28 + R() * 22); if (h > 130) f.box(M.red, '#fff', x, h + 2, z, 2, 3, 2); }
-    { const p = [], n = 90; for (let i = 0; i <= n; i++) { const x = -3200 + i * 6400 / n; p.push([x, 70 + 150 * Math.abs(Math.sin(i * .21) * .6 + Math.sin(i * .53 + 1) * .4) + R() * 16]); } const s = new T.Shape(); s.moveTo(-3200, 0); p.forEach(q => s.lineTo(...q)); s.lineTo(3200, 0); const m = new T.Mesh(new T.ShapeGeometry(s), K.mat.basic({ color: '#10141c', fog: false })); m.position.z = -2300; m.name = 'Hills'; m.userData.noContact = true; S.add(m); }
-    f.into(g, 'City', { cast: false }); { const L = [...Array(1500)].map(() => [(R() - .5) * 3000, 3 + R() * 9, -230 - R() * 1500]); const o = new T.InstancedMesh(new T.BoxGeometry(1.5, 1, 1.5), K.mat.basic({ color: '#d9a35c' }), L.length); L.forEach((q, i) => { o.setMatrixAt(i, at(...q)); o.setColorAt(i, C(i % 5 ? '#ffb765' : '#cfe0ff')); }); o.name = 'City lights'; o.userData.keep = o.userData.noContact = true; g.add(o); }
-    // traffic
-    const n = 260, cars = [...Array(n)].map((_, i) => ({ d: i % 2 ? 1 : -1, x: R() * 2400, z: 3.2 + (i % 8 >> 1) * 3.2, v: 17 + R() * 8 })), mk = (geo, mat, name) => { const o = new T.InstancedMesh(geo, mat, n); o.frustumCulled = false; o.name = name; o.userData.keep = o.userData.dynamic = o.userData.noContact = true; g.add(o); return o; };
-    const body = mk(new T.BoxGeometry(4.5, 1.4, 1.9), K.mat({ color: '#3b4046', roughness: .4, metalness: .5 }), 'Cars'), front = mk(new T.BoxGeometry(.3, .5, 1.7), K.mat.basic({ color: C('#fff1d0').multiplyScalar(1.8) }), 'Headlights'), rear = mk(new T.BoxGeometry(.3, .4, 1.7), K.mat.basic({ color: C('#ff2614').multiplyScalar(1.6) }), 'Tail lights');
-    const mx = new T.Matrix4(); return t => { cars.forEach((c, i) => { const x = ((c.x + c.v * t) % 2400 - 1200) * c.d, z = FZ + c.d * c.z; body.setMatrixAt(i, mx.makeTranslation(x, FY + .8, z)); front.setMatrixAt(i, mx.makeTranslation(x + c.d * 2.3, FY + .75, z)); rear.setMatrixAt(i, mx.makeTranslation(x - c.d * 2.3, FY + .85, z)); }); for (const o of [body, front, rear]) o.instanceMatrix.needsUpdate = true; };
-  }
-
   // ------------------------------------------------------------------ the loop
   // Tracks of [second, value]; values are numbers or lists, eased from one to the next and round the loop.
   const track = (t, K) => { let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1] || [LOOP, K[0][1]], u = sm(a[0], b[0], t); return Array.isArray(a[1]) ? a[1].map((v, j) => lerp(v, b[1][j], u)) : lerp(a[1], b[1], u); };
@@ -243,7 +215,7 @@
   async function build(S) {
     S.key = 'starkroof'; S.year = 2008; S.anchors = S.anchors || {}; const q = new URLSearchParams(location.search), tall = innerWidth < innerHeight * .8, pause = SC._h.pause, D = SC.starkroof;
     LOOK.start(S, 'starkroof', { size: 60, at: [0, RY, 0] }); await pause();
-    const M = surfaces(); await pause(); const hall = roof(S, M); await pause(); const core = reactor(S, M); await pause(); const traffic = campus(S, M); await pause();
+    const M = surfaces(); await pause(); const hall = roof(S, M); await pause(); const core = reactor(S, M); await pause(); const traffic = STARK_WORKS.build(S, M, { bag, at }); await pause();
     const armors = { mark: await STARK_ARMOR.place(S, 'markIII'), monger: await STARK_ARMOR.place(S, 'ironMonger') }; await pause();
     const now = {}, u = { t: { value: 0 }, k: { value: 1 }, now };
     fires(S, [[9.8, 11, 1.5, 2.6], [-19, -3.6, 2, 4.2], [17, 2.8, 1.5, 3], [-12.6, 8.4, 1, 1.7], [12.4, -1.2, 1.1, 2.2], [24, -10, 1.6, 3.4], [-5, -19.6, 1.8, 3.6], [-86, -30, 5, 11, 15]], u);
