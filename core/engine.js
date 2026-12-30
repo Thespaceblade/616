@@ -35,11 +35,12 @@
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
     dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
+    malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'malibuFlight', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
@@ -49,6 +50,7 @@
     veniceRialto: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
     triskelion: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
+    malibuFlight: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
     world: { at: [0, 0], r: 1000, bare: true } };
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
