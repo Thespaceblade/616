@@ -133,7 +133,7 @@ Then open http://localhost:8616.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
   A scene whose event is not finished is left out of `core/engine.js` and `pages/data.js`, so no page can open it: it has a page in
   `dev/`, which `PAGE` in `tools/perf/run.mjs` names so that its budget is still checked. The Malibu coast (`scenes/malibu.js`,
-  `dev/malibu.html`) is one: `scenes/malibu-armor.js` says what the armor model it waits for must provide.
+  `dev/malibu.html`) is one: `scenes/malibu-armor.js` holds the armor slot, filled by the Mark II of `core/armor.js`.
 - **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines for the map's globe
   (`data/earth-*.webp`, `core/world.js`), and `tools/world/medal.mjs` takes the front page's Earth from that globe
   (`data/earth-medal.webp`; run it again if the globe's look changes). A click on it puts the globe itself in the same place, so
