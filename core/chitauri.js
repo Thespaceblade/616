@@ -402,7 +402,7 @@ window.CHI = (function () {
     const sp = o.speed ?? 22, amp = o.still ? 0 : (o.amp ?? 1), total = closed ? 1 : 1 + (LEN + 400) / Lp;
     if (o.at) {   // phase so the head passes closest to o.at[0] at time o.at[1]
       const q = V3(...o.at[0]), w = V3(); let bu = 0, bd = 1e18; for (let i = 0; i < 2000; i++) { path.getPointAt(i / 2000, w); const d = w.distanceToSquared(q); if (d < bd) { bd = d; bu = i / 2000; } }
-      o.phase = (((bu - o.at[1] * sp / Lp) % 1) + 1) % 1;
+      o.phase = bu - o.at[1] * sp / Lp; if (closed) o.phase = ((o.phase % 1) + 1) % 1;   // (an open path is not begun before its start: hidden till then)
     }
     let u0 = 0, tt = 0;
     function sample(d, out, j) {
@@ -444,7 +444,7 @@ window.CHI = (function () {
       [body, fins, dbl, ...rm, ...dm].forEach(q => { q.instanceMatrix.needsUpdate = true; });
     }
     update(o.t0 || 0); if (o.still) update(o.t0 || 0); else S.up(update);
-    head.userData = { path, wOf, hOf, N, segs: Q, len: LEN };
+    head.userData = { path, wOf, hOf, N, segs: Q, len: LEN, parts: [head, body, fins, dbl, ...rm, ...dm] };
     return head;
   }
 
@@ -492,7 +492,10 @@ window.CHI = (function () {
     const levs = [leviathan(S, clearPath(park, true, top, RAD, cl), { speed: 19, seed: 1, at: heist ? [[met[0], 140, met[1]], 2.5] : [hp, 24] }), leviathan(S, clearPath(st42, true, top, RAD, cl), { speed: 17, seed: 2, at: [[c42[0], 37, c42[1]], 33] })];
     if (!heist) {   // 3. Nose-down out of the portal, swinging away north-east over Turtle Bay
       const dive = [[60, 40, pc[1] + 40], [60, 45, pc[1] - 80], [80, 90, 420], [150, 200, 340], [260, 420, 290], [300, 760, 280], [120, 1150, 320], [-300, 1700, 420], [-800, 2500, 600]].map(([e, u, y]) => P3(met, e, u, y));
-      levs.push(leviathan(S, clearPath(dive, false, top, RAD, cl), { speed: 20, loop: false, phase: .07, seed: 3, amp: .7, drops: 0 }));
+      // In the still both are caught on the way down (o.when: its second), as the wide view of the scene shows them.
+      const down = (pts, y, seed, phase) => leviathan(S, clearPath(pts, false, top, RAD, cl), { speed: 20, loop: false, phase, seed, amp: .7, drops: 0, at: o.when != null ? [[pts[2][0], y, pts[2][2]], o.when] : null });
+      levs.push(down(dive, 370, 3, .07));
+      if (o.when != null) levs.push(down([[-70, -30, pc[1] + 40], [-75, -35, pc[1] - 60], [-120, -70, 450], [-210, -130, 370], [-330, -160, 320], [-560, -150, 300], [-900, -60, 330], [-1500, 200, 460]].map(([e, u, y]) => P3(met, e, u, y)), 455, 5, .07));
     }
     // Chariots: a stream spiralling out of the portal, circuits round the tower thinning with distance, and low runs
     // along the street canyons past the viaduct (the near ones in full detail)
@@ -527,7 +530,7 @@ window.CHI = (function () {
     }
     (o.spots || []).forEach(([x, z], i) => { if (heist && i % 3) return; const n = 2 + Math.floor(R() * 3), a0 = R() * 6.283, d = Math.hypot(x - hx, z - hz); for (let j = 0; j < n; j++) { const a = a0 + j * 2.2, px = x + Math.cos(a) * 1.3, pz = z + Math.sin(a) * 1.3; (d < 110 ? mid : far).push([px, 0, pz, face(px, pz, hx, hz) + (R() - .5) * 1.2, poses[Math.floor(R() * 4)]]); } });
     troops(S, tr); troops(S, mid, { lod: 1 }); troops(S, far, { lod: 2, shadow: false });
-    return { lev: levs[0], levs, paths: { park, st42 } };
+    return { lev: levs[0], levs, divers: heist ? [] : levs.slice(2).flatMap(l => l.userData.parts), paths: { park, st42 } };
   }
 
   return { soldier, troops, chariot, skiff, swarm, leviathan, invasion, soldierKit, chariotKit, skiffKit, POSES, levR, LEV, COL };
