@@ -40,7 +40,10 @@
       fn();
       parent = prev;
     }
+    // The rear of a block, which the still cannot be turned to see: worked through, so that what follows comes out the same, but not drawn.
+    let off=false; const rear=fn=>{ off=!!K.still; fn(); off=false; };
     function part(g,m,col,tr) {
+      if(off)return;
       const k = g.id + '/' + m.id;
       if (!groups.has(k)) groups.set(k, {g,m,list:[]});
       groups.get(k).list.push([parent.clone().multiply(tr), C(col)]);
@@ -103,7 +106,7 @@
       }
     }
     const car = (type, o) => CARS.of(S).add(type, { m: parent, ...o });
-    return {at,car,box,cyl,rod,oval,hull,sign,finish,metal,glass,enamel,lit,cone};
+    return {at,rear,car,box,cyl,rod,oval,hull,sign,finish,metal,glass,enamel,lit,cone};
   }
 
   // Tileable fired brick and worn Belgian blocks with recessed mortar.
@@ -158,7 +161,7 @@
 
   // Brickwork uses metre-scale UVs even when the plot widths change.
   function block(S,A,origin) {
-    const {at,box,cyl,rod,sign,metal,glass,cone}=A, R=rng(1943);
+    const {at,rear,box,cyl,rod,sign,metal,glass,cone}=A, R=rng(1943);
     const brick=masonry(false), stock=['#97594a','#7a4a3f','#a98062','#6d4239','#92604f','#a4695a'];
     const panes=['#213336','#48606a','#262425','#38484a','#403e37'];
     const pick=a=>a[Math.floor(R()*a.length)];
@@ -315,7 +318,7 @@
         if(!o.low)box('#734436',-w/2+.63,h+.87,-d*.75,1.04,2,1.36);
         if(o.left)at(-w/2,0,-d/2,-half,()=>facade(d,floors,o.detail,o.loft));
         if(o.right)at(w/2,0,-d/2,half,()=>facade(d,floors,o.detail,o.loft));
-        if(o.back)at(0,0,-d,PI,()=>facade(w,floors,false,o.loft));
+        if(o.back)rear(()=>at(0,0,-d,PI,()=>facade(w,floors,false,o.loft)));
         if(o.escape!=null)escape(o.escape,floors);
         if(o.tank)tank(0,h,-d*.4);
         if(o.more)o.more(h);
@@ -372,7 +375,7 @@
         if(c===0&&!south&&o.blank){spec.left=false;spec.right=false;}
         let h=0; F.at(start+w/2,0,z,ry,()=>{h=F.building(w,20,spec);});
         at(start+w/2,0,z,ry,()=>{
-          at(0,0,-20,PI,()=>facade(w,floors,false));
+          rear(()=>at(0,0,-20,PI,()=>facade(w,floors,false)));
           if(o.escape!=null)escape(o.escape,floors);
           if(floors>3&&i%2)tank(0,h,-9);
           if(hero)at(w/2+.02,0,-10,half,()=>sign('BROOKLYN  ANTIQUES',-3.2,2.42,.02,9,1.1,paint));
