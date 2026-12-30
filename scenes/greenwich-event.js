@@ -223,7 +223,7 @@
   async function build(k, step) {
     const C = LONDON.greenwichEvent.used = join(CONF, LONDON.greenwichEvent), S = k.S; if (!C.on) return; const A = C.set, ship = C.slots.ship;
     if (!ship || !(ship.size?.foot > 0) || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) { console.error('Greenwich event: the ship\'s slot needs x, z and size, filled or not: the ground is torn up to fit it'); return; }
-    const tall = innerWidth < innerHeight * .8, spot = LONDON.spot !== 'main' && C.cams[LONDON.spot]; S.cam = spot || tall && C.cams.tall || C.cams.main; k.eye = S.cam.p;
+    const tall = innerWidth < innerHeight * .8, spot = LONDON.spot !== 'main' && C.cams[LONDON.spot]; S.cam = spot || tall && C.cams.tall || C.cams.main; S.opening = false; k.eye = S.cam.p;
     // whatever the sky is, the still stops before it has had a frame to draw its clouds in: let it finish them once the picture is up (as scenes/dc.js does)
     let first = true; S.up(() => { if (!first) return; first = false; S.maxPolar = 2.6; if (S.orbit) S.orbit = { ...S.orbit, polar: [S.orbit.polar[0], 2.6] }; const was = S.onStill; S.onStill = t => { was?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u && u.value) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); }; });
     const G = gouge(k, { ...ship, ry: ship.ry || 0 }, A.ground), has = typeof ship.figure === 'function'; let turf = null;
