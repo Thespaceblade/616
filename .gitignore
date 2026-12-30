@@ -31,8 +31,12 @@ dev/*
 !dev/culver.html
 !dev/army.html
 !dev/army.js
+!dev/ships.html
+!dev/ships.js
 !dev/wreck.html
 !dev/towerbridge.html
 !dev/whitehouse.html
+!dev/asgard.html
+!dev/asgard-crystal.js
 !dev/svartalfheim.html
 notes/
