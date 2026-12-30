@@ -127,7 +127,7 @@ window.LOOK = (() => {
     dodc: { at: 'nyc', date: '2027-08-20', hour: 9.4, weather: 'clear', see: [900, 7000] },
     roosevelt: { at: 'nyc', date: '2027-08-20', hour: 18.6, weather: 'clear', see: [1100, 8000] },
     leipzig: { at: 'leipzig', date: '2016-05-07', hour: 17, weather: 'veiled', see: [900, 7600] },   // moved: 33 degrees up in the west-south-west, through high cloud
-    londonGreenwich: { at: 'london', date: '2013-11-08', hour: 11, weather: 'clear', see: [900, 6500] },   // November, when the film came out (day and hour judged): the sun low in the south, beside the domes
+    londonGreenwich: { at: 'london', date: '2013-11-08', hour: 11, weather: 'clear', air: .8, see: [900, 6500] },   // November, when the film came out (day and hour judged): the sun low in the south, beside the domes, in clear morning air, so it is daylight and not a sunset
     londonBridge: { at: 'london', date: '2024-07-06', hour: 15.5, weather: 'overcast', see: [220, 2600], light: { exposure: .65 } },   // the attack: a grey, heavy afternoon in the film (day and hour judged)
     londonCamden: { at: 'london', date: '2024-05-17', hour: 22.5, weather: 'clear', see: [260, 2200] },
     sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
