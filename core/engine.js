@@ -99,6 +99,7 @@
     const v = { el, key, opts, labels: el.querySelector('.labels'), load: el.querySelector('.load'), ctl: el.querySelector('.ctl'), state: key ? 'idle' : 'empty' };
     views.push(v);
     if (key && opts.mist !== false && !built.get(key)?.drawn) mist(v, key);
+    v.cloak = () => cloak(v); v.part = () => { v.mist.open = true; v.mist.from = v.mist.veil; };
     el.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => dolly(v, +b.dataset.z)));
     const r = el.querySelector('[data-r]'); if (r) r.addEventListener('click', () => resetView(v));
     if (!opts.passive) pointing(v);
@@ -208,6 +209,9 @@
     v.labels.style.opacity = 0; need(key).catch(() => {});   // its files are fetched meanwhile
     if (v.load) { v.load.hidden = false; v.load.classList.remove('failed'); v.load.textContent = 'Loading'; }
   }
+  // The same cloud over a scene that stays: it closes (v.mist.veil comes to 1) and holds until v.part(), while the camera is put
+  // somewhere else in there (core/viewpoints.js).
+  function cloak(v) { mist(v, v.key, v.mist || { day: dayOf(v.key) }); if (v.load) v.load.hidden = true; }
   function unmist(v) { v.mist = null; if (v.cam) v.cam.zoom = 1; v.labels.style.opacity = ''; }
   function misty(v, dt, seen) {
     const m = v.mist;

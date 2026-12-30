@@ -16,6 +16,7 @@
   // The event sheet sits on top of the strip, whatever height the strip wraps to.
   const measure = () => document.body.style.setProperty('--strip-h', stripNav.offsetHeight + 'px');
   measure(); window.ResizeObserver && new ResizeObserver(measure).observe(stripNav);
+  window.ResizeObserver && new ResizeObserver(() => document.body.style.setProperty('--sheet-h', panel.offsetHeight + 'px')).observe(panel);
 
   const cover = [panel, back, flyRow, document.querySelector('header .mark'), home, ctl, stripNav];
   const space = on => document.body.classList.toggle('space', on);
@@ -33,7 +34,7 @@
       if (!out && view.key === 'world') { const p = view.cam.position, la = Math.asin(p.y / p.length()) * 57.3, lo = Math.atan2(p.x, p.z) * 57.3; if (Math.hypot(la - 40.7, (lo + 74) * .76) < 16) { toCity(); return true; } }
     },
     // Opened straight on an event: fetch the map behind it, so the flight out has somewhere to go.
-    onReady: v => { if (v.key !== 'today') setTimeout(function behind() { if (v.swoop) setTimeout(behind, 1200); else N.warm(v.key === 'world' || !outside(v.key) ? 'today' : 'world'); }, 2500); },
+    onReady: v => { points.arrive(); if (v.key !== 'today') setTimeout(function behind() { if (v.swoop) setTimeout(behind, 1200); else N.warm(v.key === 'world' || !outside(v.S?.key || v.key) ? 'today' : 'world'); }, 2500); },
     // The page is dark out at Battleworld and ivory everywhere else: it changes as the picture does.
     onScene: k => space(k === 'battleworld'),
     onSky: space,   // and with the sky itself, in an incursion
@@ -45,6 +46,7 @@
     },
     avoid: () => cover.map(el => !el.hidden && el.getBoundingClientRect()),
   });
+  const points = window.VIEWPOINTS.row(view, ctl); cover.push(points.el);   // the scene's other places to stand (core/viewpoints.js)
   ctl.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => N.dolly(view, +b.dataset.z)));
   ctl.querySelector('[data-r]').addEventListener('click', () => { if (view.key === 'today') { N.fly(view, 'city'); setFly('city'); } else N.resetView(view); });
 
@@ -115,7 +117,7 @@
   const path = location.pathname;
   function route() {
     const id = location.hash.slice(1), e = E.find(x => x.id === id);
-    strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id));
+    strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id)); points.leave();
     if (e) {
       panel.innerHTML = copy(e); panel.hidden = false; UI.throne(panel, { text: e.title, reach: .085, steps: 1 }); back.hidden = false; flyRow.hidden = home.hidden = true; setOpen(open);
       document.getElementById('back-to').textContent = outside(id) ? ' to the Earth' : ' to New York';

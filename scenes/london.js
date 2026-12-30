@@ -23,6 +23,7 @@
       for (const l of v.labels) S.label(...l);
     }
     SC[key] = { at: v.ll, r: 600, sky: 0, build, bare: true, away: true, building: v.building, spots: Object.keys(v.spots || {}) };
+    SC[key].points = () => Object.entries(v.spots || {}).map(([id, c]) => ({ id, name: { colonnade: 'Colonnade', court: 'Courtyard', air: 'From above', walkway: 'High walkway', footway: 'Roadway', river: 'River', towpath: 'Towpath', street: 'High Street', railway: 'Railway bridge' }[id] || id, p: c.p, t: c.t, fov: c.fov, ...(c.eye === 0 ? { orbit: v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] }, maxPolar: PI * .52 } : { eye: true }) }));      // where else to stand (core/viewpoints.js)
   }
 
   // The Thames at Greenwich, looking across to the Isle of Dogs.
