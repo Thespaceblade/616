@@ -16,6 +16,8 @@ dev/*
 !dev/dc.html
 !dev/molten.html
 !dev/molten.js
+!dev/starkroof.html
 !dev/venice.html
+!dev/towerbridge.html
 !dev/whitehouse.html
 notes/

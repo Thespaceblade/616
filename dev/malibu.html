@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Malibu coast (development)</title>
+<!-- The Malibu first flight (scenes/malibu.js) and its cameras: dev/malibu.html#shore, #launch, #out, #skim, #chase, #land, #coast.
+     Options: ?still=0 runs the loop; ?at=<seconds> holds a moment of the flight.
+     ?armor=none empties the armor slot, ?armor=rig fills it with a labelled test rig of plain blocks from a file (dev/malibu-test-rig.glb, made by
+     dev/malibu-test-rig.mjs), ?armor=code with a plain figure built in code: both only check the slot, and neither is part of the event.
+     dev/malibu.html#poses: core/flight.js alone, on an empty floor (dev/flight-poses.js). -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .mbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
+  .mbar a { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .mbar a[aria-current] { background: #16202a; color: #fff; }
+  .mnote { position: fixed; z-index: 5; left: 12px; bottom: 12px; max-width: min(560px, calc(100vw - 24px)); margin: 0; padding: 9px 12px; background: #fffffff0; color: #16202a; border-radius: 3px; font: 13px/1.45 Roboto, system-ui, sans-serif; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="m-stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="mbar" id="mbar" aria-label="Views"></nav>
+<p class="mnote" id="mnote"></p>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/flight.js"></script>
+<script src="core/glb.js"></script>
+<script src="core/armor.js"></script>
+<script src="scenes/malibu-armor.js"></script>
+<script src="scenes/malibu.js"></script>
+<script src="dev/flight-poses.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const V = { ...MALIBU.SHOTS, poses: { name: 'Poses', note: 'core/flight.js on a plain figure and the armor slot\'s test rig: hover, launch, cruise, bank and brake, then a short flight of each.' } }, k = location.hash.slice(1), here = V[k] ? k : 'shore';
+  const q = new URLSearchParams(location.search), test = q.get('armor'), loop = q.get('still') === '0';
+  MALIBU.shot = here;
+  if (test === 'rig') window.MALIBU_ARMOR_TEST = { file: q.get('file') || 'dev/malibu-test-rig.glb' };
+  if (test === 'none') window.MALIBU_ARMOR_TEST = {};
+  if (test === 'code') window.MALIBU_ARMOR_TEST = { figure: S => CH.figure(S, 'civilian', 0, 0, { pose: 'stand', outfit: 'tactical', lod: 0 }) };
+  const link = (o, hash) => { const p = new URLSearchParams(q); for (const n in o) o[n] == null ? p.delete(n) : p.set(n, o[n]); const s = p.toString(); return `dev/malibu.html${s ? '?' + s : ''}#${hash}`; };
+  document.getElementById('mbar').innerHTML = Object.entries(V).map(([k, v]) => `<a href="${link({}, k)}"${k === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('')
+    + `<a href="${link({ still: loop ? null : 0 }, here)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ armor: test ? null : 'rig' }, here)}">${test ? 'The Mark II' : 'Test rig in the slot'}</a>`;
+  document.getElementById('mnote').textContent = here === 'poses' ? V.poses.note : test ? 'A technical test of the armor slot. It is not part of the event.' : V[here].note;
+  addEventListener('hashchange', () => location.reload());
+  window.view = NYC.makeView(document.getElementById('m-stage'), here === 'poses' ? 'flightPoses' : 'malibuFlight', { wheel: true });
+  NYC.redraw();
+})();
+</script>
+</body>
+</html>
