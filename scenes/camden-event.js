@@ -30,9 +30,9 @@
       // That she kneels to it is a guess from her power, which works by touch. Drives the softened and set paving, and the light at her hand.
       sersi: { x: 50.4, z: 5.3, ry: 1.48, figure: null, pose: 'touching the ground', touch: [.1, .62], label: 'Sersi' },
       // Sprite: her everyday clothes; the size of a girl of about twelve. Standing, behind Sersi. Her illusions come later in the fight, so she drives nothing here.
-      sprite: { x: 48.9, z: 3.9, ry: 1.25, figure: null, pose: 'standing back', label: 'Sprite' },
+      sprite: { x: 48.9, z: 3.7, ry: 1.2, figure: null, pose: 'standing back', label: 'Sprite' },
       // Dane Whitman: his ordinary clothes, no Black Knight armor or sword. He has no part in the fight. Drives nothing.
-      dane: { x: 48.7, z: 1.9, ry: 1.0, figure: null, pose: 'standing back', label: 'Dane Whitman' },
+      dane: { x: 49.0, z: 6.3, ry: 1.7, figure: null, pose: 'standing back', label: 'Dane Whitman' },
       // Kro as he first appears: the large beast, before he takes a man's shape. Facing Sersi, `y` sunk into the paving. sunk: what of him is in the ground, in his
       // own metres [to his left, forward, radius]; a figure can bring its own as userData.sunk. Drives where the paving rings, and the water that runs off him.
       kro: { x: 54.2, z: 5.65, ry: -1.35, y: -.32, figure: null, pose: 'caught in the paving, straining forward', sunk: [[.5, .85, .2], [-.5, .85, .2], [.45, -.75, .2], [-.45, -.75, .2]], label: 'Kro' },
