@@ -12,7 +12,7 @@
 //                has moved `by` metres, over a rise of `lift` on the way. For a second place that belongs to the scene but is hidden from the first
 //   tall         what is different on an upright screen
 //
-// No row: the event opens at S.cam. A new scene needs none: make S.cam the wide view (README, Viewpoints).
+// No row, or S.opening = false set by the scene: the event opens at S.cam. A new scene needs none: make S.cam the wide view (README, Viewpoints).
 // The pages in dev/ do not load this file and show the scenes' own cameras. So do ?still=0 and ?cam=.
 window.OPENINGS = (() => {
   'use strict';
@@ -39,7 +39,7 @@ window.OPENINGS = (() => {
 
   // The opening of a scene just built, in place of S.cam. S.shot0 keeps the scene's own.
   function apply(S, key) {
-    const row = ROWS[key]; if (!row || S.point || !S.cam || S.shot0 || !window.K?.still || /[?&]cam=/.test(location.search)) return;
+    const row = ROWS[key]; if (!row || S.opening === false || S.point || !S.cam || S.shot0 || !window.K?.still || /[?&]cam=/.test(location.search)) return;
     const o = innerWidth < innerHeight * .8 && row.tall ? { ...row, ...row.tall } : row, c = S.cam, P = V(c.p), Q = V(c.t);
     if (P.distanceTo(Q) < 2.5) Q.sub(P).setLength(12).add(P);   // a person's eye, turning about a point just ahead: from further back it goes round what it saw
     const L = P.distanceTo(Q), f = Q.clone().sub(P).setY(0); if (f.length() < .1) return; f.normalize();
