@@ -9,8 +9,9 @@ window.MYSTERIO = (() => {
   const T = THREE, { PI, sin } = Math, { std, C, rng } = K, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
   // A posed figure as one mesh for each of its materials; dress: changes made before it is joined. Gives back where its hands are.
+  // o.view: { cam, orbit } of the scene it is for: he is then only as fine as that view shows (CH.fit).
   function pose(on, kind, o, dress) {
-    const ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); CH.settle(f, o.lod); dress?.(f); on.updateWorldMatrix(true, true);
+    const ups = [], f = CH.figure({ add: q => on.add(q), up: u => ups.push(u), label() {}, labelObj() {} }, kind, 0, 0, o); f.position.set(0, 0, 0); ups.forEach(u => u(1, 0)); CH.fit(null, f, { lod: o.lod, view: o.view }); dress?.(f); on.updateWorldMatrix(true, true);
     const hands = f.rig.hands.map(h => h.getWorldPosition(V())), inv = on.matrixWorld.clone().invert(), by = new Map(), N = ['position', 'normal', 'uv', 'color'], v = V();
     f.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, { cast: 0, d: N.map(() => []) }); const b = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, M = inv.clone().multiply(m.matrixWorld), NM = new T.Matrix3().getNormalMatrix(M), n = g.attributes.position.count, flip = M.determinant() < 0; b.cast ||= m.castShadow;
       for (let i = 0; i < n; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; v.fromBufferAttribute(g.attributes.position, j).applyMatrix4(M); b.d[0].push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, j).applyMatrix3(NM).normalize(); b.d[1].push(v.x, v.y, v.z); const u = g.attributes.uv, c = g.attributes.color; b.d[2].push(u ? u.getX(j) : 0, u ? u.getY(j) : 0); c ? b.d[3].push(c.getX(j), c.getY(j), c.getZ(j)) : b.d[3].push(1, 1, 1); } });
@@ -26,7 +27,7 @@ window.MYSTERIO = (() => {
     const gold = std('#b98a3c', .34, .8), swap = new Map(), DYE = { '152e4a': '#24523f', '1a2233': '#1d4234', '971427': '#561a2c' }, GREEN = '#46ff9a';
     const dye = f => f.traverse(o => { if (!o.isMesh || !o.material.color) return; const m = o.material; if (!swap.has(m)) { const x = m.color.getHexString(), k = Object.keys(DYE).find(k => C('#' + k).getHexString() === x); if (k) { const d = m.clone(); d.color.copy(C(DYE[k])); swap.set(m, d); } else swap.set(m, m); } o.material = swap.get(m); });
     const add = (on, g, m, x, y, z, s = [1, 1, 1], rot = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(...s); o.rotation.set(...rot); o.castShadow = m === gold; on.add(o); return o; }, ball = new T.SphereGeometry(1, 28, 20);
-    const hands = pose(h, 'strange', { pose: o.pose || 'cast', phase: o.phase ?? .4 }, f => {
+    const hands = pose(h, 'strange', { pose: o.pose || 'cast', phase: o.phase ?? .4, view: o.view }, f => {
       dye(f); const { trunk, head, hands } = f.rig; CH.layer(f, gold, .3, .56, .022);
       for (const s of [-1, 1]) { add(trunk, ball, gold, s * .235, .56, -.01, [.115, .085, .12]); add(trunk, new T.TorusGeometry(.055, .012, 8, 20), std('#2b2118', .5, .5), s * .13, .47, .185); add(trunk, ball, K.mat.basic({ color: C('#7dffb0').multiplyScalar(1.6) }), s * .13, .47, .18, [.036, .036, .014]); }
       head.visible = false; const y = head.position.y + .02; add(trunk, new T.TorusGeometry(.16, .035, 10, 28), gold, 0, y - .19, .02, [1, 1, 1], [PI / 2, 0, 0]);

@@ -74,8 +74,8 @@
     const who = S.anchors; for (const s of SLOTS) { const f = who[s.id] = s.make(S, { ...s, o: { y: k.top(s.x, s.z) - .01, ry: s.ry, ...s.o } }); if (s.name !== 'Soldier' && s.name !== 'Student') S.labelObj(s.name, f, s.id === 'hulk' ? 3 : 2.1); }
     who.betty.rig.head.rotation.y = -.15; const h = who.hulk, r = h.rig;
     // the Hulk: feet apart and leaning in, an arm out against either cannon with a steel sheet on it. He holds a sheet as a shield is held: an
-    // upright rib stands off its back and the fist is closed round it, knuckles to the plate. GRIP is the middle of the closed hand in the palm's own frame
-    const GRIP = V(0, -.07, .022), OFF = .2, shield = CANNONS.map(([x, z], i) => {
+    // upright rib stands off its back and the fist is closed round it, knuckles to the plate. arm.grip is the middle of the closed hand in the palm's own frame
+    const OFF = .2, shield = CANNONS.map(([x, z], i) => {
       const g = steel(S, { rows: 16, cols: 12, centre: v => [0, lerp(-1.0, .95, v), -.28 * (2 * v - 1) ** 2], across: () => [1, 0, 0], width: v => 1.35 - .3 * v * i, bow: .2, torn: [.16, .2, .05, .12], seed: 3 + i }), b = new LONDON.Solid(); b.tint('#6b4635');
       [[-.52, -.05, -.3, -OFF], [-.32, -OFF, .32, -OFF], [.3, -OFF, .52, -.05]].forEach(([y0, z0, y1, z1]) => b.bar([0, y0, z0], [0, y1, z1], .085, .085)); g.add(b.mesh(K.mat({ vertexColors: true, roughness: .8, metalness: .25 }), { name: 'Rib' }));
       g.rotation.set(.05, at(HX, HZ, x, z), i ? .07 : -.07, 'YXZ'); return { g, arm: r.arms[i], s: i ? 1 : -1, out: i ? [.5, -.06, .06] : [-.5, -.02, -.1] };
@@ -85,7 +85,7 @@
       for (const { g, arm, s, out } of shield) {
         const a = arm.shoulder.position, palm = arm.palm; arm.reach(a.x + out[0], a.y + out[1], a.z + out[2], s * .25, -1, -.2);
         X.set(0, s, 0).applyQuaternion(g.quaternion).applyQuaternion(QT); Y.set(0, 0, -1).applyQuaternion(g.quaternion).applyQuaternion(QT); Z.crossVectors(X, Y); palm.quaternion.setFromRotationMatrix(M4.makeBasis(X, Y, Z)); palm.position.copy(Y).multiplyScalar(.035);
-        arm.hand.updateWorldMatrix(true, true); palm.localToWorld(P.copy(GRIP)); g.position.copy(Z.set(0, 0, OFF).applyQuaternion(g.quaternion)).add(P);
+        arm.hand.updateWorldMatrix(true, true); palm.localToWorld(P.copy(arm.grip)); g.position.copy(Z.set(0, 0, OFF).applyQuaternion(g.quaternion)).add(P);
       }
     });
     // what the cannons send: rings of pressed air, just to be seen against the trees

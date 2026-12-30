@@ -70,17 +70,17 @@
     });
 
     // ---- Peter Parker, in what he had on: on the taxi's roof, a line on the largest piece of the bridge that is coming down
-    const web = std('#eef1f4', .6, 0, { emissive: C('#9aa4ad'), emissiveIntensity: .35 }), rod = (a, b, r) => { const d = b.clone().sub(a), l = d.length(), o = new T.Mesh(new T.CylinderGeometry(r, r, l, 5, 1, true), web); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); o.userData.keep = true; S.add(o); };
+    const view = { cam: c, orbit: { dist: [.3, 1.6] } }, web = std('#eef1f4', .6, 0, { emissive: C('#9aa4ad'), emissiveIntensity: .35 }), rod = (a, b, r) => { const d = b.clone().sub(a), l = d.length(), o = new T.Mesh(new T.CylinderGeometry(r, r, l, 5, 1, true), web); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); o.userData.keep = true; S.add(o); };
     const feet = V(0, 2.02, -.3).applyMatrix4(taxiM), slab = W(9.2, 9.5, 21);
     await step(() => {
-      const h = new T.Group(); h.position.copy(feet); h.rotation.y = atan2(slab.x - feet.x, slab.z - feet.z); S.add(h); const hands = pose(h, 'civilian', { pose: 'web-pull', phase: .6, outfit: 'student', build: 'slim', hair: 'side', scale: .95, lod: 0 }); S.peter = h;
+      const h = new T.Group(); h.position.copy(feet); h.rotation.y = atan2(slab.x - feet.x, slab.z - feet.z); S.add(h); const hands = pose(h, 'civilian', { pose: 'web-pull', phase: .6, outfit: 'student', build: 'slim', hair: 'side', scale: .95, lod: 0, view }); S.peter = h;
       k.stone.m = lay(slab, BR.ry + .5, .5, .7); k.stone.tint('#dcd5c6'); k.stone.box(-1.5, -.5, -1, 1.5, .5, 1, ''); k.stone.m = new T.Matrix4(); for (const [i, q] of hands.entries()) rod(q, slab.clone().add(V(i * .5 - .25, 0, 0)), .016);
     });
 
     // ---- Mysterio, in the air between them, on a trail of green vapour
     const M = W(...BECK), aim = chest.clone().lerp(w.joint('head'), .25).add(V(...dir(0, 0, 3.4)));
     await step(() => {
-      const hands = mysterio(S, M, atan2(aim.x - M.x, aim.z - M.z)); S.beck = M; hands.forEach((q, i) => bolt(S, q, aim.clone().add(V(...dir(i * 1.4 - .7, i * .8, 0))), 31 + i));
+      const hands = mysterio(S, M, atan2(aim.x - M.x, aim.z - M.z), { view }); S.beck = M; hands.forEach((q, i) => bolt(S, q, aim.clone().add(V(...dir(i * 1.4 - .7, i * .8, 0))), 31 + i));
       const L = []; for (let i = 0; i < (lite ? 26 : 60); i++) { const t = i / 60, q = M.clone().add(V(...dir(-t * 9 + (R() - .5) * (.4 + t * 2.4), -.1 - t * 3.4 + sin(t * 7) * .5 + (R() - .5) * (.3 + t), t * 3.5 + (R() - .5) * t * 2))); L.push([q, .8 + t * 2.6, .085 * (1 - t * .6)]); } puffs(S, L, '#5fd69a', false);
       puffs(S, [[aim, 4.2, .32], [aim, 1.8, .6], ...Array.from({ length: 9 }, () => [aim.clone().add(V((R() - .5) * 4, (R() - .5) * 4, (R() - .5) * 4)), 1 + R() * 2, .16])], '#3df08f', true); const l = K.lamp('magic', '#46ff9a', 1.3, 9, 1.8); l.position.copy(aim).add(V(...dir(0, 0, 1.5))); S.add(l);
     });

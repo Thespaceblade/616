@@ -16,6 +16,8 @@ dev/*
 !dev/valkyrie.html
 !dev/armor.html
 !dev/carrier.html
+!dev/characters.html
+!dev/characters.js
 !dev/carrier.js
 !dev/dc.html
 !dev/hydra-factory.html
