@@ -44,6 +44,7 @@
       const f = CH.figure(aside(), 'cap-ww2', 0, 0, { lod, hair: 'side', hands: 'open' }), H = f.rig.head, skin = o => (o.material.defines || {}).NYC_SKIN || (o.material.defines || {}).NYC_HAIR;
       f.traverse(g => { if (g.isGroup && g.children[0]?.geometry?.type === 'LatheGeometry') g.visible = false; });
       for (const o of H.children) if (o.isMesh && !skin(o) && !o.material.map) o.visible = false;
+      for (const o of f.rig.trunk.children) if (o.geometry?.type === 'TubeGeometry') o.visible = false;   // the ends of the shield's harness
       CIVILWAR.dye(f, { '#211e22': '#8a6238' }); f.name = 'Steve Rogers'; return f;
     },
     // The Winter Soldier. From: Bucky's head, long hair and steel arm of CIVILWAR.wintersoldier (Captain America: Civil War, 2016), on
@@ -53,6 +54,7 @@
     winterSoldier2014({ lod = 0 } = {}) {
       const f = CH.figure(aside(), 'civilian', 3, 7, { lod, scale: .99, build: 'heroic', outfit: 'tactical' }), b = CIVILWAR.wintersoldier(aside(), 3, 7, { lod }), r = f.rig, q = b.rig, arm = new Set(q.parts.arm);
       each(f, (o, c) => { const to = { '#22252a': '#15161a', '#2b2e33': '#17171b', '#1a1c20': '#0f1013', '#323541': '#15161a' }[c]; if (to) CIVILWAR.dye(o, { [c]: to }); });
+      for (const part of ['upper', 'fore']) for (const o of r.arms[1][part].children) o.visible = false;   // no sleeve on the left
       swap(r.head, q.head); swap(r.hands[1], q.hands[1]); swap(r.hands[0], q.hands[0]);
       for (const part of ['upper', 'fore']) for (const o of [...q.arms[1][part].children]) if (arm.has(o)) r.arms[1][part].add(o);
       const strap = cloth('strap', '#0b0b0d', .5), buckle = cloth('buckle', '#5b6066', .4, .8), at = (a, y, off = .05) => CH.surface(f, a, y, off);
@@ -64,11 +66,13 @@
     // Changed: grey T-shirt, dark work trousers and boots, bare arms.
     // Still differs: he has no short beard along the jaw, and the trousers have no knee pads or cargo pockets.
     sam2014({ lod = 0 } = {}) {
-      const f = CH.figure(aside(), 'civilian', 5, 2, { lod, build: 'heroic', outfit: 'casual', hair: 'crew', beard: '', hands: 'open', scale: 1.79 / 1.85 }), b = CIVILWAR.falcon(aside(), 5, 2, { lod, hood: false, hands: 'open' }), r = f.rig;
+      const f = CH.figure(aside(), 'civilian', 5, 2, { lod, build: 'heroic', outfit: 'casual', hair: 'crew', beard: '', hands: 'open', scale: 1.79 / 1.85 }), b = CIVILWAR.falcon(aside(), 5, 2, { lod, hood: false, hands: 'open', beard: 'goatee' }), r = f.rig;
       for (const o of [...b.rig.parts.goggles, ...b.rig.parts.hood]) o.removeFromParent(); swap(r.head, b.rig.head);
-      const TONE = '#774835', bare = cloth('samSkin', TONE, .62), tee = cloth('samTee', '#4d5258', .9), skins = ['#d6956e', '#704634', '#bf805d', '#e7b990'];
-      CIVILWAR.dye(f, { ...Object.fromEntries(skins.map(c => [c, TONE])), '#161922': '#4d5258', '#e4e0d8': '#4d5258', '#3d5577': '#17191e', '#15171c': '#101114' });
-      r.arms.forEach(a => { for (const g of [a.upper, a.fore]) g.traverse(o => { if (o.isMesh) o.material = bare; }); const A = V(...a.bindA), d = V(...a.bindE).sub(A), s = new T.Mesh(new T.CylinderGeometry(.088, .094, d.length() * .56, 20, 1, true), once('sleeve', () => K.shared(std('#4d5258', .9, 0, { side: T.DoubleSide })))); s.position.copy(A).addScaledVector(d, .2); s.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize().negate()); s.castShadow = true; a.upper.add(s); });
+      let bare; each(r.head, (o, c, D) => { if (D.NYC_SKIN) bare ??= o.material; });
+      CIVILWAR.dye(f, { ...Object.fromEntries(['#d6956e', '#704634', '#bf805d', '#e7b990'].map(c => [c, '#774835'])), '#161922': '#4d5258', '#e4e0d8': '#4d5258', '#3d5577': '#17191e', '#15171c': '#101114' });
+      // the shirt's sleeves stop above the elbow: under them the arms are laid as skin, not as cloth
+      const L = r.laid, tee = L.find(p => p.k === 'torso').m.material, wear = (p, m) => { p.m.material = p.m.userData.kit = m; }; r.spec = { ...r.spec, armForm: 'armSkin', sleeve: { fold: 0 } };
+      for (const i of [0, 1]) { for (const p of L) if (p.i === i && /upper|fore/.test(p.k)) { p.skin = true; wear(p, bare); } const cap = L.find(p => p.k === 'cap' && p.i === i) || { m: new T.Mesh(new T.BufferGeometry()), k: 'cap', i }; if (!cap.m.parent) { cap.m.castShadow = cap.m.receiveShadow = true; r.arms[i].upper.add(cap.m); L.push(cap); } Object.assign(cap, { s1: .52, off: .014 }); wear(cap, tee); }
       f.name = 'Sam Wilson'; return f;
     },
   };
@@ -91,6 +95,13 @@
     });
     for (const [m, b] of by) { const g = new T.BufferGeometry(); ['position', 'normal', 'uv', 'color'].forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(b.d[i], i === 2 ? 2 : 3))); const o = new T.Mesh(g, m); o.name = f.name; o.castShadow = b.cast; o.receiveShadow = true; o.userData.keep = true; if (m.transparent) o.renderOrder = 7; on.add(o); out.push(o); }
     f.removeFromParent(); return out;
+  }
+  // From the scene's own view a figure is a few pixels tall: one mesh, its colours in the vertices, its points drawn to a grid of 4 cm and
+  // the triangles that vanish by it left out.
+  function plain(on, L) {
+    const d = [[], [], []]; for (const o of L) { const { position: p, normal: n, color: c } = o.geometry.attributes, m = o.material, D = m.defines || {}, k = D.NYC_SKIN ? .665 : D.NYC_HAIR ? .52 : 1, e = m.color; o.removeFromParent(); if (m.transparent) continue; const at = i => [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v / .04) * .04), same = (a, b) => a.every((v, i) => v === b[i]);
+      for (let t = 0; t < p.count; t += 3) { const q = [at(t), at(t + 1), at(t + 2)]; if (same(q[0], q[1]) || same(q[1], q[2]) || same(q[2], q[0])) continue; for (let i = t; i < t + 3; i++) { d[0].push(...q[i - t]); d[1].push(n.getX(i), n.getY(i), n.getZ(i)); d[2].push(c.getX(i) * e.r * k, c.getY(i) * e.g * k, c.getZ(i) * e.b * k); } } }
+    const g = new T.BufferGeometry(); ['position', 'normal', 'color'].forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(d[i], 3))); const o = new T.Mesh(g, once('plain', () => K.shared(std('#ffffff', .7, 0, { vertexColors: true })))); o.name = L[0]?.name; o.receiveShadow = true; on.add(o);
   }
   // Both feet on a sloping floor, soles along it: the lower foot sets the height, the other leg bends until its foot is up there too.
   // floor: p => height; n: the floor's normal.
@@ -134,18 +145,19 @@
     if (how !== 'gone') { flat('pane', Q); if (how === 'starred') flat('starred', Q.map(p => p.map((v, i) => v + (c[i] - v) * .01)), [[0, 0], [1, 0], [1, 1], [0, 1]]); return; }
     Q.forEach((p, i) => { const q = Q[(i + 1) % n], L = Math.hypot(...p.map((v, k) => v - q[k])), m = Math.max(3, Math.round(L / .24)); let was = null; for (let k = 0; k <= m; k++) { const u = Math.min(1, Math.max(0, (k + (k && k < m ? (R() - .5) * .7 : 0)) / m)), at = p.map((v, e) => lerp(v, q[e], u)), deep = (R() < .22 ? .3 + R() * .22 : .03 + R() * .15) * Math.min(1, 1.6 / Math.max(.8, L / 2)), tip = at.map((v, e) => v + (c[e] - v) * deep); if (was) { P.quad('pane', [was[0], at, tip, was[1]]); const thick = tip.map((v, e) => v + (c[e] - v) * .012), t0 = was[1].map((v, e) => v + (c[e] - v) * .012); P.quad('edge', [was[1], tip, thick, t0]); } was = [at, tip]; } });
   };
-  const lay = (P, parent, M, name) => { for (const o of P.into(parent, M, name)) { const m = o.material; if (m.transparent) { o.castShadow = o.receiveShadow = false; o.renderOrder = 5; o.userData.noContact = true; } } };
+  const lay = (P, parent, M, name, near) => { for (const o of P.into(parent, M, name)) { const m = o.material; o.castShadow &&= near;   // from the scene's own view both stand in the shade of what they are part of
+    if (m.transparent) { o.castShadow = o.receiveShadow = false; o.renderOrder = 5; o.userData.noContact = true; } } };
   // Many small pieces of one shape: f(i) gives { p, s, q?, c? }
-  const E = new T.Euler(), many = (parent, geo, mat, n, f, name) => { const o = new T.InstancedMesh(geo, mat, n), M4 = new T.Matrix4(), Q = new T.Quaternion(); for (let i = 0; i < n; i++) { const { p, s, r, c } = f(i); o.setMatrixAt(i, M4.compose(V(...p), Q.setFromEuler(E.set(...r)), V(...(s.length ? s : [s, s, s])))); if (c) o.setColorAt(i, C(c)); } o.name = name; o.castShadow = !mat.transparent; o.receiveShadow = true; o.frustumCulled = false; o.userData.noContact = true; if (mat.transparent) o.renderOrder = 6; parent.add(o); return o; };
+  const E = new T.Euler(), many = (parent, geo, mat, n, f, name) => { if (!n) return null; const o = new T.InstancedMesh(geo, mat, n), M4 = new T.Matrix4(), Q = new T.Quaternion(); for (let i = 0; i < n; i++) { const { p, s, r, c } = f(i); o.setMatrixAt(i, M4.compose(V(...p), Q.setFromEuler(E.set(...r)), V(...(s.length ? s : [s, s, s])))); if (c) o.setColorAt(i, C(c)); } o.name = name; o.castShadow = !mat.transparent && n > 40; o.receiveShadow = true; o.frustumCulled = false; o.userData.noContact = true; if (mat.transparent) o.renderOrder = 6; parent.add(o); return o; };
   const splinter = () => once('splinter', () => { const L = [[-.5, -.42], [.62, -.3], [.1, .66], [-.34, .3]], s = new T.Shape(); L.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](...p)); return K.shared(new T.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false })); });
-  const lump = () => once('lump', () => { const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), k = .62 + noise(v.x * 1.7 + 9, v.y * 1.7 + 9, v.z * 1.7 + 9) * .62 + (noise(v.x * 6 + 20, v.y * 6 + 20, v.z * 6 + 20) - .5) * .16; for (const a of ['x', 'y', 'z']) v[a] = Math.max(-.72, Math.min(.72, v[a])); p.setXYZ(i, v.x * k, v.y * k * .8, v.z * k * 1.15); } g.computeVertexNormals(); return K.shared(g); });
+  const lump = near => once('lump' + near, () => { const g = new T.IcosahedronGeometry(1, near ? 2 : 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), k = .62 + noise(v.x * 1.7 + 9, v.y * 1.7 + 9, v.z * 1.7 + 9) * .62 + (noise(v.x * 6 + 20, v.y * 6 + 20, v.z * 6 + 20) - .5) * .16; for (const a of ['x', 'y', 'z']) v[a] = Math.max(-.72, Math.min(.72, v[a])); p.setXYZ(i, v.x * k, v.y * k * .8, v.z * k * 1.15); } g.computeVertexNormals(); return K.shared(g); });
 
   // ------------------------------------------------------------------ the targeting bay, in the ship's own metres
   // Its frame: the middle of the glass floor, y up from the glass. The hull's flat keel is HIGH over it.
   const BAY = [-20, -41.6, 3], HIGH = 9.6, SIDES = 16, RT = 13.7, RM = 12.7, RB = 9.2, MID = 4.3;
   const rim = (r, y, i) => { const a = (i + .5) / SIDES * TAU; return [Math.sin(a) * r, y, Math.cos(a) * r]; };
   function bay(ship, M, near) {
-    const g = new T.Group(), P = new Pile(), R = rng(1945); g.name = 'Targeting bay'; g.position.set(...BAY); ship.add(g);
+    const g = new T.Group(), P = new Pile(), R = rng(1945), ring = near ? 24 : 10; g.name = 'Targeting bay'; g.position.set(...BAY); ship.add(g);
     // the collar that joins it to the hull, the three ring girders, the ribs and the crossed bars between them
     P.arc('under', RT - .5, RT + .7, 0, TAU, 8.1, HIGH + 1.4, { step: TAU / 32, ends: false, under: true }); P.arc('steel', RT + .7, RT + 1, 0, TAU, 8.5, 9, { step: TAU / 32, ends: false, under: true });
     for (let i = 0; i < SIDES; i++) {
@@ -161,28 +173,28 @@
     for (const s of [-1, 1]) for (let i = 0; i + 1 < Z.length; i++) { const z0 = Z[i], z1 = Z[i + 1], w0 = wide(z0), w1 = wide(z1), w = Math.min(w0, w1), how = s < 0 && (i === 2 || i === 3 || i === 1) ? 'gone' : s < 0 && i === 4 || s > 0 && [1, 3].includes(i) ? 'starred' : 'whole'; glaze(P, R, [[s * 1.36, 0, z0], [s * Math.min(4.6, w0), 0, z0], [s * Math.min(4.6, w1), 0, z1], [s * 1.36, 0, z1]], how); if (w > 5) glaze(P, R, [[s * 4.8, 0, z0], [s * w0, 0, z0], [s * w1, 0, z1], [s * 4.8, 0, z1]], s < 0 && i === 2 ? 'gone' : how === 'starred' ? 'whole' : i === 2 ? 'starred' : 'whole'); }
     // the stack that holds the ships' targeting blades: rings of steel about a core, lit from inside, with its pipes
     P.at(5.4, 0, -4.4, .4, () => {
-      P.arc('steel', 0, .8, 0, TAU, 0, HIGH, { step: TAU / 24, ends: false, tint: .7 }); for (let i = 0; i < 15; i++) { const y = .2 + i * .63; P.arc(i % 4 === 1 ? 'craft' : 'steel', .7, i % 3 ? 1.02 : 1.2, 0, TAU, y, y + (i % 3 ? .34 : .2), { step: TAU / 24, ends: false, under: true, tint: .7 + R() * .35 }); if (i % 4 === 2) P.arc('blue', .8, .86, 0, TAU, y + .36, y + .46, { step: TAU / 24, ends: false }); }
+      P.arc('steel', 0, .8, 0, TAU, 0, HIGH, { step: TAU / ring, ends: false, tint: .7 }); for (let i = 0; i < 15; i++) { const y = .2 + i * .63; P.arc(i % 4 === 1 ? 'craft' : 'steel', .7, i % 3 ? 1.02 : 1.2, 0, TAU, y, y + (i % 3 ? .34 : .2), { step: TAU / ring, ends: false, under: true, tint: .7 + R() * .35 }); if (i % 4 === 2) P.arc('blue', .8, .86, 0, TAU, y + .36, y + .46, { step: TAU / ring, ends: false }); }
       for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; P.rod('steel', [Math.sin(a) * 1.3, .1, Math.cos(a) * 1.3], [Math.sin(a) * 1.3, HIGH, Math.cos(a) * 1.3], .05 + R() * .07, .6 + R() * .4, 8); } P.box('craft', 0, .02, 1.5, 1.4, 1.05, .6, .9); P.box('blue', 0, .84, 1.81, .9, .12, .02); for (let i = 0; i < 6; i++) P.box('steel', -.5 + i * .2, .2, 1.8, .12, .5, .03, .8);
     });
     // the walk round it half way up, on brackets, with rails. A stretch has come down
-    const post = (r, a, y) => [Math.sin(a) * r, y, Math.cos(a) * r], walk = (a0, a1) => { P.arc('tread', 10.4, 12, a0, a1, MID + .02, MID + .12, { step: 4 * RAD, under: true }); for (const r of [10.4, 12]) P.arc('girder', r - .08, r + .08, a0, a1, MID - .18, MID + .06, { step: 4 * RAD, under: true, tint: .85 }); for (let a = a0; a <= a1 + 1e-6; a += (a1 - a0) / Math.round((a1 - a0) * 10.4 / 1.5)) { P.rod('steel', post(10.42, a, MID), post(10.42, a, MID + 1.15), .028, 1, 6); } for (const h of [.45, .8, 1.15]) P.arc('steel', 10.4, 10.44 + (h > 1 ? .02 : 0), a0, a1, MID + h - .02, MID + h + .025, { step: 4 * RAD, under: true }); };
+    const post = (r, a, y) => [Math.sin(a) * r, y, Math.cos(a) * r], walk = (a0, a1) => { P.arc('tread', 10.4, 12, a0, a1, MID + .02, MID + .12, { step: 4 * RAD, under: true }); for (const r of [10.4, 12]) P.arc('girder', r - .08, r + .08, a0, a1, MID - .18, MID + .06, { step: 4 * RAD, under: true, tint: .85 }); for (let a = a0; near && a <= a1 + 1e-6; a += (a1 - a0) / Math.round((a1 - a0) * 10.4 / 1.5)) { P.rod('steel', post(10.42, a, MID), post(10.42, a, MID + 1.15), .028, 1, 6); } for (const h of near ? [.45, .8, 1.15] : []) P.arc('steel', 10.4, 10.44 + (h > 1 ? .02 : 0), a0, a1, MID + h - .02, MID + h + .025, { step: 4 * RAD, under: true }); };
     walk(-20 * RAD, 62 * RAD); walk(104 * RAD, 196 * RAD);
     const span = (a, b, f) => { const A = V(...a), B = V(...b), z = B.clone().sub(A), L = z.length(); z.divideScalar(L); const x = V().crossVectors(V(0, 1, 0), z).normalize(), was = P.M; P.M = was.clone().multiply(new T.Matrix4().makeBasis(x, V().crossVectors(z, x), z).setPosition(A)); f(L); P.M = was; };
     span([7, .1, .7], post(11.9, 83 * RAD, MID + .1), L => { P.box('tread', 0, 0, L / 2, 1.5, .1, L); for (const s of [-1, 1]) beam(P, 'girder', [s * .75, 0, 0], [s * .75, 0, L], .14, .22); for (const h of [.45, .8, 1.15]) P.rod('steel', [-.72, h, 1.3], [-.72 + (h > 1 ? .12 : 0), h, L], .025, 1, 6); for (let i = 0; i < 4; i++) P.rod('steel', [-.72, 0, 1.4 + i * 1.5], [-.7, 1.15, 1.4 + i * 1.5], .028, 1, 6); });
     // the black gimballed housings that hang about the walls on rails
-    for (const [y, r, from, n] of [[2.2, 9.6, 34, 5], [6.5, 11.9, 40, 5], [6.5, 11.9, 190, 5]]) { P.arc('steel', r - .05, r + .05, from * RAD - .1, (from + n * 21) * RAD, y - .05, y + .05, { step: 4 * RAD, under: true }); for (let i = 0; i < n; i++) { const a = (from + i * 21) * RAD, p = post(r, a, y); if (y < 3 && i === 2) continue; P.ball('craft', ...p, .52, .8, 20); P.at(p[0], p[1], p[2], a, () => { P.arc('steel', .5, .56, 0, TAU, -.06, .06, { step: TAU / 24, ends: false, under: true, tint: .7 }); P.arc('steel', .16, .3, 0, TAU, .46, .53, { step: TAU / 16, ends: false, tint: .8 }); P.box('craft', 0, .4, 0, .24, .24, .24, .6); }); } }
+    for (const [y, r, from, n] of [[2.2, 9.6, 34, 5], [6.5, 11.9, 40, 5], [6.5, 11.9, 190, 5]]) { P.arc('steel', r - .05, r + .05, from * RAD - .1, (from + n * 21) * RAD, y - .05, y + .05, { step: 4 * RAD, under: true }); for (let i = 0; i < n; i++) { const a = (from + i * 21) * RAD, p = post(r, a, y); if (y < 3 && i === 2) continue; P.ball('craft', ...p, .52, .8, near ? 20 : 6); P.at(p[0], p[1], p[2], a, () => { P.arc('steel', .5, .56, 0, TAU, -.06, .06, { step: TAU / ring, ends: false, under: true, tint: .7 }); P.arc('steel', .16, .3, 0, TAU, .46, .53, { step: TAU / ring, ends: false, tint: .8 }); P.box('craft', 0, .4, 0, .24, .24, .24, .6); }); } }
     // overhead: ribs under the hull, ducts, work lights
     for (let i = -4; i <= 4; i++) { const w = Math.sqrt(Math.max(0, 169 - i * i * 9)); beam(P, 'girder', [i * 3, 8.75, -w], [i * 3, 8.75, w], .3, .7, [0, 1, 0], .62); } for (const [z, r, t] of [[-7.5, .42, .5], [-6.4, .22, .7], [3.6, .5, .45], [7.8, .3, .6]]) P.rod('steel', [-Math.sqrt(169 - z * z), 7.9, z], [Math.sqrt(169 - z * z), 7.9, z], r, t, 12); for (const [x, z] of [[-4.5, -2], [4.5, 1], [-1.5, 6], [1.5, -8]]) { P.box('craft', x, 8.05, z, .34, .2, 2.4); P.box('strip', x, 8.02, z, .22, .04, 2.2); }
     // what has fallen: the truss Bucky was under, its braces, a striped strut, plates and pipes along the walk
     const L0 = [.95, .28, 3.6], L1 = [8.8, MID - .3, 8.6]; for (const s of [-.3, .3]) for (const h of [0, .55]) beam(P, 'girder', [L0[0] + s * .45, L0[1] + h, L0[2] - s], [L1[0] + s * .45, L1[1] + h, L1[2] - s], .13, .13, [0, 1, 0], .8); for (let i = 0; i < 9; i++) { const at = (u, s, h) => [lerp(L0[0], L1[0], u) + s * .45, lerp(L0[1], L1[1], u) + h, lerp(L0[2], L1[2], u) - s]; for (const s of [-.3, .3]) P.rod('girder', at(i / 9, s, i % 2 ? .55 : 0), at((i + 1) / 9, s, i % 2 ? 0 : .55), .035, .8, 6); }
     beam(P, 'hazard', [1.9, .12, -6.2], [4.45, 5.6, -3.55], .2, .2, [1, 0, 0]); beam(P, 'girder', [-.9, .16, 4.4], [1.6, .2, 5.6], .26, .3, [0, 1, 0], .8);
     for (let i = 0; i < 46; i++) { const z = lerp(-7.6, 7.6, R()), x = lerp(-1.15, 1.15, R()); if (Math.abs(z) < 2.3 && Math.abs(x) < .85) continue; P.at(x, .005, z, R() * TAU, () => P.box(['steel', 'craft', 'plate', 'under'][R() * 4 | 0], 0, 0, 0, .05 + R() * R() * .5, .01 + R() * R() * .12, .04 + R() * .16, .6 + R() * .5), 0, (R() - .5) * .3); }
-    lay(P, g, M, 'Targeting bay');
+    lay(P, g, M, 'Targeting bay', near);
     // glass: lying on the walk, and falling with the shield through the gap
-    many(g, splinter(), M.shard, 210, i => i < 130 ? { p: [lerp(-1.2, 1.2, R()), .012, lerp(-6, 6, R())], s: [.03 + R() ** 3 * .22, .03 + R() ** 3 * .2, .3], r: [PI / 2, 0, R() * TAU] } : (() => { const u = R(); return { p: [-3 + (R() - .5) * (3 + u), -.3 - u * 7, .1 + (R() - .5) * (5 + u)], s: [.05 + R() ** 3 * .4, .05 + R() ** 3 * .36, .6], r: [R() * 6, R() * 6, R() * 6] }; })(), 'Broken glass');
-    many(g, lump(), M.grit, 60, i => ({ p: [lerp(-1.2, 1.2, R()), .02, (R() < .5 ? -1 : 1) * lerp(2.2, 7, R())], s: .015 + R() ** 4 * .1, r: [R() * 6, R() * 6, 0], c: ['#3c3e41', '#57595b', '#2a2b2e'][R() * 3 | 0] }), 'Grit');
+    many(g, splinter(), M.shard, near ? 210 : 0, i => i < 130 ? { p: [lerp(-1.2, 1.2, R()), .012, lerp(-6, 6, R())], s: [.03 + R() ** 3 * .22, .03 + R() ** 3 * .2, .3], r: [PI / 2, 0, R() * TAU] } : (() => { const u = R(); return { p: [-3 + (R() - .5) * (3 + u), -.3 - u * 7, .1 + (R() - .5) * (5 + u)], s: [.04 + R() ** 3 * .34, .04 + R() ** 3 * .3, .16], r: [R() * 6, R() * 6, R() * 6] }; })(), 'Broken glass');
+    many(g, lump(near), M.grit, near ? 60 : 0, i => ({ p: [lerp(-1.2, 1.2, R()), .02, (R() < .5 ? -1 : 1) * lerp(2.2, 7, R())], s: .015 + R() ** 4 * .1, r: [R() * 6, R() * 6, 0], c: ['#3c3e41', '#57595b', '#2a2b2e'][R() * 3 | 0] }), 'Grit');
     // the shield, on its way down to the river
-    const s = CIVILWAR.cap(aside(), 0, 0, {}).rig.parts.shield[0]; s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); const h = new T.Group(); h.add(s); h.position.set(-1.95, -.2, -.85); h.rotation.set(-.95, -.95, .25, 'YXZ'); g.add(h); join(g, h).forEach(o => { o.name = 'Shield'; });
+    if (!near) return g; const s = CIVILWAR.cap(aside(), 0, 0, {}).rig.parts.shield[0]; s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); const h = new T.Group(); h.add(s); h.position.set(-1.95, -.2, -.85); h.rotation.set(-.95, -.95, .25, 'YXZ'); g.add(h); join(g, h).forEach(o => { o.name = 'Shield'; });
     return g;
   }
 
@@ -202,25 +214,26 @@
     const half = (a1 - a0) / 3; for (let i = 0; i < 4; i++) { const a = a0 + half * i, p = at(RO - .05, a, y0), q = at(RO - .05, a, y1); beam(P, 'panel', p, q, .16, .3, [Math.sin(a), 0, Math.cos(a)], .75); }
     for (const y of [y0 + .04, y1 - .04]) P.arc('panel', RO - .2, RO + .1, a0, a1, y - .06, y + .06, { ends: false, under: true, step: 1.2 * RAD, tint: .7 });
     ['starred', 'gone', 'gone'].forEach((how, i) => glaze(P, R, [at(RO - .05, a0 + half * i + .0015, y0 + .1), at(RO - .05, a0 + half * (i + 1) - .0015, y0 + .1), at(RO - .05, a0 + half * (i + 1) - .0015, y1 - .1), at(RO - .05, a0 + half * i + .0015, y1 - .1)], how));
-    for (const [a, l, d] of [[a0, .9, 1], [a1, -.6, -1]]) for (let i = 0; i < 2; i++) { const y = 126 + i * 2 + (i ? 0 : 0); if (y < y0 + .5) continue; beam(P, 'pale', at(RO + .4, a, y), at(RO + .4 + .5, a + l / RO, y - .35 * d * Math.sign(d)), .8, .44, [0, 1, 0]); }
+    for (const [a, d] of [[a0 - .006, 1], [a1 + .004, -1]]) for (let i = 0; i < 5; i++) { const p = at(RO + .15 + i * .14, a, 128 + (R() - .5) * .3); P.rod('steel', p, at(RO + .15 + i * .14 + (R() - .5) * .1, a + d * (.2 + R() * .5) / RO, p[1] - R() * .35), .014, .5, 5); }   // what is left of the louvre: its bars
     // what was in it, thrown toward the glass: a long table, chairs, screens; ceiling panels hanging, lights still on
     const desk = (r, a, y, ry, rx, rz) => P.at(...at(r, a, y), ry, () => { P.box('oak', 0, .7, 0, 2.6, .07, 1.1); for (const u of [-1.1, 1.1]) P.box('steel', u, 0, 0, .06, .7, .9, .8); P.box('steel', 0, .62, 0, 2.2, .05, .06, .8); }, rx, rz), chair = (r, a, y, ry, rx, rz) => P.at(...at(r, a, y), ry, () => { P.box('leather', 0, .44, 0, .5, .09, .5); P.box('leather', 0, .55, -.24, .48, .62, .07); P.rod('steel', [0, .1, 0], [0, .44, 0], .03, 1, 8); for (let i = 0; i < 5; i++) { const t = i / 5 * TAU; P.rod('steel', [0, .1, 0], [Math.sin(t) * .3, .04, Math.cos(t) * .3], .02, 1, 5); } }, rx, rz);
-    const mid = (a0 + a1) / 2; desk(51.6, mid + 1.6 * RAD, y0 + .02, 1.2, 0, 0); desk(54, mid + 3.6 * RAD, y0 + .55, .5, .5, -.35); chair(52.7, mid - 2.6 * RAD, y0 + .28, 2.2, 1.35, .2); chair(RO + 2.4, mid + 3.1 * RAD, y0 - .5, 1.1, .9, .8); chair(RO + 4.4, mid + 1.4 * RAD, y0 - 3.4, 2.6, -1.4, .5); chair(53.6, mid - .2 * RAD, y0 + 1.3, .3, -.8, 1);
+    const mid = (a0 + a1) / 2; desk(51.6, mid + 1.6 * RAD, y0 + .02, 1.2, 0, 0); desk(54, mid + 3.6 * RAD, y0 + .55, .5, .5, -.35); chair(52.7, mid - 2.6 * RAD, y0 + .28, 2.2, 1.35, .2); chair(RO + 1.6, mid + 3.9 * RAD, y0 - .9, 1.1, .9, .8); chair(RO + 4.4, mid + 1.4 * RAD, y0 - 3.4, 2.6, -1.4, .5); chair(53.6, mid - .2 * RAD, y0 + 1.3, .3, -.8, 1);
     for (let i = 0; i < 7; i++) { const a = lerp(b0, b1, (i + .5) / 7), r = 48 + (i * 37 % 6); P.at(...at(r, a, y1 - .04), a, () => { if (i % 3 === 1) P.box('strip', 0, -.02, 0, .16, .03, 2.6); else P.box('panel', 0, -.02, 0, 1.1, .03, 1.1, .7); }, i % 2 ? 0 : .35, i % 3 ? 0 : .25); }
-    lay(P, g, M, '41st floor');
+    lay(P, g, M, '41st floor', near);
     // glass, paper and pieces of the wall going out with him
-    const thrown = (u, side = R()) => { const a = lerp(a0, a1, .3 + side * .7) + (R() - .5) * .05 * u, r = RO - 1.2 + u * 6.5, y = lerp(y0 + .2, y1 - .3, R()) - u * u * 3.4 + (R() - .5) * u; return at(r, a, y); };
-    many(g, splinter(), M.shard, 420, () => ({ p: thrown(R() ** 1.3), s: [.03 + R() ** 4 * .42, .03 + R() ** 4 * .4, .4], r: [R() * 6, R() * 6, R() * 6] }), 'Window glass'); many(g, splinter(), M.shard, 90, () => ({ p: at(lerp(RO - 3, RO - .3, R()), lerp(a0, a1, R()), y0 + .012), s: [.03 + R() ** 3 * .2, .03 + R() ** 3 * .2, .3], r: [PI / 2, 0, R() * TAU] }), 'Window glass');
-    const leaf = once('leaf', () => { const q = new T.PlaneGeometry(.21, .297, 3, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9 + p.getY(i) * 7) * .03); q.computeVertexNormals(); return K.shared(q); }); many(g, leaf, M.sheet, 46, i => ({ p: i < 14 ? at(lerp(47, 55, R()), lerp(a0, a1, R()), y0 + .02) : thrown(R() * .9), s: 1, r: i < 14 ? [-PI / 2, 0, R() * 6] : [R() * 6, R() * 6, R() * 6] }), 'Papers');
-    many(g, lump(), M.grit, 150, i => { const inside = i < 80, u = R(); return { p: inside ? at(lerp(47.5, 55.4, R()), b1 - R() ** 1.8 * .14, y0 + (R() < .6 ? .03 : R() * 2.6)) : thrown(u, .55 + R() * .45), s: .03 + R() ** 5 * (inside ? .42 : .3), r: [R() * 6, R() * 6, R() * 6], c: ['#8b867c', '#a19c92', '#6f6a62'][R() * 3 | 0] }; }, 'Broken wall');
+    const clear = p => { const q = V(...p), t = V(...slots.sam.on === 'tower' ? [slots.sam.x, slots.sam.y + .9, slots.sam.z] : [0, 0, 0]); return !(q.distanceTo(t) < 1.15 || ['sam', 'window'].some(k => { const e = V(...spots[k].p), d = t.clone().sub(e), l = d.length(), u = q.clone().sub(e).dot(d) / l; return u > 0 && u < l && q.clone().sub(e).addScaledVector(d, -u / l).length() < .95 * u / l + .1; })); };
+    const thrown = (u, side = R()) => { for (;;) { const p = toss(u, side); if (clear(p)) return p; side = R(); u = Math.min(1, u + .05); } }, toss = (u, side) => { const a = lerp(a0, a1, .3 + side * .7) + (R() - .5) * .05 * u, r = RO - 1.2 + u * 6.5, y = lerp(y0 + .2, y1 - .3, R()) - u * u * 3.4 + (R() - .5) * u; return at(r, a, y); };
+    many(g, splinter(), M.shard, near ? 420 : 40, () => ({ p: thrown(R() ** 1.3), s: [.02 + R() ** 4 * .34, .02 + R() ** 4 * .3, .14], r: [R() * 6, R() * 6, R() * 6] }), 'Window glass'); many(g, splinter(), M.shard, near ? 90 : 0, () => ({ p: at(lerp(RO - 3, RO - .3, R()), lerp(a0, a1, R()), y0 + .012), s: [.03 + R() ** 3 * .2, .03 + R() ** 3 * .2, .3], r: [PI / 2, 0, R() * TAU] }), 'Window glass');
+    const leaf = once('leaf', () => { const q = new T.PlaneGeometry(.21, .297, 3, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9 + p.getY(i) * 7) * .03); q.computeVertexNormals(); return K.shared(q); }); many(g, leaf, M.sheet, near ? 46 : 26, i => ({ p: i < 14 ? at(lerp(47, 55, R()), lerp(a0, a1, R()), y0 + .02) : thrown(R() * .9), s: 1, r: i < 14 ? [-PI / 2, 0, R() * 6] : [R() * 6, R() * 6, R() * 6] }), 'Papers');
+    many(g, lump(near), M.grit, near ? 150 : 14, i => { const inside = i < 80, u = R(); return { p: inside ? at(lerp(47.5, 55.4, R()), b1 - R() ** 1.8 * .14, y0 + (R() < .6 ? .03 : R() * 2.6)) : thrown(u, .55 + R() * .45), s: .025 + R() ** 5 * (inside ? .3 : .17), r: [R() * 6, R() * 6, R() * 6], c: ['#8b867c', '#a19c92', '#6f6a62'][R() * 3 | 0] }; }, 'Broken wall');
     return g;
   }
 
   // ------------------------------------------------------------------ where to stand
   // Each: the frame it is given in, the eye, what it looks at, the field of view; tall: for an upright screen.
   const spots = {
-    bay: { on: 'bay', p: [-4.7, 2.35, -1.7], t: [-.6, .62, 0], fov: 46, tall: 70 },
-    glass: { on: 'bay', p: [-3.7, -1.5, -2.1], t: [-.8, .95, -.15], fov: 56, tall: 76 },
+    bay: { on: 'bay', p: [-4.75, 2.2, .55], t: [-.6, .62, -.02], fov: 45, tall: 72 },
+    glass: { on: 'bay', p: [-3.6, -1.4, -.1], t: [-.8, .95, -.15], fov: 56, tall: 76 },
     sam: { on: 'tower', p: [Math.sin(28.6 * RAD) * 61.6, 128, Math.cos(28.6 * RAD) * 61.6], t: [Math.sin(33.2 * RAD) * 58.4, 127.4, Math.cos(33.2 * RAD) * 58.4], fov: 46, tall: 60 },
     window: { on: 'tower', p: [Math.sin(36.4 * RAD) * 63.4, 124.9, Math.cos(36.4 * RAD) * 63.4], t: [Math.sin(33 * RAD) * 57.8, 127.4, Math.cos(33 * RAD) * 57.8], fov: 46, tall: 60 },
   };
@@ -234,16 +247,16 @@
       if (!s || !s.figure) continue;
       try {
         if (!frames[s.on] || ![s.x, s.z].every(Number.isFinite)) throw new Error("needs on: 'bay' or 'tower', and numbers for x and z");
-        const g = new T.Group(), f = s.figure({ lod: at ? 0 : 1 }); if (!f?.isObject3D) throw new Error('figure must return an Object3D'); g.name = name; S.add(g); g.add(f); f.position.copy(world(s.on, [s.x, s.y || 0, s.z])); f.rotation.order = 'YXZ'; if (s.scale) f.scale.multiplyScalar(s.scale); f.rotation.y = yaw(s.on) + (s.ry || 0);
+        const g = new T.Group(), f = s.figure({ lod: at ? 0 : 2 }); if (!f?.isObject3D) throw new Error('figure must return an Object3D'); g.name = name; S.add(g); g.add(f); f.position.copy(world(s.on, [s.x, s.y || 0, s.z])); f.rotation.order = 'YXZ'; if (s.scale) f.scale.multiplyScalar(s.scale); f.rotation.y = yaw(s.on) + (s.ry || 0);
         if (f.rig) { s.pose?.(f); if (s.on === 'bay' && !s.y) { plant(f, floor, n); } CH.settle(f, at ? 0 : 2); }
-        const head = f.rig ? f.rig.head.getWorldPosition(V()) : f.position.clone().add(V(0, 1.8, 0)); if (f.rig) join(g, f); who[name] = head;
+        const head = f.rig ? f.rig.head.getWorldPosition(V()) : f.position.clone().add(V(0, 1.8, 0)); if (f.rig) { const L = join(g, f); if (!at) plain(g, L); } who[name] = head; head.ry = f.rotation.y;
       } catch (e) { console.error(`Triskelion slot "${name}": ${e.message}`); }
     }
-    // light: the river's under the bay, the fire's at the window
-    const l = new T.PointLight('#cfe2f2', at ? .9 : .6, 17, 1.4); l.position.copy(world('bay', [-4.5, 1.2, -1])); S.add(l); const k = new T.PointLight('#ffb27a', at ? 1 : .6, 16, 1.5); k.position.copy(world('tower', [Math.sin(38 * RAD) * 58, 124.5, Math.cos(38 * RAD) * 58])); S.add(k);
-    const eye = at && world(at.on, at.p), sam = world('tower', [slots.sam.x, 127, slots.sam.z]); TK.near = p => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < 9; };
+    // light, for the close views alone: the river's under the bay, the fire's at the window
+    if (at) for (const [c, i, r, k, on, p] of [['#cfe2f2', .9, 17, 1.4, 'bay', [-4.5, 1.2, -1]], ['#ffd6b4', .5, 16, 1.5, 'tower', [Math.sin(41 * RAD) * 62.5, 123.5, Math.cos(41 * RAD) * 62.5]]]) { const l = new T.PointLight(c, i, r, k); l.position.copy(world(on, p)); S.add(l); }
+    const eye = at && world(at.on, at.p), sam = world('tower', [slots.sam.x, 127, slots.sam.z]); TK.near = p => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (at.on === 'tower' ? 26 : 14); };
     if (at) { TK.cam = { p: eye.toArray(), t: world(at.on, at.t).toArray(), fov: tall ? at.tall : at.fov }; } else TK.cam = null;
-    return who;
+    TK.who = Object.fromEntries(Object.entries(who).map(([k, p]) => [k, { p, ry: p.ry }])); return who;
   }
   // Small dust and smoke of these two places. put(p, size, colour, thickness, heat) is the scene's own.
   function smoke(put, { ship, hq }) {
