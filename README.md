@@ -103,6 +103,8 @@ All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond i
 
 Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
 
+One more event is on the map but not in the table yet: [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+
 ## How it works
 
 - **A real New York.** Over a million buildings from NYC Open Data, with real footprints, streets, trees and shorelines.
@@ -263,6 +265,8 @@ San Francisco: streets, buildings and trees from the City and County of San Fran
 Venice: canals and buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). `data/venice/README.md` has the details.
 
 Monaco: streets, buildings and the line of the circuit © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), and ground levels from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). `data/monaco/README.md` has the details.
+
+Toronto: streets, buildings, paths and trees © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-license/). `data/culver/README.md` has the details.
 
 Inglewood: streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), building outlines and heights from the [County of Los Angeles](https://egis-lacounty.hub.arcgis.com/), and ground levels from the USGS 3D Elevation Program. `data/inglewood/README.md` has the details.
 
