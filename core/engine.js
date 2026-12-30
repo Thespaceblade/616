@@ -32,9 +32,11 @@
     londonGreenwich: LDN, londonBridge: LDN, londonCamden: LDN,
     veniceRialto: VEN,
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
-    dcriver: DC, dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: DC,
+    dcriver: DC, dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: DC, dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/triskelion.js'],
     world: ['core/incursion.js', 'core/world.js'],
+    // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
+    hydro: ['core/hydro.js', 'dev/hydro.js'],
   };
   const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcriver', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
@@ -558,7 +560,9 @@
   function warm(key, ready, guess) { if (!SC[key]) return; if (ready) { eager = key; guessed = !!guess; } if (!built.has(key)) produce(key).catch(() => {}); }
   // The scenes likely to be asked for next (map.js: the next and previous events), made ready one after the other
   // while a scene is being looked at and nothing else is going on. A new list replaces what is left of the old one.
-  function next(keys) { line = keys.filter(k => SC[k]); }
+  // Not for the performance check (?bench=1): it counts what one scene draws, and another one's making would be in the count.
+  const ALONE = /[?&]bench=1/.test(location.search);
+  function next(keys) { line = ALONE ? [] : keys.filter(k => SC[k]); }
   let touched = 0; for (const e of ['pointerdown', 'pointermove', 'wheel']) addEventListener(e, () => { touched = performance.now(); }, { passive: true });
   function queue() {
     if (eager || !line.length || document.hidden || staging.some(w => views.some(v => v.S === w.S)) || building.size || performance.now() - touched < 250 || views.some(v => v.trip || v.state === 'loading')) return;
