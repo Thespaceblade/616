@@ -562,7 +562,7 @@
       for (let i = 0; i < 320; i++) { const [p, vx, vy, vz, l] = sv[i], u = ((p + t / l) % 1) * l; sparks.pos.set([vx * u * .6, weldY + vy * u - 4.9 * u * u, -HB - .3 + vz * u * .7], i * 3); }
       for (let i = 0; i < 120; i++) { const [p, x, y, z, l] = dv[i], u = ((p + t * .6 / l) % 1); drip.pos.set([x * (1 + u), y - 9 * u * u, z], i * 3); }
       for (let i = 0; i < 260; i++) { const [p, x, z, q] = pv[i], u = (p + t * .5) % 1; spray.pos.set([x * (1 + u * 2), WL + .2 + Math.sin(u * pi) * (1 + q * 1.6), z + u * .8], i * 3); }
-      for (let i = 0; i < 110; i++) { const [p, x, z, k] = kv[i], u = (p + t * .03) % 1, e = puffs[i], g = (.13 + .2 * u) * (.6 + .4 * k); e.p[0] = x + u * 14; e.p[1] = 3 + u * 40; e.p[2] = z - u * 22; e.s = (3 + 6.5 * Math.pow(u, .8)) * k; e.c[0] = g; e.c[1] = g * .97; e.c[2] = g * .93; e.a = .66 * Math.min(1, u * 10) * Math.pow(1 - u, 1.2); }
+      for (let i = 0; i < 110; i++) { const [p, x, z, k] = kv[i], u = (p + t * .03) % 1, e = puffs[i], g = (.03 + .06 * u) * (.6 + .4 * k); e.p[0] = x + u * 14; e.p[1] = 3 + u * 40; e.p[2] = z - u * 22; e.s = (3 + 6.5 * Math.pow(u, .8)) * k; e.c[0] = g; e.c[1] = g * .97; e.c[2] = g * .93; e.a = .66 * Math.min(1, u * 10) * Math.pow(1 - u, 1.2); }
       smoke.userData.refresh(); [sparks, drip, spray].forEach(p => p.g.attributes.position.needsUpdate = true);
       const f = .7 + .3 * Math.sin(t * 31) * Math.sin(t * 13.7);
       flare.material.opacity = f; flare2.material.opacity = .4 + .2 * f; weldL.intensity = 1.8 + 1.4 * f; flare.scale.setScalar(2.6 + f);
