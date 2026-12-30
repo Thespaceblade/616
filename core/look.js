@@ -195,6 +195,7 @@ window.LOOK = (() => {
     ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
     triskelion: [15.8, 'broken'],                                       // a bright afternoon with cloud about, the sun beyond the tower (hour judged)
     monaco: [9.8, 'clear'],                                             // a bright morning, the sun over the harbour (hour judged)
+    caveescape: [17.5, 'clear'],                                        // low sun raking across the cliff, dark enough for the fires to show
     leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
     bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
     grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night

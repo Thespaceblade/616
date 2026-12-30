@@ -84,6 +84,8 @@ Venice has one event from *Spider-Man: Far From Home*: [Hydro-Man at the Rialto]
 
 Monaco has one from *Iron Man 2*: [Whiplash at the Grand Prix](https://616.jasonindata.com/map.html#monaco), on the harbour front between Tabac and the swimming pool.
 
+Afghanistan has one event from *Iron Man*: [Out of the cave](https://616.jasonindata.com/map.html#caveescape), Tony Stark's escape in the Mark I.
+
 ## How it works
 
 - **A real city.** Over a million buildings from NYC Open Data, with real footprints, streets, trees and shorelines.
