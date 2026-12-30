@@ -42,7 +42,7 @@ window.CAST11 = (() => {
   const civil = (into, x, z, born, o, map, skin) => { const f = make(into, x, z, 'civilian', born, { beard: '', ...o }); paint(f, map, skin); return soak(f, o.wet); };
   const untucked = f => { f.rig.laid.forEach(l => { if (l.k === 'band') l.m.visible = false; }); f.rig.trunk.children.forEach(o => { if (o.isMesh && o.material.metalness > .5 && o.position.y < .12) o.visible = false; }); return f; };   // the top hangs over the belt
 
-  const thor = (into, x, z, o = {}) => untucked(civil(into, x, z, [3, 4], { head: 'thor', build: 'heroic', outfit: 'casual', hair: 'lank', beard: 'short', scale: 1.043, ...o }, { [TEE]: '#30343b', [CH.colors.denim]: '#33425a', [HAIR]: '#b98d50' }, '#c99270'));
+  const thor = (into, x, z, o = {}) => untucked(civil(into, x, z, [3, 4], { head: 'thor', build: 'heroic', outfit: 'casual', hair: 'mane', beard: 'short', scale: 1.043, ...o }, { [TEE]: '#30343b', [CH.colors.denim]: '#33425a', [HAIR]: '#b98d50' }, '#c99270'));
   const thorArmour = (into, x, z, o = {}) => soak(make(into, x, z, 'thor', [4, 7], o), o.wet);
   const loki = (into, x, z, o = {}) => soak(make(into, x, z, 'loki-suit', [4, 4], o), o.wet);
   function barton(into, x, z, o = {}) {
