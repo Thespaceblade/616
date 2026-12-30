@@ -14,6 +14,7 @@ window.PLACES = {
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
+  arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
 };
@@ -55,6 +56,10 @@ window.EVENTS = [
     text: "Steve Rogers becomes a super-soldier and chases a Hydra agent to the water, from a lab hidden behind a Brooklyn antique shop to Pier 13." },
   { id: 'hydraFactory', where: 'alps', y: 1943.8, year: '1943', title: 'Out of the Hydra factory', place: 'Krausberg, in the Austrian Alps', boro: 'The Alps', film: 'Captain America: The First Avenger', rel: '2011',
     text: "Bucky Barnes crosses a beam over the fire while Steve Rogers waits his turn, and the soldiers Steve has freed run for the gate, at Hydra's weapons factory in the Austrian Alps." },
+  { id: 'hydraTrain', where: 'alps', y: 1945, year: '1945', title: "Bucky falls from Hydra's train", place: 'A mountain railway in the Austrian Alps', boro: 'The Alps', film: 'Captain America: The First Avenger', rel: '2011',
+    text: "Bucky Barnes hangs from a broken rail on Hydra's armoured train, where a blast has torn the carriage open, and Steve Rogers reaches for his hand, high over a gorge in the Austrian Alps." },
+  { id: 'valkyrie', where: 'arctic', y: 1945, year: '1945', title: 'The Valkyrie goes down', place: 'Over the Arctic ice', boro: 'The Arctic', film: 'Captain America: The First Avenger', rel: '2011',
+    text: "Steve Rogers, alone at the controls, takes Hydra's flying wing down onto the Arctic ice, so that its bombs never reach New York." },
   { id: 'caveescape', where: 'afghanistan', y: 2008.1, year: '2008', title: 'Out of the cave', place: 'A Ten Rings camp, Kunar Province', boro: 'Afghanistan', film: 'Iron Man', rel: '2008',
     text: "Tony Stark walks out in the Mark I and turns its flamethrowers on the Ten Rings' weapons, at the mouth of the cave where they held him in Afghanistan." },
   { id: 'malibuFlight', where: 'la', y: 2008.3, year: '2008', title: 'First flight of the Mark II', place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man', rel: '2008',
@@ -72,7 +77,7 @@ window.EVENTS = [
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
-  // Of the Washington scenes, only the White House shows the place alone, like London's; the others show their events.
+  // The Washington scenes all show their events.
   { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Steve Rogers's team turns Hydra's helicarriers on each other, and one of them runs into the Triskelion, on the Potomac." },
   { id: 'ultron', y: 2015, year: '2015', title: 'Ultron wakes up', place: 'Avengers Tower', boro: 'Manhattan', film: 'Avengers: Age of Ultron', rel: '2015',
@@ -120,8 +125,8 @@ window.EVENTS = [
     text: "Daredevil throws Bullseye off the roof while Karen Page holds Foggy Nelson, who has been shot, outside Josie's bar in Hell's Kitchen." },
   { id: 'kitchen', y: 2026, year: 'c. 2026', title: "Mayor Fisk's city", place: "West 47th Street, Hell's Kitchen", boro: 'Manhattan', film: 'Daredevil: Born Again', rel: '2025–26',
     text: "Daredevil dives at a checkpoint of Mayor Fisk's Anti-Vigilante Task Force, on Tenth Avenue in Hell's Kitchen." },
-  { id: 'dcwhitehouse', where: 'dc', y: 2026.8, year: 'c. 2027', title: 'The South Lawn', place: 'The White House', boro: 'Washington', film: 'Captain America: Brave New World', rel: '2025',
-    text: "Sam Wilson's fight with the Red Hulk in Captain America: Brave New World begins at the White House. It is shown in spring, without the fight, with the East Wing as it stood until 2025." },
+  { id: 'dcwhitehouse', where: 'dc', y: 2026.8, year: 'c. 2027', title: 'The Rose Garden', place: 'The White House', boro: 'Washington', film: 'Captain America: Brave New World', rel: '2025',
+    text: "President Ross, turned into the Red Hulk, raises his fists against Sam Wilson in the Rose Garden of the White House, where he had been speaking to the press. Where each hole and chair landed is a guess." },
   { id: 'dchains', where: 'dc', y: 2026.81, year: 'c. 2027', title: 'Among the cherry trees', place: 'Hains Point, East Potomac Park', boro: 'Washington', film: 'Captain America: Brave New World', rel: '2025',
     text: "Sam Wilson faces the Red Hulk among the cherry trees at Hains Point, where President Ross used to go with his daughter. Where each blow landed is a guess." },
   { id: 'void', y: 2027, year: 'c. 2027', title: 'The Void', place: 'Midtown, around the Watchtower', boro: 'Manhattan', film: 'Thunderbolts*', rel: '2025',

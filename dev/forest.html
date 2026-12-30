@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Night forest test scene · development</title>
+<!-- core/forest.js on its own page: dev/forest.html#mountain, #wood, #clearing, #figures, and #wood.floor and the like for other places to stand
+     (dev/forest.js SETS). Options: ?fog=1 (times the view's own) ?fogheight=3 ?moon=1 ?moondir=-.5,.5,-.6 ?density=1 ?damage=1 ?season=winter ?snow=420
+     ?fx=none|all|lightning,beam,impact ?seed= ?size= ?relief= ?undergrowth= ?litter=  ?t=6 (the second the still stops at) ?still=0 (let it run) ?ui=0
+     ?check=1 runs the check of FOREST.place and lists it. -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0a0e14;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  .dev{position:fixed;left:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  nav.dev{top:12px;right:12px}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  form.dev{bottom:12px;background:#000a;padding:8px 12px;border-radius:6px;gap:8px 14px;max-width:calc(100vw - 48px)}
+  form.dev label{display:flex;gap:7px;align-items:center}
+  form.dev p{flex-basis:100%;margin:0}
+  form.dev input[type=range]{width:104px}
+  #check{position:fixed;inset:60px 12px 12px;z-index:6;overflow:auto;background:#000d;padding:12px;border-radius:6px;margin:0}
+  .bare .dev{display:none}
+  @media (max-width:700px){nav.dev a{padding:5px 8px;font-size:13px}form.dev{gap:5px 10px;font-size:12px;padding:7px 9px;max-width:calc(100vw - 42px)}form.dev input[type=range]{width:72px}form.dev p{font-size:12px}}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Test views"></nav>
+<form class="dev" onsubmit="return false">
+  <p id="about"></p>
+  <label>Fog <input id="fog" type="range" min="0" max="2.5" step=".05"></label>
+  <label>Fog height <input id="fogheight" type="range" min=".8" max="12" step=".2"></label>
+  <label>Moon <input id="moon" type="range" min="0" max="2" step=".05"></label>
+  <label>Moon from <input id="bearing" type="range" min="-180" max="180" step="5"></label>
+  <label>Trees <input id="density" type="range" min=".3" max="1.6" step=".1"></label>
+  <label>Damage <input id="damage" type="range" min="0" max="1.2" step=".1"></label>
+  <label>Effects <select id="fx"><option>none</option><option>all</option><option>lightning</option><option>beam</option><option>impact</option></select></label>
+  <label>Season <select id="season"><option>summer</option><option>winter</option></select></label>
+  <label><input id="run" type="checkbox"> Let it run</label>
+</form>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/effects.js"></script>
+<script src="core/effects-bolt.js"></script>
+<script src="core/effects-ground.js"></script>
+<script src="core/forest-trees.js"></script>
+<script src="core/forest.js"></script>
+<script src="dev/forest.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const { SETS } = FOREST_TEST, [name, spot] = location.hash.slice(1).split('.'), here = SETS[name] ? name : 'mountain', set = SETS[here], q = new URLSearchParams(location.search), $ = id => document.getElementById(id), one = set.spots[spot];
+  FOREST_TEST.set = set; FOREST_TEST.here = here; FOREST_TEST.spot = one ? spot : '';
+  const link = (h, t, on) => `<a href="dev/forest.html${location.search}#${h}"${on ? ' aria-current="true"' : ''}>${t}</a>`;
+  document.querySelector('nav.dev').innerHTML = Object.entries(SETS).map(([k, v]) => link(k, v.name, k === here)).join('') + '<span style="flex-basis:100%"></span>' + ['', ...Object.keys(set.spots)].map(n => link(here + (n && '.' + n), n || 'main view', n === (one ? spot : ''))).join('');
+  $('about').textContent = one?.about || set.about;
+  addEventListener('hashchange', () => location.reload());
+  const go = (k, v) => { v === '' ? q.delete(k) : q.set(k, v); location.search = q; };
+  if (q.get('ui') === '0') document.body.classList.add('bare');
+  const view = window.VIEW = NYC.makeView($('stage'), 'forestTest', { wheel: true }), F = () => view.S?.forest;
+  // The controls start from what the forest was built with. Light and fog follow the hand; what plants again waits for it to let go.
+  let base = null; const ready = setInterval(() => { if (view.state !== 'ready' || !F()) return; clearInterval(ready); const o = F().o; base = { fog: o.fog.density, damage: o.damage, clear: o.moon.dir };
+    $('fog').value = 1; $('fogheight').value = o.fog.height; $('moon').value = o.moon.power; $('bearing').value = Math.round(Math.atan2(o.moon.dir[0], -o.moon.dir[2]) * 180 / Math.PI / 5) * 5; $('density').value = o.density; $('damage').value = 1; $('damage').disabled = !o.damage.length; $('season').value = o.season;
+    $('fx').value = q.get('fx') || (set.fx ? 'all' : 'none'); if (q.get('check')) check(); }, 100);
+  const live = (id, f) => { $(id).oninput = e => F()?.set(f(+e.target.value)); }, later = (id, f) => { $(id).onchange = e => F()?.set(f(+e.target.value)); };
+  live('fog', v => ({ fog: { density: v * base.fog } })); live('fogheight', v => ({ fog: { height: v } })); live('moon', v => ({ moon: { power: v } }));
+  live('bearing', v => { const [x, y, z] = base.clear, h = Math.hypot(x, z), a = v * Math.PI / 180; return { moon: { dir: [Math.sin(a) * h, y, -Math.cos(a) * h] } }; });
+  later('density', v => ({ density: v })); later('damage', v => ({ damage: base.damage.map(d => ({ ...d, amount: (d.amount ?? .8) * v })) })); $('season').onchange = e => F()?.set({ season: e.target.value });
+  $('fx').onchange = e => { const f = F(); if (!f) return; for (const x of f.effects.slice()) x.dispose(); const k = e.target.value; for (const n of k === 'all' ? Object.keys(FOREST_TEST.FX) : k === 'none' ? [] : [k]) FOREST_TEST.FX[n](f); NYC.redraw(3); };
+  $('run').checked = q.get('still') === '0'; $('run').onchange = e => go('still', e.target.checked ? '0' : '');
+  async function check() {
+    await new Promise((r, x) => { const s = document.createElement('script'); s.src = 'core/characters.js'; s.onload = r; s.onerror = x; document.head.append(s); });
+    const k = q.get('check'), rows = window.CHECK = await FOREST_TEST.check(k === '1' ? undefined : k.split(',')), t = document.createElement('table'); t.id = 'check'; t.innerHTML = '<tr>' + Object.keys(rows[0]).map(k => `<th>${k}</th>`).join('') + '</tr>' + rows.map(r => '<tr>' + Object.values(r).map(v => `<td>${v}</td>`).join('') + '</tr>').join(''); document.body.append(t);
+  }
+})();
+</script>
+</body>
+</html>
