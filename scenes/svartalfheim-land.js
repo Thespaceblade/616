@@ -5,9 +5,9 @@
 // loose rock can lie falls (erode, below). That gives ridges that meet, gullies that branch and straight fans of scree, at two sizes: hills round
 // the plain (7 m to a cell) and high ranges behind them (27 m). Single cones stand among them. The plain itself is close to flat.
 //
-//   const L = SVART_LAND.make(set, shapes, lite, eye) set: { seed, wind }, shapes: what bends the ground (drifts, torn ground, lava: see `bend`)
+//   const L = SVART_LAND.make(set, shapes, lite, eye, look) set: { seed, wind }, shapes: what bends the ground (drifts, torn ground, lava: see `bend`)
 //     L.H(x, z)       the height of the ground, metres      L.sunAt(x, z)   1 in the sun, 0 where a mountain stands before it
-//     L.mesh(S, sun)  the ground, finest at `eye` [x, z], cut in twelve like a cake and in four rings, so that what is behind the eye is not drawn
+//     L.mesh(S, sun)  the ground, finest at `eye` [x, z] and the way it looks (`look`, radians east of north), cut in twelve like a cake and in four rings, so that what is behind the eye is not drawn
 //   SVART_LAND.material(kind)   'ground' | 'rock': one program each, in world metres, so nothing has to be unwrapped
 //   SVART_LAND.crag(seed, o)    a lava rock: wedges of basalt through one another, broken edges
 (() => {
@@ -49,7 +49,7 @@
   // The plain's middle, how far it reaches to each side, and the cones: x, z, height, how wide the foot is for its height.
   const MID = [-10, -250], CONES = [[-52, -1560, 62, 1.35, 1], [150, -1690, 74, 1.3, 2], [392, -1500, 66, 1.4, 3], [905, -760, 92, 1.45, 4], [-930, 420, 110, 1.4, 5]];
   const reach = (x, z) => { const a = atan2(x - MID[0], -(z - MID[1])); return 640 + 210 * (noise(cos(a) * 1.7 + 9, sin(a) * 1.7 + 9, 5) - .5) * 2 + 90 * (noise(cos(a) * 5 + 9, sin(a) * 5 + 9, 6) - .5) * 2; };
-  function make(set, shapes, lite, [ox, oz] = [0, 0]) {
+  function make(set, shapes, lite, [ox, oz] = [0, 0], look = 0) {
     const sd = set.seed | 0, wind = set.wind, wl = hypot(...wind) || 1, W = [wind[0] / wl, wind[1] / wl];
     const out = (x, z) => hypot(x - MID[0], z - MID[1]) - reach(x, z);        // metres beyond the plain's edge
     const hills = erode({ n: lite ? 288 : 560, dx: lite ? 13.6 : 7, cx: 0, cz: -240, seed: sd + 3, steps: lite ? 34 : 46, relief: lite ? .9 : 1.45,
@@ -68,25 +68,27 @@
       const r = hypot(x - MID[0], z - MID[1]); let y = flat(x, z); if (r < 1100) y -= .42 * line(x, z); if (z > 20 && z < 240 && abs(x) < 360) y += back(x, z);
       const o = out(x, z); if (o > 0) { const h = hills(x, z); y += h + (h > 1 ? (ridge(x / 44, z / 44, 61, 4) - .42) * min(13, h * .34) + (ridge(x / 11, z / 11, 65, 2) - .4) * min(3.5, h * .09) : 0); }
       const c = cone(x, z); if (c > 0) y = max(y, c + y * .25);
-      const R = hypot(x, z + 200); if (R > 2050) { const h = ranges(x, z) * 1.35; y = max(y * (1 - sm(20, 160, h)), h * 1.0) + (h > 6 ? (ridge(x / 260, z / 260, 63, 3) - .4) * min(150, h * .42) + (ridge(x / 84, z / 84, 67, 2) - .4) * min(46, h * .16) : 0); }
+      const R = hypot(x, z + 200); if (R > 2050) { const h = ranges(x, z) * 1.35; y = max(y * (1 - sm(20, 160, h)), h * 1.0) + (h > 6 ? (ridge(x / 260, z / 260, 63, 3) - .4) * min(150, h * .42) + (ridge(x / 84, z / 84, 67, 2) - .4) * min(46, h * .16) + (ridge(x / 27, z / 27, 69, 2) - .4) * min(20, h * .09) : 0); }
       return y;
     };
     const H = (x, z) => { let y = base(x, z); for (const s of shapes) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz < s.reach * s.reach) y = s.bend(y, dx, dz, x, z); } return y; };
     const wet = (x, z) => { let w = line(x, z); w = max(w, sm(.60, .74, fbm(x / 58 + 11, z / 90 + 3, 71, 3)) * .8); return w * sm(720, 480, hypot(x - MID[0], z - MID[1])); };
 
     // ---------------- the mesh: rings round the eye, finer the nearer, so a triangle is about as large on the screen wherever it is
-    const A = lite ? 432 : 840, SEC = 12, rs = [0]; for (let r = .6; r < 7900; r += max(lite ? .6 : .34, r * (lite ? .021 : .0112))) rs.push(r); const M = rs.length, w = A;
-    const hs = new Float32Array(M * w), cs = Float32Array.from({ length: w }, (_, i) => cos(i / w * TAU)), sn = Float32Array.from({ length: w }, (_, i) => sin(i / w * TAU));
+    const A = lite ? 372 : 720, SEC = 12, rs = [0]; for (let r = .6; r < 7900; r += max(lite ? .6 : .34, r * (lite ? .021 : .0125))) rs.push(r); const M = rs.length, w = A;
+    // the columns stand three times as close where the eye looks as behind it: that is what the far ridges are drawn with. th: each one's angle, turn: angle to column
+    const th = new Float32Array(w + 1), FIN = 4096, turn = new Float32Array(FIN + 1), a0 = atan2(-cos(look), sin(look)); { const sum = new Float64Array(FIN + 1), wide = a => 1 + 2.4 * exp(-((atan2(sin(a - a0), cos(a - a0)) / .8) ** 2)); for (let i = 0; i < FIN; i++) sum[i + 1] = sum[i] + wide((i + .5) / FIN * TAU); for (let i = 0; i <= FIN; i++) turn[i] = sum[i] / sum[FIN] * w; for (let i = 0, k = 0; i <= w; i++) { while (k < FIN - 1 && turn[k + 1] < i) k++; th[i] = (k + (i - turn[k]) / (turn[k + 1] - turn[k])) / FIN * TAU; } }
+    const hs = new Float32Array(M * w), cs = Float32Array.from({ length: w }, (_, i) => cos(th[i])), sn = Float32Array.from({ length: w }, (_, i) => sin(th[i]));
     const ringOf = r => { let a = 0, b = M - 1; while (b - a > 1) { const m = a + b >> 1; if (rs[m] <= r) a = m; else b = m; } return a; };
     // the height off the finished rings: quick enough to march through
-    const quick = (x, z) => { x -= ox; z -= oz; const r = hypot(x, z); if (r >= rs[M - 1]) return 0; const j = ringOf(r), t = (r - rs[j]) / (rs[j + 1] - rs[j]); let a = atan2(z, x) / TAU * w; if (a < 0) a += w; const i = floor(a) % w, k = (i + 1) % w, s = a - floor(a), o = j * w; return lerp(lerp(hs[o + i], hs[o + k], s), lerp(hs[o + w + i], hs[o + w + k], s), t); };
+    const quick = (x, z) => { x -= ox; z -= oz; const r = hypot(x, z); if (r >= rs[M - 1]) return 0; const j = ringOf(r), t = (r - rs[j]) / (rs[j + 1] - rs[j]); let a = atan2(z, x) / TAU * FIN; if (a < 0) a += FIN; { const k = min(FIN - 1, floor(a)); a = lerp(turn[k], turn[k + 1], a - k); } const i = floor(a) % w, k = (i + 1) % w, s = a - floor(a), o = j * w; return lerp(lerp(hs[o + i], hs[o + k], s), lerp(hs[o + w + i], hs[o + w + k], s), t); };
     let sun = null; const sunFrom = (x, y, z) => { if (!sun) return 1; const f = hypot(sun.x, sun.z), ux = sun.x / f, uz = sun.z / f, t = sun.y / f; let k = 1, d = 14; for (let q = 0; q < 22 && d < 5200; q++) { const g = quick(x + ux * d, z + uz * d) - (y + d * t); k = min(k, .5 - g / (d * .035)); if (k <= 0) return 0; d *= 1.3; } return clamp(k, 0, 1); };
     async function mesh(S, dir) {
       const rest = SC._h.pause; for (let j = 0; j < M; j++) { for (let i = 0; i < w; i++) hs[j * w + i] = H(ox + cs[i] * rs[j], oz + sn[i] * rs[j]); if (j % 24 === 0) await rest(); }
       sun = dir; const mat = material('ground'), DIRS = [0, 1, 2, 3, 4, 5].map(q => [cos(q * PI / 3 + .4), sin(q * PI / 3 + .4)]);
       const N = M * w, nor = new Float32Array(N * 3), st = new Uint8Array(N * 4), col = new Uint8Array(N * 4);
       for (let j = 0; j < M; j++) { const r = rs[j], e = max(1.4, r * .02); for (let i = 0; i < w; i++) {
-        const o = j * w + i, x = ox + cs[i] * r, z = oz + sn[i] * r, y = hs[o], jn = min(M - 1, j + 1), jp = max(0, j - 1), dr = (hs[jn * w + i] - hs[jp * w + i]) / (rs[jn] - rs[jp]), da = j ? (hs[j * w + (i + 1) % w] - hs[j * w + (i + w - 1) % w]) / (2 * TAU / w * r) : 0;
+        const o = j * w + i, x = ox + cs[i] * r, z = oz + sn[i] * r, y = hs[o], jn = min(M - 1, j + 1), jp = max(0, j - 1), dr = (hs[jn * w + i] - hs[jp * w + i]) / (rs[jn] - rs[jp]), da = j ? (hs[j * w + (i + 1) % w] - hs[j * w + (i + w - 1) % w]) / (((i ? th[i + 1] - th[i - 1] : th[1] + TAU - th[w - 1])) * r) : 0;
         const gx = dr * cs[i] - da * sn[i], gz = dr * sn[i] + da * cs[i], l = 1 / sqrt(1 + gx * gx + gz * gz); nor[o * 3] = -gx * l; nor[o * 3 + 1] = l; nor[o * 3 + 2] = -gz * l;
         let ao = 0; for (const [a, b] of DIRS) { let m = 0; for (const d of [e, e * 3.2, e * 9]) m = max(m, (quick(x + a * d, z + b * d) - y) / d); ao += min(1, m); } ao = 1 - .75 * ao / 6;
         const slope = 1 - l, rock = clamp(sm(.075, .24, slope + (noise(x / 26, z / 26, 73) - .5) * .1), 0, 1), far = sm(1500, 4200, r), n = fbm(x / 180, z / 180, 75, 3), hue = noise(x / 900 + 2, z / 900, 77);
@@ -155,17 +157,17 @@
           vec4 r1 = svRock( p, n, 6.7 ), r2 = svRock( p, n, ${lo ? '53.' : 'mix( 41., 260., vCol.w )'} ); vec4 r4 = vCol.w > .01 ? svRock( p + 71., n, 97. ) : vec4( 0. ); rock = clamp( rock + ( r2.w - .5 ) * .9 * smoothstep( .02, .3, rock ) * ( 1. - smoothstep( .8, 1., rock ) ), 0., 1. );
           // ripples lie across the wind, in patches; two sizes, so that no tile is seen to come back
           vec2 q = vec2( dot( p.xz, svW ), dot( p.xz, vec2( -svW.y, svW.x ) ) ); vec2 q2 = svT( q, .07 );
-          float where = smoothstep( .47, .56, m1 * .5 + m2 * .5 + ( m3 - .5 ) * .25 ) * ( 1. - damp ) * ( 1. - rock );
+          float where = smoothstep( .43, .53, m1 * .5 + m2 * .5 + ( m3 - .5 ) * .25 ) * ( 1. - damp ) * ( 1. - rock );
           vec4 s1 = texture2D( svS, q / 3.1 ), s2 = texture2D( svS, q2 / 4.3 + .43 ), s3 = texture2D( svS, svT( p.xz, 1.1 ) / .8 ), s4 = texture2D( svS, q2 / 33. + .2 ), h1 = texture2D( svH, svT( p.xz, 1.1 ) / .8 ), h2 = texture2D( svH, q / 3.1 ), h3 = texture2D( svH, svT( p.xz, 2.2 ) / 6.1 + .5 );
           float two = smoothstep( .42, .58, m3 );
           vec2 rp = mix( s1.ba, s2.ba, two ) * 2. - 1., rl = s4.ba * 2. - 1., g = s3.rg * 2. - 1.; vec2 a1 = svW, a2 = vec2( -svW.y, svW.x ); float c2 = cos( .07 ), t2 = sin( .07 );
-          vec2 d2 = rp * where * .75 + rl * .045 * ( 1. - rock ); vec2 slope = a1 * d2.x + a2 * d2.y + vec2( cos( 1.1 ) * g.x + sin( 1.1 ) * g.y, cos( 1.1 ) * g.y - sin( 1.1 ) * g.x ) * mix( .42, .16, where ) * ( 1. - damp * .55 );
-          float bare = smoothstep( .1, .5, rock ); svG = vec3( slope.x, 0., slope.y ) * ( 1. - bare ) + ( r1.xyz * .6 * ( 1. - vCol.w ) + r2.xyz * mix( .85, 1.35, vCol.w ) + r4.xyz * .9 * vCol.w ) * bare;
-          vec3 sand = mix( vec3( .0098, .0110, .0116 ), vec3( .0190, .0208, .0215 ), smoothstep( .3, .7, h2.g ) ), grit = mix( vec3( .0092, .0104, .0110 ), vec3( .0225, .0244, .0250 ), pow( h1.r, 1.3 ) * ( .35 + .9 * h3.a ) );
-          vec3 c = mix( grit, sand, where ); c = mix( c, vec3( .030, .032, .033 ), smoothstep( .57, .70, mix3 + ( h3.b - .5 ) * .18 ) * .42 * ( 1. - damp ) * smoothstep( .8, .97, up ) );
+          vec2 d2 = rp * where * .9 + rl * .045 * ( 1. - rock ); vec2 slope = a1 * d2.x + a2 * d2.y + vec2( cos( 1.1 ) * g.x + sin( 1.1 ) * g.y, cos( 1.1 ) * g.y - sin( 1.1 ) * g.x ) * mix( .42, .16, where ) * ( 1. - damp * .55 );
+          float bare = smoothstep( .1, .5, rock ); svG = vec3( slope.x, 0., slope.y ) * ( 1. - bare ) + ( r1.xyz * .6 * ( 1. - vCol.w ) + r2.xyz * mix( 1.05, 1.9, vCol.w ) + r4.xyz * 1.5 * vCol.w ) * bare;
+          vec3 sand = mix( vec3( .0098, .0110, .0116 ), vec3( .0172, .0189, .0196 ), smoothstep( .3, .7, h2.g ) ), grit = mix( vec3( .0092, .0104, .0110 ), vec3( .0225, .0244, .0250 ), pow( h1.r, 1.3 ) * ( .35 + .9 * h3.a ) );
+          vec3 c = mix( grit, sand, where ); c = mix( c, vec3( .030, .032, .033 ), smoothstep( .57, .70, mix3 + ( h3.b - .5 ) * .18 ) * .25 * ( 1. - damp ) * smoothstep( .8, .97, up ) );
           c = mix( c, c * vec3( .42, .46, .50 ), damp );
-          vec3 stone = mix( vec3( .0062, .0068, .0078 ), vec3( .034, .0355, .037 ), smoothstep( .2, .85, r1.w * .45 + r2.w * .55 ) ); stone = mix( stone, vec3( .034, .0365, .037 ), smoothstep( .72, .93, up + ( m3 - .5 ) * .3 ) * .6 );
-          c = mix( c, stone, bare ); c *= vCol.rgb * vec3( 1.86, 1.96, 1.96 ) * ( .72 + .56 * m1 ) * ( .84 + .32 * m2 ); float occ = vSt.y; svRough = mix( .97, .84, damp * ( 1. - bare ) );`
+          vec3 stone = mix( vec3( .0062, .0068, .0078 ), vec3( .034, .0355, .037 ), smoothstep( .3, .72, r1.w * .35 + r2.w * .65 ) ); stone = mix( stone, vec3( .034, .0365, .037 ), smoothstep( .72, .93, up + ( m3 - .5 ) * .3 ) * .6 );
+          c = mix( c, stone * mix( .5, .9, vCol.w ), bare ); c *= vCol.rgb * vec3( 2.16, 2.32, 2.32 ) * ( .72 + .56 * m1 ) * ( .84 + .32 * m2 ); float occ = vSt.y; svRough = mix( .97, .84, damp * ( 1. - bare ) );`
           : `
           vec4 r1 = svRock( p, n, 2.3 ), r2 = svRock( p.zyx + 3.1, n.zyx, 7.9 ), r3 = svRock( p, n, .62 ); float near = 1. - smoothstep( 6., 40., far );
           svG = r1.xyz * .62 + r2.zyx * .5 + r3.xyz * .42 * near; float h = r1.w * .45 + r2.w * .35 + r3.w * .2;
@@ -200,7 +202,7 @@
   function rocks(S, geo, mat, list, o = {}) {
     if (!list.length) return null; const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.setAttribute('aSun', new T.InstancedBufferAttribute(Float32Array.from(list, e => e.sun ?? 1), 1));
     const m = new T.InstancedMesh(g, mat, list.length), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), c = C(0), box = new T.Box3(), p = V(); list.forEach((e, i) => { M.compose(p.set(e.x, e.y, e.z), Q.setFromEuler(E.set(...e.r, 'YXZ')), V(...e.s)); m.setMatrixAt(i, M); m.setColorAt(i, c.setRGB(e.c, e.c * (e.w ?? 1), e.c * (e.w ?? 1))); const r = 1.6 * max(...e.s); box.expandByPoint(p.clone().subScalar(r)); box.expandByPoint(p.addScalar(r)); });
-    g.boundingSphere = box.getBoundingSphere(new T.Sphere()); m.name = o.name || 'Rocks'; m.castShadow = o.cast !== false; m.receiveShadow = true; m.userData.keep = m.userData.noContact = true; S.add(m); return m;
+    g.boundingSphere = box.getBoundingSphere(new T.Sphere()); m.frustumCulled = true; /* three leaves this off for instances; the sphere above holds them all */ m.name = o.name || 'Rocks'; m.castShadow = o.cast !== false; m.receiveShadow = true; m.userData.keep = m.userData.noContact = true; S.add(m); return m;
   }
 
   window.SVART_LAND = { HAZE, make, material, crag, rocks, pictures, noise, fbm, ridge, sm, lerp, clamp };

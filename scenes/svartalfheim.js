@@ -12,14 +12,15 @@
 //   ash fields and lava-capped mountains, "volcanic, gravelly, windy", with nothing growing (the crew, and fxguide, 18 November 2013). Double Negative
 //   added ruins, mountains in the middle distance, the ships and the skies.
 // JUDGED HERE
-//   Every size and distance (the soldiers and the ship from how large they are in the picture); where the sun is, behind the clouds, low and left of
-//   the ship, since the faces are lit from behind; the wind and how much sand it carries; the ridge, its height and that it lies behind the camera;
+//   Every size and distance (the soldiers and the ship from how large they are in the picture); where the sun is, behind the clouds, low, on the
+//   ship's side, since the faces are lit from behind; the wind and how much sand it carries; the ridge, its height and that it lies behind the camera;
 //   where the rocks, the lava fields and the cones are; where Kurse, Jane, Thor and Loki stand; the skiff's place; the derelict ships' places, how
 //   deep they lie and the shape of the sand on them. There is no eclipse and no dust storm: no source for either was found.
 // MISSING (their slots are empty, and nothing stands in for them)
 //   Malekith, Kurse, the Dark Elf soldiers in their masks, Jane Foster; the Dark Elf ship, whole and derelict; the Asgardian skiff; the ruins the film's
-//   effects house added, which none of the stills at hand shows. Thor and Loki are the site's own figures in their clothes of The Avengers (2012),
-//   not of this film; Loki has none of the wear, and Thor no wounds.
+//   effects house added, which none of the stills at hand shows. Thor and Loki are the site's own figures and neither is
+//   dressed for this film. Thor has his suit of The Avengers (2012), with a darker cape and leather. Loki is bare-headed in dark clothes, as a still of the
+//   flight here shows him, but they are the plain black suit he wears in Stuttgart in The Avengers: the long leather coat, its green and its plates are missing.
 //
 // ---------- the layout
 //   SVARTALFHEIM.LAYOUT() gives a fresh copy of the default. Set SVARTALFHEIM.layout, before the scene is built, to what should differ, or to a function
@@ -130,7 +131,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     // round a ship's foot: plates of the crust stood on edge and thrown outward, and what broke off them
     for (const s of Object.values(L.ships)) if (s.ground === 'torn') { const big = s.size.foot * (s.scale ?? 1) / 17, R0 = s.size.foot * (s.scale ?? 1) / 2 + 3 * big, R = K.rng(77);
       for (let i = 0; i < 250 * few; i++) { const a = R() * TAU, u = R() ** 1.7, r = R0 + big * (1 + 44 * u), x = s.x + sin(a) * r, z = s.z + cos(a) * r, q = big * lerp(4.4, .7, sqrt(u)) * (.35 + .9 * R()), v = R() * 5 | 0, y = H(x, z), out = i % 14 === 0;
-        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 4, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .8, q * 1.1, q * .6] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
+        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 4, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .95, q * .75, q * .75] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
     for (const [, q] of sets) LAND.rocks(S, q.geo, rock, q.L, q.o);
   }
 
@@ -156,7 +157,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     S.up(t => { u.t.value = t; });
   }
   function haze(S, land, set, lite) {
-    if (!(set.haze > 0)) return; const R = K.rng(set.seed + 31), puffs = [], n = lite ? 34 : 84; for (let i = 0; i < n; i++) { const far = R(), a = (R() - .5) * 4.4, r = lerp(420, 2600, far ** 1.3), x = sin(a) * r, z = -120 - cos(a) * r, s = lerp(70, 420, far) * (.7 + .6 * R()); puffs.push({ p: [x, land.quick(x, z) * .55 + s * .10 + R() * 12, z], s, c: [.10, .11, .125], a: (.045 + .075 * R()) * min(2, set.haze) * (lite ? 1.6 : 1), heat: 0, w: [1, .97, 1] }); }
+    if (!(set.haze > 0)) return; const R = K.rng(set.seed + 31), puffs = [], n = lite ? 34 : 84; for (let i = 0; i < n; i++) { const far = R(), a = (R() - .5) * 4.4, r = lerp(420, 2600, far ** 1.3), x = sin(a) * r, z = -120 - cos(a) * r, s = lerp(70, lite ? 260 : 420, far) * (.7 + .6 * R()); puffs.push({ p: [x, land.quick(x, z) * .55 + s * .10 + R() * 12, z], s, c: [.10, .11, .125], a: (.045 + .075 * R()) * min(2, set.haze) * (lite ? .7 : 1), heat: 0, w: [1, .97, 1] }); }
     K.fx.billows(S, puffs, { name: 'Haze', relief: .22, reach: 900, order: 4 });
   }
 
@@ -196,8 +197,8 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
 
   // The site's figures are made for daylight: here their cloth and gold would shine out of the gloom. Every material is taken down to what the light leaves
   // of it, on copies of its own; `dye` changes a colour first (from: to). Settling a figure draws its hair, hands and weapon again, so it is done once more then.
-  const dim = new Map(), done = new Set(); function gloom(f, dye = {}, k = .36) {
-    f.traverse(o => { if (!o.isMesh || !o.material?.color || done.has(o.material)) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); const metal = m.metalness > .4; m.color.multiplyScalar(metal ? k * .7 : k); if (metal) m.envMapIntensity = (m.envMapIntensity ?? 1) * .5; if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); done.add(m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
+  const dim = new Map(), done = new Set(); function gloom(f, dye = {}, k = .2) {
+    f.traverse(o => { if (!o.isMesh || !o.material?.color || done.has(o.material)) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); const metal = m.metalness > .4; m.color.multiplyScalar(metal ? k * .45 : k); if (metal) m.envMapIntensity = (m.envMapIntensity ?? 1) * .5; if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); done.add(m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
     f.userData.gloom = () => gloom(f, dye, k); return f;
   }
 
@@ -216,20 +217,20 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     ridge: { name: 'From the ridge', p: [16, 2.4, 80], az: -.2, up: -.055, fov: 44, tall: { fov: 62 } },
     rocks: { name: 'The rocks', p: [-6.6, 1.2, -11.6], az: -.86, up: .12, fov: 50 },
     ship: { name: 'Where the ship stands', p: [-22, 2.2, -196], az: -.47, up: .07, fov: 48, tall: { fov: 66 } },
-    derelict: { name: 'A derelict’s place', p: [104, 3, -232], az: 1.12, up: .04, fov: 50, tall: { fov: 68 } },
+    derelict: { name: 'A derelict’s place', p: [96, 4, -238], az: 1.2, up: .0, fov: 44, tall: { fov: 68 } },
     air: { name: 'From the air', p: [150, 118, 170], az: -.42, up: -.21, fov: 50, tall: { fov: 66 } },
   };
 
   async function build(S) {
     const pause = SC._h.pause, L = layoutOf(window.SVARTALFHEIM.layout), lite = LOOK.state.tier !== 'full', tall = innerWidth < innerHeight * .8, spot = VIEWS[window.SVARTALFHEIM.view] ? window.SVARTALFHEIM.view : 'main', v = { ...VIEWS[spot], ...(tall && VIEWS[spot].tall) };
     S.key = 'svartalfheim'; S.year = 2013; S.anchors = S.anchors || {}; S.shadowSpan = 34; LOOK.start(S, 'svartalfheim', { size: 190 }); LAND.material.wind = L.set.wind.map((q, i, a) => q / hypot(...a));
-    const eye = [v.p[0], v.p[2]], land = LAND.make(L.set, shapesOf(L), lite, eye), lit = S._sun || S.sunLight, sun = lit.position.clone().sub(lit.target.position).normalize(); await pause();
+    const eye = [v.p[0], v.p[2]], land = LAND.make(L.set, shapesOf(L), lite, eye, v.az), lit = S._sun || S.sunLight, sun = lit.position.clone().sub(lit.target.position).normalize(); await pause();
     await land.mesh(S, sun); await pause();
     strew(S, land, L, [[0, 0], [v.p[0], v.p[2]]], lite); await pause(); haze(S, land, L.set, lite); clouds(S, land, L.set); blown(S, land, L.set, lite, eye); await pause();
     const slots = await fill(S, land, L); STK.hold?.(S); await pause(true); SC._h.batchScene(S); await pause();
     // the red light in the slit at the foot of the ship comes with the ship
-    if (slots.ship?.filled && L.set.glow > 0) { const s = L.ships.ship, k = s.scale ?? 1, r = s.size.foot * k; const l = K.lamp('tech', '#ff2a12', 5 * L.set.glow, r * 7, 1.5); l.position.set(s.x + sin(s.ry || 0) * r * .75, slots.ship.y + r * .5, s.z + cos(s.ry || 0) * r * .75); S.add(l); }
-    S.near = .2; S.far = 14000; S.camPlanned = true; S.swing = 0; S.still = 3; S.maxPolar = PI * .58; S.camFloor = -30; S.solid = (x, z) => land.quick(x, z) + .1;
+    if (slots.ship?.filled && L.set.glow > 0) { const s = L.ships.ship, k = s.scale ?? 1, r = s.size.foot * k; const l = K.lamp('tech', '#ff2a12', 1.5 * L.set.glow, r * 4, 1.6); l.position.set(s.x + sin(s.ry || 0) * r * .75, slots.ship.y + r * .5, s.z + cos(s.ry || 0) * r * .75); S.add(l); }
+    S.near = .2; S.far = 14000; S.camPlanned = true; S.swing = .09; S.still = 3; S.maxPolar = PI * .58; S.camFloor = -30; S.solid = (x, z) => land.quick(x, z) + .1;
     const [x, h, z] = v.p, y = land.H(x, z) + h, far = spot === 'air' ? 320 : spot === 'main' || spot === 'phone' ? 14 : 22; S.cam = { p: [x, y, z], t: [x + sin(v.az) * far, y + v.up * far, z - cos(v.az) * far], fov: v.fov }; S.orbit = { az: [-.9, .9], dist: [.5, 1.6], polar: [.9, 1.68] };
     if (slots.thor?.filled) S.labelObj('Thor', slots.thor.frame, 2.15); if (slots.loki?.filled) S.labelObj('Loki', slots.loki.frame, 2.1);
     S.svartalfheim = { ground: land.H, slots, layout: L };
