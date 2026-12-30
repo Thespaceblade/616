@@ -60,7 +60,7 @@ engine: {
   const NEED = {
     rebirth: ['core/streetwear.js', 'scenes/rebirth-street.js', 'scenes/rebirth43.js'], liberty: ['scenes/liberty2024.js'], expo: ['core/armor.js', 'core/armor-expo.js', 'core/destruction.js', 'scenes/expo-drones.js', 'scenes/expo-set.js', 'scenes/expo2010.js'],
     sanctum: ['scenes/sanctum.js'], village: ['scenes/village.js'], ferry: ['scenes/ferry.js'], coney: ['scenes/coney.js'],
-    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/streetwear.js', 'scenes/times.js'], harlem: ['scenes/times.js', 'scenes/harlem.js'],
+    reveal: ['scenes/reveal.js'], bridge: ['scenes/bridge.js'], times: ['core/streetwear.js', 'scenes/times.js'], harlem: ['core/army.js', 'scenes/times.js', 'scenes/harlem-set.js', 'scenes/harlem.js'],
     rockefeller: ['scenes/rockefeller.js'], gargantos: ['scenes/gargantos.js'], ultron: ['scenes/ultron.js'], void: ['scenes/void.js'],
     grc: ['scenes/grc.js'], kitchen: ['scenes/kitchen.js'], josie: ['scenes/kitchen.js', 'scenes/josie.js'],
     incursion: ['scenes/incursion.js'], roosevelt: ['scenes/roosevelt.js'], dodc: ['scenes/roosevelt.js', 'scenes/dodc.js'],
