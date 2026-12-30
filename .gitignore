@@ -37,5 +37,7 @@ dev/*
 !dev/towerbridge.html
 !dev/whitehouse.html
 !dev/cliffhouse.html
+!dev/asgard.html
+!dev/asgard-crystal.js
 notes/
 !dev/malibu-attack.html
