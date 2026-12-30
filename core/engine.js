@@ -52,7 +52,7 @@ engine: {
   // own files, and the figure kit every scene builder uses, are loaded here first, in this order. A scene
   // file must be listed in NEED (with any scene file it borrows from) or it is never loaded; a key only its
   // own file registers (SC.key = {...}) is listed in OWN so the pages know it before the file arrives.
-  const KIT = ['core/characters.js', 'core/chitauri.js', 'core/stillkit.js'];
+  const KIT = ['core/people.js', 'core/people-faces.js', 'core/people-skin.js', 'core/people-hair.js', 'core/characters.js', 'core/chitauri.js', 'core/stillkit.js'];
   const LDN = ['districts/london.js', 'districts/london-spots.js', 'districts/london-light.js', 'scenes/london.js'];
   const DC = ['districts/dc.js', 'districts/dc-landmarks.js', 'scenes/dc.js'];
   const SFO = ['districts/london.js', 'districts/london-light.js', 'districts/sf.js', 'districts/sf-houses.js', 'districts/sf-street.js', 'districts/sf-places.js', 'scenes/sf.js'];
@@ -127,7 +127,8 @@ engine: {
   }
   // Fetched into the cache without running, for a scene that may come next (the next event in line).
   const soon = key => { if (key === 'today' || !SC[key] && !NEED[key]) return; for (const src of KIT.concat(NEED[key] || [])) if (!scripts.has(src) && !document.querySelector(`link[data-src="${src}"]`)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = ver(src); l.dataset.src = src; document.head.appendChild(l); } };
-  const need = key => key === 'today' || !SC[key] && !NEED[key] ? Promise.resolve() : Promise.all((key === 'world' ? [] : KIT).concat(NEED[key] || []).map(script));
+  // The people's bodies are numbers in a file of their own (core/people.js): a scene is built once they are in, or have failed to come.
+  const need = key => key === 'today' ? Promise.resolve() : (!SC[key] && !NEED[key] ? Promise.resolve() : Promise.all((key === 'world' ? [] : KIT).concat(NEED[key] || []).map(script))).then(() => window.PEOPLE && key !== 'world' ? window.PEOPLE.ready : undefined);
 
   // ---------- stills
   // Every event is one frozen moment. A scene is built as before, its updates are run in small fixed steps up to
@@ -563,7 +564,7 @@ engine: {
     } finally {
       // the street trees round the spot the scene looks from, in the detail of that distance (nature.js)
       try { if (S.cam?.p && S.scene && K.nature?.refine) K.nature.refine(S.scene, S.cam.p); } catch (error) { console.warn('Trees not refined', key, error); }
-      K.surface?.close(); done(); built(); }
+      K.surface?.close(); window.PEOPLE?.drop?.(); done(); built(); }   // (the heads and hands made for it are in its own meshes now)
     S.ms = { build: performance.now() - t0 };
     // The far ground closes the horizon before the scene shows; the rest of the city is built
     // tile by tile once the scene is on screen (two frames from now).

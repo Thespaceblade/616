@@ -15,7 +15,7 @@ window.FURY = (() => {
     return f;
   }
   function build(S, { x = 0, y = 0, z = 0, ry = 0, pose = 'stand', lod } = {}) {
-    const f = dress(CH.figure(S, 'civilian', x, z, { ry, outfit: 'tailored', beard: '', pose, y, ...(lod === undefined ? {} : { lod }) })); f.name = 'Nick Fury'; f.rig.arms[0].reach(-.3, -.06, -.02); f.rig.arms[1].reach(.3, -.06, .06); return f;
+    const f = dress(CH.figure(S, 'civilian', x, z, { ry, outfit: 'tailored', beard: '', head: 'fury', pose, y, ...(lod === undefined ? {} : { lod }) })); f.name = 'Nick Fury'; f.rig.arms[0].reach(-.3, -.06, -.02); f.rig.arms[1].reach(.3, -.06, .06); return f;
   }
   const look = (f, up = 0, turn = 0) => { f.rig.head.rotation.x = -up; f.rig.head.rotation.y = turn; return f; };
   return { build, dress, look };

@@ -1,0 +1,17 @@
+// The bodies of core/people.js and the figures drawn from them: everything a recipe asks for exists, and everyone can be made in any pose, whole and without a hole at the neck.
+//   node --test tools/people/people.test.mjs
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { env } from './env.mjs';
+const { THREE, PEOPLE, CH, stage } = await env();
+const finite = g => { const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) if (!(Math.abs(a[i]) < 20)) return false; return true; };
+const ENDS = ['', '-incr', '-decr', '-up', '-down', '-forward', '-backward', '-out', '-in', '-convex', '-concave', '-uncompress', '-compress', '-none'];
+test('every name in a face recipe is a shape in the file', () => { const have = new Set(PEOPLE.names); for (const n in PEOPLE.FACES) { const r = PEOPLE.face(n).r; for (const k in r.t || {}) assert.ok(ENDS.some(e => have.has(k + e)), `${n}: ${k}`); } });
+test('every name in an expression is a shape in the file', () => { const have = new Set(PEOPLE.names); for (const n in PEOPLE.EXPRESSIONS) for (const k in PEOPLE.EXPRESSIONS[n]) assert.ok(have.has('x-' + k), `${n}: ${k}`); });
+test('heads, hair and beards at every distance', () => {
+  const r = PEOPLE.face('thor').r; let was = Infinity; for (const lod of [-1, 0, 1, 2]) { const h = PEOPLE.head({ recipe: r, lod }), n = h.skin.index.count / 3; assert.ok(finite(h.skin) && finite(h.eyes)); assert.ok(n < was, 'fewer triangles further off'); was = n; for (const s in PEOPLE.STYLES) assert.ok(finite(PEOPLE.hair({ recipe: r, style: s, lod })), s); for (const s of ['short', 'full', 'goatee', 'moustache']) assert.ok(finite(PEOPLE.beard({ recipe: r, style: s, lod })), s); }
+});
+test('an expression moves the face and leaves the skull', () => { const r = PEOPLE.face('cap').r, a = PEOPLE.shape(r), b = PEOPLE.shape(r, 'shout'); let moved = 0; for (let v = 0; v < 13380; v++) { const d = Math.hypot(a[v * 3] - b[v * 3], a[v * 3 + 1] - b[v * 3 + 1], a[v * 3 + 2] - b[v * 3 + 2]); if (d > .02) moved++; if (PEOPLE.data.P[v * 3 + 1] > 8.2) assert.ok(d < .1); } assert.ok(moved > 300); });
+const make = (kind, o) => { const S = stage(), f = CH.figure(S, kind, 0, 0, o); f.traverse(q => { if (q.rig?.levels) CH.settle(q, 0); }); S.updateMatrixWorld(true); return f; };
+const POSES = ['stand', 'walk', 'run', 'fly', 'punch', 'crouch', 'watch', 'gesture', 'swing', 'land'];
+for (const kind of CH.kinds.filter(k => !/^(void|shadow-burn)$/.test(k))) test('figure: ' + kind, () => { for (const pose of POSES) { const f = make(kind, { pose }); f.traverse(o => { if (o.isMesh && o.visible) assert.ok(finite(o.geometry), pose + ' ' + o.name); }); } });
+test('a giant is one closed skin from the neck to the toes', () => { const f = make('abomination', {}); let n = 0; f.traverse(o => { if (o.name === 'skin' && o.isMesh) n++; }); assert.equal(n, 1); });
+test('CH.express puts another expression on a settled figure', () => { const f = make('thor', {}), skin = f.rig.levels.find(l => l.turns).m, was = skin.geometry; CH.express(f, 'grin'); assert.notEqual(skin.geometry, was); });

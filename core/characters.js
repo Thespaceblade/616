@@ -354,11 +354,13 @@ window.CH = (() => {
   const lod2=n=>LOD?Math.max(2,n>>1):n;
   // Goggles: two dark cups, or one shaped visor, that stand off the face on a rim; the strap runs round the head.
   function goggles(head,H,frame,glass,visor){
-    const front=x=>.13-.075*Math.pow(Math.min(1,Math.abs(x)/.114),2.5),shape=(e,grow)=>visor?
+    // In front of a face that bulges where this one does: the furthest place over the height of the glasses, and never less further in.
+    const own=H.P&&H.P.real&&H.P.R,face=own&&Array.from({length:25},(_,i)=>{let z=-1;for(const y of [-.022,-.012,0,.012,.024])z=Math.max(z,H.front(i*.005,y));return z+.006;});if(face)for(let i=23;i>=0;i--)face[i]=Math.max(face[i],face[i+1]);
+    const front=x=>{const a=Math.min(1,Math.abs(x)/.114);if(!face)return .13-.075*Math.pow(a,2.5);const i=Math.min(23.99,Math.abs(x)/.005),j=i|0;return face[j]+(face[j+1]-face[j])*(i-j);},shape=(e,grow)=>visor?
       // the visor: from the bridge of the nose to the temple, deeper at the outside
       u=>{const x=.007+.098*u;return [x,.006+.006*u+e*(.0215+grow)*Math.pow(clamp01(u*5+.42),.6)*Math.pow(clamp01((1-u)*3.2+.32),.5)+(e<0?.009*(1-smooth(0,.28,u)):0)];}:
       u=>{const a=pi*(1-u);return [.0505+(.029+grow)*Math.cos(a),.003+e*(.026+grow)*Math.sin(a)];};
-    for(const s of sides)for(const [m,grow,z0,rim] of [[frame,.0055,0,.034],[glass,0,.0045,.005]])mesh(head,shared(['goggles',!!visor,s,grow,LOD].join('/'),()=>{
+    for(const s of sides)for(const [m,grow,z0,rim] of [[frame,.0055,0,.034],[glass,0,.0045,.005]])mesh(head,shared(['goggles',!!visor,s,grow,LOD,face?face.map(v=>v.toFixed(4)):''].join('/'),()=>{
       const n=LOD?6:14,rows=[[1,1],[1,0],[.5,0],[0,0],[-.5,0],[-1,0],[-1,1]],pos=[],uv=[],idx=[],cols=n+3;
       for(const [e,back] of rows)for(let i=-1;i<=n+1;i++){
         const u=Math.max(0,Math.min(1,i/n)),side=back||i<0||i>n,[x,yy]=shape(Math.sign(e)||1,grow)(u),mid=visor?.006+.006*u:.003,y=mid+(yy-mid)*Math.abs(e),out=visor?0:(grow?0:.004*(1-e*e)*Math.sin(pi*u));
@@ -1081,8 +1083,21 @@ window.CH = (() => {
   // A person: proportions laid over the canonical head. Six men, six women and two children are kept, so a crowd
   // shares its heads; heroes ask for one by number.
   const PEOPLE={m:6,f:6,c:2,h:1,a:1,k:1};
+  // A face from core/people.js is asked for by a name instead of a number: 'thor@.803,.726,.765', whose it is and the scale of the head
+  // it hangs from. Everything below that asks about a head (hair, beards, cowls, goggles) then gets that one's measure.
+  const folk=()=>window.PEOPLE&&window.PEOPLE.on?window.PEOPLE:null,named=id=>typeof id==='string'&&folk();
+  const seedOf=id=>{if(typeof id!=='string')return id;let h=7;for(let i=0;i<id.length;i++)h=h*31+id.charCodeAt(i)&65535;return h%97;};
+  function realPerson(type,id){
+    const [name,sc]=id.split('@'),H=folk(),face=H.face(name),n=sc.split(',').map(Number),scale=n.slice(0,3),R=H.radial(face.r,scale,n.slice(3,5),n[5]),e=2/2.35;
+    const at=(a,y)=>{const r=R.at(y,a);return [Math.sin(a)*r,y,R.z+Math.cos(a)*r];};
+    return {type,id,real:true,face,scale,R,k:FEAT[type],w:1,sheet:0,W:y=>R.at(y,pi/2),F:y=>R.z+R.at(y,0),K:y=>R.z-R.at(y,pi),
+      // s: 0 the middle of the face, 1 the side, 2 the back
+      at:(s,y)=>{const a=Math.abs(s);return at(Math.sign(s)*(a<=1?Math.asin(Math.pow(a,2.35/2)):pi/2*a),y);},
+      front:(x,y)=>{let lo=0,hi=pi/2;for(let i=0;i<14;i++){const m=(lo+hi)/2;if(at(m,y)[0]<Math.abs(x))lo=m;else hi=m;}return at(lo,y)[2];},e};
+  }
   function person(type,id){
     return shared('person/'+type+id,()=>{
+      if(named(id))return realPerson(type,id);
       const r=rng(type.charCodeAt(0)*131+id*977+5),j=a=>(r()*2-1)*a,f=type==='f',c=type==='c',h=type==='h'||type==='a',brute=type==='a';
       const p={type,id,k:{...FEAT[type]},w:(f?.945:c?.985:brute?.98:h?1.05:.975)+j(.022),jaw:(f?-.075:c?-.05:h?.1:.0)+j(.06),cheek:j(.025)+(f?.012:0),low:(f?-.05:c?-.13:h?.02:0)+j(.045),
         noseL:j(.004),noseW:h?.42:j(.16)+(f?-.08:0),eyeX:j(.0016),eyeY:j(.0012),tilt:j(.05)+(f?.05:0),ear:1+j(.09)-(f?.08:0),fore:(f?.004:c?.008:-.002)+j(.003),chin:(f?-.16:h?.7:0)+j(.18),heavy:Math.max(0,j(.05)),sheet:0};
@@ -1093,6 +1108,7 @@ window.CH = (() => {
     });
   }
   function headPoint(P,s,y){
+    if(P.real)return P.at(s,y);
     const q=headSheet(s,y,P.k),x0=q[0],ax=Math.abs(x0),front=1-smooth(.75,1.1,Math.abs(s));
     let x=x0*P.w*(1+P.jaw*gauss(y+.1,.045)+P.cheek*gauss(y+.02,.035)+P.heavy*gauss(y+.075,.04)*1.6),yy=y,z=q[2];
     x*=1+P.noseW*front*gauss(ax,.022)*gauss(y+.05,.018)+P.chin*front*gauss(y+.146,.02);
@@ -1109,8 +1125,8 @@ window.CH = (() => {
   function headShape(type,id=0){
     return shared('headshape/'+type+id,()=>{
       const P=person(type,id),fn=(th,y)=>headPoint(P,sheetS(th),y);
-      fn.top=HTOP;fn.bottom=HBOT;fn.width=y=>headW(y)*P.w;fn.P=P;
-      fn.front=(x,y)=>headPoint(P,x/Math.max(.001,headW(y)*P.w),y)[2];
+      fn.top=HTOP;fn.bottom=HBOT;fn.width=y=>P.real?P.W(y):headW(y)*P.w;fn.P=P;
+      fn.front=(x,y)=>P.real?P.front(x,y):headPoint(P,x/Math.max(.001,headW(y)*P.w),y)[2];
       return fn;
     });
   }
@@ -1308,6 +1324,30 @@ window.CH = (() => {
       for(const m of [map,nor]){m.wrapS=m.wrapT=T.ClampToEdgeWrapping;m.anisotropy=8;}
       return {map,nor};
     });
+  }
+  let CLOSE=false;const near=()=>LOD||(CLOSE?-1:0);
+  // The skin and the eyes of core/people.js: painted once (core/people-skin.js), worn in every complexion.
+  function realSkin(color){
+    if(typeof color!=='string')return color;
+    const key='realskin'+color;
+    if(!materials.has(key)){
+      const s=shared('realsheet',()=>{const p=folk().paint.skin(LITE?1024:2048),map=tex(p.color),nor=normalFrom(p.height,LITE?1.2:2.2,false),rough=tex(p.rough,false);for(const m of [map,nor,rough]){m.wrapS=m.wrapT=T.ClampToEdgeWrapping;m.anisotropy=8;}return {map,nor,rough};});
+      const m=std(color,.64,0,{map:s.map,normalMap:s.nor,normalScale:new T.Vector2(.4,.4),roughnessMap:s.rough,vertexColors:true});m.defines.NYC_SKIN=1;materials.set(key,m);
+    }
+    return materials.get(key);
+  }
+  // What two cowls leave open, on the undistorted head of core/people.js (units of 10 cm: eyes at y 7.3, x .31; ears at x .7; chin 6.15).
+  // The captain's: open from the brows down between the cheek guards, and round the ears; a strap runs under the chin.
+  function capCowl(x,y,z){
+    const a=Math.abs(x),nose=.1*Math.max(0,1-a/.13),brow=7.5-.16*Math.max(0,1-a/.16)+.02*smooth(.2,.5,a)-nose,side=.53-.1*smooth(7.1,6.5,y)+.04*smooth(6.5,6.2,y);
+    const open=Math.min(brow-y,side-a,z-.2),ear=1-Math.hypot((z-.02)/.27,(y-7.12)/.42);
+    return Math.max(-.6,Math.min(-open,a>.55?-ear*.3:1,y-6.02+.35*smooth(.9,.3,z)));
+  }
+  // The devil's: down to the tip of the nose, over the cheeks and behind the jaw.
+  function hornCowl(x,y,z){const a=Math.abs(x);return Math.min(y-(6.84+.14*smooth(.15,0,a)-.75*smooth(.42,.74,a)*smooth(.75,.2,z)),1);}
+  function realEyes(){
+    if(!materials.has('realeyes'))materials.set('realeyes',(()=>{const map=tex(folk().paint.eyes(LITE?128:256));map.wrapS=map.wrapT=T.ClampToEdgeWrapping;map.anisotropy=8;const m=std('#ffffff',.08,0,{map,vertexColors:true});m.envMapIntensity=1;return m;})());
+    return materials.get('realeyes');
   }
   function skinMat(color){
     if(typeof color!=='string')return color;
@@ -1584,6 +1624,7 @@ window.CH = (() => {
     wavy:{t:(f,q)=>.015+.004*gauss(q-.4,.4),line:'f',part:.75,fall:{len:.2,wave:.03,width:.026},flow:f=>[wrapA(f-PART)<0?-1.2:1,.5],locks:[0]},
     slick:{t:(f,q)=>.0085+.006*gauss(q-.6,.4),line:'high',fall:{len:.27,wave:.011,width:.01,from:1.5},flow:f=>[Math.sin(f)*.7,1-2.05*front(f)],locks:[70,.1,.016,.002]},
     ponytail:{t:(f,q)=>.0085,line:'f',tail:true,flow:f=>[Math.sin(f)*.8,1-2*front(f)],locks:[44,.1,.014,.0015]},
+    get lank(){return this.long;},
     bun:{t:(f,q)=>.0085,line:'f',bun:true,flow:f=>[Math.sin(f)*.8,1-2*front(f)],locks:[44,.1,.014,.0015]},
     bald:null
   };
@@ -1592,8 +1633,8 @@ window.CH = (() => {
   function skullOut(P,d){
     let lo=.04,hi=.27;
     for(let i=0;i<15;i++){
-      const t=(lo+hi)/2,y=SC[1]+d[1]*t,x=Math.abs(d[0]*t)/P.w,z=SC[2]+d[2]*t;let out=y>=HTOP||y<=HBOT;
-      if(!out){const w=headW(y),zf=rF(-y),zb=rB(-y),zc=(zf+zb)/2,n=z>zc?2.2:2.15;out=Math.pow(x/w,n)+Math.pow(Math.abs(z-zc)/((zf-zb)/2),n)>1;}
+      const t=(lo+hi)/2,y=SC[1]+d[1]*t,x=Math.abs(d[0]*t)/P.w,z=SC[2]+d[2]*t;let out=P.real?y>=P.R.crown||Math.hypot(x,z-P.R.z)>P.R.at(y,Math.atan2(x,z-P.R.z)):y>=HTOP||y<=HBOT;
+      if(!out&&!P.real){const w=headW(y),zf=rF(-y),zb=rB(-y),zc=(zf+zb)/2,n=z>zc?2.2:2.15;out=Math.pow(x/w,n)+Math.pow(Math.abs(z-zc)/((zf-zb)/2),n)>1;}
       if(out)hi=t;else lo=t;
     }
     return [SC[0]+d[0]*lo,SC[1]+d[1]*lo,SC[2]+d[2]*lo];
@@ -1626,7 +1667,7 @@ window.CH = (() => {
   }
   function hairGeo(type,style,id=0){
     return shared('hair/'+type+id+style+LOD,()=>{
-      const S=hairStyles[style],C=scalp(type,id,S.line),R=rng(style.length*97+id*31+type.charCodeAt(0)),parts=[];
+      const S=hairStyles[style],C=scalp(type,id,S.line),R=rng(style.length*97+seedOf(id)*31+type.charCodeAt(0)),parts=[];
       const depth=(phi,q)=>{
         const p=C.dir(phi,q),sn=Math.abs(p[0]),bk=Math.max(0,-p[2]);let t=S.t(wrapA(phi),q);
         t*=1-(S.side||0)*smooth(.45,.95,q)*sn*sn;t*=1-(S.back||0)*smooth(.55,1,q)*bk;
@@ -1668,7 +1709,7 @@ window.CH = (() => {
         const {len,wave,width,from=0}=S.fall,edge0=from?null:spline([[-.42,1.14],[-.25,1.1],[-.12,1.05],[-.02,1.03],[.04,.93],[.08,.72],[.112,.42],[.14,.15]]);
         const P=C.P,rad=(a,y,k)=>{
           // The hair hangs from the widest part of the head and closes in on the neck and shoulders.
-          const yy=Math.max(-.03,y),w=headW(yy)*P.w,zf=rF(-yy),zb=rB(-yy),zc=(zf+zb)/2,s=Math.sin(a),c=Math.cos(a),e=2/2.2;
+          const yy=Math.max(-.03,y),w=P.real?P.W(yy):headW(yy)*P.w,zf=P.real?P.F(yy):rF(-yy),zb=P.real?P.K(yy):rB(-yy),zc=(zf+zb)/2,s=Math.sin(a),c=Math.cos(a),e=2/2.2;
           const dn=smooth(-.02,-.2,y),o=.0145+width*smooth(.08,-.06,y)+.012*dn-.012*smooth(-.2,-.42,y)+k;
           return [(w+o)*spow(s,e)*(1-.06*dn),y,zc+((zf-zb)/2+o)*spow(c,e)*(1-.12*dn)-.006*dn];
         };
@@ -1717,7 +1758,7 @@ window.CH = (() => {
       });
       grid2(LOD?6:14,LOD?2:4,(e,w)=>{const v=goat?.55+(w-.55)*(1-.75*Math.abs(e)**5):w;
         // Moustache, parted under the nose and falling past the corners of the mouth.
-        const x=e*.043,ax=Math.abs(x),y=(-.0685-.2*Math.pow(Math.max(0,ax-.02),1.1)*(goat?1.5:1.2))*(1-v)+(-.083-.62*Math.pow(Math.max(0,ax-.017),1.08))*v,p=headPoint(P,x/headW(y),y),t=(full?.0062:goat?.003:.0042)*Math.sin(pi*Math.min(1,.15+v*.75))*(1-(goat?.95:.5)*e**4)*(1-.35*gauss(x,.004));
+        const x=e*.043,ax=Math.abs(x),y=(-.0685-.2*Math.pow(Math.max(0,ax-.02),1.1)*(goat?1.5:1.2))*(1-v)+(-.083-.62*Math.pow(Math.max(0,ax-.017),1.08))*v,p=P.real?[x,y,P.front(x,y)]:headPoint(P,x/headW(y),y),t=(full?.0062:goat?.003:.0042)*Math.sin(pi*Math.min(1,.15+v*.75))*(1-(goat?.95:.5)*e**4)*(1-.35*gauss(x,.004));
         return [[p[0],p[1],p[2]+t+.0009],x*12+.4*v*Math.sign(x),.03+.5*v*(1-e**6),.85];
       });
       return sheetGeo(pos,uv,col,idx);
@@ -1742,6 +1783,17 @@ window.CH = (() => {
     });
     const m=std(color,.62,0,{map:s.map,normalMap:s.nor,normalScale:new T.Vector2(.8,.8),vertexColors:true,alphaTest:.42});
     m.side=T.DoubleSide;m.shadowSide=T.BackSide;m.defines.NYC_HAIR=1;materials.set(key,m);return m;
+  }
+
+  // The locks of core/people-hair.js: the same shading as the older strands, on a sheet of finer hairs.
+  function lockMat(color){
+    const key='locks'+color;
+    if(!materials.has(key)){
+      const s=shared('locks',()=>{const p=folk().paint.hair(LITE?512:1024),map=tex(p.color),nor=normalFrom(p.height,1.6,false);for(const m of [map,nor]){m.wrapS=m.wrapT=T.ClampToEdgeWrapping;m.anisotropy=8;}return {map,nor};});
+      const m=std(color,.6,0,{map:s.map,normalMap:s.nor,normalScale:new T.Vector2(.6,.6),vertexColors:true,alphaTest:.36});
+      m.side=T.DoubleSide;m.shadowSide=T.BackSide;m.defines.NYC_HAIR=1;materials.set(key,m);
+    }
+    return materials.get(key);
   }
 
   // ---------------------------------------------------------------- cloth
@@ -1887,12 +1939,17 @@ window.CH = (() => {
     if(face)for(const o of parts)if((o.userData.kit.defines||{}).NYC_HAIR&&o.material.color.getHex()===face.m.material.color.getHex())o.visible=false;
   }
   // Lay a figure's skin and clothes on the pose it stands in. For stills: call it once the pose is final.
-  function settle(fig,lod,live){
+  // `close`: large on the screen, so its face and hands are drawn finer still.
+  function settle(fig,lod,live,close){
     const rig=fig.rig;if(!rig||!rig.levels||rig.settled)return fig;
+    if(close!==undefined)rig.close=close;
     if(!live||!lod)refit(rig);   // drawn one by one, the ones too far off to show it keep their plain colours
     if(lod!==undefined&&lod!==rig.lod){
-      const was=LOD;LOD=rig.lod=lod;for(const l of rig.levels)l.m.geometry=l.make();LOD=was;
+      const was=LOD;LOD=rig.lod=lod;for(const l of rig.levels)if(!l.turns)l.m.geometry=l.make();LOD=was;
     }
+    if(!rig.laid.length)for(const o of rig.plugs)o.visible=false;
+    // Heads and hands of core/people.js: the neck runs from the shoulders to the head as it is held now.
+    if(rig.levels.some(l=>l.turns)){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;for(const l of rig.levels)if(l.turns)l.m.geometry=l.make();LOD=was;CLOSE=false;}
     if(rig.laid.length){fig.updateWorldMatrix(true,true);layBody(rig,jointsOf(rig),true);for(const o of rig.plugs)o.visible=false;}
     // A scene's own patterned cloth repeats over a limb, where the sheets of this file cover the figure once.
     for(const p of rig.laid)if(p.m.userData.wide){const U=p.m.geometry.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*4,U.getY(i)*2.2);}
@@ -1901,6 +1958,11 @@ window.CH = (() => {
       if(!o.isMesh||o.userData.keepSmall)return;const g=o.geometry;if(!g.attributes.position.count)return;if(!g.boundingSphere)g.computeBoundingSphere();
       if(g.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)<.011*rig.lod)o.visible=false;
     });
+    if(rig.model&&window.RIGGED){
+      fig.updateWorldMatrix(true,true);const J=jointsOf(rig),_i=new T.Matrix4().copy(rig.trunk.matrixWorld).invert(),rel=o=>new T.Matrix4().multiplyMatrices(_i,o.matrixWorld);
+      for(const o of rig.own)o.visible=false;
+      rig.trunk.add(...window.RIGGED.lay(rig.model,{arms:J.arms.map(a=>a.p),legs:J.legs.map(l=>l.p),head:rel(rig.head),palms:rig.arms.map(a=>rel(a.palm)),soles:rig.feet.map(rel)}));
+    }
     rig.settled=true;return fig;
   }
   // How large a figure's head is drawn on a 1000 px high screen: in the still's own view, or, at half the weight,
@@ -1915,7 +1977,7 @@ window.CH = (() => {
   }
   // Settles every figure under root (or in a list) that take() accepts: fine detail for the few largest in view,
   // less for those behind them, least for the far crowd.
-  const FINE=LITE?8:16,_c1=new T.Vector3(),_c2=new T.Vector3(),_c3=new T.Vector3();
+  const FINE=LITE?8:16,CLOSEST=LITE?2:6,_c1=new T.Vector3(),_c2=new T.Vector3(),_c3=new T.Vector3();
   // Figures drawn one by one put their colours in the vertices, so that parts of one finish draw together whatever
   // their colour, across a whole crowd. People too far off to show a weave, a pore or a strand wear one matt finish.
   // The finishes are each scene's own, as scenes patch the materials they hold.
@@ -1947,7 +2009,7 @@ window.CH = (() => {
     for(const r of Array.isArray(root)?root:[root])if(r)r.traverse(o=>{if(o.rig&&o.rig.levels&&!o.rig.settled&&(!take||take(o))){o.updateWorldMatrix(true,true);all.push([o,size(S,o)]);}});
     all.sort((a,b)=>(b[1]??99)-(a[1]??99)).forEach(([o,px],i)=>{
       const lod=px===null?o.rig.lod:px>=(i<5?22:42)&&i<FINE?0:px>=10?1:2;
-      try{settle(o,lod,live);if(live)pool(S,o,lod===2);}catch(e){console.warn('settle',o.name,e);}
+      try{settle(o,lod,live,lod===0&&i<CLOSEST&&px!==null&&px>=130);if(live)pool(S,o,lod===2);}catch(e){console.warn('settle',o.name,e);}
     });
   }
   // What the shader makes of a figure's vertex, for scenes that bake crowds to plain vertex colours: the material's
@@ -2002,16 +2064,17 @@ window.CH = (() => {
   // the thumb on the +X side for the figure's left hand (s = 1).
   const handPoses={
     relaxed:{f:[[.32,.42,.24],[.38,.48,.28],[.44,.54,.3],[.52,.6,.34]],spread:.06,thumb:[[.55,-.75,.38],[.45,-.7,.55],[.25,-.65,.72]]},
-    fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]]},
-    grip:{f:[[1.15,1.4,.8],[1.15,1.45,.85],[1.15,1.45,.85],[1.1,1.4,.8]],spread:0,thumb:[[.4,-.6,.7],[-.2,-.45,.87],[-.55,-.3,.78]]},
+    fist:{f:[[1.5,1.75,.95],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:0,thumb:[[.3,-.7,.65],[-.45,-.35,.82],[-.8,-.15,.58]],wrap:[[.28,-.78,.56],[-.5,-.62,.6],[-.93,-.36,-.06]]},
+    grip:{f:[[1.15,1.4,.8],[1.15,1.45,.85],[1.15,1.45,.85],[1.1,1.4,.8]],spread:0,thumb:[[.4,-.6,.7],[-.2,-.45,.87],[-.55,-.3,.78]],wrap:[[.42,-.66,.62],[-.2,-.62,.76],[-.78,-.5,.38]]},
     open:{f:[[.08,.1,.05],[.06,.08,.04],[.08,.1,.05],[.1,.12,.06]],spread:.13,thumb:[[.78,-.58,.22],[.82,-.52,.22],[.82,-.55,.18]]},
     flat:{f:[[0,.02,0],[0,.02,0],[0,.02,0],[0,.02,0]],spread:.02,thumb:[[.42,-.88,.2],[.32,-.94,.12],[.25,-.96,.1]]},
-    point:{f:[[.05,.06,.03],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:.02,thumb:[[.3,-.7,.65],[-.4,-.4,.82],[-.75,-.2,.62]]},
+    point:{f:[[.05,.06,.03],[1.5,1.8,.95],[1.5,1.8,.95],[1.45,1.75,.95]],spread:.02,thumb:[[.3,-.7,.65],[-.4,-.4,.82],[-.75,-.2,.62]],wrap:[[.28,-.78,.56],[-.5,-.62,.6],[-.93,-.36,-.06]]},
     cast:{f:[[.05,.08,.04],[1.1,1.45,.8],[1.15,1.5,.85],[.1,.12,.06]],spread:.16,thumb:[[.8,-.55,.2],[.84,-.5,.2],[.84,-.52,.16]]},
     thwip:{f:[[.05,.05,.03],[1.55,1.8,1],[1.55,1.8,1],[.08,.08,.05]],spread:.14,thumb:[[.8,-.55,.2],[.84,-.5,.22],[.84,-.5,.18]]}
   };
   const fingerSpec=[[.027,-.094,.073,.0099],[.009,-.098,.081,.0103],[-.009,-.096,.076,.0097],[-.026,-.089,.059,.0087]];
-  function handGeo(style,s,nude,big){
+  function handGeo(style,s,nude,big,who='m0'){
+    const H=!big&&folk();if(H)return H.hand({recipe:H.face(who).r,side:s,name:style,pose:handPoses[style]||handPoses.relaxed,lod:near(),gloved:!nude,puff:nude?0:.0016});
     if(nude)return shared('hand/nude'+style+s+LOD+big,()=>skinned(handGeo(style,s,false,big).clone(),(x,y,z)=>{const o=y<-.088?.94:1,p=z>.006?1.05:1;const q=p*(big?.86:1);return [o*1.02*q,o*(.93-.05*smooth(-.1,-.17,y))*q,o*(.9-.05*smooth(-.1,-.17,y))*q];}));
     return shared('hand/'+style+s+LOD+big,()=>{
       const P0=handPoses[style]||handPoses.relaxed,P=big&&style==='fist'?{...P0,thumb:[[.4,-.8,.4],[-.25,-.75,.45],[-.75,-.55,.1]]}:P0,parts=[],G=big?1.36:1;
@@ -2214,6 +2277,7 @@ window.CH = (() => {
     const is=(...names)=>names.includes(kind), monster=is('hulk','abomination'), king=is('kingpin'),
       voided=is('void'), spidey=kind.startsWith('spiderman'), iron=is('ironman','ironman-mk50'), cap=is('cap','cap-ww2'),
       archer=is('hawkeye','hawkeye-2021','katebishop'), woman=is('blackwidow','katebishop')||outfit==='mj'||buildOpt==='female', ww=is('cap-ww2');
+    const given=arguments[4]||{};   // head: whose face (core/people-faces.js), face: its expression
     const mk50=is('ironman-mk50'),lokian=is('loki','loki-muzzled'),bound=is('loki-muzzled'),
       coatSuit=is('loki-suit','thor-street'),brute=is('abomination'),sam=is('falcon'),
       homemade=is('spiderman-homemade'),raimi=is('spiderman-raimi'),ironSpider=is('spiderman-iron'),
@@ -2261,13 +2325,14 @@ window.CH = (() => {
     const trunk=group(g,0,hip,0);trunk.rotation.x=crouch?.51:run?.26:swing?-.27:passenger?-.13:braced?.095:weld?.12:0;
     if(brute)trunk.rotation.x+=.33;
     // Skin, clothes and armour are laid over the joints as one surface.
-    const laid=[],plugs=[];
+    // A giant's skin is one piece from the neck to the toes (core/people.js), so none of its patches are laid.
+    const laid=[],plugs=[],soles=[],flesh=monster&&folk();
     const wide=mk50?.236:monster?.302:king?.264:woman?.215:builds[btype].wide;
     const B={...builds[btype],...(mk50?{waist:.88}:{}),...(iron?{neck:1.06}:{}),type:monster?(brute?'blonsky':'banner'):btype,giant:monster,armor:iron,nano:mk50,lean:brute?.125:.045,wide,king,zf:king?.85:iron?.78:.70};
     B.laid=true;B.deep=civ?.86:.95;
     B.key=[B.type,wide,king,B.zf,B.deep,iron,mk50].join();
     const dressing=m=>iron?(m===gun?joint:armour(m)):cloth(m,'tight');
-    const lay=(parent,m,p)=>{const o=mesh(parent,EMPTY,m);o.userData.kit=o.material;laid.push({m:o,...p});return o;};
+    const lay=(parent,m,p)=>{const o=mesh(parent,EMPTY,m);o.userData.kit=o.material;if(!flesh)laid.push({m:o,...p});return o;};
     // Heads, hair and hands are drawn at the level of detail the figure ends up with (see settle).
     const levels=[],at=(parent,make,m)=>{const o=mesh(parent,make(),m);o.userData.kit=o.material;levels.push({m:o,make});return o;};
     const band=(m,y0,y1,off,o={})=>lay(trunk,o.open?sided(cloth(m)):cloth(m),{k:'band',y0,y1,off,...o});
@@ -2356,7 +2421,7 @@ window.CH = (() => {
       if(is('daredevil','bullseye'))ball(leg,onyx,knee[0],knee[1],knee[2]+.034,.06,.08,.05);
       const shoeAt=[ankle[0],ankle[1]-.092,ankle[2]];
       if(mk50)at(foot.bind,()=>sabaton(1),nanoPlain('#474b53')).position.set(...shoeAt);
-      at(foot.bind,()=>monster?footGeo(s):mk50?sabaton(0):shoeGeo(voided?'bare':'shoe'),monster?skinMat(skin):boot).position.set(...shoeAt);
+      if(flesh)soles.push({bind:foot.bind,at:ankle.slice(),high:.092});else at(foot.bind,()=>monster?footGeo(s):mk50?sabaton(0):shoeGeo(voided?'bare':'shoe'),monster?skinMat(skin):boot).position.set(...shoeAt);
       if(!monster&&!voided&&!mk50)at(foot.bind,()=>shoeGeo('sole'),homemade?white:iron?gun:spidey&&!homemade?boot:'#1d1b1a').position.set(...shoeAt);
       // Rest pose: upper arms hang close to the ribs, elbows soft, hands by the thighs.
       const sx=wide*(monster?.95:king?.92:.845),a=[s*sx,monster?.512:.488,0],e=monster?[s*.425,.235,.02]:[s*(sx+.04),.228,-.028],w=monster?[s*.425,-.014,.11]:[s*(sx+.05),-.07,.05];
@@ -2451,7 +2516,7 @@ window.CH = (() => {
       palm.scale.setScalar((monster?1.62:iron?1.06:woman?.9:1)*(btype==='child'?.94:1)*(monster?1:Math.sqrt(bulky/(iron?.96:.83))));
       const style=handOpt||handStyle(s);
       const nude=gloves===skin&&!voided;
-      at(palm,()=>handGeo(style,s,nude,monster||iron),nude?skinMat(skin):gloves);
+      if(!flesh)at(palm,()=>handGeo(style,s,nude,monster||iron,civ?(btype==='child'?'c0':woman?'f0':'m0'):kind),nude?(folk()&&!monster&&!iron?realSkin(skin):skinMat(skin)):gloves);
       arm.palm=palm;arm.style=style;
       if(casting||fall)arm.wrist.hint=[s*.25,.1,1];
       else if(punch&&s>0||throwing)arm.wrist.hint=[0,-1,.2];
@@ -2543,8 +2608,10 @@ window.CH = (() => {
       for(const s of sides)if(!(bound||hold&&s>0))arms[+(s>0)].reach(s*(wide*(king?.92:.845)+(woman?.05:.04)+.025*R2()),-.108+.03*R2(),.015+.045*R2(),s*.22,-.1,-1);
     }
     if(bound)bone(trunk,gun,[-.125,hold?.278:.145,hold?.33:.284],[.125,hold?.278:.145,hold?.33:.284],.021);
+    // Everyone whose own face shows has a head from core/people.js, when its numbers are in; the bare neck comes with it.
+    let mine=null,hairdo=null,beardDo=null,necked=true;const real=!iron&&!voided&&!spidey&&!monster&&!tac&&!is('bullseye')&&folk();
     if(!monster){const neckMat=iron&&!mk50?gun:mk50?shell:spidey||voided||is('bullseye','daredevil')||tac?suit:skin;
-      const bare=neckMat===skin&&!voided;at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):mk50?material('#17131a',.45):cloth(neckMat,'tight'));
+      const bare=neckMat===skin&&!voided;necked=bare;if(!(bare&&real))at(trunk,()=>neckGeo(B,!woman&&btype!=='child',bare),bare?skinMat(skin):mk50?material('#17131a',.45):cloth(neckMat,'tight'));
     }
     const head=group(trunk,0,brute?.724:monster?.792:iron?.784:.777,brute?.171:monster?.064:iron?.018:.026);head.rotation.x=fly?-1.15:casting?-.36:-trunk.rotation.x*.75;
     if(sam&&fly){head.rotation.x=-1.56;head.position.z=-.064;}
@@ -2555,20 +2622,51 @@ window.CH = (() => {
     // scenes look figures up by; a still mixes these in when it bakes the figure (stillkit.js).
     const tinted=(o,t)=>{if(t){o.userData.tint=t;o.userData.tintOf=o.material;}return o;};
     // Whose face it is: civilians draw one from the crowd's, each hero has their own.
-    const cast=PEOPLE[htype],who=civ?R3()*cast|0:(({thor:1,'thor-street':1,loki:3,'loki-muzzled':3,'loki-suit':3,hawkeye:2,'hawkeye-2021':2,strange:5,wong:4,docock:2,falcon:0,kingpin:4,sentry:3,cap:0,'cap-ww2':0,daredevil:3,blackwidow:1,katebishop:0})[kind]||0)%cast;
+    const cast=PEOPLE[htype],crowdFace=civ?R3()*cast|0:(({thor:1,'thor-street':1,loki:3,'loki-muzzled':3,'loki-suit':3,hawkeye:2,'hawkeye-2021':2,strange:5,wong:4,docock:2,falcon:0,kingpin:4,sentry:3,cap:0,'cap-ww2':0,daredevil:3,blackwidow:1,katebishop:0})[kind]||0)%cast;
+    const big=flesh?brute?.92:1.02:woman?.96:1,who=real||flesh?(given.head||(civ?htype+crowdFace+(['#704634','#bf805d'].includes(skin)?'/af':''):kind))+'@'+[...head.scale.toArray(),g.scale.x,g.scale.z,big].map(v=>+v.toFixed(4)).join():crowdFace;
     const iris=monster?1:civ?(['#704634','#bf805d'].includes(skin)?(R3()<.7?3:0):R3()*3.4|0):is('thor','thor-street','sentry','cap','cap-ww2','strange','loki','loki-muzzled','loki-suit')?2:is('blackwidow','hawkeye','hawkeye-2021')?1:is('falcon','wong')?3:0;
-    const shade=!civ?null:(()=>{const v=R3(),k=.75+.6*R3();return v<.13&&who<3?[3.4+k,4.4+k,5.6+k]:v<.3?[k*1.5,k*1.35,k*1.1]:v<.62?[k*.32,k*.36,k*.42]:[k,k,k];})();
-    const faceSkin=skinMat(skin);let visage=null,scalpLine;
+    const shade=!civ?null:(()=>{const v=R3(),k=.75+.6*R3();return v<.13&&crowdFace<3?[3.4+k,4.4+k,5.6+k]:v<.3?[k*1.5,k*1.35,k*1.1]:v<.62?[k*.32,k*.36,k*.42]:[k,k,k];})();
+    const faceSkin=real?realSkin(skin):skinMat(skin);let visage=null,scalpLine;
+    // A head of core/people.js: skin with the neck, eyes, lashes, brows, and teeth when the mouth is open. Made again when the figure is
+    // settled, on the angle the head ends up at; until then a light one stands in.
+    const wholeSkin=()=>{
+      let last=null;const f=folk(),face=f.face(who.split('@')[0]),inv=new T.Matrix4(),rel=o=>new T.Matrix4().multiplyMatrices(inv,o.matrixWorld).elements.slice();
+      const get=()=>{
+        root.updateWorldMatrix(true,true);inv.copy(trunk.matrixWorld).invert();
+        const J=mine?jointsOf(mine):null,at=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray();
+        const want={recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,lean:brute?.05:.02,flush:.25,lip:.35,brow:brute?0:.4,
+          j:{arms:arms.map(a=>[at(a.shoulder),at(a.elbow),at(a.hand)]),legs:hips.map((h,i)=>[at(h),at(knees[i]),at(feet[i])])},front:J&&J.legs.map(l=>l.z),head:rel(head),palms:arms.map(a=>rel(a.palm)),hands:arms.map(a=>handPoses[a.style]||handPoses.relaxed),
+          soles:soles.map(q=>({m:rel(q.bind),at:q.at,high:q.high})),...(brute?{gain:2.1,girth:{arm:.2,fore:.27,thigh:.155,shin:.19,hand:.24,foot:.165},chest:[[.115,.135],[.17,.17]]}:{gain:1.7,girth:{arm:.235,fore:.28,thigh:.172,shin:.2,hand:.235,foot:.17},chest:[[.125,.15],[.186,.185]],trousers:{from:-.14,to:1.42,off:.02,fold:.01,rag:.05}})},key=JSON.stringify(want);
+        if(!last||last[0]!==key)last=[key,f.body(want)];return last[1];
+      };
+      const part=(name,m,fit)=>{const o=at(trunk,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
+      const o=part('skin',realSkin(skin));mark(o);if(!brute)part('cloth',sided(cloth(legs,'cloth')));
+      const eye=part('eyes',realEyes(),q=>eyesOf(q));eye.castShadow=false;const lash=part('lash',darkLash());lash.castShadow=false;part('teeth',ivory());return o;
+    };
+    const mark=o=>{o.name='skin';},eyesOf=q=>folk().keep('eyesof'+iris+q.uuid,()=>{const n=q.clone(),U=n.attributes.uv,c=new Float32Array(U.count*3).fill(1);for(let i=0;i<U.count;i++)U.setX(i,(U.getX(i)+iris)/4);n.setAttribute('color',new T.BufferAttribute(c,3));return n;});
+    const darkLash=()=>shared('lashmat',()=>std('#1b1412',.7,0,{side:T.DoubleSide})),ivory=()=>shared('teethmat',()=>std('#e8dfcf',.25,0,{vertexColors:true,side:T.DoubleSide}));
+    const realHead=()=>{
+      const f=folk(),face=f.face(who.split('@')[0]),scale=head.scale.toArray(),wide=[g.scale.x,g.scale.z],M4=new T.Matrix4();
+      const get=()=>{head.updateMatrix();const e=M4.copy(head.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),lip:face.lip,collar:necked?0:.12,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
+      const part=(name,m,fit)=>{const o=at(head,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
+      const o=part('skin',faceSkin);
+      const eye=part('eyes',realEyes(),eyesOf);eye.castShadow=false;const lash=part('lash',darkLash());lash.castShadow=false;part('teeth',ivory());
+      if(!cowl)part('brow',lockMat(hairColor));
+      return o;
+    };
+    // Under hair the skin is as dark as the hair is, whatever the complexion.
+    const hairTint=()=>{const a=new T.Color(hairColor),b=new T.Color(skin);return ['r','g','b'].map((k,i)=>+Math.min(1.1,Math.max(.05,a[k]*(shade?shade[i]:1)*.8/Math.max(.02,b[k]))).toFixed(3));};
     const hairColor=voided?skin:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('docock')?'#4a3324':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
     if(mk50)helmet50(head,shell,gilt,material('#17131a',.45),nanoPlain('#5a606a'));else if(iron)helmet(head,plated,gilt,gun);
     else if(voided)ball(head,skin,0,0,0,.127,.159,.136);
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
     else{
       // One sculpted head: brow, sockets, cheekbones, nose, ears, jaw and chin.
-      visage=at(head,()=>tac?nearer(()=>underGeo(htype,who)):cowl||brute||sam&&hood?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
-      if(cowl)at(head,()=>cowlGeo(htype,cap?'eyes':-.0705,who),fabric);
+      if(real)visage=realHead();else if(flesh)visage=wholeSkin();else visage=at(head,()=>tac?nearer(()=>underGeo(htype,who)):cowl||brute||sam&&hood?headGeo(htype,who):faceGeo(htype,who,scalpLine),brute?pelt:faceSkin);
+      if(cowl&&real)at(head,()=>{const f=folk();return f.shell({recipe:f.face(who.split('@')[0]).r,name:kind+'cowl',lod:LOD,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,off:.0045,rim:.004,soft:2,field:cap?capCowl:hornCowl});},fabric);
+      else if(cowl)at(head,()=>cowlGeo(htype,cap?'eyes':-.0705,who),fabric);
       // Eyes are all that shows of a balaclava's wearer, so those keep theirs however far off they stand.
-      if(!cowl||cap){const eyes=at(head,()=>(tac?nearer(()=>eyeGeo(htype,who,iris)):eyeGeo(htype,who,iris))||EMPTY,eyeMat());eyes.castShadow=false;if(tac)eyes.userData.print=true;}
+      if(!real&&!flesh&&(!cowl||cap)){const eyes=at(head,()=>(tac?nearer(()=>eyeGeo(htype,who,iris)):eyeGeo(htype,who,iris))||EMPTY,eyeMat());eyes.castShadow=false;if(tac)eyes.userData.print=true;}
     }
     if(tac){
       const H=headShape(htype,who),hard=material('#22252a',.12),block=(x,y,z,w,h,d,m=hard,rx=0)=>{const o=at(head,cushGeo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.x=rx;return o;};
@@ -2594,12 +2692,13 @@ window.CH = (() => {
         outfit==='casual'?'swept':outfit==='tailored'?'side':outfit==='student'?'messy':outfit==='uniform'?'crew':outfit==='crew'||outfit?'short':
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
       const S=hairStyles[style];
-      if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;visage.geometry=faceGeo(htype,who,scalpLine);}
-      if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
+      if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;if(!real)visage.geometry=faceGeo(htype,who,scalpLine);}
+      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?near():2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
+      if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?8.02:0});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
       if(is('strange')){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
       const beard=beardOpt!==undefined?beardOpt:is('thor','thor-street')?'full':is('strange')?'goatee':civ&&!outfit&&!woman&&R2()<.18?'short':'';
-      if(beard)tinted(at(head,()=>beardGeo(htype,beard===true?'short':beard,who),hairMat(color)),shade);
+      if(beard&&real){beardDo=beard===true?'short':beard;grown(folk().beard,{style:beardDo});}else if(beard)tinted(at(head,()=>beardGeo(htype,beard===true?'short':beard,who),hairMat(color)),shade);
     }
     // Opaque masks and eyewear sit on top of the face.
     if(mask||is('falcon','docock'))for(const s of sides){
@@ -2617,7 +2716,7 @@ window.CH = (() => {
         if(iron||is('bullseye'))continue;
         if(cap)continue;
         const H=headShape(htype,who);
-        if(is('daredevil'))lens(head,s,.6,'#1c0509','#a3121f',H.front,.96);
+        if(is('daredevil'))lens(head,s,.6,'#1c0509','#a3121f',real?(x,y)=>Math.max(H.front(x,y-.012),H.front(x,y),H.front(x,y+.012))+.003:H.front,.96);
         else if(s>0)goggles(head,H,gun,sam?material('#a3131c',.45):'#0b0c10',sam);
       }
     }
@@ -3147,7 +3246,7 @@ window.CH = (() => {
     // Pose animation lives below the root. Scenes can independently move a ride or
     // snap an effect to a joint after this update. Time is in seconds, including t=0.
     const rig={hands,head,trunk,body:g,legs:hips,knees,feet,arms,wings,tentacles,spiderLegs:waldoes,build:B,lod:lod||0,laid,plugs,levels,patch};
-    rig.spec=spec;
+    rig.spec=spec;rig.face=given.face;mine=rig;
     rig.restKey=[B.key,JSON.stringify(rig.spec.sleeve),rig.spec.seed%2,garb,weave,baggy,pose,scale<.8].join('|');
     Object.defineProperty(root,'rig',{value:rig});
     const links=[];
@@ -3302,6 +3401,8 @@ window.CH = (() => {
     };
     rig.spec.seed%=2;layBody(rig,restJ,false);
     if(pose!=='stand'||voided||tentacles.length||waldoes.length||links.length){animate(0);S.up?.(animate);}
+    // A supplied character (core/rigged.js) takes the place of everything drawn here when the figure is settled.
+    if(given.model){rig.model=given.model;rig.own=[];root.traverse(o=>{if(o.isMesh)rig.own.push(o);});}
     return root;
   }
   const crowdCount=new WeakMap();
@@ -3309,7 +3410,11 @@ window.CH = (() => {
   // offset from the skin, optional flare towards y0 and a front opening.
   function dressLayer(fig,m,y0,y1,off=.008,o={}){return layer(fig.rig.trunk,m,fig.rig.build,y0,y1,off,o);}
   function surfacePoint(fig,angle,y,off=0){return trunkShape(fig.rig.build)(angle,y,off);}
-  const api={figure,settle,settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
+  // Another expression on a face of core/people.js: a name from PEOPLE.EXPRESSIONS, or a mix of muscles of its own.
+  function express(fig,face){
+    fig.traverse(o=>{const rig=o.rig;if(!rig||!rig.levels)return;rig.face=face;if(rig.settled){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;for(const l of rig.levels)if(l.turns)l.m.geometry=l.make();LOD=was;CLOSE=false;}});return fig;
+  }
+  const api={figure,settle,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
     hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
   return api;
 })();

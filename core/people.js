@@ -13,7 +13,7 @@
 // Packed from the MakeHuman assets, CC0: data/people/README.md.
 window.PEOPLE = (() => {
   'use strict';
-  const T = THREE, PI = Math.PI, API = { on: false, FACES: {}, EXPRESSIONS: {} };
+  const T = THREE, PI = Math.PI, API = { on: false, get data() { return D; }, FACES: {}, EXPRESSIONS: {} };
   const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, gauss = (x, s) => Math.exp(-(x * x) / (s * s)), mix = (a, b, t) => a + (b - a) * t;
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
     add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -33,8 +33,8 @@ window.PEOPLE = (() => {
     D = { n: H.n, all, step: H.step, P, bone: across(read(A.bone), 4), weight: across(read(A.weight), 4), corner: sum(read(A.corner)), uv, faces, level, shapes, bones, parent: H.bones.map(b => b[1]), joint };
     API.on = true; API.names = Object.keys(shapes);
   }
-  API.ready = (typeof DecompressionStream === 'undefined' ? Promise.reject(new Error('this browser cannot unpack it')) :
-    fetch(new URL('data/people/human.bin', document.baseURI)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then(open))
+  const fetchIt = () => K.data('data/people/human.bin').then(b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(open);
+  API.ready = (typeof DecompressionStream === 'undefined' ? Promise.reject(new Error('this browser cannot unpack it')) : fetchIt().catch(fetchIt))
     .catch(e => { console.info('people: the older heads and hands are drawn (' + e.message + ')'); });
 
   // ---------------------------------------------------------------- one person
@@ -72,7 +72,7 @@ window.PEOPLE = (() => {
   function piece(name, quads) { return { name, quads, triangles: null }; }
   const PICK = {
     // the head, the neck and the top of the chest that a collar leaves bare
-    head: () => { const h = set(/^(head|jaw|neck)/); return v => share(v, h) > .02 || D.P[v * 3 + 1] > 4.95 && Math.abs(D.P[v * 3]) < 1.15; },
+    head: () => { const h = set(/^(head|jaw|neck)/), B = D.P; return v => { const x = Math.abs(B[v * 3]), y = B[v * 3 + 1], z = B[v * 3 + 2]; return share(v, h) > .02 && y > 5.6 + 1.7 * Math.max(0, x - .46) || y > 5.05 && x < .42 && z > .1; }; },
     // the same without a neck, for a head in a cowl
     face: () => { const h = set(/^(head|jaw)/); return v => share(v, h) > .55; },
     hand1: () => handPick('L'), hand0: () => handPick('R'),
@@ -158,7 +158,7 @@ window.PEOPLE = (() => {
   const hollow = P => { const S = relax(P, 6), N = whole(P), o = new Float32Array(D.n); for (let v = 0; v < D.n; v++) { const i = v * 3; o[v] = (S[i] - P[i]) * N[i] + (S[i + 1] - P[i + 1]) * N[i + 1] + (S[i + 2] - P[i + 2]) * N[i + 2]; } return o; };
   const LIGHT = 1 / .665;
   const tone = (recipe, o = {}) => {
-    const L = LIPS(), B = D.P, f = recipe.sex || 0, old = recipe.old || 0, hol = hollow(shape(recipe)), beard = o.stubble || 0, lip = o.lip ?? mix(.55, 1, f), brow = o.brow || 0, flush = o.flush ?? 1;
+    const L = LIPS(), B = D.P, roots = o.scalp, grown = o.beard, f = recipe.sex || 0, old = recipe.old || 0, hol = hollow(shape(recipe)), beard = o.stubble || 0, lip = o.lip ?? mix(.55, 1, f), brow = o.brow || 0, flush = o.flush ?? 1;
     return (v, c) => {
       const x = Math.abs(B[v * 3]), y = B[v * 3 + 1], z = B[v * 3 + 2], face = z > .35 && y > 6 ? 1 : 0; let r = 1, g = 1, b = 1;
       const put = (a, R, G, Q) => { r *= 1 + (R - 1) * a; g *= 1 + (G - 1) * a; b *= 1 + (Q - 1) * a; };
@@ -169,8 +169,10 @@ window.PEOPLE = (() => {
         put((.3 + .25 * old) * gauss(x - .31, .19) * gauss(y - 7.27, .15) * face, .86, .74, .76);     // round the eyes
         if (L[v]) put(L[v] * lip, .84 + .05 * f, mix(.62, .5, f), mix(.62, .52, f));
         if (beard) put(beard * smooth(6.98 - .2 * smooth(.3, .7, x), 6.78 - .1 * smooth(.3, .7, x) + .5 * smooth(.6, .72, x), y) * (1 - L[v]) * smooth(5.95, 6.25, y) * smooth(-.15, .2, z), .6, .62, .66);
-        if (brow) put(brow * gauss(y - (7.5 + .32 * Math.min(.32, x) - .35 * Math.max(0, x - .45)), .055) * smooth(.1, .17, x) * smooth(.66, .5, x) * face, .3, .27, .26);
+        if (brow) put(brow * gauss(y - (7.425 + .28 * Math.min(.36, x) - .4 * Math.max(0, x - .43)), .05) * smooth(.1, .17, x) * smooth(.66, .5, x) * face, .3, .27, .26);
       }
+      // skin under hair takes the hair's colour: dark, so that a parting or a thin place looks like one
+      if (roots && y > 6.3) { const a = API.scalp(v, roots.line) * .8; put(a, ...roots.tint); } if (grown) { const a = API.beardField(v, grown.style) * .5; put(a, ...grown.tint); }
       c[0] = r * LIGHT; c[1] = g * LIGHT; c[2] = b * LIGHT;   // the painted sheet is darker than white by as much
     };
   };
@@ -181,19 +183,32 @@ window.PEOPLE = (() => {
   // The middle of a head in the mesh: between the eyes, and over the joint it turns on.
   const middle = P => { const V = balls('eyeL'); let y = 0; for (const v of V) y += P[v * 3 + 1]; return [0, y / V.length, jointAt(P, 'head/head')[2] - .12]; };
   const balls = s => keep('ball' + s, () => [...new Set([...D.faces[s]].map(c => D.corner[c]))]);
-  function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, lip, flush, neck = true }) {
-    const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, lip, flush, neck].join('|');
+  function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, lip, flush, neck = true, scalp, beard, collar = 0 }) {
+    const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, lip, flush, neck, scalp && [scalp.line, scalp.tint], beard && [beard.style, beard.tint], collar].join('|');
     return keep(key, () => {
       const P0 = shape(R, F), P = new Float32Array(P0), k = UNIT * big, M = middle(shape(R)), E = M[1], BACK = M[2], nk = jointAt(shape(R), 'neck01/head'), sx = k / scale[0] / wide[0], sy = k / scale[1], sz = k / scale[2] / wide[1];
       // trunk: the 12 numbers that take a point of the trunk's frame into the head's; the neck runs from one to the other
-      const low = trunk && ((x, y, z) => { const X = x * k / wide[0], Y = .618 + (y - nk[1]) * k * 1.15, Z = ((z - nk[2]) * k - .018) / wide[1]; return [trunk[0] * X + trunk[3] * Y + trunk[6] * Z + trunk[9], trunk[1] * X + trunk[4] * Y + trunk[7] * Z + trunk[10], trunk[2] * X + trunk[5] * Y + trunk[8] * Z + trunk[11]]; });
+      const low = trunk && ((x, y, z) => { const thin = 1 - collar * smooth(nk[1] + .75, nk[1] + .25, y), X = x * k * thin / wide[0], Y = .618 + (y - nk[1]) * k * 1.15, Z = ((z - nk[2]) * k * thin - .018) / wide[1]; return [trunk[0] * X + trunk[3] * Y + trunk[6] * Z + trunk[9], trunk[1] * X + trunk[4] * Y + trunk[7] * Z + trunk[10], trunk[2] * X + trunk[5] * Y + trunk[8] * Z + trunk[11]]; });
       const own = w => { for (let i = 0; i < D.all; i++) { const o = i * 3, x = P0[o], y = P0[o + 1], z = P0[o + 2], hx = x * sx, hy = (y - E) * sy, hz = (z - BACK) * sz, t = low ? w(i) : 1; if (t > .999) { P[o] = hx; P[o + 1] = hy; P[o + 2] = hz; } else { const q = low(x, y, z); P[o] = mix(q[0], hx, t); P[o + 1] = mix(q[1], hy, t); P[o + 2] = mix(q[2], hz, t); } } };
       const N = ['neck01', 'neck02', 'neck03'].map(b => D.bones.indexOf(b)), H = D.bones.indexOf('head'), J = D.bones.indexOf('jaw');
       own(i => { if (i >= D.n) return D.P[i * 3 + 1] > 6 ? 1 : 0; let t = 0; for (let j = 0; j < 4; j++) { const b = D.bone[i * 4 + j], w = D.weight[i * 4 + j] / 255; t += w * (b === H || b === J ? 1 : b === N[2] ? .78 : b === N[1] ? .5 : b === N[0] ? .2 : 0); } return t; });
-      const paint = tone(R, { stubble, brow, lip, flush }), part = neck ? 'head' : 'face', piece = lod > 0 ? coarse(part, lod > 1 ? 700 : 2200) : region(part);
-      const out = { skin: build(piece, P, paint, { fine: lod < 0 }) }; out.P = P; out.eyes = eyes(P, lod); if (lod < 1) out.lash = strips(P, ['lashL1', 'lashL2', 'lashR1', 'lashR2']);
+      const paint = tone(R, { stubble, brow, lip, flush, scalp, beard }), part = neck ? 'head' : 'face', piece = lod > 0 ? coarse(part, lod > 1 ? 700 : 2200) : region(part);
+      const out = { skin: build(piece, P, paint, { fine: lod < 0 }) }; out.P = P; out.eyes = eyes(P, lod); if (lod < 1) out.lash = lashes(P);
       const open = F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15; if (lod < 1) out.brow = brows(P, lod < 0 ? 150 : 70, brow || .4, R); if (open && lod < 2) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true);
       return out;
+    });
+  }
+  // Something worn on the head, cut from the head itself: the surface where field(x, y, z) > 0 (places on the undistorted mesh, x to the figure's left), a little way out, with a turned edge.
+  function shell({ recipe, field, off = .004, rim = .003, lod = 0, scale = [.8, .73, .76], wide = [1, 1], big = 1, name, part = 'face', soft = 0, puff }) {
+    return keep(['shell', name, stamp(recipe), lod, scale.map(v => v.toFixed(4)), wide, big, off].join('|'), () => {
+      const R0 = shape(recipe), P = soft ? relax(R0, soft, .5) : R0, M = middle(R0), k = UNIT * big, p = region(part), S = split(p), fine = lod < 1, O = fine ? finer(S, P) : P, B = fine ? finer(S, D.P) : D.P, n = fine ? S.points : D.all;
+      const F = fine ? S.idx.map(i => S.cv[i]) : p.quads.map(c => D.corner[c]), N = facing(F, null, O, n, 4), uvOf = new Map(); if (fine) S.cv.forEach((v, i) => { if (!uvOf.has(v)) uvOf.set(v, S.from[i].reduce((s, c) => [s[0] + D.uv[c * 2] / S.from[i].length, s[1] + D.uv[c * 2 + 1] / S.from[i].length], [0, 0])); }); else p.quads.forEach(c => { if (!uvOf.has(D.corner[c])) uvOf.set(D.corner[c], [D.uv[c * 2], D.uv[c * 2 + 1]]); });
+      const f = new Map(), val = v => { let q = f.get(v); if (q === undefined) f.set(v, q = field(B[v * 3], B[v * 3 + 1], B[v * 3 + 2])); return q; }, id = new Map(), pos = [], nor = [], uv = [], idx = [], edge = [];
+      const put = (key, w) => { let i = id.get(key); if (i !== undefined) return i; id.set(key, i = pos.length / 3); const a = [0, 0, 0], m = [0, 0, 0], u = [0, 0], q0 = [0, 0, 0]; for (const [v, t] of w) { for (let c = 0; c < 3; c++) { a[c] += O[v * 3 + c] * t; m[c] += N[v * 3 + c] * t; q0[c] += B[v * 3 + c] * t; } const q = uvOf.get(v); u[0] += q[0] * t; u[1] += q[1] * t; } const l = len(m) || 1, h = off + (puff ? puff(...q0) : 0); pos.push(...[0, 1, 2].map(c => ((a[c] - M[c]) * k + m[c] / l * h) / scale[c] / (c === 1 ? 1 : wide[c / 2]))); const m2 = unit([m[0] * scale[0] * wide[0], m[1] * scale[1], m[2] * scale[2] * wide[1]]); nor.push(...m2); uv.push(...u); return i; };
+      const cross2 = (a, b) => { const x = val(a), y = val(b), t = x / (x - y); return a < b ? put(a * 1e6 + b + .5, [[a, 1 - t], [b, t]]) : put(b * 1e6 + a + .5, [[b, t], [a, 1 - t]]); };
+      for (let i = 0; i < F.length; i += 4) for (const T3 of [[F[i], F[i + 1], F[i + 2]], [F[i], F[i + 2], F[i + 3]]]) { const L = []; let e0 = -1, e1 = -1; for (let j = 0; j < 3; j++) { const a = T3[j], b = T3[(j + 1) % 3], x = val(a) > 0, y = val(b) > 0; if (x) L.push(put(a, [[a, 1]])); if (x !== y) { const c = cross2(a, b); L.push(c); if (x) e0 = c; else e1 = c; } } for (let j = 2; j < L.length; j++) idx.push(L[0], L[j - 1], L[j]); if (e0 >= 0 && e1 >= 0 && e0 !== e1) edge.push([e0, e1]); }
+      if (rim) { const inn = new Map(), to = i => { let j = inn.get(i); if (j === undefined) { inn.set(i, j = pos.length / 3); for (let c = 0; c < 3; c++) pos.push(pos[i * 3 + c] - nor[i * 3 + c] * (off + rim) / scale[c]); nor.push(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]); uv.push(uv[i * 2], uv[i * 2 + 1]); } return j; }; for (const [a, b] of edge) { const c = to(a), d = to(b); idx.push(a, c, b, b, c, d); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv.map(v => v * 4), 2)); g.setIndex(idx); return g;
     });
   }
   // Two balls with a cornea, looking ahead; u runs over a strip of painted irises (characters.js shifts it to the right one).
@@ -217,15 +232,26 @@ window.PEOPLE = (() => {
   const on = (P, x, y, lift = 0, N) => { const s = spot(x, y); if (!s) return null; const o = [0, 0, 0]; for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) o[k] += (P[s[j] * 3 + k] + (N ? N[s[j] * 3 + k] * lift : 0)) * s[j + 3]; return o; };
   // Brows: short hairs that rise at the nose, lie back over the arch and thin out towards the temple.
   function brows(P, n, thick, recipe) {
-    const N = whole(P), pos = [], nor = [], uv = [], col = [], idx = []; let q = 9; const R = () => (q = q * 16807 % 2147483647) / 2147483647, f = recipe.sex || 0, high = mix(.075, .045, f) * (.7 + thick), y0 = x => 7.475 + .30 * Math.min(.34, x) + mix(0, .02, f) - .42 * Math.max(0, x - .44);
+    const N = whole(P), pos = [], nor = [], uv = [], col = [], idx = []; let q = 9; const R = () => (q = q * 16807 % 2147483647) / 2147483647, f = recipe.sex || 0, high = mix(.07, .04, f) * (.6 + .8 * thick), y0 = x => 7.40 + .26 * Math.min(.36, x) + mix(0, .035, f) - .45 * Math.max(0, x - .43);
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const t = Math.pow(R(), .85), x = .13 + .5 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = R() * 2 - 1, y = y0(x) + e * w * .5, l = (.05 + .05 * R()) * (1 - .25 * t), a = mix(1.25, -.1, smooth(0, .3, t)) - e * .35 * smooth(.1, .4, t) + (R() - .5) * .3, o = pos.length / 3, b = .0085 + .005 * R(), shade = .55 + .3 * R();
-      for (let k = 0; k <= 2; k++) { const v = k / 2, p = on(P, s * (x + Math.cos(a) * l * v), y + Math.sin(a) * l * v, .0006 + .0022 * v, N), r = on(P, s * (x + Math.cos(a) * l * v - Math.sin(a) * b), y + Math.sin(a) * l * v + Math.cos(a) * b, .0006 + .0022 * v, N); if (!p || !r) { pos.length = o * 3; nor.length = o * 3; uv.length = o * 2; col.length = o * 3; break; } pos.push(...p, ...r); nor.push(0, .3, .95, 0, .3, .95); const u = R(); uv.push(u, .55 + .4 * v, u + .06, .55 + .4 * v); col.push(shade, shade, shade, shade, shade, shade); }
+      const t = Math.pow(R(), .85), x = .13 + .5 * t, w = high * (1 - .75 * t * t) * (.55 + .45 * smooth(0, .12, t)), e = R() * 2 - 1, y = y0(x) + e * w * .5, l = (.075 + .05 * R()) * (1 - .25 * t), a = mix(.85, -.12, smooth(0, .28, t)) - e * .4 * smooth(.05, .4, t) + (R() - .5) * .3, o = pos.length / 3, b = .03 + .016 * R(), shade = .55 + .3 * R(), u = (1 + (R() * 7 | 0)) / 8;
+      for (let k = 0; k <= 2; k++) { const v = k / 2, p = on(P, s * (x + Math.cos(a) * l * v), y + Math.sin(a) * l * v, .0006 + .0022 * v, N), r = on(P, s * (x + Math.cos(a) * l * v - Math.sin(a) * b), y + Math.sin(a) * l * v + Math.cos(a) * b, .0006 + .0022 * v, N); if (!p || !r) { pos.length = o * 3; nor.length = o * 3; uv.length = o * 2; col.length = o * 3; break; } pos.push(...p, ...r); nor.push(0, .3, .95, 0, .3, .95); uv.push(u, .1 + .88 * v, u + .125, .1 + .88 * v); col.push(shade, shade, shade, shade, shade, shade); }
       if (pos.length / 3 === o + 6) for (let k = 0; k < 2; k++) { const c = o + k * 2; s > 0 ? idx.push(c, c + 2, c + 1, c + 1, c + 2, c + 3) : idx.push(c, c + 1, c + 2, c + 1, c + 3, c + 2); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col.map(v => v / .52), 3)); g.setIndex(idx); return g;
   }
   // The small parts beside the skin: lashes, teeth and tongue, as they are in the mesh.
+  function lashes(P) {
+    const pos = [], idx = [];
+    for (const n of ['lashL1', 'lashL2', 'lashR1', 'lashR2']) {
+      const F = D.faces[n], lid = balls(n[4] === 'L' ? 'eyeL' : 'eyeR'), c = [0, 0, 0]; for (const v of lid) for (let k = 0; k < 3; k++) c[k] += P[v * 3 + k] / lid.length;
+      const V = [...new Set([...F].map(q => D.corner[q]))], d = v => Math.hypot(P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2]), E = new Map(); for (let i = 0; i < F.length; i += 4) for (let k = 0; k < 4; k++) { const a = D.corner[F[i + k]], b = D.corner[F[i + (k + 1) % 4]]; for (const [p, q] of [[a, b], [b, a]]) if (d(q) < d(p) - 1e-6) { const w = E.get(p), l = Math.hypot(P[p * 3] - P[q * 3], P[p * 3 + 1] - P[q * 3 + 1], P[p * 3 + 2] - P[q * 3 + 2]), z = (d(p) - d(q)) / l; if (!w || z > w[1]) E.set(p, [q, z]); } }
+      const up = V.reduce((s, v) => s + P[v * 3 + 1], 0) / V.length > c[1], far = up ? .5 : .16, id = new Map();
+      for (const v of V) { let q = v, g = 0; while (E.get(q) && E.get(q)[1] > .55 && g++ < 6) q = E.get(q)[0]; id.set(v, pos.length / 3); for (let k = 0; k < 3; k++) pos.push(mix(P[q * 3 + k], P[v * 3 + k], far)); }
+      for (let i = 0; i < F.length; i += 4) { const q = [0, 1, 2, 3].map(k => id.get(D.corner[F[i + k]])); idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
   function strips(P, names, tinted) {
     const pos = [], idx = [], col = [], uv = [];
     for (const n of names) { const F = D.faces[n], id = new Map(), c0 = n === 'tongue' ? [.62, .2, .18] : [.82, .78, .66]; for (let i = 0; i < F.length; i += 4) { const q = [0, 1, 2, 3].map(k => { const c = F[i + k]; let j = id.get(c); if (j === undefined) { id.set(c, j = pos.length / 3); const v = D.corner[c] * 3; pos.push(P[v], P[v + 1], P[v + 2]); uv.push(D.uv[c * 2], D.uv[c * 2 + 1]); col.push(...c0); } return j; }); idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); } }
@@ -274,7 +300,7 @@ window.PEOPLE = (() => {
         // turned so that the bone points along d and the nail keeps to the back of the hand
         const A = basis(unit(was), [1, 0, 0]), B = basis(d, unit(axis[0] < 0 ? axis.map(v => -v) : axis)), M = mm3(B, back3(A)); out[id(`finger${f}-${k + 1}`)] = [M, j[k], at]; at = add(at, mul3(M, was)); }
     });
-    const th = G.thumb.map(d => unit([d[0] * s, d[1], d[2]])), j = [1, 2, 3].map(k => J(`finger1-${k}.${S}/head`)), end = J(`finger1-3.${S}/tail`); let at = j[0];
+    const th = (G.wrap || G.thumb).map(d => unit([d[0] * s, d[1], d[2]])), j = [1, 2, 3].map(k => J(`finger1-${k}.${S}/head`)), end = J(`finger1-3.${S}/tail`); let at = j[0];
     for (let k = 0; k < 3; k++) { const was = sub(k < 2 ? j[k + 1] : end, j[k]), M = between(unit(was), th[k]); out[id(`finger1-${k + 1}`)] = [M, j[k], at]; at = add(at, mul3(M, was)); }
     return { bones: out, F, inv };
   }
@@ -335,7 +361,7 @@ window.PEOPLE = (() => {
     }
     // Joints smooth out, and the muscles come back on top, stronger than they were: what stands out of the resting body, along its normals.
     const soft = keep('soft', () => { const f = new Float32Array(D.n), S = set(/^(root|pelvis|spine|clavicle|shoulder|upperarm|lowerarm|upperleg|lowerleg|neck01)/); for (let v = 0; v < 13380; v++) f[v] = smooth(.35, .95, share(v, S)); return f; });
-    const rise = keep('rise' + stamp(recipe), () => { const N = whole(R), S = relax(R, 14, .6), h = new Float32Array(D.n); for (let v = 0; v < 13380; v++) { const i = v * 3; h[v] = (R[i] - S[i]) * N[i] + (R[i + 1] - S[i + 1]) * N[i + 1] + (R[i + 2] - S[i + 2]) * N[i + 2]; } return h; });
+    const rise = keep('rise' + stamp(recipe), () => { const N = whole(R), S = relax(R, 14, .6), h = new Float32Array(D.n); for (let v = 0; v < 13380; v++) { const i = v * 3; h[v] = (R[i] - S[i]) * N[i] + (R[i + 1] - S[i + 1]) * N[i + 1] + (R[i + 2] - S[i + 2]) * N[i + 2]; h[v] = clamp(h[v], -.1, .16) * (1 - smooth(.1, .3, Math.abs(h[v]))); } return h; });
     const Q = relax(P, 14, .6), N = whole(Q), wide1 = (girth.arm + girth.thigh) / 2; for (let v = 0; v < 13380; v++) { const f = soft[v]; if (!f) continue; const i = v * 3, h = rise[v] * wide1 * gain; for (let q = 0; q < 3; q++) P[i + q] = mix(P[i + q], Q[i + q] + N[i + q] * h, f); }
     if (o.shape) o.shape(P, N);
     for (let v = 0; v < D.all; v++) { P[v * 3] /= wide[0]; P[v * 3 + 2] /= wide[1]; } return P;
@@ -361,9 +387,9 @@ window.PEOPLE = (() => {
       }
       out.cloth = build(cut('cloth', true, wear), C, white, { fine: lod < 0 });
     }
-    out.eyes = eyes(P, lod); const F = faceOf(o.face); if (lod < 1) out.lash = strips(P, ['lashL2', 'lashR2']); if (F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true); return out;
+    out.eyes = eyes(P, lod); const F = faceOf(o.face); if (lod < 1) out.lash = lashes(P); if (F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true); return out;
   }
 
-  Object.assign(API, { shape, pose, body, head, hand, radial, region, spot: on, build, relax, whole, jointAt, tone, keep, get data() { return D; }, drop: () => { for (const [k, v] of kept) if (/^(head|hand|shape|radial)/.test(k)) { for (const g of v && v.skin ? [v.skin, v.eyes, v.lash, v.teeth, v.brow] : [v]) if (g && g.dispose) g.dispose(); kept.delete(k); } } });
+  Object.assign(API, { shape, pose, body, head, shell, hand, radial, middle, lips: LIPS, region, spot: on, build, relax, whole, jointAt, tone, keep, drop: () => { for (const k of [...kept.keys()]) if (/^(head|hand|shape|hair|beard|shell|eyesof)/.test(k)) kept.delete(k); } });
   return API;
 })();
