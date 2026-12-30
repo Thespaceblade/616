@@ -86,11 +86,11 @@
       for (let c2 = 0; c2 < 3; c2++) p[c2] += d[c2] * s;
       // the rest: how high this strand lies in the pile, an ear under it, then neck and shoulders
       const [g2, u2] = K.out(p), ear = St.ear ? St.ear * gauss(p[1] + .014, .034) * gauss(p[2] - .008, .034) : 0, lie = (St.pile * layer * Math.sin(PI * Math.min(1, .12 + t * .8)) + .0012) * mix(1, 1.25, tp) + ear * (Math.abs(p[0]) > .05 ? 1 : 0);
-      if (g2 < lie) for (let c2 = 0; c2 < 3; c2++) p[c2] += u2[c2] * (lie - g2); else if (p[1] > -.1) { const e = Math.min(g2 - lie, .05) * (St.free ? .12 : .5); for (let c2 = 0; c2 < 3; c2++) p[c2] -= u2[c2] * e; }
+      if (g2 < lie) for (let c2 = 0; c2 < 3; c2++) p[c2] += u2[c2] * (lie - g2); else if (p[1] > -.1) { const e = Math.min(g2 - lie, .05) * (St.free ? .12 : St.back ? .24 : .5); for (let c2 = 0; c2 < 3; c2++) p[c2] -= u2[c2] * e; }
       // Hair that reaches the neck falls before the shoulder or behind it, by where it has come down, and gets there gradually.
       if (p[1] < -.05 && !St.tie) {
         if (front === null) { front = !St.back && p[2] > -.02; side = sg(p[0]); }
-        const y = Math.max(0, -.15 - p[1]), z = front ? .05 + .36 * y + .008 * layer : -.092 - .22 * y - .012 * layer, k = smooth(-.05, -.17, p[1]) * Math.min(1, h / .03);
+        const y = Math.max(0, -.15 - p[1]), z = front ? .05 + .36 * y + .008 * layer : -.104 - .3 * y - .012 * layer, k = smooth(-.05, front ? -.17 : -.13, p[1]) * Math.min(1, h / .03);
         if (front ? p[2] < z : p[2] > z) p[2] += (z - p[2]) * k; if (front && side * p[0] < .05) p[0] += (side * .05 - p[0]) * k;
       }
       L.push(p.slice()); U.push(u2); if (tie) break;

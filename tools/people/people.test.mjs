@@ -15,3 +15,10 @@ const POSES = ['stand', 'walk', 'run', 'fly', 'punch', 'crouch', 'watch', 'gestu
 for (const kind of CH.kinds.filter(k => !/^(void|shadow-burn)$/.test(k))) test('figure: ' + kind, () => { for (const pose of POSES) { const f = make(kind, { pose }); f.traverse(o => { if (o.isMesh && o.visible) assert.ok(finite(o.geometry), pose + ' ' + o.name); }); } });
 test('a giant is one closed skin from the neck to the toes', () => { const f = make('abomination', {}); let n = 0; f.traverse(o => { if (o.name === 'skin' && o.isMesh) n++; }); assert.equal(n, 1); });
 test('CH.express puts another expression on a settled figure', () => { const f = make('thor', {}), skin = f.rig.levels.find(l => l.turns).m, was = skin.geometry; CH.express(f, 'grin'); assert.notEqual(skin.geometry, was); });
+test('every hand of the crowd hangs from its wrist, a child\'s too', () => {
+  for (const k of ['m0', 'f0', 'c0', 'c1']) for (const side of [-1, 1]) for (const lod of [0, 1, 2]) {
+    const g = PEOPLE.hand({ recipe: PEOPLE.face(k).r, side, lod, pose: { f: [[.2, .3, .2], [.2, .3, .2], [.2, .3, .2], [.2, .3, .2]], thumb: [[.6, -.7, .4], [.2, -.9, .3], [.1, -.95, .2]], spread: .05 } }), P = g.attributes.position; let near = 9; for (let i = 0; i < P.count; i++) near = Math.min(near, Math.hypot(P.getX(i), P.getY(i), P.getZ(i)));
+    assert.ok(near < .05, `${k} ${side} ${lod}: ${near}`);
+  }
+});
+test('a head measures as a head: no shoulder beside it', () => { for (const n in PEOPLE.FACES) { const R = PEOPLE.radial(PEOPLE.face(n).r, [1, 1, 1], [1, 1], 1); for (const y of [.02, .05, .07]) for (let a = 0; a < 6.28; a += .1) if (Math.abs(Math.sin(a)) > .6) assert.ok(R.at(y, a) < .1, `${n} ${y} ${a.toFixed(1)}: ${R.at(y, a)}`); } });

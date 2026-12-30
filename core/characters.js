@@ -995,6 +995,9 @@ window.CH = (() => {
 	#endif
 }
 #endif`;
+    // A strand of hair is lit as the lie of the hair is, whichever side of its ribbon is seen: turned over with the face it would be black against the sky.
+    const over='normal = normal * faceDirection;',F0=T.ShaderChunk.normal_fragment_begin;
+    if(F0.includes(over)&&!F0.includes('NYC_HAIR'))T.ShaderChunk.normal_fragment_begin=F0.replace(over,'#ifndef NYC_HAIR\n\t\t'+over+'\n\t\t#endif');
     const at='vec3 irradiance = dotNL * directLight.color;',C0=T.ShaderChunk.lights_physical_pars_fragment;
     if(!C0.includes(at))return;
     // Skin: light bleeds into the shadow edge, reddest last. Hair: two soft bands across the strands, one white
@@ -2563,9 +2566,10 @@ window.CH = (() => {
         // A bare arm is one skin from under the sleeve to the fingertips, on the pose the figure ends in.
         const f=folk(),face=f.face(kind),get=()=>{
           root.updateWorldMatrix(true,true);const inv=new T.Matrix4().copy(trunk.matrixWorld).invert(),at3=o=>new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray(),L=[at3(arm.shoulder),at3(arm.elbow),at3(arm.hand)],P=new T.Matrix4().multiplyMatrices(inv,palm.matrixWorld).elements.slice(),q=.108*bulky,h=.1*palm.scale.x;
-          return f.arm({recipe:face.r,side:s,lod:mine?near():2,j:{arms:[L,L]},palms:[P,P],hands:[handPoses[style],handPoses[style]].map(p=>p||handPoses.relaxed),wide:[g.scale.x,g.scale.z],girth:{arm:q,fore:q,thigh:.1,shin:.1,hand:h,foot:.1},chest:[[.1,.1],[.1,.1]],scale:[1,1,1],gain:1.25});
+          return f.arm({recipe:face.r,side:s,gloved:!nude,lod:mine?near():2,j:{arms:[L,L]},palms:[P,P],hands:[handPoses[style],handPoses[style]].map(p=>p||handPoses.relaxed),wide:[g.scale.x,g.scale.z],girth:{arm:q,fore:q,thigh:.1,shin:.1,hand:h,foot:.1},chest:[[.1,.1],[.1,.1]],scale:[1,1,1],gain:1.25});
         };
         at(trunk,get,realSkin(skin));levels[levels.length-1].turns=true;
+        if(!nude)at(palm,()=>f.hand({recipe:face.r,side:s,name:style,pose:handPoses[style]||handPoses.relaxed,lod:near(),gloved:true,puff:.0024}),gloves);   // the glove over it
       }else if(!flesh)at(palm,()=>handGeo(style,s,nude,monster||iron,civ?(btype==='child'?'c0':woman?'f0':'m0'):kind),nude?(folk()&&!monster&&!iron?realSkin(skin):skinMat(skin)):gloves);
       arm.palm=palm;arm.style=style;
       if(casting||fall)arm.wrist.hint=[s*.25,.1,1];

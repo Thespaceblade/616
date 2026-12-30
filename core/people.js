@@ -56,11 +56,20 @@ window.PEOPLE = (() => {
   }
   const stamp = r => r.key || (r.key = JSON.stringify(r));
   const faceOf = f => !f ? null : typeof f === 'string' ? API.EXPRESSIONS[f] || null : f;
+  // Some shapes (a child's, an old one's, most of the races') are packed for the head and neck alone. The joints below stay with them: a wrist must not leave its hand.
+  const headOnly = (k, i) => keep('only' + k, () => { for (let j = 0; j < i.length; j++) if (i[j] < D.n && D.P[i[j] * 3 + 1] < 3.5) return false; return true; });
   function shape(recipe, face) {
     const F = faceOf(face); return keep('shape' + stamp(recipe) + (F ? JSON.stringify(F) : ''), () => {
       const P = new Float32Array(F ? shape(recipe) : D.P), L = F ? Object.entries(F).filter(([k]) => D.shapes['x-' + k]).map(([k, w]) => ['x-' + k, w]) : asks(recipe);
-      for (const [k, w] of L) { const { i, d } = D.shapes[k](), n = i.length, q = w / D.step; for (let j = 0; j < n; j++) { const o = i[j] * 3; P[o] += d[j] * q; P[o + 1] += d[n + j] * q; P[o + 2] += d[2 * n + j] * q; } }
+      for (const [k, w] of L) { const { i, d } = D.shapes[k](), n = i.length, q = w / D.step, only = !F && headOnly(k, i); for (let j = 0; j < n; j++) { const o = i[j] * 3; if (only && i[j] >= D.n && D.P[o + 1] < 5.4) continue; P[o] += d[j] * q; P[o + 1] += d[n + j] * q; P[o + 2] += d[2 * n + j] * q; } }
       return P;
+    });
+  }
+  // The same, for a head: the skin under it that those shapes leave out (the top of the chest and the shoulders) goes with the foot of the neck.
+  function bust(recipe, face) {
+    return keep('shapebust' + stamp(recipe) + (face ? JSON.stringify(faceOf(face)) : ''), () => {
+      const P = shape(recipe, face), nk = D.joint['neck01/head'], by = [0, 0, 0], had = new Set(); for (const [k, w] of asks(recipe)) { const { i, d } = D.shapes[k](); if (!headOnly(k, i)) continue; const n = i.length, q = w / D.step; for (let j = 0; j < n; j++) { if (i[j] === nk) for (let c = 0; c < 3; c++) by[c] += d[c * n + j] * q; else if (i[j] < D.n) had.add(i[j]); } }
+      if (!had.size) return P; const ok = keep('pickhead', PICK.head), O = new Float32Array(P); for (let v = 0; v < 13380; v++) if (!had.has(v) && ok(v)) for (let c = 0; c < 3; c++) O[v * 3 + c] += by[c]; return O;
     });
   }
   const jointAt = (P, k) => { const o = D.joint[k] * 3; return [P[o], P[o + 1], P[o + 2]]; };
@@ -77,11 +86,13 @@ window.PEOPLE = (() => {
     face: () => { const h = set(/^(head|jaw)/); return v => share(v, h) > .55; },
     hand1: () => handPick('L'), hand0: () => handPick('R'),
     arm1: () => { const h = set(/^(upperarm|lowerarm|wrist|metacarpal|finger).*L$/); return v => share(v, h) > .35; }, arm0: () => { const h = set(/^(upperarm|lowerarm|wrist|metacarpal|finger).*R$/); return v => share(v, h) > .35; },
+    // an arm that goes into a glove: it ends inside the cuff
+    cuff1: () => { const a = PICK.arm1(), h = set(/^(wrist|metacarpal|finger).*L$/); return v => a(v) && share(v, h) < .5; }, cuff0: () => { const a = PICK.arm0(), h = set(/^(wrist|metacarpal|finger).*R$/); return v => a(v) && share(v, h) < .5; },
     body: () => () => true,
   };
   function handPick(s) { const h = set(new RegExp('^(wrist|metacarpal|finger).*' + s + '$')); return v => share(v, h) > .04; }
   const region = name => keep('region' + name, () => { const ok = PICK[name](), F = D.faces.body, q = [], C = D.corner; for (let i = 0; i < F.length; i += 4) if (ok(C[F[i]]) && ok(C[F[i + 1]]) && ok(C[F[i + 2]]) && ok(C[F[i + 3]])) q.push(F[i], F[i + 1], F[i + 2], F[i + 3]); return piece(name, q); });
-  const coarse = (name, k) => keep('coarse' + name + k, () => { const ok = PICK[name](), L = D.level[k], t = [], C = D.corner; for (let i = 0; i < L.length; i += 3) if (ok(C[L[i]]) && ok(C[L[i + 1]]) && ok(C[L[i + 2]])) t.push(L[i], L[i + 1], L[i + 2]); return { name: name + k, quads: null, triangles: t }; });
+  const coarse = (name, k) => keep('coarse' + name + k, () => { const cut = name.startsWith('cuff'), ok = PICK[cut ? name.replace('cuff', 'arm') : name](), past = cut && PICK[name](), L = D.level[k], t = [], C = D.corner; for (let i = 0; i < L.length; i += 3) if (ok(C[L[i]]) && ok(C[L[i + 1]]) && ok(C[L[i + 2]]) && (!cut || past(C[L[i]]) || past(C[L[i + 1]]) || past(C[L[i + 2]]))) t.push(L[i], L[i + 1], L[i + 2]); return { name: name + k, quads: null, triangles: t }; });
   // Where the finer mesh's points come from: faces, edges, corners of the coarser one.
   const split = p => keep('split' + p.name, () => {
     const C = D.corner, q = p.quads, nq = q.length / 4, vid = new Map(), V = [], at = v => { let i = vid.get(v); if (i === undefined) { vid.set(v, i = V.length); V.push(v); } return i; };
@@ -189,7 +200,7 @@ window.PEOPLE = (() => {
   function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, lip, flush, neck = true, scalp, beard, collar = 0 }) {
     const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, lip, flush, neck, scalp && [scalp.line, scalp.tint], beard && [beard.style, beard.tint], collar].join('|');
     return keep(key, () => {
-      const P0 = shape(R, F), P = new Float32Array(P0), k = UNIT * big, M = middle(shape(R)), E = M[1], BACK = M[2], nk = jointAt(shape(R), 'neck01/head'), sx = k / scale[0] / wide[0], sy = k / scale[1], sz = k / scale[2] / wide[1];
+      const P0 = bust(R, F), P = new Float32Array(P0), k = UNIT * big, M = middle(shape(R)), E = M[1], BACK = M[2], nk = jointAt(shape(R), 'neck01/head'), sx = k / scale[0] / wide[0], sy = k / scale[1], sz = k / scale[2] / wide[1];
       // trunk: the 12 numbers that take a point of the trunk's frame into the head's; the neck runs from one to the other
       const low = trunk && ((x, y, z) => { const thin = 1 - collar * smooth(nk[1] + 1, nk[1] + .3, y), X = x * k * thin / wide[0], Y = .618 + (y - nk[1]) * k * 1.15, Z = ((z - nk[2]) * k * thin - .018) / wide[1]; return [trunk[0] * X + trunk[3] * Y + trunk[6] * Z + trunk[9], trunk[1] * X + trunk[4] * Y + trunk[7] * Z + trunk[10], trunk[2] * X + trunk[5] * Y + trunk[8] * Z + trunk[11]]; });
       const own = w => { for (let i = 0; i < D.all; i++) { const o = i * 3, x = P0[o], y = P0[o + 1], z = P0[o + 2], hx = x * sx, hy = (y - E) * sy, hz = (z - BACK) * sz, t = low ? w(i) : 1; if (t > .999) { P[o] = hx; P[o + 1] = hy; P[o + 2] = hz; } else { const q = low(x, y, z); P[o] = mix(q[0], hx, t); P[o + 1] = mix(q[1], hy, t); P[o + 2] = mix(q[2], hz, t); } } };
@@ -266,8 +277,10 @@ window.PEOPLE = (() => {
     return keep('radial' + stamp(recipe) + scale.join() + wide + big, () => {
       const { P } = head({ recipe, scale, wide, big, lod: 1 }), F = bodyV(), rows = 120, cols = 180, y0 = -.24, y1 = .2, R = new Float32Array(rows * cols), Z = -.02, B = D.P;
       const ear = v => Math.abs(B[v * 3]) > .66 && B[v * 3 + 1] > 6.7 && B[v * 3 + 1] < 7.6 && B[v * 3 + 2] < .42 && B[v * 3 + 2] > -.32;
+      // a child's shoulders are not in its shape and would stand beside the head
+      const own = (recipe.child || 0) > .2 && set(/^(head|jaw|neck)/);
       for (let i = 0; i < F.length; i += 4) {
-        if (B[F[i] * 3 + 1] < 5.7) continue; const q = [0, 1, 2, 3].map(k => F[i + k]); if (q.some(ear)) continue;
+        if (B[F[i] * 3 + 1] < 5.7) continue; const q = [0, 1, 2, 3].map(k => F[i + k]); if (q.some(ear) || own && q.some(v => share(v, own) < .6)) continue;
         const a = q.map(v => { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2] - Z; return [Math.atan2(x, z) / (2 * PI) * cols, (y - y0) / (y1 - y0) * (rows - 1), Math.hypot(x, z)]; }); for (let k = 1; k < 4; k++) { while (a[k][0] - a[0][0] > cols / 2) a[k][0] -= cols; while (a[k][0] - a[0][0] < -cols / 2) a[k][0] += cols; }
         for (const [p, s, t] of [[a[0], a[1], a[2]], [a[0], a[2], a[3]]]) {
           const d = (s[0] - p[0]) * (t[1] - p[1]) - (t[0] - p[0]) * (s[1] - p[1]); if (Math.abs(d) < 1e-9) continue;
@@ -380,7 +393,7 @@ window.PEOPLE = (() => {
     for (let v = 0; v < D.all; v++) { P[v * 3] /= wide[0]; P[v * 3 + 2] /= wide[1]; } return P;
   }
   // One bare arm with its hand, from under the sleeve: o as for pose(), with side -1 or 1.
-  function arm(o) { const s = +(o.side > 0), name = 'arm' + s, lod = o.lod || 0, P = pose({ ...o, only: s + 1 }); return build(lod > 0 ? coarse(name, lod > 1 ? 700 : 2200) : region(name), P, tone(o.recipe, o), { fine: lod < 0 }); }
+  function arm(o) { const s = +(o.side > 0), name = (o.gloved ? 'cuff' : 'arm') + s, lod = o.lod || 0, P = pose({ ...o, only: s + 1 }); return build(lod > 0 ? coarse(name, lod > 1 ? 700 : 2200) : region(name), P, tone(o.recipe, o), { fine: lod < 0 }); }
   // How far down a leg a vertex is, on the undistorted body: 0 the hip, 1 the knee, 2 the ankle; above the hip it is less than nothing.
   const down = v => { const y = D.P[v * 3 + 1]; return y > -3.7 ? (.49 - y) / 4.19 : 1 + (-3.7 - y) / 3.75; };
   const legs = () => keep('legs', () => { const S = set(/^(root|pelvis|spine05|spine04|upperleg|lowerleg)/), o = new Uint8Array(D.n); for (let v = 0; v < 13380; v++) o[v] = share(v, S) > .5 && D.P[v * 3 + 1] < 1.35 ? 1 : 0; return o; });
