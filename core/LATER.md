@@ -1,0 +1,31 @@
+# The shared engine: left for later
+
+From the independent code review of 29 December 2026 (commit dbf7f0d) and the work around it. None of these stops a scene from opening.
+Paths and line numbers are as of that commit. Anything that changes a picture needs a comparison on one and the same graphics card.
+
+## Faults a visitor can see
+- `scenes/rockefeller.js:582`: the warm plaza light is made but never placed; its next two statements stand behind a `//`. Also on main before.
+- `core/engine.js:1405-1414`: the whole-city map sets its own sky, light and exposure, and its painted ground shade is for a sun at 238 degrees; the map's `WHEN` row puts it at 261. Start it with `LOOK.start(S, 'today')` and give `groundShade` that sun.
+- `core/lib.js:406` (`noContact`) and `core/nature.js:140` (`toned`) also stand behind a `//`. A check in `tools/` for statements swallowed by comments would find the next one.
+- A sun under 20 degrees is always finished as an evening (`nameOf` in `core/look.js`): clean early mornings need their own finish (first case: Randy's Donuts).
+
+## Not yet through the engine
+- Daylight smoke and dust that ignores the scene's sun: `scenes/dodc.js:445`, `monument.js:200`, `village.js:644`, `liberty2024.js:618`, `gargantos.js:628`, `kitchen.js:526`, `rockefeller.js:541`, `venice-attack.js:49`. Use `K.fx.billows`; no thin cards against walls, nothing in front of figures.
+- Own human figure in `scenes/gargantos.js:100-222`: `CH.figure`.
+- Plain glossy water in `districts/flushing.js:248` and `districts/greenwich.js:198`: `K.water`.
+- London's trees (`districts/london.js:382`) and willows (`districts/london-spots.js:108`): `K.nature`.
+- New York street lamps copied in `city/city-detail.js:788`, `scenes/kitchen.js:364`, `scenes/gargantos.js:231`, `districts/gct.js:199`: `K.lamp.post`.
+- `districts/london-light.js` holds engine features (near shadow, bounce light, ground contact, lawn) that only London, San Francisco and Venice get: options of `LOOK.start`.
+
+## Tidier and lighter
+- One noise helper for about ten copies; canvases through `K.cv`; one builder for "collect triangles by material, then merge" (about fifteen copies). The last is the greatest help to whoever writes the next scene.
+- The tier is decided in `core/look.js`, `core/sky.js` and `core/ground.js:15`; the last does not know the light look that follows a lost graphics context.
+- The old gradient sky (`core/lib.js:692`) is built for every scene and thrown away.
+- Skyline and film grade are tables keyed by scene name in `core/look.js`: fields of the `WHEN` row. The cache key at `look.js:135` lacks the longitude.
+- `hold()` (`look.js:715`) and the water walk the whole scene on every drawn frame while the camera moves.
+- The map's full Greenwich Village has 1,244,696 triangles against a limit of 240,000: its trees need detail by distance.
+
+## Not explained or not tested
+- Incursion gave a WebGL error (1281) three times early in this work and never since.
+- Never opened on a real phone; the light look was checked in a desktop browser.
+- Days, months and hours in `WHEN` are judged unless a row names a source.
