@@ -29,7 +29,7 @@
 //   S.rescue.paths    core/flight.js paths of the aircraft and of the two armors
 (() => {
   'use strict';
-  const T = THREE, PI = Math.PI, RAD = PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = c => new T.Color(c), { sin, cos, min, max, floor } = Math;
+  const T = THREE, PI = Math.PI, RAD = PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = c => new T.Color(c), { sin, cos, min, max, floor, abs } = Math;
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ss = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, fr = v => v - floor(v);
   const LOOP = 134, HOLD = 117, HIGH = 9144, FALL = 56, AT = [25.727, -80.093], FACING = 300 * RAD, FULL = !window.LOOK || LOOK.state.tier === 'full', q = new URLSearchParams(location.search);
   const height = t => HIGH - FALL * max(0, t - 9 * (1 - Math.exp(-t / 9)));      // the first seconds at less than full speed
@@ -106,7 +106,7 @@
           // the sky in the water, and the sun, broken by waves too small to see one by one
           vec2 r = vec2( fb( en * .021 + time * .11 ), fb( en * .021 + 40. - time * .09 ) ) - .5; vec3 nrm = normalize( vec3( r.x * .16, 1., r.y * .16 ) ), hv = normalize( ld - d ); float fres = .02 + .98 * pow( 1. - max( 0., dot( nrm, - d ) ), 5. ), calm = .75 + .5 * fb( en * vec2( .0007, .0021 ) );
           float gl = pow( max( 0., dot( nrm, hv ) ), 260. ) * 1.7 + pow( max( 0., dot( nrm, hv ) ), 38. ) * .16; vec3 water = col * lit + mix( top, mist, .6 ) * min( .55, fres ) * calm * .75 + sun * gl * calm; col = mix( water, col * lit, max( land, way ) );
-          float far = 1. - exp( - pow( t / 42000., 1.25 ) ); gl_FragColor = vec4( mix( col, mist, clamp( far + .05, 0., 1. ) ), 1. );
+          float far = 1. - exp( - pow( t / 78000., 1.3 ) ); gl_FragColor = vec4( mix( col, mist, clamp( far + .02, 0., 1. ) ), 1. );
           #include <tonemapping_fragment>
           #include <encodings_fragment>
         }` });
@@ -135,14 +135,14 @@
 
   // Paper and scraps that hang behind: around the people they go up past them, behind the aircraft they stream aft
   function scraps(S, parent, n, at, { colours, name, size, metal = 0 }) {
-    const R = K.rng(77 + n), g = size.solid ? K.kit.shape.chunk : new T.PlaneGeometry(1, 1.4, 1, 3); if (!size.solid) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, .16 * sin(P.getY(i) * 2.6)); g.computeVertexNormals(); }
+    const R = K.rng(77 + n), g = new T.PlaneGeometry(1, 1.4, size.sheet ? 4 : 1, size.sheet ? 4 : 3); if (size.sheet) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), rim = max(abs(x) / .5, abs(y) / .7) > .99 ? .62 + .55 * R() : 1; P.setXYZ(i, x * rim, y * rim, .3 * x * x + .22 * sin(y * 3 + x) + .08 * R()); } g.computeVertexNormals(); } else { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, .16 * sin(P.getY(i) * 2.6)); g.computeVertexNormals(); }
     const o = new T.InstancedMesh(g, K.mat({ color: '#ffffff', roughness: metal ? .5 : .85, metalness: metal, side: T.DoubleSide }), n), M = new T.Matrix4(), Q = new T.Quaternion(), A = V(), P = V(), Z = V(), c = C(), list = Array.from({ length: n }, () => ({ r: [R(), R(), R(), R(), R()], a: V(R() - .5, R() - .5, R() - .5).normalize(), s: lerp(size.a, size.b, R() ** 2.2), w: .4 + R() * .9 })); list.forEach((e, i) => o.setColorAt(i, c.set(colours[floor(e.r[4] * colours.length)]).multiplyScalar(.8 + .3 * e.r[3])));
     o.name = name; o.frustumCulled = false; o.castShadow = false; o.userData.keep = o.userData.noContact = true; (parent || S).add(o);
-    return t => { list.forEach((e, i) => { const k = at(P, e.r, t); Z.set(e.s, e.s * (size.solid ? .4 + e.w * .6 : 1), size.solid ? e.s * .25 : e.s).multiplyScalar(k); o.setMatrixAt(i, M.compose(P, Q.setFromAxisAngle(A.copy(e.a), e.r[3] * 6.3 + t * (3 + 9 * e.w)), Z)); }); o.instanceMatrix.needsUpdate = true; };
+    return t => { list.forEach((e, i) => { const k = at(P, e.r, t); Z.set(e.s, e.s * (size.sheet ? .4 + e.w * .7 : 1), e.s).multiplyScalar(k); o.setMatrixAt(i, M.compose(P, Q.setFromAxisAngle(A.copy(e.a), e.r[3] * 6.3 + t * (3 + 9 * e.w)), Z)); }); o.instanceMatrix.needsUpdate = true; };
   }
 
   // ---------------------------------------------------------------- where to stand
-  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-3.2, -1.6, 19.5], [1.2, 4.0, 0], 46), tall: cam([-1.5, -2.6, 28], [.6, 4.6, 0], 56) };
+  const cam = (p, t, fov) => ({ p, t, fov }), CAMS = { main: cam([-5.2, 2.2, 15.2], [.9, 3.1, 0], 50), tall: cam([-1.5, -2.6, 28], [.6, 4.6, 0], 56) };
   const POINTS = [
     { id: '', name: 'The thirteen, hand in hand' },
     { id: 'hole', name: 'The hole in the side of Air Force One', site: true, craft: true, ...cam([26, -5.5, 33], [5, -.6, 14], 44) },
@@ -152,16 +152,16 @@
   ];
 
   async function build(S) {
-    const hold = q.has('at') ? clamp(+q.get('at') || 0, 0, LOOP) : HOLD, pause = () => K.slice ? K.slice() : null, run = !K.still; S.year = 2012; S.groundY = -height(HOLD); S.anchors = {}; LOOK.start(S, 'airForceOne', { size: 60, at: [0, 0, 0] }); S.near = .4; S.far = 60000; S.shadowSpan = 26;
-    const water = await sea(S), city = towers(S), cloud = CLOUDSEA.make(S, { open: true, density: .3, depth: 420, scale: 900, banks: .25, clear: 2500, reach: 42000, wind: [-9, 2] }); await pause();
+    const hold = q.has('at') ? clamp(+q.get('at') || 0, 0, LOOP) : HOLD, pause = () => K.slice ? K.slice() : null, run = !K.still, clock = s => run ? (s + (q.has('at') ? hold : 0)) % LOOP : hold, shifted = e => ({ n: e.n, at: (o, i, t) => e.at(o, i, clock(t)) }); S.year = 2012; S.groundY = -height(HOLD); S.anchors = {}; LOOK.start(S, 'airForceOne', { size: 60, at: [0, 0, 0] }); S.near = .4; S.far = 60000; S.shadowSpan = 26;
+    const water = await sea(S), city = towers(S), cloud = CLOUDSEA.make(S, { open: true, density: .06, depth: 340, scale: 1000, banks: .12, clear: 4500, reach: 60000, wind: [-9, 2] }); await pause();
 
     // ---------- the aircraft and its way: beside the people, going away from them slowly. See "Not as in the film"
     const craft = AIRFORCEONE.build(S, { hole: true, dirt: 1 }), fly = FLIGHT.path([{ t: 0, p: [-16, 9, -20] }, { t: 6, p: [-10, 24, -52] }, { t: 40, p: [2, 40, -120] }, { t: 90, p: [16, 46, -150] }, { t: HOLD, p: [21, 47, -158] }, { t: LOOP, p: [30, 58, -190] }]); craft.group.userData.dynamic = true; await pause();
     const HDG = -PI / 2 - .3, attitude = (t, e = new T.Euler()) => e.set(-.045 + .012 * sin(t * .31), HDG + .02 * sin(t * .17), -.13 + .03 * sin(t * .23 + 1), 'YXZ'), M = craft.group, local = (p, t, out = V()) => out.copy(p).applyEuler(attitude(t)).add(fly.at(t));
     // smoke from the hole: carried straight aft by the air, opening as it goes; thin wisps from the edge
     const few = FULL ? 1 : .55, H = craft.hole, RS = K.rng(5), stream = (n0, len, s0, s1, tone, pale, a, life, wide) => { const n = floor(n0 * few), E = Array.from({ length: n }, (_, i) => ({ u: (i + RS()) / n, x: RS() * 2 - 1, y: RS() * 2 - 1, s: .7 + RS() * .7, r: RS(), k: RS() * 4 | 0, c: .8 + RS() * .5 })); return { n, at(o, i, t) { const e = E[i], u = fr(e.u + t / life), z = u ** 1.25 * len, s = lerp(s0, s1, u ** .75), b = lerp(.7, wide, u); o.p[0] = H.p.x + .7 + 2.6 * (1 - Math.exp(-z / 9)) + e.x * b + .9 * sin(z * .11 - t * 2) * u; o.p[1] = H.p.y + e.y * b * .8 + z * .03 + .8 * sin(z * .08 - t * 1.6 + 1) * u; o.p[2] = H.p.z - 1.6 + e.r * 2.6 + z; o.s = s * e.s; o.c = lerp(tone, pale, u ** .8) * e.c; o.a = a * ss(0, .03, u) * (1 - ss(.45, 1, u)) * ss(0, 1.5, t); o.heat = 0; o.lit = .55 + .4 * e.y * .5 + .2; o.r = e.r + t * .05; o.tile = e.k; } }; };
-    K.fx.billows.play(S, [stream(150, 150, 1.5, 15, .05, .3, .8, 3.4, 5.5), stream(46, 46, .8, 4.5, .025, .12, .85, 1.5, 2)], { parent: M, name: 'Smoke from the hole', order: 6 });
-    const wreck = scraps(S, M, FULL ? 90 : 50, (P, r, t) => { const u = fr(r[0] + t * (.16 + .1 * r[3])), z = u * u * 90 + 1; P.set(H.p.x + .6 + 3 * (1 - Math.exp(-z / 8)) + (r[1] - .5) * (1 + z * .12), H.p.y + (r[2] - .6) * (2 + z * .13) - z * .03, H.p.z + z); return ss(0, .04, u) * (1 - ss(.85, 1, u)); }, { colours: ['#8b9096', '#2f6db0', '#e6e8e6', '#3a3c40', '#c9c3a8'], name: 'Debris', size: { a: .06, b: .85, solid: true }, metal: .35 }); await pause();
+    K.fx.billows.play(S, [stream(170, 170, 1.6, 15, .045, .3, .8, 3.4, 5.5), stream(50, 46, .9, 4.5, .02, .12, .85, 1.5, 2)].map(shifted), { parent: M, name: 'Smoke from the hole', order: 6 });
+    const wreck = scraps(S, M, FULL ? 90 : 50, (P, r, t) => { const u = fr(r[0] + t * (.16 + .1 * r[3])), z = u * u * 90 + 1; P.set(H.p.x + .6 + 3 * (1 - Math.exp(-z / 8)) + (r[1] - .5) * (1 + z * .12), H.p.y + (r[2] - .6) * (2 + z * .13) - z * .03, H.p.z + z); return ss(0, .04, u) * (1 - ss(.85, 1, u)); }, { colours: ['#7d8287', '#54585c', '#26282b', '#8b8f92', '#3f6796', '#a7a28c', '#c4c7c8'], name: 'Debris', size: { a: .05, b: .8, sheet: true }, metal: .3 }); await pause();
 
     // ---------- the people
     const suit = await AFO_ARMOR.place(S, 'mark42'), patriot = await AFO_ARMOR.place(S, 'ironPatriot'), who = [], hips = V(), order = [...PEOPLE];
@@ -218,7 +218,7 @@
     const VR = K.rng(21), wisp = { n: FULL ? 40 : 20 }, W = Array.from({ length: wisp.n }, () => [VR(), VR(), VR(), VR(), VR() * 4 | 0]); wisp.at = (o, i, t) => { const [a, b, c, d, k] = W[i], u = fr(a + t * (.11 + .05 * d)), near = i % 3 === 0; o.p[0] = (b - .5) * (near ? 40 : 110); o.p[1] = -60 + u * 130; o.p[2] = near ? -7 - c * 16 : -30 - c * 90; o.s = (near ? 5 : 15) * (.6 + d); o.c = 1; o.w = [.95, .98, 1.02]; o.a = (near ? .055 : .1) * sin(u * PI); o.heat = 0; o.lit = .9; o.r = d + .02 * t; o.tile = k; };
     // the loop ends and begins inside a cloud
     const veil = { n: 14, at(o, i, t) { const [a, b, c, d, k] = W[i % W.length], s = max(ss(LOOP - 4, LOOP - .8, t), 1 - ss(.4, 3.2, t)); o.p[0] = (a - .5) * 26; o.p[1] = 2 + (b - .5) * 26 + (t > 60 ? (t - LOOP) * 5 : t * 9); o.p[2] = 10 - c * 14; o.s = 24 + 8 * d; o.c = 1; o.w = [1, 1, 1]; o.a = s; o.heat = 0; o.lit = .8; o.r = d; o.tile = k; } };
-    const clock = s => run ? (s + (q.has('at') ? hold : 0)) % LOOP : hold; const shifted = e => ({ n: e.n, at: (o, i, t) => e.at(o, i, clock(t)) }); K.fx.billows.play(S, [shifted(wisp), ...(run ? [shifted(veil)] : [])], { name: 'Vapour', order: 7, near: true });
+    K.fx.billows.play(S, [shifted(wisp), ...(run ? [shifted(veil)] : [])], { name: 'Vapour', order: 7, near: true });
     S.up(s => at(clock(s))); at(hold); await pause();
 
     const tall = innerWidth < innerHeight * .8, m = /^@(.+)/.exec(AFO.spot || ''), n = m && m[1].split(',').map(Number), spot = POINTS.find(p => p.id === AFO.spot && p.p); S.cam = n ? cam(n.slice(0, 3), n.slice(3, 6), n[6] || 45) : spot ? ride(spot, craft) : tall ? CAMS.tall : CAMS.main;
