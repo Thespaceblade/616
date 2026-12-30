@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-44-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 44">
+  <img src="https://img.shields.io/badge/events-46-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 46">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/places-13-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 13">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond it. Click one to fly there.
+All 46 events, in order: 23 in New York, 22 elsewhere on Earth, and one beyond it. Click one to fly there.
 
 <table>
   <tr>
@@ -103,7 +103,7 @@ All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond i
 
 Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
 
-One more event is on the map but not in the table yet: [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+Two more events are on the map but not in the table yet. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. The other is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
 
 ## How it works
 

@@ -47,6 +47,7 @@
   "veniceRialto": { "ci": { "tris": 2326478, "calls": 328, "secs": 474.4 } },
   "puenteantiguo": { "ci": { "tris": 895641, "calls": 70, "secs": 64.6 } },
   "asgard": { "ci": { "tris": 750450, "calls": 36, "secs": 55.9 } },
+  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } },
   "culver": { "ci": { "tris": 1470844, "calls": 117, "secs": 292.9, "views": { "quad": { "tris": 1162593, "calls": 79 }, "air": { "tris": 1500000, "calls": 147 } } } }
  },
  "environments": {
@@ -103,6 +104,7 @@
   "malibuFlight": 72,
   "puenteantiguo": 41,
   "asgard": 40,
+  "hammercrater": 121,
   "culver": 427
  }
 }
