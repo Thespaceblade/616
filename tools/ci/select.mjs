@@ -70,7 +70,7 @@ export function select({ files, base, head }) {
     if (/\.md$|(^|\/)LICENSES?(\.\w+)?$|OFL\.txt$|^\.git(ignore|attributes)$/i.test(path) || path.startsWith('.github/images/')) { say(path, 'none', 'documentation or screenshots'); continue; }
     if (path === 'tools/perf/budget.json') {
       const [a, b] = [base, head].map(s => JSON.parse(s.read(path) || '{"scenes":{}}').scenes), keys = [...changes(a, b)].filter(([k]) => now.at[k]).map(([k]) => k);
-      const flat = o => Object.fromEntries(Object.entries(o || {}).flatMap(([f, v]) => f === 'views' ? Object.entries(v).flatMap(([w, c]) => Object.entries(c).map(([g, n]) => [`${w} ${g}`, n])) : [[f, v]]));
+      const flat = o => Object.fromEntries(Object.entries(o || {}).flatMap(([f, v]) => f === 'phone' ? Object.entries(flat(v)).map(([g, n]) => ['phone ' + g, n]) : f === 'views' ? Object.entries(v).flatMap(([w, c]) => Object.entries(c).map(([g, n]) => [`${w} ${g}`, n])) : [[f, v]]));
       for (const k of keys) for (const env in b[k] || {}) { const was = flat(a[k]?.[env]), now = flat(b[k][env]); for (const f in now) if (was[f] != null && now[f] > was[f]) raised.push(`${k} (${env}) ${f} ${was[f]} -> ${now[f]}`); }
       say(path, keys.length ? 'scenes' : 'none', keys.length ? 'their budgets changed' : 'no scene\'s budget changed', keys); continue;
     }
