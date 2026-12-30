@@ -9,6 +9,7 @@
 //   node tools/perf/run.mjs --update [keys] --from a.json b.json   the same from saved --out files, without a run: the
 //                                              highest number of each scene counts (how CI's budget is set)
 //   options: --ci (software GL, the GitHub runner), --chrome <path>, --out <file.json>, --keep (no budget check),
+//            --wait 300 (seconds a scene may take to show: 90, on CI 600),
 //            --shard 2/10 (the second of ten shares that should take about equally long)
 //            --env=jason-pc (that Windows PC's GPU, with a budget of its own; --env=ci is the same as --ci)
 //
@@ -42,7 +43,7 @@ const budget = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf
 const { scenes: ALL, at: AT } = discover(folder(root));
 const BASE = args.find(a => a.startsWith('--base='))?.slice(7), WAS = BASE ? discover(folder(BASE)).at : {};
 const from = flag('--from') ? args.slice(args.indexOf('--from') + 1).filter(a => !a.startsWith('--')) : [];
-const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out', '--shard'].includes(args[i - 1]) && !from.includes(a));
+const keys = args.filter((a, i) => !a.startsWith('--') && !['--chrome', '--out', '--shard', '--wait'].includes(args[i - 1]) && !from.includes(a));
 const [shard, shards] = (opt('--shard') || '1/1').split('/').map(Number);
 if (!(shard >= 1 && shard <= shards)) { console.error('--shard wants 1/10 to 10/10'); process.exit(2); }
 // Shares of about equal time: the longest scene first, each to the share with the least so far. budget.wall has the seconds
@@ -111,7 +112,7 @@ const chromePath = opt('--chrome') || process.env.CHROME || [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
 ].find(existsSync);
 if (!chromePath) { console.error('No Chrome found (set CHROME=...)'); process.exit(2); }
-const gl = CI ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : process.platform === 'darwin' ? ['--use-angle=metal'] : [];
+const gl = CI ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : process.env.ANGLE || process.platform === 'darwin' ? [`--use-angle=${process.env.ANGLE || 'metal'}`] : [];   // ANGLE=gl: another way to the card, on Windows
 const W = 1600, H = 1000, dport = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), 'perf-')); // Chrome's throwaway profile: deleted on exit
 const chrome = spawn(chromePath, ['--headless=new', ...gl, '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', ...(CI ? ['--no-sandbox'] : []),
@@ -153,7 +154,7 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; 
 
 // ---------- one scene
 // LIMIT is when a scene is given up on. It stays above every scene's own seconds in budget.json, or those could never be reached.
-const SETTLE = CI ? 8000 : 4000, LIMIT = CI ? 900000 : 90000, FILL = CI ? 300000 : 60000;
+const SETTLE = CI ? 8000 : 4000, LIMIT = opt('--wait') ? +opt('--wait') * 1000 : CI ? 900000 : 90000, FILL = CI ? 300000 : 60000;
 // What the view on screen draws.
 async function count() {
   // Counted again until two counts agree: parts are still being joined into fewer draws for some frames after the scene shows.
@@ -307,7 +308,9 @@ for (const r of results) {
       else { if (w.tris > c.tris) why.push(`viewpoint ${w.id}: triangles ${w.tris} > budget ${c.tris}`); if (w.calls > c.calls) why.push(`viewpoint ${w.id}: draw calls ${w.calls} > budget ${c.calls}`); }
     }
   } else if (!r.key.startsWith('page:')) console.log(`(no ${ENV} budget for ${r.key}, so only its errors were checked: node tools/perf/run.mjs --update${ENV === 'local' ? '' : ' --env=' + ENV} ${r.key})`);
-  // Uncaught exceptions fail; console errors are listed only (main already logs one from three's texture upload).
+  // Uncaught exceptions fail, and so does a scene that says it left out a figure or a part, or could not make a shader. Other console
+  // errors are listed only (main already logs one from three's texture upload).
+  const holes = (r.logs || []).filter(l => /stays empty|left out|Shader Error/i.test(l)); if (holes.length) why.push('incomplete: ' + holes.slice(0, 2).join(' | '));
   if (r.errors && r.errors.length) why.push('uncaught: ' + r.errors.slice(0, 2).join(' | '));
   if (why.length) { bad++; console.log(`OVER  ${r.key}: ${why.join('; ')}`); if (process.env.GITHUB_ACTIONS) console.log(`::error title=${r.key}::${why.join('; ')}`); }
 }

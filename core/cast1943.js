@@ -15,7 +15,7 @@
 window.CAST43 = (() => {
   'use strict';
   const T = THREE, PI = Math.PI, GEO = {}, MAT = new Map(), geo = (k, f) => GEO[k] || (GEO[k] = K.shared(f()));
-  const mat = (c, rough = .8, metal = 0, o) => { const k = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(k)) MAT.set(k, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(k); };
+  const mat = (c, rough = .8, metal = 0, o) => { const k = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(k)) MAT.set(k, K.shared(K.mat({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(k); };
   // another colour on the same cloth
   const dyed = new Map(), dye = (m, c) => { const k = m.uuid + c; if (!dyed.has(k)) { const n = m.clone(); if (m.defines) n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(c); dyed.set(k, n); } return dyed.get(k); };
   const hex = m => '#' + m.color.getHexString(), each = (o, f) => o.traverse(m => { if (m.isMesh && m.material?.color) f(m, hex(m.material)); });
@@ -46,7 +46,7 @@ window.CAST43 = (() => {
     for (const s of [-1, 1]) { on(r.trunk, ball(), L, [s * .18, .488, 0], [.068, .098, .1]); on(r.trunk, ball(), L, [s * .125, .553, -.012], [.075, .042, .072], [0, 0, -s * .5]); on(r.trunk, ball(), L, [s * .183, .385, .018], [.052, .115, .118]); }   // the yoke, over the harness
     const hand = r.hands[1], disc = hand.children.find(c => c.isGroup && Math.abs(c.rotation.y - .38) < .01); if (disc) hand.remove(disc);
     if (shield) {
-      const g = new T.Group(); g.name = 'Shield'; const front = new T.MeshStandardMaterial({ map: heaterArt(), roughness: .45, metalness: .35, side: T.FrontSide }), back = mat('#6d6a62', .6, .5, { side: T.BackSide });
+      const g = new T.Group(); g.name = 'Shield'; const front = K.mat({ map: heaterArt(), roughness: .45, metalness: .35, side: T.FrontSide }), back = mat('#6d6a62', .6, .5, { side: T.BackSide });
       on(g, geo('heater', heater), front); on(g, geo('heater', heater), back, [0, 0, -.012]); on(g, geo('heaterRim', () => { const p = heater().attributes.position, L = []; for (let i = 0; i <= 16; i++) L.push(i); const at = (i, j) => new T.Vector3().fromBufferAttribute(p, j * 17 + i), P = [...L.map(i => at(i, 0)), ...Array.from({ length: 21 }, (_, j) => at(16, j + 1)), ...Array.from({ length: 21 }, (_, j) => at(0, 21 - j))]; return new T.TubeGeometry(new T.CatmullRomCurve3(P, true), 90, .009, 5, true); }), mat('#8d8a80', .4, .7)); hand.add(g); g.position.set(.1, .1, .03); g.rotation.set(0, PI / 2 - .25, 0); f.shield = g;
     }
     if (!helmet) each(r.head, (m, c) => { if (['#182c49', '#eee9dc'].includes(c)) m.visible = false; });
@@ -82,7 +82,7 @@ window.CAST43 = (() => {
 
   // ---------- the gun: a fat barrel, a stock, and the cell that lights it
   function rifle(blue = true) {
-    const g = new T.Group(), m = mat('#1c1e21', .4, .65), wood = mat('#2a211b', .6), cell = MAT.get('cell' + blue) || (MAT.set('cell' + blue, K.shared(new T.MeshStandardMaterial({ color: '#0b1a24', emissive: '#5cc8ff', emissiveIntensity: blue ? 3.2 : 0 }))), MAT.get('cell' + blue)), rod = () => geo('rod', () => { const q = new T.CylinderGeometry(1, 1, 1, 10); q.rotateX(PI / 2); return q; });
+    const g = new T.Group(), m = mat('#1c1e21', .4, .65), wood = mat('#2a211b', .6), cell = MAT.get('cell' + blue) || (MAT.set('cell' + blue, K.shared(K.mat({ color: '#0b1a24', emissive: '#5cc8ff', emissiveIntensity: blue ? 3.2 : 0 }))), MAT.get('cell' + blue)), rod = () => geo('rod', () => { const q = new T.CylinderGeometry(1, 1, 1, 10); q.rotateX(PI / 2); return q; });
     on(g, box(), m, [0, 0, .02], [.05, .085, .34]); on(g, rod(), m, [0, .012, .38], [.024, .024, .4]); on(g, rod(), m, [0, .012, .59], [.036, .036, .07]); on(g, rod(), cell, [0, .012, .3], [.03, .03, .09]); on(g, box(), cell, [0, .052, .04], [.026, .022, .16]);
     on(g, box(), wood, [0, -.035, -.25], [.036, .1, .26], [-.12, 0, 0]); on(g, box(), m, [0, -.09, -.03], [.03, .12, .045], [.25, 0, 0]); on(g, box(), m, [0, -.09, .13], [.03, .1, .05]); return g;
   }

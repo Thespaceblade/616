@@ -111,7 +111,7 @@ window.DRONES = (() => {
   const models = []; const model = (level = 0) => models[level] || (models[level] = K.shared ? K.shared(build(level)) : build(level));
   // iState: how burnt, how bright its lamps, its own number, 0
   let steelM = null; function material() {
-    if (steelM) return steelM; const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.1 }); m.name = 'Drone';
+    if (steelM) return steelM; const m = K.mat({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.1 }); m.name = 'Drone';
     m.onBeforeCompile = sh => {
       sh.vertexShader = `attribute vec3 aSurf;\n#ifdef USE_INSTANCING\nattribute vec4 iState;\n#endif\nvarying vec3 vSurf; varying vec4 vState; varying vec3 vOwn;\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvSurf = aSurf; vOwn = position;\n#ifdef USE_INSTANCING\nvState = iState;\n#else\nvState = vec4(0., 1., .5, 0.);\n#endif`);
       sh.fragmentShader = `varying vec3 vSurf; varying vec4 vState; varying vec3 vOwn;
@@ -143,7 +143,7 @@ window.DRONES = (() => {
     const puffs = list.filter(q => q.p), cols = list.filter(q => q.at), R = rng((o.seed || 1) * 97 + 13), parts = []; for (const c of cols) for (let i = 0, n = c.n || 16; i < n; i++) parts.push([c, (i + R() * .7) / n, R(), R(), R()]);
     const seeds = puffs.map(q => q.seed ?? R()), cap = puffs.length + parts.length + (o.room || 0), A = new Float32Array(cap * 4), B = new Float32Array(cap * 4), g = quad(), a = new T.InstancedBufferAttribute(A, 4), b = new T.InstancedBufferAttribute(B, 4); a.setUsage(T.DynamicDrawUsage); b.setUsage(T.DynamicDrawUsage); g.setAttribute('iAt', a); g.setAttribute('iLook', b);
     const U = { ...FOG(), cN: { value: noise() }, cT: { value: 0 }, cSun: { value: V(0, 1, 0) }, cSunC: { value: new T.Color(1, 1, 1) }, cSky: { value: new T.Color(1, 1, 1) }, cGnd: { value: new T.Color(.2, .2, .2) }, cTint: { value: new T.Color(o.tint || '#ffffff') }, cHot: { value: o.hot ?? 1 }, cNear: { value: o.near ?? 2 } };
-    const m = new T.ShaderMaterial({ ...OVER, uniforms: U, vertexShader: `#include <common>
+    const m = K.mat.shader({ ...OVER, uniforms: U, vertexShader: `#include <common>
       #include <logdepthbuf_pars_vertex>
       attribute vec4 iAt, iLook; uniform float cT; varying vec2 vQ; varying vec4 vL; varying float vFar; varying vec3 vX, vY, vZ;
       void main() { vQ = position.xy; vL = iLook; float a = iLook.w * 40. + ( fract( iLook.w * 7. ) - .5 ) * cT * .25, c = cos( a ), s = sin( a ); vec4 mv = viewMatrix * vec4( iAt.xyz, 1. ); vec2 q = position.xy * iAt.w; mv.xy += q;
@@ -188,7 +188,7 @@ window.DRONES = (() => {
   // h.put([[a, b, colour (light, may be over 1), width], ...]) draws those and no others
   function streaks(S, cap, o = {}) {
     const g = quad(), at = ['iA', 'iB', 'iC'].map((n, i) => { const a = new T.InstancedBufferAttribute(new Float32Array(cap * (i ? 4 : 3)), i ? 4 : 3); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; });
-    const m = new T.ShaderMaterial({ ...OVER, uniforms: { ...FOG(), sPx: { value: .0012 } }, vertexShader: `#include <common>
+    const m = K.mat.shader({ ...OVER, uniforms: { ...FOG(), sPx: { value: .0012 } }, vertexShader: `#include <common>
       #include <logdepthbuf_pars_vertex>
       attribute vec3 iA; attribute vec4 iB, iC; uniform float sPx; varying vec2 vQ; varying vec4 vC;
       void main() { vec4 a = viewMatrix * vec4( iA, 1. ), b = viewMatrix * vec4( iB.xyz, 1. ); vec2 d = b.xy / max( - b.z, .1 ) - a.xy / max( - a.z, .1 ); float l = length( d ); d = l > 1e-6 ? d / l : vec2( 0., 1. );

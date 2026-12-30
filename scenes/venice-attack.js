@@ -10,7 +10,6 @@
   'use strict';
   const T = THREE, { PI, sin, cos, atan2, hypot } = Math, { std, C, rng } = K, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const BR = VENICE.BR, W = (u, y, v) => { const [x, z] = VENICE.world(u, v); return V(x, y, z); }, A = p => p.toArray(), dir = (u, y, v) => W(u, y, v).sub(W(0, 0, 0)).toArray();
-  const LIGHT = { day: { tod: 'afternoon', weather: 'clear', look: 'day', lit: 0, exp: 1, sky: { top: '#4d7fb4', mid: '#c9d8e2', bot: '#99a5a8', sun: dir(.72, .62, .3), sunCol: '#fff0d4', fog: '#bccbd2', near: 200, far: 1700 }, li: { sky: '#cfe0f0', ground: '#6b6a55', hemi: 1.1, sunCol: '#ffe6bd', sun: 3.3, dir: dir(.74, .6, .5) } } };
   const HYDRO_AT = [-1, 21], TALL = 28.5, GAP = [4.2, 15.6];
   const cam = (u, y, v, tu, ty, tv, fov) => ({ p: A(W(u, y, v)), t: A(W(tu, ty, tv)), fov });
   const CAMS = {
@@ -32,7 +31,7 @@
   }
 
   async function build(S) {
-    S.year = 2024; S.anchors = S.anchors || {}; const p = LOOK.pick(S, 'day', LIGHT); K.sky(S, p.sky); const at = W(HYDRO_AT[0], 0, HYDRO_AT[1]); K.lights(S, { ...p.li, size: 260, at: [at.x, 0, at.z] }); S.exposure = p.exp; S.near = .3; S.far = 5000;
+    S.year = 2024; S.anchors = S.anchors || {}; const at = W(HYDRO_AT[0], 0, HYDRO_AT[1]); LOOK.start(S, 'veniceRialto', { size: 260, at: [at.x, 0, at.z] }); S.near = .3; S.far = 5000;
     const step = async f => { const r = await f(); if (K.slice) await K.slice(); return r; }, tall = innerWidth < innerHeight * .8, spot = VENICE.spot && CAMS[VENICE.spot], c = spot || (tall ? CAMS.tall : CAMS.main), lite = !!(window.LOOK && LOOK.state && LOOK.state.tier !== 'full');
     const BECK = tall && !spot ? [-4, 9.6, 36] : [-5.4, 7.6, 40], TAXI = tall && !spot ? [2.6, 46] : [5.4, 42];     // closer together on an upright screen
     const k = await VENICE.site(S, { eye: c.p }), AT = [at.x, at.z], R = rng(1908); k.day = true;
@@ -83,7 +82,7 @@
     await step(() => {
       const hands = mysterio(S, M, atan2(aim.x - M.x, aim.z - M.z)); S.beck = M; hands.forEach((q, i) => bolt(S, q, aim.clone().add(V(...dir(i * 1.4 - .7, i * .8, 0))), 31 + i));
       const L = []; for (let i = 0; i < (lite ? 26 : 60); i++) { const t = i / 60, q = M.clone().add(V(...dir(-t * 9 + (R() - .5) * (.4 + t * 2.4), -.1 - t * 3.4 + sin(t * 7) * .5 + (R() - .5) * (.3 + t), t * 3.5 + (R() - .5) * t * 2))); L.push([q, .8 + t * 2.6, .085 * (1 - t * .6)]); } puffs(S, L, '#5fd69a', false);
-      puffs(S, [[aim, 4.2, .32], [aim, 1.8, .6], ...Array.from({ length: 9 }, () => [aim.clone().add(V((R() - .5) * 4, (R() - .5) * 4, (R() - .5) * 4)), 1 + R() * 2, .16])], '#3df08f', true); const l = new T.PointLight('#46ff9a', 1.3, 9, 1.8); l.position.copy(aim).add(V(...dir(0, 0, 1.5))); S.add(l);
+      puffs(S, [[aim, 4.2, .32], [aim, 1.8, .6], ...Array.from({ length: 9 }, () => [aim.clone().add(V((R() - .5) * 4, (R() - .5) * 4, (R() - .5) * 4)), 1 + R() * 2, .16])], '#3df08f', true); const l = K.lamp('magic', '#46ff9a', 1.3, 9, 1.8); l.position.copy(aim).add(V(...dir(0, 0, 1.5))); S.add(l);
     });
 
     // ---- water thrown up at its foot, where the arm goes through the bridge, and where the bridge lands
