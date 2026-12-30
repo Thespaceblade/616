@@ -14,6 +14,7 @@ window.PLACES = {
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
+  arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
 };
@@ -55,6 +56,8 @@ window.EVENTS = [
     text: "Steve Rogers becomes a super-soldier and chases a Hydra agent to the water, from a lab hidden behind a Brooklyn antique shop to Pier 13." },
   { id: 'hydraTrain', where: 'alps', y: 1945, year: '1945', title: "Bucky falls from Hydra's train", place: 'A mountain railway in the Austrian Alps', boro: 'The Alps', film: 'Captain America: The First Avenger', rel: '2011',
     text: "Bucky Barnes hangs from a broken rail on Hydra's armoured train, where a blast has torn the carriage open, and Steve Rogers reaches for his hand, high over a gorge in the Austrian Alps." },
+  { id: 'valkyrie', where: 'arctic', y: 1945, year: '1945', title: 'The Valkyrie goes down', place: 'Over the Arctic ice', boro: 'The Arctic', film: 'Captain America: The First Avenger', rel: '2011',
+    text: "Steve Rogers, alone at the controls, takes Hydra's flying wing down onto the Arctic ice, so that its bombs never reach New York." },
   { id: 'caveescape', where: 'afghanistan', y: 2008.1, year: '2008', title: 'Out of the cave', place: 'A Ten Rings camp, Kunar Province', boro: 'Afghanistan', film: 'Iron Man', rel: '2008',
     text: "Tony Stark walks out in the Mark I and turns its flamethrowers on the Ten Rings' weapons, at the mouth of the cave where they held him in Afghanistan." },
   { id: 'malibuFlight', where: 'la', y: 2008.3, year: '2008', title: 'First flight of the Mark II', place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man', rel: '2008',

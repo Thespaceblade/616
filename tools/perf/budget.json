@@ -10,6 +10,7 @@
   "ultron": { "local": { "tris": 1630670, "calls": 593, "secs": 15.6 }, "ci": { "tris": 1681936, "calls": 615, "secs": 392.5 } },
   "leipzig": { "local": { "tris": 535630, "calls": 197, "secs": 8.8 }, "ci": { "tris": 482988, "calls": 134, "secs": 229.9 } },
   "hydraTrain": { "local": { "tris": 1055386, "calls": 471, "secs": 12.6 } },
+  "valkyrie": { "local": { "tris": 445138, "calls": 278, "secs": 13 } },
   "londonGreenwich": { "local": { "tris": 1494203, "calls": 50, "secs": 8.6 }, "ci": { "tris": 1566737, "calls": 52, "secs": 142.6 } },
   "londonBridge": { "local": { "tris": 1539227, "calls": 231, "secs": 18.4 }, "ci": { "tris": 1613947, "calls": 242, "secs": 343.3 } },
   "londonCamden": { "local": { "tris": 1121583, "calls": 106, "secs": 8.2 }, "ci": { "tris": 1175707, "calls": 110, "secs": 152.8 } },
