@@ -34,7 +34,7 @@
   // ------------------------------------------------------------------ instanced parts (core/kit.js)
   const GEO = {
     box: K.kit.shape.cube, cyl: K.kit.shape.drum(10), cyl6: K.kit.shape.drum(6), col: K.kit.shape.taper(.86, 12),
-    oct: K.kit.shape.drum(8), ball: K.kit.shape.ico, globe: K.kit.shape.blob, cone: K.kit.shape.cone(12), get crown() { return K.leaves.clump(true); },
+    oct: K.kit.shape.drum(8), ball: K.kit.shape.ico, globe: K.kit.shape.blob, orb: K.kit.shape.ball(16, 12), cone: K.kit.shape.cone(12), get crown() { return K.leaves.clump(true); },
     half: new T.CircleGeometry(1, 20, 0, pi), disc: new T.CircleGeometry(1, 28),
     tri: (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, 0, 1, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); return g; })(),
   };
@@ -126,6 +126,14 @@
       const R = rng(40); for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const x = c * 85.3 + (r % 2) * 42, k = R(); for (const o of [0, -256]) { g.fillStyle = k < .33 ? 'rgba(255,250,238,.10)' : k < .66 ? 'rgba(40,36,30,.10)' : 'rgba(90,96,104,.10)'; g.fillRect(x + o, r * 64, 85.3, 64); g.fillStyle = 'rgba(38,34,28,.5)'; g.fillRect(x + o, r * 64, 2, 64); } g.fillRect(0, r * 64, 256, 2.5); }
       for (let i = 0; i < 1500; i++) { g.fillStyle = R() < .5 ? 'rgba(30,28,26,.16)' : 'rgba(255,255,255,.14)'; g.fillRect(R() * 256, R() * 256, 1.5, 1.5); }
     }],
+    gctRail: [6, 1, (g, e, R) => {            // a stone parapet's face: blocks two metres long, rain streaks from the coping, soot along the foot
+      g.fillStyle = e ? '#000' : '#a99d85'; g.fillRect(0, 0, 256, 256); if (e) return;
+      for (let i = 0; i < 3; i++) { const v = R() < .5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${.03 + R() * .05})`; g.fillRect(i * 85.33, 0, 85.33, 256); }
+      for (let i = 0; i < 900; i++) { const v = R() < .5 ? 40 : 225; g.fillStyle = `rgba(${v},${v - 6},${v - 18},.07)`; g.fillRect(R() * 256, R() * 256, 1 + R() * 2, 3 + R() * 9); }
+      for (let i = 0; i < 30; i++) { const x = R() * 256, w = 1.5 + R() * 6, h = 60 + R() * 170, q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, `rgba(52,46,38,${.12 + R() * .2})`); q.addColorStop(1, 'rgba(52,46,38,0)'); g.fillStyle = q; g.fillRect(x, 0, w, h); }
+      { const q = g.createLinearGradient(0, 256, 0, 150); q.addColorStop(0, 'rgba(38,35,31,.5)'); q.addColorStop(1, 'rgba(38,35,31,0)'); g.fillStyle = q; g.fillRect(0, 150, 256, 106); }
+      g.fillStyle = 'rgba(48,42,34,.75)'; for (let i = 0; i < 3; i++) g.fillRect(i * 85.33, 0, 1.6, 256);
+    }],
     gctCafe: [5.4, 5.3, (g, e, R) => {         // the cafe under the centre arch: green frames, lamps and tables behind the glass
       g.fillStyle = e ? '#000' : '#2f4a3e'; g.fillRect(0, 0, 256, 256);
       for (let b = 0; b < 2; b++) {
@@ -194,12 +202,13 @@
       const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0);
       A.box(M.stone, STONE, (x0 + x1) / 2, y + .5, (z0 + z1) / 2, .45, 1.0, L, 0, ry); if (!near) return;
       Af.box(M.stone, STONE2, (x0 + x1) / 2, y + 1.06, (z0 + z1) / 2, .6, .14, L, 0, ry);
+      if (ctx.fine) { const nx = -(z1 - z0) / L * .236, nz = (x1 - x0) / L * .236; wall('gctRail', [x0 + nx, z0 + nz], [x1 + nx, z1 + nz], y, y + 1); wall('gctRail', [x1 - nx, z1 - nz], [x0 - nx, z0 - nz], y, y + 1); }
       if (lamps) for (let s = 6; s < L - 3; s += 19) { const x = x0 + (x1 - x0) * s / L, z = z0 + (z1 - z0) * s / L; lamp(x, y + 1.1, z, 3.4); }
     }
     function lamp(x, y, z, h, twin) {
       Af.cyl(M.metal, '#2c332f', x, y + h / 2, z, .09, h, 'cyl6'); Af.cyl(M.metal, '#2c332f', x, y + .25, z, .2, .5, 'cyl6');
-      if (twin) { for (const s of [-.55, .55]) { Af.box(M.metal, '#2c332f', x + s / 2, y + h - .1, z, .55, .06, .06); Af.ball(night ? M.lit : M.stone, night ? '#ffe9c0' : '#f1eee4', x + s, y + h + .12, z, .26, .32, .26, 'globe'); } }
-      else Af.ball(night ? M.lit : M.stone, night ? '#ffe9c0' : '#f1eee4', x, y + h + .25, z, .3, .36, .3, 'globe');
+      if (twin) { for (const s of [-.55, .55]) { Af.box(M.metal, '#2c332f', x + s / 2, y + h - .1, z, .55, .06, .06); Af.ball(night ? M.lit : M.stone, night ? '#ffe9c0' : '#f1eee4', x + s, y + h + .12, z, .26, .32, .26, ctx.fine ? 'orb' : 'globe'); } }
+      else Af.ball(night ? M.lit : M.stone, night ? '#ffe9c0' : '#f1eee4', x, y + h + .25, z, .3, .36, .3, ctx.fine ? 'orb' : 'globe');
     }
 
     // ================================================================ Grand Central Terminal
@@ -517,6 +526,15 @@
       m.name = 'Grand Central walls: ' + kind; Q.add(m);
     }
     { const m = P.mesh(std('#fff', .85, 0, { vertexColors: true, ...dbl })); m.castShadow = m.receiveShadow = true; m.name = 'Grand Central masses'; Q.add(m); }
+    if (near && ctx.fine) {   // the roadway round the terminal and down the bridge in the streets' own asphalt (lib.js), a skin on the plain deck under the paint
+      const p = [], uv = [], y = DECK + .004, put = (x, h, z) => { p.push(x, h, z); uv.push(x / 9, z / 9); };
+      for (const f of T.ShapeUtils.triangulateShape(GCT.map(q => new T.Vector2(q[0], q[1])), [])) { const [u, v, w] = f.map(n => GCT[n]), up = (v[1] - u[1]) * (w[0] - u[0]) - (v[0] - u[0]) * (w[1] - u[1]) > 0; for (const q of up ? [u, v, w] : [u, w, v]) put(q[0], y, q[1]); }
+      const { x0, x1, z0, flat, z1 } = BR, strip = (za, ya, zb, yb) => { for (const [x, h, z] of [[x0 + .3, ya, za], [x0 + .3, yb, zb], [x1 - .3, yb, zb], [x0 + .3, ya, za], [x1 - .3, yb, zb], [x1 - .3, ya, za]]) put(x, h, z); };
+      strip(z0, y, flat, y); strip(flat, y, z1, .004);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+      const mt = K.mat({ map: K.surfaces.road(), roughness: .93, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); if (window.LOOK) LOOK.worn(mt);
+      const m = new T.Mesh(g, mt); m.receiveShadow = true; m.name = 'Grand Central roadway'; Q.add(m);
+    }
 
     // ================================================================ the streets
     if (near) {

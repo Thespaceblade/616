@@ -46,14 +46,14 @@ window.SC = (() => {
     const lit = o.lit ?? p.lit;
     const city = K.realCityParts || function* (S, D, q) { return K.realCity(S, D, q); };
     const parts = o.split
-      ? [yield* city(S, D, { lit, cut: o.cut, filter: (x, z, h, y) => o.split(x, z) && (!o.filter || o.filter(x, z, h, y)) }), yield* city(S, D, { lit, cut: o.cut, filter: (x, z, h, y) => !o.split(x, z) && (!o.filter || o.filter(x, z, h, y)) })]
-      : [yield* city(S, D, { lit, cut: o.cut, filter: o.filter })];
+      ? [yield* city(S, D, { lit, cut: o.cut, roofTop: o.roofTop, filter: (x, z, h, y) => o.split(x, z) && (!o.filter || o.filter(x, z, h, y)) }), yield* city(S, D, { lit, cut: o.cut, roofTop: o.roofTop, filter: (x, z, h, y) => !o.split(x, z) && (!o.filter || o.filter(x, z, h, y)) })]
+      : [yield* city(S, D, { lit, cut: o.cut, roofTop: o.roofTop, filter: o.filter })];
     yield;
     const lots = parts.flatMap(p => p.lots);
     const ix = index(lots); S._ix = ix;
     // The scene is an overlay: the rest of the shared city streams in around it, out to the fog,
     // with the same year filter, cuts and lighting.
-    K.city?.around(S, D, { lit, night: o.night, cut: o.cut, filter: o.filter, land: o.land });
+    K.city?.around(S, D, { lit, night: o.night, cut: o.cut, filter: o.filter, land: o.land, roofTop: o.roofTop });
     return { lots, ix, parts, lit };
   }
   const drain = it => { let r; while (!(r = it.next()).done); return r.value; };
@@ -114,18 +114,18 @@ window.SC = (() => {
   function rideAlong(S, obj, kind, o = {}) { if (staged(S)) { (S.rides = S.rides || []).push({ obj, kind, o }); return null; } if (!window.CH || !obj) return null; const S0 = { add: g => obj.add(g), up: f => S.up(f), label: () => {} }; let f; try { f = CH.figure(S0, CH.kinds.includes(kind) ? kind : kind.split('-')[0], 0, 0, o); } catch (e) { return null; } obj.children.forEach(c => { if (c !== f && c.isMesh) c.visible = false; }); return f; }
   async function midtownCore(S, D, o) {
     const gct = ll(D, 40.75272, -73.97723), met = ll(D, 40.75352, -73.97653), chr = ll(D, 40.75162, -73.97546);
-    const B = await baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]] });
+    const B = await baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 600, at: [met[0], 0, met[1]], roofTop: o.fine ? .3 : 0 });
     await pause();
     const tw = L.tower(S, met[0], met[1], { ry: GRID + Math.PI, sign: o.sign, logo: o.logo, variant: o.variant || (o.logo ? 'avengers' : 'stark2012'), lit: B.lit + .6 });
     // Grand Central, the viaduct round it, the Chrysler Building and the streets between are the city's own
     // (districts/gct.js). The scenes here bring their own wrecks and crowds.
     await pause();
-    const mid = K.districts.use(S, D, 'gct', { without: o.without || ['traffic', 'crowd'] });
+    const mid = K.districts.use(S, D, 'gct', { without: o.without || ['traffic', 'crowd'], fine: o.fine });
     await pause();
     return { B, gct, met, chr, tw, mid };
   }
   async function battle(S, D, heist) {
-    const { B, gct, met, chr, mid } = await midtownCore(S, D, { sign: 'STARK' });
+    const { B, gct, met, chr, mid } = await midtownCore(S, D, { sign: 'STARK', fine: true });
     // As in the film: the Tesseract beam fires straight up from the roof into a flat portal directly overhead.
     const top = 268, pc = [met[0], 560, met[1]];
     L.portal(S, pc[0], pc[1], pc[2], 175, { rx: Math.PI / 2 });
@@ -221,7 +221,7 @@ window.SC = (() => {
     // the avenue as the invasion has left it: scorched and cracked, glass and masonry down from the towers
     for (const [x, z, r] of [[-6, -338, 3], [9, -330, 2.4], [-2, -322, 2.8], [5, -343, 1.4], [-12, -350, 2.2], [3, -306, 3.2]]) on(x, z, () => { k.disc('#151517', x, z, r * .5, .03); for (let i = 0; i < 7; i++) k.crack(x, z, r * 1.3 + rnd(2.5), i * .9 + rnd(.4)); k.rubble(x, z, r, 26, undefined, { heap: .2, big: 1, bars: 3 }); });
     k.rubble(11.5, -345, 2.4, 40, undefined, { big: 1.4, bars: 4 }); k.rubble(-9.5, -344, 2, 30, undefined, { big: 1.1 });
-    k.shards(2, -345, 6, 120); k.shards(-6, -336, 5, 80); k.papers(2, -342, 10, 60); k.papers(0, -325, 12, 50);
+    k.shards(2, -345, 6, 120, '#bfd6e2', .6); k.shards(-6, -336, 5, 80, '#bfd6e2', .6); k.papers(2, -342, 10, 60, .7); k.papers(0, -325, 12, 50, .7);
     k.car(-4.6, -343.5, .5, { type: 'taxi', wreck: 1 }); k.car(-9.5, -335, 2.2, { type: 'sedan', wreck: 1, col: '#3a4658' }); k.car(10.8, -338.5, -.35, { type: 'police', wreck: 1 });
     on(-3.4, -330, () => k.car(-3.4, -330, 1.3, { type: 'suv', wreck: 1, col: '#1d1e20' })); k.car(7.5, -327, .1, { type: 'bus', wreck: 1 }); on(-11, -324, () => k.car(-11, -324, 3.3, { type: 'taxi', wreck: 1 })); k.car(1.5, -312, 1.9, { type: 'van', wreck: 1, col: '#d9d6cc' });
     k.hydrant(13.2, -349, '#1b1c1e'); k.signpost(13.4, -346.5, PI / 2, '#1f6a3a'); k.bin(13.3, -343.8); k.newsbox(13.4, -341.5, -PI / 2, '#b3261e'); k.mailbox(-14.2, -347, PI / 2);
@@ -246,7 +246,8 @@ window.SC = (() => {
     k.push(o[0], o[1], o[2], ry);
     // the deck itself: patched asphalt, expansion joints and tyre-dark lanes
     for (let z = -6; z < 100; z += 11.5) k.slab('#26282c', 0, z, z > 9 ? 9.6 : 16, .16, 0, .024);
-    for (let i = 0; i < 26; i++) { const z = rnd(-8, 98); k.slab(k.pick(['#3c3f45', '#50535a', '#454850', '#34363b']), rnd(-3.6, 3.6), z, rnd(1.2, 3.4), rnd(1.5, 6), rnd(-.06, .06), .022); }
+    for (let i = 0; i < 26; i++) { const z = rnd(-8, 98); k.pick([0]); const x = rnd(-3.6, 3.6), w = rnd(1.2, 3.4), d = rnd(1.5, 6), a = rnd(-.06, .06), c = Math.cos(a), n = Math.sin(a);
+      if (i % 2) for (const [u, v, l, t] of [[-w / 2, 0, .06, d], [w / 2, 0, .06, d], [0, -d / 2, w, .06], [0, d / 2, w, .06]]) k.slab('#1f2022', x + u * c + v * n, z - u * n + v * c, l, t, a, .022); }   // cuts in the road, sealed with tar round the edge
     // blast scars, cracks and what fell from the towers either side
     for (const [x, z, r] of [[3.2, 7.5, 2.2], [-2.7, 15, 3], [0.9, 24, 1.8], [3.2, 33, 2.6], [-1.4, 44, 2.2], [1.4, 60, 3], [-2.9, 73, 2.4], [6, -3.5, 1.6]]) {
       for (let i = 0; i < 5; i++) k.disc(i ? '#19191b' : '#0e0e0f', x + (i ? rnd(-.6, .6) * r : 0), z + (i ? rnd(-.6, .6) * r : 0), r * (i ? rnd(.25, .5) : .5), .03 + i * .001);
@@ -255,9 +256,9 @@ window.SC = (() => {
     }
     k.rubble(7.4, 9, 2.6, 46, undefined, { bars: 5, big: 1.3, dust: false }); k.rubble(-4.2, 28, 3.2, 60, undefined, { bars: 7, big: 1.5, dust: false }); k.rubble(3.9, 49, 2.8, 44, undefined, { bars: 4, dust: false }); k.rubble(-3.8, 62, 2.4, 36, undefined, { dust: false });
     k.rubble(5.2, -5.5, 2, 34, undefined, { bars: 3, big: 1.2, dust: false }); k.rubble(-7.5, -2, 1.6, 22, undefined, { dust: false });
-    for (let i = 0; i < 46; i++) { const z = rnd(-8, 95), x = rnd(-7.5, 7.5) * (z > 9 ? .58 : 1), sz = rnd(.2, .7); k.rock('matte', k.pick(['#8a8680', '#9b968c', '#6f6b66', '#a39a8a']), x, 0, z, sz * rnd(.8, 1.6), sz * .7, sz, rnd(6), rnd(-.3, .3)); }
-    k.shards(0, 20, 4.5, 420); k.shards(2.6, 14, 3, 160); k.shards(-2.9, 20, 3, 160); k.shards(2, -4, 5, 150); k.shards(0, 55, 4.5, 300);
-    k.papers(0, 18, 4.5, 30); k.papers(0, 50, 4.5, 26);
+    for (let i = 0; i < 46; i++) { const z = rnd(-8, 95), x = rnd(-7.5, 7.5) * (z > 9 ? .58 : 1), sz = rnd(.2, .7); k.rock('matte', k.pick(['#77736c', '#86817a', '#5f5c57', '#8b8478']), x, 0, z, sz * rnd(.8, 1.6), sz * .7, sz, rnd(6), rnd(-.3, .3)); }
+    k.shards(0, 20, 4.5, 420, '#bfd6e2', .6); k.shards(2.6, 14, 3, 160, '#bfd6e2', .6); k.shards(-2.9, 20, 3, 160, '#bfd6e2', .6); k.shards(2, -4, 5, 150, '#bfd6e2', .6); k.shards(0, 55, 4.5, 300, '#bfd6e2', .6);
+    k.papers(0, 18, 4.5, 30, .7); k.papers(0, 50, 4.5, 26, .7);
     for (const [x, z, a, L] of [[2.2, 9, .35, 9], [1.7, 9.4, .33, 8], [-2, 30, -.2, 12], [-1.6, 30, -.22, 11]]) k.slab('#101011', x + Math.sin(a) * L / 2, z + Math.cos(a) * L / 2, .22, L, a, .028);
     // traffic caught on the bridge: cabs and cars left where they stopped, some thrown, one burning; a bus across two lanes.
     // The bridge is two-way: downtown on its west side, uptown on its east (those not thrown keep to their side).
@@ -321,11 +322,11 @@ window.SC = (() => {
     for (const [x, z, r] of hits) {
       for (let i = 0; i < 4; i++) k.disc(i ? '#19191b' : '#0d0d0e', x + (i ? rnd(-.5, .5) * r : 0), z + (i ? rnd(-.5, .5) * r : 0), r * (i ? rnd(.3, .5) : .55), .03 + i * .001);
       for (let i = 0; i < 8; i++) k.crack(x, z, r * 1.2 + rnd(3), i * .78 + rnd(.4));
-      k.rubble(x, z, r, 30, undefined, { heap: .3, big: 1.5, bars: 4, dust: false }); k.rubble(x, z, r * 1.7, 12, undefined, { heap: .05, dust: false }); k.shards(x, z, r * 1.9, 40); k.papers(x, z, r * 2.6, 22);
+      k.rubble(x, z, r, 30, undefined, { heap: .3, big: 1.5, bars: 4, dust: false }); k.rubble(x, z, r * 1.7, 12, undefined, { heap: .05, dust: false }); k.shards(x, z, r * 1.9, 40, '#bfd6e2', .6); k.papers(x, z, r * 2.6, 22, .7);
     }
     for (let i = 0; i < 30; i++) { const x = rnd(-90, 90), z = rnd(67, 86); k.rubble(x, z, rnd(.6, 1.5), 5, undefined, { heap: .1, dust: false }); }
     for (let i = 0; i < 26; i++) { const w = k.R() < .5, z = rnd(92, 226); if (z > 151 && z < 167) continue; k.rubble(w ? rnd(-18, -11) : rnd(9, 16), z, rnd(.5, 1.3), 5, undefined, { heap: .1, dust: false }); }
-    k.papers(0, 76, 26, 130); k.papers(-14, 120, 14, 40); k.papers(12, 125, 14, 40); k.shards(0, 89.6, 6, 160); k.shards(-1, 64, 8, 120);      // the cafe's front is out over the pavement
+    k.papers(0, 76, 26, 130, .7); k.papers(-14, 120, 14, 40, .7); k.papers(12, 125, 14, 40, .7); k.shards(0, 89.6, 6, 160, '#bfd6e2', .6); k.shards(-1, 64, 8, 120, '#bfd6e2', .6);      // the cafe's front is out over the pavement
     for (const [x, z, t] of [[-6, 89.2, 0], [-3.6, 88.6, 1], [2.4, 89.4, 1], [5.2, 88.8, 0]]) k.cafe(x, z, rnd(6), t);
     // the police line under the bridge
     for (const [x, z, a] of [[-6.5, 67.6, .15], [-2.8, 67.3, -.1], [5.4, 67.5, .1]]) k.barrier(x, z, a, 'nypd'); for (const [x, z, t] of [[-12.6, 74, 0], [-11.8, 76.8, 1], [11.6, 74.6, 0], [12.4, 77.6, 1], [-4.5, 73.8, 0], [6.4, 74.8, 0]]) k.trafficCone(x, z, t);
