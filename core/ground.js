@@ -83,5 +83,6 @@
     const m = std('#' + c.getHexString(), .97, 0, FULL ? { map: scaled(sod().map, t), bumpMap: scaled(sod().bumpMap, t), bumpScale: .05 } : { map: scaled(sod().map, t) });
     return broad(m, o.tint ?? .8, o.mow, FULL ? o.worn ?? .25 : undefined);
   }
-  K.ground = { lawn, grain, broad, turf, sod, scaled };
+  // lib.js's K.ground(S, o), the plain ground of a scene, stays what it is; the finishes are its parts
+  K.ground = Object.assign(typeof K.ground === 'function' ? K.ground : {}, { lawn, grain, broad, turf, sod, scaled });
 })();

@@ -550,19 +550,20 @@
     await SC._h.pause();
     // ---- particles: weld sparks, cut-edge drips, spray at the falls, smoke from the cut
     const sparks = points('spark', 320, .065, '#ffc070', K.dotTex), drip = points('spark', 120, .09, '#ff8a3a', K.dotTex), spray = points('rain', 260, .9, '#d9e8f2', K.dotTex, false, .35);
-    const smoke = points('smoke', 110, 16, '#2a2522', K.smokeTex, false, .5, { fade: true });   // one column, thinning as it rises
-    [sparks, drip, spray, smoke].forEach(p => ferry.add(p.o));
+    // one column, thinning as it rises: lit by the sun and shaded by the smoke between (K.fx.billows)
+    const puffs = Array.from({ length: 110 }, () => ({ p: [0, 0, 0], s: 1, c: [0, 0, 0], a: 0, heat: 0 })), smoke = K.fx.billows(S, puffs, { parent: ferry, name: 'Smoke from the cut', reach: 60 });
+    [sparks, drip, spray].forEach(p => ferry.add(p.o));
     const RS = rng(8), sv = [], dv = [], pv = [], kv = [];
     for (let i = 0; i < 320; i++) sv.push([RS(), (RS() - .5) * 5, 1 + RS() * 3, -(1 + RS() * 4), .6 + RS() * .7]);
     for (let i = 0; i < 120; i++) dv.push([RS(), (RS() < .5 ? -1 : 1) * cutX(0), 1.5 + RS() * 10.5, -20 + RS() * 66, .7 + RS() * .6]);
     for (let i = 0; i < 260; i++) pv.push([RS(), (RS() - .5) * 2.4, 8 + RS() * 36, RS()]);
-    for (let i = 0; i < 110; i++) kv.push([RS(), (RS() - .5) * 3, -10 + RS() * 50]);
+    for (let i = 0; i < 110; i++) kv.push([RS(), (RS() - .5) * 3, -10 + RS() * 50, .75 + RS() * .6]);
     S.up((t, dt) => {
       for (let i = 0; i < 320; i++) { const [p, vx, vy, vz, l] = sv[i], u = ((p + t / l) % 1) * l; sparks.pos.set([vx * u * .6, weldY + vy * u - 4.9 * u * u, -HB - .3 + vz * u * .7], i * 3); }
       for (let i = 0; i < 120; i++) { const [p, x, y, z, l] = dv[i], u = ((p + t * .6 / l) % 1); drip.pos.set([x * (1 + u), y - 9 * u * u, z], i * 3); }
       for (let i = 0; i < 260; i++) { const [p, x, z, q] = pv[i], u = (p + t * .5) % 1; spray.pos.set([x * (1 + u * 2), WL + .2 + Math.sin(u * pi) * (1 + q * 1.6), z + u * .8], i * 3); }
-      for (let i = 0; i < 110; i++) { const [p, x, z] = kv[i], u = (p + t * .03) % 1; smoke.pos.set([x + u * 14, 3 + u * 40, z - u * 22], i * 3); smoke.col[i * 4 + 3] = Math.min(1, u * 10) * Math.pow(1 - u, 1.2); }
-      [sparks, drip, spray, smoke].forEach(p => p.g.attributes.position.needsUpdate = true); smoke.g.attributes.color.needsUpdate = true;
+      for (let i = 0; i < 110; i++) { const [p, x, z, k] = kv[i], u = (p + t * .03) % 1, e = puffs[i], g = (.13 + .2 * u) * (.6 + .4 * k); e.p[0] = x + u * 14; e.p[1] = 3 + u * 40; e.p[2] = z - u * 22; e.s = (3 + 6.5 * Math.pow(u, .8)) * k; e.c[0] = g; e.c[1] = g * .97; e.c[2] = g * .93; e.a = .66 * Math.min(1, u * 10) * Math.pow(1 - u, 1.2); }
+      smoke.userData.refresh(); [sparks, drip, spray].forEach(p => p.g.attributes.position.needsUpdate = true);
       const f = .7 + .3 * Math.sin(t * 31) * Math.sin(t * 13.7);
       flare.material.opacity = f; flare2.material.opacity = .4 + .2 * f; weldL.intensity = 1.8 + 1.4 * f; flare.scale.setScalar(2.6 + f);
       pods.forEach(({ flame, gl }, i) => { const q = .85 + .15 * Math.sin(t * 23 + i * 2); flame.scale.set(q, .9 + .2 * q, q); gl.material.opacity = .6 + .3 * q; });

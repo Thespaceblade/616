@@ -873,11 +873,22 @@ window.K = (() => {
     let sm;
     if (o.smoke !== false) {
       // one column: puffs close enough to overlap, thinning as they rise
-      const sn = 64, sp = new Float32Array(sn * 3), sc = new Float32Array(sn * 4).fill(1), sl = []; for (let i = 0; i < sn; i++) sl.push([R(), (R() - .5) * 4, (R() - .5) * 4]);
-      const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('color', new T.BufferAttribute(sc, 4));
-      sm = new T.Points(sg, FX().points('smoke', { map: smokeTex, color: o.smokeCol || '#1a1715', size: 26 * k, vertexColors: true, transparent: true, opacity: .5, depthWrite: false }));
-      S.add(sm);
-      S.up(t => { for (let i = 0; i < sn; i++) { const [p, a, b] = sl[i], u = (p + t * .05) % 1; sp[i * 3] = x + a * (1 + u * 5) + u * 30 * k; sp[i * 3 + 1] = y + 4 * k + u * 70 * k; sp[i * 3 + 2] = z + b * (1 + u * 5); sc[i * 4 + 3] = Math.min(1, u * 8) * Math.pow(1 - u, 1.4); } sg.attributes.position.needsUpdate = sg.attributes.color.needsUpdate = true; });
+      const B = FX().billows, sn = 64, sl = []; for (let i = 0; i < sn; i++) sl.push([R(), (R() - .5) * 4, (R() - .5) * 4]);
+      if (B && o.billows !== false) {
+        // lit by the sun or the moon, shaded by the smoke between, and glowing at its foot (K.fx.billows)
+        const c0 = o.smokeCol ? new T.Color(o.smokeCol) : null, m0 = c0 ? Math.max(c0.r, c0.g, c0.b, 1e-4) : 1, base = c0 ? [c0.r / m0, c0.g / m0, c0.b / m0] : [1, .97, .93], sz = sl.map(() => .75 + R() * .6);
+        const P = sl.map(() => ({ p: [x, y, z], s: 1, c: [0, 0, 0], a: 0, heat: 0 }));
+        sm = B(S, P, { name: 'Smoke of a fire', reach: 90 * k, fire: o.glow || '#ff7a2a' });
+        S.up(t => { for (let i = 0; i < sn; i++) { const [p, a, b] = sl[i], u = (p + t * .05) % 1, e = P[i], w = Math.pow(u, .8), g = (.15 + .2 * u) * (.65 + .3 * sz[i]);
+          e.p[0] = x + a * (.35 + u * 5) * k + u * 30 * k; e.p[1] = y + (3 + u * 70) * k; e.p[2] = z + b * (.35 + u * 5) * k; e.s = k * (3 + 11 * w) * sz[i]; e.c[0] = g * base[0]; e.c[1] = g * base[1]; e.c[2] = g * base[2];
+          e.a = .5 * Math.min(1, u * 14) * Math.pow(1 - u, 1.8); e.glow = .7 * Math.exp(-u * 11); /* the fire lights the foot of its own smoke */ e.heat = u < .07 ? (1 - u / .07) * (.2 + .45 * sz[i]) : 0; } sm.userData.refresh(); });
+      } else {
+        const sp = new Float32Array(sn * 3), sc = new Float32Array(sn * 4).fill(1);
+        const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('color', new T.BufferAttribute(sc, 4));
+        sm = new T.Points(sg, FX().points('smoke', { map: smokeTex, color: o.smokeCol || '#1a1715', size: 26 * k, vertexColors: true, transparent: true, opacity: .5, depthWrite: false }));
+        S.add(sm);
+        S.up(t => { for (let i = 0; i < sn; i++) { const [p, a, b] = sl[i], u = (p + t * .05) % 1; sp[i * 3] = x + a * (1 + u * 5) + u * 30 * k; sp[i * 3 + 1] = y + 4 * k + u * 70 * k; sp[i * 3 + 2] = z + b * (1 + u * 5); sc[i * 4 + 3] = Math.min(1, u * 8) * Math.pow(1 - u, 1.4); } sg.attributes.position.needsUpdate = sg.attributes.color.needsUpdate = true; });
+      }
     }
     S.up(t => {
       for (let i = 0; i < n; i++) { const [p, a, b, sp, ph] = life[i], u = (p + t * sp * .8) % 1, w = (1 - u) * (1 - u * .35), sway = Math.sin(u * 7 + ph + t * 3) * .3 * k * u, v = Math.pow(1 - u, 1.6) * (.35 + .65 * Math.min(1, u * 9));

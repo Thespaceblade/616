@@ -11,7 +11,8 @@
 //   k.small(); k.big();                           what follows casts no shadow / casts one
 //   k.hydrant(x, z), k.car(x, z, ry, { type, col, wreck }), k.rubble(x, z, r, n) ...   see the props below
 //   k.person(x, z, ry, { role: 'cop' | 'fire' | '', pose, outfit })   a CH civilian, dressed
-//   k.smoke([[x, y, z, size, shade, alpha], ...])   soft puffs that face the camera
+//   k.smoke([[x, y, z, size, shade, alpha], ...])   soft puffs that face the camera; STK.kit(S, { smoke: 'billows' }) draws all
+//                                                 of a kit's puffs lit and self-shadowed (K.fx.billows) instead of as plain veils
 //   k.finish()                                    adds the merged meshes to the scene
 // Surfaces: matte, paint, metal, glass, lit (unlit, for lamps and screens; colours may exceed 1), decal (on the ground).
 window.STK = (() => {
@@ -205,17 +206,24 @@ window.STK = (() => {
         }
         layers.clear(); if (fleet) { g.add(fleet); fleet = null; }
         if (puffs.length) {
-          // by size, shade and density class: a Points material has one size, colour and opacity (and the look
-          // finishes such veils by their uniform opacity, so nothing is kept in the vertices)
-          const cls = new Map();
-          for (const p of puffs) {
-            const size = p[3] < 2.5 ? 1.6 : p[3] < 7 ? 4.5 : p[3] < 18 ? 11 : p[3] < 45 ? 28 : 70, sh = p[4] < .18 ? .09 : p[4] < .45 ? .3 : p[4] < .75 ? .62 : .88, al = Math.min(1, p[5] * p[3] / size), a = al < .2 ? .13 : al < .42 ? .3 : .58;
-            const key = size + '|' + sh + '|' + a; if (!cls.has(key)) cls.set(key, { size, sh, a, pos: [] }); cls.get(key).pos.push(p[0], p[1], p[2]);
-          }
-          for (const c of cls.values()) {
-            const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(c.pos, 3));
-            const pm = K.fx.points('smoke', { map: K.smokeTex, size: c.size * 2.2, color: new T.Color(c.sh, c.sh * .985, c.sh * .96), opacity: c.a, transparent: true, depthWrite: false, sizeAttenuation: true });
-            const pts = new T.Points(geo, pm); pts.name = name + ' smoke'; pts.renderOrder = 5; g.add(pts);
+          // A kit made with smoke: 'billows' has them lit by the sun and the sky, and shaded by the puffs between: one draw (K.fx.billows). Pale dust is laid wider and
+          // thicker than dark smoke, so that it veils the air as much as the plain points did. the kit's option smoke: 'points' keeps the plain veils.
+          if (K.fx.billows && opt.smoke === 'billows' && !/[?&]smoke=points\b/.test(location.search)) {   // ?smoke=points: the plain veils, to compare
+            const lit = K.fx.billows(S, puffs.map(p => ({ p: [p[0], p[1], p[2]], s: p[3] * (1.2 + .3 * p[4]), c: [1, .985, .96].map(q => q * (.07 + p[4] * .55 + p[4] * p[4] * .45)), a: Math.min(1, p[5] * (1 + .35 * p[4])), heat: 0 })), { parent: g, name: name + ' smoke', order: 5, reach: 60 });
+            lit.userData.dry = true;
+          } else {
+            // by size, shade and density class: a Points material has one size, colour and opacity (and the look
+            // finishes such veils by their uniform opacity, so nothing is kept in the vertices)
+            const cls = new Map();
+            for (const p of puffs) {
+              const size = p[3] < 2.5 ? 1.6 : p[3] < 7 ? 4.5 : p[3] < 18 ? 11 : p[3] < 45 ? 28 : 70, sh = p[4] < .18 ? .09 : p[4] < .45 ? .3 : p[4] < .75 ? .62 : .88, al = Math.min(1, p[5] * p[3] / size), a = al < .2 ? .13 : al < .42 ? .3 : .58;
+              const key = size + '|' + sh + '|' + a; if (!cls.has(key)) cls.set(key, { size, sh, a, pos: [] }); cls.get(key).pos.push(p[0], p[1], p[2]);
+            }
+            for (const c of cls.values()) {
+              const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(c.pos, 3));
+              const pm = K.fx.points('smoke', { map: K.smokeTex, size: c.size * 2.2, color: new T.Color(c.sh, c.sh * .985, c.sh * .96), opacity: c.a, transparent: true, depthWrite: false, sizeAttenuation: true });
+              const pts = new T.Points(geo, pm); pts.name = name + ' smoke'; pts.renderOrder = 5; g.add(pts);
+            }
           }
           puffs = [];
         }

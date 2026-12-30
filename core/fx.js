@@ -130,11 +130,88 @@
     m.customProgramCacheKey = () => '616-uneven';
     return m;
   }
+  // ---------- smoke, dust and fire that the sun lights (grown in scenes/triskelion.js)
+  // K.fx.billows(S, puffs, o) draws every puff in one draw. A puff is a card that faces the eye with the shape of a billow painted
+  // on it: its slope in red and green, a pattern for the heat in blue, how thick it is in alpha. The sun lights it by that slope,
+  // less what the puffs between it and the sun take away; the sky lights it from above and the ground from below.
+  //   puffs: [{ p: [x, y, z], s: size in metres, c: [r, g, b], a: thickness, heat: 0 (smoke, dust, spray) to 1 (flame),
+  //            glow: 0 to 1, how much of a fire's own light falls on it (o.fire: that light's colour) }]
+  //   o: sun (a direction; else the scene's), few (the share of the puffs a small screen keeps: each then stands for more),
+  //      key, sky, low (the colours of the three lights; else the scene's own sun and sky, followed as they change),
+  //      reach (metres over which smoke shades smoke, 170), parent, name, order
+  //   -> the mesh; mesh.userData.refresh() after moving or changing the puffs (smoke that rises: K.fire): shaded and sorted
+  //      again when next drawn, however many times it was asked
+  // K.fx.billows.maker(R, few) -> { puffs, put, plume, burst }: the list, and the ways to fill it:
+  //   put(p, size, colour, thickness, heat)   one puff; colour: a grey (0..1) or [r, g, b]
+  //   plume(p, d, s0, s1, n, { tone, hot, a, curl, pale })   a column that leaves p and leans along d (metres), opening from s0 to s1; hot at its foot
+  //   burst(p, r, n, { to, heat, tone })      fire at its heart, soot and dust thrown out round it, more to one side
+  const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = c => new T.Color(c), lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, rng = (...a) => K.rng(...a);
+  let noise3 = null; const noise = (x, y, z) => (noise3 || (noise3 = (() => { const R = rng(616), P = Float32Array.from({ length: 4096 }, () => R()), h = (x, y, z) => P[(x * 374761 + y * 668265 + z * 1274126 & 0x7fffffff) % 4093]; return (x, y, z = 0) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); w *= w * (3 - 2 * w); const e = q => lerp(lerp(h(i, j, q), h(i + 1, j, q), u), lerp(h(i, j + 1, q), h(i + 1, j + 1, q), u), v); return lerp(e(k), e(k + 1), w); }; })()))(x, y, z);
+  const fbm = (x, y, z = 0, n = 4) => { let s = 0, a = .5, t = 0; for (let i = 0; i < n; i++) { s += a * noise(x, y, z); t += a; a *= .5; x = x * 2.03 + 11; y = y * 2.03 + 7; z *= 2.03; } return s / t; };
+  let billowTex = null; const billowsA = {}, billowMap = () => billowTex || (billowTex = (() => {
+    const n = 256, im = { data: new Uint8ClampedArray(n * n * 16) }, h = new Float32Array(n * n);
+    for (let k = 0; k < 4; k++) {
+      const ox = (k % 2) * n, oy = (k >> 1) * n, bill = (x, y, z, o = 5) => { let s = 0, a = .5, t = 0; for (let i = 0; i < o; i++) { const v = noise(x, y, z) * 2 - 1; s += a * Math.sqrt(v * v + .006); t += a; a *= .5; x = x * 2.05 + 3; y = y * 2.05 + 5; z += 7; } return s / t; };
+      const den = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 - 1, y = (j + .5) / n * 2 - 1, r = Math.hypot(x, y), b = Math.min(1, bill(x * 2.3 + 9 + k * 17, y * 2.3 + 9, k * 5.3) * 1.9), e = 1 - r * 1.1 - (1 - b) * .6; den[j * n + i] = Math.pow(sm(-.2, .5, e), 1.25) * sm(1, .8, r); h[j * n + i] = Math.sqrt(Math.max(0, 1.05 - r * r)) * .6 + bill(x * 1.9 + 9 + k * 17, y * 1.9 + 9, k * 5.3, 3) * .5; }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = ((j + oy) * n * 2 + i + ox) * 4, a = h[j * n + Math.min(n - 1, i + 1)] - h[j * n + Math.max(0, i - 1)], b = h[Math.min(n - 1, j + 1) * n + i] - h[Math.max(0, j - 1) * n + i]; im.data[q] = clamp(128 - a * n * .5 * 40, 0, 255); im.data[q + 1] = clamp(128 + b * n * .5 * 40, 0, 255); im.data[q + 2] = 255 * clamp(fbm(i / 26 + k * 9, j / 26, k * 3) * 1.9 - .45, 0, 1); im.data[q + 3] = 255; h.d = 0; den[j * n + i] = den[j * n + i]; }
+      // alpha goes in a second picture: a canvas would lose the colours where it is clear
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) (billowsA.a ??= new Uint8Array(n * n * 4))[(oy + j) * n * 2 + ox + i] = 255 * den[j * n + i];
+    }
+    const d = new Uint8Array(n * n * 16); for (let i = 0; i < n * n * 4; i++) { d[i * 4] = im.data[i * 4]; d[i * 4 + 1] = im.data[i * 4 + 1]; d[i * 4 + 2] = im.data[i * 4 + 2]; d[i * 4 + 3] = billowsA.a[i]; }
+    const t = new T.DataTexture(d, n * 2, n * 2); t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.needsUpdate = true; return K.shared(t);
+  })());
+  function billows(S, puffs, o = {}) {
+    const few = o.few || 1, lit = S._sun || S.sunLight, sun = o.sun || (lit ? lit.position.clone().sub(lit.target.position).normalize() : V(-.62, .66, .3).normalize()), reach = o.reach || 170;
+    const n = puffs.length, R = rng(8), q = new T.PlaneGeometry(1, 1), g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+    let mesh = null, took = !!o.sun, stale = false, found = null; const inv = new T.Matrix4();
+    const sunL = sun.clone(), shade = () => { if (mesh && mesh.parent !== S.scene) { mesh.updateWorldMatrix(true, false); sunL.copy(sun).transformDirection(inv.copy(mesh.matrixWorld).invert()); } for (const e of puffs) { let t = 0; for (const f of puffs) { if (f === e) continue; const x = f.p[0] - e.p[0], y = f.p[1] - e.p[1], z = f.p[2] - e.p[2], l = x * sunL.x + y * sunL.y + z * sunL.z; if (l <= 0 || l > reach) continue; const d = x * x + y * y + z * z - l * l, r = f.s * .42; if (d < r * r) t += f.a * (1 - f.heat) * (1 - Math.sqrt(d) / r) * Math.min(1, l / (e.s * .4)); } e.lit = Math.exp(-t * .3 / few); } };
+    for (const e of puffs) e.k = [R(), R() * 4 | 0]; shade();
+    const A = new Float32Array(n * 4), B = new Float32Array(n * 4), D = new Float32Array(n * 4), at = [A, B, D].map(a => new T.InstancedBufferAttribute(a, 4)); ['iP', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, at[i])); g.instanceCount = n;
+    const m = fx.shader('smoke', { transparent: true, depthWrite: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { map: { value: billowMap() }, sun: { value: sun.clone() }, key: { value: C(o.key || '#000000') }, sky: { value: C(o.sky || '#000000') }, low: { value: C(o.low || '#000000') }, fire: { value: C(o.fire || '#ff8a3a').multiplyScalar(o.fireGain ?? 2.4) } },
+      vertexShader: `attribute vec4 iP, iC, iD; varying vec2 vUv; varying vec4 vC; varying vec3 vL, vU, vK; uniform vec3 sun;
+        void main() { vec4 mv = modelViewMatrix * vec4(iP.xyz, 1.); float r = iD.x * 6.2832; mat2 m = mat2(cos(r), sin(r), -sin(r), cos(r)); vec3 l = (viewMatrix * vec4(sun, 0.)).xyz, u = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; vL = vec3(l.xy * m, l.z); vU = vec3(u.xy * m, u.z);
+          vec4 near = mv; near.xyz *= 1. - min(.5, iP.w * .34 / max(1., length(mv.xyz))); mv.xy += m * position.xy * iP.w; near = projectionMatrix * near; gl_Position = projectionMatrix * mv; gl_Position.z = near.z / near.w * gl_Position.w;
+          float tile = mod(iD.y, 4.); vUv = (uv + vec2(mod(tile, 2.), floor(tile / 2.))) * .5; vC = iC; vK = vec3(iD.z, iD.w, floor(iD.y / 4.) / 63.); }`,
+      fragmentShader: `uniform sampler2D map; uniform vec3 key, sky, low, fire; varying vec2 vUv; varying vec4 vC; varying vec3 vL, vU, vK;
+        void main() { vec4 t = texture2D(map, vUv); vec2 q = (t.xy * 2. - 1.) * .58; vec3 n = normalize(vec3(q.x, -q.y, .85)); float a = t.a * vC.a, w = max(0., dot(n, vL) * .62 + .38);
+          vec3 c = vC.rgb * (key * w * w * vK.y + mix(low, sky, dot(n, vU) * .5 + .5) * (.35 + .65 * vK.y) + fire * vK.z * (.75 - .25 * dot(n, vU)));
+          float h = clamp(vK.x * 1.5 - .75 + t.b * .95 * step(.01, vK.x) - (1. - t.a) * .25, 0., 1.); vec3 f = mix(mix(vec3(.5, .035, .004), vec3(3.4, .75, .07), smoothstep(.08, .45, h)), vec3(9., 4.6, 1.3), smoothstep(.45, .95, h)); float k = smoothstep(.03, .3, h);
+          c = mix(c, f, k); gl_FragColor = vec4(c, a);
+          #include <tonemapping_fragment>
+          #include <encodings_fragment>
+          gl_FragColor.rgb *= a;
+        }` });
+    mesh = new T.Mesh(g, m); mesh.name = o.name || 'Smoke and fire'; mesh.frustumCulled = false; mesh.renderOrder = o.order ?? 6; mesh.castShadow = mesh.receiveShadow = false; mesh.userData.noContact = true; (o.parent || S).add(mesh);
+    // far to near, for wherever the eye is: again when it has moved
+    const was = V(1e9), eye = V(), order = puffs.map((e, i) => i), dist = new Float32Array(n), sort = () => { for (let i = 0; i < n; i++) dist[i] = Math.hypot(puffs[i].p[0] - was.x, puffs[i].p[1] - was.y, puffs[i].p[2] - was.z); order.sort((i, j) => dist[j] - dist[i]); order.forEach((e, i) => { const f = puffs[e]; A.set([...f.p, f.s], i * 4); B.set([...f.c, f.a], i * 4); D.set([f.k[0], f.k[1] + 4 * Math.round(Math.min(1, Math.max(0, f.glow || 0)) * 63), f.heat, f.lit], i * 4); }); at.forEach(a => { a.needsUpdate = true; }); };
+    // The mesh's own hook, not the scene's (lib.js and water.js each keep that one for themselves). The order then reaches the
+    // card one frame after the eye has moved, so another frame is asked for. What water mirrors keeps the order of the eye.
+    if (Array.isArray(S.cam?.p)) was.set(...S.cam.p); sort(); was.setScalar(1e9);
+    mesh.onBeforeRender = function (r, sc, cam) { if (!cam.isPerspectiveCamera || cam.userData.mirror || !(cam.layers.mask & 1)) return; eye.setFromMatrixPosition(cam.matrixWorld); if (mesh.parent !== S.scene) mesh.worldToLocal(eye); if (stale) { stale = false; const t = performance.now(); shade(); was.copy(eye); sort(); billows.spent += performance.now() - t; billows.calls++; window.NYC?.redraw?.(2); } else if (eye.distanceTo(was) > (o.step || 6)) { was.copy(eye); sort(); billows.sorts++; window.NYC?.redraw?.(2); }
+      // the sun as the scene's look has set it, once that is known
+      const sl = S._sun || found?.d; if (!took && sl) { took = true; sun.copy(sl.position).sub(sl.target.position).normalize(); m.uniforms.sun.value.copy(sun); shade(); sort(); window.NYC?.redraw?.(2); }
+      // without colours of its own it takes the scene's light as it is now: the sun (or moon), the sky above and the ground below
+      // (a kit may be given a stand-in for the scene, with no lights of its own named on it: then they are looked for, once)
+      if (!found && !(S._sun || S.sunLight) && !S.hemiLight) { found = {}; sc.traverse(q => { if (q.isHemisphereLight && !found.h) found.h = q; if (q.isDirectionalLight && (!found.d || q.castShadow && !found.d.castShadow)) found.d = q; }); if (!found.d && !found.h) found = null; }
+      const d = S._sun || S.sunLight || found?.d, h = S.hemiLight || found?.h, u = m.uniforms; if (!o.key) d ? u.key.value.copy(d.color).multiplyScalar(d.intensity * .72) : u.key.value.setScalar(0);
+      if (!o.sky && h) u.sky.value.copy(h.color).multiplyScalar(h.intensity * .9); if (!o.low && h) u.low.value.copy(h.groundColor).multiplyScalar(h.intensity * .5); };
+    // for smoke that moves: after changing the puffs (p, s, c, a, heat), refresh() shades, sorts and sends them again
+    mesh.userData.refresh = () => { stale = true; };   // done once, when it is next drawn: a scene opening runs its clock a thousand ticks ahead without drawing mesh.userData.puffs = puffs;
+    return mesh;
+  }
+  billows.sorts = 0; billows.spent = 0; billows.calls = 0;   // milliseconds in refresh() so far, and how often: for a check of what moving smoke costs
+  billows.maker = (R, few = 1) => {
+    const puffs = [], rnd = a => (R() - .5) * 2 * a, put = (p, s, c, a, heat = 0) => puffs.push({ p, s, c: c.length ? c : [c, c * .97, c * .93], a, heat });
+    const plume = (p, d, s0, s1, n, { tone = .13, hot = .1, a = .62, curl = .42, pale = .34 } = {}) => { n = n * few | 0; for (let i = 0; i < n; i++) { const u = Math.pow((i + R()) / n, 1.15), s = lerp(s0, s1, Math.pow(u, .8)), b = s * curl, e = u * 6, q = [p[0] + d[0] * u + rnd(b) + (fbm(e, 1, p[0]) - .5) * d[1] * .3 * u, p[1] + d[1] * Math.pow(u, .85) + rnd(b * .7), p[2] + d[2] * u + rnd(b) + (fbm(e, 5, p[0]) - .5) * d[1] * .3 * u]; put(q, s * (.75 + R() * .6), lerp(tone, pale, u) * (.8 + R() * .5), a * (1 - sm(.4, 1, u) * .88), u < hot ? (1 - u / hot) * (.55 + R() * .45) : 0); } };
+    const burst = (p, r, n, { to = [0, 0, 0], heat = 1, tone = .13 } = {}) => { n = n * few | 0; for (let i = 0; i < n; i++) { const v = V(rnd(1), rnd(1), rnd(1)).normalize(), u = Math.pow(R(), .6), q = [0, 1, 2].map(k => p[k] + (v.getComponent(k) + to[k]) * r * u); put(q, r * lerp(.5, .85, u) * (.7 + R() * .6), tone * (.8 + R() * .8), .92, heat * clamp(1.15 - u * .75 - R() * .35, 0, 1)); } };
+    return { puffs, put, plume, burst, rnd };
+  };
   const fx = {
     kinds: FX,
     points: (kind, { even, ...o }) => { const m = tag(new T.PointsMaterial(o), 'fx', named(FX, kind, 'effect')); return SOFT[kind] && o.map && !even ? uneven(m) : m; },
     sprite: (kind, o) => tag(new T.SpriteMaterial(o), 'fx', named(FX, kind, 'effect')),
     line: (kind, o) => tag(new T.LineBasicMaterial(o), 'fx', named(FX, kind, 'effect')),
+    shader: (kind, o) => tag(K.mat.shader(o), 'fx', named(FX, kind, 'effect')),   // an effect with a program of its own
     // n loose points, moved by the scene each frame (pos, and col when tint: a colour per point)
     // fade: col holds four numbers a point, the last its own thickness (a column that thins as it rises)
     cloud(kind, n, size, color, map, add = true, op = 1, { tint = true, fade = false } = {}) {
@@ -152,5 +229,6 @@
     each: (root, f) => root.traverse(o => { const k = o.material && kinds.get(o.material); if (k) f(o, k); }),
   };
   lamp.kind = fx.kind = o => kinds.get(o) || kinds.get(o.material);
+  fx.billows = billows;
   K.lamp = lamp; K.fx = fx;
 })();

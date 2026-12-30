@@ -80,7 +80,7 @@
   // the water shows that by its angle, broken by ripples. userData.dry: left out of the reflection (grass, small far things).
   // o: chop (how rough), size (pixels across), land(x, z), near, least, night; still: no second camera, the sky alone shows in it.
   function surface(S, mesh, y, o = {}) {
-    const mat = mesh.material, cam = new T.PerspectiveCamera(), rt = o.still || o.share ? null : new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }), tm = new T.Matrix4(), size = new T.Vector2(), u = o.share || { natRT: { value: rt ? rt.texture : null }, natTM: { value: tm }, natT: { value: 0 }, natOn: { value: 0 }, natY: { value: y } };
+    const mat = mesh.material, cam = Object.assign(new T.PerspectiveCamera(), { userData: { mirror: true } }), rt = o.still || o.share ? null : new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }), tm = new T.Matrix4(), size = new T.Vector2(), u = o.share || { natRT: { value: rt ? rt.texture : null }, natTM: { value: tm }, natT: { value: 0 }, natOn: { value: 0 }, natY: { value: y } };
     let busy = false; cam.layers.set(1);
     if (rt || o.share) { mat.userData.mirrored = true; mat.userData.gloss = 0; }   // look.js: it has its reflection, the screen pass adds none
     if (o.shore) u.natShore = { value: o.shore.map };
@@ -177,7 +177,7 @@
   // looks its reflections up in it. Each mesh has its own picture and its own level; none is drawn into another's.
   const softs = new Set(); let within = false;
   function soft(S, mesh, o) {
-    const { max, min } = Math, y = o.y, rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), eye = new T.PerspectiveCamera(), M = new T.Matrix4(), at = new T.Vector3(), to = new T.Vector3(), size = new T.Vector2(), plane = new T.Plane(), cut = new T.Vector4(), q = new T.Vector4(), box = new T.Box3().setFromObject(mesh);
+    const { max, min } = Math, y = o.y, rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), eye = Object.assign(new T.PerspectiveCamera(), { userData: { mirror: true } }), M = new T.Matrix4(), at = new T.Vector3(), to = new T.Vector3(), size = new T.Vector2(), plane = new T.Plane(), cut = new T.Vector4(), q = new T.Vector4(), box = new T.Box3().setFromObject(mesh);
     // The part of the picture this water takes up, in -1..1 (its triangles cut at the eye); nothing outside it need be mirrored.
     const P = []; { const a = mesh.geometry.attributes.position, ix = mesh.geometry.index, v = new T.Vector3(); mesh.updateMatrixWorld(); for (let i = 0; i < (ix ? ix.count : a.count); i++) { v.fromBufferAttribute(a, ix ? ix.getX(i) : i).applyMatrix4(mesh.matrixWorld); P.push(v.x, v.y, v.z); } }
     const pv = new T.Matrix4(), part = [0, 0, 0, 0], see = cam => {
