@@ -657,7 +657,7 @@
 
   // Fisk on the screen: a tiny scene with the mayor at a podium, rendered into the screen's texture.
   function fiskScreen(S, k, A, x, y, z, ry, w, h) {
-    const rt = new T.WebGLRenderTarget(640, 360, { samples: 2 });
+    const rt = new T.WebGLRenderTarget(640, 360, { samples: 2 }); S.onDrop?.(() => rt.dispose());
     rt.texture.encoding = T.sRGBEncoding;
     const mini = new T.Scene(); mini.background = C('#0f1d3a');
     const mcam = new T.PerspectiveCamera(30, 16 / 9, .1, 50); mcam.position.set(.4, 1.55, 4.3); mcam.lookAt(0, 1.35, 0);

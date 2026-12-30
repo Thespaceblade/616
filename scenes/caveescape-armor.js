@@ -61,7 +61,7 @@ window.CAVE_ARMOR = (() => {
   slot.place = async S => {
     const none = { flames: [], reactor: null }, file = window.CAVE_ARMOR_TEST || slot.file, name = file || 'the figure'; if (!file && !slot.figure || file === 'none') return none;   // CAVE_ARMOR_TEST: dev/caveescape.html only
     try {
-      let g; if (file) { const r = await fetch(file); if (!r.ok) throw new Error('did not load (' + r.status + ')'); g = await read(await r.arrayBuffer()); } else g = await slot.figure(S);
+      let g; if (file) g = await read((await K.data(file, { as: 'bytes' })).buffer); else g = await slot.figure(S);   // (lib.js: a file is given up after 30 s without a byte)
       g.name = 'Armor'; g.scale.setScalar(slot.scale); g.position.set(slot.x, 0, slot.z); g.rotation.y = slot.ry; g.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(g), tall = box.max.y - box.min.y; if (!(tall > 1.5 && tall < 3.5)) console.warn(`Armor slot: ${name} is ${tall.toFixed(2)} m tall; is it in metres?`); if (Math.abs(box.min.y) > .1) console.warn(`Armor slot: the lowest point of ${name} is ${box.min.y.toFixed(2)} m from the ground.`);
       const ends = []; g.traverse(o => { if (/^(flamethrower|reactor)/i.test(o.name)) ends.push({ name: o.name.toLowerCase(), p: o.getWorldPosition(new T.Vector3()), d: o.getWorldDirection(new T.Vector3()) }); });

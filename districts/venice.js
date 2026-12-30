@@ -11,7 +11,7 @@ window.VENICE = (() => {
   const { Solid, wind, area, inset } = LONDON, { pts, inside, near, lerp, clamp, small, skin, aged } = LONDON.parts;
   const hash = n => { const s = sin(n * 127.1 + 11.7) * 43758.5453; return s - floor(s); };
   let data = null;
-  const load = () => data || (data = fetch(`data/venice/rialto.json${window.V616 && V616.d ? '?v=' + V616.d : ''}`).then(r => { if (!r.ok) throw new Error('data/venice ' + r.status); return r.json(); }).catch(e => { data = null; throw e; }));
+  const load = () => data || (data = K.data('data/venice/rialto.json').catch(e => { data = null; throw e; }));
   // The bridge: its middle, the way it runs (local x from the San Polo side to the San Marco side) and its size
   const BR = { x: 2.3, z: -5.6, ry: -atan2(29, 37), half: 24, w: 11.2, span: 14.4, crown: 5.5, top: 6.5 };
   const local = (x, z) => { const a = x - BR.x, b = z - BR.z, c = cos(BR.ry), s = sin(BR.ry); return [a * c - b * s, a * s + b * c]; };

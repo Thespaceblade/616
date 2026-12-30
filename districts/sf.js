@@ -12,7 +12,7 @@ window.SF = (() => {
   const { Solid, wind, area } = LONDON, { inside, lerp, clamp, small, aged, skin: lskin } = LONDON.parts;
   const pts = f => { const p = []; for (let i = 0; i < f.length; i += 2) p.push([f[i] / 10, f[i + 1] / 10]); return p; };
   const hash = n => { const s = sin(n * 127.1 + 11.7) * 43758.5453; return s - floor(s); };
-  const store = {}, load = n => store[n] || (store[n] = fetch(`data/sf/${n}.json${window.V616 && V616.d ? '?v=' + V616.d : ''}`).then(r => { if (!r.ok) throw new Error('data/sf/' + n + ' ' + r.status); return r.json(); }).catch(e => { delete store[n]; throw e; }));
+  const store = {}, load = n => store[n] || (store[n] = K.data(`data/sf/${n}.json`).catch(e => { delete store[n]; throw e; }));
 
   // The London solid with one frame shared by all of them, so a house front sets it once: x along the wall as you face it, y up,
   // z out towards you.

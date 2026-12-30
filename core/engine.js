@@ -1,7 +1,28 @@
-{
+engine: {
   const T = THREE, E = window.EVENTS, cache = {};
   const canvas = document.getElementById('gl');
-  const renderer = new T.WebGLRenderer({ canvas, logarithmicDepthBuffer: /[?&]logz=1/.test(location.search), antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // A browser may give no WebGL at all (none on the machine, switched off, or refused after the graphics card was lost and
+  // the page opened anew, below). The page is still its words, its timeline and its navigation: the pages get an engine that
+  // draws nothing and says so in place of each picture, and nothing below this runs. No reload from here, so no loop.
+  let made = null;
+  try { made = new T.WebGLRenderer({ canvas, logarithmicDepthBuffer: /[?&]logz=1/.test(location.search), antialias: true, alpha: true, powerPreference: 'high-performance' }); if (made.getContext().isContextLost()) made = null; }
+  catch (e) { console.error('No WebGL', e); made = null; }
+  if (!made) {
+    const views = [], none = () => {}, say = v => { if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This picture needs WebGL, which this browser is not giving.'; } };
+    const makeView = (el, key, opts = {}) => { const v = { el, key, opts, labels: el.querySelector('.labels'), load: el.querySelector('.load'), ctl: el.querySelector('.ctl'), state: 'error' }; views.push(v); say(v); return v; };
+    const go = (v, key) => { if (!v) return; v.key = key; say(v); try { v.opts.onScene?.(key); } catch (e) { console.warn(e); } };
+    canvas.style.display = 'none';
+    window.NYC = { plain: true, renderer: null, redraw: none, still: true, makeView, makeReel: (el, keys, o = {}) => makeView(el, o.rest ?? keys[0], { passive: true }), show: go, travel: go, warm: none, next: none, need: async () => {}, soon: none,
+      has: () => false, fly: none, dolly: none, resetView: none, flyToEvent: none, only: none, swoop: async () => {}, takeOver: none, handBack: none, picture: async () => document.createElement('canvas'), missing: () => '', drawn: () => false,
+      held: () => ({ plain: true }), views, EV_LL: {}, events: E };
+    break engine;
+  }
+  const renderer = made;
+  // Every render target made from here on is listed until it is disposed, so that what the page holds can be read (NYC.held).
+  // (three's own, made inside it, are not: shadow maps are found through their lights, reflection maps through sky.js.)
+  const targets = new Set();
+  { const Base = T.WebGLRenderTarget;
+    try { T.WebGLRenderTarget = class extends Base { constructor(...a) { super(...a); targets.add(this); this.addEventListener('dispose', () => targets.delete(this)); } }; } catch (e) { console.warn(e); } }
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.setScissorTest(true);
@@ -63,15 +84,25 @@
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
   const ver = p => { const h = window.V616 && V616.f && V616.f[p]; return h ? p + '?v=' + h : p; };
-  const scripts = new Map();
+  // A script element says nothing while its file arrives, so one that hangs could not be told from one that is slow. The
+  // file is fetched first (lib.js K.data: given up after 30 s without a byte, however long a download that keeps coming
+  // takes), which leaves it in the browser's cache; the element then has it from there. Elements go in in the order asked,
+  // and run in it. A script that fails is forgotten, so asking again fetches it anew.
+  const scripts = new Map(); let row = Promise.resolve();
   function script(src) {
-    if (!scripts.has(src)) scripts.set(src, [...document.scripts].some(s => s.getAttribute('src')?.split('?')[0] === src) ? Promise.resolve() : new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = ver(src); s.async = false;   // run in the order asked
-      // (a request that neither arrives nor fails is given up after a minute: the view then says so, and asking again fetches it anew)
-      const fail = () => { clearTimeout(late); scripts.delete(src); s.remove(); no(new Error(src + ' did not load')); }, late = setTimeout(fail, 60000);
-      s.onload = () => { clearTimeout(late); ok(); }; s.onerror = fail;
-      document.head.appendChild(s);
-    }));
+    if (!scripts.has(src)) scripts.set(src, [...document.scripts].some(s => s.getAttribute('src')?.split('?')[0] === src) ? Promise.resolve() : (() => {
+      const url = ver(src), file = K.data(url, { as: 'bytes', stamp: false }); file.catch(() => {});
+      const put = row.then(() => file).then(() => {
+        const s = document.createElement('script'); s.src = url; s.async = false;   // run in the order asked
+        const run = new Promise((ok, no) => {
+          const fail = () => { clearTimeout(late); s.remove(); no(Object.assign(new Error(src + ' did not load'), { stalled: true })); }, late = setTimeout(fail, 30000);
+          s.onload = () => { clearTimeout(late); ok(); }; s.onerror = fail;
+        });
+        document.head.appendChild(s); return { run };
+      });
+      row = put.then(() => {}, () => {});
+      return put.then(p => p.run).catch(e => { scripts.delete(src); throw e; });
+    })());
     return scripts.get(src);
   }
   // Fetched into the cache without running, for a scene that may come next (the next event in line).
@@ -251,7 +282,9 @@
   // its buffers on the GPU, and its arrays through three's attribute cache.
   function drop(S) {
     S.dropped = true;
-    if (S.dispose) S.dispose();
+    // Its sky first (sky.js): the cloud panorama and the reflection map it holds are counted, and freed when no other scene has them.
+    try { S._sky?.dispose?.(); } catch (e) { console.warn(e); } S.scene.environment = null;
+    if (S.dispose) S.dispose();   // (lib.js: materials, textures, shadow maps, and what the scene asked to have let go, S.onDrop: water's mirrors)
     window.LOOK?.forget?.(S);
     const keep = new Set(); for (const L of built.values()) L.scene.traverse(o => { if (o.geometry) keep.add(o.geometry); });
     S.scene.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); });
@@ -281,12 +314,10 @@
     return cache[id];
   }
   async function fetchData(id, onBytes) {
-    const url = id.endsWith('.bin') || id.endsWith('.json') ? id : `data/s/${id}.json`, res = await fetch(window.V616 && V616.d ? url + '?v=' + V616.d : url);
-    if (!res.ok) throw new Error(id + " HTTP " + res.status);
-    const total = +res.headers.get('content-length') || 0, rd = res.body.getReader(), parts = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; beat = performance.now(); onBytes && onBytes(got, total); }
-    const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
-    return id.endsWith('.bin') ? buf.buffer : JSON.parse(new TextDecoder().decode(buf));
+    // (lib.js K.data: stamped, and given up after 30 s without a byte, so a request that hangs fails and can be asked again)
+    const url = id.endsWith('.bin') || id.endsWith('.json') ? id : `data/s/${id}.json`;
+    const file = await K.data(url, { onBytes: onBytes && ((n, got, total) => onBytes(got, total)) });
+    return id.endsWith('.bin') ? file.buffer : file;
   }
 
   // What a built scene needs before its first frame; safe to repeat (objects streamed in later are caught).
@@ -413,9 +444,10 @@
       }
     } catch (e) {
       if (v.key !== key) return;
-      console.error(e); if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } v.state = 'error'; redraw(2);
+      console.error(e); lost(v);
     }
   }
+  function lost(v) { if (v.load) { v.load.hidden = false; v.load.classList.add('failed'); v.load.textContent = 'This view could not load.'; } v.state = 'error'; redraw(2); }
   // Long work lets a frame through every few milliseconds while a view is drawing.
   const live = () => views.some(v => v.trip || v.state === 'ready');
   // While a view waits in its cloud the page is alive too (the cloud drifts, the timeline scrolls, buttons
@@ -440,7 +472,7 @@
   // ends when that work has gone quiet for too long: unless(p, ms, what) is p, or an error after ms without a beat.
   let breath = 0, beat = 0;
   const unless = (p, ms, what) => new Promise((ok, no) => {
-    const t0 = performance.now(), id = setInterval(() => { if (performance.now() - Math.max(t0, beat) > ms) { clearInterval(id); no(new Error(what + ': nothing for ' + ms / 1000 + ' s')); } }, 500);
+    const t0 = performance.now(), id = setInterval(() => { if (performance.now() - Math.max(t0, beat, K.data.beat) > ms) { clearInterval(id); no(Object.assign(new Error(what + ': nothing for ' + ms / 1000 + ' s'), { stalled: true })); } }, 500);
     Promise.resolve(p).then(ok, no).finally(() => clearInterval(id));
   });
   K.breathe = async () => {
@@ -496,7 +528,8 @@
     } catch (error) {
       // Event details are added after the neighborhood. Keep that usable
       // if a landmark builder fails before the scene supplies its camera.
-      if (!S._ix || !S.skyMesh) throw error;
+      // (a scene that will not be shown is let go like one that was: its sky, mirrors and entries in the modules' lists)
+      if (!S._ix || !S.skyMesh) { try { drop(S); } catch (e) { console.warn(e); } throw error; }
       console.warn('Incomplete scene', key, error);
       const radius = Math.min(D.r, 450);
       S.cam ??= { p: [-.55 * radius, radius, radius], t: [0, 20, 0], fov: 45 };
@@ -590,7 +623,8 @@
     if (v.load) v.load.hidden = true;
     v.trip = { to: key, pin: o.pin, S: cur, pose: at, leg: null, speed: v.trip ? v.trip.speed : 0, fade: v.trip ? v.trip.fade : null, veil: was ? was.veil : 0, flow: was ? was.flow : 0, day: was ? was.day : null, cams: v.trip ? v.trip.cams : new Map(), wait: 0,
       far: zone(cur.key) !== zone(key), direct: key !== 'today' && cur.key !== 'today' && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1500, clock: cur.key === 'today' && key !== 'today' && zone(key) === 'nyc' };
-    const fail = e => { if (v.trip && v.trip.to === key) { console.error(e); show(v, key); } };
+    // (a scene that failed in flight is tried once more from the cloud; not one whose files stopped arriving, which would wait as long again)
+    const fail = e => { if (v.trip && v.trip.to === key) { console.error(e); show(v, key); if (e && e.stalled) lost(v); } };
     if (!built.has(key)) produce(key).catch(fail);
     const by = v.trip.far ? 'world' : 'today';
     if (key !== by && cur.key !== by && (v.trip.far || !v.trip.direct) && !built.has(by)) produce(by).catch(fail);
@@ -1773,5 +1807,18 @@
       build(v);
     }
   }, 500);
-  window.NYC = { renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
+  // What the page holds on the graphics card, for a check from outside: counts, and bytes as calculated from sizes and formats
+  // (not read from the driver). scenes: those kept; skies: sky.js's cloud panoramas and reflection maps; mirrors: water's;
+  // shadows: the shadow maps of kept scenes' lights; targets: every other render target (the screen passes, the cloud, bakes).
+  function held() {
+    const px = t => t.width * t.height * (t.depth || 1), bpp = t => (t.texture.type === T.HalfFloatType ? 8 : t.texture.type === T.FloatType ? 16 : 4) * Math.max(1, t.samples ? 1 + t.samples : 1) + (t.depthBuffer || t.depthTexture ? 4 * Math.max(1, t.samples || 1) : 0);
+    const sky = K.sky?.held ? K.sky.held() : {}, out = { scenes: built.size, keys: [...built.keys()], building: building.size, ...sky, mirrors: 0, mirrorBytes: 0, shadows: 0, shadowBytes: 0, targets: 0, targetBytes: 0, engineReflections: environments.size, engineReflectionBytes: 0 };
+    for (const e of environments.values()) out.engineReflectionBytes += px(e) * 8;
+    const mirror = new Set(); for (const S of built.values()) S.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const u of Object.values(m?.uniforms || {})) if (u && u.value && u.value.isRenderTargetTexture) mirror.add(u.value); if (o.isLight && o.shadow && o.shadow.map) { out.shadows++; out.shadowBytes += px(o.shadow.map) * 8; } });
+    for (const t of targets) { const n = px(t) * bpp(t); if (t.texture.userData.mirror || mirror.has(t.texture) && t.texture.type === T.HalfFloatType && t.depthBuffer) { out.mirrors++; out.mirrorBytes += n; } else { out.targets++; out.targetBytes += n; } }
+    const m = renderer.info.memory; out.geometries = m.geometries; out.textures = m.textures; out.programs = renderer.info.programs.length;
+    out.bytes = (out.panoramaBytes || 0) + (out.reflectionBytes || 0) + out.mirrorBytes + out.shadowBytes + out.targetBytes + out.engineReflectionBytes;
+    return out;
+  }
+  window.NYC = { held, renderer, redraw, still: STILL, makeView, makeReel, show, travel, warm, next, need: key => need(key).catch(() => {}), soon, has: key => built.has(key), fly, dolly, resetView, flyToEvent, only, swoop, takeOver, handBack, picture, missing, drawn: key => !!built.get(key)?.drawn, views, EV_LL, events: E };
 }

@@ -170,6 +170,7 @@
       try { r.setRenderTarget(rt); r.render(scene, cam); } finally { [, r.toneMapping, sm.autoUpdate, sm.needsUpdate, r.outputEncoding, r.autoClear] = was; r.setRenderTarget(was[0], was[6], was[7]); }
     };
     S.scene.onBeforeRender = (r, scene, main) => { if (busy || !main.isPerspectiveCamera || main === cam) return; busy = true; try { draw(r, scene, main); } finally { busy = false; } };
+    if (rt) { rt.texture.userData.mirror = true; S.onDrop?.(() => rt.dispose()); }   // the mirrored picture goes with its scene (engine.js drop)
     return u;
   }
   // Slow water under a town (see the top of this file). The view from under the water: the camera turned over in the surface,
@@ -208,6 +209,7 @@
     mat.customProgramCacheKey = () => 'london-mirror' + JSON.stringify([o.f, o.a, o.blur, o.reach]);
     if (mesh.material) mesh.material.dispose(); mesh.material = mat; mesh.name += ' mirror'; S.up(t => { u.uT.value = t; });
     softs.add(mesh); const reach = o.far || 1e9;
+    rt.texture.userData.mirror = true; S.onDrop?.(() => { softs.delete(mesh); rt.dispose(); });   // with its scene (engine.js drop): the list held every water ever made, and its scene with it
     mesh.onBeforeRender = (r, scene, cam) => {
       if (within || !cam.isPerspectiveCamera) return; at.setFromMatrixPosition(cam.matrixWorld); if (at.y <= y + .05 || box.distanceToPoint(at) > reach || !see(cam)) return;
       r.getDrawingBufferSize(size); const w = max(16, Math.round(size.x * (o.res || .6))), h = max(16, Math.round(size.y * (o.res || .6))); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);

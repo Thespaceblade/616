@@ -223,9 +223,8 @@
   // The planet, read off the picture part by part (one square under another): maps = how far inland, how much cloud, how
   // hot the gash, where the ground is torn open and not under water; the body of the energy over it; colours = the ground's own, the sea's, the cloud's, each carried on beneath whatever hides it.
   async function load() {
-    const v = window.V616 && V616.d ? '?v=' + V616.d : '', res = await fetch('data/s/battleworld.json' + v); if (!res.ok) throw new Error('battleworld HTTP ' + res.status);
-    const d = await res.json(), open = async src => { const img = new Image(); img.src = src; await img.decode(); return img; };
-    const [maps, colours] = await Promise.all([open(d.maps), open(d.colours)]); return { ...d, maps, colours };
+    const d = await K.data('data/s/battleworld.json');   // (lib.js: stamped, given up after 30 s without a byte; its pictures likewise)
+    const [maps, colours] = await Promise.all([K.picture(d.maps), K.picture(d.colours)]); return { ...d, maps, colours };
   }
   // one square of the maps at n x n, as canvas
   function square(d, k, n) { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; x.imageSmoothingQuality = 'high'; x.drawImage(d.maps, 0, k * d.n, d.n, d.n, 0, 0, n, n); return c; }
@@ -307,7 +306,7 @@
   const SPAN = [1.32, 1.68];   // how much of the globe each half takes in: they overlap by some degrees
   async function surface(S, d, view, small, high, ready) {
     const gl = NYC.renderer, max = gl.capabilities.maxTextureSize, tile = 1024, sizes = small ? [2048, 1536, 512] : [Math.min(4096, max), 3072, 768];
-    const outs = sizes.map(n => { const o = new T.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); o.texture.anisotropy = 8; return o; });
+    const outs = sizes.map(n => { const o = new T.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); o.texture.anisotropy = 8; return o; }); S.onDrop?.(() => outs.forEach(o => o.dispose()));
     const uniforms = { sun: { value: SUN }, lattice: { value: LATTICE }, grads: { value: GRADS }, maps: { value: sheet(d) }, colours: { value: picture(d.colours, false) }, flow: { value: currents(square(d, 1, d.n)) }, high: { value: high.tex }, shape: { value: null },
       eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, texel: { value: 1 / d.n }, reach: { value: d.e }, ax: { value: view.ax }, ay: { value: view.ay }, side: { value: 1 }, wide: { value: 1 } };
     const scene = new T.Scene(), cam = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), mats = [SHAPE, LIGHT].map(fragmentShader => K.mat.shader({ uniforms, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })); quad.frustumCulled = false; scene.add(quad);

@@ -139,7 +139,7 @@
 
   const small = () => innerWidth < innerHeight * .8;
   async function picture(name) {
-    const v = window.V616 && V616.d ? '?v=' + V616.d : '', img = new Image(); img.src = `data/${name}.webp` + v; await img.decode();
+    const img = await K.picture(`data/${name}.webp`);   // (lib.js: stamped, given up after 30 s without a byte)
     const t = new T.Texture(img); t.flipY = false; t.wrapS = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
   }
   // Gold leaf stars, most of them specks, the few large ones cut with points.
@@ -165,7 +165,7 @@
     S.exposure = 1; S.near = 5; S.far = 64000; S.lookOwn = true; S.skyOwn = true;
     S._look = { name: 'world', screen: 1, soft: 0, blob: 0, glow: 0, env: 1, air: 0, ao: 0, bloom: [0, 1], grade: { sat: 1, con: 1, gain: [1, 1, 1], lift: [0, 0, 0] }, vig: 0 };
 
-    const cutting = fetch('data/earth-pieces.json' + (window.V616 && V616.d ? '?v=' + V616.d : '')).then(r => { if (!r.ok) throw new Error('earth-pieces HTTP ' + r.status); return r.json(); }); cutting.catch(() => {});
+    const cutting = K.data('data/earth-pieces.json'); cutting.catch(() => {});
     const [glass, came, cuts] = await Promise.all(['earth-glass', 'earth-came', 'earth-cuts'].map(picture)), pieces = await cutting;
     const own = (m, name) => { m.name = name; m.userData.nycFx = 1; m.material.userData.nycFx = 1; return S.add(m); };
     const dusk = { value: 0 }, sky_ = { fall: { value: 0 }, red: { value: 0 }, rimmed: { value: 1 }, bare: { value: 0 }, dawn: { value: 0 }, axis: { value: new T.Vector3(1, 0, 0) } };
