@@ -36,5 +36,7 @@ dev/*
 !dev/wreck.html
 !dev/towerbridge.html
 !dev/whitehouse.html
+!dev/asgard.html
+!dev/asgard-crystal.js
 !dev/svartalfheim.html
 notes/
