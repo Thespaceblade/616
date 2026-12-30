@@ -42,5 +42,6 @@ dev/*
 !dev/asgard.html
 !dev/asgard-crystal.js
 !dev/asgard-attack.html
+!dev/svartalfheim.html
 notes/
 !dev/malibu-attack.html
