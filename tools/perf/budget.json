@@ -9,7 +9,7 @@
   "ultron": { "local": { "tris": 1630670, "calls": 593, "secs": 15.6 }, "ci": { "tris": 1681936, "calls": 615, "secs": 392.5 } },
   "leipzig": { "local": { "tris": 535630, "calls": 197, "secs": 8.8 } },
   "londonGreenwich": { "local": { "tris": 1494203, "calls": 50, "secs": 8.6 } },
-  "londonBridge": { "local": { "tris": 918292, "calls": 96, "secs": 10.8 } },
+  "londonBridge": { "local": { "tris": 1539227, "calls": 231, "secs": 18.4 } },
   "londonCamden": { "local": { "tris": 1121583, "calls": 106, "secs": 8.2 } },
   "dcmonument": { "local": { "tris": 1258500, "calls": 392, "secs": 10.4 } },
   "dcwhitehouse": { "local": { "tris": 1899003, "calls": 474, "secs": 13.6 } },
