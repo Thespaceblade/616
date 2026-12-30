@@ -15,6 +15,8 @@ dev/*
 !dev/hydra-train.html
 !dev/valkyrie.html
 !dev/armor.html
+!dev/carrier.html
+!dev/carrier.js
 !dev/dc.html
 !dev/hydra-factory.html
 !dev/forest.html
