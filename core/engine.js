@@ -149,6 +149,8 @@ engine: {
     if (S.onStill) { try { S.onStill(S.t); } catch (e) { console.warn('still', S.key, e); } }
     run(0);   // lets followers (contact shadows, labels on moved parts) catch up with the composed frame
     S.scene.updateMatrixWorld(true);
+    // figures of a scene that joins no draws (batchScene does this for the others): laid on their pose, as finely as they are seen
+    if (window.CH?.settleAll) { try { CH.settleAll(S, [S.scene, ...(S.inner || [])], null, true); S.scene.updateMatrixWorld(true); } catch (e) { console.warn('settle', S.key, e); } }
     S.frozen = true; S.live = S.ups; S.ups = [];   // S.up() after this is run once, on the next frame drawn (below)
   }
   // The picture is drawn only when it changes (the loop, below). Anything outside the loop that changes it asks here.

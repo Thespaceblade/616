@@ -24,7 +24,7 @@
     kit('loki', 'Loki', 'Others'), kit('loki-muzzled', 'Loki, muzzled', 'Others'), kit('loki-suit', 'Loki, suit', 'Others'), kit('docock', 'Doctor Octopus', 'Others'), kit('daredevil', 'Daredevil', 'Others'), kit('bullseye', 'Bullseye', 'Others'), kit('kingpin', 'Kingpin', 'Others'), kit('void', 'The Void', 'Others'),
     from('fury', 'Nick Fury', 'Others', () => window.FURY, (S, x, z, o) => FURY.build(S, { x, z, ...o })),
     from('whiplash', 'Whiplash, Monaco', 'Others', () => window.WHIPLASH, (S, x, z, o) => WHIPLASH.build(S, { x, z, ry: o.ry, joined: false }).root),
-    from('mysterio', 'Mysterio', 'Others', () => window.MYSTERIO, (S, x, z, o) => MYSTERIO.figure(S, [x, 0, z], o.ry || 0, {})),
+    from('mysterio', 'Mysterio', 'Others', () => window.MYSTERIO, (S, x, z, o) => MYSTERIO.figure(S, new THREE.Vector3(x, 0, z), o.ry || 0, { group: true, lean: 0, tilt: 0 })),
     war('wintersoldier', 'Winter Soldier'), war('antman', 'Ant-Man'), war('scarletwitch', 'Scarlet Witch'), war('warmachine', 'War Machine'), war('blackpanther', 'Black Panther'), war('vision', 'Vision'),
     from('ca-steve', 'Steve Rogers, the raid', '1943', () => window.CAST43, (S, x, z, o) => CAST43.steve(S, x, z, o)), from('ca-bucky', 'Bucky Barnes, 1943', '1943', () => window.CAST43, (S, x, z, o) => CAST43.bucky(S, x, z, o)),
     from('ca-prisoner', 'Allied prisoner', '1943', () => window.CAST43, (S, x, z, o) => CAST43.prisoner(S, x, z, { look: 3, ...o })), from('ca-guard', 'Hydra guard', '1943', () => window.CAST43, (S, x, z, o) => CAST43.guard(S, x, z, o)),

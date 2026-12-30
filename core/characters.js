@@ -2224,7 +2224,17 @@ window.CH = (() => {
     });
   }
   // A steel helmet over a cowl: a dome with a rolled edge, lower at the back and over the ears.
-  function domeGeo(){
+  // Over a head of core/people.js it follows that head.
+  const domeOn=H=>(a,y)=>{const p=H(a,Math.min(H.top-.0008,y)),q=vadd(p,vnorm([p[0],Math.max(0,p[1])*.8,p[2]+.02]),LOD?.016:.0125);return [q[0],H.top+.0075-.012*Math.log(1+Math.exp((H.top+.0075-q[1])/.012))+.0083,q[2]];};
+  function domeGeo(type,id){
+    if(named(id))return shared('dome/'+type+id+LOD,()=>{
+      const H=headShape(type,id),on=domeOn(H);
+      return grid(LOD?16:36,LOD?7:14,(u,v)=>{
+        const a=u*2*pi,edge=.05-.022*smooth(.4,-.5,Math.cos(a)),t=Math.min(1,v/.86),q=v>.86?(v-.86)/.14:0,y=edge+(H.top-.0008-edge)*Math.pow(Math.cos(t*pi/2),.85);
+        // the rolled edge: out a little, then under and in to the cowl
+        const p=on(a,y),d=vnorm([p[0],0,p[2]+.02]);return vadd([p[0],p[1]-.005*Math.sin(q*pi/2),p[2]],d,q?.004*Math.sin(q*pi)-.0065*q:0);
+      });
+    });
     return shared('dome'+LOD,()=>grid(LOD?14:30,LOD?6:12,(u,v)=>{
       const a=u*2*pi,c=Math.cos(a),edge=.058-.03*smooth(.4,-.5,c),t=Math.min(1,v/.9),b=t*pi/2,rx=.1385,rz=.166,q=v>.9?(v-.9)/.1:0,k=Math.pow(Math.sin(b),.9)*(1+.035*Math.sin(q*pi)-.02*q);
       return [Math.sin(a)*rx*k,edge+(.186-edge)*Math.pow(Math.cos(b),.85)-.006*Math.sin(q*pi/2),-.022+c*rz*k];
@@ -2776,11 +2786,11 @@ window.CH = (() => {
         if(cap){
           strap(ww?hide:navy,[[s*.125,.55,-.05],[s*.12,.5,-.11],[s*.1,.36,-.13],[s*.05,.16,-.12]],.034,.002,.007);
           for(const d of ww?[0]:[0,.03])tube(trunk,ww?hide:white,.009,[hug(s*(.075+d),.556-d*.5,.12,.004),hug(s*(.12+d),.53-d*.4,.09,.004),hug(s*(.15+d*.8),.53-d*.3,.03,.004)]);
-          const Hc=headShape(htype,who),dome=(a,y)=>{const t=Math.acos(Math.min(1,Math.pow(clamp01((y-.058)/.128),1/.85))),k=Math.pow(Math.sin(t),.9);return [Math.sin(a)*.1385*k,y,-.022+Math.cos(a)*.166*k];},on=ww?dome:Hc,lift=ww?.0005:.0065;
+          const Hc=headShape(htype,who),dome=(a,y)=>{const t=Math.acos(Math.min(1,Math.pow(clamp01((y-.058)/.128),1/.85))),k=Math.pow(Math.sin(t),.9);return [Math.sin(a)*.1385*k,y,-.022+Math.cos(a)*.166*k];},on=ww?(real?domeOn(Hc):dome):Hc,lift=ww?.0005:.0065;
           strip(head,white,on,[[s*.03,.118],[s*.12,.092],[s*.225,.064]],.0125,lift,.003);
           if(!ww)for(let j=0;j<3;j++)strip(head,white,Hc,[[s*1.12,.036-j*.0125],[s*1.4,.05-j*.0125],[s*1.72,.064-j*.014],[s*(2.02-j*.12),.076-j*.0165]],.0115,.0066,.003,.75);
           if(ww){
-            if(s===1)at(head,domeGeo,navy);
+            if(s===1)at(head,()=>domeGeo(htype,who),navy);
             strap(hide,[[s*.075,.11,.12],[s*.1,.33,.13],[s*.13,.52,.07],[s*.12,.56,-.03]],.036,.002,.008);
             box(trunk,steel,s*.1,.318,lie(.1,.318,.012),.044,.034,.008);
           }
@@ -2792,7 +2802,7 @@ window.CH = (() => {
           if(s>0&&hood)at(head,()=>hoodCowl(htype,who),white);
         }
       }
-      if(cap){const H=headShape(htype,who);if(ww)box(head,white,0,.084,.139,.03,.0095,.006).rotation.x=-.32;else strip(head,white,H,[[-.13,.083],[0,.083],[.13,.083]],.0105,.0066,.003);}
+      if(cap){const H=headShape(htype,who);if(ww&&real)strip(head,white,domeOn(H),[[-.13,.083],[0,.083],[.13,.083]],.0105,.0005,.003);else if(ww)box(head,white,0,.084,.139,.03,.0095,.006).rotation.x=-.32;else strip(head,white,H,[[-.13,.083],[0,.083],[.13,.083]],.0105,.0066,.003);}
       const shield=sam&&fly?group(trunk,0,.324,-.293):group(hands[1],.073,.073,.121);
       shield.rotation.y=sam&&fly?pi:.38;
       if(throwing)thrown=shield;

@@ -70,8 +70,8 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 
 | Level | Who | Head | Hair |
 |---|---|---|---|
-| close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | 3,800 to 9,500 locks |
-| 0 | the next largest, sixteen in all | the whole mesh, 9,000 | about 1,000 locks, or 2,600 short hairs |
+| close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | 3,800 long locks to 9,500 short hairs |
+| 0 | the next largest, sixteen in all | the whole mesh, 9,000 | 800 long locks, 3,200 of middle length or 2,600 short hairs |
 | 1 | the middle distance | 750 | 200 broad locks over a cap |
 | 2 | the far crowd | 260 | 60 |
 

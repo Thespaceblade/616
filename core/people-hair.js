@@ -25,7 +25,7 @@
   const cheek = curve([[0, 6.9], [.22, 6.88], [.3, 6.76], [.42, 6.62], [.55, 6.72], [.66, 7.02], [.75, 7.25]]);
   const BEARD = {
     full: ([x, y, z]) => smooth(.0, -.16, y - cheek(x)) * smooth(5.98, 6.14, y + .3 * smooth(.95, .4, z)) * smooth(.02, .14, z + .12 * (y - 6)) * smooth(.74, .68, x), short: p => BEARD.full(p),
-    goatee: ([x, y, z]) => smooth(6.88, 6.8, y) * smooth(5.98, 6.08, y) * smooth(.36, .3, x) * smooth(.8, .95, z) * (y > 6.52 ? Math.max(smooth(6.68, 6.72, y), smooth(.24, .27, x)) : 1), moustache: ([x, y, z]) => smooth(6.68, 6.71, y) * smooth(6.87, 6.82, y) * smooth(.32, .28, x) * smooth(.8, 1, z)
+    goatee: ([x, y, z]) => smooth(6.86, 6.79, y + .5 * Math.max(0, x - .1)) * smooth(5.98, 6.08, y) * smooth(.31, .25, x) * smooth(.8, .95, z) * (y > 6.52 ? Math.max(smooth(6.68, 6.72, y), smooth(.21, .245, x)) : 1), moustache: ([x, y, z]) => smooth(6.68, 6.71, y) * smooth(6.87, 6.82, y) * smooth(.32, .28, x) * smooth(.8, 1, z)
   };
 
   // ---------------------------------------------------------------- styles
@@ -60,7 +60,7 @@
       return { crown: R.crown, out(p) {
         const q = [p[0] - MID[0], p[1] - MID[1], p[2] - MID[2]];
         if (p[1] > -.02) { const l = Math.hypot(...q), d = [q[0] / l, q[1] / l, q[2] / l]; return [l - dome(d), d]; }
-        const y = Math.max(p[1], -.15), z0 = R.z, l = Math.hypot(p[0], p[2] - z0) || 1e-4; return [l - Math.max(.05, R.at(y, Math.atan2(p[0], p[2] - z0))), [p[0] / l, 0, (p[2] - z0) / l]];
+        const y = Math.max(p[1], -.15), z0 = R.z, l = Math.hypot(p[0], p[2] - z0) || 1e-4; return [l - Math.min(y < -.09 ? .078 : 9, Math.max(.05, R.at(y, Math.atan2(p[0], p[2] - z0)))), [p[0] / l, 0, (p[2] - z0) / l]];
       } };
     });
   }
@@ -76,8 +76,8 @@
   }
   // One strand: from its root, combed, falling, never inside the head, the neck or the shoulders.
   function grow(r, St, K, steps, R) {
-    const p = r.p.slice(), o = { r: R(), a: R() * 2 - 1, b: R() * 2 - 1 }, tp = smooth(.03, .08, p[1]), nape = smooth(-.03, -.09, p[2]) * smooth(.03, -.03, p[1]), len = mix(mix(St.len[1], St.len[0], tp), St.len[2], nape) * (.72 + .5 * R()) * mix(St.thin || .55, 1, r.g), h = len / steps, L = [p.slice()], U = [r.n], front = p[2] > (St.back ? .2 : -.01) && !St.tie, layer = .25 + .75 * R(), side = sg(p[0]);
-    let d = r.n, tie = 0; const ph = R() * 6.28;
+    const p = r.p.slice(), o = { r: R(), a: R() * 2 - 1, b: R() * 2 - 1 }, tp = smooth(.03, .08, p[1]), nape = smooth(-.03, -.09, p[2]) * smooth(.03, -.03, p[1]), len = mix(mix(St.len[1], St.len[0], tp), St.len[2], nape) * (.72 + .5 * R()) * mix(St.thin || .55, 1, r.g), h = len / steps, L = [p.slice()], U = [r.n], layer = .25 + .75 * R();
+    let d = r.n, tie = 0, front = null, side = 1; const ph = R() * 6.28;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps, f = St.tie ? [St.tie[0] - p[0], St.tie[1] - p[1], St.tie[2] - p[2]] : St.flow(p, o), w = unit(f), [gap, up] = K.out(p), rise = St.lift * (1 - smooth(0, .55, t)), g = St.fall * smooth(.05, .5, t * len / .12);
       // the comb works along the surface, the strand's own spring away from it
@@ -87,7 +87,12 @@
       // the rest: how high this strand lies in the pile, an ear under it, then neck and shoulders
       const [g2, u2] = K.out(p), ear = St.ear ? St.ear * gauss(p[1] + .014, .034) * gauss(p[2] - .008, .034) : 0, lie = (St.pile * layer * Math.sin(PI * Math.min(1, .12 + t * .8)) + .0012) * mix(1, 1.25, tp) + ear * (Math.abs(p[0]) > .05 ? 1 : 0);
       if (g2 < lie) for (let c2 = 0; c2 < 3; c2++) p[c2] += u2[c2] * (lie - g2); else if (p[1] > -.1) { const e = Math.min(g2 - lie, .05) * (St.free ? .12 : .5); for (let c2 = 0; c2 < 3; c2++) p[c2] -= u2[c2] * e; }
-      if (p[1] < -.15) { const y = -.15 - p[1], z = front ? .055 + .42 * y + .008 * layer : -.092 - .22 * y - .012 * layer; if (front ? p[2] < z : p[2] > z) p[2] += (z - p[2]) * smooth(0, .05, y); if (front) p[0] = side * Math.max(Math.abs(p[0]), .05); }
+      // Hair that reaches the neck falls before the shoulder or behind it, by where it has come down, and gets there gradually.
+      if (p[1] < -.05 && !St.tie) {
+        if (front === null) { front = !St.back && p[2] > -.02; side = sg(p[0]); }
+        const y = Math.max(0, -.15 - p[1]), z = front ? .05 + .36 * y + .008 * layer : -.092 - .22 * y - .012 * layer, k = smooth(-.05, -.17, p[1]) * Math.min(1, h / .03);
+        if (front ? p[2] < z : p[2] > z) p[2] += (z - p[2]) * k; if (front && side * p[0] < .05) p[0] += (side * .05 - p[0]) * k;
+      }
       L.push(p.slice()); U.push(u2); if (tie) break;
     }
     return { L, U, len, ph };
@@ -107,17 +112,17 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(m, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(G.col.map(v => v * HAIR), 3)); g.setIndex(p.length / 3 > 65535 ? new T.Uint32BufferAttribute(G.idx, 1) : new T.Uint16BufferAttribute(G.idx, 1)); return g;
   }
   // Strands of one field: a few hundred guides are grown, the rest follow the nearest one and gather towards it.
-  function strands(G, L, St, K, { steps, width, R, shade = 1, part = 1, grey = 0, fine = false }) {
+  function strands(G, L, St, K, { steps, width, R, shade = 1, part = 1, grey = 0, fine = false, thin = false }) {
     const n = Math.max(12, Math.min(L.length, St.guides || 260)), lead = L.slice(0, n).map(r => ({ r, s: grow(r, St, K, steps, R), c: .84 + .3 * R() }));
     L.forEach((r, i) => {
       let best = lead[0], d = 9; if (i < n) best = lead[i]; else for (const q of lead) { const a = r.p, b = q.r.p; let e = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (St.part && (a[0] - PART * (St.part === 1)) * (b[0] - PART * (St.part === 1)) < 0 && a[1] > .03) e += .01; if (e < d) { d = e; best = q; } }
-      const s = best.s, m = s.L.length, off = [r.p[0] - best.r.p[0], r.p[1] - best.r.p[1], r.p[2] - best.r.p[2]], P = [], U = [], own = R(), j = [R() - .5, R() - .5, R() - .5], cut = i < n ? 1 : .72 + .28 * R(), wob = .0016 + s.len * .03;
-      for (let k = 0; k < m; k++) {
-        const t = k / (m - 1), a = t * cut * (m - 1), i0 = Math.min(m - 2, a | 0), f = a - i0, keep = 1 - St.clump * smooth(0, .8, t), u = s.U[Math.min(m - 1, Math.round(a))], p = [0, 1, 2].map(c => mix(s.L[i0][c], s.L[i0 + 1][c], f) + off[c] * keep + j[c] * wob * 2 * t);
+      const s = best.s, m = s.L.length, few = !St.wave && !St.curl && s.len < .024 ? Math.min(m, 3) : m, off = [r.p[0] - best.r.p[0], r.p[1] - best.r.p[1], r.p[2] - best.r.p[2]], P = [], U = [], own = R(), j = [R() - .5, R() - .5, R() - .5], cut = i < n ? 1 : .72 + .28 * R(), wob = .0016 + s.len * .03;
+      for (let k = 0; k < few; k++) {
+        const t = k / (few - 1), a = t * cut * (m - 1), i0 = Math.min(m - 2, a | 0), f = a - i0, keep = 1 - St.clump * smooth(0, .8, t), u = s.U[Math.min(m - 1, Math.round(a))], p = [0, 1, 2].map(c => mix(s.L[i0][c], s.L[i0 + 1][c], f) + off[c] * keep + j[c] * wob * 2 * t);
         const w = St.wave || St.curl; if (w) { const phase = St.curl ? s.ph + a / (m - 1) * w[1] * 6.28 + own * .8 : t * s.len / .1 * w[1] * 1.6 + s.ph * .6 + own * .4, amp = w[0] * smooth(.05, .4, t), sx = Math.sin(phase), cx = Math.cos(phase), side = unit([u[2], 0, -u[0]]); for (let c = 0; c < 3; c++) p[c] += (side[c] * sx + (St.curl ? (c === 1 ? 1 : 0) * cx : u[c] * cx * .5)) * amp; }
         const [g, q] = K.out(p); if (g < .0008) for (let c = 0; c < 3; c++) p[c] += q[c] * (.0008 - g); P.push(p); U.push(u);
       }
-      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()) * (fine ? mix(.22, 1, smooth(.15, .75, r.g)) : 1), best.c * shade * deep * (grey ? 1 + grey * smooth(.06, .066, Math.abs(r.p[0])) * smooth(.035, .015, r.p[1]) * (R() < .75 ? 1 : .2) : 1) * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8 + (1 - part) / 16, R, part);
+      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()) * (thin ? mix(.3, 1, smooth(.012, .05, s.len)) : 1) * (fine ? mix(.22, 1, smooth(.15, .75, r.g)) : 1), best.c * shade * deep * (grey ? 1 + grey * smooth(.06, .066, Math.abs(r.p[0])) * smooth(.035, .015, r.p[1]) * (R() < .75 ? 1 : .2) : 1) * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8 + (1 - part) / 16, R, part);
     });
   }
   const nameOf = o => [o.recipe.key || JSON.stringify(o.recipe), o.style, o.lod, o.scale.map(v => v.toFixed(4)), o.wide, o.big, o.seed].join('|');
@@ -125,11 +130,11 @@
     const { recipe, style, lod = 0, scale = [1, 1, 1], wide = [1, 1], big = 1, seed = 0, hat = 0, grey = 0 } = o, St = S[style]; if (!St) return null;
     return PE.keep('hair' + nameOf({ recipe, style, lod, scale, wide, big, seed }) + hat + 'g' + grey, () => {
       const R = rng(977 + seed * 31 + style.length * 7), K = skull(recipe, big), short = Math.max(...St.len) < .04, long = Math.max(...St.len) > .12, G = start(), P0 = PE.data.P, field = hat < 0 ? v => PE.scalp(v, St.line) * smooth(-hat - .06, -hat + .08, P0[v * 3 + 1]) : hat ? v => PE.scalp(v, St.line) * smooth(hat, hat - .12, P0[v * 3 + 1] + .5 * P0[v * 3 + 2]) : v => PE.scalp(v, St.line);
-      const n = lod < 0 ? (long ? 3800 : short ? big > 1.02 ? 6000 : 9500 : 5000) : lod < 1 ? (long ? 800 : short ? 2600 : 2200) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 7 : short ? 1 : 3) : long ? 4 : 1, width = [.0054, .0118, .024, .04][lod + 1] * (short ? big > 1.02 ? .5 : lod === 0 ? .27 : .36 : long ? 1.1 : lod === 0 ? .6 : 1);
+      const n = lod < 0 ? (long ? 3800 : short ? big > 1.02 ? 6000 : 9500 : 7500) : lod < 1 ? (long ? 800 : short ? 2600 : 3200) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 8 : short ? 1 : 3) : long ? (lod < 2 ? 7 : 4) : 1, width = [.0054, .0118, .024, .04][lod + 1] * (short ? big > 1.02 ? .5 : lod === 0 ? .27 : .36 : long ? 1.1 : lod === 0 ? .6 : 1);
       // under the strands, a close cap: no skin shows between them
       { const D = PE.data, P = PE.shape(recipe), N = PE.whole(P), M = PE.middle(P), F = lod > 0 ? D.level[lod > 1 ? 700 : 2200] : D.faces.body, w = lod > 0 ? 3 : 4, C = D.corner, id = new Map(), k = .1 * big, lift = lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28); const at = v => { let i = id.get(v); if (i === undefined) { id.set(v, i = G.pos.length / 3); const e = field(v), h = .0006 + lift * smooth(.3, 1, e); for (let c = 0; c < 3; c++) G.pos.push((P[v * 3 + c] - M[c]) * k + N[v * 3 + c] * h); G.nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); G.uv.push(.0625 + .055 * Math.sin((P[v * 3] + P[v * 3 + 2] * .7) * 5), .5 + .4 * Math.sin(P[v * 3 + 1] * 3)); const s = lod > 0 ? .86 : .5; G.col.push(s, s, s); } return i; };
         for (let i = 0; i < F.length; i += w) { const q = []; let ok = true; for (let j = 0; j < w; j++) { const v = C[F[i + j]]; if (v >= 13380 || field(v) < (lod > 0 ? .3 : .55)) { ok = false; break; } q.push(v); } if (!ok) continue; const a = q.map(at); G.idx.push(a[0], a[1], a[2]); if (w === 4) G.idx.push(a[0], a[2], a[3]); } }
-      strands(G, roots(recipe, big, field, n, R), St, K, { steps, width, R, grey, fine: short && lod < 1 });   // grey: how light the temples are; fine: single hairs where short hair runs out
+      strands(G, roots(recipe, big, field, n, R), St, K, { steps, width, R, grey, fine: short && lod < 1, thin: !short && !long && lod < 1 });   // grey: how light the temples are; fine: single hairs where short hair runs out
       if (St.tail || St.bun) {
         const A = St.tie, m = lod < 0 ? 500 : lod < 1 ? 160 : 36, q = lod > 0 ? 4 : 9;
         for (let i = 0; i < m; i++) {
