@@ -275,6 +275,7 @@
       });
       if (near) {
         // the bronze Commodore on his pedestal before the middle window, and the cast-iron eagles on the corners
+        if (near && ctx.fine) tring('gctRail', P.rect(-1.108, 1.108, zf + 1.492, zf + 3.708), DECK, DECK + 3.2);
         Af.box(M.stone, STONE2, 0, DECK + 1.6, zf + 2.6, 2.2, 3.2, 2.2); Af.box(M.stone, STONE2, 0, DECK + .2, zf + 2.6, 3.0, .4, 3.0);
         Af.box(M.metal, '#3d4a40', 0, DECK + 4.5, zf + 2.6, .9, 2.6, .6); Af.ball(M.metal, '#3d4a40', 0, DECK + 6.1, zf + 2.6, .3, .36, .3); Af.box(M.metal, '#3d4a40', 0, DECK + 4.1, zf + 2.75, 1.25, 1.9, .5);
         for (const sx of [-1, 1]) A.at(sx * 56, DECK + 1.1, 56.5, sx * pi / 4, () => { Af.box(M.stone, STONE2, 0, .9, 0, 1.6, 1.8, 1.6); Af.ball(M.metal, '#2c332f', 0, 2.6, 0, .6, .9, .7); Af.ball(M.metal, '#2c332f', 0, 3.5, .35, .3); for (const w of [-1, 1]) Af.box(M.metal, '#2c332f', w * 1.3, 2.9, -.1, 2.2, .9, .2, 0, 0, w * .5); });
@@ -317,6 +318,7 @@
         A.rod(M.stone, STONE, [x, .22, z1], [x, DECK + .22, flat], .44, 'box'); A.rod(M.stone, STONE2, [x, 1.12, z1], [x, DECK + 1.12, flat], .5, 'box');
         if (near) for (let z = flat + .6, i = 0; z < z1 - .3; z += .8, i++) { const y = yAt(z); if (i % 9 === 0) Af.box(M.stone, STONE2, x, y + .62, z, .62, 1.3, .7); else if (some()) Af.cyl(M.stone, STONE2, x, y + .68, z, .13, .76, 'cyl6'); }
         else A.rod(M.stone, STONE, [x, .65, z1], [x, DECK + .65, flat], .16, 'box');
+        if (near && ctx.fine) tring('gctRail', P.rect(x - .558, x + .558, z1 - .258, z1 + .858), 0, 1.7);
         A.box(M.stone, STONE2, x, .85, z1 + .3, 1.1, 1.7, 1.1); A.box(M.stone, STONE2, x, 1.8, z1 + .3, 1.35, .22, 1.35);
       }
       // the two piers, and the abutments the outer arches land on
@@ -527,7 +529,7 @@
     }
     { const m = P.mesh(std('#fff', .85, 0, { vertexColors: true, ...dbl })); m.castShadow = m.receiveShadow = true; m.name = 'Grand Central masses'; Q.add(m); }
     if (near && ctx.fine) {   // the roadway round the terminal and down the bridge in the streets' own asphalt (lib.js), a skin on the plain deck under the paint
-      const p = [], uv = [], y = DECK + .012, put = (x, h, z) => { p.push(x, h, z); uv.push(x / 9, z / 9); };
+      const p = [], uv = [], y = DECK + .012, rep = ctx.phone ? 4 : 9, put = (x, h, z) => { p.push(x, h, z); uv.push(x / rep, z / rep); };      // (a phone's texture is a smaller one)
       for (const f of T.ShapeUtils.triangulateShape(GCT.map(q => new T.Vector2(q[0], q[1])), [])) { const [u, v, w] = f.map(n => GCT[n]), up = (v[1] - u[1]) * (w[0] - u[0]) - (v[0] - u[0]) * (w[1] - u[1]) > 0; for (const q of up ? [u, v, w] : [u, w, v]) put(q[0], y, q[1]); }
       const { x0, x1, z0, flat, z1 } = BR, strip = (za, ya, zb, yb) => { for (const [x, h, z] of [[x0 + .3, ya, za], [x0 + .3, yb, zb], [x1 - .3, yb, zb], [x0 + .3, ya, za], [x1 - .3, yb, zb], [x1 - .3, ya, za]]) put(x, h, z); };
       strip(z0, y, flat, y); strip(flat, y, z1, .012);
