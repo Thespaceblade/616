@@ -25,16 +25,17 @@
       spots: { ridge: cam([-190, 72, 60], [120, 70, -420], 42), valley: cam([30, 78, -190], [-60, -40, 420], 50), clearing: cam([10, 58, 74], [-2, 0, -14], 44) } },
     wood: { name: 'In the wood', about: 'At eye height among the trunks: moonlight in shafts, fog on the ground, ferns and fallen timber.', forest: { clearing: { at: [0, -34], r: 11 }, keep: [[0, 12, 3.4], [-3, 2, 2.6]], fog: { density: 1.15, height: 2.8 } }, cam: cam([1.5, 2.1, 14], [-3.5, 3.5, -12], 58), fx: 0,
       spots: { moon: cam([3, 1.7, 13], [-9, 9.5, -6], 62), floor: cam([-1.5, 1.15, 8], [-3.2, .25, 2.4], 48), edge: cam([2, 2.4, -24], [-14, 6, -52], 58), snow: { ...cam([1.5, 2.1, 14], [-3.5, 3.5, -12], 58), forest: { season: 'winter' } } } },
-    clearing: { name: 'Damaged clearing', about: 'Broken, leaning and uprooted trees, burnt ground, a trench and craters, and the effects of core/effects.js set on them.', forest: { seed: 4, clearing: { at: [0, 0], r: 15 }, damage: STORM, ground: DUG, keep: [[8, 23, 9], [14, 12, 8]], moon: { power: .8 }, fog: { density: .45 } }, cam: cam([8, 3.6, 21], [-1.5, 3.2, -9], 56), fx: 1,
+    clearing: { name: 'Damaged clearing', about: 'Broken, leaning and uprooted trees, burnt ground, a trench and craters, and the effects of core/effects.js set on them.', forest: { seed: 4, clearing: { at: [0, 0], r: 15 }, damage: STORM, ground: DUG, keep: [[8, 23, 9], [14, 12, 8]], moon: { power: .8 }, fog: { density: .45 } }, cam: cam([8, 3.6, 21], [-1.5, 3.2, -9], 56), tall: cam([4, 3.2, 21], [7, 13, -12], 76), fx: 1,
       spots: { trench: cam([6, 2.6, 6.5], [-7, -.2, -6.5], 52), crater: cam([11.5, 2.5, 3.4], [5.6, -.2, -6], 50), broken: cam([-5, 2.2, -1], [-14, 1.8, -15], 54), burnt: cam([6, 2.6, -1], [15, 3.4, -17], 54), above: cam([4, 34, 30], [0, 0, -8], 46) } },
-    figures: { name: 'Placement and poses', about: 'FOREST.place with plain mannequins: stand, brace, kneel, lunge, thrown back, hover, on uneven ground.', forest: { seed: 2, clearing: { at: [0, 0], r: 15 }, ground: [{ at: [3.4, 2.4], r: 1.6, depth: .55 }], fog: { density: .7 } }, cam: cam([.6, 2.1, 12.4], [0, 1.25, 0], 44), fx: 0,
+    figures: { name: 'Placement and poses', about: 'FOREST.place with plain mannequins: stand, brace, kneel, lunge, thrown back, hover, on uneven ground.', forest: { seed: 2, clearing: { at: [0, 0], r: 15 }, ground: [{ at: [3.4, 2.4], r: 1.6, depth: .55 }], fog: { density: .7 } }, cam: cam([.6, 2.1, 12.4], [0, 1.25, 0], 44), tall: cam([0, 5.6, 13.5], [0, 1.5, 0], 50), fx: 0,
+      putTall: [['kneel', -1.2, 4.2, .3], ['stand', 1.1, 4.4, -.2], ['brace', -1.3, .7, .5], ['lunge', 1.2, .4, .9], ['thrown', -1.5, -3.4, .9], ['hover', 1.4, -3.6, -.35]],
       put: [['stand', -4.9, 1.2, .25], ['brace', -3, 2, .5], ['kneel', -1.1, 1.4, .3], ['lunge', 1, 2.1, .9], ['thrown', 3.4, 2, -.9], ['hover', 5.4, .6, -.35]],
       spots: { side: cam([11.5, 1.9, 5.2], [0, 1.2, 1.2], 44), slope: { ...cam([-13.5, 3.4, -26], [-20.5, 1.7, -33], 46), put: [['stand', -19, -31, .7], ['kneel', -20.6, -32.6, 1], ['lunge', -22.4, -31.6, 1.2]], keep: [[-19, -31, 6]] }, own: { ...cam([1.4, 2, 7.4], [0, 1.05, 1.4], 40), about: 'One pose written as data in dev/forest.js, a scaled figure, and an object without joints.', put: [[{ body: [0, 20, 0], trunk: [-6, 24, 0], head: [-10, 10, 0], armL: { raise: 132, out: 14, bend: 28 }, armR: { raise: 30, out: 32, bend: 80 }, legL: { raise: 14, out: 8, bend: 10 }, legR: { raise: -8, out: 10, bend: 6 } }, -1.3, 1.6, .3], ['kneel', .3, 1.2, -.2, 1.25]], box: [1.9, -.4] } } },
   };
 
   // ------------------------------------------------------------------ the effects of the clearing
   const FX = {
-    lightning: F => { const t = F.trees.filter(t => t.tip && t.key.startsWith('snag') && Math.hypot(t.x - 6, t.z + 15) < 20).sort((a, b) => b.h - a.h)[0] || F.trees.find(t => t.tip && Math.hypot(t.x, t.z) > 16 && t.z < -10); return F.effect('lightning', { at: t, from: [t.x - 12, 74, t.z - 26], seed: 5 }); },
+    lightning: F => { const t = F.trees.filter(t => t.tip && t.key.startsWith('snag') && Math.hypot(t.x - 6, t.z + 15) < 20).sort((a, b) => b.h - a.h)[0] || F.trees.find(t => t.tip && Math.hypot(t.x, t.z) > 16 && t.z < -10); return F.effect('lightning', { at: t, from: FOREST_TEST.upright ? [t.x - 7, 50, t.z - 12] : [t.x - 12, 74, t.z - 26], seed: 5 }); },
     beam: F => F.effect('beam', { from: [-11.5, F.heightAt(-11.5, 2) + 1.7, 2], at: [1.8, -7.6], seed: 2 }),
     impact: F => F.effect('impact', { at: [6.5, -4.5], r: 6, seed: 3, dust: .55, ...(q.get('still') === '0' ? { every: 9 } : {}) }),
   };
@@ -45,26 +46,29 @@
     if (one.keep) fo.keep = [...(fo.keep || []), ...one.keep]; for (const [k, n] of [['seed'], ['size'], ['density'], ['snow'], ['undergrowth'], ['litter'], ['relief']]) if (num(k) != null) fo[k] = num(k); if (q.get('season')) fo.season = q.get('season');
     fo.fog = { ...fo.fog, ...(num('fog') != null ? { density: (fo.fog?.density ?? 1) * num('fog') } : {}), ...(num('fogheight') != null ? { height: num('fogheight') } : {}) }; if (num('moon') != null || q.get('moondir')) fo.moon = { ...(num('moon') != null ? { power: num('moon') } : {}), ...(q.get('moondir') ? { dir: q.get('moondir').split(',').map(Number) } : {}) };
     if (num('damage') != null) fo.damage = (fo.damage || []).map(d => ({ ...d, amount: d.amount * num('damage') })); FOREST_TEST.options = fo;
-    const c = S.cam = { ...(one.p ? one : set.cam) }; const F = S.forest = await FOREST.build(S, fo);
+    // Held upright, a view may have a camera and a layout of its own (tall, putTall).
+    const upright = innerWidth < innerHeight * .8, tall = upright && (one.p ? one.tall : set.tall); FOREST_TEST.upright = upright;
+    const c = S.cam = { ...(tall || (one.p ? one : set.cam)) }; const F = S.forest = await FOREST.build(S, fo);
     // The places in SETS are written over the ground: 2 m is 2 m above it, wherever that is. The air views are heights as they stand.
     if (FOREST_TEST.here !== 'mountain') { const on = ([x, y, z]) => [x, y + (y < 30 ? F.heightAt(x, z) : 0), z]; c.p = on(c.p); c.t = on(c.t); }
-    for (const [pose, x, z, face, scale = 1] of one.put || set.put || []) F.place(mannequin(), { at: [x, z], face, pose, scale }); if (one.box) F.place(K.box(.7, .7, .7, K.std('#8d9094', .7)), { at: one.box, face: .5, tilt: 1 });
+    for (const [pose, x, z, face, scale = 1] of one.put || (tall && set.putTall) || set.put || []) F.place(mannequin(), { at: [x, z], face, pose, scale }); if (one.box) F.place(K.box(.7, .7, .7, K.std('#8d9094', .7)), { at: one.box, face: .5, tilt: 1 });
     await K.slice(); for (const k of wanted()) { FX[k](F); await K.slice(); }
-    if (innerWidth < innerHeight * .8) c.fov = Math.min(80, c.fov * (one.phone || set.phone || 1.28));
+    if (upright && !tall) c.fov = Math.min(80, c.fov * (one.phone || set.phone || 1.28));
     S.camPlanned = true; S.still = num('t', 6); S.stillFrom = Math.max(0, S.still - .2); S.swing = 0; S.spin = 0; S.maxPolar = PI * .62; S.camFloor = -400; S.dist = [1.5, 900]; S.near = .3; S.far = 9000;
   }
 
   // ------------------------------------------------------------------ the check of place(): every pose on every kind of figure given, on rough ground.
   // Each must build, bend at its joints, stand within 3 cm of the ground at its lowest vertex, hover where it should, and say nothing in the console.
+  // A flat mark has no joints and lies on the ground instead: it passes as the box does.
   // keys: names CH.figure takes (dev/forest.html?check=civilian). The ordinary people of core/characters.js, in every build and dress, are the default.
   async function check(keys = ['civilian']) {
     const F = NYC.views[0].S.forest, rows = [], said = [], was = console.error; console.error = (...a) => { said.push(a.join(' ')); was(...a); };
     const spots = [[2, 3], [-7, 4], [9, -3], [-20, -22]], one = (name, make, options) => {
-      const row = { name, builds: false, joints: false, stands: true, poses: 0, worst: 0, errors: '' }; said.length = 0;
-      try { let i = 0; for (const pose of Object.keys(FOREST.POSES)) { const at = spots[i++ % spots.length], what = make(), h = F.place(what, { at, face: i, pose, options }), lift = { hover: 1.6, thrown: .9 }[pose] || 0, off = Math.abs(h.gap() - lift); row.builds = true; if (h.posed) { row.joints = true; row.poses++; } row.worst = Math.max(row.worst, off); if (!(off < .03)) row.stands = false; h.dispose(); } } catch (e) { row.errors = String(e.message || e).slice(0, 120); }
-      if (said.length) row.errors = said[0].slice(0, 120); row.pass = row.builds && row.stands && !row.errors && (row.joints || name === 'box without joints'); row.worst = +(row.worst * 100).toFixed(2); rows.push(row);
+      const row = { name, builds: false, joints: false, stands: true, flat: false, poses: 0, worst: 0, errors: '' }; said.length = 0;
+      try { let i = 0; for (const pose of Object.keys(FOREST.POSES)) { const at = spots[i++ % spots.length], what = make(), h = F.place(what, { at, face: i, pose, options }), lift = { hover: 1.6, thrown: .9 }[pose] || 0, off = Math.abs(h.gap() - lift); row.builds = true; row.flat = h.flat; if (h.posed) { row.joints = true; row.poses++; } row.worst = Math.max(row.worst, off); if (!(off < .03)) row.stands = false; h.dispose(); } } catch (e) { row.errors = String(e.message || e).slice(0, 120); }
+      if (said.length) row.errors = said[0].slice(0, 120); row.pass = row.builds && row.stands && !row.errors && (row.joints || row.flat || name === 'box without joints'); row.worst = +(row.worst * 100).toFixed(2); rows.push(row);
     };
-    one('mannequin', () => mannequin()); one('box without joints', () => K.box(.7, .7, .7, K.std('#888', .7)));
+    one('mannequin', () => mannequin()); one('box without joints', () => K.box(.7, .7, .7, K.std('#888', .7))); one('flat mark', () => { const g = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(1.6, 2.4).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: '#222', transparent: true, opacity: .5, depthWrite: false })); g.add(m); return g; });
     if (window.CH) for (const k of keys) { if (k !== 'civilian') { one(k, () => k); continue; } one('civilian', () => k); for (const build of CH.builds) one('civilian, build ' + build, () => k, { build }); for (const outfit of ['casual', 'suit', 'crew', 'uniform', 'tactical']) one('civilian, dress ' + outfit, () => k, { outfit }); one('civilian, child size', () => k, { scale: .66 }); }
     console.error = was; return rows;
   }

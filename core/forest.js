@@ -378,22 +378,28 @@ window.FOREST = (() => {
     }
     return n;
   }
-  // How far an object's lowest vertex is above the ground under it. Parts that are only light (sprites, lines, unlit glows) do not count.
-  const pt = V();
-  function clearance(object, heightAt) {
-    object.updateWorldMatrix(true, true); let low = Infinity; object.traverse(m => {
-      const P = m.isMesh && m.geometry?.attributes.position; if (!P || m.userData.batch) return; for (let q = m; q && q !== object.parent; q = q.parent) if (!q.visible) return; if (m.material && [].concat(m.material).every(a => a.transparent && !a.depthWrite)) return;
-      const n = Math.min(P.count, m.geometry.drawRange.count), step = Math.max(1, Math.floor(n / 4000)); for (let i = 0; i < n; i += step) { if (m.isSkinnedMesh && m.boneTransform) m.boneTransform(i, pt); else pt.fromBufferAttribute(P, i); pt.applyMatrix4(m.matrixWorld); const d = pt.y - heightAt(pt.x, pt.z); if (d < low) low = d; }
+  // How far an object's lowest vertex is above the ground under it. Parts that are only light (sprites, lines, unlit glows) do not count,
+  // unless there is nothing else: a mark or a stain is one see-through sheet. sheet: measure those, and between their corners too,
+  // where the ground may rise through them.
+  const pt = V(), pa = V(), pb = V(), pc = V(), see = m => !!m.material && [].concat(m.material).every(a => a.transparent && !a.depthWrite);
+  function lowest(object, heightAt, sheet) {
+    object.updateWorldMatrix(true, true); let low = Infinity; const at = p => { const d = p.y - heightAt(p.x, p.z); if (d < low) low = d; };
+    object.traverse(m => {
+      const g = m.geometry, P = m.isMesh && g?.attributes.position; if (!P || m.userData.batch || see(m) !== sheet) return; for (let q = m; q && q !== object.parent; q = q.parent) if (!q.visible) return;
+      const n = Math.min(P.count, g.drawRange.count), step = Math.max(1, Math.floor(n / 4000)); for (let i = 0; i < n; i += step) { if (m.isSkinnedMesh && m.boneTransform) m.boneTransform(i, pt); else pt.fromBufferAttribute(P, i); at(pt.applyMatrix4(m.matrixWorld)); }
+      const I = g.index, c = I ? I.count : P.count; if (!sheet || c > 600) return;
+      for (let i = 0; i + 2 < c; i += 3) { [pa, pb, pc].forEach((v, k) => v.fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(m.matrixWorld)); for (let a = 0; a <= 8; a++) for (let b = 0; a + b <= 8; b++) at(pt.copy(pa).multiplyScalar(a / 8).addScaledVector(pb, b / 8).addScaledVector(pc, (8 - a - b) / 8)); }
     }); return low;
   }
+  const clearance = (object, heightAt) => { const d = lowest(object, heightAt, false); return isFinite(d) ? d : lowest(object, heightAt, true); };
   function place(F, what, o) {
     const p = { at: [0, 0], face: 0, scale: 1, tilt: 0, ...o }; let object = what;
     if (typeof what === 'string') { if (!window.CH) throw new Error('FOREST.place: core/characters.js is not loaded'); object = CH.figure(F.S, what, p.at[0], p.at[1], p.options || {}); if (!object.isObject3D) object = object.group; } else if (!object?.isObject3D) throw new TypeError('FOREST.place: an Object3D or a key of CH'); else if (!object.parent) F.S.add(object);
-    const size = object.scale.clone(), first = object.quaternion.clone(), h = { object };
+    const size = object.scale.clone(), first = object.quaternion.clone(), flat = !isFinite(lowest(object, F.heightAt, false)) && isFinite(lowest(object, F.heightAt, true)), h = { object, flat };
     const put = () => {
       const [x, z] = p.at, ry = Array.isArray(p.face) ? Math.atan2(p.face[0] - x, p.face[1] - z) : p.face; if (p.pose) h.posed = applyPose(object, p.pose);
-      object.scale.copy(size).multiplyScalar(p.scale); const n = F.normalAt(x, z, .6).lerp(UP, 1 - clamp(p.tilt)).normalize(); object.quaternion.setFromUnitVectors(UP, n).multiply(new T.Quaternion().setFromAxisAngle(UP, ry)); if (typeof what !== 'string') object.quaternion.multiply(first); object.position.set(x, F.heightAt(x, z) + 3, z);
-      const low = clearance(object, F.heightAt), lift = p.lift ?? LIFT[p.pose] ?? 0; if (isFinite(low)) object.position.y += lift - low - (lift ? 0 : .02); else object.position.y = F.heightAt(x, z) + lift; object.updateWorldMatrix(true, true); window.NYC?.redraw?.();
+      object.scale.copy(size).multiplyScalar(p.scale); const n = F.normalAt(x, z, flat ? 1 : .6).lerp(UP, 1 - clamp(o?.tilt == null && flat ? 1 : p.tilt)).normalize(); object.quaternion.setFromUnitVectors(UP, n).multiply(new T.Quaternion().setFromAxisAngle(UP, ry)); if (typeof what !== 'string') object.quaternion.multiply(first); object.position.set(x, F.heightAt(x, z) + 3, z);
+      const low = clearance(object, F.heightAt), lift = p.lift ?? LIFT[p.pose] ?? 0; if (isFinite(low)) object.position.y += lift - low + (flat ? .02 : lift ? 0 : -.02); else object.position.y = F.heightAt(x, z) + lift; object.updateWorldMatrix(true, true); window.NYC?.redraw?.();
     };
     h.set = q => { Object.assign(p, q); put(); return h; }; h.again = put; h.gap = () => clearance(object, F.heightAt); h.dispose = () => { object.parent?.remove(object); const i = F.placed.indexOf(h); if (i >= 0) F.placed.splice(i, 1); }; put(); F.placed.push(h); return h;
   }
