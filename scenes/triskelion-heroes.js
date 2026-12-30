@@ -256,7 +256,7 @@
       } catch (e) { console.error(`Triskelion slot "${name}": ${e.message}`); }
     }
     // light, for the close views alone: the river's under the bay, the fire's at the window
-    if (at) for (const [c, i, r, k, on, p] of [['#cfe2f2', .9, 17, 1.4, 'bay', [-4.5, 1.2, -1]], ['#ffd6b4', .5, 16, 1.5, 'tower', [Math.sin(41 * RAD) * 62.5, 123.5, Math.cos(41 * RAD) * 62.5]]]) { const l = new T.PointLight(c, i, r, k); l.position.copy(world(on, p)); S.add(l); }
+    if (at) for (const [c, i, r, k, on, p] of [['#cfe2f2', .9, 17, 1.4, 'bay', [-4.5, 1.2, -1]], ['#ffd6b4', .5, 16, 1.5, 'tower', [Math.sin(41 * RAD) * 62.5, 123.5, Math.cos(41 * RAD) * 62.5]]]) { const l = K.lamp('fill', c, i, r, k); l.position.copy(world(on, p)); S.add(l); }
     const eye = at && world(at.on, at.p.map((v, i) => at.t[i] + (v - at.t[i]) * (tall && at.back || 1))), sam = world('tower', LEAP); TK.near = (p, name) => { const q = V(...p), e = q.clone().applyMatrix4(inv); return Math.hypot(e.x, e.z) < 15 && e.y > -4 && e.y < 10 || q.distanceTo(sam) < 7 || !!eye && q.distanceTo(eye) < (name === 'Sparks' ? 70 : at.on === 'tower' ? 26 : 14); };
     if (at) { TK.cam = { p: eye.toArray(), t: world(at.on, tall || at.low == null ? at.t : [at.t[0], at.low, at.t[2]]).toArray(), fov: tall ? at.tall : at.fov }; } else TK.cam = null;
     TK.who = Object.fromEntries(Object.entries(who).map(([k, p]) => [k, { p, ry: p.ry }])); return who;

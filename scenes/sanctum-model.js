@@ -101,28 +101,24 @@ window.SANCTUM = (() => {
   // ---------------------------------------------------------------- the workshop
   // One instanced draw per geometry and finish; parts carry their own colour. Transforms nest with at().
   function kit(S, o = {}) {
-    let parent = new T.Matrix4();
-    const groups = new Map(), signs = new Map(), walls = new Map();
-    const cube = once('g-cube', () => new T.BoxGeometry()), drum = once('g-drum', () => new T.CylinderGeometry(1, 1, 1, 14)),
-      drum6 = once('g-drum6', () => new T.CylinderGeometry(1, 1, 1, 6)), bar6 = once('g-bar6', () => new T.CylinderGeometry(1, 1, 1, 6, 1, true)),   // bar6: no end caps, for bars a few centimetres thick
-      egg = once('g-egg', () => new T.SphereGeometry(1, 14, 10)),
-      cone = once('g-cone', () => new T.CylinderGeometry(.02, 1, 1, 12)), wheel = once('g-wheel', () => new T.CylinderGeometry(1, 1, 1, 16).rotateX(half)),
+    const signs = new Map(), walls = new Map(), SH = K.kit.shape;
+    const cube = SH.cube, drum = SH.drum(14), drum6 = SH.drum(6), bar6 = SH.drum(6, true),   // bar6: no end caps, for bars a few centimetres thick
+      egg = SH.ball(14, 10), cone = SH.cone(12, false, .02), wheel = once('g-wheel', () => new T.CylinderGeometry(1, 1, 1, 16).rotateX(half)),
       wedge = once('g-wedge', () => { const g = new T.BufferGeometry(); const p = [-.5, -.5, -.5, .5, -.5, -.5, .5, -.5, .5, -.5, -.5, .5, -.5, .5, -.5, .5, .5, -.5];
         const idx = [0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 1, 3, 2, 5, 3, 5, 4, 0, 3, 4, 1, 5, 2]; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(idx); const n = g.toNonIndexed(); n.computeVertexNormals(); return n; });
     const M = {
       matte: once('m-matte', () => std(white, .86)), paint: once('m-paint', () => std(white, .52, .05)),
       metal: once('m-metal', () => std(white, .38, .7)), glass: once('m-glass', () => std(white, .08, .25, { envMapIntensity: 1.25 })),
-      lit: once('m-lit', () => new T.MeshBasicMaterial({ color: white, toneMapped: true })), gloss: once('m-gloss', () => std(white, .22, .45)),
+      lit: once('m-lit', () => K.mat.basic({ color: white, toneMapped: true })), gloss: once('m-gloss', () => std(white, .22, .45)),
       cloth: once('m-cloth', () => std(white, .95, 0, { side: T.DoubleSide })),
     };
-    const matrix = (x, y, z, w, h, d, a = 0, b = 0, c = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(a, b, c, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = parent; parent = parent.clone().multiply(matrix(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); parent = prev; }
-    function atM(m, fn) { const prev = parent; parent = parent.clone().multiply(m); fn(); parent = prev; }
-    function part(g, m, col, tr) { const k = g.id + '/' + m.id; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([parent.clone().multiply(tr), C(col)]); }
+    // Shapes used only a few times, of one plain finish, become a single mesh with the colours in its vertices (weld: a draw and a shadow draw each otherwise).
+    const k = K.kit({ to: S, cars: S, axis: 'x', weld: 5, weldable: G => G.m.isMeshStandardMaterial && !G.m.map, cast: (m, s) => s && !m.isMeshBasicMaterial, receive: (m, s) => s && !m.isMeshBasicMaterial });
+    const { at, atM, part, car, mx: matrix } = k;
     const mat = m => typeof m === 'string' ? M[m] : m || M.matte;
     const box = (col, x, y, z, w, h, d, m, rx = 0, ry = 0, rz = 0) => part(cube, mat(m), col, matrix(x, y, z, w, h, d, rx, ry, rz));
     const wedgeBox = (col, x, y, z, w, h, d, m, rx = 0, ry = 0, rz = 0) => part(wedge, mat(m), col, matrix(x, y, z, w, h, d, rx, ry, rz));
-    const drum48 = once('g-drum48', () => new T.CylinderGeometry(1, 1, 1, 48));
+    const drum48 = SH.drum(48);
     const cyl = (col, x, y, z, r, h, m, rx = 0, rz = 0, seg) => part(seg === 6 ? drum6 : seg === 48 ? drum48 : drum, mat(m), col, matrix(x, y, z, r, h, r, rx, 0, rz));
     // A square frustum (hipped pavilion roof): base w x d, top shrunk by k, height h.
     const frustumGeo = k => once('g-fr' + k, () => { const g = new T.BufferGeometry(), b = .5, t = .5 * k;
@@ -155,14 +151,14 @@ window.SANCTUM = (() => {
           const fs = Math.floor(H * (o2.size || .62)); g.font = `${o2.weight || 700} ${fs}px ${o2.font || 'Helvetica, Arial, sans-serif'}`;
           g.fillStyle = o2.ink || '#f2e6c8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H * .54, W * .9);
         }));
-        signs.set(k, o2.lit ? new T.MeshBasicMaterial({ map, color: '#e8e2d6' }) : std(white, .6, 0, { map, emissiveMap: map, emissive: '#1a1814' }));
+        signs.set(k, o2.lit ? K.mat.basic({ map, color: '#e8e2d6' }) : std(white, .6, 0, { map, emissiveMap: map, emissive: '#1a1814' }));
       }
       part(cube, signs.get(k), white, matrix(x, y, z, w, h, o2.d || .04, 0, o2.ry || 0, 0));
     }
     // Textured wall pieces merged by material, with metre UVs so brick courses stay true at any size.
     function slab(kind, col, x, y, z, w, h, d, ry = 0) {
       const g = once('g-slab', () => new T.BoxGeometry(1, 1, 1));
-      const tr = parent.clone().multiply(matrix(x, y, z, w, h, d, 0, ry, 0));
+      const tr = k.frame.clone().multiply(matrix(x, y, z, w, h, d, 0, ry, 0));
       const W = walls.get(kind) || (walls.set(kind, { p: [], n: [], u: [], c: [], i: [] }), walls.get(kind));
       const pos = g.attributes.position, nor = g.attributes.normal, uvs = g.attributes.uv, idx = g.index.array, o0 = W.p.length / 3;
       const nm = new T.Matrix3().getNormalMatrix(tr), v = V(0, 0, 0), cc = C(col);
@@ -196,21 +192,7 @@ window.SANCTUM = (() => {
       }
     }
     function finish(shadow = true) {
-      const out = [];
-      // Shapes used only a few times, of one plain finish, become a single mesh with the colours in its vertices (a draw and a shadow draw each otherwise).
-      const few = new Map(); for (const [k, G] of groups) if (G.list.length < 5 && G.m.isMeshStandardMaterial && !G.m.map && G.g.attributes.normal) few.has(G.m) ? few.get(G.m).push(k) : few.set(G.m, [k]);
-      for (const [m, keys] of few) if (keys.length > 1) {
-        const P = [], N = [], c = []; for (const k of keys) { const { g, list } = groups.get(k); groups.delete(k); for (const [a, b] of list) { const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(a); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = q.attributes.position.count; i--;) c.push(b.r, b.g, b.b); q.dispose(); } }
-        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-        const w = m.userData.welded || (m.userData.welded = m.clone()); w.userData = {}; w.vertexColors = true;
-        const mesh = new T.Mesh(g, w); mesh.castShadow = mesh.receiveShadow = shadow; S.add(mesh); out.push(mesh);
-      }
-      for (const { g, m, list } of groups.values()) {
-        const mesh = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { mesh.setMatrixAt(i, a); mesh.setColorAt(i, b); });
-        mesh.castShadow = shadow && m !== M.lit && !m.isMeshBasicMaterial; mesh.receiveShadow = shadow && !m.isMeshBasicMaterial;
-        S.add(mesh); out.push(mesh);
-      }
+      const out = k.finish(S, shadow);
       for (const [kind, W] of walls) {
         if (!W.i.length) continue;
         const g = new T.BufferGeometry();
@@ -220,10 +202,9 @@ window.SANCTUM = (() => {
         const m = kind === 'roof' ? once('m-roof', () => std(white, .95, 0, { vertexColors: true, map: roofTex() })) : wallMat(kind);
         const mesh = new T.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = shadow; S.add(mesh); out.push(mesh);
       }
-      groups.clear(); walls.clear();
+      walls.clear();
       return out;
     }
-    const car = (type, o) => CARS.of(S).add(type, { m: parent, axis: 'x', ...o });
     return { at, atM, car, box, wedgeBox, cyl, tyre, cap, oval, rod, frustum, hipped, sign, slab, prism, finish, M, matrix };
   }
   function roofTex() {
@@ -852,13 +833,13 @@ window.SANCTUM = (() => {
     const n = Math.round(260 * Math.max(1, r)), pos = new Float32Array(n * 3), seed = [], R = K.rng(Math.round(x * 7 + z));
     for (let i = 0; i < n; i++) seed.push([R() * 2 * PI, R(), R()]);
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const mat = new T.PointsMaterial({ map: K.dotTex, color: '#ffb04a', size: o.size || .09 * Math.max(1, r * .6), transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+    const mat = K.fx.points('magic', { map: K.dotTex, color: '#ffb04a', size: o.size || .09 * Math.max(1, r * .6), transparent: true, blending: T.AdditiveBlending, depthWrite: false });
     g.add(new T.Points(geo, mat));
-    const rim = new T.Mesh(new T.TorusGeometry(r, .035 * Math.max(1, r * .5), 6, 64), new T.MeshBasicMaterial({ color: '#ffc46a', transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false }));
+    const rim = new T.Mesh(new T.TorusGeometry(r, .035 * Math.max(1, r * .5), 6, 64), K.mat.basic({ color: '#ffc46a', transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false }));
     g.add(rim);
-    if (o.fill) { const f = new T.Mesh(new T.CircleGeometry(r * .98, 48), new T.MeshBasicMaterial({ color: o.fill, transparent: true, opacity: o.fillOp ?? .55, depthWrite: false, side: T.DoubleSide })); g.add(f); }
+    if (o.fill) { const f = new T.Mesh(new T.CircleGeometry(r * .98, 48), K.mat.basic({ color: o.fill, transparent: true, opacity: o.fillOp ?? .55, depthWrite: false, side: T.DoubleSide })); g.add(f); }
     K.glow(S, '#ff9a3a', r * 3.2, x, y, z, .5);
-    const L = new T.PointLight('#ffa040', 2.2 * r, 10 * r, 2); g.add(L);
+    const L = K.lamp('magic', '#ffa040', 2.2 * r, 10 * r, 2); g.add(L);
     S.up(t => {
       for (let i = 0; i < n; i++) {
         const [a0, k, p] = seed[i];

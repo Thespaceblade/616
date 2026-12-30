@@ -32,7 +32,7 @@ window.ARMOR = (() => {
     const R2 = K.rng(seed + 9), bump = K.cv(n, n, g => { g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); for (let i = 0; i < 520; i++) { const x = R2() * n, y = R2() * n, r = 3 + R2() * R2() * 34, d = R2() < .5 ? 0 : 255, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${d},${d},${d},${.05 + R2() * .13})`); q.addColorStop(1, `rgba(${d},${d},${d},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } });
     const wrap = (c, srgb) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.encoding = T.sRGBEncoding; return t; }; return { map: wrap(col, true), bumpMap: wrap(bump) };
   }
-  const metal = (key, o, rough, met, bump, env = 1.1) => once(key, () => { const s = sheet(key, o), m = new T.MeshStandardMaterial({ ...s, bumpScale: bump, roughness: rough, metalness: met }); m.envMapIntensity = env; m.name = key; return m; });
+  const metal = (key, o, rough, met, bump, env = 1.1) => once(key, () => { const s = sheet(key, o), m = K.mat({ ...s, bumpScale: bump, roughness: rough, metalness: met }); m.envMapIntensity = env; m.name = key; return m; });
   const plain = (key, color, rough, met, env = 1) => once(key, () => { const m = K.std(color, rough, met); m.envMapIntensity = env; m.name = key; return m; });
   const glow = (key, color, k) => once(key, () => { const m = K.emis(color, k); m.name = key; return m; });
   const SURF = {

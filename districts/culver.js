@@ -17,7 +17,7 @@ window.CULVER = (() => {
   const T = THREE, { PI, sin, cos, abs, min, max, hypot, atan2, floor, ceil, round, sqrt } = Math;
   const { Solid, wind, area, inset } = LONDON, { pts, inside, near, lerp, clamp, small, skin, aged } = LONDON.parts, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const hash = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7 + 11.7) * 43758.5453; return s - floor(s); };
-  let data = null; const load = () => data || (data = fetch(`data/culver/campus.json${window.V616 && V616.d ? '?v=' + V616.d : ''}`).then(r => { if (!r.ok) throw new Error('data/culver ' + r.status); return r.json(); }).catch(e => { data = null; throw e; }));
+  let data = null; const load = () => data || (data = K.data('data/culver/campus.json').catch(e => { data = null; throw e; }));
   const bounds = r => { const X = r.map(p => p[0]), Z = r.map(p => p[1]); return [min(...X), min(...Z), max(...X), max(...Z)]; };
   const lane = (P, d) => P.map((p, i) => { const a = P[max(0, i - 1)], b = P[min(P.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; });
   const even = (P, step) => { const out = []; let u = 0; for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], L = hypot(b[0] - a[0], b[1] - a[1]); while (u <= L) { out.push([lerp(a[0], b[0], u / L), lerp(a[1], b[1], u / L)]); u += step; } u -= L; } out.push(P[P.length - 1]); return out; };
@@ -59,10 +59,10 @@ window.CULVER = (() => {
   }
 
   function finish(k) {
-    const S = k.S, lo = small(), rep = (t, u, v = u) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(1 / u, 1 / v); return c; }, std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o }), put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; S.add(q); } return q; }, r = rubble();
+    const S = k.S, lo = small(), rep = (t, u, v = u) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(1 / u, 1 / v); return c; }, std = o => K.mat({ vertexColors: true, roughness: .92, ...o }), put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; S.add(q); } return q; }, r = rubble();
     put(k.rubble, aged(std({ map: r.map, ...(lo ? {} : { bumpMap: r.bump, bumpScale: .035 }) }), .4), 'Rubble stone'); put(k.trim, aged(std({ roughness: .86 }), .42), 'Dressed stone'); put(k.plain, std({ roughness: .8 }), 'Plain');
     put(k.slate, aged(std({ map: rep(skin('slate'), 3.6, 3.2), roughness: .78 }), .4), 'Slates'); put(k.copper, aged(std({ roughness: .7, metalness: .05 }), .55), 'Copper roofs'); put(k.lead, std({ roughness: .5, metalness: .4 }), 'Ironwork'); put(k.roof, aged(std({ roughness: .95 }), .5), 'Flat roofs');
-    put(k.glass, new T.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .5, envMapIntensity: 1.1 }), 'Windows', { cast: false }); put(k.pane, new T.MeshStandardMaterial({ vertexColors: true, roughness: .05, metalness: .3, transparent: true, opacity: .26, depthWrite: false, side: T.DoubleSide }), 'Clear glass', { cast: false });
+    put(k.glass, K.mat({ vertexColors: true, roughness: .12, metalness: .5, envMapIntensity: 1.1 }), 'Windows', { cast: false }); put(k.pane, K.mat({ vertexColors: true, roughness: .05, metalness: .3, transparent: true, opacity: .26, depthWrite: false, side: T.DoubleSide }), 'Clear glass', { cast: false });
     put(k.wood, std({ map: rep(skin('wood'), 1.2), roughness: .7 }), 'Timber'); put(k.kerb, aged(std({ roughness: .95 }), .3), 'Kerbs and steps'); put(k.metal, std({ roughness: .45, metalness: .6 }), 'Metal');
     for (const n of ['brickish', 'concrete', 'stony']) put(k[n], std({ map: facade(n), roughness: .85 }), 'Campus ' + n); put(k.far, std({ map: facade('concrete'), roughness: .9 }), 'City behind', { cast: false });
   }
@@ -85,7 +85,7 @@ window.CULVER = (() => {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new T.Mesh(g, soil(k, maps)); m.receiveShadow = true; m.name = name; m.userData.keep = true; k.S.add(m); return m;
   }
   function soil(k, { map, mask }) {
-    const m = new T.MeshStandardMaterial({ map, roughness: 1 }), turf = LONDON.turf(); k.S.own(mask); k.S.own(map);
+    const m = K.mat({ map, roughness: 1 }), turf = LONDON.turf(); k.S.own(mask); k.S.own(map);
     m.onBeforeCompile = s => { Object.assign(s.uniforms, { uN: { value: skin('noise') }, uM: { value: mask }, uTf: { value: turf.t } }); s.vertexShader = 'varying vec3 vGW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.)).xyz;');
       s.fragmentShader = 'varying vec3 vGW; uniform sampler2D uN, uM, uTf;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { vec2 p = vGW.xz, q = vec2(p.x * .82 - p.y * .57, p.x * .57 + p.y * .82); vec3 mk = texture2D(uM, vUv).rgb; mk.b = smoothstep(.34, .66, mk.b + (texture2D(uN, p * 1.3).r - .5) * .3 * step(.02, mk.b)); float grass = clamp(1. - mk.r * 1.2 - mk.b - mk.g * .7, 0., 1.);
@@ -109,7 +109,7 @@ window.CULVER = (() => {
     const L = (a, b, u, v) => [...lines(a, u, 16, []), ...lines(u, v, 16, []).slice(1), ...lines(v, b, 16, []).slice(1)]; sheet(k, L(x0, x1, N[0], N[2]), L(z0, z1, N[1], N[3]), k.H, N, big, 'Campus ground'); sheet(k, lines(N[0], N[2], 2.4, fx), lines(N[1], N[3], 2.4, fz), k.top, null, nigh, 'Front Campus lawn');
     // the country beyond, only to stand the city on
     const F = 4200, c = [...lines(-F, x0, 900, []), ...lines(x0, x1, 200, []).slice(1), ...lines(x1, F, 900, []).slice(1)], d = [...lines(-F, z0, 900, []), ...lines(z0, z1, 200, []).slice(1), ...lines(z1, F, 900, []).slice(1)], y = (x, z) => k.H(clamp(x, x0, x1), clamp(z, z0, z1)), g = new T.BufferGeometry(), P = [], I = []; for (const z of d) for (const x of c) P.push(x, y(x, z) - .02, z); for (let j = 1; j < d.length; j++) for (let i = 1; i < c.length; i++) { if (c[i - 1] >= x0 - .1 && c[i] <= x1 + .1 && d[j - 1] >= z0 - .1 && d[j] <= z1 + .1) continue; const a = j * c.length + i; I.push(a - c.length - 1, a - 1, a - c.length, a - c.length, a - 1, a); }
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const far = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#777468', roughness: 1 })); far.name = 'City ground'; far.userData.keep = true; k.S.add(far); kerbs(k);
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const far = new T.Mesh(g, K.mat({ color: '#777468', roughness: 1 })); far.name = 'City ground'; far.userData.keep = true; k.S.add(far); kerbs(k);
     // steps where the map has them: a flight across the line, up to whatever it leads to
     for (const [w, , l] of k.D.step) { const P = pts(l), a = P[0], b = P[P.length - 1], L = hypot(b[0] - a[0], b[1] - a[1]); if (L < .5 || k.away(a[0], a[1]) > 170) continue; const up = k.house(b[0], b[1], 3) ? 1 : k.house(a[0], a[1], 3) ? -1 : 0; if (!up) continue; const [p, q] = up > 0 ? [a, b] : [b, a], n = clamp(round(L / .36), 2, 8); k.kerb.tint('#aaa394'); k.at(p[0], k.H(p[0], p[1]), p[1], atan2(q[0] - p[0], q[1] - p[1]), () => { for (let i = 0; i < n; i++) k.kerb.box(-w / 20, -.1, i * L / n, w / 20, (i + 1) * .15, L); }); }
   }
@@ -138,7 +138,9 @@ window.CULVER = (() => {
   const SUMMER = ['#4d6330', '#58703a', '#46592c', '#63773f', '#4a5f33'], TURN = ['#7f8038', '#92853a', '#8a6a34', '#8f5432', '#757a36'];
   function plants(k, o = {}) {
     const { S, D } = k, t = D.tree, list = [], skip = o.clear || []; for (let i = 0; i < t.length; i += 5) { const x = t[i] / 10, z = t[i + 1] / 10; if (skip.some(q => hypot(x - q[0], z - q[1]) < q[2])) continue; const h = t[i + 2] / 10, u = hash(x, z), con = t[i + 4]; list.push({ x, z, y: k.H(x, z), h, r: t[i + 3] / 20, kind: con ? 'holly' : h < 7 ? 'cherry' : u < .55 ? 'oak' : 'elm', col: con ? '#39492f' : u > .9 ? TURN[floor(u * 97) % 5] : SUMMER[floor(u * 97) % 5] }); }
-    k.trees = list; K.nature.plant(S, list, { eye: o.eye || k.eyes[0], name: 'Trees', many: true });
+    k.trees = list; // full crowns wherever one stands to look, thinner ones round the far streets
+    for (const t of list) { const d = k.away(t.x, t.z), f = small() ? .55 : 1; t.lod = d < 24 * f ? 1 : d < 150 * f ? 3 : d < 330 * f ? 2 : 4; }
+    K.nature.plant(S, list, { name: 'Trees', many: true });
     // hedges on their lines, and shrubs along the foot of the college walls, in the bed between wall and lawn
     const C = K.leaves, near1 = [], far1 = [], put = (x, z, w, h, col, y = 0) => { const d = k.away(x, z), l = [x, k.H(x, z) + y + h * .42, z, w, h * .62, w, hash(x, z) * 6.28, col]; (d < 34 ? near1 : far1).push(l); };
     for (const h of D.hedge) for (const [x, z] of even(pts(h), .55)) put(x, z, .55, 1.15, SUMMER[floor(hash(x, z) * 5)]);
@@ -151,14 +153,14 @@ window.CULVER = (() => {
   // Mown grass standing up out of the drawn lawn, thickest by the people's feet
   function blades(k, o) {
     const n = (o.blades ?? 26000) / (small() ? 4 : 1), G = new T.BufferGeometry(), P = [], N = [], C = []; for (let i = 0; i < 6; i++) { const a = i * 2.4, r = .035 * sqrt(hash(i)), x = cos(a) * r, z = sin(a) * r, t = hash(i, 4) * 6.28, l = .012 + .02 * hash(i, 7), h = .7 + .5 * hash(i, 9), w = .0042; P.push(x - cos(t) * w, 0, z - sin(t) * w, x + cos(t) * w, 0, z + sin(t) * w, x + sin(a) * l, h, z + cos(a) * l); for (let j = 0; j < 3; j++) N.push(0, 1, 0); C.push(.5, .5, .5, .5, .5, .5, 1.1, 1.1, 1.05); }
-    G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); G.setAttribute('color', new T.Float32BufferAttribute(C, 3)); const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); }; m.customProgramCacheKey = () => 'culver-blades';
+    G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); G.setAttribute('color', new T.Float32BufferAttribute(C, 3)); const m = K.mat({ vertexColors: true, roughness: 1, side: T.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); }; m.customProgramCacheKey = () => 'culver-blades';
     const list = [], R = K.rng(77), E = o.feet || k.eyes, COL = ['#4f6230', '#5a6d35', '#46582a', '#666f3a', '#747245']; for (let i = 0; i < n * 2 && list.length < n; i++) { const e = E[i % E.length], a = R() * 2 * PI, d = .5 + (e[2] || 16) * R(), x = e[0] + cos(a) * d, z = e[1] + sin(a) * d; if (!k.lawn(x, z) || k.marks && k.marks.bare(x, z) > .3) continue; const h = (.03 + .035 * R()) * (1.15 - .5 * d / (e[2] || 16)), w = 1.1 + 1.3 * R(); list.push([x, k.top(x, z) - .004, z, w, h, w, R() * 6.28, COL[floor(R() * 5)]]); }
     const q = many(k.S, G, m, list, 'Grass', { cast: false }); if (q) q.userData.dry = true;
   }
   function leaves(k, o) {
     const n = small() ? 700 : 2600, R = K.rng(99), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, 0, .12, -.32, .5, .02, 0, -.5, 0, 0, .5, .02, 0, 0, .1, .32], 3)); g.computeVertexNormals(); const list = [], T0 = k.trees.filter(t => k.away(t.x, t.z) < 48), all = [...T0.map(t => [t.x, t.z, t.r * 1.5]), ...k.eyes.map(e => [e[0], e[1], 14])]; if (!all.length) return;
     for (let i = 0; i < n; i++) { const [cx, cz, r] = all[i % all.length], a = R() * 2 * PI, d = r * sqrt(R()), x = cx + cos(a) * d, z = cz + sin(a) * d; if (k.house(x, z)) continue; const s = .05 + .06 * R(); list.push([x, k.top(x, z) + .035, z, s, s, s, R() * 6.28, TURN[floor(R() * 5)], (R() - .5) * .8, (R() - .5) * .8]); }
-    many(k.S, g, new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide }), list, 'Fallen leaves', { cast: false });
+    many(k.S, g, K.mat({ roughness: 1, side: T.DoubleSide }), list, 'Fallen leaves', { cast: false });
   }
 
   // ---------------------------------------------------------------- lamps, benches, stands
@@ -166,10 +168,10 @@ window.CULVER = (() => {
     const { S, D } = k, L = [], B = [], skip = o.clear || [], free = (x, z) => !skip.some(q => hypot(x - q[0], z - q[1]) < q[2]); for (let i = 0; i < D.lamp.length; i += 2) { const x = D.lamp[i] / 10, z = D.lamp[i + 1] / 10; if (free(x, z)) L.push([x, k.H(x, z), z, 1, 1, 1, .3]); }
     // the campus's black iron lamp: a fluted post with an eight-sided lantern under a small crown
     const p = new Solid(), g = new Solid(); p.tint('#17191a'); p.turn(0, 0, [[.17, 0], [.17, .1], [.12, .16], [.12, .5], [.075, .62], [.055, 1], [.045, 2.7], [.085, 2.74], [.085, 2.8], [.05, 2.84], [.05, 2.92], [.13, 2.99], [.14, 3.02]], 10); for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; p.bar([cos(a) * .135, 3.02, sin(a) * .135], [cos(a) * .2, 3.5, sin(a) * .2], .016); } p.turn(0, 0, [[.225, 3.5], [.235, 3.53], [.15, 3.66], [.07, 3.72], [.075, 3.78], [.03, 3.82], [.035, 3.9], [.001, 3.99]], 8, { smooth: false }); g.tint('#e9e6da'); g.turn(0, 0, [[.128, 3.02], [.19, 3.5]], 8, { smooth: false });
-    const geo = s => s.mesh(new T.MeshBasicMaterial()).geometry; many(S, geo(p), new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .5 }), L, 'Lamp posts'); many(S, geo(g), new T.MeshStandardMaterial({ vertexColors: true, roughness: .25, transparent: true, opacity: .72 }), L, 'Lanterns', { cast: false });
+    const geo = s => s.mesh(K.mat.basic()).geometry; many(S, geo(p), K.mat({ vertexColors: true, roughness: .5, metalness: .5 }), L, 'Lamp posts'); many(S, geo(g), K.mat({ vertexColors: true, roughness: .25, transparent: true, opacity: .72 }), L, 'Lanterns', { cast: false });
     const b = new Solid(); for (let i = 0; i < 4; i++) { b.tint('#7a5a3c', .9 + .05 * i); b.box(-.9, .42, -.2 + i * .115, .9, .455, -.11 + i * .115, ''); } for (let i = 0; i < 3; i++) b.at(0, .56 + i * .13, -.25 - i * .035, 0, s => s.box(-.9, 0, -.014, .9, .1, .014, '')); b.tint('#1d1f20'); for (const x of [-.78, .78]) { b.bar([x, 0, .2], [x, .44, .18], .05); b.bar([x, 0, -.3], [x, .95, -.36], .05); b.bar([x, .43, .24], [x, .43, -.28], .05, .04); b.bar([x, .64, .2], [x, .64, -.3], .05, .03); b.bar([x, .44, .2], [x, .64, .2], .04); }
     for (let i = 0; i < D.bench.length; i += 3) { const x = D.bench[i] / 10, z = D.bench[i + 1] / 10; if (!free(x, z) || k.house(x, z)) continue; let a = D.bench[i + 2]; if (a < 0) { let q = null, best = 9; for (const w of k.path) for (let j = 0; j + 1 < w.l.length; j++) { const d = near([w.l[j], w.l[j + 1]], x, z); if (d < best) { best = d; q = [w.l[j], w.l[j + 1]]; } } a = 90; if (q) { const u = atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]), s = (q[1][0] - q[0][0]) * (z - q[0][1]) - (q[1][1] - q[0][1]) * (x - q[0][0]) > 0 ? 1 : -1; B.push([x, k.H(x, z), z, 1, 1, 1, s > 0 ? PI - u : -u]); continue; } } B.push([x, k.H(x, z), z, 1, 1, 1, PI - a * PI / 180]); }
-    many(S, geo(b), new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), B, 'Benches'); k.lamps = L; k.benches = B;
+    many(S, geo(b), K.mat({ vertexColors: true, roughness: .8 }), B, 'Benches'); k.lamps = L; k.benches = B;
   }
   return { site, ground, others, city, plants, things, many, lane, even, hash, bounds, rubble };
 })();

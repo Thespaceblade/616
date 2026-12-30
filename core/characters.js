@@ -9,6 +9,7 @@ window.CH = (() => {
     'docock','falcon','daredevil','bullseye','kingpin','sentry','void','shadow-burn','civilian'
   ];
   const materials=new Map(), geometries=new Map();
+  materials.set=(k,m)=>Map.prototype.set.call(materials,k,K.lend(m));   // these go from scene to scene (lib.js lend)
   function material(color,metal=0){
     if(typeof color!=='string') return color;
     const key=color+metal;
@@ -21,7 +22,7 @@ window.CH = (() => {
   }
   const black='#161922', white='#eee9dc', red='#b51c30', blue='#20468b', navy='#182c49',
     brown='#513227', gold=material('#e2aa48',.62), steel=material('#acbdc9',.55),
-    gun=material('#3d454e',.5), lacquer=material('#c21c28',.53), light=K.emis('#b8faff',2.7);
+    gun=material('#3d454e',.5), lacquer=material('#c21c28',.53), light=K.lend(K.emis('#b8faff',2.7));
   function mesh(g,geo,m,x=0,y=0,z=0){
     const o=new T.Mesh(geo,material(m));o.position.set(x,y,z);
     o.castShadow=o.receiveShadow=true;g.add(o);return o;
@@ -622,13 +623,13 @@ window.CH = (() => {
         c.shadowBlur=0;
         for(let i=0;i<3100;i++){c.globalAlpha=R()*.58;c.fillRect(256+(R()-R())*258,58+R()*912,1+R()*3,1+R()*4);}
       }));
-      materials.set('burn',new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+      materials.set('burn',K.mat.basic({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
     }
     const decal=mesh(g,new T.PlaneGeometry(1.04,2.08),materials.get('burn'),0,.009,0);
     decal.rotation.x=-pi/2;decal.castShadow=false;
   }
   function darkness(S,g,R){
-    const ink=new T.MeshBasicMaterial({color:'#030306'});
+    const ink=K.mat.basic({color:'#030306'});
     // A bundle of narrowing ribbons with independent curls and split ends.
     const curls=[];
     for(let j=0;j<27;j++){
@@ -644,7 +645,7 @@ window.CH = (() => {
       const curl=group(g,s*.09,h,0);
       mesh(curl,geo,ink,-s*.09,-h,0);curls.push(curl);
     }
-    const fog=new T.SpriteMaterial({map:K.smokeTex,color:'#050409',transparent:true,opacity:.61,depthWrite:false});
+    const fog=K.fx.sprite('smoke',{map:K.smokeTex,color:'#050409',transparent:true,opacity:.61,depthWrite:false});
     const clouds=Array.from({length:42},(_,i)=>{
       const o=new T.Sprite(fog),a=R()*pi*2,r=R()*(i<14?1.02:.56),k=.46+R()*.94;
       o.scale.set(k,k*.9,1);g.add(o);
@@ -726,7 +727,7 @@ window.CH = (() => {
     const start=new T.Vector3(),end=new T.Vector3(),dir=new T.Vector3(),up=new T.Vector3(0,1,0);
     const radius=welding?.012:.007;
     const line=mesh(root,shared('tether',()=>new T.CylinderGeometry(1,1,1,8)),
-      welding?light:shared('silk',()=>new T.MeshBasicMaterial({color:'#edf6ff'})));
+      welding?light:shared('silk',()=>K.mat.basic({color:'#edf6ff'})));
     line.name=welding?'weld-beam':'web-'+index;line.castShadow=line.receiveShadow=false;
     const tip=group(hand,0,0,welding?.074:0);
     const flare=welding&&K.glow({add:o=>root.add(o)},'#ff9e3c',.32,0,0,0,.84);
@@ -1929,7 +1930,7 @@ window.CH = (() => {
       if(!dull&&sheets.length&&!U)return;
       const patch=m.customProgramCacheKey()+JSON.stringify(m.userData),key=patch+(dull?'far':[Math.round(m.roughness*10),Math.round(m.metalness*5),m.side,+m.flatShading,m.envMapIntensity,m.bumpScale,m.normalScale.x,m.alphaTest,m.shadowSide,JSON.stringify(D),...SHEETS.map(k=>m[k]?m[k].uuid:'')].join('/'));
       if(!kept.has(key)){
-        const n=dull?new T.MeshStandardMaterial({roughness:.8,side:T.DoubleSide}):m.clone();if(!dull&&m.defines)n.defines={...D};
+        const n=dull?K.mat({roughness:.8,side:T.DoubleSide}):m.clone();if(!dull&&m.defines)n.defines={...D};
         n.color.set('#ffffff');n.vertexColors=true;Object.assign(n.userData,m.userData);
         if(m.onBeforeCompile.batchSafe){n.onBeforeCompile=m.onBeforeCompile;n.customProgramCacheKey=m.customProgramCacheKey;}
         kept.set(key,n);
@@ -2881,7 +2882,7 @@ window.CH = (() => {
       ball(trunk,gold,0,.076,lie(0,.076,.014),.05,.05,.012);ball(trunk,navy,0,.076,lie(0,.076,.022),.04,.04,.008);
       strap(gold,[[.018,.098,.13],[-.012,.094,.13],[-.012,.079,.13],[.012,.073,.13],[.012,.058,.13],[-.018,.054,.13]],.008,.026,.004);
       if(fly){
-        const halo=new T.Sprite(new T.SpriteMaterial({map:K.glowTex,color:'#ffbc47',blending:T.AdditiveBlending,transparent:true,opacity:.68,depthWrite:false}));
+        const halo=new T.Sprite(K.fx.sprite('glow',{map:K.glowTex,color:'#ffbc47',blending:T.AdditiveBlending,transparent:true,opacity:.68,depthWrite:false}));
         halo.scale.set(3.3,3.3,1);halo.position.y=.98;g.add(halo);
       }
     }
@@ -2901,7 +2902,7 @@ window.CH = (() => {
         const p=new T.Float32BufferAttribute(new Float32Array(9),3);
         string.setAttribute('position',p);
         p.setXYZ(0,0,-.68,-.16);p.setXYZ(2,0,.68,-.16);
-        const line=new T.Line(string,new T.LineBasicMaterial({color:white}));
+        const line=new T.Line(string,K.fx.line('wire',{color:white}));
         line.frustumCulled=false;bow.add(line);
         const flash=group(bow,0,0,0),flare=K.emis(purple,3);
         bone(flash,steel,[0,0,0],[0,0,.75],.009);
@@ -3133,10 +3134,10 @@ window.CH = (() => {
       }
     }
     if(voided){
-      const ink=new T.MeshBasicMaterial({color:'#020205'});
+      const ink=K.mat.basic({color:'#020205'});
       g.traverse(o=>{if(o.isMesh)o.material=ink;});
       ball(head,ink,0,.034,-.039,.184,.222,.19);
-      ball(head,new T.MeshBasicMaterial({color:'#000000'}),0,-.008,.106,.128,.163,.062);
+      ball(head,K.mat.basic({color:'#000000'}),0,-.008,.106,.128,.163,.062);
       for(const s of sides)tube(head,ink,.055,[[0,.21,.033],[s*.133,.115,.078],[s*.154,-.059,.074],[s*.203,-.193,0]]);
       darkness(S,g,R);
     }

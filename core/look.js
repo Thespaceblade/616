@@ -1,112 +1,56 @@
 // 616 — the shared look. One place for what makes a view read as finished:
-// film-accurate light presets, a sun shadow fitted to each view, contact shadows,
-// and (on desktop) the screen passes: ambient occlusion, sun haze, bloom, grade.
+// one sun, moon, sky and weather for every scene from where and when it is (WHEN), a sun shadow fitted to each view, contact shadows,
+// and (on desktop) the screen passes: ambient occlusion, reflections on wet and polished ground, sun haze, bloom, grade.
 // Load after three.js and before scenes.js.
 window.LOOK = (() => {
   const T = THREE, q = new URLSearchParams(location.search), C = v => new T.Color(v);
 
   // ---------- tier: phones get the light path (small shadow map, no screen passes)
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  const pinned = q.get('look');
+  let weak = null; try { weak = sessionStorage.getItem('nycLite') && 'lite'; } catch {}   // set for this visit when the graphics card gave up twice (engine.js)
+  const pinned = q.get('look') || weak;
   const L = {
     tier: pinned === 'lite' || pinned === 'full' ? pinned
       : (innerWidth < 760 || (coarse && Math.min(screen.width, screen.height) < 820)) ? 'lite' : 'full',
-    cine: q.get('cine') !== '0', ao: q.get('ao') !== '0', bloom: q.get('bloom') !== '0', blobs: q.get('blobs') !== '0',
+    cine: q.get('cine') !== '0', ao: q.get('ao') !== '0', bloom: q.get('bloom') !== '0', ssr: q.get('ssr') !== '0', wide: q.get('wide') !== '0', blobs: q.get('blobs') !== '0',
     stats: { ms: 0, fps: 0, level: 0 }, scale: 1,
   };
 
-  // ---------- presets. sky/li/lit/exp/wet are what scenes.js base() consumes; the rest drives this module.
+  // ---------- what each kind of light gets from this module. The sky and the light themselves come from world() below:
+  // a kind is only the name of an hour and its weather (nameOf), and holds what is left for the passes and the ground.
+  //   see: how far one sees, metres [haze begins, nothing but haze]    lit: window light    wet: wet ground
   //   soft: shadow penumbra growth per metre between caster and receiver    blob: contact shadow opacity
-  //   ao: occlusion strength    bloom: [amount, threshold]    glow: sun haze    env: reflection strength
-  //   grade: sat(uration), con(trast), gain and lift (shadow tint) in display space    vig: vignette
+  //   glow: sun haze    env: reflection strength
   const P = {
-    dawn: { sky: { top: '#3b3f78', mid: '#f2a58c', bot: '#5a4a5e', sun: [.86, .07, .3], sunCol: '#ffb48a', fog: '#c49a98', near: 400, far: 3200 },
-      li: { sky: '#e9b7b0', ground: '#3a3442', hemi: .85, sunCol: '#ffb58c', sun: 2.1, dir: [.86, .28, .3] }, lit: .8, exp: 1,
-      soft: .05, blob: .34, ao: .8, bloom: [.5, 1.7], glow: .5, env: 1, grade: { sat: 1.04, con: 1.03, gain: [1.02, 1, 1.01], lift: [.012, .004, .02] }, vig: .26 },
-    morning: { sky: { top: '#4a7db8', mid: '#d3dde6', bot: '#9aa5ad', sun: [.62, .42, .3], sunCol: '#fff0d2', fog: '#c8d2da', near: 500, far: 3600 },
-      li: { sky: '#dbe6f2', ground: '#4b453b', hemi: 1.1, sunCol: '#ffeccc', sun: 2.6, dir: [.62, .52, .3] }, lit: .1, exp: 1,
-      soft: .04, blob: .3, ao: .85, bloom: [.3, 2.6], glow: .3, env: 1, grade: { sat: 1.04, con: 1.04, gain: [1.01, 1, .99], lift: [0, .003, .01] }, vig: .2 },
-    overcast: { sky: { top: '#7c858c', mid: '#b9bec1', bot: '#7e8488', fog: '#b0b5b8', near: 350, far: 2600 },
-      li: { sky: '#cfd5d9', ground: '#46443f', hemi: 1.25, sunCol: '#f6f3ea', sun: 1.7, dir: [.38, .72, .4] }, lit: .2, exp: 1,
-      soft: .14, blob: .5, ao: 1, bloom: [.25, 2.2], glow: 0, env: .9, grade: { sat: .94, con: 1.05, gain: [1, 1, 1.01], lift: [0, .002, .006] }, vig: .22 },
-    midday: { sky: { top: '#4f7fb5', mid: '#cdd8e1', bot: '#9aa4ab', sun: [.5, .55, .35], sunCol: '#fff1d6', fog: '#c3ccd3', near: 500, far: 3600 },
-      li: { sky: '#d9e4ef', ground: '#4b4439', hemi: 1.15, sunCol: '#fff0d8', sun: 2.7, dir: [.5, .7, .35] }, lit: .1, exp: 1,
-      soft: .035, blob: .3, ao: .85, bloom: [.2, 3.2], glow: .08, env: 1, grade: { sat: 1.05, con: 1.04, gain: [1.01, 1, .99], lift: [0, .003, .01] }, vig: .2 },
-    golden: { sky: { top: '#3d5f8a', mid: '#f3c48d', bot: '#7a6a5e', sun: [-.8, .12, .4], sunCol: '#ffcf8a', fog: '#d8b48e', near: 350, far: 2600 },
-      li: { sky: '#f6d3a8', ground: '#4a3f33', hemi: .95, sunCol: '#ffc37d', sun: 2.6, dir: [-.8, .35, .45] }, lit: .4, exp: 1,
-      soft: .05, blob: .32, ao: .85, bloom: [.42, 2.3], glow: .55, env: 1, grade: { sat: 1.05, con: 1.03, gain: [1.02, 1, .98], lift: [.006, .002, .012] }, vig: .24 },
-    dusk: { sky: { top: '#24345c', mid: '#f19a6a', bot: '#5c4652', sun: [-.85, .08, .3], sunCol: '#ffb070', fog: '#b98a7c', near: 400, far: 3000 },
-      li: { sky: '#f1b79a', ground: '#3e3640', hemi: .8, sunCol: '#ffb27c', sun: 2.4, dir: [-.85, .3, .3] }, lit: .9, exp: 1,
-      soft: .05, blob: .34, ao: .8, bloom: [.5, 1.9], glow: .5, env: 1, grade: { sat: 1.04, con: 1.03, gain: [1.01, 1, 1], lift: [.008, .003, .016] }, vig: .26 },
-    night: { sky: { top: '#03050b', mid: '#1a2333', bot: '#0b0f16', stars: 1, sun: [.3, .4, -.6], sunCol: '#1a2233', fog: '#121925', near: 300, far: 2600 },
-      li: { sky: '#40507a', ground: '#141210', hemi: .4, sunCol: '#9fb4ff', sun: .55, dir: [.3, .6, -.5] }, lit: 1.7, exp: 1.15,
-      soft: .06, blob: .5, ao: .9, bloom: [.85, .85], glow: 0, env: 1, grade: { sat: 1.06, con: 1.05, gain: [1, 1, 1.02], lift: [.002, .004, .012] }, vig: .34 },
-    wetNight: { sky: { top: '#04060c', mid: '#1c2534', bot: '#0b0f16', sun: [.3, .4, -.6], sunCol: '#1a2233', fog: '#161d2a', near: 200, far: 2200 },
-      li: { sky: '#43527a', ground: '#15130f', hemi: .42, sunCol: '#9fb4ff', sun: .5, dir: [.3, .6, -.5] }, lit: 1.8, exp: 1.2, wet: true,
-      soft: .08, blob: .5, ao: .9, bloom: [1.05, .75], glow: 0, env: 1.5, grade: { sat: 1.08, con: 1.06, gain: [1, 1, 1.03], lift: [.002, .005, .014] }, vig: .36 },
-    snow: { sky: { top: '#080c18', mid: '#2a3552', bot: '#141a28', sun: [.3, .4, -.6], sunCol: '#222c44', fog: '#27324a', near: 160, far: 1900 },
-      li: { sky: '#7f97c9', ground: '#55607a', hemi: .62, sunCol: '#a9c0ff', sun: .6, dir: [.3, .6, -.5] }, lit: 1.6, exp: 1.2,
-      soft: .08, blob: .42, ao: .9, bloom: [1, .8], glow: 0, env: 1.2, grade: { sat: 1.02, con: 1.04, gain: [.98, 1, 1.05], lift: [.004, .008, .02] }, vig: .32 },
-    smoke: { sky: { top: '#6b7480', mid: '#c9b79c', bot: '#857a6c', sun: [.4, .5, .4], sunCol: '#ffd9a6', fog: '#b5a48c', near: 160, far: 1800 },
-      li: { sky: '#dccfba', ground: '#4a4238', hemi: 1.05, sunCol: '#ffd7ac', sun: 1.9, dir: [.4, .6, .4] }, lit: .15, exp: 1,
-      soft: .1, blob: .42, ao: .95, bloom: [.4, 2], glow: .7, env: .8, grade: { sat: .86, con: 1.04, gain: [1.03, 1, .96], lift: [.01, .006, 0] }, vig: .3 },
-    void: { sky: { top: '#3d4442', mid: '#8e938c', bot: '#454845', fog: '#7d8279', near: 250, far: 2000 },
-      li: { sky: '#b5bab0', ground: '#2c2c2a', hemi: 1.1, sunCol: '#e9ecdf', sun: 1, dir: [.3, .8, .3] }, lit: .1, exp: .95,
-      soft: .2, blob: .55, ao: 1.1, bloom: [.2, 2.4], glow: 0, env: .6, grade: { sat: .88, con: 1.06, gain: [.99, 1, 1], lift: [0, 0, 0] }, vig: .32 },
-    incursion: { sky: { top: '#04070f', mid: '#16263e', bot: '#0a1018', stars: 1, sun: [.3, .4, -.6], sunCol: '#1a2a44', fog: '#101c2c', near: 300, far: 2800 },
-      li: { sky: '#3d5c8a', ground: '#10141a', hemi: .45, sunCol: '#a8c4ff', sun: .6, dir: [.3, .6, -.5] }, lit: 1.5, exp: 1.15,
-      soft: .06, blob: .5, ao: .9, bloom: [.9, .85], glow: 0, env: 1, grade: { sat: .96, con: 1.07, gain: [.95, 1, 1.07], lift: [0, .006, .02] }, vig: .38 },
-    // The Incursion scene shades and hazes itself; it takes the glow pass, a light grade and the vignette.
-    incursionOwn: { screen: 1, soft: .06, blob: 0, ao: 0, bloom: [1.5, .22], glow: 0, env: 1, grade: { sat: 1, con: 1, gain: [1, 1, 1], lift: [0, 0, 0] }, vig: .2 },
-    // Kept for scene files that still ask for them by name.
-    violet: { sky: { top: '#07040f', mid: '#2b1c3d', bot: '#0d0a14', stars: 1, fog: '#1e1530', near: 250, far: 2000 },
-      li: { sky: '#5d4a86', ground: '#120e14', hemi: .45, sunCol: '#b9a6ff', sun: .5, dir: [-.3, .6, .5] }, lit: 1.6, exp: 1.2,
-      soft: .06, blob: .5, ao: .9, bloom: [.95, .85], glow: 0, env: 1, grade: { sat: 1.06, con: 1.05, gain: [1.02, .99, 1.05], lift: [.008, 0, .02] }, vig: .36 },
-    quantum: { sky: { top: '#123642', mid: '#9cc5c4', bot: '#4c6566', sun: [.4, .5, .4], sunCol: '#e9fff6', fog: '#8fb4b2', near: 400, far: 3000 },
-      li: { sky: '#cdeee9', ground: '#36403c', hemi: 1.1, sunCol: '#f4fff6', sun: 2.1, dir: [.5, .7, .3] }, lit: .2, exp: 1,
-      soft: .05, blob: .34, ao: .85, bloom: [.4, 2.2], glow: .3, env: 1, grade: { sat: 1, con: 1.04, gain: [.98, 1.01, 1], lift: [0, .008, .008] }, vig: .26 },
-    // The whole-city map keeps the sky and sun engine.js gives it; only the passes are tuned here.
-    map: { soft: .03, blob: 0, ao: .75, bloom: [.2, 2.6], glow: .3, env: 1, grade: { sat: 1.03, con: 1.03, gain: [1, 1, 1], lift: [0, .002, .008] }, vig: .18 },
+    midday: { see: [500, 3600], lit: .1, soft: .035, blob: .3, glow: .08, env: 1 },
+    overcast: { see: [350, 2600], lit: .2, soft: .14, blob: .64, glow: 0, env: .9 },
+    golden: { see: [350, 2600], lit: .4, soft: .05, blob: .32, glow: .55, env: 1 },
+    dusk: { see: [400, 3000], lit: .9, soft: .05, blob: .34, glow: .5, env: 1 },
+    night: { see: [300, 2600], lit: 1.7, soft: .06, blob: .5, glow: 0, env: 1 },
+    wetNight: { see: [200, 2200], lit: 1.8, wet: true, soft: .08, blob: .5, glow: 0, env: 1.5 },
+    snow: { see: [160, 1900], lit: 1.6, soft: .08, blob: .42, glow: 0, env: 1.2 },
+    smoke: { see: [160, 1800], lit: .15, soft: .1, blob: .42, glow: .7, env: .8 },
+    // The Incursion and Battleworld shade and haze themselves; they take the glow pass and the vignette.
+    incursionOwn: { screen: 1, soft: .06, blob: 0, glow: 0, env: 1 },
+    // The whole-city map: seen across tens of kilometres.
+    map: { soft: .03, blob: 0, glow: .3, env: 1 },
   };
-  // The names scenes.js used before this module.
-  const LEGACY = { day: 'midday', haze: 'smoke', grey: 'overcast', dusk: 'dusk', gold: 'golden', night: 'night', violet: 'violet', quantum: 'quantum', void: 'void' };
-  // Each event's film time of day and weather (research dossiers). A scene may override with S.lookAs = '<preset>'
-  // before it calls base(), or by passing base() a preset it defined itself.
-  const SCENES = {
-    today: 'map',
-    // Shades, tone-maps and hazes itself: drawn as for the screen, then bloom.
-    incursion: 'incursionOwn',
-  };
-  // Called by scenes.js base(): the preset for this scene, in base()'s own shape.
-  // Order: S.lookAs, then a preset the scene defined itself, then this file's default for the scene,
-  // then the name the scene passed to base(). The table never changes a scene's time of day.
-  function pick(S, pre, own) {
-    if (own && own[pre] && !(pre in LEGACY)) {
-      const p = own[pre];
-      S._pre = p; S.lookName = S.lookAs || (p.look in P ? p.look : undefined);
-      return p;
-    }
-    const name = S.lookAs || SCENES[S.key] || nameAt(S.key) || LEGACY[pre] || 'midday';
-    S.lookName = name;
-    return S._pre = P[name].sky ? P[name] : P[LEGACY[pre] || 'midday'];
-  }
-  // The picture each kind of light gets: how hard the key and how low the fill (multipliers on the scene's own
-  // sun and sky light), air (distance fades to the sky colour), bloom [amount, threshold in scene light],
+  // Scenes whose kind is not a matter of hour and weather. (A scene may also set S.lookAs before it is built.)
+  const SCENES = { today: 'map', incursion: 'incursionOwn', world: 'night' };
+  // The picture each kind gets: air (distance fades to the sky colour), bloom [amount, threshold in scene light],
   // occlusion depth, grade and vignette.
-  const NIGHT = { night: 1, wetNight: 1, snow: 1, incursion: 1, incursionOwn: 1, violet: 1 };
+  const NIGHT = { night: 1, wetNight: 1, snow: 1, incursionOwn: 1 };
   const CINE = {
     day: { ao: 1.1, bloom: [.22, 4.2], grade: { sat: 1.06, con: 1.08, gain: [1.03, 1, .97], lift: [.012, .008, .004] }, vig: .26 },
     dark: { ao: 1.3, bloom: [.6, 2.4], grade: { sat: 1.02, con: 1.08, gain: [1.02, 1, .98], lift: [.004, .008, .016] }, vig: .36 },
     overcast: { ao: 1.3, bloom: [.18, 4.2], grade: { sat: 1, con: 1.1, gain: [1.01, 1, 1], lift: [.006, .006, .008] }, vig: .28 },
     smoke: { air: .8, ao: 1.6, bloom: [.3, 3.4], grade: { sat: .9, con: 1.12, gain: [1.05, 1, .92], lift: [.012, .008, 0] }, vig: .36 },
-    void: { ao: 1.7, bloom: [.15, 4.2], grade: { sat: .85, con: 1.14, gain: [.98, 1, 1.01], lift: [0, .004, .008] }, vig: .4 },
-    dawn: { air: .3, ao: .8, bloom: [.4, 3], grade: { sat: 1.06, con: 1.04, gain: [1.02, 1, .99], lift: [.014, .006, .006] }, vig: .26 },
     golden: { air: .3, ao: .8, bloom: [.36, 3.2], grade: { sat: 1.06, con: 1.04, gain: [1.02, 1, .99], lift: [.014, .006, .006] }, vig: .26 },
     dusk: { air: .3, ao: .8, bloom: [.42, 2.8], grade: { sat: 1.06, con: 1.04, gain: [1.02, 1, .99], lift: [.014, .006, .006] }, vig: .26 },
     map: { air: .03, ao: 1., bloom: [.15, 4.2], grade: { sat: 1.12, con: 1.14, gain: [1.02, 1, .98], lift: [.008, .006, .006] }, vig: .22 },
     incursionOwn: { air: 0, ao: 0, bloom: [1.5, .22], grade: { sat: 1, con: 1, gain: [1, 1, 1], lift: [0, 0, 0] }, vig: .2 },
   };
-  // A film's own cast, where it has one: laid over the preset's grade.
+  // A film's own cast, where it has one: laid over the kind's grade.
   const FILM = {
     steel: { sat: 1.02, con: 1.08, gain: [1, 1, 1.01], lift: [.004, .006, .014] },          // The Avengers, Age of Ultron: cool, hard daylight
     warm43: { sat: .94, con: 1.07, gain: [1.04, 1.01, .93], lift: [.016, .008, .002] },        // The First Avenger: amber period stock
@@ -115,24 +59,182 @@ window.LOOK = (() => {
   };
   const FILMS = { battle: 'steel', heist: 'steel', damage: 'steel', ultron: 'steel', rebirth: 'warm43', expo43: 'warm43',
     kitchen: 'tealOrange', josie: 'tealOrange', harlem: 'tealOrange', coney: 'tealOrange', incursion: 'doom' };
-  // ---------- one world: a single sun, moon and sky for the whole city
-  // Every scene and the whole-city map are the same place at some hour, in some weather. world(t, weather) gives
-  // the sun (its real path over New York, 40.7 N), the moon, the sky and haze colours, the fill light and the
-  // exposure for that hour; a scene's declared time of day only chooses the hour. t is local clock time in hours
-  // and may be animated (LOOK.setTime), so the engine can run the clock while it zooms from the map into a scene.
-  const LAT = 40.7 * Math.PI / 180, DECL = 12 * Math.PI / 180, NOON = 13;   // late spring; solar noon about 1 pm
-  const FALL = -11 * Math.PI / 180;       // late October: the noon sun stands 38 degrees up, not 61
-  const MOON = new T.Vector3(.3, .6, -.5).normalize();
-  const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-  // x east, y up, z south
-  function sunDir(t, out = new T.Vector3(), decl = DECL) {
-    const H = (t - NOON) * 15 * Math.PI / 180;
-    return out.set(-Math.cos(decl) * Math.sin(H), Math.sin(LAT) * Math.sin(decl) + Math.cos(LAT) * Math.cos(decl) * Math.cos(H),
-      -(Math.cos(LAT) * Math.sin(decl) - Math.sin(LAT) * Math.cos(decl) * Math.cos(H))).normalize();
+
+  // ---------- where and when
+  // A scene states four things: where it is, the date, the local clock hour and the weather. The sun, the moon and its
+  // phase, the stars, the colours of the sky, the clouds, the haze, the key and fill light, the exposure and the
+  // reflections all follow from them (world() here, core/sky.js for the sky itself). A scene has no sky or light code.
+  //   at: a place below, or [latitude, longitude] (with tz: an IANA time zone, unless a place below is within 600 km:
+  //       then its zone serves; with neither, the hour counts as standard time of that longitude)    date: 'YYYY-MM-DD'
+  //   hour: on the clocks there, daylight saving included    weather: a state of WEATHER, or its weights
+  //   see: [near, far] metres one sees through the haze, where the weather's own range does not fit (open water, an airfield)
+  //   light: { key, fill, exposure, mist }: factors on what the hour gives (1 unsaid), for a scene without the lamps a night or a
+  //        dark street here is set for (a bare coast). The sun and the moon stay where they stand.
+  //   air: how much cleaner the air is than over a city, 0 (unsaid) to 1 (the poles, high mountains): a low sun reddens less there
+  //   facing: the bearing a scene's -z looks along, for one laid out along something that has a heading, an aircraft (0, north, unsaid)
+  //   sun: [bearing, height] in degrees: the last resort, for a picture that cannot do without the light it was composed
+  //        in. The sun stands there whatever the date and hour say. Not in use: list any scene that takes it in the README.
+  // Sources. The year is the one this site gives the event (pages/data.js). Day, month and hour are JUDGED from the
+  // film's season unless the row's note names what the site records; no film gives an hour. Where the real sun of a
+  // judged date stood differently from the light a scene was composed in, the hour or the date was moved until the
+  // sun stood about as high as before ("moved"); the physics is the same for every row.
+  const PLACES = {
+    nyc: { at: [40.7128, -74.006], tz: 'America/New_York', glow: .7 }, dc: { at: [38.89, -77.036], tz: 'America/New_York', glow: .55 },
+    sf: { at: [37.79, -122.425], tz: 'America/Los_Angeles', glow: .55 }, london: { at: [51.507, -.08], tz: 'Europe/London', glow: .7 },
+    leipzig: { at: [51.4186, 12.2211], tz: 'Europe/Berlin', glow: .25 }, venice: { at: [45.438, 12.3359], tz: 'Europe/Rome', glow: .3 },
+    kunar: { at: [34.85, 71.1], tz: 'Asia/Kabul', glow: .04 },
+    malibu: { at: [34.0031, -118.8068], tz: 'America/Los_Angeles', glow: .12 }, longbeach: { at: [33.77, -118.19], tz: 'America/Los_Angeles', glow: .6 },
+  };
+  const WHEN = {
+    // the site's own present (owner's choice): a clear evening late in August, the sun 28 degrees up in the west
+    today: { at: 'nyc', date: '2026-08-22', hour: 17.2, weather: 'clear' },
+    sanctumToday: { at: 'nyc', date: '2026-08-22', hour: 18.1, weather: 'clear' },
+    newavengers: { at: 'nyc', date: '2026-08-22', hour: .5, weather: 'clear' },                 // the front page's tower, lit up: half past midnight, the moon just down
+    rebirth: { at: 'nyc', date: '1943-06-22', hour: 18.2, weather: 'clear', see: [70, 5900] },   // moved: a low evening sun down the street (war time, an hour ahead)
+    // The First Avenger: the site has February 1945 for the train and the year alone for the flight (days and hours judged).
+    // The factory is freed by night, in November 1943 in the film; the date only places the moon where the yard was composed, high in the south-west.
+    hydraFactory: { at: [47.2, 12.6], tz: 'Europe/Vienna', glow: .1, date: '1943-11-11', hour: 1, weather: 'clear', see: [220, 5200], light: { key: 1.9, fill: 1.6 } },
+    hydraTrain: { at: [47.1, 12.7], tz: 'Europe/Vienna', glow: 0, date: '1945-02-24', hour: 11, weather: 'flurry', see: [260, 5600] },   // the sun where the scene was composed: 30 degrees up in the south-south-east
+    valkyrie: { at: [79, -8], tz: 'Etc/GMT+1', glow: 0, air: 1, facing: 255, date: '1945-03-30', hour: 12.3, weather: 'cloud:.3', see: [2600, 27000] },   // flying to New York; the low midday sun of the Arctic spring off the left bow
+    expo43: { at: 'nyc', date: '1943-06-14', hour: 22, weather: 'clear' },   // moved: full night needs 22 h in June
+    expo: { at: 'nyc', date: '2010-06-05', hour: 22.5, weather: 'clear' },   // moved likewise; no moon until after midnight: the fair's own light
+    harlem: { at: 'nyc', date: '2010-06-02', hour: 22, weather: 'clear' },   // the moon not yet up: the street's own lamps and the city's glow
+    times: { at: 'nyc', date: '2011-04-21', hour: 14, weather: 'overcast' },
+    battle: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
+    caveescape: { at: 'kunar', date: '2008-04-01', hour: 16.6, weather: 'clear', see: [900, 6800] },   // the site has only the year; day and hour judged: a low sun raking across the cliff, about 17 degrees up in the west
+    // Iron Man: the film shows a clear night and no more. The dates only place the moon, and are shown nowhere: the real one stands
+    // where the light of each scene was composed, over the water beside the headland and before the roof.
+    malibuFlight: { at: 'malibu', date: '2008-04-18', hour: 2, weather: 'clear', see: [260, 5200], light: { key: 1.7, fill: 1.5, mist: 0 } },   // a bare coast with no light but the moon's
+    starkroof: { at: 'longbeach', date: '2008-09-14', hour: 23, weather: 'clear', see: [260, 3000] },
+    heist: { at: 'nyc', date: '2012-05-04', hour: 14.3, weather: 'clear' },
+    damage: { at: 'nyc', date: '2012-05-04', hour: 14.2, weather: 'smoke' },
+    centralpark: { at: 'nyc', date: '2012-05-05', hour: 12.2, weather: 'clear' },
+    ultron: { at: 'nyc', date: '2015-05-01', hour: 23, weather: 'clear' },
+    sanctum: { at: 'nyc', date: '2016-10-24', hour: 13, weather: 'overcast', see: [300, 2300] },   // late October: this site's own note on the scene
+    ferry: { at: 'nyc', date: '2016-09-23', hour: 13.5, weather: 'clear', see: [700, 7600] },
+    coney: { at: 'nyc', date: '2016-10-14', hour: 22, weather: 'clear' },
+    village: { at: 'nyc', date: '2018-04-27', hour: 11.5, weather: 'overcast', see: [220, 2300] },
+    grc: { at: 'nyc', date: '2024-04-18', hour: 21.5, weather: 'clear' },
+    reveal: { at: 'nyc', date: '2024-07-10', hour: 19.1, weather: 'clear' },
+    bridge: { at: 'nyc', date: '2024-10-25', hour: 14, weather: 'overcast:.5' },   // autumn, grey with the sun coming through: the scene's own note (day and hour judged)
+    liberty: { at: 'nyc', date: '2024-11-15', hour: 21, weather: 'clear', see: [500, 6400] },
+    rockefeller: { at: 'nyc', date: '2024-12-24', hour: 22, weather: 'snow', see: [160, 1500] },   // Christmas Eve: pages/data.js (the series' Christmas party)
+    gargantos: { at: 'nyc', date: '2025-05-10', hour: 12, weather: 'clear', see: [260, 2600] },
+    queens: { at: 'nyc', date: '2016-05-03', hour: 11, weather: 'clear' },
+    josie: { at: 'nyc', date: '2025-10-17', hour: 23, weather: 'rain', see: [90, 1300] },
+    kitchen: { at: 'nyc', date: '2026-03-06', hour: 23, weather: 'rain', see: [120, 1500] },
+    void: { at: 'nyc', date: '2027-05-01', hour: 14, weather: 'clear' },
+    dodc: { at: 'nyc', date: '2027-08-20', hour: 9.4, weather: 'clear', see: [900, 7000] },
+    roosevelt: { at: 'nyc', date: '2027-08-20', hour: 18.6, weather: 'clear', see: [1100, 8000] },
+    leipzig: { at: 'leipzig', date: '2016-05-07', hour: 17, weather: 'veiled', see: [900, 7600] },   // moved: 33 degrees up in the west-south-west, through high cloud
+    londonGreenwich: { at: 'london', date: '2013-11-08', hour: 11, weather: 'clear', air: .8, see: [900, 6500] },   // November, when the film came out (day and hour judged): the sun low in the south, beside the domes, in clear morning air, so it is daylight and not a sunset
+    londonBridge: { at: 'london', date: '2024-07-06', hour: 15.5, weather: 'overcast', see: [220, 2600], light: { exposure: .65 } },   // the attack: a grey, heavy afternoon in the film (day and hour judged)
+    londonCamden: { at: 'london', date: '2024-05-17', hour: 22.5, weather: 'clear', see: [260, 2200] },
+    sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
+    sfLombard: { at: 'sf', date: '2018-05-12', hour: 9.4, weather: 'clear', see: [700, 9500] },
+    sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
+    triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)
+    monaco: { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: .3, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [500, 6500] },   // the Grand Prix's own Sunday in 2010; a bright morning, the sun over the harbour (hour judged)
+    // The Incredible Hulk: filmed here in the second half of 2007, and the daylight in it is low and warm under broken cloud. So the middle of
+    // September, the sun 31 degrees up in the west-south-west, on the front of University College (year as in pages/data.js; day and hour judged)
+    culver: { at: [43.6615, -79.3956], tz: 'America/Toronto', glow: .7, date: '2010-09-15', hour: 16.4, weather: 'broken', see: [500, 6000] },
+    randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
+    veniceRialto: { at: 'venice', date: '2024-06-27', hour: 12.7, weather: 'clear', see: [200, 1700] },   // a school trip in early summer; just after midday the sun stands where the scene's own light did (163 degrees), but higher
+    dcmonument: { at: 'dc', date: '2016-09-17', hour: 16.4, weather: 'clear', see: [900, 8200] },
+    dcwhitehouse: { at: 'dc', date: '2027-04-10', hour: 16.9, weather: 'clear', see: [900, 8200] },   // spring flower beds: pages/data.js
+    dchains: { at: 'dc', date: '2027-04-03', hour: 16.9, weather: 'clear', see: [900, 8200] },
+  };
+  // <astro> (tools read from here to the closing mark: plain arithmetic, no three.js)
+  const RAD = Math.PI / 180, zones = {}, whens = {};
+  // Hours the clocks of a zone are ahead of UTC on a date: the browser's own time-zone table, so daylight saving,
+  // its changing rules and the war time of 1943 are right. Without the table: the place's mean time.
+  function ahead(tz, y, m, d, lon) {
+    const id = tz + '/' + y + '/' + m + '/' + d; if (id in zones) return zones[id];
+    let off = Math.round(lon / 15);
+    if (tz) try {
+      const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+      const at = ms => { const p = {}; for (const q of f.formatToParts(new Date(ms))) p[q.type] = +q.value; return (Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - ms) / 36e5; };
+      const noon = Date.UTC(y, m - 1, d, 12); off = at(noon - at(noon) * 36e5);
+    } catch (e) {}
+    return zones[id] = off;
   }
+  // The time zone of bare coordinates: that of the nearest place of PLACES, if it is within 600 km.
+  function zoneNear([la, lo]) {
+    let best = null, d = 5.4;   // degrees of arc
+    for (const n in PLACES) { const [a, b] = PLACES[n].at, r = Math.hypot(a - la, (b - lo) * Math.cos(la * RAD)); if (r < d) { d = r; best = PLACES[n].tz; } }
+    if (!best && typeof console !== 'undefined') console.warn('look: no time zone for ' + la + ', ' + lo + ' (give the row tz, or add the place to PLACES); its hour is taken as standard time');
+    return best;
+  }
+  // A row of WHEN made ready: latitude, longitude, and the Julian date of 0 h on the clocks there.
+  function ready(row, over = {}) {
+    const pl = typeof row.at === 'string' ? PLACES[row.at] : { at: row.at, tz: row.tz || zoneNear(row.at), glow: row.glow }, [la, lo] = pl.at;
+    const [y, m, d] = (over.date || row.date).split('-').map(Number), off = ahead(pl.tz, y, m, d, lo);
+    return { row, lat: la, lon: lo, sl: Math.sin(la * RAD), cl: Math.cos(la * RAD), off, jd0: Date.UTC(y, m - 1, d) / 864e5 + 2440587.5 - off / 24,
+      glow: pl.glow ?? .5, t: over.hour ?? row.hour, wx: over.weather || row.weather || 'clear' };
+  }
+  // The sun and the moon over a place at clock hour t, as directions in a scene (x east, y up, z south); returns the lit
+  // share of the moon's disc. Sun: the Astronomical Almanac's low-precision formulae (about .01 degrees). Moon: its
+  // low-precision series (about .3 degrees), seen from the place itself and not from the centre of the Earth, which
+  // lowers it by up to a degree. No refraction: the air lifts both by half a degree at the horizon, less above it.
+  function astro(W, t, sun, moon) {
+    const d = W.jd0 + t / 24 - 2451545, c = d / 36525, sin = Math.sin, cos = Math.cos;
+    const g = (357.528 + .9856003 * d) * RAD, l = (280.46 + .9856474 * d + 1.915 * sin(g) + .02 * sin(2 * g)) * RAD;
+    const ob = (23.439 - 4e-7 * d) * RAD, co = cos(ob), so = sin(ob), st = (280.46061837 + 360.98564736629 * d + W.lon) * RAD, cs = cos(st), sn = sin(st);
+    // from the equator's frame (x to the equinox, z to the pole) to the place: a toward its meridian, b east
+    const put = (v, x, y, z) => { const a = x * cs + y * sn, b = y * cs - x * sn, n = Math.hypot(x, y, z); return v.set(b / n, (W.cl * a + W.sl * z) / n, (W.sl * a - W.cl * z) / n); };
+    const sx = cos(l), sy = co * sin(l), sz = so * sin(l); put(sun, sx, sy, sz);
+    const s = (a, b) => sin((a + b * c) * RAD), k = (a, b) => cos((a + b * c) * RAD);
+    const ml = (218.32 + 481267.881 * c + 6.29 * s(135, 477198.87) - 1.27 * s(259.3, -413335.36) + .66 * s(235.7, 890534.22) + .21 * s(269.9, 954397.74) - .19 * s(357.5, 35999.05) - .11 * s(186.5, 966404.03)) * RAD;
+    const mb = (5.13 * s(93.3, 483202.02) + .28 * s(228.2, 960400.89) - .28 * s(318.3, 6003.15) - .17 * s(217.6, -407332.21)) * RAD;
+    const mp = (.9508 + .0518 * k(135, 477198.87) + .0095 * k(259.3, -413335.36) + .0078 * k(235.7, 890534.22) + .0028 * k(269.9, 954397.74)) * RAD;
+    const cb = cos(mb), mx = cb * cos(ml), my = co * cb * sin(ml) - so * sin(mb), mz = so * cb * sin(ml) + co * sin(mb), r = 1 / sin(mp);   // r: Earth radii
+    if (moon) put(moon, r * mx - W.cl * cs, r * my - W.cl * sn, r * mz - W.sl);
+    return (1 - (sx * mx + sy * my + sz * mz)) / 2;
+  }
+  // </astro>
+  // The scene's own row: WHEN, or what its file declares (S.when, or SC[key].when). ?date= &hour= &weather= in the
+  // address move any scene, for a look at another day.
+  const over = {}; for (const n of ['date', 'hour', 'weather']) if (q.get(n)) over[n] = n === 'hour' ? +q.get(n) : q.get(n);
+  function whenOf(key, S) {
+    if (S && S._when) return S._when;
+    let W = S && S.when ? null : whens[key];   // a row the scene itself declares goes before one kept from an earlier question about its key
+    if (!W) {
+      let row = (S && S.when) || WHEN[key] || (window.SC && SC[key] && SC[key].when);
+      if (!row) { if (!SCENES[key] && !OWN[key]) console.warn('look: no place, date, hour and weather for "' + key + '" (WHEN in core/look.js); it gets the map\'s'); row = WHEN.today; }
+      W = whens[key] = ready(row, over);
+    }
+    if (S) S._when = W;
+    return W;
+  }
+  const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const v0 = new T.Vector3(), v1 = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
+  // Two places and dates and a share k of the way from the first to the second: the sky a flight is under.
+  const between = (a, b) => ({ a, b, k: 0, row: b.row, glow: a.glow, s: new T.Vector3(), m: new T.Vector3() });
+  const airOf = W => W.b ? airOf(W.a) + (airOf(W.b) - airOf(W.a)) * W.k : W.row.air || 0;   // (eased over a flight)
+  function sight(W, t, sun, moon = v1) {
+    if (!W.b) { const lit = astro(W, t, sun, moon), o = W.row.sun; if (W.row.facing) { sun.applyAxisAngle(UP, W.row.facing * RAD); moon.applyAxisAngle(UP, W.row.facing * RAD); } if (o) sun.set(Math.sin(o[0] * RAD) * Math.cos(o[1] * RAD), Math.sin(o[1] * RAD), -Math.cos(o[0] * RAD) * Math.cos(o[1] * RAD)); return lit; }
+    const p = sight(W.a, t, W.s, W.m), q = sight(W.b, t, sun, moon);
+    if (W.s.dot(sun) > -.99) sun.lerpVectors(W.s, sun, W.k).normalize(); if (W.m.dot(moon) > -.99) moon.lerpVectors(W.m, moon, W.k).normalize();
+    return p + (q - p) * W.k;
+  }
+  // [height, bearing from north through east] in degrees of a direction in a scene
+  const bearing = v => [Math.asin(Math.max(-1, Math.min(1, v.y))) / RAD, (Math.atan2(v.x, -v.z) / RAD + 360) % 360];
+  // For a look from outside (the console, tools): where the sun and moon stand over a scene at an hour (its own if none given).
+  function skyOf(key, hour) { const W = whenOf(key), lit = sight(W, hour ?? W.t, v0, v1); return { place: W.row.at, date: over.date || W.row.date, hour: hour ?? W.t, ahead: W.off, weather: W.wx, sun: bearing(v0), moon: bearing(v1), moonLit: lit }; }
+
+  // ---------- one world: a single sun, moon and sky for every place
+  // Every scene and the whole-city map are places on the same Earth at some hour, in some weather. world(t, weather, out, W)
+  // gives the sun and moon where they really stood over W's place on its date at clock hour t, the sky and haze colours,
+  // the fill light and the exposure. t may be animated (LOOK.setTime), so the engine can run the clock while it flies
+  // from one scene to another (W is then two places, part of the way between them).
+  // By night the key light is the moon, as strong as its phase and height make it; with no moon up, or under cloud, it
+  // is the glow the lit city throws back off the sky: weaker, from where it has always stood here, and the fill a little
+  // stronger, so a night without a moon can still be read.
+  const GLOW = new T.Vector3(.3, .6, -.5).normalize();
   // Colour keys against the sun's elevation in degrees: night, dusk, golden hour, day.
-  // The golden key is the front-page hero's light (the old 'dusk' rig, sun 18 degrees up): every day scene leans to it as its sun drops.
-  const KEYS = [-8, 3, 18, 32], AIR = KEYS;
+  // The golden key is the front-page hero's light (sun 18 degrees up): every day scene leans to it as its sun drops.
+  // In clean air (a row's air) the colours are those of a sun CLEAN degrees higher; the sun itself stays where it is.
+  const KEYS = [-8, 3, 18, 32], AIR = KEYS, CLEAN = 13;
   const TABLE = {
     top: ['#03050b', '#1c2850', '#24345c', '#4f7fb5'], mid: ['#1a2333', '#e8825a', '#f19a6a', '#bdd0e4'], bot: ['#0b0f16', '#4c3a48', '#5c4652', '#9aa4ab'],
     fog: ['#121925', '#96746e', '#b98a7c', '#b9c8d8'], disc: ['#1a2233', '#ff9a5c', '#ffb070', '#fff1d6'],
@@ -143,105 +245,86 @@ window.LOOK = (() => {
   const GREY = { top: '#7c858c', mid: '#b9bec1', bot: '#7e8488', fog: '#b0b5b8', sky: '#c2cfde', ground: '#57534c', sun: '#f3f0e8' };
   // Colours are made on first use: lib.js switches three's colour management on after this file has loaded.
   const BROOD = { top: '#283140', mid: '#5c646d', bot: '#262b33', fog: '#70757a', sky: '#8796ad', ground: '#3a3531', sun: '#ffc581' };
+  const VEIL = { top: '#8a97a3', mid: '#cfd6da', bot: '#98a0a4', fog: '#c6cdd0' };
   const tc = {}; let SMOKE, SNOWSKY, SNOWFOG, RAINFOG, BLACK;
   function colours() {
     for (const k in TABLE) tc[k] = TABLE[k].map(h => new T.Color(h)); for (const k in GREY) GREY[k] = new T.Color(GREY[k]);
-    SMOKE = new T.Color('#bfb19b'); for (const k in BROOD) BROOD[k] = new T.Color(BROOD[k]); SNOWSKY = new T.Color('#8f9bb8'); SNOWFOG = new T.Color('#27324a'); RAINFOG = new T.Color('#161d2a'); BLACK = new T.Color(0);
+    for (const k in VEIL) VEIL[k] = new T.Color(VEIL[k]); SMOKE = new T.Color('#bfb19b'); for (const k in BROOD) BROOD[k] = new T.Color(BROOD[k]); SNOWSKY = new T.Color('#8f9bb8'); SNOWFOG = new T.Color('#27324a'); RAINFOG = new T.Color('#161d2a'); BLACK = new T.Color(0);
   }
   function keyAt(e, K = KEYS) { let i = 0; while (i < K.length - 2 && e > K[i + 1]) i++; return [i, ss(K[i], K[i + 1], e)]; }
   const SUNLIT = { sun: 1, disc: 1 };
-  const WEATHER = { clear: {}, overcast: { overcast: 1 }, broken: { overcast: .5 },
-    brooding: { overcast: .3, brood: 1 },   // a broken storm sky: slate to near black away from the sun, gold low toward it (the village's ship)
-    flurry: { overcast: .78, flurry: 1 },   // thin, cold sun through cloud, with snow coming down (the Alpine railway)
-    rain: { rain: 1 }, snow: { snow: 1 }, smoke: { smoke: 1 } };
-  function world(t, wx, out, decl) {
+  // Weather lies over the sky as weights from 0 to 1, and a state is a name for a set of them:
+  //   cloud: how much of a fair sky its heaped clouds cover (unsaid: what the hour usually has)    overcast: a closed deck
+  //   brood: a broken storm sky    rain, snow: falling, under a deck of their own    smoke: fire in the air    haze: thick air
+  const WEATHER = { clear: {}, cloudless: { cloud: 0 }, fair: { cloud: .55 }, broken: { overcast: .3, cloud: .6 }, overcast: { overcast: 1 },
+    brooding: { overcast: .3, brood: 1 },   // slate to near black away from the sun, gold low toward it
+    flurry: { overcast: .78, flurry: 1 },   // thin, cold sun through cloud, with snow coming down by day (the Alpine railway)
+    veiled: { overcast: .5, veil: 1 },      // a high bright deck the sun comes through: soft shadows that still have a shape
+    rain: { rain: 1 }, snow: { snow: 1 }, smoke: { smoke: 1 }, haze: { haze: 1 }, mist: { haze: .6, overcast: .6 } };
+  const WEIGHTS = ['overcast', 'rain', 'snow', 'smoke', 'haze', 'brood', 'veil', 'flurry', 'cloud'];
+  // a state's name, weights, or weights as text ('overcast:.4,cloud:.8', as the address gives them)
+  const weights = wx => typeof wx !== 'string' ? { ...(wx || {}) } : wx.includes(':') ? Object.fromEntries(wx.split(',').map(p => p.split(':')).map(([n, v]) => [n, +v])) : { ...(WEATHER[wx] || {}) };
+  function world(t, wx, out, W = whenOf('today')) {
     if (!BLACK) colours();
-    const w = out || { sunDir: new T.Vector3(), keyDir: new T.Vector3(), sun: new T.Color(), sky: new T.Color(), ground: new T.Color(),
+    const w = out || { sunDir: new T.Vector3(), moonDir: new T.Vector3(), keyDir: new T.Vector3(), sun: new T.Color(), sky: new T.Color(), ground: new T.Color(),
       top: new T.Color(), mid: new T.Color(), bot: new T.Color(), fog: new T.Color(), disc: new T.Color() };
-    const x = typeof wx === 'string' ? WEATHER[wx] || {} : wx || {}, oc = x.overcast || 0, rain = x.rain || 0, snow = x.snow || 0, smoke = x.smoke || 0, brood = x.brood || 0;
-    sunDir(t, w.sunDir, decl);
-    const e = Math.asin(w.sunDir.y) * 180 / Math.PI, [si, sk] = keyAt(e), [i, k] = keyAt(e, AIR), day = ss(-6, 6, e);
+    const x = typeof wx === 'string' ? weights(wx) : wx || {}, oc = x.overcast || 0, rain = x.rain || 0, snow = x.snow || 0, smoke = x.smoke || 0, brood = x.brood || 0, haze = x.haze || 0;
+    w.moonLit = sight(W, t, w.sunDir, w.moonDir);
+    const e = Math.asin(w.sunDir.y) / RAD, tone = e + CLEAN * airOf(W) * ss(0, 8, e), [si, sk] = keyAt(tone), [i, k] = keyAt(tone, AIR), day = ss(-6, 6, e), deck = Math.max(oc, rain, snow);
     for (const n in tc) { if (SUNLIT[n]) w[n].copy(tc[n][si]).lerp(tc[n][si + 1], sk); else w[n].copy(tc[n][i]).lerp(tc[n][i + 1], k); }
-    w.t = t; w.weather = { overcast: oc, rain, snow, smoke }; if (brood) w.weather.brood = brood; if (x.flurry) w.weather.flurry = x.flurry; w.elevation = e; w.day = day;
+    w.t = t; w.weather = { overcast: oc, rain, snow, smoke, haze }; if (brood) w.weather.brood = brood; if (x.veil) w.weather.veil = x.veil; if (x.flurry) w.weather.flurry = x.flurry; if (x.cloud != null) w.weather.cloud = x.cloud;
+    w.elevation = e; w.tone = tone; w.day = day; w.haze = 1 + 3 * haze;
     w.hemi = NUM.hemi[i] + (NUM.hemi[i + 1] - NUM.hemi[i]) * k; w.exposure = NUM.exp[i] + (NUM.exp[i + 1] - NUM.exp[i]) * k;
-    const sunI = (NUM.key[si] + (NUM.key[si + 1] - NUM.key[si]) * sk) * ss(-1.5, 3, e), moonI = .6 * ss(-2, -8, e);   // over a lit city the moon barely tells
-    w.moon = moonI >= sunI; w.keyDir.copy(w.moon ? MOON : w.sunDir); w.key = Math.max(sunI, moonI);
-    if (w.moon) { w.sun.set('#b4c1e4'); w.disc.set('#1a2233'); }
-    w.stars = (1 - day) * (1 - oc) * (1 - rain) * (1 - snow);
+    // moonlight on the ground: the lit share of the disc (a half moon gives far less than half a full one), its height, the cloud
+    const me = Math.asin(w.moonDir.y) / RAD, ml = Math.pow(w.moonLit, 1.5) * ss(-1, 14, me) * (1 - .85 * deck);
+    const sunI = (NUM.key[si] + (NUM.key[si + 1] - NUM.key[si]) * sk) * ss(-1.5, 3, e), moonI = (.56 + .2 * ml) * ss(-2, -8, e);   // over a lit city the moon barely tells: most of a night's key is the city's own glow
+    w.moon = moonI >= sunI; w.key = Math.max(sunI, moonI); w.moonUp = ss(-1.5, .5, me) * (1 - deck); w.moonlight = ml;
+    if (w.moon) { v0.copy(w.moonDir); if (v0.y < .26) { v0.y = .26; v0.normalize(); } w.keyDir.copy(GLOW).lerp(v0, ss(.02, .22, ml)).normalize(); w.sun.set('#b4c1e4'); w.disc.set('#1a2233'); w.hemi *= 1 + .18 * (1 - ml) * (1 - day); }
+    else w.keyDir.copy(w.sunDir);
+    // stars: as dark as the sky is, less what the cloud hides, the city's glow drowns and the moon washes out
+    w.stars = (1 - day) * (1 - deck) * (1 - .45 * W.glow) * (1 - .5 * ml);
     // Weather lies over the same sky.
     if (oc) { const g = oc * day; for (const n of ['top', 'mid', 'bot', 'fog', 'sky', 'ground', 'sun']) w[n].lerp(GREY[n], g * (n === 'sun' ? .8 : 1));
       w.key *= 1 - .42 * oc * day; w.hemi *= 1 + .75 * oc * day; w.exposure *= 1 + .32 * oc * day; w.disc.lerp(BLACK, oc); }
     if (brood) { const g = brood * day; for (const n in BROOD) w[n].lerp(BROOD[n], g * (n === 'sun' ? .7 : .85)); w.key *= 1 + .18 * g; w.hemi *= 1 - .2 * g; }
+    if (x.veil) { const g = x.veil * day; w.top.lerp(VEIL.top, g); w.mid.lerp(VEIL.mid, g); w.bot.lerp(VEIL.bot, g); w.fog.lerp(VEIL.fog, g); }
     if (smoke) { w.fog.lerp(SMOKE, .8 * smoke * day); w.mid.lerp(SMOKE, .6 * smoke * day); w.key *= 1 - .15 * smoke; }
+    if (haze) { const g = haze * day; for (const n of ['top', 'mid', 'bot', 'fog', 'sky']) w[n].lerp(GREY[n], .5 * g); w.sun.lerp(GREY.sun, .3 * g); w.key *= 1 - .22 * g; w.hemi *= 1 + .28 * g; w.exposure *= 1 + .06 * g; w.disc.lerp(BLACK, .4 * haze); }
     if (rain) { w.fog.lerp(RAINFOG, rain * (1 - day)); w.exposure *= 1 + .04 * rain; }
     if (snow) { w.sky.lerp(SNOWSKY, snow * (1 - day)); w.fog.lerp(SNOWFOG, snow * (1 - day)); w.hemi *= 1 + .75 * snow * (1 - day); }
+    // the row's own factors; between two scenes, on the way from one's to the other's
+    const la = ((W.a || W).row || {}).light, lb = W.b ? (W.b.row || {}).light : la, f = n => { const a = la?.[n] ?? 1, b = lb?.[n] ?? 1; return a + (b - a) * (W.b ? W.k || 0 : 0); };
+    w.mist = 1; if (la || lb) { w.key *= f('key'); w.hemi *= f('fill'); w.exposure *= f('exposure'); w.mist = f('mist'); }
     return w;
   }
-  // The hour a declared preset stands for; a scene with a sun gets the hour whose sun sits where its own did.
-  const HOUR = { midday: [10.6, 'clear'], morning: [9.4, 'clear'], dawn: [6.4, 'clear'], golden: [17.3, 'clear'], dusk: [18.1, 'clear'], night: [23, 'clear'],
-    wetNight: [23, 'rain'], snow: [23, 'snow'], overcast: [13, 'overcast'], smoke: [14.5, 'smoke'], void: [13, 'overcast'], violet: [23, 'clear'],
-    quantum: [10.6, 'clear'], incursion: [23, 'clear'], map: [17.2, 'clear'] };
-  // Each event's hour and weather in its film (research dossiers; "night" is one hour for all, so every night matches).
-  const N = 23;
-  const TIMES = {
-    today: [17.2, 'clear'], sanctumToday: [18.1, 'clear'],            // the site's own present: late golden light (owner's choice, sanctum.md)
-    rebirth: [17.6, 'clear'], expo43: [N, 'clear'],                    // 1943: late afternoon; the Stark Expo at night
-    expo: [N, 'clear'], harlem: [N, 'clear'], coney: [N, 'clear'], liberty: [N, 'clear'], rockefeller: [N, 'snow'], ultron: [N, 'clear'],
-    kitchen: [N, 'rain'], josie: [N, 'rain'],                          // josie.md: night, wet street; both builders rain
-    times: [14, 'overcast'],                                           // times.md: daytime, bright overcast, dry
-    battle: [14.6, 'clear'], heist: [14.6, 'clear'], centralpark: [12.2, 'clear'], damage: [14.5, 'smoke'],
-    sanctum: [13, 'overcast', FALL],                                   // sanctum.md: daytime, grey overcast autumn light
-    village: [11.5, 'overcast'],                                         // they arrive in the daytime: late morning, flat grey light and dust
-    thor: [13, 'clear'], gargantos: [12, 'clear'], queens: [11, 'clear'],
-    ferry: [13.5, 'clear'],                                            // ferry.md: the film's scene is in daylight
-    triskelion: [15.8, 'broken'],                                       // a bright afternoon with cloud about, the sun beyond the tower (hour judged)
-    monaco: [9.8, 'clear'],                                             // a bright morning, the sun over the harbour (hour judged)
-    culver: [15.6, 'broken', 3 * Math.PI / 180],                        // the middle of September, low warm sun and broken cloud (day and hour judged)
-    hydraTrain: [10.6, 'flurry', -14 * Math.PI / 180],                  // February in the Alps; the hour is judged
-    caveescape: [17.5, 'clear'],                                        // low sun raking across the cliff, dark enough for the fires to show
-    malibuFlight: [N, 'clear'],                                        // Iron Man (2008): the flight is at night
-    starkroof: [N, 'clear'],                                           // Iron Man (2008): the fight is at night
-    randys: [9.01, 'clear', 10 * Math.PI / 180],                        // the morning after: the real sun at Inglewood about 9:00 PDT on 6 April, 103 degrees east of north, 29 up (day and hour judged)
-    leipzig: [16.6, 'broken'],                                          // the sun through broken cloud, low enough to lay the shadows across the apron (hour judged)
-    bridge: [15.2, 'clear'],                                           // bridge.md: daytime, clear and sunny, afternoon
-    grc: [N, 'clear'],                                                 // grc.md and scenes/grc.js: night
-    reveal: [18.5, 'clear'],
-    newavengers: [N, 'clear'],                                         // the front page's tower, lit up
-    dodc: [9.4, 'clear'], roosevelt: [18.6, 'clear'],                  // Brand New Day: the scenes' own declared morning and dusk (time not confirmed, brand-new-day.md)                                           // reveal.md: late afternoon into dusk, clear
-  };
-  // The preset name (window lights, bloom rules, grade) that goes with a scene's hour and weather.
-  function nameAt(key) {
-    const tw = TIMES[key]; if (!tw) return null;
-    if (key === 'today') return 'map';
-    const e = Math.asin(sunDir(tw[0], undefined, tw[2]).y) * 180 / Math.PI, wx = tw[1];
-    if (e < 0) return wx === 'rain' ? 'wetNight' : wx === 'snow' ? 'snow' : 'night';
-    return wx === 'overcast' ? 'overcast' : wx === 'smoke' ? 'smoke' : e < 20 ? 'dusk' : e < 28 ? 'golden' : 'midday';
+  // The kind (window lights, bloom rules, grade) that goes with a place's hour and weather.
+  function nameOf(W) {
+    sight(W, W.t, v0); const low = Math.asin(v0.y) / RAD, e = low > 0 ? low + CLEAN * airOf(W) * ss(0, 8, low) : low, x = weights(W.wx), deck = Math.max(x.overcast || 0, x.rain || 0, x.snow || 0);
+    if (e < 0) return x.rain > .5 ? 'wetNight' : x.snow > .5 ? 'snow' : 'night';
+    return deck >= .5 ? 'overcast' : x.smoke > .5 ? 'smoke' : e < 20 ? 'dusk' : e < 28 ? 'golden' : 'midday';
   }
-  // A scene's own preset may say when it is: { tod: 'morning' | 'day' | 'afternoon' | 'golden' | 'dusk' | 'night' | 'dawn', weather }.
-  const TOD = { dawn: 6.4, morning: 9.4, day: 12.6, midday: 12.6, noon: 12.6, afternoon: 15.5, golden: 17.3, dusk: 18.5, night: N };
-  function declared(pre) { return pre && pre.tod in TOD ? [TOD[pre.tod], pre.weather in WEATHER ? pre.weather : 'clear'] : null; }
-  function hourOf(S, look, sun) {
-    const [t0, wx] = HOUR[look.name] || HOUR.midday;
-    if (NIGHT[look.name] || look.name === 'map' || !sun || sun.intensity < 1) return [t0, wx];
-    const d = new T.Vector3().copy(sun.position).sub(sun.target.position).normalize(), v = new T.Vector3();
-    let best = t0, err = 1e9;
-    for (let t = d.x > 0 ? 5.5 : NOON; t <= (d.x > 0 ? NOON : 20.5); t += .1) { const q = Math.abs(sunDir(t, v).y - d.y); if (q < err) { err = q; best = t; } }
-    return [Math.max(6.2, Math.min(19.2, best)), wx];
+  const nameAt = key => key === 'today' ? 'map' : nameOf(whenOf(key));
+  // Called by scenes.js base(), and by a scene that lays its own ground, before anything else is built: the sky, the sun
+  // and the fill for the scene's place, date, hour and weather, as lib.js K.sky and K.lights make them. (They are the
+  // world's from the first frame; finish() below then lets the clock run them.) o: { size, at } for the sun's shadow.
+  // Returns what the builder goes on with: { lit: window light, wet, night, name }.
+  // own: a scene that is not under this sky (the Void) hands over its sky and light, { sky, li, lit, exp }, and keeps them.
+  function start(S, key, o = {}) {
+    key = key || S.key; const W = whenOf(key, S), name = S.lookName = S.lookAs || SCENES[key] || nameOf(W), kind = P[name] && P[name].see ? P[name] : P.midday;
+    if (o.own) { K.sky(S, o.own.sky); K.lights(S, { ...o.own.li, size: o.size || 520, at: o.at || [0, 0, 0] }); S.exposure = o.own.exp ?? 1; return { name, lit: o.own.lit ?? .1, wet: false, night: false }; }
+    const w = world(W.t, W.wx, null, W), see = W.row.see || kind.see, dir = w.keyDir.toArray(); dir[1] = Math.max(dir[1], .03);
+    K.sky(S, { top: w.top, mid: w.mid, bot: w.bot, fog: w.fog, sun: w.sunDir.toArray(), sunCol: w.disc, stars: w.stars, near: see[0], far: see[1] });
+    K.lights(S, { sky: w.sky, ground: w.ground, hemi: w.hemi, sunCol: w.sun, sun: w.key, dir, size: o.size || 520, at: o.at || [0, 0, 0] });
+    S.exposure = w.exposure;
+    return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
-  const OWN = { incursion: 1, void: 1 };    // custom sky handling: lights and sky left alone (or set S.lookOwn); same post
+  const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post
   const rigged = new Set(), envs = new Map();
   let pmrem = null;
-  function classify(S, sun) {
-    if (!sun || sun.intensity < 1) return 'night';
-    const pre = S._pre;
-    if (pre && pre.sky && !pre.sky.sun) return 'overcast';
-    const d = new T.Vector3().copy(sun.position).sub(sun.target.position).normalize();
-    return d.y < .42 ? 'golden' : 'midday';
-  }
   // A night is seen with an eye set for lamplight: fire and old bulbs are warm, not the pure orange of their colour
   // on a swatch. Same brightness, some of the green and blue back. Reds (neon, beacons) stay red.
   function settle(c) {
@@ -260,15 +343,15 @@ window.LOOK = (() => {
     let hemi = S.hemiLight || lights.find(o => o.isHemisphereLight);
     if (!hemi) { hemi = new T.HemisphereLight('#ffffff', '#444444', 1); S.scene.add(hemi); }
     for (const o of lights) if (o !== sun && o !== hemi && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) o.intensity = 0;
-    const [t, wx, decl] = TIMES[S.key || key] || declared(S._pre) || hourOf(S, look, sun);
-    S._w = { sun, hemi, t, decl, wx: { ...(WEATHER[wx] || {}) }, state: world(t, wx, null, decl), dist: sun ? sun.position.distanceTo(sun.target.position) : 0 };
+    const W = whenOf(S.key || key, S);
+    S._w = { sun, hemi, t: W.t, when: W, wx: weights(W.wx), state: world(W.t, W.wx, null, W), dist: sun ? sun.position.distanceTo(sun.target.position) : 0 };
     rigged.add(S);
     applyWorld(S, true);
   }
   function applyWorld(S, env) {
-    const r = S._w, w = world(r.t, r.wx, r.state, r.decl); w.skyline = SKYLINE[S.key];
+    const r = S._w, w = world(r.t, r.wx, r.state, r.when); w.skyline = SKYLINE[S.key]; w.base = S.groundY;
     // The open city is seen across tens of kilometres: a street's haze over that length would hide it. A clear, bright evening instead.
-    if (S.key === 'today') { w.haze = .15; w.exposure *= 1.32; }
+    if (S.key === 'today') { w.haze *= .15; w.exposure *= 1.32; }
     const sky = S.skyMesh && S.skyMesh.material.uniforms;
     if (r.sun) { r.sun.intensity = w.key; r.sun.color.copy(w.sun); r.sun.position.copy(r.sun.target.position).addScaledVector(w.keyDir, r.dist); }
     r.hemi.intensity = w.hemi; r.hemi.color.copy(w.sky); r.hemi.groundColor.copy(w.ground);
@@ -283,7 +366,7 @@ window.LOOK = (() => {
       sky.a.value.copy(w.top); sky.b.value.copy(w.mid); sky.c.value.copy(w.bot); sky.mist.value.copy(w.fog);
       sky.sd.value.copy(w.keyDir); sky.sc.value.copy(w.disc); if (sky.st) sky.st.value = w.stars;
       // Reflections come from the same sky.
-      const id = Math.round(r.t * 4) + JSON.stringify(r.wx);
+      const id = Math.round(r.t * 4) + JSON.stringify(r.wx) + r.when.row.date + r.when.row.at;
       if (env && renderer && r.env !== id) {
         r.env = id;
         if (!envs.has(id)) {
@@ -300,27 +383,30 @@ window.LOOK = (() => {
     }
     LOOK_world = w;
   }
-  // Run the clock: t in hours, weather a name ('clear', 'overcast', 'rain', 'snow', 'smoke') or weights, over dur seconds.
-  // With no scene given, every scene on screen follows.
-  function setTime(t, weather, dur = 0, S) {
-    const wx = weather == null ? null : typeof weather === 'string' ? { ...(WEATHER[weather] || {}) } : weather;
+  // Run the clock: t in hours on the clocks of each scene's own place, weather a state of WEATHER or weights, over dur
+  // seconds. With no scene given, every scene on screen follows. when: another scene's place and date (its S._w.when)
+  // to arrive under, which is how the map flies to a scene and comes back (engine.js clock).
+  function setTime(t, weather, dur = 0, S, when) {
+    const wx = weather == null ? null : weights(weather);
     for (const s of S ? [S] : rigged) {
       const r = s._w; if (!r) continue;
-      r.anim = { t0: r.t, t1: t == null ? r.t : t, w0: { ...r.wx }, w1: wx || { ...r.wx }, start: performance.now(), dur: Math.max(0, dur) * 1000 };
+      let t1 = t == null ? r.t : t; if (dur) t1 += 24 * Math.round((r.t - t1) / 24);   // the short way round the clock
+      r.anim = { t0: r.t, t1, end: t == null ? r.t : t, w0: { ...r.wx }, w1: wx || { ...r.wx }, start: performance.now(), dur: Math.max(0, dur) * 1000 };
+      if (when ? when !== r.when : r.when.b) r.when = between(r.when, when || r.when.b);
       if (!dur) stepWorld(s);
     }
   }
   function stepWorld(S) {
     const r = S._w, a = r && r.anim; if (!a) return;
-    const k = a.dur ? Math.min(1, (performance.now() - a.start) / a.dur) : 1, e = k * k * (3 - 2 * k);
-    r.t = a.t0 + (a.t1 - a.t0) * e;
-    for (const n of ['overcast', 'rain', 'snow', 'smoke', 'brood']) if (n !== 'brood' || a.w0[n] || a.w1[n]) r.wx[n] = (a.w0[n] || 0) + ((a.w1[n] || 0) - (a.w0[n] || 0)) * e;
-    if (k >= 1) r.anim = null;
+    const k = a.dur ? Math.min(1, (performance.now() - a.start) / a.dur) : 1, e = k * k * (3 - 2 * k), fair = .4;
+    r.t = a.t0 + (a.t1 - a.t0) * e; if (r.when.b) { const W = r.when; W.k = e; W.glow = W.a.glow + (W.b.glow - W.a.glow) * e; }
+    for (const n of WEIGHTS) { const z = n === 'cloud' ? fair : 0, p = a.w0[n], q = a.w1[n]; if (p != null || q != null) r.wx[n] = (p ?? z) + ((q ?? z) - (p ?? z)) * e; }   // cloud unsaid: about what a fair hour has
+    if (k >= 1) { r.anim = null; r.t = a.end; if (r.when.b) r.when = r.when.b; if (a.w1.cloud == null) delete r.wx.cloud; }
     applyWorld(S, k >= 1);
   }
   function lookOf(S, key) {
     if (S._look) return S._look;
-    const name = S.lookAs || SCENES[S.key || key] || nameAt(S.key || key) || S.lookName || classify(S, findSun(S));
+    const name = S.lookAs || SCENES[S.key || key] || S.lookName || nameAt(S.key || key);
     const day = !NIGHT[name];
     const look = { name, air: day ? .18 : .08, ...P[name], ...(CINE[name] || (day ? CINE.day : CINE.dark)) };
     const film = FILM[FILMS[S.key || key]];
@@ -337,6 +423,11 @@ window.LOOK = (() => {
   // ---------- shadows: a filter whose penumbra grows with the distance to the caster
   // (crisp where a thing meets the ground, soft at the far end of a long shadow).
   const TAPS = +q.get('taps') || (L.tier === 'full' ? 10 : 5), SEARCH = q.get('search') != null ? +q.get('search') : L.tier === 'full' ? 5 : 0;
+  // On desktop the sun's map holds two pictures from the same direction: a sharp one of what the view looks at and,
+  // in a strip beside it, a coarse one WIDE times as broad, so the street goes on casting shadows past the sharp one.
+  // Both share a centre, so the shader gets from one to the other with these two constants (WIDEZ: depth range).
+  // A light that carries both says so with a negative shadowRadius.
+  const WIDE = 7, WIDEZ = 2;
   function patchShadowChunk() {
     const chunk = T.ShaderChunk.shadowmap_pars_fragment;
     const a = chunk.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = chunk.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )');
@@ -344,7 +435,9 @@ window.LOOK = (() => {
     if (a < 0 || b < a || g < 0 || g > a) return false;
     const helper = `
 	bool nycTurned = false;   // set by the light loop: this surface faces away from the light being worked out
-	float nycCmp( sampler2D m, vec2 uv, float cmp ) { return step( cmp, unpackRGBAToDepth( textureLod( m, uv, 0. ) ) ); }
+	vec4 nycTile = vec4( 1., 1., 0., 0. );   // where in the map the picture being read lies: scale, offset
+	float nycRead( sampler2D m, vec2 uv ) { return unpackRGBAToDepth( textureLod( m, uv * nycTile.xy + nycTile.zw, 0. ) ); }
+	float nycCmp( sampler2D m, vec2 uv, float cmp ) { return step( cmp, nycRead( m, uv ) ); }
 	float nycLerp( sampler2D m, vec2 size, vec2 uv, float cmp ) {
 		vec2 t = uv * size - .5, f = fract( t ), e = 1. / size, o = ( floor( t ) + .5 ) * e;
 		return mix( mix( nycCmp( m, o, cmp ), nycCmp( m, o + vec2( e.x, 0. ), cmp ), f.x ),
@@ -353,24 +446,16 @@ window.LOOK = (() => {
 	`;
     const body = `#if defined( SHADOWMAP_TYPE_PCF )
 			vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
-			// How the receiver's own depth changes across the map, so a wide filter on a surface the sun
-			// only grazes does not shade itself.
-			vec3 nycDx = dFdx( shadowCoord.xyz ), nycDy = dFdy( shadowCoord.xyz );
-			float nycDet = nycDx.x * nycDy.y - nycDx.y * nycDy.x;
-			vec2 nycSlope2 = abs( nycDet ) > 1e-12 ? vec2( nycDy.y * nycDx.z - nycDx.y * nycDy.z, nycDx.x * nycDy.z - nycDy.x * nycDx.z ) / nycDet : vec2( 0. );
 			float nycZ = shadowCoord.z - min( ( abs( nycSlope2.x ) + abs( nycSlope2.y ) ) * texelSize.x, .0012 );
-			float nycN = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
 			// shadowRadius carries two numbers: the widest penumbra in texels, and its growth per unit of depth.
 			float nycMax = max( floor( shadowRadius / 4096. ), 1.25 ), nycGrow = ( shadowRadius - floor( shadowRadius / 4096. ) * 4096. ) * 16.;
 			float nycRad = 1.25, nycHit = 1.;
-			// Turned away from the light, the surface gets none of it: whatever the filter found would be multiplied by 0.
-			if ( nycTurned ) return 0.;
 			#if ${SEARCH} > 0
-				float nycGap = max( nycZ - unpackRGBAToDepth( textureLod( shadowMap, shadowCoord.xy, 0. ) ), 0. ); nycHit = nycGap > 0. ? 1. : 0.;   // the pixel's own caster first: a thin one can slip between the samples below
+				float nycGap = max( nycZ - nycRead( shadowMap, shadowCoord.xy ), 0. ); nycHit = nycGap > 0. ? 1. : 0.;   // the pixel's own caster first: a thin one can slip between the samples below
 				for ( int i = 0; i < ${SEARCH}; i ++ ) {
 					float fi = float( i ), th = nycN + fi * 2.39996323;
 					vec2 o = sqrt( ( fi + .5 ) / ${SEARCH}. ) * vec2( cos( th ), sin( th ) ) * nycMax * .8 * texelSize;
-					float dz = nycZ + clamp( dot( nycSlope2, o ), -.002, .002 ) - unpackRGBAToDepth( textureLod( shadowMap, shadowCoord.xy + o, 0. ) );
+					float dz = nycZ + clamp( dot( nycSlope2, o ), -.002, .002 ) - nycRead( shadowMap, shadowCoord.xy + o );
 					if ( dz > 0. ) { nycGap += dz; nycHit += 1.; }
 				}
 				if ( nycHit > 0. ) nycRad = clamp( nycGrow * nycGap / nycHit, 1.25, nycMax );
@@ -384,11 +469,44 @@ window.LOOK = (() => {
 				}
 				shadow /= ${TAPS}.;
 			} else shadow = nycLerp( shadowMap, shadowMapSize, shadowCoord.xy, nycZ );
-			// Ease out at the rim of the fitted volume instead of ending on a line.
-			vec2 nycRim = min( shadowCoord.xy, 1. - shadowCoord.xy );
-			shadow = mix( 1., shadow, smoothstep( 0., .06, min( nycRim.x, nycRim.y ) ) );
+			// Ease out at the rim of the fitted volume, into the wide picture, instead of ending on a line.
+			shadow = mix( nycWide, shadow, nycIn );
 		`;
-    T.ShaderChunk.shadowmap_pars_fragment = chunk.slice(0, g) + helper + chunk.slice(g, a) + body + chunk.slice(b);
+    const head = `#if defined( SHADOWMAP_TYPE_PCF )
+			// Turned away from the light, the surface gets none of it: whatever the filter found would be multiplied by 0.
+			if ( nycTurned ) return 0.;
+			// How the receiver's own depth changes across the map, so a wide filter on a surface the sun
+			// only grazes does not shade itself.
+			vec3 nycDx = dFdx( shadowCoord.xyz ), nycDy = dFdy( shadowCoord.xyz );
+			float nycDet = nycDx.x * nycDy.y - nycDx.y * nycDy.x;
+			vec2 nycSlope2 = abs( nycDet ) > 1e-12 ? vec2( nycDy.y * nycDx.z - nycDx.y * nycDy.z, nycDx.x * nycDy.z - nycDy.x * nycDx.z ) / nycDet : vec2( 0. );
+			float nycN = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
+			vec2 nycRim = min( shadowCoord.xy, 1. - shadowCoord.xy );
+			float nycIn = smoothstep( 0., .06, min( nycRim.x, nycRim.y ) ), nycWide = 1.;
+			nycTile = vec4( 1., 1., 0., 0. );
+			if ( shadowRadius < 0. ) {
+				shadowRadius = - shadowRadius;
+				vec3 w = ( shadowCoord.xyz - .5 ) / vec3( ${WIDE}., ${WIDE}., ${WIDEZ}. ) + .5;
+				vec2 wr = min( w.xy, 1. - w.xy ); float wIn = smoothstep( 0., .08, min( wr.x, wr.y ) );
+				if ( nycIn < 1. && wIn > 0. && w.z < 1. ) {
+					nycTile = vec4( 1. / 3., .5, 2. / 3., 0. );
+					vec2 size = shadowMapSize * .5, sl = nycSlope2 * ${(WIDE / WIDEZ).toFixed(2)};
+					float z = w.z - .00006 - min( ( abs( sl.x ) + abs( sl.y ) ) * 1.5 / size.x, .0009 );
+					nycWide = 0.;
+					for ( int i = 0; i < 4; i ++ ) {
+						float fi = float( i ), th = nycN + fi * 2.39996323;
+						nycWide += nycLerp( shadowMap, size, w.xy + sqrt( ( fi + .5 ) / 4. ) * vec2( cos( th ), sin( th ) ) * 1.4 / size, z );
+					}
+					nycWide = mix( 1., nycWide * .25, wIn );
+				}
+				nycTile = vec4( 2. / 3., 1., 0., 0. );
+			}
+			shadow = nycWide;
+		#endif
+		`;
+    const f = chunk.indexOf('bvec4 inFrustumVec', g);
+    if (f < 0 || f > a) return false;
+    T.ShaderChunk.shadowmap_pars_fragment = chunk.slice(0, g) + helper + chunk.slice(g, f) + head + chunk.slice(f, a) + body + chunk.slice(b);
     return true;
   }
   // Materials marked toneMapped: false (signs, glows, neon) were authored as the colour on screen. In the
@@ -481,6 +599,22 @@ window.LOOK = (() => {
 #endif`;
   }
 
+  // Opaque ground that is smooth says how smooth in the picture's alpha (1 = not at all), which nothing else uses in
+  // the linear target; the reflection pass reads it there. Effects drawn over it keep it (see materials()).
+  // NYC_GLOSS (material.userData.gloss) sets it by hand for a surface whose roughness was tuned for another look.
+  function patchGloss() {
+    T.ShaderChunk.output_fragment += `
+	#if defined( STANDARD ) && defined( OPAQUE ) && !defined( TONE_MAPPING )
+	{ float nycUp = smoothstep( .95, .99, dot( normalize( geometryNormal ), viewMatrix[ 1 ].xyz ) );
+	  #ifdef NYC_GLOSS
+	    gl_FragColor.a = 1. - NYC_GLOSS * nycUp;
+	  #else
+	    gl_FragColor.a = 1. - ( 1. - smoothstep( .06, .5, roughnessFactor ) ) * nycUp;
+	  #endif
+	}
+	#endif`;
+  }
+
   let renderer = null, soft = false, canPost = false, maxMap = 2048;
   // A point or spot light adds nothing to a fragment beyond its range (legacy falloff: pow(1 - d/range, decay)
   // is 0 there), when its colour is black (lights dimmed to 0, kept so the program does not change) or, for a
@@ -540,7 +674,8 @@ window.LOOK = (() => {
     canPost = gl2 && !!gl.getExtension('EXT_color_buffer_float');
     if (!canPost) L.tier = 'lite';
     // In the full tier every material writes linear light; the last screen pass does the tone mapping.
-    if (L.tier === 'full') { patchDisplayChunk(); r.toneMapping = T.NoToneMapping; }
+    if (L.tier === 'full') { patchDisplayChunk(); if (L.ssr) patchGloss(); r.toneMapping = T.NoToneMapping; }
+    if (!soft || L.tier !== 'full' || maxMap < 4096 || r.capabilities.maxTextureSize < 8192) L.wide = false;
     L.maxSamples = gl2 ? gl.getParameter(gl.MAX_SAMPLES) : 0;
   }
 
@@ -556,9 +691,9 @@ window.LOOK = (() => {
     r = fit.min * Math.pow(2, Math.ceil(Math.log2(r / fit.min) * 3) / 3);
     r = Math.min(r, fit.max);
     _z.copy(fit.dir); _x.crossVectors(_up, _z).normalize(); _y.crossVectors(_z, _x);
-    const texel = 2 * r / sh.mapSize.x;
-    _c.copy(target); if (fit.ground) _c.y = Math.min(_c.y, r * .5);
-    const sx = Math.round(_c.dot(_x) / texel) * texel, sy = Math.round(_c.dot(_y) / texel) * texel, sz = _c.dot(_z);
+    const texel = 2 * r / sh.mapSize.x, step = fit.wide ? texel * WIDE * 2 : texel;   // whole texels of the wide picture are whole texels of both
+    _c.copy(target); if (!fit.wide) _c.y = Math.min(_c.y, r * .5);   // one picture has to keep the street in it; with the wide one for that, the sharp one stays on a subject high above it
+    const sx = Math.round(_c.dot(_x) / step) * step, sy = Math.round(_c.dot(_y) / step) * step, sz = _c.dot(_z);
     _c.set(0, 0, 0).addScaledVector(_x, sx).addScaledVector(_y, sy).addScaledVector(_z, sz);
     const reach = fit.reach + r;
     d.target.position.copy(_c); d.position.copy(_c).addScaledVector(_z, reach);
@@ -566,19 +701,54 @@ window.LOOK = (() => {
     const cs = sh.camera;
     if (fit.r !== r) {
       fit.r = r;
-      cs.left = -r; cs.right = r; cs.top = r; cs.bottom = -r; cs.near = 5; cs.far = 2 * reach + 100;
+      cs.left = -r; cs.right = r; cs.top = r; cs.bottom = -r; cs.near = fit.wide ? 0 : 5; cs.far = 2 * reach + (fit.wide ? 0 : 100);
       cs.updateProjectionMatrix();
       sh.normalBias = 1.3 * r / sh.mapSize.x;
       sh.bias = -.00002 * 1700 / cs.far;
       // Penumbra, in texels per unit of shadow depth: a slope in metres over the texel size.
       sh.radius = soft ? Math.round(T.MathUtils.clamp(fit.pen / texel, 2.5, 22)) * 4096 + Math.min(4095, Math.round((S.shadowSoft ?? look.soft) * (cs.far - cs.near) / texel / 16)) : 1;
+      if (fit.wide) sh.radius = -sh.radius;
     }
     hold(S, d, texel);
   }
+  // The second, wide picture: drawn first, in the strip beside the sharp one; the matrix left behind is the sharp one's.
+  function widen(sh, fit) {
+    if (sh._wide) return; sh._wide = true;
+    if (sh.map) { sh.map.dispose(); sh.map = null; }
+    sh._frameExtents.set(1.5, 1); sh._viewportCount = 2; sh._viewports = [new T.Vector4(1, 0, .5, .5), new T.Vector4(0, 0, 1, 1)];
+    // A camera for each picture: three.js sends a camera's lens to a program only when the camera or the program changes, so with
+    // one camera for both, whatever was drawn first into the sharp picture was still drawn at the wide one's scale.
+    const base = sh.updateMatrices, near = sh.camera, wide = near.clone();
+    const span = (cs, k, kz) => { const r = fit.r * k, mid = fit.reach + fit.r; cs.left = cs.bottom = -r; cs.right = cs.top = r; cs.near = mid - mid * kz; cs.far = mid + mid * kz; cs.updateProjectionMatrix(); };
+    sh.updateMatrices = function (light, vp) {
+      // three.js draws the picture after this returns, with the camera as it is left here.
+      if (vp === 0) span(this.camera = wide, WIDE, WIDEZ); else span(this.camera = near, 1, 1);
+      base.call(this, light);
+    };
+  }
   // The city map's buildings do not move, and from high up a shadow texel is wider than anything that does. There the
   // finished shadow map is kept, and drawn again only when the light's volume or the set of casters changes.
+  // A still does not move either: its shadows are drawn again only when the volume or a caster does.
   function hold(S, d, texel) {
     const sh = d.shadow;
+    if (S.sunLight && S.frozen && q.get('hold') !== '0') {
+      let n = 0, a = 0; const e0 = d.position, e1 = d.target.position;
+      (function note(o) {
+        if (!o.visible) return;
+        if (o.castShadow && o.geometry) {
+          const e = o.matrixWorld.elements, at = o.geometry.attributes.position;
+          n = (Math.imul(n, 31) + o.id * 8 + (o.layers.mask & 1) * 1009 + (o.count || 0) + (o.instanceMatrix ? o.instanceMatrix.version : 0) * 131 + (at && at.version || 0) * 17) | 0;
+          a = (a * 1.0001 + e[12] + e[13] * 1.7 + e[14] * 2.3 + e[0] * 3.1 + e[5] * 4.3 + e[8] * 5.9) % 1e7;
+        }
+        for (const c of o.children) note(c);
+      })(S.scene);
+      const key = [n, a, e0.x, e0.y, e0.z, e1.x, e1.y, e1.z, S._fit.r].join();
+      sh.autoUpdate = false;
+      // One more pass after a change: matrices are brought up to date while the frame is drawn, after this ran.
+      if (key !== S._held || !sh.map) { S._held = key; S._again = 2; }
+      if (S._again > 0) { S._again--; sh.needsUpdate = true; }
+      return;
+    }
     if (S.sunLight || texel < 2) { sh.autoUpdate = true; S._held = null; return; }
     let n = 0; const mix = v => { n = (Math.imul(n, 31) + v) | 0; };
     const note = o => mix((o.visible ? 1 : 0) + (o.castShadow ? 2 : 0) + (o.count || 0) * 4 + o.id * 8);
@@ -595,7 +765,7 @@ window.LOOK = (() => {
   function blobTexture() {
     if (blobTex) return blobTex;
     const n = 64, c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d'), im = g.createImageData(n, n);
+    const g = c.getContext('2d', { willReadFrequently: true }), im = g.createImageData(n, n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = Math.abs((i + .5) / n * 2 - 1), y = Math.abs((j + .5) / n * 2 - 1);
       // A rounded box that is full under the body and gone at the rim.
@@ -645,6 +815,8 @@ window.LOOK = (() => {
     measure(scene); walk(scene);
     const inst = [];
     scene.traverse(o => {
+      // parts a kit joined into one mesh (kit.js feet: 'each'): a patch under each, laid exactly as under an instance
+      if (o.isMesh && o.userData.spots && o.castShadow && o.visible) { const L = o.userData.spots.filter(([, b]) => Math.max(b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - b.min.y) <= 40); if (L.length) inst.push({ o, spots: L, count: L.length }); return; }
       if (!o.isInstancedMesh || !o.castShadow || !o.visible || o.userData.noContact || o.count > 5000 || !o.geometry) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = o.geometry.boundingBox, w = b.max.x - b.min.x, d = b.max.z - b.min.z, h = b.max.y - b.min.y;
@@ -654,7 +826,7 @@ window.LOOK = (() => {
     const cap = Math.min(9000, items.length + inst.reduce((n, o) => n + o.count, 0));
     if (!cap) return;
     const geo = new T.PlaneGeometry(2, 2); geo.rotateX(-Math.PI / 2);
-    const mat = new T.MeshBasicMaterial({ color: 0x000000, alphaMap: blobTexture(), transparent: true, opacity: Math.min(.82, look.blob * (L.tier === "full" ? 1.25 : 1)), depthWrite: false, toneMapped: false });
+    const mat = (window.K && K.mat ? K.mat.basic : o => new T.MeshBasicMaterial(o))({ color: 0x000000, alphaMap: blobTexture(), transparent: true, opacity: Math.min(.82, look.blob * (L.tier === "full" ? 1.25 : 1)), depthWrite: false, toneMapped: false });
     // Sit just in front of the ground it lies on (the depth buffer is logarithmic, so polygon offset has no effect).
     mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n#ifdef USE_LOGDEPTHBUF_EXT\n vFragDepth = 1. + gl_Position.w * .988;\n#else\n { float nz = gl_Position.z / gl_Position.w; nz -= ( - projectionMatrix[2][2] - nz ) * .01215; gl_Position.z = nz * gl_Position.w; }\n#endif'); };
     mat.customProgramCacheKey = () => 'nyc-blob';
@@ -689,10 +861,12 @@ window.LOOK = (() => {
     const groups = [];
     for (const o of inst) {
       if (n + o.count > cap) break;
-      const gI = { o, at: n, v: -1 }; groups.push(gI); n += o.count;
+      const gI = o.spots ? { o: o.o, spots: o.spots, at: n, v: -1 } : { o, at: n, v: -1 }; groups.push(gI); n += o.count;
     }
     const sync = gI => {
-      const o = gI.o; gI.v = o.instanceMatrix.version; gI.w = sig(o.matrixWorld);
+      const o = gI.o; gI.w = sig(o.matrixWorld);
+      if (gI.spots) { gI.v = 0; gI.spots.forEach(([a, b], i) => { full.multiplyMatrices(o.matrixWorld, a); put(gI.at + i, full, b); }); return; }
+      gI.v = o.instanceMatrix.version;
       for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m5); full.multiplyMatrices(o.matrixWorld, m5); put(gI.at + i, full, o.geometry.boundingBox); }
     };
     groups.forEach(sync);
@@ -702,7 +876,7 @@ window.LOOK = (() => {
     S.up(() => {
       let dirty = false;
       for (const it of items) { if (it.i == null) continue; const s = sig(it.o.matrixWorld); if (s !== it.sig) { it.sig = s; put(it.i, it.o.matrixWorld, it.box); dirty = true; } }
-      for (const gI of groups) if (gI.o.instanceMatrix.version !== gI.v || sig(gI.o.matrixWorld) !== gI.w) { sync(gI); dirty = true; }
+      for (const gI of groups) if ((gI.spots ? 0 : gI.o.instanceMatrix.version) !== gI.v || sig(gI.o.matrixWorld) !== gI.w) { sync(gI); dirty = true; }
       if (dirty) mesh.instanceMatrix.needsUpdate = true;
     });
   }
@@ -785,6 +959,9 @@ window.LOOK = (() => {
         // Scenes that made their ground a dark mirror for rain get the same puddled surface as the roads.
         if (rainy && m.isMeshStandardMaterial && m.metalness >= .4 && m.roughness <= .3 && o.isMesh && !o.isInstancedMesh && o.receiveShadow && !o.castShadow && !m.userData.nycWet) wet(m);
         if (m.isMeshStandardMaterial && !m.userData.keepEnv && look.env !== 1 && m.envMapIntensity === 1) m.envMapIntensity = look.env;
+        // Ground worth a reflection pass: a smooth floor, wet road, ice or water (not on the city map: too far up to see it).
+        if (S.sunLight && m.isMeshStandardMaterial && !m.userData.mirrored && !m.transparent && o.isMesh && o.receiveShadow && !o.castShadow && (m.userData.nycWet || m.userData.gloss || m.roughness < .42)) S._mirror = true;
+        if (m.userData.gloss != null && L.tier === 'full' && !(m.defines && m.defines.NYC_GLOSS)) { m.defines = { ...(m.defines || {}), NYC_GLOSS: m.userData.gloss.toFixed(3) }; m.needsUpdate = true; }
         if (L.tier === 'full' && m !== S._blobMat && !m.userData.nycFx) {
           const own = m.isShaderMaterial, chunk = !own || /tonemapping_fragment/.test(m.fragmentShader || '');
           const fxq = q.get('fx') || 'add,veil,gain', add = m.blending === T.AdditiveBlending && fxq.includes('add'), veil = m.blending === T.NormalBlending && m.transparent && m.depthWrite === false && !m.premultipliedAlpha && fxq.includes('veil');
@@ -820,7 +997,8 @@ window.LOOK = (() => {
       const size = S.sunSize || (big ? 1e9 : 520);
       if (sun.shadow.mapSize.x !== maxMap) { sun.shadow.mapSize.setScalar(maxMap); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       const dir = sun.position.clone().sub(sun.target.position).normalize();
-      S._fit = { dir, min: big ? 60 : S.shadowSpan || 38, max: big ? 16000 : Math.min(size, L.tier === 'full' ? 520 : 270), reach: big ? 2500 : Math.min(size, 520) + 500, ground: true, r: 0, pen: big ? 1e9 : .85 };
+      S._fit = { dir, min: big ? 60 : S.shadowSpan || 38, max: big ? 16000 : Math.min(size, L.tier === 'full' ? 520 : 270), reach: big ? 2500 : Math.min(size, 520) + 500, r: 0, pen: big ? 1e9 : .85, wide: !big && L.wide && !NIGHT[look.name] };
+      if (S._fit.wide) widen(sun.shadow, S._fit);
     }
     materials(S, look);
     try { contacts(S, look); } catch (e) { console.warn('contact shadows', e); }
@@ -864,7 +1042,7 @@ window.LOOK = (() => {
     float rawDepth( vec2 uv ) { return textureLod( tDepth, min( uv * sDepth, mDepth ), 0. ).x; }
     // The middle of the depth texel that a point falls in. A depth belongs to that spot, not to the point asked for: half
     // a pixel of error on a wall seen at a slant came out as stripes of false shade.
-    vec2 mid( vec2 uv ) { vec2 s = vec2( textureSize( tDepth, 0 ) ) * sDepth; return ( floor( uv * s ) + .5 ) / s; }
+    vec2 mid( vec2 uv ) { vec2 s = vec2( textureSize( tDepth, 0 ) ) * sDepth; return ( floor( uv * s + .25 ) + .5 ) / s; }   // + .25: a half-size pass asks exactly at a corner, where rounding would waver
     // View distance from a depth sample: logarithmic depth buffer (logFar > 0), or the standard one.
     float zOf( float d ) { return logFar > 0. ? exp2( d * logFar ) - 1. : zLin.x / ( zLin.y - d ); }
     vec3 posAt( vec2 uv, float z ) { return vec3( ( ( uv * 2. - 1. ) + proj.zw ) * proj.xy * z, -z ); }`;
@@ -892,9 +1070,61 @@ window.LOOK = (() => {
         sum += max( dot( v, N ) - .06, 0. ) / ( vv + .08 ) * max( 0., 1. - vv * .55 );
       }
       gl_FragColor = vec4( vec3( clamp( 1. - 1.25 * sum / float( AO_TAPS ), 0., 1. ) ), 1. );
-    }`, { tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), res: U(v2()), pxScale: U(1) }, { AO_TAPS: 12 });
+    }`, { tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), res: U(v2()), pxScale: U(1) }, { AO_TAPS: 16 });
+  // Reflections of the picture itself in smooth level ground: from each such pixel the mirrored ray is walked through
+  // the depth buffer until it goes behind something. What is off screen or hidden is not found, and the surface keeps
+  // the sky it already reflects. Colour times certainty, and certainty; mOut weighs it by gloss and angle.
+  const mSSR = pass(`${DEPTH} uniform sampler2D tColor; uniform vec3 upV; uniform float zNear, cap; varying vec2 vUv;
+    vec2 scr( vec3 Q ) { return ( Q.xy / ( - Q.z * proj.xy ) - proj.zw ) * .5 + .5; }
+    vec4 pic( vec2 uv ) { return textureLod( tColor, min( uv * sDepth, mDepth ), 0. ); }
+    vec4 ray( vec3 P, vec3 V, float z, float rough, vec2 xi ) {
+      vec3 sx = normalize( cross( upV, V ) ), sy = cross( sx, upV );
+      float a = xi.x * 6.2831853, r = sqrt( xi.y ) * rough;
+      vec3 N = normalize( upV + ( sx * cos( a ) * .55 + sy * sin( a ) ) * r ), D = reflect( V, N );
+      float lift = dot( D, upV ); if ( lift < .01 ) D = normalize( D + upV * ( .01 - lift ) );
+      float t = .04 + .006 * z, was = 0.; t *= .7 + .6 * xi.x;
+      vec2 uv; bool hit = false;
+      for ( int i = 0; i < 34; i ++ ) {
+        vec3 Q = P + D * t;
+        if ( - Q.z < zNear ) break;
+        uv = scr( Q ); if ( uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1. ) break;
+        float gap = - Q.z - zOf( rawDepth( uv ) );
+        if ( gap > 0. && gap < .25 + ( t - was ) * 1.3 ) { hit = true; break; }
+        was = t; t *= 1.22;
+      }
+      if ( !hit ) return vec4( 0. );
+      float lo = was, hi = t;
+      for ( int i = 0; i < 6; i ++ ) {
+        float m = ( lo + hi ) * .5; vec3 Q = P + D * m;
+        if ( - Q.z > zOf( rawDepth( scr( Q ) ) ) ) hi = m; else lo = m;
+      }
+      vec3 Q = P + D * hi; uv = scr( Q );
+      float gap = abs( - Q.z - zOf( rawDepth( uv ) ) );
+      vec4 c = pic( uv );
+      vec2 e = min( uv, 1. - uv );
+      float sure = smoothstep( 0., .07, min( e.x, e.y ) ) * ( 1. - smoothstep( .15 + hi * .03, .4 + hi * .08, gap ) ) * step( .97, c.a );   // level ground cannot mirror itself
+      return c.rgb == c.rgb ? vec4( min( c.rgb, vec3( cap ) ) * sure, sure ) : vec4( 0. );
+    }
+    void main() {
+      gl_FragColor = vec4( 0. );
+      vec2 at = mid( vUv ); float d = rawDepth( at ), gloss = 1. - pic( at ).a;
+      if ( d > .99999 || gloss < .04 ) return;
+      float z = zOf( d ); vec3 P = posAt( at, z ), V = normalize( P );
+      // Sixteen different rays in each block of 4 x 4, averaged when the picture is put together.
+      vec2 g = floor( mod( gl_FragCoord.xy, 4. ) ); float k = g.x * 4. + g.y;
+      vec2 xi = vec2( fract( ( k + .5 ) * .61803399 ), ( k + .5 ) / 16. );
+      float rough = .012 + .1 * ( 1. - gloss );
+      gl_FragColor = .5 * ( ray( P, V, z, rough, xi ) + ray( P, V, z, rough, fract( xi + vec2( .37, .53 ) ) ) );
+    }`, { tDepth: U(null), tColor: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), upV: U(new T.Vector3(0, 1, 0)), zNear: U(.1), cap: U(8) });
+  // Averages whole 4 x 4 blocks, so every one of the sixteen rays counts once and no grain is left; three blocks one
+  // above the other, since rough level ground draws its reflections out downwards.
+  const mSoft = pass(`uniform sampler2D tSrc; uniform vec2 scale, texel, uvMax; varying vec2 vUv;
+    vec4 block( vec2 p ) { return texture2D( tSrc, min( p + texel * vec2( -1.5, -1.5 ), uvMax ) ) + texture2D( tSrc, min( p + texel * vec2( .5, -1.5 ), uvMax ) )
+      + texture2D( tSrc, min( p + texel * vec2( -1.5, .5 ), uvMax ) ) + texture2D( tSrc, min( p + texel * vec2( .5, .5 ), uvMax ) ); }
+    void main() { vec2 p = vUv * scale; gl_FragColor = ( block( p ) * 2. + block( p + vec2( 0., 4. * texel.y ) ) + block( p - vec2( 0., 4. * texel.y ) ) ) / 16.; }`,
+    { tSrc: U(null), scale: U(v2()), texel: U(v2()), uvMax: U(v2()) });
   const mOut = pass(`${DEPTH}
-    uniform sampler2D tColor, tAO, tBloom; uniform vec2 sAO, mAO, eAO, sBloom, mBloom;
+    uniform sampler2D tColor, tAO, tBloom, tSSR; uniform vec2 sAO, mAO, eAO, sBloom, mBloom;
     uniform float exposure, bloomK, aoK, sat, con, vig, glowK, fogNear, fogFar, aspect, air; uniform vec3 hazeCol, aoTint;
     uniform vec3 gain, lift, sunV, sunCol, upV;
     varying vec2 vUv;
@@ -912,7 +1142,7 @@ window.LOOK = (() => {
       #ifdef USE_WARP
         uvC = clamp( vUv + texture2D( tWarp, min( vUv * sWarp, mWarp ) ).rg, 0., 1. ); uvC = min( uvC * sDepth, mDepth );   // hot air bends what is seen through it
       #endif
-      vec3 col = texture2D( tColor, uvC ).rgb;
+      vec4 pix = texture2D( tColor, uvC ); vec3 col = pix.rgb;
       if ( !( col == col ) ) col = vec3( 0. );
       #ifdef NYC_SCREEN
       // The scene's own shaders finished this colour for the screen: only the glow and the grade are added.
@@ -926,13 +1156,27 @@ window.LOOK = (() => {
       float far = max( sky, smoothstep( fogNear, fogFar, z ) );
       #ifdef USE_AO
         vec2 a = vUv * sAO;
-        float ao = .25 * ( texture2D( tAO, min( a + eAO * vec2( -1., -1. ), mAO ) ).x + texture2D( tAO, min( a + eAO * vec2( 1., -1. ), mAO ) ).x
-          + texture2D( tAO, min( a + eAO * vec2( -1., 1. ), mAO ) ).x + texture2D( tAO, min( a + eAO, mAO ) ).x );
+        // Only from the same surface: a figure's shading does not leak onto the street behind it, or the other way.
+        vec2 h = eAO / sAO;
+        vec4 az = vec4( zOf( rawDepth( vUv - h ) ), zOf( rawDepth( vUv + h * vec2( 1., -1. ) ) ), zOf( rawDepth( vUv + h * vec2( -1., 1. ) ) ), zOf( rawDepth( vUv + h ) ) );
+        vec4 aw = 1. / ( .02 + abs( az - z ) / z );
+        float ao = dot( aw, vec4( texture2D( tAO, min( a - eAO, mAO ) ).x, texture2D( tAO, min( a + eAO * vec2( 1., -1. ), mAO ) ).x,
+          texture2D( tAO, min( a + eAO * vec2( -1., 1. ), mAO ) ).x, texture2D( tAO, min( a + eAO, mAO ) ).x ) ) / dot( aw, vec4( 1. ) );
         // Light sources are not shaded, and occlusion fades with the haze.
         float l = max( col.r, max( col.g, col.b ) );
         ao = mix( ao, 1., max( far, smoothstep( 1.1, 3., l * exposure ) ) );
         ao = pow( ao, 1.5 * aoK );
         col *= mix( vec3( 1. ), vec3( ao ), aoTint );   // by day the corners stay warm; at night they go cool
+      #endif
+      #ifdef USE_SSR
+      { float gloss = 1. - pix.a;
+        if ( gloss > .04 && sky < .5 ) {
+          vec2 b = vUv * sAO;
+          vec4 rf = .25 * ( texture2D( tSSR, min( b - eAO, mAO ) ) + texture2D( tSSR, min( b + eAO * vec2( 1., -1. ), mAO ) ) + texture2D( tSSR, min( b + eAO * vec2( -1., 1. ), mAO ) ) + texture2D( tSSR, min( b + eAO, mAO ) ) );
+          float c = clamp( - dot( normalize( posAt( vUv, 1. ) ), upV ), 0., 1. );
+          rf *= gloss * mix( .1, .92, pow( 1. - c, 3. ) ) * ( 1. - far );
+          col = col * ( 1. - rf.a ) + rf.rgb;
+        } }
       #endif
       // Air: with distance the colour drains and leans to the sky's, well before the fog proper takes over.
       { float t = air * ( 1. - sky ) * smoothstep( fogNear, fogFar, z );
@@ -961,7 +1205,7 @@ window.LOOK = (() => {
       gl_FragColor = vec4( col, 1. );
     }`, {
     tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()),
-    tColor: U(null), tAO: U(null), tBloom: U(null), sAO: U(v2()), mAO: U(v2()), eAO: U(v2()), sBloom: U(v2()), mBloom: U(v2()),
+    tColor: U(null), tAO: U(null), tBloom: U(null), tSSR: U(null), sAO: U(v2()), mAO: U(v2()), eAO: U(v2()), sBloom: U(v2()), mBloom: U(v2()),
     air: U(0), hazeCol: U(new T.Color(0)), aoTint: U(new T.Vector3(1, 1, 1)), exposure: U(1), bloomK: U(0), aoK: U(0), sat: U(1), con: U(1), vig: U(0), glowK: U(0), fogNear: U(1), fogFar: U(2), aspect: U(1),
     gain: U(new T.Vector3(1, 1, 1)), lift: U(new T.Vector3()), sunV: U(new T.Vector3(0, 1, 0)), sunCol: U(new T.Color(0)), upV: U(new T.Vector3(0, 1, 0)),
     tWarp: U(null), sWarp: U(v2()), mWarp: U(v2()),
@@ -1003,14 +1247,14 @@ window.LOOK = (() => {
     R.w = W; R.h = H;
     R.scene = sceneTarget(W, H, samplesFor(W, H));
     R.scene.scissorTest = true;
-    const mk = (i, type) => { const t = new T.WebGLRenderTarget(Math.ceil(W / (1 << i)), Math.ceil(H / (1 << i)), { type, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t.scissorTest = true; return t; }; R.mk = mk;
-    R.ao = mk(1, T.UnsignedByteType);
+    const mk = (i, type) => { const t = new T.WebGLRenderTarget(Math.ceil(W / (1 << i)), Math.ceil(H / (1 << i)), { type, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t.scissorTest = true; return t; };
+    R.ao = mk(1, T.UnsignedByteType); R.ssr = R.soft = null; R.mk = mk;   // R.ssr: made for the first scene that has something to reflect in
     R.down = []; R.up = [];
     for (let i = 1; i <= LEVELS; i++) { R.down.push(mk(i, T.HalfFloatType)); if (i < LEVELS) R.up.push(mk(i, T.HalfFloatType)); }
   }
   function dispose() {
     if (!R.scene) return;
-    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...R.down, ...R.up].forEach(t => t.dispose()); R.warp?.dispose();
+    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...(R.ssr ? [R.ssr, R.soft] : []), ...R.down, ...R.up].forEach(t => t.dispose()); R.warp?.dispose();
     R.scene = R.warp = null;
   }
   // The used corner of a target at level i (0 = full size) for a view w x h.
@@ -1066,7 +1310,9 @@ window.LOOK = (() => {
     if (L.tier !== 'full') return;
     const look = S && (S._look || lookOf(S)), screen = !!(S && (look.screen || S.lookScreen));
     const useAO = L.ao && level < 1 && !screen && (!look || look.ao > 0), useBloom = L.bloom && level < 2 && (!look || look.bloom[0] > 0);
-    const list = [[mOut, outDefines(useAO, useBloom, screen, warps(S)), true]];
+    const useSSR = L.ssr && level < 1 && !screen && !!(S && S._mirror);
+    const list = [[mOut, outDefines(useAO, useBloom, screen, useSSR, warps(S)), true]];
+    if (useSSR) list.push([mSSR, mSSR.defines], [mSoft, mSoft.defines]);
     if (useAO) list.push([mAO, mAO.defines]);
     if (useBloom) list.push([mBright, screen ? { NYC_SCREEN: 1 } : {}], [mDown, mDown.defines], [mUp, mUp.defines]);
     for (const [m, defines, canvas] of list) {
@@ -1076,8 +1322,8 @@ window.LOOK = (() => {
       compile(sc, pCam, !!canvas);
     }
   }
-  function outDefines(useAO, useBloom, screen, bent) {
-    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; if (bent) d.USE_WARP = 1; return d;
+  function outDefines(useAO, useBloom, screen, useSSR, bent) {
+    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useSSR) d.USE_SSR = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; if (bent) d.USE_WARP = 1; return d;
   }
 
   function render(rdr, S, cam, target, rect) {
@@ -1117,6 +1363,17 @@ window.LOOK = (() => {
       u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.res.value.set(dst.w, dst.h); u.pxScale.value = dst.h * .5 * pe[5];
       draw(mAO, dst);
     }
+    m3.setFromMatrix4(cam.matrixWorldInverse);
+    const upV = mOut.uniforms.upV.value.set(0, 1, 0).applyMatrix3(m3).normalize();
+    const useSSR = L.ssr && level < 1 && !screen && !!S._mirror;
+    if (useSSR) {
+      if (!R.ssr) { R.ssr = R.mk(1, T.HalfFloatType); R.soft = R.mk(1, T.HalfFloatType); }
+      const u = mSSR.uniforms, raw = used(R.ssr, w, h, 1), b = mSoft.uniforms;
+      u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
+      u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.upV.value.copy(upV); u.zNear.value = zn; u.cap.value = 6 / S.exposure;
+      draw(mSSR, raw);
+      b.tSrc.value = R.ssr.texture; setSrc(b, raw, b.scale, b.uvMax, b.texel); draw(mSoft, used(R.soft, w, h, 1));
+    }
     if (useBloom) {
       let src = full, u = mBright.uniforms;
       u.tSrc.value = R.scene.texture; setSrc(u, src, u.scale, u.uvMax, u.texel); u.th.value = screen ? look.bloom[1] : look.bloom[1] / S.exposure;
@@ -1134,24 +1391,23 @@ window.LOOK = (() => {
     }
     // To the canvas: the engine has already set this view's viewport and scissor.
     const u = mOut.uniforms, bent = warps(S);
-    if ((mOut.defines.USE_WARP != null) !== bent || (mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || !mOut.userData.set) {
+    if ((mOut.defines.USE_WARP != null) !== bent || (mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || (mOut.defines.USE_SSR != null) !== useSSR || !mOut.userData.set) {
       mOut.userData.set = true;
-      mOut.defines = outDefines(useAO, useBloom, screen, bent); mOut.needsUpdate = true;
+      mOut.defines = outDefines(useAO, useBloom, screen, useSSR, bent); mOut.needsUpdate = true;
     }
     u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
     u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn));
     const ao = used(R.ao, w, h, 1), bl = used(R.up[0], w, h, 1);
     u.tAO.value = R.ao.texture; setSrc(u, ao, u.sAO, u.mAO, u.eAO);
+    u.tSSR.value = useSSR ? R.soft.texture : null;
     u.tBloom.value = R.up[0].texture; setSrc(u, bl, u.sBloom, u.mBloom);
     u.exposure.value = S.exposure; u.bloomK.value = look.bloom[0] / LEVELS; u.aoK.value = look.ao; if (NIGHT[look.name]) u.aoTint.value.set(1, .97, .9); else u.aoTint.value.set(.88, .95, 1);
     const g = look.grade; u.sat.value = g.sat; u.con.value = g.con; u.gain.value.fromArray(g.gain); u.lift.value.fromArray(g.lift);
     u.vig.value = look.vig; u.aspect.value = w / h;
     u.air.value = fog && L.cine ? look.air : 0; if (fog) u.hazeCol.value.copy(sceneLinear(fog.color.getHexString(), S.exposure));
     u.fogNear.value = fog ? fog.near : 1e6; u.fogFar.value = fog ? fog.far : 2e6;
-    m3.setFromMatrix4(cam.matrixWorldInverse);
     if (sky && sky.sd && look.glow) { u.sunV.value.copy(sky.sd.value).applyMatrix3(m3).normalize(); u.sunCol.value.copy(sky.sc.value); u.glowK.value = look.glow; }
     else u.glowK.value = 0;
-    u.upV.value.set(0, 1, 0).applyMatrix3(m3).normalize();
     if (bent) drawWarp(rdr, S, cam, full, w, h);
     draw(mOut, null);
     rdr.autoClear = auto;
@@ -1167,8 +1423,9 @@ window.LOOK = (() => {
     return (performance.now() - t0) / n;
   }
 
-  return { P, SCENES, LEGACY, pick, lookOf, nameAt, init, finish, render, warm, warp, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
-    world: (t, weather) => world(t, weather), sunDir, setTime, get now() { return LOOK_world; },
+  return { P, SCENES, WHEN, PLACES, WEATHER, start, lookOf, nameAt, init, finish, render, warm, warp, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
+    // world(hour, weather, scene key): the sky over a scene (the map's, if none is named); skyOf(key, hour): where its sun and moon stand
+    world: (t, weather, key) => world(t, weather, null, whenOf(key || 'today')), skyOf, setTime, get now() { return LOOK_world; },
     // engine.js, when it lets a scene go: the clock no longer holds it (it held every scene ever shown).
     forget: S => { rigged.delete(S); } };
 })();

@@ -18,7 +18,7 @@
 window.CAST08 = (() => {
   'use strict';
   const T = THREE, PI = Math.PI, GEO = {}, MAT = new Map(), geo = (k, f) => GEO[k] || (GEO[k] = K.shared(f()));
-  const mat = (c, rough = .85, metal = 0, o) => { const k = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(k)) MAT.set(k, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(k); };
+  const mat = (c, rough = .85, metal = 0, o) => { const k = c + rough + metal + JSON.stringify(o || 0); if (!MAT.has(k)) MAT.set(k, K.shared(K.mat({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(k); };
   const dyed = new Map(), dye = (m, c) => { if (c === 'camo') return ARMY.camo.wear(m, 1.6); const k = m.uuid + c; if (!dyed.has(k)) { const n = m.clone(); if (m.defines) n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(c); dyed.set(k, K.shared(n)); } return dyed.get(k); };
   const each = (o, f) => o.traverse(m => { if (m.isMesh && m.material?.color) f(m, '#' + m.material.color.getHexString()); }), paint = (o, map) => each(o, (m, c) => { if (map[c]) m.material = dye(m.material, map[c]); });
   const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };

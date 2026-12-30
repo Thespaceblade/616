@@ -35,10 +35,10 @@ window.ARMY = (() => {
   });
   const grime = () => once('grime', () => { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N); for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i += 4) { const f = k => { const u = x / N * k, v = y / N * k; const a = field(u, v, k), b = field(u - k, v, k), s = x / N; return lerp(a, b, s); }, n = f(6) * .5 + f(17) * .3 + hash(x, y) * .2, q = 255 * (.66 + .36 * n); im.data[i] = im.data[i + 1] = im.data[i + 2] = q; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); return K.shared(K.tex(c, true)); });
   const mats = {
-    paint: (o = {}) => once('paint' + (o.paint || 'woodland') + !!o.burnt, () => K.shared(new T.MeshStandardMaterial({ map: o.burnt || o.paint && o.paint !== 'woodland' ? grime() : patches(false), vertexColors: true, roughness: o.burnt ? .96 : .82, metalness: o.burnt ? .15 : .02, side: T.DoubleSide }))),
-    dark: () => once('dark', () => K.shared(new T.MeshStandardMaterial({ map: grime(), vertexColors: true, roughness: .84, metalness: .1, side: T.DoubleSide }))),
-    glass: () => once('glass', () => K.shared(new T.MeshStandardMaterial({ color: '#1b2326', roughness: .08, metalness: .45, envMapIntensity: 1.3, side: T.DoubleSide }))),
-    lamp: on => once('lamp' + !!on, () => K.shared(new T.MeshStandardMaterial({ vertexColors: true, roughness: .15, metalness: .3, emissive: on ? '#ffe9bd' : '#000000', emissiveIntensity: on ? 2.4 : 0 }))),
+    paint: (o = {}) => once('paint' + (o.paint || 'woodland') + !!o.burnt, () => K.shared(K.mat({ map: o.burnt || o.paint && o.paint !== 'woodland' ? grime() : patches(false), vertexColors: true, roughness: o.burnt ? .96 : .82, metalness: o.burnt ? .15 : .02, side: T.DoubleSide }))),
+    dark: () => once('dark', () => K.shared(K.mat({ map: grime(), vertexColors: true, roughness: .84, metalness: .1, side: T.DoubleSide }))),
+    glass: () => once('glass', () => K.shared(K.mat({ color: '#1b2326', roughness: .08, metalness: .45, envMapIntensity: 1.3, side: T.DoubleSide }))),
+    lamp: on => once('lamp' + !!on, () => K.shared(K.mat({ vertexColors: true, roughness: .15, metalness: .3, emissive: on ? '#ffe9bd' : '#000000', emissiveIntensity: on ? 2.4 : 0 }))),
   };
   // Woodland cloth over a figure's own material: the pattern is laid on by where the cloth is in the world, so seams between parts match and
   // no two men wear the same patches. Made for stills: on a figure that walks, the pattern would stay behind.
@@ -191,7 +191,7 @@ window.ARMY = (() => {
   }
   function rotor() {                                   // four blades, blurred: a clear disc with four darker arcs in it
     const t = once('rotor', () => { const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); g.fillStyle = 'rgba(30,32,30,.1)'; g.beginPath(); g.arc(0, 0, N * .495, 0, 7); g.arc(0, 0, N * .04, 0, 7, true); g.fill(); for (let i = 0; i < 4; i++) for (let j = 0; j < 12; j++) { const a = i * PI / 2 - j * .017; g.save(); g.rotate(a); g.fillStyle = `rgba(28,30,28,${j < 2 ? .5 : .16 * (1 - j / 12)})`; g.fillRect(N * .03, -N * .018, N * .465, N * .036); g.restore(); } return K.shared(K.tex(c, true)); });
-    const m = new T.Mesh(once('disc', () => { const g = new T.CircleGeometry(7.3, 48); g.rotateX(-PI / 2); return K.shared(g); }), once('discM', () => K.shared(new T.MeshStandardMaterial({ map: t, transparent: true, side: T.DoubleSide, depthWrite: false, roughness: .8 })))); m.name = 'Rotor'; m.renderOrder = 3; return m;
+    const m = new T.Mesh(once('disc', () => { const g = new T.CircleGeometry(7.3, 48); g.rotateX(-PI / 2); return K.shared(g); }), once('discM', () => K.shared(K.mat({ map: t, transparent: true, side: T.DoubleSide, depthWrite: false, roughness: .8 })))); m.name = 'Rotor'; m.renderOrder = 3; return m;
   }
 
   // ---------------------------------------------------------------- into the scene
@@ -211,7 +211,7 @@ window.ARMY = (() => {
   }
   function looseWheel(S, o = {}) { const g = new T.Group(), P = once('wheel' + !!o.burnt, () => { const b = new Body(); wheel(b); if (o.burnt) b.ruin({ burnt: o.burnt, seed: 4 }); return { paint: b.geo('paint'), dark: b.geo('dark') }; }); for (const k in P) if (P[k]) { const m = new T.Mesh(P[k], mats[k]({ burnt: o.burnt })); m.castShadow = m.receiveShadow = true; g.add(m); } g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); g.name = 'Wheel'; S.add(g); return g; }
 
-  function weapon(name, draw) { const g = new T.Group(), P = once(name, () => { const b = new Body(); draw(b); return b.geo('dark'); }), m = new T.Mesh(P, once('gun', () => K.shared(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35, side: T.DoubleSide })))); m.castShadow = true; g.add(m); g.name = name; return g; }
+  function weapon(name, draw) { const g = new T.Group(), P = once(name, () => { const b = new Body(); draw(b); return b.geo('dark'); }), m = new T.Mesh(P, once('gun', () => K.shared(K.mat({ vertexColors: true, roughness: .5, metalness: .35, side: T.DoubleSide })))); m.castShadow = true; g.add(m); g.name = name; return g; }
   const rifle = () => weapon('M16', b => { const k = '#232527', p = '#1a1b1d';      // 1.0 m over all
     b.ink('dark', k).box(-.022, -.01, -.1, .022, .062, .15).box(-.018, -.035, -.06, .018, -.005, .14).rod([0, .035, .15], [0, .035, .62], .01, .0085, 7).rod([0, .035, .6], [0, .035, .65], .014, .014, 7).rod([0, .035, -.32], [0, .035, -.1], .02, .02, 7); b.ink('dark', p).rod([0, .032, .15], [0, .032, .44], .031, .024, 10); b.side([[-.36, .045], [-.36, -.095], [-.33, -.1], [-.1, .0], [-.1, .055]], () => .02, 1).side([[-.36, .045], [-.36, -.095], [-.33, -.1], [-.1, .0], [-.1, .055]], () => .02, -1).box(-.02, -.095, -.365, .02, .05, -.35); b.quad([-.02, .055, -.1], [.02, .055, -.1], [.02, .045, -.36], [-.02, .045, -.36]).quad([.02, 0, -.1], [-.02, 0, -.1], [-.02, -.1, -.33], [.02, -.1, -.33]);
     b.at(0, -.03, -.045, [.35, 0, 0], q => q.box(-.016, -.11, -.022, .016, 0, .022)).at(0, -.03, .075, [-.12, 0, 0], q => { q.ink('dark', k).box(-.012, -.16, -.032, .012, 0, .032); }); b.ink('dark', k).box(-.008, .062, -.07, .008, .078, -.04).box(-.008, .062, .1, .008, .078, .13).box(-.008, .1, -.08, .008, .116, .14).box(-.008, .075, .1, .008, .105, .13).box(-.008, .075, -.075, .008, .105, -.045).box(-.006, .035, .43, .006, .1, .455); });

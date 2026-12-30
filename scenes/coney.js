@@ -8,51 +8,32 @@
 (() => {
   'use strict';
   const { T, std, rng, cv, tex } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const pi = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const BEACH = .147;   // the shore runs a little north of east here (Riegelmann Boardwalk, OSM)
 
 
-  // ------------------------------------------------------------------ instanced workshop
-  const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 14), egg = new T.SphereGeometry(1, 16, 11),
-    cone = new T.CylinderGeometry(0, 1, 1, 10), rock = new T.DodecahedronGeometry(1, 0);
+  // ------------------------------------------------------------------ the workshop (core/kit.js)
+  const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(14), egg = SH.ball(16, 11), cone = SH.cone(10), rock = SH.rock;
   const Mt = {
-    paint: std('#fff', .5, .12), metal: std('#fff', .32, .75), matte: std('#fff', .86), wood: std('#fff', .9),
-    glass: std('#fff', .08, .4, { envMapIntensity: 1.4 }),
-    lit: new T.MeshBasicMaterial({ color: '#fff' }), hot: new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }),
+    paint: K.surface('paint'), metal: K.surface('metal'), matte: K.surface('matte'), wood: K.surface('timber'),
+    glass: K.surface('glass'),
+    lit: K.mat.basic({ color: '#fff' }), hot: K.mat.basic({ color: '#fff', toneMapped: false }),
   };
   Mt.lit.userData.noShadow = Mt.hot.userData.noShadow = true;
   // a tapered blade with a raked point: unit width (x), thickness (y), length back along -z from the root
   const bladeGeo = (() => { const sh = new T.Shape([[-.5, 0], [.5, 0], [.5, .7], [.1, 1], [-.5, .86]].map(([x, y]) => new T.Vector2(x, y)));
     return new T.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5).rotateX(-pi / 2); })();
   function kit() {
-    const groups = new Map(); let M = new T.Matrix4();
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = M; M = M.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); M = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([M.clone().multiply(tr), new T.Color(col)]); }
-    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(cube, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const cyl = (m, col, x, y, z, r, h, rx, ry, rz) => part(drum, m, col, mat(x, y, z, r, h, r, rx, ry, rz));
-    const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(egg, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const stone = (col, x, y, z, s, ry) => part(rock, Mt.matte, col, mat(x, y, z, s, s * .7, s, 0, ry, 0));
-    function rod(m, col, a, b, r, g = drum) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(r, L, r))); }
-    const geo = (g, m, col) => part(g, m, col, new T.Matrix4());
-    const blade = (m, col, x, y, z, w, h, d, rx, ry, rz) => part(bladeGeo, m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    function finish(parent, shadow = true) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, c); });
-        im.castShadow = shadow && !m.userData.noShadow; im.receiveShadow = !m.userData.noShadow; im.frustumCulled = false;
-        parent.add(im);
-      }
-      groups.clear();
-    }
+    const k = K.kit({ ...K.kit.marked, ...K.kit.baked, feet: 'each', cull: false }), { at, finish } = k;
+    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const cyl = (m, col, x, y, z, r, h, rx, ry, rz) => k.put(drum, m, col, x, y, z, r, h, r, rx, ry, rz);
+    const ball = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(egg, m, col, x, y, z, w, h, d, rx, ry, rz);
+    const stone = (col, x, y, z, s, ry) => k.put(rock, Mt.matte, col, x, y, z, s, s * .7, s, 0, ry, 0);
+    const rod = (m, col, a, b, r, g = drum) => k.rod(g, m, col, a, b, r);
+    const geo = (g, m, col) => k.part(g, m, col, new T.Matrix4());
+    const blade = (m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(bladeGeo, m, col, x, y, z, w, h, d, rx, ry, rz);
     return { at, box, cyl, ball, stone, rod, geo, blade, finish };
-  }
-  function points(n, size, color, map, add = true, op = 1) {
-    const pos = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const col = new Float32Array(n * 3).fill(1); g.setAttribute('color', new T.BufferAttribute(col, 3));
-    const m = new T.PointsMaterial({ map, color, size, vertexColors: true, transparent: true, opacity: op, blending: add ? T.AdditiveBlending : T.NormalBlending, depthWrite: false });
-    const o = new T.Points(g, m); o.frustumCulled = false; return { o, pos, col, g, m };
   }
   const flatShape = pts => { const s = new T.Shape(); pts.forEach(([x, z], i) => i ? s.lineTo(x, -z) : s.moveTo(x, -z)); return s; };
   const slabGeo = (pts, y, h) => new T.ExtrudeGeometry(flatShape(pts), { depth: h, bevelEnabled: false }).rotateX(-pi / 2).translate(0, y, 0);
@@ -105,7 +86,7 @@
   const wLE = z => -11.5 + (Math.abs(z) - 3) * .47, wC = z => 10.5 - (Math.abs(z) - 3) * .3, wY = z => 5.15 - (Math.abs(z) - 3) * .055;
   const ENG = [9.8, 17];
   function jet(R, glitch, blink) {
-    const skin = new T.MeshStandardMaterial({ map: tiles(), roughness: .5, metalness: .28, color: '#a9b1ba', envMapIntensity: 1, side: T.DoubleSide });
+    const skin = K.mat({ map: tiles(), roughness: .5, metalness: .28, color: '#a9b1ba', envMapIntensity: 1, side: T.DoubleSide });
     const inner = std('#3a3c40', .8, .25, { emissive: '#ff5a1a', emissiveIntensity: .06 }); inner.side = T.BackSide;
     const mesh = (geo, m, parent) => { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
     const front = new T.Group(), rear = new T.Group(), torn = new T.Group(), innerL = new T.Group(); torn.add(innerL);
@@ -186,7 +167,7 @@
       for (let i = 0; i < 8; i++) { const th = R() * pi * 2, p = ring(x, th); k.rod(Mt.metal, '#6e757b', p, [x - s * (1 + R() * 1.6), p[1] - R() * .8, p[2] * (1 + R() * .2)], .04); }
     }
     fk.finish(front, true); rk.finish(rear, true); tk.finish(torn, true); ik.finish(innerL, true);
-    const nozzle = new T.MeshBasicMaterial({ color: '#ff9a4a', toneMapped: false, transparent: true, opacity: .55 });
+    const nozzle = K.mat.basic({ color: '#ff9a4a', toneMapped: false, transparent: true, opacity: .55 });
     burners.forEach(([grp, p]) => { const m = new T.Mesh(new T.CircleGeometry(.7, 18), nozzle); m.position.copy(p); m.rotation.y = pi / 2; grp.add(m); });
     // the jet's own lights: red and green at the wingtips, white on the tail, red anti-collision beacons, white
     // strobes; landing lights in the nose-gear bay; lights inside the open bay once it breaks
@@ -197,11 +178,11 @@
     lamp(front, '#ff2a1a', 4.5, [-8, roofY(-8) + .35, 0], 1.1, .14); lamp(front, '#ff2a1a', 4.5, [-10, -1.05, 0], 1.1, .14, .55);
     const land = [];
     for (const s of [-1, 1]) {
-      const sp = new T.SpotLight('#fff3dc', 3.2, 220, .42, .5, 1.2); sp.position.set(-21, -.4, s * 1.1); const tg = new T.Object3D(); tg.position.set(-60, -9, s * 4); front.add(sp, tg); sp.target = tg; land.push(sp);
+      const sp = K.lamp.spot('head', '#fff3dc', 3.2, 220, .42, .5, 1.2); sp.position.set(-21, -.4, s * 1.1); const tg = new T.Object3D(); tg.position.set(-60, -9, s * 4); front.add(sp, tg); sp.target = tg; land.push(sp);
       land.push(lamp(front, '#fff6e6', 4, [-21.3, -.5, s * 1.1]));
     }
     const bay = [];
-    for (const [grp, x] of [[front, -2.4], [rear, 2.6]]) { const L = new T.PointLight('#d6ecff', 0, 16, 1.6); L.position.set(x, 3.6, 0); grp.add(L); bay.push(L); }
+    for (const [grp, x] of [[front, -2.4], [rear, 2.6]]) { const L = K.lamp('tech', '#d6ecff', 0, 16, 1.6); L.position.set(x, 3.6, 0); grp.add(L); bay.push(L); }
     // LED cloaking tiles: one instanced, additive mesh per piece; tiles light in patches, the patches flickering
     // (on in flight, failing after the crash). A patch exposes opacity like a material so the timeline drives it.
     const gl = [], tq = new T.PlaneGeometry(1.05, 1.05), per = new Map([[front, []], [rear, []], [torn, []]]), pats = [];
@@ -216,7 +197,7 @@
       pats.push(pat);
     }
     const ims = new Map();
-    for (const [grp, list] of per) { if (!list.length) continue; const im = new T.InstancedMesh(tq, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, depthWrite: false }), list.length);
+    for (const [grp, list] of per) { if (!list.length) continue; const im = new T.InstancedMesh(tq, K.mat.basic({ color: '#ffffff', transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, depthWrite: false }), list.length);
       list.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, new T.Color(0, 0, 0)); }); im.frustumCulled = false; im.renderOrder = 2; grp.add(im); ims.set(grp, im); }
     const cTmp = new T.Color();
     pats.forEach(pat => { const im = ims.get(pat.grp); let last = -1;
@@ -242,12 +223,12 @@
     const burn = new T.Group(); front.add(burn);
     { const x = wLE(ENG[0]) + .8, y = wY(ENG[0]) - 2.05, z = ENG[0];
       burn.position.set(x + 3.9, y + .2, z);
-      const fl = new T.Mesh(new T.ConeGeometry(.75, 5.5, 12, 1, true), new T.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      const fl = new T.Mesh(new T.ConeGeometry(.75, 5.5, 12, 1, true), K.mat.basic({ color: '#ff8a2a', transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
       fl.rotation.z = -pi / 2; fl.position.x = 2.6; burn.add(fl);
-      const core = new T.Mesh(new T.ConeGeometry(.4, 3, 10, 1, true), new T.MeshBasicMaterial({ color: '#ffe0a0', transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      const core = new T.Mesh(new T.ConeGeometry(.4, 3, 10, 1, true), K.mat.basic({ color: '#ffe0a0', transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
       core.rotation.z = -pi / 2; core.position.x = 1.4; burn.add(core);
       K.glow({ add: o => burn.add(o) }, '#ff7a2a', 9, .5, 0, 0, .8);
-      const L = new T.PointLight('#ff8a3a', 1.2, 24, 2); L.position.set(.5, .8, 0); burn.add(L);
+      const L = K.lamp('fire', '#ff8a3a', 1.2, 24, 2); L.position.set(.5, .8, 0); burn.add(L);
       burn.userData = { fl, core, L }; }
     return { front, rear, torn, innerL, crates, debris, engine, skin, land, bay, burn, burnAt: V(wLE(ENG[0]) + .8 + 4.5, wY(ENG[0]) - 1.9, ENG[0]) };
   }
@@ -258,7 +239,7 @@
   function vulture(S, R) {
     const g = new T.Group(); let body = null;
     const jacket = std('#4d3322', .82), suitM = std('#2f332b', .7), fur = std('#d8ccb4', .95), gun = std('#3a3e40', .35, .8), gunD = std('#24282b', .4, .7),
-      blade = std('#5d6463', .38, .82), bladeE = std('#8a918f', .3, .85), eye = new T.MeshBasicMaterial({ color: '#7dff5a', toneMapped: false });
+      blade = std('#5d6463', .38, .82), bladeE = std('#8a918f', .3, .85), eye = K.mat.basic({ color: '#7dff5a', toneMapped: false });
     if (window.CH) {
       body = CH.figure({ add: o => g.add(o), up: f => S.up(f), scene: S.scene }, 'civilian', 0, 0, { pose: 'hover', outfit: 'tailored' });
       body.traverse(o => {
@@ -347,7 +328,30 @@
     const k = STK.kit(S, { seed: 2016 }), rnd = k.rnd;
     let sand = null; S.scene.traverse(o => { if (o.isMesh && o.name === 'Coney Island beach') sand = o; });
     const rc = new T.Raycaster(), org = V(), dn = V(0, -1, 0), ax = V(0, 1, 0);
-    const yAt = (x, z) => { if (!sand) return .05; org.set(x, 0, z).applyAxisAngle(ax, BEACH); org.x += W0[0]; org.z += W0[1]; org.y = 30; rc.set(org, dn); const h = rc.intersectObject(sand, false)[0]; return h ? h.point.y : .05; };
+    // The sand under a point. Seven hundred things are set down on it, and each asked every triangle of the beach: a second
+    // in one piece. Now only the triangles over that spot are asked (under: the beach in 8 m squares, a triangle listed in
+    // each square its outline touches, in the beach's own order), by the same test on the same numbers, so the answers
+    // are the same to the last digit. A spot outside every square asks the whole beach as before.
+    let under = null, probe = null;
+    const cells = () => {
+      const g = sand.geometry, P = g.attributes.position, I = g.index, q = V(), W = []; under = new Map();
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(sand.matrixWorld); W.push(q.x, q.z); }
+      for (let t = 0; t < I.count; t += 3) {
+        const a = I.getX(t) * 2, b = I.getX(t + 1) * 2, c2 = I.getX(t + 2) * 2;
+        const x0 = Math.floor((Math.min(W[a], W[b], W[c2]) - .05) / 8), x1 = Math.floor((Math.max(W[a], W[b], W[c2]) + .05) / 8), z0 = Math.floor((Math.min(W[a + 1], W[b + 1], W[c2 + 1]) - .05) / 8), z1 = Math.floor((Math.max(W[a + 1], W[b + 1], W[c2 + 1]) + .05) / 8);
+        for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const key = cx + ',' + cz; let L = under.get(key); if (!L) under.set(key, L = []); L.push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); }
+      }
+      const pg = new T.BufferGeometry(); pg.setAttribute('position', P); pg.boundingSphere = g.boundingSphere; pg.boundingBox = g.boundingBox;
+      probe = new T.Mesh(pg, sand.material); probe.matrixWorld.copy(sand.matrixWorld); probe.matrixAutoUpdate = probe.matrixWorldAutoUpdate = false;
+    };
+    const plain = sand && sand.geometry.index && !sand.geometry.groups.length && !Array.isArray(sand.material) && !sand.geometry.morphAttributes.position && sand.geometry.drawRange.start === 0 && sand.geometry.drawRange.count === Infinity;
+    const yAt = (x, z) => {
+      if (!sand) return .05; org.set(x, 0, z).applyAxisAngle(ax, BEACH); org.x += W0[0]; org.z += W0[1]; org.y = 30; rc.set(org, dn);
+      let on = sand;
+      if (plain) { if (!under) cells(); let L = under.get(Math.floor(org.x / 8) + ',' + Math.floor(org.z / 8)); if (L) { if (Array.isArray(L)) under.set(Math.floor(org.x / 8) + ',' + Math.floor(org.z / 8), L = new T.BufferAttribute(new Uint32Array(L), 1)); probe.geometry.index = L; on = probe; } }
+      const h = rc.intersectObject(on, false)[0]; return h ? h.point.y : .05;
+    };
     const at = (x, z, f, ry = 0) => { k.push(x, yAt(x, z), z, ry); f(); k.pop(); };
     if (sand) sand.updateWorldMatrix(true, false);
     k.push(W0[0], 0, W0[1], BEACH);
@@ -391,7 +395,7 @@
     const W0 = ll(40.5721, -73.9817);
     const root = new T.Group(); root.position.set(W0[0], 0, W0[1]); root.rotation.y = BEACH;
     const toW = p => V(...p).applyAxisAngle(V(0, 1, 0), BEACH).add(V(W0[0], 0, W0[1])).toArray();
-    await SC._h.baseA(S, D, 'night', { shadow: 90, at: toW([-20, 0, 10]), land: { park: '#28301f' } });
+    await SC._h.baseA(S, D, { shadow: 90, at: toW([-20, 0, 10]), land: { park: '#28301f', kind: 'surf' } });
     S.near = .2; S.add(root);
     const R = rng(77);
     const q = new URLSearchParams(location.search), pin = q.has('bt') ? +q.get('bt') : null;
@@ -435,7 +439,7 @@
     frontPose(TB, pb);
     await SC._h.pause();
     // the burning engine's smoke trail, laid along where it has been (sampled from the pose at earlier times)
-    const NT = 120, trail = points(NT, 7, '#3a3532', K.smokeTex, false, .55); wreck.add(trail.o);
+    const NT = 120, trail = K.fx.cloud('smoke', NT, 7, '#3a3532', K.smokeTex, false, .55); wreck.add(trail.o);
     const tpq = [V(), new T.Quaternion()], tM = new T.Matrix4(), tv = [];
     for (let i = 0; i < NT; i++) tv.push([R(), (R() - .5) * 2, (R() - .5) * 2]);
     function placeTrail(t) {
@@ -494,11 +498,11 @@
     [[-10, .3, 27, .45], [13, .3, 42, .4], [-15, .3, 46, .35]].forEach(([x, y, z, k], i) => fires.push(fireSet(toW([x, y, z]), k, { smoke: i === 0, smokeCol: '#141210' }, t => t > TR + .6 + i * .4, i > 0)));
     await SC._h.pause();
     // the firelight off the burning wreck, spilling over the sand toward the sea
-    const wash = [[wW([0, 10, 4]), 2.4, 80], [toW([0, 6, 22]), 1.3, 46]].map(([p, I, d]) => { const L = new T.PointLight('#ff9a52', 0, d, 1.2); L.position.set(...p); S.add(L); return [L, I]; });
+    const wash = [[wW([0, 10, 4]), 2.4, 80], [toW([0, 6, 22]), 1.3, 46]].map(([p, I, d]) => { const L = K.lamp('fire', '#ff9a52', 0, d, 1.2); L.position.set(...p); S.add(L); return [L, I]; });
     [52, 92, 130].forEach((x, i) => fires.push(fireSet(wW([x, .4, (R() - .5) * 5]), .5, { smoke: i !== 1, smokeCol: '#141210' }, t => t > TD && skidS(t) < x - 6, true)));
     await SC._h.pause();
     // sand thrown up and sparks off the belly while it skids
-    const NSP = 900, sand = points(NSP, 3.2, '#cdb892', K.smokeTex, false, .55), spark = points(260, .32, '#ffc070', K.dotTex, true, 1);
+    const NSP = 900, sand = K.fx.cloud('dust', NSP, 3.2, '#cdb892', K.smokeTex, false, .55), spark = K.fx.cloud('spark', 260, .32, '#ffc070', K.dotTex, true, 1);
     wreck.add(sand.o, spark.o);
     const sp = []; for (let i = 0; i < NSP; i++) sp.push([R(), (R() - .5) * 2, R(), R(), R()]);
     const kp = []; for (let i = 0; i < 260; i++) kp.push([R(), (R() - .5) * 2, R(), R(), R()]);
@@ -529,17 +533,17 @@
     const crate = new T.Group(); root.add(crate);
     { const ck = kit(); ck.box(Mt.metal, '#7e8488', 0, 0, 0, 1.8, 1.2, 1.2); for (const sx of [-1, 1]) ck.box(Mt.paint, '#d5ab18', sx * .85, 0, 0, .12, 1.22, 1.22);
       for (let i = 0; i < 3; i++) { ck.cyl(Mt.lit, '#8ff0ff', -.5 + i * .5, .1, .61, .17, .03, pi / 2, 0, 0); ck.cyl(Mt.metal, '#d0d6da', -.5 + i * .5, .1, .62, .2, .02, pi / 2, 0, 0); } ck.finish(crate, true); }
-    { const cl = new T.PointLight('#7fe8ff', .5, 8, 1.6); crate.add(cl); cl.position.set(0, .3, 1.8); K.glow({ add: o => crate.add(o) }, '#8ff0ff', 1.3, 0, .1, .7, .55); }
+    { const cl = K.lamp('tech', '#7fe8ff', .5, 8, 1.6); crate.add(cl); cl.position.set(0, .3, 1.8); K.glow({ add: o => crate.add(o) }, '#8ff0ff', 1.3, 0, .1, .7, .55); }
     const CR0 = V(8.5, .75, 30.5), CRF = V(8.8, .62, 33.2), VP = V(6, 5.6, 36), SP = V(-3.2, .07, 44.5), SPF = V(-4.5, .07, 40), L1 = V(-6, .07, 37.5), FS = V(4.6, .2, 31), SS = V(3.2, .2, 38);
     const fsFire = fireSet(toW([FS.x, .3, FS.z - 1.2]), .55, { smokeCol: '#151312' }, t => t > T_EX);
     fires.push(fsFire);
     await SC._h.pause();
     // the explosion
-    const boom = K.glow({ add: o => root.add(o) }, '#ffb35a', 1, 0, 0, 0, 0), boomL = new T.PointLight('#ffb060', 0, 55, 1.8); root.add(boomL);
-    const NB = 240, burst = points(NB, .22, '#ffb060', K.dotTex, true, 1); root.add(burst.o);
+    const boom = K.glow({ add: o => root.add(o) }, '#ffb35a', 1, 0, 0, 0, 0), boomL = K.lamp('fire', '#ffb060', 0, 55, 1.8); root.add(boomL);
+    const NB = 240, burst = K.fx.cloud('fire', NB, .22, '#ffb060', K.dotTex, true, 1); root.add(burst.o);
     const bv = []; for (let i = 0; i < NB; i++) { const a = R() * pi * 2, e = R() * pi - pi / 2, s = 6 + R() * 14; bv.push([Math.cos(a) * Math.cos(e) * s, Math.abs(Math.sin(e)) * s + 2, Math.sin(a) * Math.cos(e) * s]); }
     const shards = []; for (let i = 0; i < 14; i++) { const m = new T.Mesh(cube, std('#5d6463', .4, .8)); m.scale.set(.3, 2 + R() * 1.5, .04); m.castShadow = true; m.visible = false; root.add(m); shards.push([m, V((R() - .5) * 9, 2 + R() * 5, (R() - .5) * 9), V(R(), R(), R()).multiplyScalar(8)]); }
-    const sparks = points(160, .12, '#ffd08a', K.dotTex); root.add(sparks.o);
+    const sparks = K.fx.cloud('spark', 160, .12, '#ffd08a', K.dotTex); root.add(sparks.o);
     const sv = []; for (let i = 0; i < 160; i++) sv.push([R(), (R() - .5) * 3, R() * 2, (R() - .5) * 3, .5 + R()]);
     await SC._h.pause();
     // web lines tying Toomes to the crate, for the police
