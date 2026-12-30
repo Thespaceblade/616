@@ -55,11 +55,14 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 3. **A figure.** `CH.figure(S, 'civilian', x, z, { head: 'name', build: 'heroic', outfit: 'tailored', hair: 'side', beard: '' })`. A kind of its own takes the face with its own name without being told.
 4. **Expression and pose.** `face: 'smile'` (`CH.expressions` lists them), or your own mix, `face: { 'mouth-open': .4 }`. After the figure is made: `CH.express(fig, 'shout')`.
 5. **Costume.** Cut pieces to the body with `CH.surface`, `CH.layer`; a mask or a cowl to the head with `PEOPLE.shell({ field })`, where `field(x, y, z) > 0` is where it covers. All materials go through `K.mat` / `K.surface`.
-6. **Look at it:** `dev/characters.html?who=...`, close up, from four sides, at night. Add it to the list in `dev/characters.js`.
+6. **Look at it:**
+   - `node tools/people/preview.mjs out.png "who=thor&at=head&turn=60"` draws it without a browser in about two seconds. Magenta is the inside of a surface: a hole, or a face wound the wrong way.
+   - `dev/characters.html?who=...` close up, from four sides, at night. Add it to the list in `dev/characters.js`.
+   - `node tools/look/events.mjs harlem battle@portal` opens real events and zooms in on their figures from the event's own camera, with triangles, draws, seconds and memory. A figure is finished when it is right there.
 
 **Variants** share parts: Bucky in 1943 and as the Winter Soldier have one face (`head: 'bucky'`) and two outfits.
 
-**A supplied model.** `const m = await RIGGED.load('models/someone.glb'); CH.figure(S, kind, x, z, { model: m, pose })` draws a rigged `.glb` on the figure's joints in place of the drawn body (`core/rigged.js`; Mixamo, Unreal, VRM and MakeHuman bone names are known, others can be named). Load `core/glb.js` and `core/rigged.js` for the scene in the engine's `NEED`. Limits: no Draco, meshopt or KTX2; fingers keep the pose of the file; the model's own expressions are not read. Keep the licence beside the file.
+**A supplied model.** `const m = await RIGGED.load('models/someone.glb'); CH.figure(S, kind, x, z, { model: m, pose })` draws a rigged `.glb` on the figure's joints in place of the drawn body (`core/rigged.js`; Mixamo, Unreal, VRM and MakeHuman bone names are known, others can be named). Load `core/glb.js` and `core/rigged.js` for the scene in the engine's `NEED`. For a model that moves in view, `GLB.live(await GLB.load(url))` gives live bones by name instead. Limits: no Draco, meshopt or KTX2; fingers keep the pose of the file; the model's own expressions are not read. Keep the licence beside the file.
 
 ## Levels of detail
 
@@ -67,12 +70,26 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 
 | Level | Who | Head | Hair |
 |---|---|---|---|
-| close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | up to 5,200 locks |
-| 0 | the next largest, sixteen in all | the whole mesh, 9,000 | about 1,000 locks |
+| close-up (-1) | the six largest whose head is 130 px or more (two on the lite look) | the mesh split once more, 36,000 triangles | 3,800 to 9,500 locks |
+| 0 | the next largest, sixteen in all | the whole mesh, 9,000 | about 1,000 locks, or 2,600 short hairs |
 | 1 | the middle distance | 750 | 200 broad locks over a cap |
 | 2 | the far crowd | 260 | 60 |
 
 The numbers of the body are read once and kept. Heads and hair made for a scene are held only until the scene is built (`PEOPLE.drop`, called by the engine); after that they belong to the scene's meshes, which the engine disposes of when it closes.
+
+## One system: what became of #285
+
+Two pull requests were written for the same brief at the same time. #287 is the one that continues, because every scene already draws its figures through `CH.figure`; #285's owner agreed. Both also made a `core/people.js`, so they could never both land.
+
+| Part of #285 | What happened | Why |
+|---|---|---|
+| Live joints for skinned `.glb` files | adopted: `GLB.live` | the baked form in `core/rigged.js` cannot move in view |
+| Walk with planted feet | adapted: the `walk` pose of `CH.figure` | there was no walk; the gait is solved on this rig's leg lengths, for giants too |
+| Checks of rig, reach, ground contact, flight poses, release | adapted: `tools/people/rig.test.mjs`, `rigged.test.mjs` | they now run on the figures the scenes use |
+| Bodies, faces, hair, garments | dropped | 80,000 to 89,000 triangles and 2.5 to 3.9 s a person, and further from a likeness; not joined into shared draws |
+| Finishes, levels of detail, `release()` | dropped | `K.mat` materials, `settleAll` and `PEOPLE.drop` with the engine's own disposal do this already |
+| Inspection page `dev/people.html` | dropped | `dev/characters.html` shows every figure, with the same lights, poses, levels and statistics |
+| Morph targets driven live | dropped | they would take a face out of the joined draws; `CH.express` makes the face again instead |
 
 ## Missing assets
 

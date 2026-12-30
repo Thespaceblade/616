@@ -36,7 +36,7 @@
     // len: [on top, at the sides, at the nape]; lift: how steeply it leaves the skin; fall: how soon it drops; pile: how thick it lies; clump: how much it gathers into locks
     crew: { line: 'm', len: [.016, .008, .006], lift: .5, fall: 0, pile: .004, clump: .08, flow: p => blend(down(p), [0, .3, 1], top(p)) },
     short: { line: 'm', len: [.042, .018, .014], lift: .4, fall: .08, pile: .011, clump: .28, flow: (p, o) => blend(down(p), [.5 + .5 * o.r, .25, 1 - 1.1 * fore(p)], top(p)) },
-    side: { line: 'm', part: 1, len: [.075, .022, .015], lift: .38, fall: .16, pile: .014, clump: .4, flow: p => blend(down(p), p[0] > PART ? [1, -.4, -.35] : [-1, .45 * fore(p), -.32 + .1 * fore(p)], top(p)) },
+    side: { line: 'm', part: 1, len: [.075, .02, .0105], lift: .38, fall: .16, pile: .014, clump: .4, flow: p => blend(down(p), p[0] > PART ? [1, -.4, -.35] : [-1, .45 * fore(p), -.32 + .1 * fore(p)], top(p)) },
     swept: { line: 'm', len: [.072, .022, .016], lift: .5, fall: .03, pile: .016, clump: .4, flow: p => blend(down(p), [-.35, .75 * fore(p), -1], top(p)) },
     messy: { line: 'm', free: 1, len: [.055, .03, .024], lift: .42, fall: .22, pile: .018, clump: .5, flow: (p, o) => blend(blend(down(p), [o.a, .2, .3], .3), [o.a * 1.6, .4, .4 + o.b], top(p)) },
     crop: { line: 'm', len: [.032, .02, .016], lift: .36, fall: .12, pile: .01, clump: .45, flow: (p, o) => blend(down(p), [o.a * .9, 0, 1], top(p)) },
@@ -107,7 +107,7 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(m, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(G.col.map(v => v * HAIR), 3)); g.setIndex(p.length / 3 > 65535 ? new T.Uint32BufferAttribute(G.idx, 1) : new T.Uint16BufferAttribute(G.idx, 1)); return g;
   }
   // Strands of one field: a few hundred guides are grown, the rest follow the nearest one and gather towards it.
-  function strands(G, L, St, K, { steps, width, R, shade = 1, part = 1, grey = 0 }) {
+  function strands(G, L, St, K, { steps, width, R, shade = 1, part = 1, grey = 0, fine = false }) {
     const n = Math.max(12, Math.min(L.length, St.guides || 260)), lead = L.slice(0, n).map(r => ({ r, s: grow(r, St, K, steps, R), c: .84 + .3 * R() }));
     L.forEach((r, i) => {
       let best = lead[0], d = 9; if (i < n) best = lead[i]; else for (const q of lead) { const a = r.p, b = q.r.p; let e = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (St.part && (a[0] - PART * (St.part === 1)) * (b[0] - PART * (St.part === 1)) < 0 && a[1] > .03) e += .01; if (e < d) { d = e; best = q; } }
@@ -117,7 +117,7 @@
         const w = St.wave || St.curl; if (w) { const phase = St.curl ? s.ph + a / (m - 1) * w[1] * 6.28 + own * .8 : t * s.len / .1 * w[1] * 1.6 + s.ph * .6 + own * .4, amp = w[0] * smooth(.05, .4, t), sx = Math.sin(phase), cx = Math.cos(phase), side = unit([u[2], 0, -u[0]]); for (let c = 0; c < 3; c++) p[c] += (side[c] * sx + (St.curl ? (c === 1 ? 1 : 0) * cx : u[c] * cx * .5)) * amp; }
         const [g, q] = K.out(p); if (g < .0008) for (let c = 0; c < 3; c++) p[c] += q[c] * (.0008 - g); P.push(p); U.push(u);
       }
-      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()), best.c * shade * deep * (grey ? 1 + grey * smooth(.06, .066, Math.abs(r.p[0])) * smooth(.035, .015, r.p[1]) * (R() < .75 ? 1 : .2) : 1) * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8 + (1 - part) / 16, R, part);
+      const deep = .74 + .26 * smooth(-.05, .02, r.p[1]); ribbon(G, P, U, width * (.7 + .6 * R()) * (fine ? mix(.22, 1, smooth(.15, .75, r.g)) : 1), best.c * shade * deep * (grey ? 1 + grey * smooth(.06, .066, Math.abs(r.p[0])) * smooth(.035, .015, r.p[1]) * (R() < .75 ? 1 : .2) : 1) * (.86 + .28 * R()), (1 + (R() * 7 | 0)) / 8 + (1 - part) / 16, R, part);
     });
   }
   const nameOf = o => [o.recipe.key || JSON.stringify(o.recipe), o.style, o.lod, o.scale.map(v => v.toFixed(4)), o.wide, o.big, o.seed].join('|');
@@ -125,11 +125,11 @@
     const { recipe, style, lod = 0, scale = [1, 1, 1], wide = [1, 1], big = 1, seed = 0, hat = 0, grey = 0 } = o, St = S[style]; if (!St) return null;
     return PE.keep('hair' + nameOf({ recipe, style, lod, scale, wide, big, seed }) + hat + 'g' + grey, () => {
       const R = rng(977 + seed * 31 + style.length * 7), K = skull(recipe, big), short = Math.max(...St.len) < .04, long = Math.max(...St.len) > .12, G = start(), P0 = PE.data.P, field = hat < 0 ? v => PE.scalp(v, St.line) * smooth(-hat - .06, -hat + .08, P0[v * 3 + 1]) : hat ? v => PE.scalp(v, St.line) * smooth(hat, hat - .12, P0[v * 3 + 1] + .5 * P0[v * 3 + 2]) : v => PE.scalp(v, St.line);
-      const n = lod < 0 ? (long ? 3800 : short ? big > 1.02 ? 6000 : 9500 : 5000) : lod < 1 ? (long ? 800 : short ? 1500 : 1000) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 7 : short ? 1 : 3) : long ? 4 : 1, width = [.0054, .0118, .024, .04][lod + 1] * (short ? big > 1.02 ? .5 : .36 : long ? 1.1 : 1);
+      const n = lod < 0 ? (long ? 3800 : short ? big > 1.02 ? 6000 : 9500 : 5000) : lod < 1 ? (long ? 800 : short ? 2600 : 2200) : lod < 2 ? 200 : 60, steps = lod < 0 ? (long ? 9 : short ? 2 : 4) : lod < 1 ? (long ? 7 : short ? 1 : 3) : long ? 4 : 1, width = [.0054, .0118, .024, .04][lod + 1] * (short ? big > 1.02 ? .5 : lod === 0 ? .27 : .36 : long ? 1.1 : lod === 0 ? .6 : 1);
       // under the strands, a close cap: no skin shows between them
       { const D = PE.data, P = PE.shape(recipe), N = PE.whole(P), M = PE.middle(P), F = lod > 0 ? D.level[lod > 1 ? 700 : 2200] : D.faces.body, w = lod > 0 ? 3 : 4, C = D.corner, id = new Map(), k = .1 * big, lift = lod > 0 ? Math.min(.012, .003 + St.pile * .6) : Math.min(.006, .0012 + St.pile * .28); const at = v => { let i = id.get(v); if (i === undefined) { id.set(v, i = G.pos.length / 3); const e = field(v), h = .0006 + lift * smooth(.3, 1, e); for (let c = 0; c < 3; c++) G.pos.push((P[v * 3 + c] - M[c]) * k + N[v * 3 + c] * h); G.nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); G.uv.push(.0625 + .055 * Math.sin((P[v * 3] + P[v * 3 + 2] * .7) * 5), .5 + .4 * Math.sin(P[v * 3 + 1] * 3)); const s = lod > 0 ? .86 : .5; G.col.push(s, s, s); } return i; };
         for (let i = 0; i < F.length; i += w) { const q = []; let ok = true; for (let j = 0; j < w; j++) { const v = C[F[i + j]]; if (v >= 13380 || field(v) < (lod > 0 ? .3 : .55)) { ok = false; break; } q.push(v); } if (!ok) continue; const a = q.map(at); G.idx.push(a[0], a[1], a[2]); if (w === 4) G.idx.push(a[0], a[2], a[3]); } }
-      strands(G, roots(recipe, big, field, n, R), St, K, { steps, width, R, grey });   // grey: how light the temples are
+      strands(G, roots(recipe, big, field, n, R), St, K, { steps, width, R, grey, fine: short && lod < 1 });   // grey: how light the temples are; fine: single hairs where short hair runs out
       if (St.tail || St.bun) {
         const A = St.tie, m = lod < 0 ? 500 : lod < 1 ? 160 : 36, q = lod > 0 ? 4 : 9;
         for (let i = 0; i < m; i++) {

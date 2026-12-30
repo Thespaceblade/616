@@ -2710,7 +2710,7 @@ window.CH = (() => {
     }
     if(tac){
       const H=headShape(htype,who),hard=material('#22252a',.12),block=(x,y,z,w,h,d,m=hard,rx=0)=>{const o=at(head,cushGeo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.x=rx;return o;};
-      at(head,()=>balaGeo(htype,who),cloth(suit,'tight'));at(head,helmGeo,hard);
+      at(head,()=>balaGeo(htype,who),cloth(suit,'tight'));{const o=at(head,helmGeo,hard);if(real)o.scale.set(1.045,1.05,1.05);}
       block(0,.098,.146,.05,.05,.026,gun,-.25);
       for(const s of sides){
         block(s*.146,.064,-.012,.014,.02,.13,gun);
@@ -3286,7 +3286,7 @@ window.CH = (() => {
     }
     // Pose animation lives below the root. Scenes can independently move a ride or
     // snap an effect to a joint after this update. Time is in seconds, including t=0.
-    const rig={hands,head,trunk,body:g,legs:hips,knees,feet,arms,wings,tentacles,spiderLegs:waldoes,build:B,lod:lod||0,laid,plugs,levels,patch};
+    const rig={skull:headShape(htype,who),hands,head,trunk,body:g,legs:hips,knees,feet,arms,wings,tentacles,spiderLegs:waldoes,build:B,lod:lod||0,laid,plugs,levels,patch};
     rig.spec=spec;rig.face=given.face;mine=rig;
     rig.restKey=[B.key,JSON.stringify(rig.spec.sleeve),rig.spec.seed%2,garb,weave,baggy,pose,scale<.8].join('|');
     Object.defineProperty(root,'rig',{value:rig});
@@ -3465,7 +3465,10 @@ window.CH = (() => {
   function express(fig,face){
     fig.traverse(o=>{const rig=o.rig;if(!rig||!rig.levels)return;rig.face=face;if(rig.settled){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;for(const l of rig.levels)if(l.turns)l.m.geometry=l.make();LOD=was;CLOSE=false;}});return fig;
   }
-  const api={figure,settle,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
+  // The outline of a figure's own head, in the frame of rig.head, for what a scene puts on it (a patch, glasses, a hat):
+  // skull(angle, y) is the point of the skin there, angle 0 in front and + towards +x; skull.front(x, y) is how far forward the face is. The eyes are at y = 0, x = +-.034.
+  const skull=fig=>fig.rig.skull;
+  const api={skull,figure,settle,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
     hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
   return api;
 })();
