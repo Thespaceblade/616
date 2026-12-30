@@ -97,8 +97,8 @@ window.CRATER = window.CRATER || {};
       { id: 'pit_light_1', type: 'floodlight', x: -3, z: 2.4, options: { kind: 'stand', aim: [0, 0] } },
       { id: 'flood_se', type: 'floodlight', x: 30, z: 21.5, options: { aim: [8, 6] } },
       { id: 'flood_gate', type: 'floodlight', x: 53, z: 37, options: { aim: [60, 25], color: '#fff0d6' } },
-      { id: 'flood_yard', type: 'floodlight', x: -30, z: 40, options: { aim: [-32, 24], color: '#fff0d6', power: 1.5 } },
-      { id: 'flood_yard_2', type: 'floodlight', x: 29, z: 38, options: { aim: [40, 22], color: '#fff0d6', power: 1.5 } },
+      { id: 'flood_yard', type: 'floodlight', x: -30, z: 40, options: { aim: [-18, 24], angle: .95, color: '#fff0d6', power: 2.3 } },
+      { id: 'flood_yard_2', type: 'floodlight', x: 29, z: 38, options: { aim: [24, 28], angle: .95, color: '#fff0d6', power: 2.3 } },
       // round the yard
       // the crane bucket, out over the cube
       { id: 'lift_1', type: 'lift', x: 10.5, z: 20.5, ry: -2.67, options: { reach: 19, up: .66 } },
@@ -325,15 +325,15 @@ window.CRATER = window.CRATER || {};
   async function build(S) {
     S.key = 'hammercrater'; const q = new URLSearchParams(location.search), lite = innerWidth < 760, tall = innerWidth < innerHeight * .8, pause = SC._h.pause, L = resolve(window.CRATER_LAYOUT), set = L.settings; S.layout = L;
     set.crater = { ...LAYOUT.settings.crater, ...set.crater }; for (const k of ['rain', 'wet', 'scrub', 'light']) if (!Number.isFinite(set[k])) { wrong(`settings.${k} is not a number; the default is used`); set[k] = LAYOUT.settings[k]; }
-    // The night is the shared one, under full cloud. Its own rain is not used: the rain here is lit by the lamps and stops at roofs.
-    const pre = { tod: 'night', weather: 'overcast', sky: { top: '#05070b', mid: '#1b222c', bot: '#0c1016', fog: '#141a23', near: 40, far: 1500 }, li: { sky: '#43527a', ground: '#15130f', hemi: 1.5, sunCol: '#9fb4ff', sun: .7, dir: [.3, .6, -.5] }, lit: 1.8, exp: 1.2 };
-    S.lookAs = 'wetNight'; S.shadowSpan = 50; S.shadowSoft = .16; LOOK.pick(S, 'hammercrater', { hammercrater: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 200 });
+    // Where, when and in what weather: the row in core/look.js. The kind is said here because that row's rain stays under the weight at which the
+    // shared sky draws falling rain (and would call this a wet night): the rain here is the scene's own, lit by the lamps and stopped by roofs.
+    S.lookAs = 'wetNight'; S.shadowSpan = 50; S.shadowSoft = .16; LOOK.start(S, 'hammercrater', { size: 200 });
     const H = lay(set), B = site(S, H, set, lite); S.ground = H; S.groundAt = (x, z, r) => { const y = H(x, z); return [y, (H(x + r, z) - H(x - r, z)) / (2 * r), (H(x, z + r) - H(x, z - r)) / (2 * r)]; };
     const anchors = place(B, L); await pause(); fill(S, B, L.slots, anchors); plates(B); await pause();
     for (const l of B.lamps) l.k *= set.light; for (const t of B.tubes) t.k *= set.light;
     const top = topMap(B, lite); S.own(top.tex); await pause(); const U = CRATER.uniforms({ ...set, lamps: B.lamps, tubes: B.tubes, shades: B.shades, top }), M = B.marks.done(); S.own(M.tex); await pause();
-    // K.nature.mirror draws the place upside down for water at one height: here the yard's
-    let mirror = null; if (!lite && set.mirror && set.wet > 0) { const dummy = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial()); mirror = K.nature.mirror(S, dummy, -.02); }
+    // K.water.mirror draws the place upside down for water at one height: here the yard's. The mud borrows the picture, so it is always taken as seen.
+    let mirror = null; if (!lite && set.mirror && set.wet > 0) { const dummy = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial()); dummy.userData.lent = true; mirror = K.water.mirror(S, dummy, -.02); }
     const mud = CRATER.mud(U, { grain: grain(), marks: M.tex, at: M.at, mirror }); land(S, H, set, mud, lite); await pause();
     // hard things, sheeting, chain-link, signs
     B.Y.finish(CRATER.site(U), S); const back = CRATER.sheet(U, T.BackSide), front = CRATER.sheet(U, T.FrontSide);
@@ -349,7 +349,7 @@ window.CRATER = window.CRATER || {};
     // light: the first floodlights shine for real, cabin doors and the tubes in the corridors light what stands near them
     let real = 0, dark = 0; for (const l of B.lamps) { if (!l.real || real >= (lite ? 5 : 9)) continue; real++; const o = new T.SpotLight(l.col, 0, l.r, l.angle * 1.15, 1, 1.6); o.intensity = 2.9 * l.k; o.position.set(...l.p); o.target.position.set(l.p[0] + l.d[0] * 10, l.p[1] + l.d[1] * 10, l.p[2] + l.d[2] * 10); if (l.shadow && !lite && dark < 2) { dark++; o.castShadow = true; o.shadow.mapSize.setScalar(2048); o.shadow.camera.near = 1.2; o.shadow.camera.far = l.r; o.shadow.bias = -.0006; o.shadow.normalBias = .03; } S.add(o, o.target); }
     const spots = B.tubes.map(t => ({ p: [(t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2 - .4, (t.a[2] + t.b[2]) / 2], c: '#d6f2ff', k: Math.min(1.8, .75 * t.k), r: 6 + Math.min(9, Math.hypot(t.a[0] - t.b[0], t.a[2] - t.b[2]) * .5) })); for (const g of [...B.glows.map(g => ({ ...g, k: g.k * set.light })), ...spots].slice(0, lite ? 6 : 12)) { const o = new T.PointLight(g.c, g.k, g.r, 1.7); o.position.set(...g.p); S.add(o); }
-    CRATER.weather(S, U, { ...set, lamps: B.lamps, drips: B.drips }); S.up(t => { U.u.uT.value = t; if (S._sun) S._sun.castShadow = false; });   // no moon through this cloud: the lamps throw the shadows S.crater = { B, U, anchors };
+    CRATER.weather(S, U, { ...set, lamps: B.lamps, drips: B.drips }); S.up(t => { U.u.uT.value = t; if (S._sun) S._sun.castShadow = false; });   // no moon through this cloud: the lamps throw the shadows
 
     S.near = .12; S.far = 6000; S.camPlanned = true; S.swing = 0; S.still = 3.2; S.maxPolar = PI * .56; S.camFloor = -99; S.blocked = (x, y, z) => y < H(x, z) + .3; Object.assign(VIEWS, L.views);
     const v = Object.hasOwn(VIEWS, q.get('view') || '') ? q.get('view') : tall ? 'phone' : 'main'; S.cam = { ...VIEWS[v] }; if (tall && v !== 'phone') S.cam.fov = Math.min(80, S.cam.fov * 1.35); S.views = Object.keys(VIEWS);

@@ -53,7 +53,7 @@ window.CRATER = window.CRATER || {};
 
   // ------------------------------------------------------------------ the ground
   // maps: grain (a tiling height), marks (red: ruts and ridges; green: churned; blue: where water gathers), at: vec4 as uTopR;
-  // mirror: the uniforms of K.nature.mirror, a picture of the place upside down for the puddles on the flat, or null.
+  // mirror: the uniforms of K.water.mirror, a picture of the place upside down for the puddles on the flat, or null.
   function mud(U, maps) {
     const M = maps.mirror, m = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .8, metalness: 0 });
     return patched(m, 'crater-mud' + JSON.stringify(U.n) + !!M, sh => {
@@ -295,6 +295,7 @@ window.CRATER = window.CRATER || {};
           float a = k * sqrt( k ) * r / ( r * r * 1.4 + .8 ) * 2.6 * smoothstep( dim.x, dim.x * .35, s ) * ( .35 + 1.5 * pow( max( 0., .5 - .5 * b ), 3. ) ) * min( 2.2, 1. / sqrt( den ) );
           float x = dot( q, normalize( cross( v, vec3( 0., 1., 0. ) ) + 1e-4 ) ), sh = cV( vec2( x * 1.1 + q.y * .22, q.y * .16 + uT * 1.4 ) ) * .6 + cV( vec2( x * 5. + q.y * .9, q.y * .5 + uT * 5. ) ) * .4;
           a *= mix( 1., .55 + .9 * sh, min( 1., uRain ) ) * smoothstep( .4, 5., t );
+          if ( dot( w, d0 ) > dim.x ) a *= smoothstep( .985, .9, - b );   // from beyond its end, straight up the beam: its end face would shine before whatever hides the lamp, with a hole in it
           gl_FragColor = vec4( col * a, 1. );${OUT} }`) });
       const q = put(g, m, 'Beam', 910); q.position.set(...l.p); q.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d);
       // From inside, the near wall is behind the eye: the far one is drawn instead.
