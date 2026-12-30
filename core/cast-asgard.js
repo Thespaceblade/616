@@ -34,8 +34,8 @@ window.ASGARDIANS = (() => {
   const mesh = () => MAT.mesh || (MAT.mesh = K.shared(K.tex(K.cv(64, 64, (g, W) => { g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, W, W); g.lineWidth = 3.2; for (let j = -1; j < 5; j++) for (let i = -1; i < 5; i++) { const x = i * 16 + (j & 1) * 8 + 8, y = j * 16 + 8; g.strokeStyle = '#1c1c1c'; g.beginPath(); g.arc(x + 1, y + 1.5, 7, 0, 7); g.stroke(); g.strokeStyle = '#f2f2f2'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); } }))));
   const metal = (c, r = .38, m = .9) => mat(c, r, m, { map: worn(), roughnessMap: null }), mailOf = c => { const k = 'mail' + c; if (!MAT[k]) { const t = mesh().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(26, 16); MAT[k] = K.lend(K.mat({ color: c, roughness: .45, metalness: .75, map: t, ...both })); } return MAT[k]; };
   const LOOK = {
-    2013: { plate: '#8d7a5c', edge: '#c9ae78', dark: '#4d4337', leather: '#5e2f20', skirt: '#6a3823', trews: '#2a1d18', mail: '#8b8476', rough: .4 },
-    2011: { plate: '#c9983c', edge: '#eac46a', dark: '#7d5a22', leather: '#54241c', skirt: '#421d19', trews: '#241816', mail: '#a88a4c', rough: .27 },
+    2013: { plate: '#8d7a5c', edge: '#c9ae78', dark: '#4d4337', leather: '#4b271b', skirt: '#3e2016', trews: '#2a1d18', mail: '#8b8476', rough: .4 },
+    2011: { plate: '#c9983c', edge: '#eac46a', dark: '#7d5a22', leather: '#4a2119', skirt: '#2f1613', trews: '#241816', mail: '#a88a4c', rough: .27 },
   }, lookOf = o => LOOK[o.film === 2011 ? 2011 : 2013];
 
   // ---------- shapes
@@ -74,7 +74,7 @@ window.ASGARDIANS = (() => {
   function gateHelm(f, L, n) {
     const G = new T.Group(), M = metal(L.plate, L.rough), E = metal(L.edge, L.rough * .8), h = helm('heim', n, y => y > .02 ? lerp(.98, .55, step(.02, .055, y)) : lerp(.4, .98, step(-.165, .0, y) ** .75), w => lerp(-.17, -.055, step(.05, .6, w)), a => .05 - .012 * Math.exp(-((min(a, 2 * PI - a) / .3) ** 2)));
     on(G, h.dome, M); on(G, h.guard, M); on(G, h.edge, E);
-    on(G, geo('hhorn' + n, () => pair(s => blade([[[0, .052, .176], .032, .012], [[s * .052, .082, .17], .037, .02], [[s * .122, .112, .122], .047, .03], [[s * .195, .168, .045], .055, .034], [[s * .222, .25, -.005], .044, .03], [[s * .2, .335, -.02], .031, .022], [[s * .15, .405, -.012], .017, .013], [[s * .108, .435, -.002], .004, .004]], [0, .25, 1], n, 10))), M);
+    on(G, geo('hhorn' + n, () => pair(s => blade([[[0, .046, .18], .034, .014], [[s * .052, .082, .17], .037, .02], [[s * .122, .112, .122], .047, .03], [[s * .195, .168, .045], .055, .034], [[s * .222, .25, -.005], .044, .03], [[s * .2, .335, -.02], .031, .022], [[s * .15, .405, -.012], .017, .013], [[s * .108, .435, -.002], .004, .004]], [0, .25, 1], n, 10))), M);
     on(G, geo('hridge' + n, () => pair(s => tube([[0, .021, .184], [s * .06, .053, .178], [s * .135, .09, .138], [s * .206, .17, .08], [s * .227, .252, .03], [s * .203, .336, .004]], .0042, n))), E);
     on(G, geo('hfin' + n, () => join([-1, 1].flatMap(s => [blade([[[s * .1, .06, .1], .03, .012], [[s * .16, .068, .05], .034, .012], [[s * .22, .1, -.01], .022, .008], [[s * .262, .142, -.05], .003, .003]], [s, 0, .6], n / 2 | 0), blade([[[s * .108, .0, .085], .034, .012], [[s * .148, .0, .035], .032, .012], [[s * .185, .01, -.015], .02, .008], [[s * .212, .038, -.05], .003, .003]], [s, 0, .6], n / 2 | 0)]))), M);
     return wear(f, G);
@@ -107,7 +107,7 @@ window.ASGARDIANS = (() => {
 
   // his eyes: the painted irises (PEOPLE.paint.eyes, four side by side) stained amber
   const amber = f => f.traverse(m => { const k = m.isMesh && m.material, map = k && k.map, im = map && map.image; if (!im || im.width !== im.height * 4 || k.roughness > .1) return;
-    if (!MAT.amber) { const N = im.height; MAT.amber = K.lend(K.twin(k)); MAT.amber.map = K.shared(K.tex(K.cv(N * 4, N, g => { g.drawImage(im, 0, 0); for (let i = 0; i < 4; i++) for (const [how, c] of [['color', '#e88a14'], ['screen', 'rgba(190,88,0,.55)']]) { g.globalCompositeOperation = how; g.fillStyle = c; g.beginPath(); g.arc((i + .5) * N, N / 2, N * .155, 0, 7); g.arc((i + .5) * N, N / 2, N * .07, 0, 7, true); g.fill(); } }))); MAT.amber.map.wrapS = MAT.amber.map.wrapT = T.ClampToEdgeWrapping; } m.material = MAT.amber; });
+    if (!MAT.amber) { const N = im.height; MAT.amber = K.lend(K.twin(k)); MAT.amber.map = K.shared(K.tex(K.cv(N * 4, N, g => { g.drawImage(im, 0, 0); for (let i = 0; i < 4; i++) for (const [how, c] of [['color', '#c8791f'], ['screen', 'rgba(120,56,0,.5)']]) { g.globalCompositeOperation = how; g.fillStyle = c; g.beginPath(); g.arc((i + .5) * N, N / 2, N * .155, 0, 7); g.arc((i + .5) * N, N / 2, N * .07, 0, 7, true); g.fill(); } }))); MAT.amber.map.wrapS = MAT.amber.map.wrapT = T.ClampToEdgeWrapping; } m.material = MAT.amber; });
 
   // ---------- what they carry
   function hofund(film = 2013) {
@@ -143,7 +143,7 @@ window.ASGARDIANS = (() => {
     for (const [y, k] of [[.40, .5], [.385, .32]]) hem(f, E, PI - k, PI + k, a => y - .028 * (1 - front(a + PI) / k), .03, .004, 12); on(B, sheet(4, 10, (u, v) => { const a = PI + (u - .5) * .22; return CH.surface(f, a, lerp(.29, .52, v), .028 + .008 * (1 - abs(2 * u - 1))); }), M);
     // the yoke over chest and shoulders, a collar that stands at the neck, and mail showing under it
     const yoke = a => { const q = front(a); return .505 - .035 * Math.exp(-((q / .7) ** 2)) - .02 * Math.exp(-(((PI - q) / .6) ** 2)); };
-    plate(f, M, 0, 2 * PI, yoke, () => .6, .034, 36, 5); hem(f, E, 0, 2 * PI, yoke, .035, .0045, 40); if (!old) hem(f, mailOf(L.mail), 0, 2 * PI, () => .606, .012, .016, 30);
+    plate(f, M, 0, 2 * PI, yoke, () => .6, .034, 36, 5); hem(f, E, 0, 2 * PI, yoke, .035, .0045, 40); if (!old) hem(f, mailOf(L.mail), PI, 3 * PI, () => .606, .012, .016, 30);
     on(B, ring(28, 4, (u, v) => { const a = u * 2 * PI, q = CH.surface(f, a, .608, .012 + .012 * v); return [q[0] * 1.02, .6 + (.05 - .022 * cos(a)) * v, q[2] * 1.02 + .004]; }), old ? M : hide); on(B, tube(Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 2 * PI, q = CH.surface(f, a, .608, .024); return [q[0] * 1.02, .65 - .022 * cos(a), q[2] * 1.02 + .004]; }), .0045, 50, true), E);
     // shoulders: a wide plate over a smaller one; mail on the arm below them
     for (const s of [-1, 1]) { const big = old ? { x0: .1, x1: .43, top: .598, low: .55, lift: .04, drop: .135, deep: .16 } : { x0: .1, x1: .425, top: .598, low: .53, lift: .014, drop: .125, deep: .158 }, two = { x0: .15, x1: .35, top: .565, low: .478, lift: 0, drop: .15, deep: .142 }; on(B, pauldron(s, { ...big, n }), M); on(B, rimOf(s, big), E); on(B, pauldron(s, { ...two, n: n / 2 | 0 }), D); on(B, rimOf(s, two, .004), E);
@@ -166,7 +166,7 @@ window.ASGARDIANS = (() => {
 
   const MEN = [['m1', '#d9a583', '#4a3323'], ['m0', '#cf9470', '#2b1d15'], ['m5', '#e0b090', '#7a5733'], ['m4', '#b9805c', '#1d1512'], ['m2', '#dca888', '#6d6256']];
   function guard(into, x, z, o = {}) {
-    const { film = 2013, look = 0, spear: lance = true, shield: disc = true, ...rest } = o, L = { ...lookOf(o), leather: '#26211f', trews: '#1d1a19', skirt: '#2b2523' }, [face, tone, hair] = MEN[abs(look) % MEN.length], n = rest.lod ? 12 : 24, cloth = film === 2011 ? '#a8772a' : '#8f6426'; fine = rest.lod ? .3 : 1;
+    const { film = 2013, look = 0, spear: lance = true, shield: disc = true, ...rest } = o, L = { ...lookOf(o), leather: '#26211f', trews: '#1d1a19', skirt: '#2b2523' }, [face, tone, hair] = MEN[abs(look) % MEN.length], n = rest.lod ? 12 : 24, cloth = film === 2011 ? '#6b4a1b' : '#583c18'; fine = rest.lod ? .3 : 1;
     const f = CH.figure(into, 'civilian', x, z, { build: 'heroic', scale: 1, lod: 0, hands: 'grip', ...rest, outfit: 'under', sleeves: '', hair: 'crew', beard: look % 2 ? 'short' : '', head: face, hatted: true, coat: { len: .52, open: .3, flare: .16 } }), r = f.rig, B = r.trunk;
     f.name = 'einherjar'; paint(f, skin(tone)); each(f, m => { if (m.material.defines?.NYC_HAIR) m.material = dye(m.material, hair); }); under(f, o, L);
     const M = metal(L.plate, L.rough), E = metal(L.edge, L.rough * .8), D = metal(L.dark, .5);
@@ -182,7 +182,7 @@ window.ASGARDIANS = (() => {
     hips(f, L.skirt, n);
     // the ochre cloth: wound over both shoulders and the upper arms, gathered in folds, and hanging behind from there
     const wool = mat(cloth, .92), nu = rest.lod ? 14 : 34; for (const i of [0, 1]) for (const [s0, s1, off] of [[.02, .34, .024], [.26, .5, .03], [.44, .62, .022]]) laid(f, wool, { k: 'cuff', limb: 'arm', i, s0, s1, off }, r.arms[i].upper);
-    on(B, sheet(nu, rest.lod ? 8 : 16, (u, v) => { const q = 2 * u - 1, t = max(0, v - .1) / .9, w = lerp(.24, .275, t), fold = .013 * sin(u * 38) * step(0, .3, t); return [q * w, v < .1 ? lerp(.575 - .06 * q * q, .5, v / .1) : lerp(.5, -.6, t), -.2 - .05 * t + .05 * q * q * (1 - .5 * t) - fold]; }), wool);
+    on(B, sheet(nu, rest.lod ? 8 : 16, (u, v) => { const q = 2 * u - 1, t = max(0, v - .1) / .9, w = lerp(.24, .275, t), fold = .013 * sin(u * 38) * step(0, .3, t); return [q * w, v < .1 ? lerp(.575 - .06 * q * q, .5, v / .1) : lerp(.5, -.6, t), -.2 - .06 * t * t + .05 * sin(min(1, t * 1.6) * PI) * .6 + .1 * q * q * (1 - .35 * t) - fold]; }), wool);
     guardHelm(f, L, n);
     if (lance) { const h = spear(film, !!rest.lod), a = r.arms[0], k = r.body.scale; a.reach(-.33, .2, .2, -1, -.7, -.4); a.wrist.axis = [0, 1, 0]; a.orient(); h.position.copy(a.hand.position); B.add(h); h.scale.set(1 / k.x, 1, 1 / k.z); const foot = B.getWorldPosition(V()).y - f.getWorldPosition(V()).y; h.children.forEach(m => { m.position.y += 1.07 - (foot + a.hand.position.y * f.scale.y) / f.scale.y; }); f.lance = h; }
     if (disc) { const h = shield(film, !!rest.lod), a = r.arms[1]; a.reach(.3, .06, .2, 1, -.6, -.6); a.wrist.axis = [0, .5, .85]; a.orient(); h.position.set(.36, .13, .16); h.rotation.set(-.04, .62, 0); B.add(h); f.disc = h; }
