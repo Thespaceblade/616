@@ -23,7 +23,7 @@
     back: { p: [-13, 6.2, -15], t: [0, 5.7, -.8], fov: 46 }, backTall: { p: [-14, 6.4, -16], t: [0, 5.7, -.8], fov: 56 },
     wide: { p: [20, 6, 38], t: [-2, 4.8, -5], fov: 38 }, air: { p: [-46, 34, 44], t: [8, 2, -8], fov: 48 },
   };
-  const CLOSE = { site: true, orbit: { az: [-.35, .35], dist: [.75, 1.35], polar: [1.25, 1.72] }, camFloor: 6 }, POINTS = [['donut', 'In the donut', CLOSE], ['fury', 'By Fury', { orbit: { az: [-.5, .5], dist: [.7, 1.3], polar: [1.3, 2.2] }, maxPolar: 2.2 }], ['back', 'Behind the donut'], ['wide', 'Across the junction', { site: true, glide: true }], ['air', 'From above']];
+  const CLOSE = { site: true, orbit: { az: [-.35, .35], dist: [.75, 1.35], polar: [1.25, 1.72] }, camFloor: 6 }, POINTS = [['donut', 'In the donut', CLOSE], ['fury', 'By Fury', { orbit: { az: [-.5, .5], dist: [.7, 1.3], polar: [1.3, 2.2] }, maxPolar: 2.2 }], ['back', 'Behind the donut'], ['wide', 'Across the junction'], ['air', 'From above']];
   const upright = () => innerWidth < innerHeight * .8, pick = n => (upright() && CAMS[n + 'Tall']) || CAMS[n], spots = () => [{ id: '', name: 'From the street' }, ...POINTS.map(([id, name, o]) => ({ id, name, ...pick(id), ...o }))], points = () => spots().filter(p => !p.id || p.site);   // the site has these; all of them are on dev/randys.html
 
   // ------------------------------------------------------------------ how he lies: hips at the bottom of the hole, back against the north-east

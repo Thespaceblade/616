@@ -5,7 +5,7 @@
   "caveescape": { "local": { "tris": 834767, "calls": 76, "secs": 11.8 }, "ci": { "tris": 875290, "calls": 79, "secs": 113.2 } },
   "monaco": { "ci": { "tris": 1413496, "calls": 294, "secs": 287.8, "views": { "car": { "tris": 1336853, "calls": 169 }, "air": { "tris": 1413496, "calls": 294 } } } },
   "expo": { "local": { "tris": 2000327, "calls": 280, "secs": 6.6 }, "ci": { "tris": 1979628, "calls": 278, "secs": 351.7 } },
-  "randys": { "ci": { "tris": 1539200, "calls": 179, "secs": 212.2, "views": { "donut": { "tris": 1551441, "calls": 179 }, "wide": { "tris": 1533789, "calls": 179 } } } },
+  "randys": { "ci": { "tris": 1539200, "calls": 179, "secs": 212.2, "views": { "donut": { "tris": 1551441, "calls": 179 } } } },
   "hydraFactory": { "local": { "tris": 1388344, "calls": 132, "secs": 22.6 } },
   "harlem": { "local": { "tris": 1436138, "calls": 338, "secs": 11.8 }, "ci": { "tris": 1432883, "calls": 270, "secs": 275.8 } },
   "times": { "local": { "tris": 1823893, "calls": 306, "secs": 6.4 }, "ci": { "tris": 1686453, "calls": 296, "secs": 296.8 } },
