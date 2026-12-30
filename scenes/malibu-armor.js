@@ -79,7 +79,7 @@ window.MALIBU_ARMOR = (() => {
         if (!(tall > 1.5 && tall < 3.5)) console.warn(`Armor slot: ${name} is ${tall.toFixed(2)} m tall; is it in metres?`); if (Math.abs(box.min.y) > .1) console.warn(`Armor slot: the lowest point of ${name} is ${box.min.y.toFixed(2)} m from the ground.`);
         r = rigged(g); for (const n of ['boot_right', 'boot_left', 'palm_right', 'palm_left']) if (!r.jets.some(j => j.on.name.toLowerCase().startsWith('thruster_' + n))) console.warn(`Armor slot: ${name} has no node named thruster_${n}, so nothing burns there.`); if (!r.reactor) console.warn(`Armor slot: ${name} has no node named reactor, so there is no reactor light.`);
       } else { r = await from.figure(S); if (!r.fig) r = { fig: r }; if (!r.fig.rig) throw new Error('has no rig (fig.rig, as core/characters.js gives)'); }
-      if (r.reactor) { const l = new T.PointLight('#cfe4ff', 1.2, 5, 1.6); l.name = 'Reactor light'; l.position.set(0, 0, .25); r.reactor.add(l); }
+      if (r.reactor) { const l = K.lamp('tech', '#cfe4ff', 1.2, 5, 1.6); l.name = 'Reactor light'; l.position.set(0, 0, .25); r.reactor.add(l); }
       return r;
     } catch (e) { console.error(`Armor slot: ${name} ${e.message}. The slot stays empty.`); return null; }
   };

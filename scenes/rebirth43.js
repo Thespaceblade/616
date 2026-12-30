@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const { T, std, rng, cv, tex, C } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const PI = Math.PI, half = PI / 2, sides = [-1, 1];
   const V = (...p) => new T.Vector3(...p);
   const iron = '#292e2d', tar = '#393737', limestone = '#b69c7b', bone = '#edd9ad',
@@ -25,43 +25,18 @@
   // One draw per geometry/finish, including rotated subassemblies (cars,
   // ships, shopfronts). Don't instance the distant city into the shadow pass.
   function workshop(S, origin, order = 0, shadow = !order) {
-    let parent = origin;
-    const groups = new Map(), cache = new Map();
-    const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 12),
-      egg = new T.SphereGeometry(1, 16, 10), cone = new T.CylinderGeometry(.05, 1, 1, 16);
-    const matte = std(white, .84), metal = std(white, .35, .65),
-      glass = std(white, .19, .35, {envMapIntensity: .8}), enamel = std(white, .3, .23);
-    const lit = new T.MeshBasicMaterial({color: white});
-    const matrix = (x,y,z,w,h,d,a,b,c) => new T.Matrix4().makeRotationFromEuler(
-      new T.Euler(a,b,c,'YXZ')).scale(V(w,h,d)).setPosition(x,y,z);
-    function at(x,y,z,ry,fn, rx=0,rz=0) {
-      const prev = parent;
-      parent = parent.clone().multiply(matrix(x,y,z,1,1,1,rx,ry,rz));
-      fn();
-      parent = prev;
-    }
+    const k = K.kit({ ...K.kit.baked, to: S, origin, keep: true, cast: (m, s) => s && m !== lit, each: mesh => { mesh.renderOrder = order; }}), {at} = k;
+    const cache = new Map(), SH = K.kit.shape;
+    const cube = SH.cube, drum = SH.drum(12), egg = SH.ball(16, 10), cone = SH.cone(16, false, .05);
+    const matte = K.surface('matte'), metal = K.surface('metal'),
+      glass = K.surface('glass', {roughness: .19, metalness: .35, envMapIntensity: .8}), enamel = K.surface('enamel');
+    const lit = K.mat.basic({color: white});
     // The rear of a block, which the still cannot be turned to see: worked through, so that what follows comes out the same, but not drawn.
-    let off=false; const rear=fn=>{ off=!!K.still; fn(); off=false; };
-    function part(g,m,col,tr) {
-      if(off)return;
-      const k = g.id + '/' + m.id;
-      if (!groups.has(k)) groups.set(k, {g,m,list:[]});
-      groups.get(k).list.push([parent.clone().multiply(tr), C(col)]);
-    }
-    function box(col,x,y,z,w,h,d,m=matte,rx=0,ry=0,rz=0) {
-      part(cube,m,col,matrix(x,y,z,w,h,d,rx,ry,rz));
-    }
-    function cyl(col,x,y,z,r,h,m=matte,rx=0,rz=0,g=drum) {
-      part(g,m,col,matrix(x,y,z,r,h,r,rx,0,rz));
-    }
-    function oval(col,x,y,z,w,h,d,m=matte) {
-      part(egg,m,col,matrix(x,y,z,w,h,d,0,0,0));
-    }
-    function rod(col,a,b,r,m=matte) {
-      const A=V(...a), B=V(...b), u=B.clone().sub(A);
-      const q=new T.Quaternion().setFromUnitVectors(V(0,1,0),u.clone().normalize());
-      part(drum,m,col,new T.Matrix4().compose(A.lerp(B,.5),q,V(r,u.length(),r)));
-    }
+    let off = false; const rear = fn => { off = !!K.still; fn(); off = false; }, put = (...a) => off ? null : k.put(...a);
+    const box = (col,x,y,z,w,h,d,m=matte,rx=0,ry=0,rz=0) => put(cube,m,col,x,y,z,w,h,d,rx,ry,rz);
+    const cyl = (col,x,y,z,r,h,m=matte,rx=0,rz=0,g=drum) => put(g,m,col,x,y,z,r,h,r,rx,0,rz);
+    const oval = (col,x,y,z,w,h,d,m=matte) => put(egg,m,col,x,y,z,w,h,d);
+    const rod = (col,a,b,r,m=matte) => k.rod(drum,m,col,a,b,r);
     let ship;
     function hull(col,y,h,r){
       if(!ship){
@@ -76,7 +51,7 @@
         ship=new T.ExtrudeGeometry(plan,{depth:1,bevelEnabled:false,curveSegments:10});
         ship.translate(0,0,-.5).rotateX(-half);
       }
-      part(ship,metal,col,matrix(0,y,0,r,h,1,0,0,0));
+      k.put(ship,metal,col,0,y,0,r,h,1);
     }
     function sign(str,x,y,z,w,h,bg,ink=bone,face='Georgia',trim=true) {
       const k=[str,bg,ink,face,trim].join('|');
@@ -95,17 +70,7 @@
       }
       box(white,x,y,z,w,h,.014,cache.get(k));
     }
-    function finish() {
-      for(const {g,m,list} of groups.values()){
-        const mesh=new T.InstancedMesh(g,m,list.length);
-        list.forEach(([a,b],i)=>{ mesh.setMatrixAt(i,a); mesh.setColorAt(i,b); });
-        mesh.castShadow = shadow && m!==lit;
-        mesh.receiveShadow = shadow;
-        mesh.renderOrder=order;
-        S.add(mesh);
-      }
-    }
-    const car = (type, o) => CARS.of(S).add(type, { m: parent, ...o });
+    const finish = () => k.finish(S, shadow), car = k.car;
     return {at,rear,car,box,cyl,rod,oval,hull,sign,finish,metal,glass,enamel,lit,cone};
   }
 
@@ -139,9 +104,6 @@
     // Brooklyn waterfront, Governors Island and the 1943 Lower Manhattan skyline with the towers
     // since demolished, is the shared city filtered to the year (city.js, streamed in by base()).
     const near=D.b;
-    const sun = V(-.48,.84,.62).transformDirection(origin).toArray();
-    P.rebirth43 = {...P.day, sky:{...P.day.sky,sun,near:70,far:5900,top:'#3977a4',fog:'#b7c7cf'},
-      li:{...P.day.li,dir:sun,sun:2.25,hemi:1.03,sunCol:'#ffe4bb'},exp:.93};
     await SC._h.pause();
     // Nothing from the survey stands inside the model, and the shared street
     // furniture stops at its edge.
@@ -153,7 +115,7 @@
     S.streetCut=[];
     for(let u=5;u<FORE[2];u+=36)for(let v=FORE[1]+14;v<FORE[3]+10;v+=36)
       S.streetCut.push([u*c-v*s,u*s+v*c,27]);
-    const B=await SC._h.baseA(S,{...D,b:near.concat(D.infill,D.fill||[])},'rebirth43',{
+    const B=await SC._h.baseA(S,{...D,b:near.concat(D.infill,D.fill||[])},{
       land:{land:'#716860',water:'#164851',rep:470,wy:-1.46},shadow:92,
       at:V(58,4,-8).applyMatrix4(origin).toArray(),lit:.06,filter:(x,z)=>!inside(x,z)});
     B.parts[0].group.traverse(o=>{o.castShadow=false;});
@@ -459,15 +421,15 @@
     };
     const stencil=(ref,fn,op,o)=>({colorWrite:false,stencilWrite:true,stencilRef:ref,
       stencilFunc:fn,stencilZPass:op,...o});
-    pass(1,new T.MeshBasicMaterial(stencil(1,T.AlwaysStencilFunc,T.ReplaceStencilOp,{depthWrite:false})));
-    pass(2,new T.ShaderMaterial(stencil(1,T.EqualStencilFunc,T.KeepStencilOp,{
+    pass(1,K.mat.basic(stencil(1,T.AlwaysStencilFunc,T.ReplaceStencilOp,{depthWrite:false})));
+    pass(2,K.mat.shader(stencil(1,T.EqualStencilFunc,T.KeepStencilOp,{
       depthFunc:T.AlwaysDepth,
       vertexShader:`void main(){
         vec4 p=modelViewMatrix*vec4(position,1.0);
         gl_Position=projectionMatrix*vec4(p.xyz*(800.0/max(0.001,-p.z)),1.0);
       }`,
       fragmentShader:'void main(){gl_FragColor=vec4(0.0);}'})));
-    pass(5,new T.MeshBasicMaterial(stencil(0,T.AlwaysStencilFunc,T.ReplaceStencilOp,
+    pass(5,K.mat.basic(stencil(0,T.AlwaysStencilFunc,T.ReplaceStencilOp,
       {depthWrite:false,depthTest:false})));
     const A=workshop(S,origin,3,true),{at,box,cyl,oval,rod,sign,metal,lit,glass}=A;
     const tile='#82948c', steel='#506068', blue='#83eeff', cut='#e6d8bb', slate='#2c2f31';
@@ -597,7 +559,7 @@
     A.finish();
     for(const [lx,ly,lz,color,intensity] of [[0,3.66,-.4,'#67d9ff',9],[-4.65,4.66,-3.35,'#ffba6d',5],
       [4.65,4.66,-3.35,'#ffba6d',5]]) {
-      const light=new T.PointLight(color,intensity,8,1.45);
+      const light=K.lamp('lamp', color,intensity,8,1.45);
       light.position.copy(V(x0+lz,base+ly,zc-lx).applyMatrix4(origin)); S.add(light);
       if(!lx)S.up(t=>{light.intensity=9+.6*Math.sin(t*3);});
     }
@@ -652,14 +614,10 @@
       // The pavement beside the shop went with the excavation.
       if(east)flags(x1,x1+east,z0,c===1&&r===1?PIT.z0:z1,'e');
     }));
-    function lamp(x,z) {
-      cyl(iron,x,2.51,z,.083,4.85,metal);
-      for(const [y,r,h] of [[.33,.29,.27],[.79,.17,.69],[1.17,.22,.12],[4.43,.17,.17],[4.64,.32,.15],[5.36,.43,.1]])
-        cyl(iron,x,y,z,r,h,metal);
-      cyl('#ecd5a4',x,5.02,z,.265,.61,lit);
-      cyl(iron,x,5.57,z,.43,.36,metal,0,0,cone);
-      oval(iron,x,5.78,z,.075,.11,.075);
-      for(const s of sides)for(const a of sides)rod(iron,[x+s*.14,4.68,z+a*.14],[x+s*.27,5.31,z+a*.27],.028);
+    function lamp(x,z) {   // the shared 1943 lantern (fx.js)
+      for(const q of K.lamp.post('lantern',{col:iron}))
+        q.s==='rod' ? rod(q.c,[x+q.a[0],q.a[1],z+q.a[2]],[x+q.b[0],q.b[1],z+q.b[2]],q.r)
+          : q.s==='ball' ? oval(q.c,x,q.p[1],z,...q.d) : cyl(q.c,x,q.p[1],z,q.r,q.h,q.f==='lit'?lit:metal,0,0,q.s==='cone'?cone:undefined);
     }
     for(let i=-6;i<=6;i++)lamp(-10.56,i*23-6.7);
     for(const [x0,x1] of BX)for(const z of [-158,-79,0,79]){

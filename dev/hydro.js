@@ -4,7 +4,8 @@
 (() => {
   'use strict';
   const { T, rng, std } = K, PI = Math.PI, Q = new URLSearchParams(location.search), num = (n, d) => Q.has(n) ? +Q.get(n) : d;
-  const LIGHT = { day: ['afternoon', 'clear'], morning: ['morning', 'clear'], gold: ['golden', 'clear'], grey: ['day', 'overcast'], storm: ['afternoon', 'brooding'], night: ['night', 'clear'] };
+  // The page's light presets: hour and weather over New York harbour on midsummer's day (core/look.js works out the rest).
+  const LIGHT = { day: [14.5, 'clear'], morning: [8, 'clear'], gold: [18.6, 'clear'], grey: [13, 'overcast'], storm: [14.5, 'brooding'], night: [23, 'clear'] };
   // What each preset of the page shows: the options HYDRO.body is given.
   const SHOWS = {
     roar: { pose: 'roar', moment: 7 },
@@ -42,10 +43,9 @@
   SC.hydro = {
     at: [40.7003, -74.0143], r: 600, sky: 0, bare: true, away: true, noClear: true,
     async build(S) {
-      const [tod, weather] = LIGHT[Q.get('light')] || LIGHT.day, show = SHOWS[Q.get('show')] || SHOWS.roar, sea = -1.6, H = num('h', 60);
-      S.dark = tod === 'night'; if (S.dark) S.lookAs = 'night';
-      const pre = { tod, weather, sky: { top: '#4f7fb5', mid: '#cdd8e1', bot: '#9aa4ab', sun: [.5, .55, .35], sunCol: '#fff1d6', fog: '#c3ccd3', near: 700, far: 5200 }, li: { sky: '#d9e4ef', ground: '#4b4439', hemi: 1.1, sunCol: '#fff0d8', sun: S.dark ? .5 : 2.7, dir: [.5, .7, .35] }, lit: .1, exp: 1 };
-      LOOK.pick(S, 'hydro', { hydro: pre }); S._pre = pre; K.sky(S, pre.sky); K.lights(S, { ...pre.li, size: 420 }); S.shadowSpan = 90; S.exposure = 1;
+      const [hour, weather] = LIGHT[Q.get('light')] || LIGHT.day, show = SHOWS[Q.get('show')] || SHOWS.roar, sea = -1.6, H = num('h', 60);
+      S.dark = hour > 21; S.when = { at: 'nyc', date: '2026-06-21', hour, weather, see: [700, 5200] };
+      LOOK.start(S, 'hydro', { size: 420 }); S.shadowSpan = 90;
       K.water(S, { y: sea, w: 9000, d: 9000, rep: 460, col: '#1b4652', rough: .2, mirror: Q.get('mirror') === '0' ? false : { chop: .42 } }).name = 'Harbour water'; await SC._h.pause();
       harbour(S, sea); await SC._h.pause();
       const i = Q.has('i') ? num('i', 1) : 1, parts = Object.fromEntries(['churn', 'flow', 'foam', 'cascade', 'spray', 'mist', 'splash'].filter(n => Q.has(n)).map(n => [n, num(n, 1)]));

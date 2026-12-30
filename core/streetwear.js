@@ -13,10 +13,10 @@
 window.WEAR = (() => {
   'use strict';
   const T = THREE, PI = Math.PI, GEO = {}, MAT = {}, geo = (k, f) => GEO[k] || (GEO[k] = K.shared(f()));
-  const mat = (c, r = .85, m = 0, o) => { const k = [c, r, m, JSON.stringify(o || 0)].join(); return MAT[k] || (MAT[k] = K.shared(new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o }))); };
+  const mat = (c, r = .85, m = 0, o) => { const k = [c, r, m, JSON.stringify(o || 0)].join(); return MAT[k] || (MAT[k] = K.lend(K.mat({ color: c, roughness: r, metalness: m, ...o }))); };
   const hex = m => '#' + m.color.getHexString(), each = (o, f) => o.traverse(m => { if (m.isMesh && m.material && m.material.color) f(m, hex(m.material)); });
   // another colour on the same cloth, skin or hair (a copy keeps the finish: see refit() in characters.js)
-  const dyed = new Map(), dye = (m, c) => { const k = m.uuid + c; if (!dyed.has(k)) { const n = m.clone(); if (m.defines) n.defines = { ...m.defines }; n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(c); dyed.set(k, n); } return dyed.get(k); };
+  const dyed = new Map(), dye = (m, c) => { const k = m.uuid + c; if (!dyed.has(k)) { const n = K.lend(K.twin(m)); n.color.set(c); dyed.set(k, n); } return dyed.get(k); };
   const paint = (o, map) => each(o, (m, c) => { if (map[c]) m.material = dye(m.material, map[c]); });
   const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
   const SKINS = ['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e'], skin = c => Object.fromEntries(SKINS.map(s => [s, c]));
@@ -41,7 +41,7 @@ window.WEAR = (() => {
   }
 
   // ---------- the S.S.R.'s mark: a spread eagle in a ring, printed small on the chest
-  const mark = () => MAT.mark || (MAT.mark = K.shared(new T.MeshStandardMaterial({ roughness: .9, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, map: K.tex(K.cv(256, 256, g => {
+  const mark = () => MAT.mark || (MAT.mark = K.lend(K.mat({ roughness: .9, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, map: K.tex(K.cv(256, 256, g => {
     g.strokeStyle = g.fillStyle = '#4b5158'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 78, 0, 7); g.stroke();
     g.font = '700 26px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; 'STRATEGIC SCIENTIFIC RESERVE'.split('').forEach((c, i, a) => { g.save(); g.translate(128, 128); g.rotate(-2.75 + 5.5 * i / (a.length - 1)); g.fillText(c, 0, -95); g.restore(); });
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(128 + s * 8, 104 + i * 6); g.quadraticCurveTo(128 + s * 44, 78 + i * 12, 128 + s * (66 - i * 7), 96 + i * 13); g.quadraticCurveTo(128 + s * 38, 96 + i * 10, 128 + s * 8, 116 + i * 6); g.fill(); }

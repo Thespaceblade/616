@@ -284,7 +284,7 @@ window.FRONTS43 = (() => {
     }
 
     function finish() {
-      const M2 = (o) => new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, ...o }), brick = brickwork(), stone = ashlar(), show = displays(), pane = windows(), board = boards();
+      const M2 = (o) => K.mat({ color: '#ffffff', vertexColors: true, ...o }), brick = brickwork(), stone = ashlar(), show = displays(), pane = windows(), board = boards();
       const mats = { brick: M2({ map: brick, bumpMap: brick, bumpScale: .02, roughness: .93 }), stone: M2({ map: stone, bumpMap: stone, bumpScale: .015, roughness: .88 }), paint: M2({ roughness: .72 }), cloth: M2({ roughness: .95, side: T.DoubleSide }), metal: M2({ roughness: .4, metalness: .6, side: T.DoubleSide }), gloss: M2({ roughness: .3, side: T.DoubleSide }), glow: M2({ roughness: .8, emissive: '#ffb45a', emissiveIntensity: .9, side: T.DoubleSide }),
         pane: M2({ map: pane, roughness: .24, metalness: .12, envMapIntensity: .8 }), show: M2({ map: show, roughness: .8, emissive: '#ffffff', emissiveMap: show, emissiveIntensity: .34 }), board: M2({ map: board, roughness: .55 }), gilt: M2({ map: letters(), transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 }), glass: M2({ map: reflect(), transparent: true, depthWrite: false, roughness: .08, envMapIntensity: 1, side: T.DoubleSide }) };
       for (const k in bins) {

@@ -99,7 +99,7 @@ window.FOREST = (() => {
     return { map: K.shared(tex(a)), bumpMap: K.shared(tex(b, false)) };
   })();
   function groundMat(U) {
-    const m = new T.MeshStandardMaterial({ color: '#fff', roughness: .97, map: litterTex().map, bumpMap: litterTex().bumpMap, bumpScale: .012 }); m.name = 'Forest floor';
+    const m = K.mat({ color: '#fff', roughness: .97, map: litterTex().map, bumpMap: litterTex().bumpMap, bumpScale: .012 }); m.name = 'Forest floor';
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = 'attribute vec4 aW; varying vec4 vWt; varying vec3 frW, frN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWt = aW; frW = ( modelMatrix * vec4( transformed, 1. ) ).xyz; frN = normal;');
@@ -173,7 +173,7 @@ window.FOREST = (() => {
 
   // ------------------------------------------------------------------ the far trees: one card each, turned to the eye, lit as a round thing
   function farMat(U, atlas) {
-    const m = new T.MeshStandardMaterial({ color: '#fff', roughness: .9, map: atlas.tex, alphaTest: .3 }); m.name = 'Far trees';
+    const m = K.mat({ color: '#fff', roughness: .9, map: atlas.tex, alphaTest: .3 }); m.name = 'Far trees';
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = 'attribute vec4 aP, aQ; attribute vec2 aN; varying float frUp, frT; varying vec3 frX; varying float frY;\n' + sh.vertexShader.replace('#include <uv_vertex>', `vUv = vec2( ( aQ.x + .5 + position.x * aQ.y ) / ${atlas.cols.toFixed(1)}, position.y );`)
@@ -193,15 +193,16 @@ window.FOREST = (() => {
     const F = { S, o, group: root, trees: [], stats: {}, effects: [], placed: [] }, U = { frSnow: u(0), frMoss: u(0) }, conifer = A(), M = conifer.mats(U); for (const k in M) { M[k].userData.keep = true; S.own?.(M[k]); }
     const Q = new T.Quaternion(), Q2 = new T.Quaternion(), P = V(), sc = V(), m4 = new T.Matrix4();
 
-    // ---------- light. The scene's sky, moon and shade are the forest's own (S.lookOwn): a wood has no street lamps to set the eye by.
-    S.lookAs = S.lookAs || 'night'; S.lookOwn = true; const moonDir = V(...o.moon.dir).normalize();
-    K.lights(S, { sky: '#5a6f9c', ground: '#1b1f1c', hemi: .5, sunCol: o.moon.colour, sun: 1, dir: moonDir.toArray(), size: 200 }); S.hemiLight.color.set('#5f77a8'); S.hemiLight.groundColor.set('#1a211d'); S.exposure = 1.3; S.shadowSpan = S.shadowSpan || 52; S.shadowSoft = S.shadowSoft ?? .02;
+    // ---------- light. A scene that has called LOOK.start (core/look.js) keeps its own hour and weather, and the wood stands in them: fog, moss and snow
+    // follow. On its own (dev/forest.html, with its knobs for the moon) the forest makes a night for itself (S.lookOwn).
+    const given = !!S.sunLight; if (!given) { S.lookAs = S.lookAs || 'night'; S.lookOwn = true; } const moonDir = V(...o.moon.dir).normalize();
+    if (!given) K.lights(S, { sky: '#5a6f9c', ground: '#1b1f1c', hemi: .5, sunCol: o.moon.colour, sun: 1, dir: moonDir.toArray(), size: 200 }); if (!given) { S.hemiLight.color.set('#5f77a8'); S.hemiLight.groundColor.set('#1a211d'); S.exposure = 1.3; } S.shadowSpan = S.shadowSpan || 52; S.shadowSoft = S.shadowSoft ?? .02;
     const skyOf = () => { const d = V(...o.moon.dir).normalize().toArray(), f = o.fog.haze; return { time: 'night', sunDir: d, moonDir: d, moonSize: 1.15 * o.moon.disc, moonPhase: 2.75, moon: Math.min(1.4, .55 + .5 * o.moon.power), nTop: '#040812', nMid: '#142036', glow: '#16243a', li: .2 + .16 * o.moon.power, clouds: { cover: .3, cirrus: .35 }, fog: { color: '#1f2c46', near: 60 / Math.max(f, .05), far: 4300 / Math.max(f, .05), haze: .0011 * f, height: 190, bank: 0, ground: -60, clear: .25, clearHeight: 500, tint: [1.25, 1.22, 1.15] } }; };
-    S.scene.fog = null; S._sky = K.sky.apply(S, skyOf());
+    if (!given) { S.scene.fog = null; S._sky = K.sky.apply(S, skyOf()); }
     const light = () => {
-      const d = V(...o.moon.dir).normalize(), sun = S.sunLight, k = o.moon.power, dist = sun.position.distanceTo(sun.target.position); sun.color.set(o.moon.colour); sun.intensity = (o.season === 'winter' ? 1.35 : 1.9) * k; sun.position.copy(sun.target.position).addScaledVector(d, dist); if (S._fit) S._fit.dir.copy(d);
-      const snowy = o.season === 'winter' ? .62 : 1; S.hemiLight.intensity = o.fill * snowy * (1.05 + .55 * Math.min(k, 1.5)); const r = window.NYC?.renderer; if (r) S.scene.environment = S._sky.env(r); U.frSnow.value = o.season === 'winter' ? -900 : o.snow; U.frMoss.value = o.season === 'winter' ? .2 : o.moss;
-      const f = F.fogU; if (f) { f.fgD.value = o.fog.density * (lite() ? .62 : 1); f.fgT.value = Math.max(.4, o.fog.height); f.fgS.value = o.fog.shafts; f.fgW.value = calm() ? 0 : o.fog.drift; f.fgL.value.copy(d); f.fgM.value.set(o.moon.colour).multiplyScalar(.52 * k); f.fgA.value.set('#5d74a6').multiplyScalar(.17 * o.fill * (.5 + .5 * Math.min(k, 1.5))); }
+      const sun = S.sunLight, k = o.moon.power, dist = sun.position.distanceTo(sun.target.position), d = given ? sun.position.clone().sub(sun.target.position).normalize() : V(...o.moon.dir).normalize(); if (!given) { sun.color.set(o.moon.colour); sun.intensity = (o.season === 'winter' ? 1.35 : 1.9) * k; sun.position.copy(sun.target.position).addScaledVector(d, dist); if (S._fit) S._fit.dir.copy(d); }
+      const snowy = o.season === 'winter' ? .62 : 1; const r = window.NYC?.renderer; if (!given) S.hemiLight.intensity = o.fill * snowy * (1.05 + .55 * Math.min(k, 1.5)); if (r && !given) S.scene.environment = S._sky.env(r); U.frSnow.value = o.season === 'winter' ? -900 : o.snow; U.frMoss.value = o.season === 'winter' ? .2 : o.moss;
+      const f = F.fogU; if (f) { f.fgD.value = o.fog.density * (lite() ? .62 : 1); f.fgT.value = Math.max(.4, o.fog.height); f.fgS.value = o.fog.shafts; f.fgW.value = calm() ? 0 : o.fog.drift; f.fgL.value.copy(d); f.fgM.value.set(o.moon.colour).multiplyScalar(.52 * k); f.fgA.value.set('#5d74a6').multiplyScalar(.17 * o.fill * (.5 + .5 * Math.min(k, 1.5))); if (given) { f.fgM.value.copy(sun.color).multiplyScalar(.27 * sun.intensity); f.fgA.value.copy(S.hemiLight.color).multiplyScalar(.11 * S.hemiLight.intensity * o.fill); } }
     };
 
     // ---------- where the trees stand, and what became of them
@@ -323,7 +324,7 @@ window.FOREST = (() => {
 
     // ---------- the handle
     F.set = async (p = {}) => {
-      const q = clean(p, o), only = Object.keys(p).every(k => ['fog', 'moon', 'fill', 'snow', 'moss', 'season'].includes(k)); Object.assign(o, q); if (p.moon || p.fog) S._sky.set(skyOf(), false);
+      const q = clean(p, o), only = Object.keys(p).every(k => ['fog', 'moon', 'fill', 'snow', 'moss', 'season'].includes(k)); Object.assign(o, q); if (!given && (p.moon || p.fog)) S._sky.set(skyOf(), false);
       if (!only) { await plant(); groundMesh(L, o, canopy, U, F.ground); if (['seed', 'size', 'density', 'relief', 'ridge', 'clearing'].some(k => k in p)) await plantFar(); heights(); } light(); F.fog.set({}); if (!only) for (const x of [...F.effects, ...F.placed]) x.again?.(); window.NYC?.redraw?.(3); return F;
     };
     F.effect = (kind, e = {}) => effect(F, kind, e); F.place = (what, e = {}) => place(F, what, e);

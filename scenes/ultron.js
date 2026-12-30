@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const { T, std, emis, rng, ll, GRID, glow } = K;
-  const { base, cam, P } = SC._h;
+  const { base, cam } = SC._h;
   const pi = Math.PI, tau = pi * 2;
   const v = (x, y, z) => Array.isArray(x) ? new T.Vector3(...x) : new T.Vector3(x, y, z);
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -21,46 +21,25 @@
   const CUT = { x: 11.5, z: 16.5, y0: 218.3, y1: 232 };
   const noseAt = y => 28.8 + (y - F) / (ROOF - F) * 5.2;   // the nose glazing leans out as it rises
 
-  // ---------------------------------------------------------------- instanced workshop
+  // ---------------------------------------------------------------- the workshop (core/kit.js)
   // Everything is a box, ball, cylinder or tapered tube, batched per finish. A transform stack lets the
   // robots be posed in their own body frame.
   function kit(g) {
-    const sets = new Map(), tmp = new T.Object3D(), up = v(0, 1, 0), stack = [new T.Matrix4()];
-    const cube = new T.BoxGeometry(), ball = new T.SphereGeometry(1, 14, 10), egg = new T.SphereGeometry(.5, 14, 10), taper = new T.CylinderGeometry(.78, 1, 1, 10),
-      drum = new T.CylinderGeometry(1, 1, 1, 20), hexG = new T.CylinderGeometry(.4, .5, 1, 6), facetG = new T.SphereGeometry(1, 7, 5);
-    const top = () => stack[stack.length - 1];
-    function save(mat, geo) {
-      if (!sets.has(mat)) sets.set(mat, new Map());
-      const shapes = sets.get(mat); if (!shapes.has(geo)) shapes.set(geo, []);
-      tmp.updateMatrix(); shapes.get(geo).push(top().clone().multiply(tmp.matrix));
-    }
-    function form(geo, m, p, s, r = [0, 0, 0]) { tmp.position.set(...p); tmp.scale.set(...s); tmp.rotation.set(...r); tmp.quaternion.setFromEuler(tmp.rotation); save(m, geo); }
-    function span(m, a, b, w, d = w, geo = cube) {
-      const ax = v(b).sub(v(a)), len = ax.length(); if (len < 1e-5) return;
-      tmp.position.set(...mix(a, b, .5)); tmp.scale.set(w, len, d); tmp.quaternion.setFromUnitVectors(up, ax.normalize()); save(m, geo);
-    }
+    const SH = K.kit.shape, cube = SH.cube, ball = SH.ball(14, 10), egg = SH.ball(14, 10, .5), taper = SH.taper(.78, 10), drum = SH.drum(20), hexG = SH.taper(.4, 6, .5), facetG = SH.ball(7, 5);
+    const k = K.kit({ ...K.kit.baked, to: g, tint: false, receive: () => true });
+    const span = (m, a, b, w, d = w, geo = cube) => k.span(geo, m, a, b, w, d);
     return {
-      box: (...a) => form(cube, ...a), oval: (...a) => form(ball, ...a), drum: (...a) => form(drum, ...a), span,
+      box: (...a) => k.form(cube, ...a), oval: (...a) => k.form(ball, ...a), drum: (...a) => k.form(drum, ...a), span,
       limb: (m, a, b, r0, r1 = r0 * .78) => span(m, a, b, r1, r1, taper),
-      seg: (m, a, b, r) => { const d = v(b).sub(v(a)).length(); span(m, mix(a, b, -.06), mix(a, b, 1.06), r * 2, r * 2, egg); },
+      seg: (m, a, b, r) => span(m, mix(a, b, -.06), mix(a, b, 1.06), r * 2, r * 2, egg),
       rod: (m, a, b, r) => span(m, a, b, r, r, drum),
       // angular armour: hexagonal tapered prisms for limbs, low-poly facets for helmets and joints, any custom plate
-      hex: (m, a, b, r) => span(m, a, b, r * 2, r * 2, hexG), facet: (...a) => form(facetG, ...a), plate: (g, m, p, sc, r) => form(g, m, p, sc, r),
-      push(mat) { stack.push(top().clone().multiply(mat)); }, pop() { stack.pop(); },
-      finish(shadow = true) {
-        for (const [mat, shapes] of sets) for (const [geo, ms] of shapes) {
-          const b = new T.InstancedMesh(geo, mat, ms.length);
-          ms.forEach((a, i) => b.setMatrixAt(i, a));
-          b.castShadow = shadow; b.receiveShadow = true; g.add(b);
-        }
-      }
+      hex: (m, a, b, r) => span(m, a, b, r * 2, r * 2, hexG), facet: (...a) => k.form(facetG, ...a), plate: (g, m, p, sc, r) => k.form(g, m, p, sc, r),
+      push: k.push, pop: k.pop,
+      finish: (shadow = true) => k.finish(g, shadow)
     };
   }
-  function blooms(parent, pts, color, size, opacity) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
-    const o = new T.Points(g, new T.PointsMaterial({ map: K.glowTex, color, size, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
-    o.frustumCulled = false; parent.add(o); return o;
-  }
+  const blooms = K.fx.blooms;   // soft blooms of light, one draw (core/fx.js)
   const canvasTex = (w, h, draw, rep) => { const t = K.tex(K.cv(w, h, draw)); if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
 
   // ---------------------------------------------------------------- finishes
@@ -92,15 +71,15 @@
   const M = {
     wood: std('#ffffff', .38, 0, { map: woodTex }),
     stone: std('#ffffff', .3, 0, { map: stoneTex }),
-    walnut: std('#4a3121', .5, .05), panel: std('#2b2622', .6, .1), plaster: std('#cfc8bc', .85), ceiling: std('#9d968b', .9),
-    leather: std('#1d1a19', .55, .05), leatherBrown: std('#5a3424', .55, .05), cushion: std('#8c8378', .9), rug: std('#3e3a37', 1),
-    rugEdge: std('#7d6a55', 1), chrome: std('#d6dadf', .18, 1), steel: std('#8c949c', .32, .85), blackMetal: std('#16181b', .4, .7),
-    glass: new T.MeshPhysicalMaterial({ color: '#9fc4d6', roughness: .05, metalness: 0, transmission: 0, transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide }),
+    walnut: K.surface('wood', { color: '#4a3121' }), panel: std('#2b2622', .6, .1), plaster: K.surface('plaster', { color: '#cfc8bc' }), ceiling: K.surface('plaster', { color: '#9d968b' }),
+    leather: K.surface('leather', { color: '#1d1a19' }), leatherBrown: K.surface('leather', { color: '#5a3424' }), cushion: K.surface('cloth', { color: '#8c8378' }), rug: K.surface('cloth', { color: '#3e3a37' }),
+    rugEdge: K.surface('cloth', { color: '#7d6a55' }), chrome: K.surface('chrome', { color: '#d6dadf' }), steel: K.surface('metal', { color: '#8c949c' }), blackMetal: std('#16181b', .4, .7),
+    glass: K.mat.physical({ color: '#9fc4d6', roughness: .05, metalness: 0, transmission: 0, transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide }),
     glassEdge: std('#bfe6f2', .2, .3, { emissive: '#7fd4ff', emissiveIntensity: .25 }),
-    slateBox: std('#34383d', .6, .2), corridor: std('#596069', .8, .1), bar: std('#121214', .25, .3), barTop: std('#e9e6df', .18, .05), shelfLit: emis('#ffcf8a', 2.2), bottleA: std('#3c6b3a', .1, .2, { emissive: '#2e5a24', emissiveIntensity: .5 }),
+    slateBox: std('#34383d', .6, .2), corridor: std('#596069', .8, .1), bar: std('#121214', .25, .3), barTop: K.surface('polished', { color: '#e9e6df' }), shelfLit: emis('#ffcf8a', 2.2), bottleA: std('#3c6b3a', .1, .2, { emissive: '#2e5a24', emissiveIntensity: .5 }),
     bottleB: std('#7a3b16', .1, .2, { emissive: '#8a4510', emissiveIntensity: .6 }), bottleC: std('#d9d2b8', .1, .1, { emissive: '#bfb38a', emissiveIntensity: .4 }),
     cove: emis('#ffd9a6', 2), coolCove: emis('#cfe8ff', 1.8), labWall: std('#2a2e33', .7, .3), screen: std('#ffffff', .3, 0, { map: uiTex, emissiveMap: uiTex, emissive: '#ffffff', emissiveIntensity: 1.3 }), screenDk: std('#0d1117', .3, .5),
-    stoneEdge: std('#bdb6aa', .3), brushed: std('#b9bfc5', .28, .9), fabric: std('#cbc2b2', .95), cushionLt: std('#e4ddd0', .95), pillowA: std('#6f7d86', .95), pillowB: std('#a8834f', .95), piano: std('#0b0b0c', .12, .2),
+    stoneEdge: K.surface('polished', { color: '#bdb6aa' }), brushed: K.surface('brushed', { color: '#b9bfc5' }), fabric: K.surface('cloth', { color: '#cbc2b2' }), cushionLt: K.surface('cloth', { color: '#e4ddd0' }), pillowA: K.surface('cloth', { color: '#6f7d86' }), pillowB: K.surface('cloth', { color: '#a8834f' }), piano: std('#0b0b0c', .12, .2),
     plant: std('#2f4a26', .9), plantHi: std('#4d6b33', .9), pot: std('#2e2b29', .7),
     redPaint: std('#9c1d22', .45, .5), bluePaint: std('#22447a', .45, .5),
     // The Iron Legion: pale silver-white shells over a dark grey under-structure, red and blue trim, white lights.
@@ -113,12 +92,12 @@
     uru: std('#8e959b', .32, .9), uruDk: std('#5d646b', .4, .85), grip: std('#3a2418', .8, .1),
     scepterGold: std('#c9a24a', .3, .9), scepterBlade: std('#d2d6da', .2, 1), gem: emis('#8fd3ff', 6),
     jet: std('#3f454c', .45, .7), jetDk: std('#22262b', .5, .6), jetGlass: std('#0c1218', .08, .9), jetLight: emis('#ff3a2a', 4),
-    holoO: new T.MeshBasicMaterial({ color: '#ff7a12', transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, wireframe: true }),
-    holoB: new T.MeshBasicMaterial({ color: '#3f78ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, wireframe: true }),
-    holoPane: new T.MeshBasicMaterial({ color: '#2f8cff', transparent: true, opacity: .25, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
-    holoPaneO: new T.MeshBasicMaterial({ color: '#ff8a1e', transparent: true, opacity: .25, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
-    section: std('#0e1013', .7, .3), debris: std('#cfd3d6', .4, .3), shard: new T.MeshPhysicalMaterial({ color: '#cde7f2', roughness: .05, transparent: true, opacity: .45, side: T.DoubleSide, depthWrite: false }),
-    spark: emis('#ffcf6a', 6), repulsor: new T.MeshBasicMaterial({ color: '#cfeeff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false }),
+    holoO: K.mat.basic({ color: '#ff7a12', transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, wireframe: true }),
+    holoB: K.mat.basic({ color: '#3f78ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, wireframe: true }),
+    holoPane: K.mat.basic({ color: '#2f8cff', transparent: true, opacity: .25, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
+    holoPaneO: K.mat.basic({ color: '#ff8a1e', transparent: true, opacity: .25, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
+    section: std('#0e1013', .7, .3), debris: std('#cfd3d6', .4, .3), shard: K.mat.physical({ color: '#cde7f2', roughness: .05, transparent: true, opacity: .45, side: T.DoubleSide, depthWrite: false }),
+    spark: emis('#ffcf6a', 6), repulsor: K.mat.basic({ color: '#cfeeff', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false }),
   };
 
   // ---------------------------------------------------------------- cutaway of the tower's own facade
@@ -130,7 +109,7 @@
     const planes = local.map(([n, c]) => new T.Plane(v(n), c).applyMatrix4(root.matrixWorld));
     const seen = new Set();
     tower.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (seen.has(m)) continue; seen.add(m); m.clippingPlanes = planes; m.clipIntersection = true; m.clipShadows = true; m.needsUpdate = true; } });
-    const on = new T.Mesh(new T.PlaneGeometry(.01, .01), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    const on = new T.Mesh(new T.PlaneGeometry(.01, .01), K.mat.basic({ transparent: true, opacity: 0, depthWrite: false }));
     on.frustumCulled = false; on.onBeforeRender = r => { r.localClippingEnabled = true; }; root.add(on);
   }
 
@@ -325,13 +304,13 @@
     const ultron = new T.Mesh(new T.IcosahedronGeometry(1.8, 1), M.holoB); holo.add(ultron);
     const lattice = []; for (let i = 0; i < 40; i++) { const a = R() * tau, b = R() * pi, r = 1.6 + R() * .5, p = [Math.cos(a) * Math.sin(b) * r, Math.cos(b) * r, Math.sin(a) * Math.sin(b) * r]; lattice.push(0, 0, 0, ...p); }
     const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lattice, 3));
-    holo.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: '#4f86ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false })));
+    holo.add(new T.LineSegments(lg, K.fx.line('tech', { color: '#4f86ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false })));
     blooms(holo, [[0, 0, 0]], '#ffa040', 2.6, .35); blooms(holo, [[0, 0, 0]], '#7fa8ff', 4.5, .16);
     // floating panes of code round the table
     for (let i = 0; i < 9; i++) { const a = i / 9 * tau, p = new T.Mesh(new T.PlaneGeometry(.9, .55), i % 3 ? M.holoPane : M.holoPaneO); p.position.set(Math.cos(a) * 2.6, (R() - .3) * .8, Math.sin(a) * 2.6); p.lookAt(0, p.position.y, 0); holo.add(p); }
     S.up(t => { jarvis.rotation.y = t * .5; jarvis.rotation.x = Math.sin(t * .7) * .3; ultron.rotation.y = -t * .22; ultron.rotation.z = t * .13; shards.forEach((m, i) => { m.rotation.x = t * (1 + i % 3); m.position.multiplyScalar(1 + Math.sin(t * 1.3 + i) * .0015); }); jarvis.scale.setScalar(.9 + .1 * Math.sin(t * 5.3) * Math.sin(t * 1.7)); });
-    const hl = new T.PointLight('#ff9a3a', 1.6, 12, 1.6); hl.position.set(18.6, y0 + 2.4, 1.5); root.add(hl);
-    const hb = new T.PointLight('#7fa8ff', 1.8, 16, 1.6); hb.position.set(18.6, y0 + 3.5, 1.5); root.add(hb);
+    const hl = K.lamp('tech', '#ff9a3a', 1.6, 12, 1.6); hl.position.set(18.6, y0 + 2.4, 1.5); root.add(hl);
+    const hb = K.lamp('tech', '#7fa8ff', 1.8, 16, 1.6); hb.position.set(18.6, y0 + 3.5, 1.5); root.add(hb);
   }
   const mz = () => 24;
 
@@ -618,7 +597,7 @@
     const R = rng(5), sp = [];
     for (let i = 0; i < 40; i++) sp.push([CUT.x + .4 + R() * 1.6, FL + 1 + R() * 3, -2.5 + R() * 3.4]);
     blooms(root, sp, '#ffc46a', .18, .9);
-    const wl = new T.PointLight('#ffb35a', 2, 9, 1.8); wl.position.set(CUT.x + 1, FL + 2.4, -.8); root.add(wl);
+    const wl = K.lamp('spark', '#ffb35a', 2, 9, 1.8); wl.position.set(CUT.x + 1, FL + 2.4, -.8); root.add(wl);
   }
 
   // ---------------------------------------------------------------- outside: the scepter leaving, the Quinjet in the hangar
@@ -704,7 +683,7 @@
     const nb = noseAt(FL), nt = noseAt(ROOF), ny = y => noseAt(y) - .05;
     for (let z = -14.4; z <= 14.41; z += 2.4) k.span(M.blackMetal, [nb, FL, z], [nt, ROOF, z], .09, .16);
     for (const y of [FL + .08, MEZ, ROOF - .2]) k.box(M.blackMetal, [ny(y), y, 0], [.14, .1, 28.8]);
-    const pane = new T.MeshPhysicalMaterial({ color: '#b9d6e6', roughness: .04, metalness: 0, transparent: true, opacity: .07, depthWrite: false, side: T.DoubleSide });
+    const pane = K.mat.physical({ color: '#b9d6e6', roughness: .04, metalness: 0, transparent: true, opacity: .07, depthWrite: false, side: T.DoubleSide });
     k.span(pane, [nb, FL, 0], [nt, ROOF, 0], .02, 28.8);
     for (const s of [-1, 1]) {
       for (let i = 0; i <= 2; i++) { const u = i / 2; k.span(M.blackMetal, [nb - 3 * u, FL, s * (14.4 + 3 * u)], [nt - 3 * u, ROOF, s * (14.4 + 3 * u)], .09, .16); }
@@ -751,7 +730,7 @@
   // ---------------------------------------------------------------- build
   SC.ultron.build = async function (S, D) {
     const gct = ll(D, 40.75272, -73.97723), met = ll(D, 40.75352, -73.97653), chr = ll(D, 40.75162, -73.97546);
-    const B = await SC._h.baseA(S, D, 'night', { cut: [[met[0], met[1], 48]], shadow: 140, at: [met[0], 210, met[1]] });
+    const B = await SC._h.baseA(S, D, { cut: [[met[0], met[1], 48]], shadow: 140, at: [met[0], 210, met[1]] });
     const ry = GRID + pi;
     const tower = L.tower(S, met[0], met[1], { ry, variant: 'avengers', logo: true, lit: B.lit + .6 });
     await SC._h.pause();
@@ -772,7 +751,7 @@
       hands: [[-.3, 1.2, .3], [.38, 1.75, .45]], feet: [[-.12, .3, -.45], [.12, .45, -.5]] });
     const gem = scepter(k, dz.hand, [Math.cos(-.4), .25, Math.sin(-.4)]);
     blooms(root, [gem], '#8fd3ff', 1.8, .9);
-    const gl = new T.PointLight('#8fd3ff', 1.6, 10, 1.8); gl.position.set(...gem); root.add(gl);
+    const gl = K.lamp('magic', '#8fd3ff', 1.6, 10, 1.8); gl.position.set(...gem); root.add(gl);
     quinjet(k, [17, 205.15, 0], 0);
     blooms(root, glowJets, '#ffe0b0', .55, .95); blooms(root, glowPalms, '#e2f4ff', .5, .95);
     blooms(root, glowEyes.filter(e => !e[1]).map(e => e[0]), '#d8ecff', .09, .9); blooms(root, glowEyes.filter(e => e[1]).map(e => e[0]), '#ffffff', .12, 1); blooms(root, glowChest, '#e6f6ff', .16, .8);
@@ -782,12 +761,12 @@
     await SC._h.pause();
     // Interior light: warm in the lounge, cool in the lab; the cut glows out over Midtown.
     for (const [p, c, i, d] of [[[20.5, 223, 1], '#ffcf98', 4, 24], [[14.5, 222.6, -10.5], '#ffc68a', 2.2, 12], [[16, 222.6, 12], '#ffd2a0', 2, 13], [[27, 227.5, 0], '#ffdcb0', 2.2, 20], [[18, 230.8, 0], '#a9cfff', 1.6, 18]]) {
-      const l = new T.PointLight(c, i, d, 1.4); l.position.set(...p); root.add(l);
+      const l = K.lamp('lamp', c, i, d, 1.4); l.position.set(...p); root.add(l);
     }
-    const spill = new T.SpotLight('#ffd7a8', 3, 90, .7, .6, 1.2); spill.position.set(...toW([24, 228, 0])); spill.target.position.set(...toW([60, 205, -10])); S.add(spill, spill.target);
+    const spill = K.lamp.spot('lamp', '#ffd7a8', 3, 90, .7, .6, 1.2); spill.position.set(...toW([24, 228, 0])); spill.target.position.set(...toW([60, 205, -10])); S.add(spill, spill.target);
     await SC._h.pause();
     // A Quinjet-bay glow in the hangar under the lounge.
-    const hang = new T.PointLight('#bcd9ff', 3, 30, 1.5); hang.position.set(...toW([14, 213, 0])); S.add(hang);
+    const hang = K.lamp('lamp', '#bcd9ff', 3, 30, 1.5); hang.position.set(...toW([14, 213, 0])); S.add(hang);
 
     await SC._h.pause();
     // Traffic on Park Avenue and 42nd round the terminal, headlights and tail lights at night.

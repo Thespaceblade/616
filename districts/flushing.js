@@ -30,25 +30,16 @@
   })();
   const TOWER = [[-8, 0, 69, 10], [5, -9, 46, 9], [6, 9, 18, 8]].map(([dx, dz, h, r]) => [TOWERS[0] + dx, TOWERS[1] + dz, h, r]);
 
-  // ------------------------------------------------------------------ instanced parts and coloured surfaces
-  const GEO = { box: new T.BoxGeometry(), cyl: new T.CylinderGeometry(1, 1, 1, 12), cyl6: new T.CylinderGeometry(1, 1, 1, 6), disc: new T.CylinderGeometry(1, 1, 1, 28), ball: new T.IcosahedronGeometry(1, 1), get crown() { return K.leaves.clump(true); }, ball0: new T.IcosahedronGeometry(1, 0), cone: new T.CylinderGeometry(0, 1, 1, 8) };
+  // ------------------------------------------------------------------ instanced parts (core/kit.js) and coloured surfaces
+  const SH = K.kit.shape, GEO = { box: SH.cube, cyl: SH.drum(12), cyl6: SH.drum(6), disc: SH.drum(28), ball: SH.ico, get crown() { return K.leaves.clump(true); }, ball0: SH.blob, cone: SH.cone(8) };
   function kit() {
-    const groups = new Map();
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([tr, C(col)]); }
-    const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => part(GEO[g], m, col, mat(x, y, z, w, h, d, rx, ry, rz));
-    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry, 0));   // K.nature.tree's put
+    const k = K.kit({ ...K.kit.baked, cull: false, cast: (m, s) => s, receive: m => !m.userData.flat });
+    const put = (g, m, col, x, y, z, w, h, d, rx, ry, rz) => k.put(GEO[g], m, col, x, y, z, w, h, d, rx, ry, rz);
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => k.put(g, m, col, x, y, z, w, h, d, 0, ry, 0);   // K.nature.tree's put
     const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => put('box', m, col, x, y, z, w, h, d, rx, ry, rz);
     const cyl = (m, col, x, y, z, r, h, g = 'cyl') => put(g, m, col, x, y, z, r, h, r);
-    function rod(m, col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), u = B.clone().sub(A); part(GEO.box, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), u.clone().normalize()), new T.Vector3(r, u.length(), r))); }
-    function finish(group, name, shadow) {
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, b], i) => { im.setMatrixAt(i, a); im.setColorAt(i, b); });
-        im.castShadow = !!shadow; im.receiveShadow = !m.userData.flat; im.name = name; im.frustumCulled = false; group.add(im);
-      }
-      groups.clear();
-    }
+    const rod = (m, col, a, b, r) => k.rod(GEO.box, m, col, a, b, r);
+    const finish = (group, name, shadow) => { for (const im of k.finish(group, !!shadow)) im.name = name; };
     return { any, put, box, cyl, rod, finish };
   }
   function surf() {
@@ -97,7 +88,7 @@
   function build(G, ctx) {
     const near = ctx.lod === 'near', night = ctx.night, thin = ctx.detail < 1, R = rng(1964), some = () => !thin || R() < ctx.detail;
     const gy = ctx.groundY, anchors = { labels: [] }, free = (x, z) => !ctx.clear(x, z);
-    const M = { stone: std('#fff', .86), metal: std('#fff', .42, .65), paint: std('#fff', .6, .1), lit: new T.MeshBasicMaterial({ color: '#fff' }), water: std('#fff', .1, .25) };
+    const M = { stone: std('#fff', .86), metal: std('#fff', .42, .65), paint: std('#fff', .6, .1), lit: K.mat.basic({ color: '#fff' }), water: std('#fff', .1, .25) };
     M.lit.userData.flat = true;
     const A = kit(), Af = kit(), P = surf(), Wt = surf();                // P: ground and masses; Wt: water
     const PAVE = '#a59f93', PATH = '#8f8a80', CONC = '#cfc9bb', WATER = night ? '#16303d' : '#3f6f86', SHALLOW = night ? '#1b3642' : '#4a7a8c';
@@ -113,13 +104,13 @@
         if (near && K.landmarks && K.landmarks.unisphere) K.landmarks.unisphere({ add: o => G.add(o), up: ctx.up }, ux, uz);
         else if (near && window.L && L.unisphere) L.unisphere({ add: o => G.add(o), up: ctx.up }, ux, uz);
         else {                                                             // from afar: the globe's cage on its tripod
-          const cage = new T.Mesh(new T.SphereGeometry(18.3, 12, 8), new T.MeshBasicMaterial({ color: '#aab2ba', wireframe: true })); cage.position.set(ux, 24, uz); cage.rotation.z = .4; cage.name = 'Unisphere'; G.add(cage);
+          const cage = new T.Mesh(new T.SphereGeometry(18.3, 12, 8), K.mat.basic({ color: '#aab2ba', wireframe: true })); cage.position.set(ux, 24, uz); cage.rotation.z = .4; cage.name = 'Unisphere'; G.add(cage);
           A.cyl(M.metal, '#aab2ba', ux, 3.5, uz, 2.2, 7, 'cyl6');
         }
         if (near && ctx.has('fountain')) {                                 // the ring of jets that throws water at the globe
-          const wm = new T.MeshBasicMaterial({ color: '#eaf6fb', transparent: true, opacity: night ? .3 : .55, depthWrite: false }), jets = new T.InstancedMesh(GEO.cone, wm, 48), m4 = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion();
-          for (let k = 0; k < 48; k++) { const a = k / 48 * tau; e.set(Math.sin(a) * -.45, 0, Math.cos(a) * .45); m4.compose(new T.Vector3(ux + Math.cos(a) * 30, gy + 4.6, uz + Math.sin(a) * 30), q.setFromEuler(e), new T.Vector3(.5, 9, .5)); jets.setMatrixAt(k, m4); }
-          jets.name = 'Unisphere fountain'; jets.frustumCulled = false; G.add(jets);
+          const wm = K.mat.basic({ color: '#eaf6fb', transparent: true, opacity: night ? .3 : .55, depthWrite: false }), jets = K.kit({ tint: false, cull: false, cast: () => false, receive: () => false, each: m => { m.name = 'Unisphere fountain'; } }), m4 = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion();
+          for (let k = 0; k < 48; k++) { const a = k / 48 * tau; e.set(Math.sin(a) * -.45, 0, Math.cos(a) * .45); m4.compose(new T.Vector3(ux + Math.cos(a) * 30, gy + 4.6, uz + Math.sin(a) * 30), q.setFromEuler(e), new T.Vector3(.5, 9, .5)); jets.part(GEO.cone, wm, null, m4); }
+          jets.finish(G, false);
         }
       }
       anchors.unisphere = [ux, 0, uz]; anchors.plaza = PLAZA; anchors.labels.push(['Unisphere', ux, 50, uz]);
@@ -133,7 +124,7 @@
       P.cap(grow(INDUSTRY, 1.03), gy + .06, '#b7b2a6', [INDUSTRY.slice().reverse()]); Wt.cap(INDUSTRY, gy + .04, WATER);
       const [px, pz] = [DATA.planets[0] / 10, DATA.planets[1] / 10];
       A.cyl(M.stone, '#9d988c', px, gy + .5, pz, 10, 1, 'disc');
-      if (near && ctx.has('fountain')) { const wm = new T.MeshBasicMaterial({ color: '#eaf6fb', transparent: true, opacity: .5, depthWrite: false }), j = new T.Mesh(new T.CylinderGeometry(.4, 2.2, 22, 8, 1, true), wm); j.position.set(px, gy + 12, pz); j.name = 'Fountain of the Planets'; G.add(j); }
+      if (near && ctx.has('fountain')) { const wm = K.mat.basic({ color: '#eaf6fb', transparent: true, opacity: .5, depthWrite: false }), j = new T.Mesh(new T.CylinderGeometry(.4, 2.2, 22, 8, 1, true), wm); j.position.set(px, gy + 12, pz); j.name = 'Fountain of the Planets'; G.add(j); }
       for (const f of DATA.fairs) { const r = pts(f); P.cap(grow(r, 1.04), gy + .07, '#b7b2a6'); Wt.cap(r, gy + .12, SHALLOW); }
       for (const f of DATA.water) { const r = pts(f), c = mid(r); if (Math.hypot(c[0] - UNI[0], c[1] - UNI[1]) > 60 && Math.hypot(c[0] - px, c[1] - pz) > 150 && r.length > 2) Wt.cap(r, gy + .08, SHALLOW); }
       anchors.industry = [px, 0, pz]; anchors.labels.push(['Pool of Industry', px, 16, pz]);
@@ -240,7 +231,7 @@
       for (const [x, z] of pts(DATA.flags)) { if (!free(x, z)) continue; Af.cyl(M.metal, '#c9ccd0', x, gy + 6, z, .07, 12, 'cyl6'); if (some()) Af.box(M.paint, ['#b23a3a', '#2f4f9a', '#e6e1d4'][Math.floor(R() * 3)], x + 1, gy + 11, z, 1.9, 1.2, .04); }
       if (ctx.has('trees')) {                                                  // the park's trees (the city's own survey has only street trees)
         const LEAF = ctx.season === 'winter' ? null : ctx.season === 'autumn' ? ['#b8742e', '#c99a3a', '#8a5a2a'] : ['#4f7a3a', '#5a8a42', '#456e34'];
-        pts(DATA.trees).forEach(([x, z], i) => { if (!free(x, z) || !some()) return; const q = rng(i * 7 + 3), h = 8 + q() * 7, r = 3 + q() * 2.2; K.nature.tree(A.any, x, 0, z, h * 1.15, r * 1.1, { kind: i % 4 ? 'oak' : 'elm', col: LEAF && LEAF[i % 3], bare: !LEAF, lod: 2 }); });
+        pts(DATA.trees).forEach(([x, z], i) => { if (!free(x, z) || !some()) return; const q = rng(i * 7 + 3), h = 8 + q() * 7, r = 3 + q() * 2.2; K.nature.tree(A.any, x, 0, z, h * 1.15, r * 1.1, { kind: i % 4 ? 'oak' : 'elm', col: LEAF && LEAF[i % 3], bare: !LEAF, lod: Math.max(2, K.nature.lodAt(ctx.away(x, z))) }); });
       }
       const life = K.districts.life;
       if (life && ctx.has('traffic')) life.traffic(G, ctx, { lines: DATA.motor.map(([lanes, f]) => ({ pts: pts(f), lanes: Math.min(3, lanes || 3), cls: 1, speed: 24, half: 5 })), cars: 56, taxi: .25, buses: 0, parked: [], y: ctx.map ? .6 : .05 });
@@ -249,11 +240,11 @@
         paths.push({ pts: circle(UNI[0], UNI[1], 64, 24).concat([[UNI[0] + 64, UNI[1]]]), half: 8 });
         life.people(G, ctx, { paths, walkers: 150, stand: [], y: ctx.map ? .64 : .1 });
       }
-      if (night && !ctx.phone && ctx.has('unisphere')) { const l = new T.PointLight('#dfe9ff', 1.4, 110, 1.5); l.position.set(UNI[0], 6, UNI[1] + 30); G.add(l); }
+      if (night && !ctx.phone && ctx.has('unisphere')) { const l = K.lamp('work', '#dfe9ff', 1.4, 110, 1.5); l.position.set(UNI[0], 6, UNI[1] + 30); G.add(l); }
     }
 
     // ---- meshes
-    { const m = P.mesh(std('#fff', .88, 0, { vertexColors: true, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true; m.name = 'Flushing Meadows'; G.add(m); }
+    { const m = P.mesh(K.ground.grain(std('#fff', .88, 0, { vertexColors: true, side: T.DoubleSide }), .2, 1.3)); m.castShadow = m.receiveShadow = true; m.name = 'Flushing Meadows'; G.add(m); }
     if (Wt.n) { const m = Wt.mesh(std('#fff', .12, .2, { vertexColors: true })); m.receiveShadow = true; m.name = 'Flushing Meadows water'; G.add(m); }
     A.finish(G, 'Flushing Meadows', true); Af.finish(G, 'Flushing Meadows details', false);
     return anchors;

@@ -17,7 +17,7 @@
   function workshop(parent, title) {
     const groups = new Map(), shapes = new Map(), finishes = {
       paint: K.std(white,.79), metal: K.std(white,.42,.46),
-      glass: K.std(white,.2,.35), lamp: new T.MeshBasicMaterial(),
+      glass: K.std(white,.2,.35), lamp: K.mat.basic({}),
       foliage: K.leaves.mat, bark: K.nature.barkMat(), crown: K.nature.leafMat(1)
     };
     // Flat-coloured parts take the walls' grain, soot and streaks; dark iron rusts (facades.js).
@@ -72,16 +72,24 @@
         part(col,x,y,z,w,h,b,ry,finish,kind,rx,rz);
       };
     }
+    // Drawn by the building kit (core/kit.js), one draw for each shape and finish: the parts that throw a shadow in one kit,
+    // those too far off to in another. Nothing is welded: the weathered finishes would lose their grain.
     function finish() {
+      const kinds=new Map(), lamp=finishes.lamp, leaves=finishes.foliage;   // foliage and crown are one material
+      const kit=()=>K.kit({ cast:(m,shadow)=>shadow && m!==lamp, receive:m=>m!==lamp, each(mesh,m) {
+        mesh.name='NYC '+title+' '+kinds.get(mesh.geometry);
+        if(m===leaves)mesh.renderOrder=1;   // after the solid walls, so leaves behind them are skipped
+      } });
+      const near=kit(), far=kit(), order=[];
       for(const {kind,finish,shadow,list} of groups.values()) {
-        const mesh=new T.InstancedMesh(shape(kind,!shadow && list.length>200),finishes[finish],list.length);
-        list.forEach(([mat,col],i)=>{ mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col); });
-        mesh.name='NYC '+title+' '+kind;
-        if(finish==='foliage' || finish==='crown')mesh.renderOrder=1;   // after the solid walls, so leaves behind them are skipped
-        mesh.castShadow=shadow && finish!=='lamp';
-        mesh.receiveShadow=finish!=='lamp';
-        parent.add(mesh);
+        const g=shape(kind,!shadow && list.length>200), k=shadow?near:far;
+        if(!kinds.has(g))kinds.set(g,kind);
+        order.push([shadow,g,finishes[finish]]);
+        for(const [mat,col] of list)k.part(g,finishes[finish],col,mat);
       }
+      // added in the order the parts were made, near and far in turn, as before: look.js gives out its contact shadows in that order
+      const made=[near.finish(parent,true),far.finish(parent,false)];
+      for(const [shadow,g,m] of order) { const mesh=made[shadow?0:1].find(x=>x.geometry===g && x.material===m); if(mesh)parent.add(mesh); }
     }
     return {part,rod,local,finish,near:b=>{shadow=b;}};
   }
@@ -135,7 +143,7 @@
         grad.addColorStop(1,'rgba(15,12,10,0)');g.fillStyle=grad;g.fillRect(0,0,16,64);
       })));
       shade.wrapT=T.ClampToEdgeWrapping;
-      const m=batch.mesh(new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),false);
+      const m=batch.mesh(K.mat.basic({map:shade,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),false);
       m.name='NYC contact';parent.add(m);
     }
     return {edge,finish};
@@ -762,7 +770,7 @@
     }
     function finish(){
       if(!batch.i.length)return;
-      const mesh=batch.mesh(new T.MeshBasicMaterial({color:col,map:K.glowTex,
+      const mesh=batch.mesh(K.mat.basic({color:col,map:K.glowTex,
         transparent:true,opacity:.315,depthWrite:false,blending:T.AdditiveBlending,
         polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),false);
       mesh.name='NYC lamplight';parent.add(mesh);

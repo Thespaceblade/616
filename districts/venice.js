@@ -11,7 +11,7 @@ window.VENICE = (() => {
   const { Solid, wind, area, inset } = LONDON, { pts, inside, near, lerp, clamp, small, skin, aged } = LONDON.parts;
   const hash = n => { const s = sin(n * 127.1 + 11.7) * 43758.5453; return s - floor(s); };
   let data = null;
-  const load = () => data || (data = fetch(`data/venice/rialto.json${window.V616 && V616.d ? '?v=' + V616.d : ''}`).then(r => { if (!r.ok) throw new Error('data/venice ' + r.status); return r.json(); }).catch(e => { data = null; throw e; }));
+  const load = () => data || (data = K.data('data/venice/rialto.json').catch(e => { data = null; throw e; }));
   // The bridge: its middle, the way it runs (local x from the San Polo side to the San Marco side) and its size
   const BR = { x: 2.3, z: -5.6, ry: -atan2(29, 37), half: 24, w: 11.2, span: 14.4, crown: 5.5, top: 6.5 };
   const local = (x, z) => { const a = x - BR.x, b = z - BR.z, c = cos(BR.ry), s = sin(BR.ry); return [a * c - b * s, a * s + b * c]; };
@@ -62,12 +62,12 @@ window.VENICE = (() => {
   }
 
   function finish(k) {
-    const std = (map, rough, metal, rep, x = {}, bump) => { let m = null; if (map) { m = skin(map).clone(); m.needsUpdate = true; m.repeat.set(1 / rep[0], 1 / rep[1]); } return new T.MeshStandardMaterial({ map: m, vertexColors: true, roughness: rough, metalness: metal, ...(bump && !small() ? { bumpMap: m, bumpScale: bump } : {}), ...x }); };
+    const std = (map, rough, metal, rep, x = {}, bump) => { let m = null; if (map) { m = skin(map).clone(); m.needsUpdate = true; m.repeat.set(1 / rep[0], 1 / rep[1]); } return K.mat({ map: m, vertexColors: true, roughness: rough, metalness: metal, ...(bump && !small() ? { bumpMap: m, bumpScale: bump } : {}), ...x }); };
     const put = (s, m, name, o) => { const q = s.mesh(m, { name, ...o }); if (q) { q.userData.keep = true; k.S.add(q); } };
     const wall = std('noise', .92, 0, [3.6, 3.6], {}, .014); wall.map = plaster().clone(); wall.map.needsUpdate = true; wall.map.repeat.set(1 / 3.6, 1 / 3.6); if (wall.bumpMap) wall.bumpMap = wall.map;
-    put(k.stucco, weather(k, aged(wall, .12), 'stucco', { fall: 1 }), 'Stucco'); put(k.brick, weather(k, aged(std('brick', .93, 0, [2.25, 2.4], {}, .018), .3), 'brick'), 'Brick'); put(k.stone, weather(k, aged(std(null, .72, 0, 1), .16), 'stone', { soil: .4, lift: 1.22 }), 'Istrian stone');
+    put(k.stucco, weather(k, aged(wall, .12), 'stucco', { fall: 1 }), 'Stucco'); put(k.brick, weather(k, aged(std('brick', .93, 0, [2.25, 2.4], {}, .018), .3), 'brick'), 'Brick'); put(k.stone, weather(k, aged(std(null, .72, 0, 1), .3), 'stone', { soil: .85, lift: 1.05 }), 'Istrian stone');
     put(k.roof, aged(std('slate', .88, 0, [2.6, 2.2], {}, .02), .6), 'Tiles'); put(k.flag, std('flags', .85, 0, [3.4, 3.4], {}, .012), 'Paving'); put(k.wood, std('wood', .72, 0, [1.3, 1.3], {}, .008), 'Timber');
-    put(k.paint, std(null, .34, .05), 'Painted'); put(k.metal, std(null, .52, .6), 'Metal'); put(k.glass, std(null, .06, .15, 1, { envMapIntensity: 2.1 }), 'Glass', { cast: false }); if (k.glow.p.length) put(k.glow, new T.MeshBasicMaterial({ vertexColors: true }), 'Lights', { cast: false });
+    put(k.paint, std(null, .34, .05), 'Painted'); put(k.metal, std(null, .52, .6), 'Metal'); put(k.glass, std(null, .06, .15, 1, { envMapIntensity: 2.1 }), 'Glass', { cast: false }); if (k.glow.p.length) put(k.glow, K.mat.basic({ vertexColors: true }), 'Lights', { cast: false });
   }
 
   // ---------------------------------------------------------------- ground, quays, water
@@ -84,22 +84,26 @@ window.VENICE = (() => {
   // The canal. calm: the shape dies away at the walls, so the water keeps to its bed; o.over lets some of it run up them.
   function water(k, o = {}) {
     const at = o.at || [0, 0], shape = o.shape || WATERBODY.swell([]), calm = (x, z) => { if (hypot(x - at[0], z - at[1]) > (o.reach || 75) || !k.wet(x, z)) return 0; const t = clamp(k.toShore(x, z, 9) / 7, 0, 1); return lerp(o.over || .12, 1, t * t * (3 - 2 * t)); };
-    const w = WATERBODY.surface(k.S, { at, r: 330, y: k.wy, shape, calm, col: '#27463e' });
-    LONDON.mirror(k, w.mesh, { y: k.wy, col: '#234a41', f: ['.07', '.23', '.018'], a: ['.17', '.1', '.09'], blur: '.055', reach: '24.', res: .55 }); WATERBODY.froth(w.mesh, { white: o.white }); k.level = w.h; return w;
+    // what stands on the banks shows in it softly, as in the Thames and the Regent's Canal (K.water.soft; LONDON.mirror: not on phones)
+    const soft = LONDON.mirror ? LONDON.mirror(k, { col: '#234a41', f: ['.07', '.23', '.018'], a: ['.17', '.1', '.09'], blur: '.055', reach: '24.', res: .55 }) : null;
+    const w = WATERBODY.surface(k.S, { at, r: 330, y: k.wy, shape, calm, col: '#27463e', soft });
+    WATERBODY.froth(w.mesh, { white: o.white }); k.level = w.h; return w;
   }
 
   // ---------------------------------------------------------------- houses
   // Stucco in the reds and ochres of the city over brick, pale stone round every opening. A front that looks on the canal gets its
   // floors, arched windows, shutters, balconies and a water door; the rest get plain windows, and the far ones only their walls.
-  const PLASTER = ['#d08c6c', '#c4735c', '#dfb27a', '#d3a468', '#e6cb9a', '#dcb88e', '#b9604e', '#ead9b6', '#cd8a63', '#dc9f88', '#d8bd8e', '#c97f5a'], SHUT = ['#2f4a3c', '#3d4b34', '#4a3427', '#2f4147', '#54402c'];
+  const DOOR = ['#3b4a33', '#4c3524', '#5a4632', '#2f3f3c', '#6a2f25'], PLASTER = ['#d08c6c', '#c4735c', '#dfb27a', '#d3a468', '#e6cb9a', '#dcb88e', '#b9604e', '#ead9b6', '#cd8a63', '#dc9f88', '#d8bd8e', '#c97f5a'], SHUT = ['#2f4a3c', '#3d4b34', '#4a3427', '#2f4147', '#54402c'];
   const face = (s, a, b, y0, y1) => s.quad([b[0], y0, b[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]]);
   // an opening w wide, h high with a round or pointed head, as a fan of points from the lower left round to the lower right
   const arch = (w, h, kind, n = 6) => { const r = w / 2, p = [[-r, 0]], y = h - (kind === 'ogee' ? r * 1.5 : kind === 'flat' ? 0 : r); if (kind === 'flat') return [[-r, 0], [-r, h], [r, h], [r, 0]]; for (let i = 0; i <= 2 * n; i++) { const t = PI - i / (2 * n) * PI; p.push([cos(t) * r, y + (kind === 'ogee' ? sin(t) * r * .92 + Math.pow(1 - abs(cos(t)), 3) * r * .58 : sin(t) * r)]); } p.push([r, 0]); return p; };
   function opening(k, x, y, w, h, kind, o = {}) {
-    const g = o.lit ? k.glow : k.glass, P = arch(w, h, kind, o.fine ? 4 : 2), F = arch(w + .34, h + .17, kind, o.fine ? 4 : 2); const h0 = hash(x * 3.7 + y * 9.1 + w); g.tint(o.lit ? '#ffc27a' : h0 < .2 ? '#6d675b' : h0 < .5 ? '#1c2830' : '#2b3a44', o.lit ? 1.25 : 1);      // a drawn curtain here and there
+    const g = o.door ? k.wood : o.lit ? k.glow : k.glass, P = arch(w, h, kind, o.fine ? 4 : 2), F = arch(w + .34, h + .17, kind, o.fine ? 4 : 2), d = o.fine ? .16 : .1; const h0 = hash(x * 3.7 + y * 9.1 + w); g.tint(o.door ? o.door : o.lit ? '#ffc27a' : h0 < .2 ? '#6d675b' : h0 < .5 ? '#1c2830' : '#2b3a44', o.lit ? 1.25 : 1);      // a drawn curtain here and there
     for (let i = 1; i + 1 < P.length; i++) g.tri([x + P[0][0], y + P[0][1], .02], [x + P[i + 1][0], y + P[i + 1][1], .02], [x + P[i][0], y + P[i][1], .02]);
-    k.stone.tint('#d9d1c0'); for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], c = F[i + 1], d = F[i]; k.stone.quad([x + a[0], y + a[1], .1], [x + b[0], y + b[1], .1], [x + c[0], y + c[1], .1], [x + d[0], y + d[1], .1]); if (o.fine) { k.stone.quad([x + d[0], y + d[1], .1], [x + c[0], y + c[1], .1], [x + c[0], y + c[1], 0], [x + d[0], y + d[1], 0]); k.stone.quad([x + b[0], y + b[1], .1], [x + a[0], y + a[1], .1], [x + a[0], y + a[1], .02], [x + b[0], y + b[1], .02]); } }
-    if (o.fine) { k.wood.tint('#4a3a2c'); k.wood.box(x - .03, y, .02, x + .03, y + h - (kind === 'flat' ? 0 : w * .25), .06, ''); k.wood.box(x - w / 2, y + h * .52, .02, x + w / 2, y + h * .52 + .05, .055, ''); }
+    k.stone.tint('#d9d1c0'); for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], c = F[i + 1], e = F[i]; k.stone.quad([x + a[0], y + a[1], d], [x + b[0], y + b[1], d], [x + c[0], y + c[1], d], [x + e[0], y + e[1], d]); if (o.fine) { k.stone.quad([x + e[0], y + e[1], d], [x + c[0], y + c[1], d], [x + c[0], y + c[1], 0], [x + e[0], y + e[1], 0]); k.stone.quad([x + b[0], y + b[1], d], [x + a[0], y + a[1], d], [x + a[0], y + a[1], .02], [x + b[0], y + b[1], .02]); } }
+    if (o.fine) { k.wood.tint('#4a3a2c'); k.wood.box(x - .03, y, .02, x + .03, y + h - (kind === 'flat' ? 0 : w * .25), .06, ''); if (!o.door) k.wood.box(x - w / 2, y + h * .52, .02, x + w / 2, y + h * .52 + .05, .055, ''); }
+    if (o.door && o.fine) { k.stone.tint('#bdb6a6'); k.stone.box(x - w / 2 - .22, y, 0, x + w / 2 + .22, y + .15, .42, 'b'); k.metal.tint('#2a2622'); for (const q of [-.12, .12]) k.metal.box(x + q - .025, y + h * .42, .06, x + q + .025, y + h * .42 + .16, .1, ''); }
+    if (o.bars) { k.metal.tint('#22201d'); for (let i = 0; i < 4; i++) { const u = x - w / 2 + (i + .5) * w / 4; k.metal.box(u - .014, y, d - .04, u + .014, y + h, d - .012, ''); } for (const v of [.3, .7]) k.metal.box(x - w / 2, y + h * v - .014, d - .045, x + w / 2, y + h * v + .014, d - .01, ''); }
   }
   function balcony(k, x0, x1, y) {
     const s = k.stone; s.tint('#dcd5c6'); s.box(x0, y - .2, 0, x1, y, .92, ''); s.box(x0, y + .86, .76, x1, y + 1, .94, ''); for (const x of [x0, x1 - .16]) s.box(x, y, .76, x + .16, y + .9, .94, ''); s.box(x0, y + .86, 0, x0 + .14, y + 1, .8, ''); s.box(x1 - .14, y + .86, 0, x1, y + 1, .8, '');
@@ -110,14 +114,16 @@ window.VENICE = (() => {
     const ry = atan2(c[1] - a[1], -(c[0] - a[0])), put = f => { const set = ['stucco', 'brick', 'stone', 'glass', 'wood', 'paint', 'glow', 'metal']; const old = set.map(q => k[q].m), M = new T.Matrix4().makeRotationY(ry).setPosition(c[0], 0, c[1]); set.forEach(q => k[q].m = M); f(); set.forEach((q, i) => k[q].m = old[i]); };
     put(() => {
       const bays = max(1, floor((L - 1) / (grand ? 2.55 : 3))), gap = L / bays, mid = grand ? min(bays - 2, bays > 6 ? 4 : 3) : 0, m0 = floor((bays - mid) / 2), shut = SHUT[floor(hash(b.i + 9) * SHUT.length)];
-      if (fine) { k.stone.tint('#cfc6b4'); k.stone.box(0, h - .42, 0, L, h - .12, .34, ''); for (let x = .6; x < L; x += 1.2) k.stone.box(x - .12, h - .66, 0, x + .1, h - .42, .26, ''); if (water) { k.stone.tint('#8d8a78'); k.stone.box(0, -1, 0, L, .5, .08, ''); } }
+      if (fine) { k.stone.tint('#cfc6b4'); k.stone.box(0, h - .42, 0, L, h - .12, .34, ''); for (let x = .6; x < L; x += 1.2) k.stone.box(x - .12, h - .66, 0, x + .1, h - .42, .26, ''); if (water) { k.stone.tint('#8d8a78'); k.stone.box(0, -1, 0, L, .5, .08, ''); } else { k.stone.tint('#b4ad9d'); k.stone.box(0, 0, 0, L, .5, .07, ''); } }
       for (let f = 0; f <= n; f++) {
-        const y0 = f ? G + (f - 1) * fh : water ? .15 : 0; if (fine && f && grand) { k.stone.tint('#d2cab9'); k.stone.box(0, y0 - .16, 0, L, y0 + .06, .16, ''); }
+        const y0 = f ? G + (f - 1) * fh : water ? .15 : 0; if (fine && f) { k.stone.tint('#d2cab9'); grand ? k.stone.box(0, y0 - .16, 0, L, y0 + .06, .16, '') : k.stone.box(.3, y0 - .1, 0, L - .3, y0 + .03, .09, ''); }
         for (let i = 0; i < bays; i++) {
           const x = (i + .5) * gap, main = grand && i >= m0 && i < m0 + mid, piano = f === 1 || f === 2, q = hash(id + i * 3.1 + f * 17.7), lit = !k.day && q > .8;
-          if (!f) { const door = water && (grand ? main && i === m0 + floor(mid / 2) : i === floor(bays / 2)); if (door) { opening(k, x, water ? -.9 : 0, min(2.1, gap * .8), 4, 'round', { fine, lit: false }); } else if (q < .75) { if (water) opening(k, x, 1.4, .9, 1.5, 'flat', { fine: 0, lit }); else opening(k, x, 0, min(1.9, gap * .7), 2.7, 'round', { fine: 0, lit: !k.day && q < .4 }); } continue; }
+          if (!f) { const door = water && (grand ? main && i === m0 + floor(mid / 2) : i === floor(bays / 2)); if (door) { opening(k, x, water ? -.9 : 0, min(2.1, gap * .8), 4, 'round', { fine, lit: false }); } else if (q < .75) { if (water) opening(k, x, 1.4, .9, 1.5, 'flat', { fine: 0, lit, bars: fine }); else if (fine && q > .3) opening(k, x, .5, min(1.7, gap * .62), 2.2, 'round', { fine, door: DOOR[floor(q * 97) % DOOR.length] }); else opening(k, x, fine ? .5 : 0, min(1.9, gap * .7), fine ? 2.2 : 2.7, 'round', { fine: 0, lit: !k.day && q < .4, bars: fine }); } continue; }
           const tall = main && piano, w = tall ? gap * .7 : min(1.15, gap * .46), H = tall ? fh * .8 : min(2.15, fh * .62); opening(k, x, y0 + (tall ? .1 : .75), w, H, main ? kind : kind === 'flat' ? 'flat' : 'round', { fine, lit });
           if (!main && fine) { k.stone.tint('#ded6c6'); k.stone.box(x - w * .5 - .26, y0 + .58, 0, x + w * .5 + .26, y0 + .72, .24, ''); }
+          if (!main && fine) { k.stone.tint('#d6cebd'); const top = y0 + .75 + H + .17; if (kind === 'flat') { k.stone.box(x - w * .5 - .3, top, 0, x + w * .5 + .3, top + .1, .24, ''); k.stone.box(x - w * .5 - .24, top - .07, 0, x + w * .5 + .24, top, .19, ''); } else k.stone.box(x - .1, top - .22, 0, x + .1, top + .12, .22, ''); }
+          if (!main && fine && q > .52 && q < .68) { const u0 = x - w * .46, u1 = x + w * .46, y = y0 + .72; k.paint.tint('#8c5238'); k.paint.box(u0, y, .1, u1, y + .17, .32, 't'); k.paint.tint('#3d6230'); k.paint.box(u0 + .03, y + .15, .12, u1 - .03, y + .27, .3, ''); for (let j = 0; j < 7; j++) { const u = lerp(u0 + .08, u1 - .08, hash(id + i + j * 5.3)), v = .13 + hash(j * 2.1 + i) * .13; k.paint.tint(['#c8343a', '#e06a8c', '#f2e9d8', '#d6452e'][floor(hash(b.i + i * 3 + f) * 4)]); k.paint.box(u - .045, y + .26, v, u + .045, y + .34, v + .08, ''); } }
           if (!main && fine && q > .25) { k.paint.tint(shut); for (const s of [-1, 1]) { const u = x + s * (w * .5 + .17 + w * .25); k.paint.box(u - w * .24, y0 + .75, .04, u + w * .24, y0 + .75 + H * (kind === 'flat' ? 1 : .82), .1, ''); } }
           if (tall && fine && i > m0) { k.stone.tint('#e2dccd'); k.stone.turn(x - gap / 2, .16, [[.17, y0], [.12, y0 + .15], [.1, y0 + H * .62], [.2, y0 + H * .72]], 8); }
           if (!main && fine && grand && piano && q > .72) balcony(k, x - w * .85, x + w * .85, y0 + .7);

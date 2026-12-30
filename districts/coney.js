@@ -31,15 +31,14 @@
   const pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const near2 = (p, x, z, d) => (p[0] - x) ** 2 + (p[1] - z) ** 2 < d * d;
 
-  // ------------------------------------------------------------------ workshop
-  const cube = new T.BoxGeometry(), drum = new T.CylinderGeometry(1, 1, 1, 12), drum6 = new T.CylinderGeometry(1, 1, 1, 6), egg = new T.SphereGeometry(1, 12, 8), eggLo = new T.IcosahedronGeometry(1, 1),
-    cone = new T.CylinderGeometry(0, 1, 1, 12), rock = new T.DodecahedronGeometry(1, 0), disc = new T.CylinderGeometry(1, 1, 1, 24);
+  // ------------------------------------------------------------------ the workshop (core/kit.js)
+  const SH = K.kit.shape, cube = SH.cube, drum = SH.drum(12), drum6 = SH.drum(6), egg = SH.ball(12, 8), eggLo = SH.ico, cone = SH.cone(12), rock = SH.rock, disc = SH.drum(24);
   [cube, drum, drum6, egg, cone, rock, disc].forEach(g => K.shared(g));
   function materials(night) {
     const M = {
-      paint: std('#fff', .55, .1), metal: std('#fff', .35, .7), matte: std('#fff', .9), wood: std('#fff', .88),
+      paint: K.surface('paint', { bare: true, roughness: .55, metalness: .1 }), metal: K.surface('metal', { roughness: .35, metalness: .7 }), matte: K.surface('matte', { bare: true, roughness: .9 }), wood: K.surface('timber', { bare: true }),
       glass: std('#fff', .1, .3, { transparent: true, opacity: .45, envMapIntensity: 1.3 }),
-      lit: new T.MeshBasicMaterial({ color: '#fff' }),
+      lit: K.mat.basic({ color: '#fff' }),
     };
     if (!night) M.lit = std('#fff', .5, 0);
     M.lit.userData.noShadow = M.glass.userData.noShadow = true;
@@ -47,34 +46,21 @@
   }
   // Instanced parts by geometry and finish, one colour each.
   let LO = false;           // a phone's build: rounder things get fewer sides
-  const drum8 = new T.CylinderGeometry(1, 1, 1, 7), drum4 = new T.CylinderGeometry(1, 1, 1, 4), disc12 = new T.CylinderGeometry(1, 1, 1, 12);
+  const drum8 = SH.drum(7), drum4 = SH.drum(4), disc12 = SH.drum(12);
   function kit(lo = LO) {
-    const groups = new Map(); let M = new T.Matrix4();
-    const mat = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).scale(V(w, h, d)).setPosition(x, y, z);
-    function at(x, y, z, ry, fn, rx = 0, rz = 0) { const prev = M; M = M.clone().multiply(mat(x, y, z, 1, 1, 1, rx, ry, rz)); fn(); M = prev; }
-    function part(g, m, col, tr) { const k = g.uuid + m.uuid; if (!groups.has(k)) groups.set(k, { g, m, list: [] }); groups.get(k).list.push([M.clone().multiply(tr), new T.Color(col)]); }
+    const k = K.kit({ ...K.kit.marked, cull: false }), { at, finish, count } = k;
     let odd = 0;        // a phone's build keeps every other one of the smallest members (balusters, ties, lattice bracing)
-    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => { if (lo && Math.max(w, h, d) < .9 && (odd++ & 1)) return; part(cube, m, col, mat(x, y, z, w, h, d, rx, ry, rz)); };
-    const cyl = (m, col, x, y, z, r, h, rx, ry, rz, g = drum) => part(lo ? (g === drum ? drum8 : g === disc ? disc12 : g) : g, m, col, mat(x, y, z, r, h, r, rx, ry, rz));
-    const ball = (m, col, x, y, z, w, h = w, d = w) => part(lo ? eggLo : egg, m, col, mat(x, y, z, w, h, d));
-    const tip = (m, col, x, y, z, r, h) => part(cone, m, col, mat(x, y, z, r, h, r));
-    const stone = (m, col, x, y, z, s, ry) => part(rock, m, col, mat(x, y, z, s, s * .7, s, 0, ry, 0));
+    const box = (m, col, x, y, z, w, h, d, rx, ry, rz) => { if (lo && Math.max(w, h, d) < .9 && (odd++ & 1)) return; k.put(cube, m, col, x, y, z, w, h, d, rx, ry, rz); };
+    const cyl = (m, col, x, y, z, r, h, rx, ry, rz, g = drum) => k.put(lo ? (g === drum ? drum8 : g === disc ? disc12 : g) : g, m, col, x, y, z, r, h, r, rx, ry, rz);
+    const ball = (m, col, x, y, z, w, h = w, d = w) => k.put(lo ? eggLo : egg, m, col, x, y, z, w, h, d);
+    const tip = (m, col, x, y, z, r, h) => k.put(cone, m, col, x, y, z, r, h, r);
+    const stone = (m, col, x, y, z, s, ry) => k.put(rock, m, col, x, y, z, s, s * .7, s, 0, ry, 0);
     // A square beam (or a round rod) between two points.
-    function beam(m, col, a, b, w, g = cube) { const A = V(...a), B = V(...b), u = B.clone().sub(A), L = u.length(); if (L < 1e-4) return; if (lo && w < .14 && L < 7 && (odd++ & 1)) return; part(g, m, col, new T.Matrix4().compose(A.lerp(B, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), u.normalize()), V(w, L, w))); }
+    function beam(m, col, a, b, w, g = cube) { if (lo && w < .14) { const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (L >= 1e-4 && L < 7 && (odd++ & 1)) return; } k.rod(g, m, col, a, b, w); }
     const rod = (m, col, a, b, r) => beam(m, col, a, b, r, lo ? drum4 : drum6);
-    function finish(parent, shadow = true) {
-      const out = [];
-      for (const { g, m, list } of groups.values()) {
-        const im = new T.InstancedMesh(g, m, list.length);
-        list.forEach(([a, c], i) => { im.setMatrixAt(i, a); im.setColorAt(i, c); });
-        im.castShadow = shadow && !m.userData.noShadow; im.receiveShadow = !m.userData.noShadow; im.frustumCulled = false;
-        parent.add(im); out.push(im);
-      }
-      groups.clear(); return out;
-    }
-    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => part(g, m, col, mat(x, y, z, w, h, d, 0, ry));   // K.nature.tree's put
-    const crown = (col, x, y, z, w, h, full) => part(K.leaves.clump(full), K.leaves.mat, col, mat(x, y, z, w, h, w, 0, x + z));
-    return { any, at, box, cyl, ball, crown, tip, stone, beam, rod, finish, count: () => { let n = 0; groups.forEach(g => { n += g.list.length; }); return n; } };
+    const any = (g, m, col, x, y, z, w, h, d, ry = 0) => k.put(g, m, col, x, y, z, w, h, d, 0, ry);   // K.nature.tree's put
+    const crown = (col, x, y, z, w, h, full) => k.put(K.leaves.clump(full), K.leaves.mat, col, x, y, z, w, h, w, 0, x + z);
+    return { any, at, box, cyl, ball, crown, tip, stone, beam, rod, finish, count };
   }
   // Merged flat-shaded faces with a colour each: prisms over footprints, ribbons, slopes.
   function poly() {
@@ -218,7 +204,7 @@
       });
       for (let i = 0; i < xs.length - 1; i++) for (let r = 0; r < NR; r++) { const a = i * (NR + 1) + r, b = a + NR + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
-      const m = new T.Mesh(g, std('#ffffff', .96, 0, { map: sandTex, vertexColors: true })); m.receiveShadow = true; m.name = 'Coney Island beach'; G.add(m);
+      const m = new T.Mesh(g, K.ground.grain(std('#ffffff', .96, 0, { map: sandTex, vertexColors: true }), .4, .7)); m.receiveShadow = true; m.name = 'Coney Island beach'; G.add(m);
       // Either end: a wash of the city's own beach colour over the last stretch, thickening to the edge, so the
       // district's textured sand and the plain beach beyond it meet without a seam.
       if (near) {
@@ -244,7 +230,7 @@
         const n = xs.length, P3 = new Float32Array(n * 2 * 3), U3 = [], I3 = []; for (let i = 0; i < n; i++) U3.push(xs[i] * .035, 1, xs[i] * .035, 0);
         for (let i = 0; i < n - 1; i++) { const a = i * 2; I3.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
         const g3 = new T.BufferGeometry(); g3.setAttribute('position', new T.BufferAttribute(P3, 3)); g3.setAttribute('uv', new T.Float32BufferAttribute(U3, 2)); g3.setIndex(I3);
-        const o = new T.Mesh(g3, new T.MeshBasicMaterial({ map: foamTex, color: night ? '#dfe8ea' : '#f4f8f8', transparent: true, opacity: op, depthWrite: false, fog: true })); o.frustumCulled = false; G.add(o);
+        const o = new T.Mesh(g3, K.mat.basic({ map: foamTex, color: night ? '#dfe8ea' : '#f4f8f8', transparent: true, opacity: op, depthWrite: false, fog: true })); o.frustumCulled = false; G.add(o);
         return { o, set(off, y = null) { const p = g3.attributes.position.array; xs.forEach((x, i) => { const zc = coastZ(x) + off + 1.5 * Math.sin(x * .05 + off * .3), yy = y ?? sandY(x, zc) + .03; p.set([x, yy, zc, x, yy, zc + w], i * 6); }); g3.attributes.position.needsUpdate = true; } };
       };
       const swash = strip(5, .55), surf = (near ? [0, 1, 2, 3] : [0, 1]).map(() => strip(near ? 4 : 7, .5));
@@ -393,7 +379,7 @@
         for (const [a, b] of legs) for (let u = 0; u <= 1; u += .04) pp.push(a.clone().lerp(b, u));
         const geo = new T.BufferGeometry(), pos = new Float32Array(pp.length * 3), col = new Float32Array(pp.length * 3); pp.forEach((q, i) => pos.set([q.x, q.y, q.z], i * 3));
         geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
-        const o = new T.Points(geo, new T.PointsMaterial({ map: K.glowTex, size: 1.6, vertexColors: true, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false; g.add(o);
+        const o = new T.Points(geo, K.fx.points('glow', { map: K.glowTex, size: 1.6, vertexColors: true, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false; g.add(o);
         const c = new T.Color(); ctx.up(t => { pp.forEach((q, i) => { c.setHSL(((q.y / 80) * .5 + t * .03) % 1, .85, .6); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }); geo.attributes.color.needsUpdate = true; });
       }
       anchors.jump = [x, 80, z]; labels.push(['Parachute Jump', x, 86, z]);
@@ -437,7 +423,7 @@
         const pp = []; for (let i = 0; i < 180; i++) { const a = i / 180 * pi * 2; pp.push(Math.cos(a) * RO, Math.sin(a) * RO, 1.95); } for (let i = 0; i < 100; i++) { const a = i / 100 * pi * 2; pp.push(Math.cos(a) * RI, Math.sin(a) * RI, 1.95); }
         for (let i = 0; i < 16; i++) { const a = i / 16 * pi * 2; for (let u = .12; u < 1; u += .07) pp.push(Math.cos(a) * RO * u, Math.sin(a) * RO * u, 1.9); }
         const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pp, 3));
-        const o = new T.Points(geo, new T.PointsMaterial({ map: K.glowTex, size: 1.15, color: '#ffd690', transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false; wheel.add(o);
+        const o = new T.Points(geo, K.fx.points('glow', { map: K.glowTex, size: 1.15, color: '#ffd690', transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false; wheel.add(o);
       }
       anchors.wheel = [x, HUB, z]; labels.push(['Wonder Wheel', x, 52, z]);
     }
@@ -886,7 +872,7 @@
       [[-338, -96], [-262, -118], [-212, -121], [-330, -8], [-180, -72], [-176, 10], [-262, 44]].forEach(([x, z], i) => {
         k.cyl(Mt.metal, '#c9ccd0', x, 15, z, .32, 30); const ry = Math.atan2(pc[0] - x, pc[1] - z);
         k.box(Mt.metal, '#3a3f44', x, 30.5, z, 6, 3, .5, 0, ry, 0);
-        if (near) { for (let r = 0; r < 4; r++) { const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: night ? ['#ff4fa0', '#ffd23a', '#3ad0ff', '#7dff6a'][(i + r) % 4] : ['#c9628f', '#c9b05a', '#5aa9c4', '#7dbd72'][(i + r) % 4] })); m.rotation.x = pi / 2; m.position.set(x, 12 + r * 3.6, z); G.add(m); } }
+        if (near) { for (let r = 0; r < 4; r++) { const m = new T.Mesh(ringG, K.mat.basic({ color: night ? ['#ff4fa0', '#ffd23a', '#3ad0ff', '#7dff6a'][(i + r) % 4] : ['#c9628f', '#c9b05a', '#5aa9c4', '#7dbd72'][(i + r) % 4] })); m.rotation.x = pi / 2; m.position.set(x, 12 + r * 3.6, z); G.add(m); } }
       });
       anchors.ballpark = [pc[0], 0, pc[1]]; labels.push(['Brooklyn Cyclones ballpark', pc[0], 26, pc[1]]);
     }
@@ -1023,21 +1009,21 @@
     }
     const mA = A.mesh(std('#fff', .82, .02, { vertexColors: true }), true); mA.name = 'Coney Island buildings'; G.add(mA);
     const mB = B.mesh(std('#fff', .92, 0, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), false); mB.name = 'Coney Island ground'; G.add(mB);
-    if (shop.n) G.add(shop.mesh(night ? new T.MeshBasicMaterial({ vertexColors: true, color: '#e0a860' }) : std('#fff', .15, .5, { vertexColors: true }), false));
+    if (shop.n) G.add(shop.mesh(night ? K.mat.basic({ vertexColors: true, color: '#e0a860' }) : std('#fff', .15, .5, { vertexColors: true }), false));
     k.finish(G, near); kn.finish(G, false);
     if (night && near) {
       const cloud = (list, size, op) => {
         if (!list.length) return; const pos = new Float32Array(list.length * 3), col = new Float32Array(list.length * 3), c = new T.Color();
         list.forEach((q, i) => { pos.set([q[0], q[1], q[2]], i * 3); c.set(q[3]); col.set([c.r, c.g, c.b], i * 3); });
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
-        const o = new T.Points(g, new T.PointsMaterial({ map: K.glowTex, size, vertexColors: true, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false; G.add(o); return o;
+        const o = new T.Points(g, K.fx.points('glow', { map: K.glowTex, size, vertexColors: true, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false; G.add(o); return o;
       };
       const tw = cloud(bulbs, .95, .9); if (tw) ctx.up(t => { tw.material.opacity = .78 + .12 * Math.sin(t * 3); });
       cloud(lamps.map(q => [q[0], q[1], q[2], '#ffdca8']), 3.2, .6);
       // a few real lights where the crowd would be: local pools only
       const spots = [[157, 9, 12, '#ffd9a0', 1.5], [205, 9, -20, '#ffc890', 1.5], [135, 7, 48, '#ffd9a0', 1.2], [20, DECK + 6, 100, '#ffe6c0', 1.2], [-95, 7, 86, '#ffd0a0', 1.2], [30, 8, 22, '#ffc8a0', 1.2], [275, 9, -60, '#ffe2b0', 1.2]]
         .concat(lightAt.sort((a, b) => b[4] - a[4]).slice(0, ctx.phone ? 2 : 7));
-      for (const [x, y, z, col, s] of spots.slice(0, ctx.phone ? 6 : 14)) { const l = new T.PointLight(col, 5 * s, 60, 1.6); l.position.set(x, y, z); G.add(l); }
+      for (const [x, y, z, col, s] of spots.slice(0, ctx.phone ? 6 : 14)) { const l = K.lamp('lamp', col, 5 * s, 60, 1.6); l.position.set(x, y, z); G.add(l); }
     }
 
     // ---- what event code can stand on

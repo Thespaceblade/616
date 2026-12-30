@@ -25,7 +25,7 @@ window.HEIST = (() => {
   'use strict';
   const T = THREE, PI = Math.PI, { cv, tex } = K;
   const SKINS = ['#d6956e', '#704634', '#bf805d', '#e7b990', '#dba27e'], skinTo = c => Object.fromEntries(SKINS.map(s => [s, c]));
-  const MAT = new Map(), mat = (c, rough = .7, metal = 0, o) => { const k = c + rough + metal; if (!MAT.has(k)) MAT.set(k, K.shared(new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(k); };
+  const MAT = new Map(), mat = (c, rough = .7, metal = 0, o) => { const k = c + rough + metal; if (!MAT.has(k)) MAT.set(k, K.shared(K.mat({ color: c, roughness: rough, metalness: metal, ...o }))); return MAT.get(k); };
   function on(parent, g, m, p, s = [1, 1, 1], r = [0, 0, 0]) { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
   const GEO = {}, geo = (k, f) => GEO[k] || (GEO[k] = K.shared(f())), box = () => geo('box', () => new T.BoxGeometry(1, 1, 1)), ball = () => geo('ball', () => new T.SphereGeometry(1, 14, 10));
 
@@ -42,7 +42,7 @@ window.HEIST = (() => {
   }
 
   // The eagle in its ring on the sleeve, grey on navy.
-  const eagle = () => geo('eagle', () => K.shared(new T.MeshStandardMaterial({ roughness: .8, map: tex(cv(128, 128, g => {
+  const eagle = () => geo('eagle', () => K.shared(K.mat({ roughness: .8, map: tex(cv(128, 128, g => {
     g.fillStyle = '#1b2434'; g.fillRect(0, 0, 128, 128); g.translate(64, 64); g.strokeStyle = g.fillStyle = '#8e98a6';
     g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 56, 0, 7); g.stroke();
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -18); g.lineTo(s * 15, -30); g.lineTo(s * 45, -24); g.lineTo(s * 49, 6); g.lineTo(s * 36, 0); g.lineTo(s * 35, 16); g.lineTo(s * 24, 9); g.lineTo(s * 22, 25); g.lineTo(s * 11, 17); g.lineTo(0, 46); g.fill(); }
