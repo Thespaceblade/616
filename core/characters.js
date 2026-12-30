@@ -2176,6 +2176,12 @@ window.CH = (() => {
     });
   }
   const gripCentre=vec([0,-.07,.022]),haftCentre=vec([0,-.085,.04]);
+  // Put a tool with a thick handle (about 18 mm in radius) into a hand made with the grip 'haft'. Its handle is along +y with the fist at its
+  // origin, the head up. It then goes where the hand goes. palm: which way the palm faces, in the trunk's frame (none: as the pose has it).
+  function wield(arm,o,{tilt=.38,slant=.14,palm}={}){
+    arm.hand.add(o);arm.grip.copy(haftCentre);if(palm)arm.wrist.hint=palm;
+    arm.wrist.axis=null;arm.wrist.tool={o,at:haftCentre,tilt,slant};arm.orient();return o;
+  }
 
   // ---------------------------------------------------------------- shoes
   // Heel at z = -.075, toe at z = .195, sole on y = 0 (in the foot frame).
@@ -3035,7 +3041,7 @@ window.CH = (() => {
       if(is('thor')){
         const hammer=group(hands[0],0,0,0);
         if(throwing)thrown=hammer;
-        arms[0].grip.copy(haftCentre);arms[0].wrist.tool={o:hammer,at:haftCentre,tilt:fly?.7:.38,slant:.14};arms[0].orient();
+        wield(arms[0],hammer,fly?{tilt:.7}:{});
         bone(hammer,hide,[0,-.132,0],[0,.326,0],.0185);
         for(let i=0;i<9;i++)section(hammer,steel,[0,-.12,0],[0,.29,0],i/10,i/10+.022,.0195);
         plate(hammer,steel,[[-.154,.279],[-.129,.254],[.129,.254],[.154,.279],[.154,.401],[.129,.426],[-.129,.426],[-.154,.401]],.155).position.z=-.078;
@@ -3523,6 +3529,6 @@ window.CH = (() => {
   // skull(angle, y) is the point of the skin there, angle 0 in front and + towards +x; skull.front(x, y) is how far forward the face is. The eyes are at y = 0, x = +-.034.
   const skull=fig=>fig.rig.skull;
   const api={skull,figure,settle,fit,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
-    hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
+    wield,hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
   return api;
 })();

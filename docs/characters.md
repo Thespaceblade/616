@@ -60,7 +60,7 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
    - `dev/characters.html?who=...` close up, from four sides, at night. Add it to the list in `dev/characters.js`.
    - `node tools/look/events.mjs harlem battle@portal` opens real events and zooms in on their figures from the event's own camera, with triangles, draws, seconds and memory. A figure is finished when it is right there.
 
-**What a hand holds** goes at `rig.arms[i].grip`, the middle of the closed hand in the frame of `rig.arms[i].palm`. A giant's fist closes further out than a man's, so do not write the numbers into a scene. A tool with a thick handle can follow the hand by itself, as Thor's hammer does: give the hand the `haft` grip and set `rig.arms[i].wrist.tool = { o, at, tilt, slant }` (`o`: the tool, its handle along +y and in the hand's group; `at`: the middle of the fist; `tilt`: how far the wrist is cocked, in radians; `slant`: how the handle lies across the palm). A prop that stays where the scene puts it uses `wrist.axis`, as before.
+**What a hand holds** goes at `rig.arms[i].grip`, the middle of the closed hand in the frame of `rig.arms[i].palm`. A giant's fist closes further out than a man's, so do not write the numbers into a scene. A tool with a thick handle can follow the hand by itself, as Thor's hammer does: make the figure with `hands: 'haft'` and call `CH.wield(rig.arms[i], tool, { tilt, slant, palm })`, the tool's handle along +y with the fist at its origin. A prop that stays where the scene puts it uses `wrist.axis`, as before.
 
 **Variants** share parts: Bucky in 1943 and as the Winter Soldier have one face (`head: 'bucky'`) and two outfits.
 
