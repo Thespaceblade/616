@@ -126,7 +126,7 @@
       top: w.top, mid: w.mid, sunDir: w.sunDir.toArray(), sunTrue: w.sunDir.toArray(), lightDir: w.keyDir.toArray(), moonDir: w.moon ? w.keyDir.toArray() : undefined,
       sc: w.moon ? TIME.night.sc : w.sun, stars: w.stars ?? p.stars, moon: (w.stars ?? 1) > .5 && day < .5 ? 1 : 0,
       clouds: kind === 'cumulus' ? { kind, cover: +cl.cover.toFixed(2), cirrus: +(cl.cirrus || 0).toFixed(2) } : { kind, cirrus: 0 },
-      weather: x.rain > .5 ? 'rain' : x.snow > .5 ? 'snow' : x.smoke > .5 ? 'ash' : 'none',
+      weather: x.rain > .5 ? 'rain' : x.snow > .5 || x.flurry > .5 ? 'snow' : x.smoke > .5 ? 'ash' : 'none',
       fog: { haze: p.fog.haze * (w.haze ?? 1), height: p.fog.height, bank: p.fog.bank || 0, tint: p.fog.tint }, ...street, ...brood, ...extra };
   }
   // The options lib.js K.sky(S, o) takes, as a preset here.

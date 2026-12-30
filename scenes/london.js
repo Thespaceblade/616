@@ -23,6 +23,7 @@
       for (const l of v.labels) S.label(...l);
     }
     SC[key] = { at: v.ll, r: 600, sky: 0, build, bare: true, away: true, building: v.building, spots: Object.keys(v.spots || {}) };
+    SC[key].points = () => Object.entries(v.spots || {}).map(([id, c]) => ({ id, name: { colonnade: 'Colonnade', court: 'Courtyard', air: 'From above', walkway: 'High walkway', footway: 'Roadway', river: 'River', towpath: 'Towpath', street: 'High Street', railway: 'Railway bridge' }[id] || id, p: c.p, t: c.t, fov: c.fov, ...(c.eye === 0 ? { orbit: v.orbit || { dist: [.3, 1.8], polar: [.5, 1.6] }, maxPolar: PI * .52 } : { eye: true }) }));      // where else to stand (core/viewpoints.js)
   }
 
   // The Thames at Greenwich, looking across to the Isle of Dogs.
@@ -77,6 +78,7 @@
       await step(() => LONDON.river(k)); await step(() => LONDON.banks(k, { rail: 'black', skip: (x, z) => { const [u, v] = k.onBridge(x, z); return Math.abs(u) < 60 && Math.abs(v) < 32; } })); await step(() => LONDON.lamps(k, { r: 420, step: 34 })); await step(() => LONDON.furniture(k));
       await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k, { skip: k.offBridge }));
       await step(() => LONDON.trees(k, { near: 190, cols: ['#42532c', '#3b4d28', '#4a5930', '#374925'] })); await step(() => LONDON.backdrop(k, BRIDGE));
+      await LONDON.events?.londonBridge?.(k, step);      // what happened here (scenes/towerbridge-event.js)
     },
   });
 

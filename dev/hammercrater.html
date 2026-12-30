@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hammer crater environment (development)</title>
+<!-- The crater site in New Mexico (scenes/hammercrater.js): dev/hammercrater.html?view=main, wide, pit, hammer, corridor, inside, gallery,
+     gate, yard, north, above, phone. It is an environment with empty character slots, not an event on the site.
+       ?still=0        runs the loop (the rain falls)
+       ?slots=test     a labelled test block in every slot, to check the slots themselves
+       ?rain=.3&wet=.5 the weather settings; any number setting of the layout can be given this way
+       ?hammer=0       the hammer left out
+       ?ui=0           without the bars, for pictures -->
+<base href="../">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .dcbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 14px Roboto, system-ui, sans-serif; }
+  .dcbar a { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .dcbar a[aria-current] { background: #16202a; color: #fff; }
+  .dcnote { position: fixed; z-index: 5; left: 12px; bottom: 12px; max-width: min(520px, calc(100vw - 24px)); margin: 0; padding: 9px 12px; background: #fffffff0; color: #16202a; border-radius: 3px; font: 13px/1.45 Roboto, system-ui, sans-serif; }
+  .bare .dcbar, .bare .dcnote, .bare .labels { display: none; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="dc-stage"><p class="load">Building the crater</p><div class="labels"></div></div>
+<nav class="dcbar" id="dcbar" aria-label="Views"></nav>
+<p class="dcnote" id="dcnote"></p>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const VIEWS = { main: 'Main', wide: 'Wide', pit: 'In the crater', hammer: 'The hammer', corridor: 'Corridor', inside: 'Inside a corridor', gallery: 'Gallery', gate: 'Gate', yard: 'Yard', north: 'North side', above: 'From above', phone: 'Phone' };
+  const q = new URLSearchParams(location.search), now = VIEWS[q.get('view')] ? q.get('view') : null, test = q.get('slots') === 'test';
+  if (q.get('ui') === '0') document.body.classList.add('bare');
+
+  // A block 1.8 m high with the slot's name on it, facing the way a figure would. Only for this page.
+  const block = name => () => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#c4c8cc'; g.fillRect(0, 0, 256, 512); g.fillStyle = '#16202a'; g.textAlign = 'center'; g.font = '700 34px Arial'; g.fillText('TEST', 128, 120); g.font = '24px Arial'; g.fillText(name.replace(/_/g, ' '), 128, 170, 236); g.beginPath(); g.moveTo(128, 330); g.lineTo(168, 260); g.lineTo(88, 260); g.fill();
+    const map = new THREE.CanvasTexture(c); map.encoding = THREE.sRGBEncoding; const plain = new THREE.MeshStandardMaterial({ color: '#9aa0a6', roughness: .6 }), face = new THREE.MeshStandardMaterial({ map, roughness: .6 }), geo = new THREE.BoxGeometry(.5, 1.8, .32); geo.translate(0, .9, 0);
+    return new THREE.Mesh(geo, [plain, plain, plain, plain, face, plain]);
+  };
+  // Laid over the default layout of the scene; the format is described at the top of scenes/hammercrater.js.
+  window.CRATER_LAYOUT = L => {
+    for (const k of ['rain', 'wet', 'scrub', 'light', 'seed']) if (q.has(k)) L.settings[k] = +q.get(k);
+    if (q.get('hammer') === '0') L.props = L.props.filter(p => p.id !== 'hammer');
+    if (test) for (const [name, s] of Object.entries(L.slots)) s.figure = block(name);
+    return L;
+  };
+
+  const link = o => { const p = new URLSearchParams(q); for (const [k, v] of Object.entries(o)) if (v == null) p.delete(k); else p.set(k, v); return `${location.pathname}?${p}`; }, loop = q.get('still') === '0';
+  document.getElementById('dcbar').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="${link({ view: k })}"${k === (now || 'main') ? ' aria-current="page"' : ''}>${n}</a>`).join('') + `<a href="${link({ still: loop ? null : 0 })}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ slots: test ? null : 'test' })}">${test ? 'Empty the slots' : 'Test blocks in the slots'}</a>`;
+  document.getElementById('dcnote').textContent = test ? 'Test blocks stand in the character slots. They are not part of the environment.' : 'Environment only. The character slots are empty.';
+  window.craterView = NYC.makeView(document.getElementById('dc-stage'), 'hammercrater', { wheel: true });
+  NYC.redraw();
+})();
+</script>
+</body>
+</html>

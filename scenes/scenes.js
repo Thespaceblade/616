@@ -152,7 +152,7 @@ window.SC = (() => {
     // Real scale: the Avengers stand on the viaduct deck in front of Grand Central, 1.8 m tall among 2 m soldiers.
     // They stand where the bridge from Pershing Square lands on the roadway in front of the terminal (the district's anchor).
     const hp = mid.at('hero'), hero = [hp[0], hp[2]], deckY = mid.anchors.deckY;
-    const lev = CHI.invasion(S, { met, gct, chr, pc, heist, ix: B.ix, gc: mid.anchors.terminal, hero: [hero[0], deckY, hero[1]], spots: spots(B.ix, heist ? 30 : 80, gct[0], gct[1], 300, rng(31), 2) }).lev;
+    const { lev, divers } = CHI.invasion(S, { met, gct, chr, pc, heist, ix: B.ix, when: K.still ? 28 : null, gc: mid.anchors.terminal, hero: [hero[0], deckY, hero[1]], spots: spots(B.ix, heist ? 30 : 80, gct[0], gct[1], 300, rng(31), 2) });
     // the still's frame: origin at the Avengers on the deck, x to the east side of Park Avenue, z south along it
     const sx = Math.sin(GRID), sz = Math.cos(GRID), fr = (lx, ly, lz) => [hero[0] + lx * sz + lz * sx, deckY + ly, hero[1] - lx * sx + lz * sz];
     S.frameAt = fr; S.maxPolar = Math.PI * .8;
@@ -199,6 +199,11 @@ window.SC = (() => {
     if (K.still && !heist) {
       // On a wide screen it stands clear of the Vanderbilt statue's pedestal, whose bare side would fill the left of the view.
       S.still = 28; S.cam = innerWidth < innerHeight * .8 ? cam(fr(-2.5, 2.4, -7.5), fr(2, 7, 30), 60) : cam(fr(-3, 2.5, -5.3), fr(8.5, 7, 30), 60); S.orbit = { az: [-.5, .5], dist: [.45, 1.05], polar: [1.05, Math.PI * .62] };
+      // The other viewpoint (core/viewpoints.js): the portal over Stark Tower and the Leviathans on their way down, from over Murray Hill.
+      const tall = innerWidth < innerHeight * .8, w = tall ? [mg(met, 330, -760), 190, 350, 74] : [mg(met, 330, -620), 150, 370, 62];
+      // Those two are behind the camera of the main view, and drawn from here alone.
+      divers.forEach(o => { o.visible = false; });
+      S.viewpoints = [{ id: '', name: 'The team' }, { id: 'portal', name: 'The portal', p: [w[0][0], w[1], w[0][1]], t: [met[0], w[2], met[1]], fov: w[3], orbit: { az: [-.3, .3], dist: [.8, 1.15], polar: [1.6, 2] }, only: divers }];
       if (window.STK) { await pause(); const k = battleStill(S, fr, deckY); await pause(); battleStreets(S, k, paved, fr, deckY, mid.anchors); k.finish('Park Avenue viaduct, still'); STK.hold(S); }
     }
     if (K.still && heist) {
@@ -217,11 +222,8 @@ window.SC = (() => {
   // Park Avenue at 40th Street for the heist's still. Frame: x east, z north toward the tower (metres from it), y up.
   function heistStill(S, hf, an) {
     const o = hf(0, 0, 0), n = hf(0, 0, 1), ry = Math.atan2(n[0] - o[0], n[2] - o[2]), PI = Math.PI;
-    const fig = (kind, x, z, o2) => { const q = hf(x, 0, z); try { return CH.figure(S, kind, q[0], q[2], { y: .12, ry, ...o2 }); } catch (e) { return null; } };
-    // Rogers in the suit, Banner as the Hulk, and two in plain dark clothes for Stark and Lang (characters.js has no
-    // figure of either out of armour): its civilians, as they are.
-    const team = [fig('civilian', 1.9, -348.6, { pose: 'stand', outfit: 'tailored', build: 'average', ry: ry + .2 }), fig('cap', 3.5, -348.9, { pose: 'stand', ry: ry - .05 }),
-      fig('civilian', 5.0, -348.4, { pose: 'watch', outfit: 'student', build: 'slim', ry: ry - .2 }), fig('hulk', 6.9, -346.6, { pose: 'stand', ry: ry - .3 })];
+    // Rogers, Stark, Lang and Banner as they arrive: scenes/heist-team.js.
+    const team = window.HEIST ? HEIST.place(S, HEIST.slots, (x, z) => { const q = hf(x, 0, z); return [q[0], q[2]]; }, { y: .12, ry, tall: innerWidth < innerHeight * .8 }) : [];
     const p = hf(1.2, 2.5, -348.6); S.label('Arrived from 2023', ...p);
     const k = STK.kit(S, { seed: 2023 }), rnd = k.rnd;
     k.push(o[0], .1, o[2], ry);
@@ -245,7 +247,7 @@ window.SC = (() => {
     P(-11.8, -342.6, 1.4, { pose: 'crouch' }); P(-6.2, -340.4, 3.1, { pose: 'run' }); P(12.6, -340, -1.4, { pose: 'gesture', role: 'cop' }); P(-12.8, -337, 1.6, { pose: 'gesture', role: 'cop' });
     P(4, -335, 3, { pose: 'run' }); P(-2, -328, 2.8, { pose: 'run' }); P(7, -320, 3.3, { pose: 'run' });
     k.finish('Heist street, still');
-    const was = S.onStill; S.onStill = t => { was && was(t); team.forEach((f, i) => { if (f && f.rig && f.rig.head) f.rig.head.rotation.x = i === 3 ? -.42 : -.5; }); };
+    const was = S.onStill; S.onStill = t => { was && was(t); if (team.length) HEIST.look(team); };
     STK.hold(S);
   }
   // The bridge deck at the frozen moment: what the invasion has left on it, and who is still there.
@@ -995,7 +997,7 @@ window.SC = (() => {
   function streetlightsAuto(S, B, cx, cz, rad, R) { const pts = spots(B.ix, 50, cx, cz, rad, R, 2); K.streetlights(S, pts.map(([x, z, a]) => [x, z, a])); pts.slice(0, 10).forEach(([x, z]) => { const p = new T.PointLight('#ffcf8a', 1.6, 30, 1.6); p.position.set(x, 8, z); S.add(p); }); }
 
   const REG = {
-    battle: { data: 'battle', build: async (S, D) => battle(S, D, false) },
+    battle: { data: 'battle', build: async (S, D) => battle(S, D, false), points: S => S.viewpoints || [] },   // none while the scene runs (?still=0): its beats drive the camera
     heist: { data: 'battle', build: async (S, D) => battle(S, D, true) },
     void: { data: 'battle', build: voidScene },
     rebirth: { data: 'rebirth', build: rebirth, batch: false },   // few draws to save; merged, its walls lost their front-to-back order (+0.9 ms)
