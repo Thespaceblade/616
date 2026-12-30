@@ -105,7 +105,7 @@ Then open http://localhost:8616.
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there |
 | `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
-| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`) |
+| `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by four small places in Washington, D.C. (`scenes/dc.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
 | `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers |
@@ -131,6 +131,9 @@ Then open http://localhost:8616.
   landmasses, cut along the gaps in its ground: `tools/world/pieces.mjs` reads the gaps off the scene and `tools/world/pieces.py`
   cuts them (`data/earth-pieces.json`, `data/earth-cuts.webp`). Run both again if that ground changes.
   A new scene file must be added to `NEED` in `core/engine.js` (and to `OWN` if only its file registers the key).
+  A scene whose event is not finished is left out of `core/engine.js` and `pages/data.js`, so no page can open it: it has a page in
+  `dev/`, which `PAGE` in `tools/perf/run.mjs` names so that its budget is still checked. The Malibu coast (`scenes/malibu.js`,
+  `dev/malibu.html`) is one: `scenes/malibu-armor.js` says what the armor model it waits for must provide.
 - **The Earth.** `tools/world/earth.py` cuts the whole planet into glass panes along its real coastlines for the map's globe
   (`data/earth-*.webp`, `core/world.js`), and `tools/world/medal.mjs` takes the front page's Earth from that globe
   (`data/earth-medal.webp`; run it again if the globe's look changes). A click on it puts the globe itself in the same place, so

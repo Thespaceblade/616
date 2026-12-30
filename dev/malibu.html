@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Malibu coast set (development)</title>
-<!-- dev/malibu.html#shore, #launch, #out, #skim, #chase, #land, #coast: the set (scenes/malibu.js) from each of its places. ?at=<seconds> holds
-     another moment along the flight path, ?still=0 runs it.
-     dev/malibu.html#poses: core/flight.js alone, on an empty floor. Two plain figures from core/characters.js, neither made to fly,
-     go through the five poses and one short path. ?fig=<kind> puts any figure of CH.kinds in the second place, ?at=<seconds> holds a moment. -->
+<title>Malibu coast (development)</title>
+<!-- The unfinished Malibu first flight (scenes/malibu.js) and its cameras: dev/malibu.html#shore, #launch, #out, #skim, #chase, #land, #coast.
+     The armor model is pending, so the scene is not on the site. Options: ?still=0 runs the loop; ?at=<seconds> holds a moment of the flight.
+     ?armor=rig fills the armor slot with a labelled test rig of plain blocks from a file (dev/malibu-test-rig.glb, made by
+     dev/malibu-test-rig.mjs), ?armor=code with a plain figure built in code: both only check the slot, and neither is part of the event.
+     dev/malibu.html#poses: core/flight.js alone, on an empty floor (dev/flight-poses.js). -->
 <base href="../">
+<link rel="icon" href="assets/icon-32.png">
 <link rel="stylesheet" href="pages/site.css">
 <style>
   .mbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
@@ -38,15 +40,22 @@
 <script src="city/districts.js"></script>
 <script src="scenes/scenes.js"></script>
 <script src="core/flight.js"></script>
+<script src="core/glb.js"></script>
+<script src="scenes/malibu-armor.js"></script>
 <script src="scenes/malibu.js"></script>
 <script src="dev/flight-poses.js"></script>
 <script src="core/engine.js"></script>
 <script>
 (() => {
-  const V = { ...MALIBU.SHOTS, poses: { name: 'Poses', note: 'core/flight.js on two figures: hover, launch, cruise, bank and brake, then a short flight of each.' } }, h = location.hash.slice(1), here = V[h] ? h : 'shore';
+  const V = { ...MALIBU.SHOTS, poses: { name: 'Poses', note: 'core/flight.js on a plain figure and the armor slot\'s test rig: hover, launch, cruise, bank and brake, then a short flight of each.' } }, k = location.hash.slice(1), here = V[k] ? k : 'shore';
+  const q = new URLSearchParams(location.search), test = q.get('armor'), loop = q.get('still') === '0';
   MALIBU.shot = here;
-  document.getElementById('mbar').innerHTML = Object.entries(V).map(([k, v]) => `<a href="dev/malibu.html#${k}"${k === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('');
-  document.getElementById('mnote').textContent = V[here].note;
+  if (test === 'rig') window.MALIBU_ARMOR_TEST = { file: q.get('file') || 'dev/malibu-test-rig.glb' };
+  if (test === 'code') window.MALIBU_ARMOR_TEST = { figure: S => CH.figure(S, 'civilian', 0, 0, { pose: 'stand', outfit: 'tactical', lod: 0 }) };
+  const link = (o, hash) => { const p = new URLSearchParams(q); for (const n in o) o[n] == null ? p.delete(n) : p.set(n, o[n]); const s = p.toString(); return `dev/malibu.html${s ? '?' + s : ''}#${hash}`; };
+  document.getElementById('mbar').innerHTML = Object.entries(V).map(([k, v]) => `<a href="${link({}, k)}"${k === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('')
+    + `<a href="${link({ still: loop ? null : 0 }, here)}">${loop ? 'Hold still' : 'Run'}</a><a href="${link({ armor: test ? null : 'rig' }, here)}">${test ? 'Empty the slot' : 'Test rig in the slot'}</a>`;
+  document.getElementById('mnote').textContent = here === 'poses' ? V.poses.note : test ? 'A technical test of the armor slot. It is not part of the event.' : 'Not finished: the place only. The armor model is pending. ' + V[here].note;
   addEventListener('hashchange', () => location.reload());
   window.view = NYC.makeView(document.getElementById('m-stage'), here === 'poses' ? 'flightPoses' : 'malibuFlight', { wheel: true });
   NYC.redraw();
