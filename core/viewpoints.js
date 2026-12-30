@@ -65,7 +65,8 @@
   }
 
   function row(v, host) {
-    const el = document.createElement('div'); el.className = 'points'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Viewpoints'); host.prepend(el);
+    const el = document.createElement('div'); el.className = 'points'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Viewpoints');
+    const zoom = document.createElement('div'); zoom.className = 'zoom'; zoom.append(...host.children); host.append(el, zoom);   // the zoom and Reset stay together where the row takes a line of its own
     // key: the event on screen; list: its viewpoints; first: the name of its main view; now: the one chosen ('' the main view); main: the camera the event opened
     // with, and S the scene it belongs to; turn: counts the choices, so that a later one ends the wait of an earlier one.
     let key = null, list = [], first = '', now = '', main = null, turn = 0, moving = false;
