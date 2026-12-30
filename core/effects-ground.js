@@ -47,7 +47,7 @@
       hot = exp( - r * 9. - y * 14. ) * exp( - fxAge * 2.2 ); f = max( f, max( jet * .8, mid ) ); f = clamp( ( f * 1.12 + ( lump - .5 ) * 1.5 - .42 ) * 2.6, 0., 1. ) * smoothstep( 0., .1, f ); return f * fxDust; }`;
   const SMOKE = `vec4 field( vec3 p, float far ) {
       float hot, k = dens( p, hot ); if ( k < .004 && hot < .01 ) return vec4( 0. ); float dummy, w = .35 + .65 * fxFront, s1 = dens( p + fxSun * .05 * w, dummy ), s2 = dens( p + fxSun * .13 * w, dummy ), a = k * 34. / w, lit = clamp( .5 + ( k - s1 ) * 1.5 + ( k - s2 ) * .7, .04, 1.4 ) * exp( - .95 * ( s1 + s2 ) );
-      vec3 c = fxDc * ( .56 + .5 * lit ) * ( fxAmb * ( .16 + .5 * smoothstep( 0., fxTall, p.y ) ) * ( 1. - .5 * k ) + fxSunC * lit ); return vec4( c * a + fxC * hot * fxHot * ( 3. + 30. * k ), a ); }`;
+      vec3 c = fxDc * ( .56 + .5 * lit ) * ( ( fxAmb + fxSunC * .07 ) * ( .42 + .5 * smoothstep( 0., fxTall, p.y ) ) * ( 1. - .35 * k ) + fxSunC * lit ); return vec4( c * a + fxC * hot * fxHot * ( 3. + 30. * k ), a ); }`;
 
   EFFECTS.shock = (S, opts = {}) => start(S, 'shock', opts, {
     defaults: { colour: '#ffb066', scale: 20, surface: '#77736c', soil: '#2c2622', dust: 1, dustColour: '#837b71', debris: 1, cracks: 1, ring: 1, glow: 1 }, made: ['ground', 'surface', 'soil', 'debris', 'cracks', 'floor', 'direction', 'position', 'to'], byScale: true,
@@ -113,7 +113,7 @@
       }
       // --- the dust, and the ring of pressed air ahead of it
       const D = { fxAge: heat.fxAge, fxFront: heat.fxFront, fxHot: heat.fxHot, fxTall: u(.1), fxDust: u(1), fxDc: u(new T.Color()), ...H.uniforms }; h.D = D;
-      h.dust = volume(h, 'Impact dust', { pars: H.glsl + DUST, field: SMOKE, uniforms: D, steps: small ? 3 : 6 });
+      h.dust = volume(h, 'Impact dust', { pars: H.glsl + DUST, field: SMOKE, clip: 'if ( d.y < -.004 ) { float g0 = ( groundAt( ( vO + d * t1 ).xz ) - vO.y ) / d.y, g1 = ( groundAt( ( vO + d * g0 ).xz ) - vO.y ) / d.y, g2 = ( groundAt( ( vO + d * g1 ).xz ) - vO.y ) / d.y; if ( abs( g2 - g1 ) < .02 ) t1 = min( t1, g2 + .004 ); }', uniforms: D, steps: small ? 5 : 6 });
       const dome = new T.SphereGeometry(1, small ? 64 : 160, small ? 12 : 20, 0, 2 * PI, 0, PI * .5);
       h.ring = part(h, new T.Mesh(dome, shader(h, 'Impact ring', `${H.glsl} uniform float fxFront; varying vec3 vN, vM, vP; void main() { vec3 p = position * fxFront * vec3( 1., .2, 1. ); p.xz *= 1. + .035 * ( n3( position * .5 + fxSeed ).r - .5 ); vP = position; p.y += groundAt( p.xz ) * ( 1. - position.y ); vN = normalize( ( modelViewMatrix * vec4( position * vec3( 1., 1.6, 1. ), 0. ) ).xyz ); vec4 mv = modelViewMatrix * vec4( p, 1. ); vM = mv.xyz; vFar = - mv.z; gl_Position = projectionMatrix * mv; ${LOGV} }`,
         `varying vec3 vN, vM, vP; uniform float fxRing, fxHot; uniform vec3 fxAmb, fxSunC; void main() { ${TAIL} float n = n3( vP * vec3( 1.1, 2., 1.1 ) + fxSeed ).r, m = n3( vP * vec3( 3.1, 1.2, 3.1 ) + fxSeed ).b, y = vP.y + ( n - .5 ) * .16, foot = exp( - max( y, 0. ) * 17. ) * smoothstep( .1, .8, n + ( m - .5 ) * .3 ), low = exp( - max( y, 0. ) * 5. ) * smoothstep( .2, .9, m ), k = ( low * mix( .55, .3, fxDay ) + foot * .6 ) * fxRing * ( 1. - exp( - vP.y * 45. ) ); if ( k < .003 ) discard;

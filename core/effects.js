@@ -173,6 +173,7 @@ window.EFFECTS = (() => {
   }
 
   // ---------- volumes: a field of density in a cylinder of the effect's frame, seen from anywhere, inside it too
+  // clip: GLSL that may shorten the stretch t0 to t1 of the way vO + d * t (to the ground: a slice then spends no sample under it).
   // field: GLSL with  vec4 field( vec3 p, float far )  giving light (rgb, for one unit of way through full density) and density (a, per unit).
   function volume(h, name, o) {
     const K0 = lite() ? 6 : 12, K1 = o.steps || (lite() ? 2 : 3), g = quad(), box = u(new T.Vector3(1, 0, 1)); g.setAttribute('aK', new T.InstancedBufferAttribute(Float32Array.from({ length: K0 }, (_, i) => K0 - 1 - i), 1)); g.instanceCount = K0;
@@ -193,9 +194,10 @@ window.EFFECTS = (() => {
         float A = dot( d.xz, d.xz ), B = dot( vO.xz, d.xz ), C = dot( vO.xz, vO.xz ) - fxBox.x * fxBox.x, q = B * B - A * C; if ( q < 0. ) discard;
         if ( A > 1e-9 ) { q = sqrt( q ); t0 = max( t0, ( - B - q ) / A ); t1 = min( t1, ( - B + q ) / A ); } else if ( C > 0. ) discard;
         if ( abs( d.y ) > 1e-6 ) { float a = ( fxBox.y - vO.y ) / d.y, b = ( fxBox.z - vO.y ) / d.y; t0 = max( t0, min( a, b ) ); t1 = min( t1, max( a, b ) ); }
+        ${o.clip || ''}
         if ( t1 <= t0 ) discard;
         float dt = ( t1 - t0 ) / ${K1.toFixed(1)}, left = 1., j = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec3 sum = vec3( 0. );
-        for ( int i = 0; i < ${K1}; i++ ) { vec4 f = field( vO + d * ( t0 + dt * ( float( i ) + .3 + .4 * j ) ), t0 ); if ( f.a > 0. || f.r + f.g + f.b > 0. ) { float k = exp( - f.a * dt ); sum += left * f.rgb * ( f.a > 1e-3 ? ( 1. - k ) / f.a : dt ); left *= k; } }
+        for ( int i = 0; i < ${K1}; i++ ) { vec4 f = field( vO + d * ( t0 + dt * ( float( i ) + ${lite() ? '.4 + .2 * j' : '.3 + .4 * j'} ) ), t0 ); if ( f.a > 0. || f.r + f.g + f.b > 0. ) { float k = exp( - f.a * dt ); sum += left * f.rgb * ( f.a > 1e-3 ? ( 1. - k ) / f.a : dt ); left *= k; } }
         if ( left > .998 && max( sum.r, max( sum.g, sum.b ) ) < .002 ) discard;
         put( sum, 1. - left );
         #include <tonemapping_fragment>
@@ -232,6 +234,7 @@ window.EFFECTS = (() => {
     sun = sun || S._fxSun; sky = sky || S._fxSky; const { dir, col, amb } = h.sun; amb.value.setRGB(.012, .012, .014); col.value.setRGB(0, 0, 0);
     if (sky) amb.value.add(c1.copy(sky.color).multiplyScalar(sky.intensity * .62));
     if (sun) { col.value.copy(sun.color).multiplyScalar(sun.intensity * .62); sun.getWorldPosition(v1); sun.target.getWorldPosition(v2); dir.value.copy(v1.sub(v2).normalize()).applyQuaternion(h.group.getWorldQuaternion(q1).invert()); }
+    if (lite()) { amb.value.multiplyScalar(.8); col.value.multiplyScalar(.72); }
     const lum = c => c.r * .3 + c.g * .59 + c.b * .11; h.U.fxDay.value = clamp((lum(amb.value) + lum(col.value) - .4) / 1.4);
   }
 
