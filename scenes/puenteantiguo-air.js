@@ -1,4 +1,4 @@
-// 616 — fire, smoke, dust and flying debris for the desert town (scenes/puenteantiguo.js). Each is a prop with a place:
+// 616 — fire, smoke, dust and flying debris for Puente Antiguo (scenes/puenteantiguo.js). Each is a prop with a place:
 //
 //   fire    { strength 0..2, scale, w, d, wind: [x, z] }                       flames over an area w by d metres
 //   smoke   { strength 0..2, scale, height, wind: [x, z], tone 0..1, hot }      a column; tone 0 is black, 1 white; wind is its drift at the top, in metres
