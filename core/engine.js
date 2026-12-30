@@ -41,12 +41,14 @@
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
+    hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'valkyrie', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'valkyrie', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
     caveescape: { at: [34.85, 71.1], r: 1400, sky: 0, bare: true, away: true },
+    hydraTrain: { at: [47.1, 12.7], r: 900, sky: 0, bare: true, away: true },
     londonGreenwich: { at: [51.4829, -.006], r: 600, sky: 0, bare: true, away: true }, londonBridge: { at: [51.5055, -.0754], r: 600, sky: 0, bare: true, away: true }, londonCamden: { at: [51.5413, -.1463], r: 600, sky: 0, bare: true, away: true },
     sfCalifornia: { at: [37.79195, -122.40925], r: 600, sky: 0, bare: true, away: true }, sfLombard: { at: [37.8021, -122.4186], r: 600, sky: 0, bare: true, away: true }, sfBuenaVista: { at: [37.76695, -122.44393], r: 600, sky: 0, bare: true, away: true },
     veniceRialto: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
