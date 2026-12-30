@@ -14,11 +14,10 @@
 //   HARLEM.apollo(S, { workshop, at2, e0, e1, u, south })   the theatre's front on its own lot
 //   HARLEM.theresa(S, { ring, h, toEU, at2 })         Hotel Theresa in its white terracotta, on its own lot
 //   HARLEM.hawk()                                     the Army's Black Hawk, nose +x; userData.spin(t) turns the rotors
-//   HARLEM.humvees(S, [[x, y, z, ry], ...])           hard-top Humvees, forward +z, all in a few draws
 //   HARLEM.soldier(f)                                 helmet, vest, pack and rifle on a posed civilian figure in uniform
 //
-// Everything stands still, so what can be merged is. core/army.js and core/impacts.js (Culver University's branch) draw vehicles
-// and broken ground for any scene: once they are on main, humvees and crater here should give way to them if they look better.
+// Everything stands still, so what can be merged is. core/impacts.js breaks natural ground, with soil under it; crater and road here break asphalt.
+// core/army.js has rifles and woodland cloth that soldier could take over.
 window.HARLEM = (() => {
   'use strict';
   const T = THREE, { rng, cv, tex, C } = K, { PI, sin, cos, min, max, hypot, atan2, sqrt } = Math, TAU = PI * 2;
@@ -231,26 +230,6 @@ window.HARLEM = (() => {
     g.traverse(o => { o.userData.noContact = true; }); g.userData.lamp = V(3.56, -1.5, 0); g.userData.spin = t => { rot.rotation.y = t * 22; tail.rotation.z = t * 30; }; return g;
   }
 
-  // ---------------------------------------------------------------- a Humvee: slab sides, a wide sloping bonnet, a slanted back, a gun ring on the roof
-  const profile = (name, P, W0, W1 = W0) => K.kit.shape.own(name, () => {   // a side view [[z, y], ...] drawn across the width, narrower where it is higher (W0 at the lowest point, W1 at the highest)
-    const F = new Faces(), y0 = min(...P.map(p => p[1])), y1 = max(...P.map(p => p[1])), hw = y => lerp(W0, W1, (y - y0) / (y1 - y0)) / 2, L = P.map(([z, y]) => [-hw(y), y, z]), R = P.map(([z, y]) => [hw(y), y, z]);
-    F.fan(L, '#fff'); F.fan([...R].reverse(), '#fff'); for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; F.tri(L[i], R[i], R[j], '#fff'); F.tri(L[i], R[j], L[j], '#fff'); } const g = F.mesh(null, '').geometry; g.deleteAttribute('color');
-    const v = V().fromBufferAttribute(g.attributes.normal, 0); if (v.x > 0) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let e = 0; e < 3; e++) { const t = p[i + 3 + e]; p[i + 3 + e] = p[i + 6 + e]; p[i + 6 + e] = t; } g.computeVertexNormals(); } return g;
-  });
-  function humvees(S, list) {
-    const M = { matte: K.surface('matte'), metal: K.surface('metal'), glass: K.surface('glass'), rubber: K.surface('rubber'), lit: K.mat.basic({ color: '#fff' }) }, green = '#5a6046', dark = '#23251f', SH = K.kit.shape;
-    const k = K.kit({ ...K.kit.baked, to: S, cast: (m, s) => s && m !== M.lit, receive: m => m !== M.lit, each: m => { m.name = 'Humvees'; } }), put = k.put, W = { box: (c, x, y, z, w, h, d, m = M.matte, rx, ry, rz) => put(SH.cube, m, c, x, y, z, w, h, d, rx, ry, rz), cyl: (c, x, y, z, r, h, m) => put(SH.drum(14), m, c, x, y, z, r, h, r), whl: (c, x, y, z, r, w, m = M.rubber) => put(SH.drum(16), m, c, x, y, z, r, w, r, 0, 0, PI / 2), rod: (c, a, b, r) => k.rod(SH.drum(8), M.metal, c, a, b, r) };
-    for (const [x, y, z, ry] of list) k.at(x, y, z, ry, () => {
-      put(profile('harlem-hmv-body', [[2.3, .62], [2.36, 1.02], [2.2, 1.2], [.85, 1.38], [-2.2, 1.38], [-2.32, 1.2], [-2.3, .62]], 2.16, 2.0), M.matte, green, 0, 0, 0, 1, 1, 1);
-      put(profile('harlem-hmv-cab', [[.98, 1.36], [.55, 1.86], [-1.15, 1.88], [-2.2, 1.36]], 2.0, 1.72), M.matte, green, 0, 0, 0, 1, 1, 1);
-      for (const s of [-1, 1]) { for (const q of [1.62, -1.62]) { W.whl('#191a19', s * .93, .47, q, .47, .34); W.whl('#4b4f3c', s * 1.075, .47, q, .24, .06, M.matte); W.box(dark, s * .98, 1.0, q, .3, .14, 1.16); }
-        for (const q of [.22, -.72]) W.box('#14181a', s * .935, 1.63, q, .03, .34, .74, M.glass, 0, 0, s * .28); W.box(dark, s * 1.045, 1.1, -.24, .03, .62, .03); W.box('#ffe6b4', s * .78, 1.0, 2.36, .2, .15, .05, M.lit); W.box('#14181a', s * .46, 1.62, .78, .8, .42, .03, M.glass, -.72); W.box(green, s * 1.14, 1.5, .78, .07, .26, .2); W.box('#7a1310', s * .84, 1.0, -2.33, .14, .1, .04); }
-      W.box(dark, 0, .98, 2.35, 1.02, .34, .05); for (let i = 0; i < 7; i++) W.box(green, -.42 + i * .14, .98, 2.38, .045, .32, .04); W.box(dark, 0, .66, 2.44, 1.9, .16, .16); W.box(dark, 0, .66, -2.38, 1.9, .14, .14); for (const s of [-1, 1]) W.rod(dark, [s * .5, .7, 2.5], [s * .5, 1.24, 2.46], .035);
-      W.cyl(dark, 0, 1.92, -.45, .52, .1, M.matte); W.box(green, 0, 2.16, -.02, .84, .42, .06); W.rod(dark, [0, 2.12, -.5], [0, 2.2, 1.0], .045); W.box(dark, 0, 2.13, -.45, .16, .2, .56); W.box('#4b4f3c', .28, 2.05, -.3, .18, .24, .34); W.rod('#1b1c1b', [-.9, 1.3, -2.1], [-.98, 3.5, -2.35], .012);
-    });
-    return k.finish(S, true);
-  }
-
   // ---------------------------------------------------------------- a soldier's kit, hung on the figure's own head, trunk and hand
   function soldier(f, std) {
     const r = f.rig, add = (p, g, c, x, y, z, rx = 0, ry = 0, rz = 0, w = 1, h = 1, d = 1) => { const m = new T.Mesh(g, std(c)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(w, h, d); p.add(m); }, box = new T.BoxGeometry(1, 1, 1);
@@ -271,5 +250,5 @@ window.HARLEM = (() => {
     list.forEach(([x, z, w, d, ry = 0], i) => im.setMatrixAt(i, q.makeRotationY(ry).scale(V(w, 1, d)).setPosition(x, y, z))); im.name = 'Lamplight'; im.renderOrder = -5; im.userData.noContact = true; parent.add(im); return im;
   }
 
-  return { road, wet, crater, fires, sheet, beam, apollo, theresa, hawk, humvees, soldier, camo, pools, Faces, TAR, BED };
+  return { road, wet, crater, fires, sheet, beam, apollo, theresa, hawk, soldier, camo, pools, Faces, TAR, BED };
 })();

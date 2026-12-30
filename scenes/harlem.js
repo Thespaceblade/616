@@ -3,7 +3,7 @@
 // as fists against the Abomination (11 ft). Burning cabs and squad cars, an overturned MTA bus on fire,
 // the crater where Banner fell from General Ross's helicopter, the Army's Black Hawk circling with its searchlight,
 // soldiers and Humvees holding both ends of the block. Hotel Theresa on the corner of Adam Clayton Powell Jr. Blvd.
-// scenes/harlem-set.js holds the broken road, the fires, the two landmarks and the Army; this file places them and stages the fight.
+// scenes/harlem-set.js holds the broken road, the fires, the two landmarks and the Army; this file places them and stages the fight; the Humvees are core/army.js's.
 // Metres; x east, z south. Avenue frame: e along 125th Street (east), u uptown (north).
 (() => {
   'use strict';
@@ -148,7 +148,7 @@
     }
     await SC._h.pause();
     // ---------------------------------------------------------------- the Army: Humvees and soldiers holding the block ends
-    HARLEM.humvees(S, [[FE - 118, -2, EAST], [FE - 112, -2, EAST + .5], [FE + 128, 3, WEST], [FE + 122, 3, WEST - .45]].map(([e, u, ry]) => { const [x, z] = at2(e, UC + u); return [x, ROAD, z, ry]; }));
+    for (const [e, u, ry] of [[FE - 118, -2, EAST], [FE - 112, -2, EAST + .5], [FE + 128, 3, WEST], [FE + 122, 3, WEST - .45]]) { const [x, z] = at2(e, UC + u); ARMY.humvee(S, { x, y: ROAD, z, ry, lights: true, seed: e }); }
     const soldierV = i => () => HARLEM.camo(bake('civilian', {
       seed: 40 + i, seed2: 7 + i * 3, outfit: 'uniform', pose: 'stand',
       after: f => {
