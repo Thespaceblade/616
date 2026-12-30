@@ -100,7 +100,7 @@ window.EFFECTS = (() => {
     void put( vec3 c, float a ) { a = clamp( a, 0., 1. ); gl_FragColor = vec4( mix( c, fogColor * a, smoothstep( fogNear, fogFar, vFar ) ), a ); }`;
   const TAIL = '\n#include <logdepthbuf_fragment>\n';
   const shader = (h, name, vertex, fragment, uniforms = {}, over = {}) => {
-    const m = new T.ShaderMaterial({ ...OVER, ...over, uniforms: { ...FOG(), ...h.U, ...uniforms }, vertexShader: VS + vertex, fragmentShader: FS + fragment }); m.name = name; return m;
+    const m = K.mat.shader({ ...OVER, ...over, uniforms: { ...FOG(), ...h.U, ...uniforms }, vertexShader: VS + vertex, fragmentShader: FS + fragment }); m.name = name; return m;
   };
   const size = new T.Vector2();
   // Every part of an effect: not joined with other meshes (lib.js batch), no contact shadow, its pixel size kept.
@@ -208,7 +208,7 @@ window.EFFECTS = (() => {
 
   // ---------- broken stone: the look of thrown rock and lifted ground, colours in the vertices
   function stone(h, colour, k = 1) {
-    const m = new T.MeshStandardMaterial({ color: colour || '#ffffff', roughness: .94, metalness: 0, vertexColors: true, flatShading: true }); m.name = 'Broken stone'; m.userData.keep = true;
+    const m = K.mat({ color: colour || '#ffffff', roughness: .94, metalness: 0, vertexColors: true, flatShading: true }); m.name = 'Broken stone'; m.userData.keep = true;
     m.onBeforeCompile = s => {
       s.uniforms.fxN = h.U.fxN; s.uniforms.fxGrain = { value: k };
       s.vertexShader = 'attribute vec3 aRest; varying vec3 vRest;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = aRest;\n #ifdef USE_INSTANCING\n vRest = aRest + instanceMatrix[ 0 ].xyz * 3.;\n #endif');
@@ -223,7 +223,7 @@ window.EFFECTS = (() => {
   function borrow(S, n) {
     const P = S._fxLights || (S._fxLights = []), out = [];
     for (const l of P) if (out.length < n && !l.userData.busy) out.push(l);
-    while (out.length < n && P.length < API.maxLights) { const l = new T.PointLight('#fff', 0, 10, 1.6); l.name = 'Effect light'; P.push(l); S.add(l); out.push(l); }
+    while (out.length < n && P.length < API.maxLights) { const l = K.lamp('fire', '#fff', 0, 10, 1.6); l.name = 'Effect light'; P.push(l); S.add(l); out.push(l); }
     for (const l of out) l.userData.busy = true; return out;
   }
   // What the scene's own light is: for dust, and for how much a glow must hide by day to be seen.
@@ -340,7 +340,7 @@ window.EFFECTS = (() => {
   // Air that bends what is seen through it (look.js warp; full tier only): a mesh that lives in another scene and follows the effect.
   function bend(h, geometry, vertex, amount, uniforms = {}, pars = '') {
     if (!window.LOOK?.warp || lite()) return null;
-    const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { ...h.U, ...uniforms, tDepth: u(null), wPx: u(new T.Vector2()), wZ: u(new T.Vector2()) },
+    const m = K.mat.shader({ depthTest: false, depthWrite: false, transparent: true, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { ...h.U, ...uniforms, tDepth: u(null), wPx: u(new T.Vector2()), wZ: u(new T.Vector2()) },
       vertexShader: `${GLSL} varying vec4 vB; varying float vZ; ${vertex}`, fragmentShader: `${GLSL} varying vec4 vB; varying float vZ; uniform sampler2D tDepth; uniform vec2 wPx, wZ; ${pars}
       void main() { float z = wZ.x / ( wZ.y - texture2D( tDepth, gl_FragCoord.xy * wPx ).x ); if ( z < vZ * .985 ) discard; ${amount} }` });
     m.uniforms.fxI = u(1); m.name = 'Effect bent air'; const mesh = new T.Mesh(geometry, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.name = 'Bent air';

@@ -288,7 +288,7 @@
     // ---------- sky: near-black teal, a shade lighter at the horizon; no moon, no stars to speak of
     K.sky(S, { top: new T.Color(.0006, .0022, .0032), mid: new T.Color(.0018, .0046, .006), bot: new T.Color(.002, .004, .005), fog: new T.Color(...MIST.map(lin)), near: 2500, far: 52000 });
     S.exposure = 1; S.near = 4; S.far = 90000;
-    S.add(new T.HemisphereLight('#2b3a44', '#1a120c', .35));
+    S.add(K.lamp.round('fill', '#2b3a44', '#1a120c', .35));
 
     const cam0 = new T.Vector3(...SHOT.p), B = basis();
     const target = cam0.clone().addScaledVector(B.f, SHOT.reach);
@@ -315,7 +315,7 @@
       return t;
     };
     const groundU = { ...hazeU, nearMap: { value: glowMap(nearBox, false) }, farMap: { value: glowMap(farBox, true) }, nearBox: { value: new T.Vector4(...nearBox) }, farBox: { value: new T.Vector4(...farBox) } };
-    const groundMat = water => new T.ShaderMaterial({ uniforms: { ...groundU, water: { value: water } }, vertexShader: GROUND_V, fragmentShader: GROUND_F });
+    const groundMat = water => K.mat.shader({ uniforms: { ...groundU, water: { value: water } }, vertexShader: GROUND_V, fragmentShader: GROUND_F });
     const sea = new T.Mesh(new T.PlaneGeometry(160000, 160000).rotateX(-Math.PI / 2), groundMat(1)); sea.position.y = -.8; S.add(sea);
     const flat = (polys, scale, y) => {
       const P = [], I = [];
@@ -379,7 +379,7 @@
       if (h > 170) beacons.push([cx, h + 3, cz]);
     });
     const wallU = { ...hazeU };
-    const wallMat = new T.ShaderMaterial({ uniforms: wallU, vertexShader: WALL_V, fragmentShader: WALL_F, side: T.DoubleSide });
+    const wallMat = K.mat.shader({ uniforms: wallU, vertexShader: WALL_V, fragmentShader: WALL_F, side: T.DoubleSide });
     {
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aB', new T.Float32BufferAttribute(A, 4));
@@ -406,7 +406,7 @@
         tiles.get(k).push([x, z, w, d, h, c, s]);
         if (h > 200) beacons.push([x, h + 3, z]);
       }
-      const mat = new T.Matrix4(), instMat = new T.ShaderMaterial({ uniforms: wallU, vertexShader: WALL_V, fragmentShader: WALL_F });
+      const mat = new T.Matrix4(), instMat = K.mat.shader({ uniforms: wallU, vertexShader: WALL_V, fragmentShader: WALL_F });
       for (const list of tiles.values()) {
         const g = new T.BufferGeometry(); g.setIndex(box.index); g.setAttribute('position', box.attributes.position); g.setAttribute('normal', box.attributes.normal);
         const im = new T.InstancedMesh(g, instMat, list.length), bb = new T.Box3();
@@ -451,10 +451,10 @@
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setAttribute('aB', new T.Float32BufferAttribute(ab, 4));
       g.setIndex(ii); g.computeBoundingSphere();
-      const wtcMat = new T.ShaderMaterial({ uniforms: wallU, vertexShader: WALL_V, fragmentShader: WALL_F, defines: { WTC: 1 }, side: T.DoubleSide });
+      const wtcMat = K.mat.shader({ uniforms: wallU, vertexShader: WALL_V, fragmentShader: WALL_F, defines: { WTC: 1 }, side: T.DoubleSide });
       const tower = new T.Mesh(g, wtcMat); tower.name = 'One World Trade Center'; S.add(tower);
       // the spire: mast, the ring at its foot, a ladder of white lights and the red beacon
-      const dark = new T.MeshBasicMaterial({ color: new T.Color(.004, .005, .006) });
+      const dark = K.mat.basic({ color: new T.Color(.004, .005, .006) });
       const mast = new T.Mesh(new T.CylinderGeometry(.5, 2.2, 124, 8), dark); mast.position.set(W[0], TOP + 62, W[1]);
       const ring = new T.Mesh(new T.CylinderGeometry(19, 19, 4.5, 28, 1, true), dark); ring.material.side = T.DoubleSide; ring.position.set(W[0], TOP + 5, W[1]);
       S.add(mast, ring);
@@ -530,7 +530,7 @@
       seg(T1, T2, 36, (x, z, u) => light(x, deckH + 4 + (towerH - deckH - 4) * (2 * u - 1) ** 2, z, col, 3.6, 1.5));
       seg(A0, T1, 14, (x, z, u) => light(x, deckH * .4 + (towerH - deckH * .4) * u * u, z, col, 3.6, 1.5));
       seg(T2, B0, 14, (x, z, u) => light(x, towerH + (deckH * .4 - towerH) * (1 - (1 - u) ** 2), z, col, 3.6, 1.5));
-      const stone = new T.MeshBasicMaterial({ color: new T.Color(.006, .006, .006) });
+      const stone = K.mat.basic({ color: new T.Color(.006, .006, .006) });
       for (const p of [T1, T2]) { const m = new T.Mesh(new T.BoxGeometry(26, towerH, 12), stone); m.position.set(p[0], towerH / 2, p[1]); m.rotation.y = -Math.atan2(T2[1] - T1[1], T2[0] - T1[0]); S.add(m); light(p[0], towerH + 3, p[1], RED, 3.2, 1.6); }
       const len = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), deck = new T.Mesh(new T.BoxGeometry(len, 3, 26), stone);
       deck.position.set((A0[0] + B0[0]) / 2, deckH - 2, (A0[1] + B0[1]) / 2); deck.rotation.y = -Math.atan2(B0[1] - A0[1], B0[0] - A0[0]); S.add(deck);
@@ -544,7 +544,7 @@
     const lib = E(40.68925, -74.0445);
     try {
       L.liberty(S, lib[0], lib[1], 1, { ry: -2.4, copper: true });   // the restored copper statue of the present-day MCU
-      for (const [dx, dz] of [[60, 50], [-60, 50], [0, -75]]) { const pl = new T.PointLight('#fff1dc', 2.4, 260, 1.2); pl.position.set(lib[0] + dx, 30, lib[1] + dz); S.add(pl); (S._floods = S._floods || []).push(pl); }
+      for (const [dx, dz] of [[60, 50], [-60, 50], [0, -75]]) { const pl = K.lamp('fill', '#fff1dc', 2.4, 260, 1.2); pl.position.set(lib[0] + dx, 30, lib[1] + dz); S.add(pl); (S._floods = S._floods || []).push(pl); }
     } catch (e) { console.warn('liberty', e); }
     light(lib[0], 66, lib[1], [1, .7, .42], 14, .5); light(lib[0], 40, lib[1], [.9, .9, .82], 16, .35);
     light(lib[0] - 4, 93, lib[1] + 2, [1, .8, .4], 5, 3);
@@ -580,7 +580,7 @@
       }
     }
     const pointU = { uScale: { value: 1000 }, uMin: { value: 1.5 }, uT: { value: 0 }, lightD: { value: 30000 } };
-    const pointMat = defines => new T.ShaderMaterial({ uniforms: pointU, defines, vertexShader: POINT_V, fragmentShader: POINT_F, blending: T.AdditiveBlending, transparent: true, depthWrite: false });
+    const pointMat = defines => K.mat.shader({ uniforms: pointU, defines, vertexShader: POINT_V, fragmentShader: POINT_F, blending: T.AdditiveBlending, transparent: true, depthWrite: false });
     {
       const n = pts.length / 8, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n * 2);
       for (let i = 0; i < n; i++) { const o = i * 8; pos.set(pts.slice(o, o + 3), i * 3); col.set(pts.slice(o + 3, o + 6), i * 3); size[i * 2] = pts[o + 6]; size[i * 2 + 1] = pts[o + 7]; }
@@ -606,7 +606,7 @@
     // everything else. Push in, drift or look around and the city moves against them; turn away and they are gone.
     const far = 21500, card = new T.PlaneGeometry(2, 2), planets = PLANETS.map(o => {
       const dir = B.f.clone().addScaledVector(B.r, (o.px[0] - SHOT.w / 2) / SHOT.f).addScaledVector(B.u, (SHOT.h / 2 - o.px[1]) / SHOT.f).normalize();
-      const m = new T.Mesh(card, new T.ShaderMaterial({
+      const m = new T.Mesh(card, K.mat.shader({
         uniforms: { sun: { value: new T.Vector3(...o.sun) }, seed: { value: o.seed }, turn: { value: 0 }, ember: { value: o.ember }, uT: { value: 0 }, rim: { value: 1.5 }, gain: { value: 1 } },
         vertexShader: PLANET_V, fragmentShader: PLANET_F, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
       }));

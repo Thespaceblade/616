@@ -223,9 +223,8 @@
   // The planet, read off the picture part by part (one square under another): maps = how far inland, how much cloud, how
   // hot the gash, where the ground is torn open and not under water; the body of the energy over it; colours = the ground's own, the sea's, the cloud's, each carried on beneath whatever hides it.
   async function load() {
-    const v = window.V616 && V616.d ? '?v=' + V616.d : '', res = await fetch('data/s/battleworld.json' + v); if (!res.ok) throw new Error('battleworld HTTP ' + res.status);
-    const d = await res.json(), open = async src => { const img = new Image(); img.src = src; await img.decode(); return img; };
-    const [maps, colours] = await Promise.all([open(d.maps), open(d.colours)]); return { ...d, maps, colours };
+    const d = await K.data('data/s/battleworld.json');   // (lib.js: stamped, given up after 30 s without a byte; its pictures likewise)
+    const [maps, colours] = await Promise.all([K.picture(d.maps), K.picture(d.colours)]); return { ...d, maps, colours };
   }
   // one square of the maps at n x n, as canvas
   function square(d, k, n) { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; x.imageSmoothingQuality = 'high'; x.drawImage(d.maps, 0, k * d.n, d.n, d.n, 0, 0, n, n); return c; }
@@ -307,10 +306,10 @@
   const SPAN = [1.32, 1.68];   // how much of the globe each half takes in: they overlap by some degrees
   async function surface(S, d, view, small, high, ready) {
     const gl = NYC.renderer, max = gl.capabilities.maxTextureSize, tile = 1024, sizes = small ? [2048, 1536, 512] : [Math.min(4096, max), 3072, 768];
-    const outs = sizes.map(n => { const o = new T.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); o.texture.anisotropy = 8; return o; });
+    const outs = sizes.map(n => { const o = new T.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); o.texture.anisotropy = 8; return o; }); S.onDrop?.(() => outs.forEach(o => o.dispose()));
     const uniforms = { sun: { value: SUN }, lattice: { value: LATTICE }, grads: { value: GRADS }, maps: { value: sheet(d) }, colours: { value: picture(d.colours, false) }, flow: { value: currents(square(d, 1, d.n)) }, high: { value: high.tex }, shape: { value: null },
       eye: { value: view.eye }, ex: { value: view.ex }, ey: { value: view.ey }, look: { value: view.look }, frame: { value: view.frame }, far: { value: view.far }, texel: { value: 1 / d.n }, reach: { value: d.e }, ax: { value: view.ax }, ay: { value: view.ay }, side: { value: 1 }, wide: { value: 1 } };
-    const scene = new T.Scene(), cam = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), mats = [SHAPE, LIGHT].map(fragmentShader => new T.ShaderMaterial({ uniforms, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })); quad.frustumCulled = false; scene.add(quad);
+    const scene = new T.Scene(), cam = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), mats = [SHAPE, LIGHT].map(fragmentShader => K.mat.shader({ uniforms, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })); quad.frustumCulled = false; scene.add(quad);
     let gone = false;
     const run = async (h, pause) => {
       const n = sizes[h], out = outs[h], shape = new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); uniforms.side.value = h ? -1 : 1; uniforms.wide.value = SPAN[Math.min(h, 1)];
@@ -335,13 +334,13 @@
   async function world(S, d, view, small) {
     view.ax = new T.Vector3(0, 1, 0).cross(view.eye).normalize(); view.ay = view.eye.clone().cross(view.ax);
     const high = view.high = await heights(d, view, small), full = { value: null }, [near, back] = await surface(S, d, view, small, high, x => { full.value = x; }); full.value = full.value || back;
-    const m = new T.Mesh(ground(view, high, d.e, small), new T.ShaderMaterial({ uniforms: { sun: { value: SUN }, near: { value: near }, back: full, eye: { value: view.eye }, ax: { value: view.ax }, ay: { value: view.ay }, span: { value: new T.Vector2(...SPAN) } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
+    const m = new T.Mesh(ground(view, high, d.e, small), K.mat.shader({ uniforms: { sun: { value: SUN }, near: { value: near }, back: full, eye: { value: view.eye }, ax: { value: view.ax }, ay: { value: view.ay }, span: { value: new T.Vector2(...SPAN) } }, vertexShader: WORLD_V, fragmentShader: WORLD_F, toneMapped: false }));
     S.skin = m.material.uniforms;   // the painted ground, for the pieces that make it up on the way here (core/incursion.js)
     m.name = 'The world'; m.frustumCulled = false; m.userData.keep = true; S.add(m);
   }
 
   function air(S) {
-    const m = new T.Mesh(new T.SphereGeometry(R * 1.16, 96, 64), new T.ShaderMaterial({
+    const m = new T.Mesh(new T.SphereGeometry(R * 1.16, 96, 64), K.mat.shader({
       uniforms: { sun: { value: SUN }, wake: S.wake }, side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // brightness from how high over the ground each line of sight passes
@@ -355,7 +354,7 @@
     const n = small ? 1600 : 4200, rnd = K.rng(1984), P = [], A = [], v = new T.Vector3();
     for (let i = 0; i < n; i++) { v.set(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); if (v.length() > 1 || v.length() < .1) { i--; continue; } v.normalize(); if (i % 3 === 0) { v.y = v.y * .22 + v.x * .35; v.normalize(); } P.push(v.x * 30000, v.y * 30000, v.z * 30000); A.push(.12 + .9 * rnd() ** 7, rnd()); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('a', new T.Float32BufferAttribute(A, 2));
-    const m = new T.Points(g, new T.ShaderMaterial({ uniforms: { wake: S.wake }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    const m = new T.Points(g, K.mat.shader({ uniforms: { wake: S.wake }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       vertexShader: 'attribute vec2 a; varying vec2 vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = 1.6 + 2.6 * a.x; }',
       fragmentShader: 'uniform float wake; varying vec2 vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(wake * mix(vec3(1., .84, .66), vec3(.72, .84, 1.), vA.y) * vA.x * smoothstep(1., .2, d) * .9, 1.); }' }));
     m.material.userData.nycFx = 1; m.name = 'Stars'; m.frustumCulled = false; S.add(m);
@@ -385,7 +384,7 @@
     // one mesh for both: a = across, along (glow only), strength, and which of the two it is
     const n = glow.p.length / 3, a = [], g = new T.BufferGeometry(); for (const [l, k] of [[glow.a, 0], [rib.a, 1]]) for (let i = 0; i < l.length; i += 3) a.push(l[i], l[i + 1], l[i + 2], k && kind[i / 3]);
     g.setAttribute('position', new T.Float32BufferAttribute(glow.p.concat(rib.p), 3)); g.setAttribute('a', new T.Float32BufferAttribute(a, 4)); g.setIndex(glow.i.concat(rib.i.map(i => i + n)));
-    const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { wake: S.wake, eye: { value: view.eye } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
+    const m = new T.Mesh(g, K.mat.shader({ uniforms: { wake: S.wake, eye: { value: view.eye } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
       // tested against the ground as if a little nearer, so a rise beside it does not cut into its glow
       vertexShader: SETTLE + 'attribute vec4 a; uniform float wake; uniform vec3 eye; varying vec4 vA; varying float vOn; void main(){ vA = a; float far = distance(position, eye * 1000.) / 1000.; vOn = smoothstep(far - .02, far + .25, wake * 1.75); vec4 v = modelViewMatrix * vec4(a.w > .5 ? settle(position) : position, 1.); gl_Position = projectionMatrix * v; v.xyz *= 1. - mix(60., 9., min(a.w, 1.)) / length(v.xyz); v = projectionMatrix * v; gl_Position.z = v.z / v.w * gl_Position.w; }',
       fragmentShader: `varying vec4 vA; varying float vOn; void main(){ float d = length(vA.xy), g = max(0., 1. - d), c = vA.w > 1.5 ? smoothstep(.34, .04, d) : smoothstep(.75, .1, d); g = g * g * (.35 + .65 * g);
@@ -402,7 +401,7 @@
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!on(i, j) && !on(i - 1, j) && !on(i + 1, j) && !on(i, j - 1) && !on(i, j + 1)) continue; const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), e = at(i + 1, j + 1); if (Math.min(a, b, c, e) < 0) continue; I.push(a, b, e, a, e, c); }
     });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('q', new T.Float32BufferAttribute(Q, 3)); g.setIndex(I);
-    const o = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false, uniforms: { wake: S.wake, lattice: { value: LATTICE }, veil: { value: picture(square(d, 4, 512), false) }, reach: { value: d.e } },
+    const o = new T.Mesh(g, K.mat.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false, uniforms: { wake: S.wake, lattice: { value: LATTICE }, veil: { value: picture(square(d, 4, 512), false) }, reach: { value: d.e } },
       vertexShader: SETTLE + 'attribute vec3 q; varying vec3 vQ; void main(){ vQ = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(settle(position), 1.); }',
       fragmentShader: `precision highp float; varying vec3 vQ; uniform sampler2D veil; uniform float reach, wake; ${NOISE}
         void main(){

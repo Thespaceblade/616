@@ -32,7 +32,7 @@ window.ARMOR = (() => {
     const R2 = K.rng(seed + 9), bump = K.cv(n, n, g => { g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); for (let i = 0; i < 520; i++) { const x = R2() * n, y = R2() * n, r = 3 + R2() * R2() * 34, d = R2() < .5 ? 0 : 255, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${d},${d},${d},${.05 + R2() * .13})`); q.addColorStop(1, `rgba(${d},${d},${d},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } });
     const wrap = (c, srgb) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.encoding = T.sRGBEncoding; return t; }; return { map: wrap(col, true), bumpMap: wrap(bump) };
   }
-  const metal = (key, o, rough, met, bump, env = 1.1) => once(key, () => { const s = sheet(key, o), m = new T.MeshStandardMaterial({ ...s, bumpScale: bump, roughness: rough, metalness: met }); m.envMapIntensity = env; m.name = key; return m; });
+  const metal = (key, o, rough, met, bump, env = 1.1) => once(key, () => { const s = sheet(key, o), m = K.mat({ ...s, bumpScale: bump, roughness: rough, metalness: met }); m.envMapIntensity = env; m.name = key; return m; });
   const plain = (key, color, rough, met, env = 1) => once(key, () => { const m = K.std(color, rough, met); m.envMapIntensity = env; m.name = key; return m; });
   const glow = (key, color, k) => once(key, () => { const m = K.emis(color, k); m.name = key; return m; });
   const SURF = {
@@ -252,8 +252,12 @@ window.ARMOR = (() => {
   // The pose comes first: the figure's shell is laid on its joints once, and only then takes its finish, so its panel lines stay where they are.
   // In core/characters.js wrist.bend is how far a wrist turns back. Here, as in core/flight.js, it is the most it may: it turns as far as the palm asks.
   function wrists(arms) { for (const a of arms) { const lay = a.orient, W = a.wrist, d = V(), h = V(); a.orient = () => { const most = W.bend; if (!W.axis) { d.subVectors(a.hand.position, a.elbow.position).normalize(); const up = -h.fromArray(W.hint).normalize().dot(d); W.bend = clamp(Math.asin(clamp(up, -1, 1)), -most, most); } lay(); W.bend = most; }; } }
+  // The figure's head node is in the middle of the helmet. Turned about that point, a head tipped back for flight swings its base off the neck; so it
+  // turns about the top of the neck instead. The node keeps its place, its scale and the meaning of its rotation: only its matrix differs.
+  const NECK = [0, .662, -.008];
+  function hinge(head) { const n = V(...NECK), arm = V(), at = V(); head.updateMatrix = function () { arm.copy(this.position).sub(n).applyQuaternion(this.quaternion); this.matrix.compose(at.copy(n).add(arm), this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true; }; }
   function articulated(S, name, p) {
-    const C = FINISH[name], fig = CH.figure({ add: () => {}, up: () => {}, scene: S.scene, cam: S.cam }, 'ironman', 0, 0, { pose: 'stand', lod: 0 }), r = fig.rig; fig.updateMatrixWorld(true);
+    const C = FINISH[name], fig = CH.figure({ add: () => {}, up: () => {}, scene: S.scene, cam: S.cam }, 'ironman', 0, 0, { pose: 'stand', lod: 0 }), r = fig.rig; hinge(r.head); fig.updateMatrixWorld(true);
     { const b = new T.Box3().setFromObject(fig); fig.userData.rest = { y: r.body.position.y, sole: Math.min(...r.feet.map(f => f.getWorldPosition(V()).y)) - b.min.y}; } fig.userData.armor = name; wrists(r.arms); pose(fig, p); CH.settle(fig, 0);
     const paint = (m, [c, rough, met], tag) => once(`${name} ${tag} ${m.uuid}`, () => { const k = m.clone(); k.defines = { ...m.defines }; k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.color.set(c); k.roughness = rough; k.metalness = met; k.envMapIntensity = 1.2; return k; });
     fig.traverse(o => { if (!o.isMesh || !o.material.color) return; o.userData.dynamic = true; const h = o.material.color.getHexString(); if (h === 'c21c28') o.material = paint(o.material, C.red, 'red'); else if (h === 'e2aa48') o.material = paint(o.material, C.gold, 'gold'); else if (h === '1d2126' && name === 'mark2') o.material = paint(o.material, [C.dark, .5, .6], 'joint'); });
@@ -277,6 +281,10 @@ window.ARMOR = (() => {
   // The plates both suits carry over the jointed figure: shoulders, gauntlets, hip pods, back flaps, calves and boots.
   function dress(fig, r, F) {
     fig.updateMatrixWorld(true); const down = V(0, -1, 0);
+    // neck: a dark column that stays inside the helmet however far it tips, ribs at the throat, and a collar that stands up round the jaw
+    { const B = r.trunk, z = NECK[2], col = [[.57, .078, .08, 0, z, 2], [.64, .07, .074, 0, z, 2], [.7, .066, .07, 0, z + .002, 2], [.75, .056, .058, 0, z + .006, 2]]; F.plate(B, 'dark', col, -PI, PI, { t: 0, seg: 28 });
+      for (const y of [.668, .688, .708]) F.ring(B, 'dark', [0, y, z + .001], [0, 1, 0], .069, .005, 28);
+      F.plate(B, 'plate', [[.575, .112, .108, 0, z - .004, 2.1], [.62, .095, .094, 0, z - .002, 2.1], [.662, .09, .09, 0, z, 2.1]], .42, PI * 2 - .42, { t: .01, seg: 30 }); F.plate(B, 'patch', [[.57, .104, .106, 0, z, 2.1], [.612, .09, .096, 0, z + .002, 2.1], [.634, .086, .092, 0, z + .002, 2.1]], -.5, .5, { t: .008, seg: 10 }); }
     // a frame at a joint whose -y runs along the limb to the next one
     const limb = (o, to) => { const d = o.worldToLocal(to.getWorldPosition(V())), g = new T.Group(); g.name = 'limb'; g.quaternion.setFromUnitVectors(down, d.clone().normalize()); o.add(g); g.L = d.length(); return g; };
     r.arms.forEach((a, i) => {

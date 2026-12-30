@@ -204,7 +204,7 @@ test('real site: a statement put in anywhere in engine.js or look.js opens every
   const step = +process.env.EVERY || 25;
   for (const path of [R.ENGINE, R.LOOK]) {
     const lines = real.read(path).split('\n'), missed = []; let tried = 0;
-    const near = i => /^\s*(const (KIT|LDN|DC|SFO|VEN|NEED|OWN|STUB|EV_LL|TIMES)\b|\w+: \[|\};?$)/.test(lines[i]);
+    const near = i => /^\s*(const (KIT|LDN|DC|SFO|VEN|NEED|OWN|STUB|EV_LL|TIMES|WHEN)\b|\w+: \[|\};?$)/.test(lines[i]);
     for (let i = 0; i <= lines.length; i++) if (i % step === 0 || i < lines.length && near(i)) {
       const text = [...lines.slice(0, i), 'window.fault = 1;', ...lines.slice(i)].join('\n');
       try { new vm.Script(text); } catch { continue; }   // no JavaScript any more: the workflow's node --check stops it

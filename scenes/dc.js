@@ -10,14 +10,14 @@
   // dress(W, S): what stands here beyond the ground, the water and the backdrop that K.dc.build lays.
   const VIEWS = {
     // The rescue (scenes/monument.js), from the air beside the top: the lift and its shaft in section, the Mall and the Capitol beyond. up: heights are above the Monument's foot.
-    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', look: 'day', hour: 16.4, shadow: 260, walk: 'concrete', worn: .5, up: true,
+    dcmonument: { place: 'monument', at: [38.889484, -77.035242], name: 'The Washington Monument', season: 'summer', shadow: 260, walk: 'concrete', worn: .5, up: true,
       cam: { p: [-14.2, 156.9, 5.8], t: [0, 153.7, 2.1], fov: 47 }, tall: { p: [-19, 157.6, 7.6], t: [0, 152.9, .7], fov: 51 }, orbit: { az: [-.6, .7], dist: [.5, 3.2], polar: [.8, 1.72] },
       labels: [['Washington Monument', 38.889484, -77.035242, 172], ['United States Capitol', 38.88982, -77.00905, 95]],
       async dress(W, S) {
         K.dc.marks.monument(W, { top: 118 }); W.trees({ close: 0, mid: 90 }); W.walls(W.ln2(W.site.wall), .7, .5); await K.dc.rescue(W, S);
       } },
     // The south lawn, the portico square ahead. With its event the view is from the Rose Garden, west of the house (scenes/whitehouse-event.js).
-    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', look: 'day', hour: 16.9, shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine', turf: [[0, 44]],
+    dcwhitehouse: { place: 'whitehouse', at: [38.89768, -77.03655], name: 'The White House', season: 'spring', shadow: 90, mow: [0, 1.6], worn: 0, road: 'fine', turf: [[0, 44]],
       cam: { p: [3, 1.9, 70], t: [0, 9.8, 12], fov: 50 }, tall: { p: [3, 1.9, 78], t: [0, 10.5, 12], fov: 64 }, orbit: { az: [-.95, .95], dist: [.45, 1.5], polar: [1.3, 1.72] },
       labels: [['White House', 38.89768, -77.03655, 27]],
       dress(W, S) {
@@ -35,7 +35,7 @@
         return K.dc.events?.whitehouse?.(W, S);   // the fight in the Rose Garden, scenes/whitehouse-event.js
       } },
     // The path along the sea wall under the trees, and the fight on it, from just off the wall. eye: where the grass and the petals are thickest.
-    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', look: 'day', hour: 16.9, shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],
+    dchains: { place: 'hains', at: [38.857956, -77.022909], name: 'Hains Point', season: 'spring', shadow: 80, mirror: { chop: .38 }, walk: 'concrete', worn: .62, turf: [[-11.4, 25]],
       eye: [-14.6, 12.6], cam: { p: [-21, 2, 11.2], t: [-14.3, 2.45, 11.8], fov: 60 }, tall: { p: [-23.2, 2, 12.6], t: [-14.9, 2.6, 11.2], fov: 80 }, orbit: { az: [-1.1, 1.1], dist: [.45, 1.6], polar: [1.05, 1.62] },
       labels: [['Washington Monument', 38.889484, -77.035242, 185], ['Potomac River', 38.8590, -77.0275, 6]],
       dress(W, S) {
@@ -51,13 +51,11 @@
     at: place.at, r: 900, sky: 0, bare: true, away: true, building: 'Building ' + place.name,
     async build(S) {
       const v = { ...place, ...K.dc.events?.[place.place]?.view }, c = innerWidth < innerHeight * .8 ? v.tall : v.cam, season = q.get('season') || v.season, b = q.get('blossom');
-      const W = await K.dc.build(S, { ...v, season, look: q.get('light') || v.look, blossom: b == null ? undefined : b !== '0', eye: v.eye || [c.p[0], c.p[2]] });
+      const W = await K.dc.build(S, { ...v, key, season, blossom: b == null ? undefined : b !== '0', eye: v.eye || [c.p[0], c.p[2]] });
       await v.dress(W, S); K.dc.split(S);
       const up = a => v.up ? [a[0], W.ground(0, 0) + a[1], a[2]] : [a[0], Math.max(W.ground(a[0], a[2]) * (W.wet(a[0], a[2]) ? 0 : 1), K.dc.RIVER) + a[1], a[2]];
       S.cam = { p: up(c.p), t: up(c.t), fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .12; S.still = 4; S.maxPolar = v.orbit.polar[1]; S.orbit = v.orbit;
       for (const [t, la, lo, h] of v.labels) { const [x, z] = W.ll(la, lo); S.label(t, x, W.ground(x, z) + h, z); }
-      // The still stops before the sky has had a frame to draw its clouds in: let it finish them once the picture is up.
-      const was = S.onStill; S.onStill = t => { was?.(t); let n = 0; const go = () => { const u = S._sky?.sky?.material.uniforms.bake; if (++n > 400 || u && u.value.x >= 1) return; if (u && u.value) { S._sky.update(.06); NYC.redraw(); } requestAnimationFrame(go); }; requestAnimationFrame(go); };
       S.dc = W;
     },
   };
