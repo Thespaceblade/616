@@ -42,6 +42,7 @@
 <script src="core/armor-expo.js"></script>
 <script src="scenes/expo-drones.js"></script>
 <script src="core/armor-mark5.js"></script>
+<script src="core/armor-mark42.js"></script>
 <script src="core/flight.js"></script>
 <script>
 (async () => {
@@ -57,7 +58,7 @@
   const floor = new T.Mesh(new T.CircleGeometry(30, 48), new T.MeshStandardMaterial({ color: '#4c5157', roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const S = { scene, add: o => scene.add(o), up: () => {}, cam: { p: [0, 1.2, 3], t: [0, 1, 0], fov: 30 } };
   const fly = q.get('fly');   // a pose of core/flight.js, with the lean it has in the air
-  const own = A?.EXPO?.POSES[pose], drone = q.get('drone'), fig = drone ? (() => { const d = EXPO_DRONES.geo(drone, pose === 'fly' ? 'fly' : 'hover', q.get('part') || undefined, !q.get('far')), g = new T.Group(); for (const [geo, m] of [[d.body, EXPO_DRONES.material()], [d.lit, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })]]) { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.position.y = 1.25; scene.add(g); return g; })() : A?.SUITS[suit] ? A.build(S, suit, { pose: q.get('set') === 'expo' && own ? own : pose }) : CH.figure(S, suit, 0, 0, { pose }); if (CH.settle && fig.rig?.levels) CH.settle(fig, 0); if (!drone && q.get('set') === 'expo' && own) { if (!own.lying && pose !== 'hover') A.EXPO.plant(fig); A.EXPO.still(fig); }
+  const own = A?.EXPO?.POSES[pose] || A?.SUITS[suit]?.own?.[pose], drone = q.get('drone'), fig = drone ? (() => { const d = EXPO_DRONES.geo(drone, pose === 'fly' ? 'fly' : 'hover', q.get('part') || undefined, !q.get('far')), g = new T.Group(); for (const [geo, m] of [[d.body, EXPO_DRONES.material()], [d.lit, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })]]) { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.position.y = 1.25; scene.add(g); return g; })() : A?.SUITS[suit] ? A.build(S, suit, { pose: q.get('set') && own ? own : pose }) : CH.figure(S, suit, 0, 0, { pose }); if (CH.settle && fig.rig?.levels) CH.settle(fig, 0); if (!drone && q.get('set') === 'expo' && own) { if (!own.lying && pose !== 'hover') A.EXPO.plant(fig); A.EXPO.still(fig); }
   if (fly) { FLIGHT.wear(fig, FLIGHT.POSES[fly]); fig.rotation.order = 'YXZ'; fig.rotation.x = FLIGHT.POSES[fly].lean[0]; fig.position.y = 1; }
   scene.updateMatrixWorld(true); const box = new T.Box3().setFromObject(fig), H = box.max.y - box.min.y; let tris = 0, draws = 0; fig.traverse(o => { if (o.isMesh && o.visible) { draws++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
   if (q.get('bones') && fig.rig) { const dot = (o, c) => { const m = new T.Mesh(new T.SphereGeometry(.025, 10, 8), new T.MeshBasicMaterial({ color: c, depthTest: false })); m.renderOrder = 9; o.getWorldPosition(m.position); scene.add(m); }; const R = fig.rig; [R.trunk, R.head, ...R.hands, ...R.legs, ...R.knees, ...R.feet, ...R.arms.flatMap(a => [a.shoulder, a.elbow])].forEach(o => o && dot(o, '#f0f')); fig.traverse(o => { if (/^(thruster|repulsor|reactor|gun|flamethrower)/.test(o.name)) { dot(o, '#0ff'); scene.add(new T.ArrowHelper(o.getWorldDirection(new T.Vector3()), o.getWorldPosition(new T.Vector3()), .35, '#0ff')); } }); }
