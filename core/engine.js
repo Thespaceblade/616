@@ -83,12 +83,13 @@ engine: {
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
     asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
+    hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
@@ -106,6 +107,7 @@ engine: {
     malibuFlight: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
     asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true },
     malibuAttack: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
+    hammercrater: { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true },
     starkroof: { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true },
     hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it
     svartalfheim: { at: [63.98, -19.06], r: 1400, sky: 0, bare: true, away: true, beyond: true },   // another world: where it was filmed, by Hekla in Iceland, stands for it
