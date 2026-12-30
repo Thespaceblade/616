@@ -1985,7 +1985,9 @@ window.CH = (() => {
     }
     if(!rig.laid.length)for(const o of rig.plugs)o.visible=false;
     // Heads and hands of core/people.js: the neck runs from the shoulders to the head as it is held now.
-    if(rig.levels.some(l=>l.turns)){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;MID=!!rig.mid;for(const l of rig.levels)if(l.turns||MID&&l.hand)l.m.geometry=l.make();LOD=was;CLOSE=MID=false;}
+    if(rig.levels.some(l=>l.turns)){const was=LOD;LOD=rig.lod;CLOSE=!!rig.close;MID=!!rig.mid;for(const l of rig.levels)if(l.turns||MID&&l.hand)l.m.geometry=l.make();LOD=was;CLOSE=MID=false;
+      // Short hair lies on the skull, which casts the same shadow: only near heads, and hair that hangs clear of the head, are drawn into the sun's map a second time.
+      if(rig.lod||rig.mid)for(const l of rig.levels)if(l.hair&&window.PEOPLE.hugs(l.hair))l.m.castShadow=false;}
     if(rig.laid.length){fig.updateWorldMatrix(true,true);layBody(rig,jointsOf(rig),true);for(const o of rig.plugs)o.visible=false;}
     // A scene's own patterned cloth repeats over a limb, where the sheets of this file cover the figure once.
     for(const p of rig.laid)if(p.m.userData.wide){const U=p.m.geometry.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*4,U.getY(i)*2.2);}
@@ -2507,9 +2509,11 @@ window.CH = (() => {
       const blended=!monster&&!iron&&!spidey&&!is('thor');
       plug(ball(trunk,suit,a[0]-s*(blended?.022:.012),a[1]-(blended?.02:.006),a[2],.074*bulky,.074*bulky,.08*bulky,8)).scale.multiplyScalar(.8);
       const foreM=sam?navy:homemade||ffh||integrated?spiderBase:is('sentry')?navy:is('hawkeye-2021','katebishop','wong')?sleeve:cap||spidey?boot:is('thor')?gun:is('hawkeye')||tees?skin:suit;
+      // A short sleeve stands open round the arm, so its inside shows.
+      const lined=m=>{const key='lined'+m.uuid;if(!materials.has(key)){const c=m.clone();c.side=T.DoubleSide;if(m.defines)c.defines={...m.defines};c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;materials.set(key,c);}return materials.get(key);};
       const ai=+(s>0),dressed=m=>m===skin?skinMat(skin):cloth(m,weave),bare=m=>m===skin?{skin:true,tint:flesh}:{},skinArm=sleeve===skin&&foreM===skin&&!monster&&folk();
       if(!skinArm)lay(upper,monster?pelt:iron?plated:dressed(sleeve===suit&&!spidey?fabric:sleeve),{k:'upper',i:ai,webbed:sleeve===web,seam:seamed?4:1,...bare(sleeve),...raw});if(!skinArm)lay(fore,monster?pelt:iron?plated:dressed(foreM),{k:'fore',i:ai,...bare(foreM),...raw});
-      if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey,...(tees?{s1:.5,off:.0075}:{})});
+      if(sleeve!==suit&&!spidey||ffh||integrated)lay(upper,tees?lined(cloth(fabric,weave)):cloth(spidey?web:fabric,weave),{k:'cap',i:ai,webbed:spidey,...(tees?{s1:.5,off:.0075}:{})});
       // The dark cloth of the sides runs on down the inside of the sleeve.
       const inside=(m,s0,s1,mid,half)=>lay(upper,cloth(m,weave),{k:'cuff',limb:'arm',i:ai,s0,s1,off:.002,arc:[mid-half,mid+half]});
       if(spidey&&!homemade&&!ffh&&!integrated)inside(spiderBase,.3,1,s*1.45,.8);
@@ -2765,7 +2769,7 @@ window.CH = (() => {
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
       const S=hairStyles[style];
       if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;if(!real)visage.geometry=faceGeo(htype,who,scalpLine);}
-      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?Math.floor(near()):2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,mid:!!(mine&&mine.mid&&!LOD),...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;return tinted(m,shade);};
+      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?Math.floor(near()):2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,mid:!!(mine&&mine.mid&&!LOD),...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;levels[levels.length-1].hair=o.style;return tinted(m,shade);};
       if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?-7.95:0,brim:hatted?7.72:0,...(is('strange')?{grey:7}:{})});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
       if(is('strange')&&!real){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}

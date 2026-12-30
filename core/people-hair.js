@@ -126,6 +126,8 @@
     });
   }
   const nameOf = o => [o.recipe.key || JSON.stringify(o.recipe), o.style, o.lod, o.scale.map(v => v.toFixed(4)), o.wide, o.big, o.seed].join('|');
+  // Hair that lies on the head, with nothing hanging clear of it: any beard but a full one, and every style under 10 cm.
+  PE.hugs = style => S[style] ? Math.max(...S[style].len) < .1 && !S[style].tail && !S[style].bun : style !== 'full';
   PE.hair = o => {
     const { recipe, style, lod = 0, scale = [1, 1, 1], wide = [1, 1], big = 1, seed = 0, hat = 0, brim = 0, grey = 0, mid = false } = o, St = S[style]; if (!St) return null;
     return PE.keep('hair' + nameOf({ recipe, style, lod, scale, wide, big, seed }) + hat + 'g' + grey + 'b' + brim + (mid ? 'm' : ''), () => {
