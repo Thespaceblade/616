@@ -95,6 +95,7 @@
       // the park: cypress, pine and oak up the slope
       await step(() => { const R = K.rng(37), more = [], w = k.win; k.inPark = k.region(90, 0); for (let i = 0; i < 900 && more.length < 330; i++) { const x = 10 + R() * (w[2] - 10), z = w[1] + R() * (w[3] - w[1]), kind = ['cypress', 'round', 'pine', 'gum', 'round', 'olive'][Math.floor(R() * 6)]; if (k.surf(x, z) !== 0 || k.house(x, z) || !k.inPark(x, z) || more.some(q => Math.hypot(q.x - x, q.z - z) < 4.6)) continue; more.push({ x, z, kind, h: 6 + R() * (kind === 'round' || kind === 'olive' ? 5 : 11) }); } SF.trees(k, { more, skip: (x, z) => TOPIARY.some(q => Math.hypot(q[0] - x, q[1] - z) < 1) }); for (const [x, z] of TOPIARY) SF.topiary(k, x, z, 1.95, .82); for (let i = 0; i < 1500; i++) { const x = 10 + R() * 60, z = -70 + R() * 130; if (k.surf(x, z) === 0 && k.inPark(x, z)) k.bushes.push([x, k.H(x, z) + .1, z, .4 + R() * .8, R()]); } });
       await step(() => { SF.bushes(k); SF.clips(k); }); await step(() => SF.backdrop(k));
+      if (SF.events?.buenavista) await step(() => SF.events.buenavista(k));   // the night of the break-in: scenes/buenavista-event.js, where a page loads it
     },
   });
 })();
