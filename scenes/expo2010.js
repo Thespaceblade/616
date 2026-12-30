@@ -799,7 +799,7 @@
     for (const t of [23.6, 24.6, 25.6, 26.6, 27.6]) wk.push([t, wing(t, 3.6, 1.6, 2)]);
     wk.push([29, GCU.clone().addScaledVector(toU, 16).addScaledVector(side, 6).setY(14)], [31.8, WMH, 1], [60, WMH, 1], [62.6, GCU.clone().setY(18)], [66, GCU.clone().setY(28).addScaledVector(toU, 10)]);
     const wmAt = track(wk);
-    const WL0 = GCU.clone().addScaledVector(side, -4.6).addScaledVector(toU, -2.4);
+    const WL0 = GCU.clone().addScaledVector(side, 3.3).addScaledVector(toU, -2.2);
 
     await SC._h.pause();
     // ---------------------------------------------------------------- drones (true scale: ~2.3 m)
