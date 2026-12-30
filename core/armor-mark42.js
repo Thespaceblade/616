@@ -13,15 +13,12 @@
 // plates follow the front's colours. There is no battle damage. The hands stay half open.
 (() => {
   'use strict';
-  const PI = Math.PI, SIDES = [-1, 1], { PAINT, start, dresser, lamp, front, box, tube, once, pack } = ARMOR.EXPO.kit, T = THREE;
+  const PI = Math.PI, SIDES = [-1, 1], { PAINT, start, turn, dresser, lamp, front, box, tube, once, pack } = ARMOR.EXPO.kit, T = THREE;
   PAINT.mark42 = { gold: ['#cbb27e', .37, .74], champagne: ['#c3b698', .37, .74], red: ['#86101a', .37, .74], deep: ['#5d0a12', .37, .74], steel: ['#7f868d', .37, .74], seam: ['#101216', .37, .74] };
 
   function mark42(S, pose) {
-    let r0; const at = o => { let j = o.parent; while (j && !r0.has(j)) j = j.parent; return r0.get(j); };
-    // what each joint's red, gold and dark red become; `laid` is the figure's own surface, the rest are the Mark III's added plates
     const TURN = { body: { red: 'champagne' }, trunk: { red: 'champagne', gold: 'red', sheet: 'red' }, shoulder: { gold: 'champagne', red: 'champagne', sheet: 'gold', trim: 'champagne', badge: 'red' }, elbow: { red: 'red', trim: 'champagne' }, thigh: { gold: 'champagne', red: 'champagne' }, knee: { red: 'champagne', sheet: 'champagne', trim: 'red', gold: 'red', badge: 'gold' }, foot: { red: 'champagne', trim: 'champagne' } };
-    const fig = start(S, pose, 'mark42', (o, tag) => { if (!r0) { let f = o; while (!f.rig) f = f.parent; const r = f.rig; r0 = new Map([[r.body, 'body'], [r.trunk, 'trunk'], [r.head, 'head']]); r.arms.forEach(a => { r0.set(a.shoulder, 'shoulder'); r0.set(a.elbow, 'elbow'); r0.set(a.hand, 'hand'); }); r.legs.forEach(l => r0.set(l, 'thigh')); r.knees.forEach(k => r0.set(k, 'knee')); r.feet.forEach(k => r0.set(k, 'foot')); }
-      const laid = !/sheet/.test(o.material.name || ''), k = laid ? tag : { red: 'sheet', gold: 'badge', deep: 'trim' }[tag]; return TURN[at(o)]?.[k] || tag; });
+    const fig = start(S, pose, 'mark42', turn(TURN));
     const D = dresser(fig, 'mark42'), r = D.r;
     // breast: one gold plate round the light, red corners and a red collar piece above, a dark line under
     D.trunk('gold', [-1.24, 1.24, -1.02, 1.02], [.352, .54], .016, { edge: .02 }); D.pair('red', [1.0, 1.42, .74, 1.24], [.505, .585], .024); D.trunk('red', [-.46, .46, -.78, .78], [.552, .604], .02, { dip: -.03 }); D.pair('seam', [.0, 1.34], [.334, .352], .004);
