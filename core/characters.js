@@ -2044,15 +2044,15 @@ window.CH = (() => {
     });
   }
   // What a head px high is worth: the first few in view are kept whole for longer. mid: a head this small shows no single
-  // hair: four in ten of them, each nearly twice as wide, on a head and hands of a third of the triangles.
-  const MIDDLE=80,detail=(px,first,room)=>px>=(first?22:42)&&room?0:px>=10?1:2;
+  // hair: four in ten of them, each nearly twice as wide, on a head and hands of a third of the triangles; 2, under 40 px: a quarter.
+  const middle=(l,px)=>l===0&&px!==null&&px<80&&(px<40?2:1),detail=(px,first,room)=>px>=(first?22:42)&&room?0:px>=10?1:2;
   // For a scene that welds a figure into its own meshes, where settleAll no longer finds it: settles the figure as finely
   // as the view shows it, never finer than lod. view: { cam: { p, t, fov }, orbit }, when S has no camera yet; at: where its
   // head will be, when the figure is not in its place yet. With no camera to go by, the figure is as fine as lod says.
   function fit(S,fig,{lod=fig.rig&&fig.rig.lod||0,view=S,at}={}){
     if(!fig.rig||!fig.rig.levels||fig.rig.settled)return fig;fig.updateWorldMatrix(true,true);
     const px=size(view||{},fig,at),l=px===null?lod:Math.max(lod,detail(px,true,true));
-    fig.rig.mid=l===0&&px!==null&&px<MIDDLE;return settle(fig,l);
+    fig.rig.mid=middle(l,px);return settle(fig,l);
   }
   function settleAll(S,root,take,live){
     const all=[];
@@ -2061,7 +2061,7 @@ window.CH = (() => {
     let shown=0;
     all.sort((a,b)=>(b[1]??99)-(a[1]??99)).forEach(([o,px],i)=>{
       const lod=px===null?o.rig.lod:detail(px,o.rig.ahead&&shown++<5,i<FINE);
-      o.rig.mid=lod===0&&px!==null&&px<MIDDLE;
+      o.rig.mid=middle(lod,px);
       try{settle(o,lod,live,lod===0&&i<CLOSEST&&px!==null&&px>=130);if(live)pool(S,o,lod===2);}catch(e){console.warn('settle',o.name,e);}
     });
   }
@@ -2774,7 +2774,7 @@ window.CH = (() => {
         civ?pick2(['short','short','side','side','crew','curly','messy','bald']):'short';
       const S=hairStyles[style];
       if(S&&visage&&!monster&&!(sam&&hood)){scalpLine=S.line;if(!real)visage.geometry=faceGeo(htype,who,scalpLine);}
-      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?Math.floor(near()):2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,mid:!!(mine&&mine.mid&&!LOD),...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;levels[levels.length-1].hair=o.style;return tinted(m,shade);};
+      const grown=(make,o)=>{const f=folk(),fc=f.face(who.split('@')[0]),m=at(head,()=>make({recipe:fc.r,lod:mine?Math.floor(near()):2,scale:head.scale.toArray(),wide:[g.scale.x,g.scale.z],big,seed:civ?crowdFace:0,mid:mine&&!LOD&&mine.mid||0,...o})||EMPTY,lockMat(color));levels[levels.length-1].turns=true;levels[levels.length-1].hair=o.style;return tinted(m,shade);};
       if(S&&(real||flesh)){hairdo=style;grown(folk().hair,{style,hat:is('loki')?7.7:sam&&hood?-7.95:0,brim:hatted?7.72:0,...(is('strange')?{grey:7}:{})});}else if(S)tinted(at(head,()=>hairGeo(htype,style,who),hairMat(color)),shade);
       // Grey at the temples.
       if(is('strange')&&!real){const H=headShape(htype,who);for(const s of sides)for(const [o,w] of [[0,.02],[.17,.018]])strip(head,hairMat('#b5b2aa'),H,[[s*(1.14+o),.07],[s*(1.26+o),.038],[s*(1.35+o),.01]],w,.0112,.0012,.6);}
