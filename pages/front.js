@@ -135,7 +135,7 @@
   list.innerHTML = E.map(e => `<li><button data-id="${e.id}"><b>${e.year.replace('c. ', '')}</b><span>${e.title}</span>${UI.badge(e, 'sm')}</button></li>`).join('');
 
   const items = [...rail.querySelectorAll('[data-id]'), ...list.querySelectorAll('[data-id]')];
-  const stage = $('tl-stage'), still = $('tl-still'), view = N.makeView(stage, null);
+  const stage = $('tl-stage'), still = $('tl-still'), view = N.makeView(stage, null, { onReady: () => points.arrive() }), points = window.VIEWPOINTS.row(view, stage.querySelector('.ctl'));   // its other places to stand (core/viewpoints.js)
   const out = $('tl-copy');
   let current = null;
   function pick(id, scroll) {
@@ -147,7 +147,8 @@
     // An event whose scene is not built yet gets a still window in place of the stage.
     const has = UI.hasScene(id);
     stage.hidden = !has; still.hidden = has;
-    if (has) N.show(view, id);
+    points.leave();
+    if (has) { N.show(view, id); if (view.state === 'ready') points.arrive(); }
     else { still.innerHTML = `<div class="glass" data-glass="${id === 'incursion' ? 'incursion' : 'window'}"></div>`; UI.glass(still); }
     // The arrows lead to the neighbours: have their scene code in the cache.
     const L = shown(), i = L.indexOf(e); [L[i + 1] || L[0], L[i - 1] || L[L.length - 1]].forEach(n => N.soon?.(n.id));
