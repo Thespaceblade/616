@@ -35,7 +35,7 @@ window.ASGARD_WORLD = (() => {
     const on = A * (1 - ss(end - 300, end, r)); if (on <= 0 && isle <= 0) return -24;
     let h = isle * 10;
     if (on > 0) {
-      const back = lerp(.34, 1, ss(.05, .75, PI - f)), up = ss(690, 1500, r + 210 * w) * back * on, tall = 1010 * (.62 + .8 * noise(x / 900 + 21, z / 900 + 5)), k = 1 - ss(1650, 2050, r) * .5;
+      const back = lerp(.34, 1, ss(.05, .75, PI - f)), up = ss(690, 1500, r + 210 * w) * back * on, tall = 1010 * (.62 + .8 * noise(x / 900 + 21, z / 900 + 5)), k = 1 - ss(1420, 2010, r) * .95;
       h = max(h, on * (12 + 70 * fb(x / 260, z / 260, 4) * ss(620, 900, r)) + up * k * (tall * ridge(x / 980 + 1.3, z / 980 + 7.1, 7) + 130 * ridge(x / 260 + 3.3, z / 260 + 1.1, 5)) - (1 - on) * 24);
     }
     return h - (1 - max(isle, on)) * 24;
@@ -66,9 +66,9 @@ window.ASGARD_WORLD = (() => {
   // ------------------------------------------------------------------ air: haze that thickens toward the sea and glows toward the sun. Every material here takes it.
   const AIR_F = `
     vec3 asAir( vec3 c, vec3 w ) {
-      vec3 ray = w - cameraPosition; float d = length( ray ), b = .0042, e0 = exp( - clamp( cameraPosition.y * b, -.6, 9. ) ), dy = ray.y * b; ray /= max( d, 1e-3 );
-      float od = d * .000105 * e0 * ( abs( dy ) > .004 ? ( 1. - exp( - clamp( dy, -4., 30. ) ) ) / dy : 1. ) + d * .000016; float k = 1. - exp( - od ), s = max( dot( ray, ${glsl(SUN)} ), 0. );
-      vec3 h = mix( vec3( .105, .150, .205 ), vec3( .95, .52, .27 ), s * s * .8 + .10 ); return c * exp( - od * vec3( .8, 1., 1.25 ) ) + h * k;
+      vec3 ray = w - cameraPosition; float d = length( ray ), b = .0042, e0 = exp( - clamp( cameraPosition.y * b, 0., 9. ) - max( 0., - min( w.y + 40., cameraPosition.y ) ) * .008 ), dy = ray.y * b; ray /= max( d, 1e-3 );
+      float od = d * .000105 * e0 * ( abs( dy ) > .004 ? ( 1. - exp( - clamp( dy, -4., 30. ) ) ) / dy : 1. ) + d * .000012; float k = 1. - exp( - od ), s = max( dot( ray, ${glsl(SUN)} ), 0. );
+      vec3 h = mix( vec3( .105, .150, .205 ), vec3( .70, .38, .20 ), s * s * .8 + .08 ); return c * exp( - od * vec3( .8, 1., 1.25 ) ) + h * k;
     }`;
   const AIR = { key: ' asgard-air', patch(sh) {
     sh.vertexShader = 'varying vec3 asvW;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 q = vec4( transformed, 1. );\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nasvW = ( modelMatrix * q ).xyz; }');
@@ -89,10 +89,10 @@ window.ASGARD_WORLD = (() => {
       return mix( vec3( 1., .82, .62 ), vec3( .66, .82, 1. ), h1( i + 3. ) ) * b * smoothstep( rr, rr * .25, d );
     }
     void main() {
-      vec3 v = normalize( vDir ); float y = v.y, s = dot( v, sd ), day = pow( max( s * .5 + .5, 0. ), 1.7 ), h = max( y, 0. ), under = smoothstep( .01, -.16, y );
-      vec3 zen = vec3( .0052, .0105, .034 ), mid = mix( vec3( .026, .072, .125 ), vec3( .13, .115, .13 ), day ), hor = mix( vec3( .235, .275, .30 ), vec3( .98, .53, .25 ), day );
-      vec3 c = mix( zen, mid, exp( - h * 3.4 ) ); c = mix( c, hor, exp( - h * 10.5 ) ); c = mix( c, vec3( .0024, .0045, .0135 ), under );
-      float dark = max( smoothstep( .02, .42, y ), under );   // where space shows through
+      vec3 v = normalize( vDir ); float y = v.y, s = dot( v, sd ), day = pow( max( s * .5 + .5, 0. ), 1.7 ), h = max( y, 0. ), under = smoothstep( .02, -.13, y );
+      vec3 zen = vec3( .0052, .0105, .034 ), mid = mix( vec3( .018, .055, .105 ), vec3( .070, .072, .105 ), day ), hor = mix( vec3( .165, .215, .255 ), vec3( .66, .36, .19 ), day );
+      vec3 c = mix( zen, mid, exp( - h * 3.4 ) ); c = mix( c, vec3( .0024, .0045, .0135 ), under ); c = mix( c, hor, exp( - abs( y ) * ( y > 0. ? 11.5 : 17. ) ) );
+      float dark = max( smoothstep( .03, .34, y ), under * smoothstep( -.02, -.2, y ) );   // where space shows through
 
       // nebulae: torn cloud in a band across the sky, bright threads along its edges
       vec3 q = v * 1.9, w = vec3( cxF( q + 3., 4 ), cxF( q + 17., 4 ), cxF( q + 31., 4 ) ) - .5; float ax = dot( v, normalize( vec3( .38, .56, .74 ) ) ) + w.x * .35, band = exp( - ax * ax * 7. );
@@ -112,7 +112,7 @@ window.ASGARD_WORLD = (() => {
         if ( r < 1.02 ) {
           vec3 n = a * p.x + b * p.y - d * sqrt( max( 0., 1. - r * r ) ); float l = dot( n, sd ), lit = smoothstep( -.12, .75, l ), bands = cxF( vec3( p.x * .8 + 4.3 * float( i ), ( p.y + p.x * .18 ) * ( i == 1 ? 3. : 7. ), 2. * float( i ) + .5 ), 5 ), bl = cxF( vec3( p * 3.4, 7. * float( i ) ) + bands, 5 );
           vec3 g = pal * ( .35 + 1.1 * bands ) * mix( .7, 1.25, bl ) * lit * .95; g += pal * vec3( .5, .8, 1.3 ) * pow( r, 9. ) * ( .05 + .5 * lit );
-          c = mix( c, g + c * .55, smoothstep( 1.01, .985, r ) * see );
+          c = mix( c, g + c * .6, smoothstep( 1.01, .985, r ) * see );
         }
         c += vec3( .32, .52, .8 ) * exp( - max( r - 1., 0. ) * 13. ) * step( 1., r ) * .10 * see * smoothstep( -.6, .6, dot( normalize( a * p.x + b * p.y ), sd ) );
         c = mix( c, pal * vec3( 1.0, .92, .85 ) * .85, ring * .62 * see );
@@ -138,7 +138,7 @@ window.ASGARD_WORLD = (() => {
       #include <encodings_fragment>
     }`;
   function sky(S) {
-    const P = (x, y, z, deg, col) => [new T.Vector4(...V(x, y, z).normalize().toArray(), sin(deg * PI / 180)), V(...col)], list = [P(-.335, .285, -.90, 5.4, [.66, .52, .40]), P(-.02, .335, -.94, 1.5, [.55, .62, .70]), P(-.90, .25, -.38, 4.6, [.60, .30, .22]), P(.46, .05, .85, 9.5, [.26, .42, .60])];
+    const P = (x, y, z, deg, col) => [new T.Vector4(...V(x, y, z).normalize().toArray(), sin(deg * PI / 180)), V(...col)], list = [P(-.335, .285, -.90, 4.6, [.60, .49, .40]), P(-.02, .335, -.94, 1.5, [.55, .62, .70]), P(-.90, .25, -.38, 4.6, [.60, .30, .22]), P(.46, .05, .85, 9.5, [.26, .42, .60])];
     const m = new T.ShaderMaterial({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...nz(), sd: { value: SUN.clone() }, sc: { value: new T.Color(1, .62, .3) }, pl: { value: list.map(p => p[0]) }, pc: { value: list.map(p => p[1]) } },
       vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; }', fragmentShader: SKY_F });
     const o = new T.Mesh(new T.BoxGeometry(200, 200, 200), m); o.name = 'Cosmic sky'; o.frustumCulled = false; o.renderOrder = -1000; o.userData.keep = true; m.userData.nycFx = 1; S.add(o); S.skyMesh = o; S.skyKey = 'asgard'; return o;
@@ -156,7 +156,7 @@ window.ASGARD_WORLD = (() => {
       float green = smoothstep( .66, .86, slope + ( mott - .5 ) * .35 ) * smoothstep( 420., 170., w.y + 160. * ( big - .5 ) ), snow = smoothstep( .54, .74, slope + ( mott - .5 ) * .5 ) * smoothstep( 400., 610., w.y + 260. * ( big - .5 ) );
       c = mix( c, mix( vec3( .018, .030, .011 ), vec3( .058, .060, .022 ), mott ) * ( .6 + .8 * fine ), green ); c = mix( c, vec3( .72, .76, .82 ), snow );
       float wet = smoothstep( 7., 1., w.y ); c *= 1. - .6 * wet; c *= .55 + .9 * smoothstep( .25, .62, hollow );
-      diffuseColor.rgb = c; roughnessFactor = mix( .95, .42, wet ); normal = normalize( ( viewMatrix * vec4( normalize( mix( rock, n, .55 * snow + .25 * green ) ), 0. ) ).xyz ); }`;
+      diffuseColor.rgb = c; roughnessFactor = mix( .95, .42, wet );${ground ? '' : ' totalEmissiveRadiance += vec3( .010, .034, .085 ) * smoothstep( -120., -1100., w.y ) * ( .3 + 1.2 * fine ) * ( .4 + 1.2 * mott );'} normal = normalize( ( viewMatrix * vec4( normalize( mix( rock, n, .55 * snow + .25 * green ) ), 0. ) ).xyz ); }`;
   let map = null;
   function heights() {   // the land as a picture: slope in r and g, how hollow it is in b
     if (map) return map; const n = lite() ? 512 : 1024, size = 5000, H = new Float32Array(n * n), d = new Uint8Array(n * n * 4), st = size / n;
@@ -171,7 +171,7 @@ window.ASGARD_WORLD = (() => {
     return std({ roughness: .95, metalness: 0 }, 'rock' + (ground ? 1 : 0), sh => { Object.assign(sh.uniforms, u); sh.fragmentShader = NZ + (ground ? 'uniform sampler2D asMap; uniform vec3 asAt;' : '') + '\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', GROUND_F(ground)); });
   }
   function terrain(S) {
-    const n = lite() ? 200 : 340, size = 4500, st = size / n, id = new Int32Array((n + 1) * (n + 1)).fill(-1), p = [], ix = [], h = new Float32Array((n + 1) * (n + 1));
+    const n = lite() ? 200 : 322, size = 4500, st = size / n, id = new Int32Array((n + 1) * (n + 1)).fill(-1), p = [], ix = [], h = new Float32Array((n + 1) * (n + 1));
     const X = i => CITY[0] + (i - n / 2) * st, Z = j => CITY[1] + (j - n / 2) * st;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const [r, a] = polar(X(i), Z(j)), R = rim(a); h[j * (n + 1) + i] = r > R + st ? NaN : r > R - st * .7 ? -60 : land(X(i), Z(j)); }
     const put = (i, j) => { const o = j * (n + 1) + i; if (id[o] < 0) { id[o] = p.length / 3; p.push(X(i), h[o], Z(j)); } return id[o]; };
@@ -179,8 +179,8 @@ window.ASGARD_WORLD = (() => {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
     const m = new T.Mesh(g, rockMat(true)); m.name = 'Land'; m.receiveShadow = m.castShadow = true; m.userData.keep = true; S.add(m);
     // The edge: a wall of rock all round, drawing in as it goes down.
-    const na = lite() ? 260 : 520, rows = 15, q = [], qi = [];
-    for (let k = 0; k <= rows; k++) for (let i = 0; i <= na; i++) { const a = i / na * 2 * PI - PI, t = k / rows, R0 = rim(a), x0 = CITY[0] + sin(a) * R0, z0 = CITY[1] + cos(a) * R0, top = max(-5, land(CITY[0] + sin(a) * (R0 - 26), CITY[1] + cos(a) * (R0 - 26))), y = lerp(top, -1250, t * t * .75 + t * .25), rr = R0 - 14 - (R0 * .86) * t ** 1.7 + (fb(a * 26 + 50, y / 120 + 60, 4) - .5) * 210 * ss(0, .1, t) * (1 - t * .5); q.push(k ? CITY[0] + sin(a) * rr : lerp(CITY[0], x0, .992), y, k ? CITY[1] + cos(a) * rr : CITY[1] + (z0 - CITY[1]) * .992); }
+    const na = lite() ? 260 : 520, rows = 18, q = [], qi = [];
+    for (let k = 0; k <= rows; k++) for (let i = 0; i <= na; i++) { const a = i / na * 2 * PI - PI, t = k / rows, R0 = rim(a), x0 = CITY[0] + sin(a) * R0, z0 = CITY[1] + cos(a) * R0, top = max(-5, land(CITY[0] + sin(a) * (R0 - 26), CITY[1] + cos(a) * (R0 - 26))), y = lerp(top, -1500, t * t * .75 + t * .25), rr = R0 - 14 - (k < rows ? R0 * .9 * t ** 1.5 : R0 - 14) + ((fb(a * 26 + 50, y / 120 + 60, 4) - .5) * 210 * (1 - t * .5) + (ridge(sin(a) * 2.1 + 5, cos(a) * 2.1 + y / 640 + 9, 6) - .42) * 1150 * t * (1 - .75 * t)) * ss(0, .1, t) * (k < rows ? 1 : 0); q.push(k ? CITY[0] + sin(a) * rr : lerp(CITY[0], x0, .992), y, k ? CITY[1] + cos(a) * rr : CITY[1] + (z0 - CITY[1]) * .992); }
     for (let k = 0; k < rows; k++) for (let i = 0; i < na; i++) { const a = k * (na + 1) + i, b = a + na + 1; qi.push(a, b, a + 1, a + 1, b, b + 1); }
     const g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.Float32BufferAttribute(q, 3)); g2.setIndex(qi); g2.computeVertexNormals(); const e = new T.Mesh(g2, rockMat(false)); e.name = 'Edge of the world'; e.userData.keep = true; e.userData.dry = true; S.add(e);
     return m;
@@ -206,9 +206,9 @@ window.ASGARD_WORLD = (() => {
     const m = std({ color: '#0a1f2a', roughness: .16, metalness: 0, normalMap: wn, envMapIntensity: .8 }, 'sea', sh => {
       Object.assign(sh.uniforms, u); sh.vertexShader = 'attribute float aEdge; varying float asvE;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nasvE = aEdge;');
       sh.fragmentShader = NZ + 'varying float asvE; uniform float asT;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
-        { vec2 q = asvW.xz; float d = length( asvW - cameraPosition ); vec2 out_ = normalize( q - vec2( ${CITY[0]}., ${CITY[1]}. ) ), side = vec2( -out_.y, out_.x ); float near = smoothstep( 150., 0., asvE );
-          vec2 f = vec2( dot( q, side ) / 3.2, ( asvE + asT * mix( 6., 26., near ) ) / mix( 30., 48., near ) );   // drawn out into streaks as it speeds up toward the drop
-          float st = cxF( vec3( f, 1.5 ), 4 ), sw = cxF( vec3( q * .006, asT * .02 ), 4 ), foam = smoothstep( .60 - .16 * near, .78 - .10 * near, st ) * near * .8 + smoothstep( 16., 1., asvE ) * .7 * smoothstep( .3, .6, st );
+        { vec2 q = asvW.xz; float d = length( asvW - cameraPosition ); vec2 out_ = normalize( q - vec2( ${CITY[0]}., ${CITY[1]}. ) ), side = vec2( -out_.y, out_.x ); float near = smoothstep( 105., 0., asvE );
+          vec2 f = vec2( dot( q, side ) / 4.2 + ( cxF( vec3( q * .028, 4.5 ), 3 ) - .5 ) * 3.4, ( asvE + asT * mix( 6., 26., near ) ) / mix( 15., 24., near ) );   // drawn out into streaks as it speeds up toward the drop
+          float st = cxF( vec3( f, 1.5 ), 5 ) * .74 + cxF( vec3( q * .42 + out_ * asT * 5., 8.5 ), 3 ) * .26, sw = cxF( vec3( q * .006, asT * .02 ), 4 ), foam = smoothstep( .60 - .16 * near, .78 - .10 * near, st ) * near * .8 + smoothstep( 16., 1., asvE ) * .7 * smoothstep( .3, .6, st );
           
           diffuseColor.rgb = mix( mix( vec3( .004, .021, .030 ), vec3( .010, .050, .060 ), sw ), vec3( .62, .69, .73 ), clamp( foam, 0., .92 ) ); roughnessFactor = mix( .14 + .1 * sw, .8, clamp( foam, 0., 1. ) ); asFoam = foam; }`).replace('void main() {', 'float asFoam = 0.;\nvoid main() {');
     });

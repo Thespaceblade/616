@@ -7,8 +7,8 @@ window.ASGARD_CITY = (() => {
 
   // ------------------------------------------------------------------ surfaces: colour, then metal, polish, windows (0 to 1; 2 and up: an arcade with bays that many metres wide)
   const M = {
-    gold: [[.80, .47, .17], .97, .27, 0], goldLit: [[.72, .42, .16], .95, .32, .32], pipe: [[.76, .43, .17], .97, .29, .10], rose: [[.60, .31, .145], .94, .34, .08], bronze: [[.30, .175, .095], .9, .40, .22], pale: [[.92, .64, .32], .94, .28, .1],
-    copper: [[.46, .215, .10], .92, .36, 0], stone: [[.40, .335, .262], .0, .78, .45], pave: [[.33, .29, .245], .0, .62, 0], dark: [[.045, .040, .038], .3, .6, 0], wall: [[.34, .285, .225], .0, .8, 9], slate: [[.105, .125, .135], .35, .5, .25], leaf: [[.040, .062, .022], 0, .95, 0], leaf2: [[.075, .080, .026], 0, .95, 0],
+    gold: [[.80, .47, .17], .97, .27, 0], goldLit: [[.72, .42, .16], .95, .32, .32], pipe: [[.76, .43, .17], .97, .29, .10], rose: [[.66, .37, .165], .94, .34, .08], bronze: [[.30, .175, .095], .9, .40, .22], pale: [[.92, .64, .32], .94, .28, .1],
+    copper: [[.54, .285, .125], .92, .36, 0], stone: [[.40, .335, .262], .0, .78, .45], pave: [[.33, .29, .245], .0, .62, 0], dark: [[.045, .040, .038], .3, .6, 0], wall: [[.34, .285, .225], .0, .8, 9], slate: [[.105, .125, .135], .35, .5, .25], leaf: [[.040, .062, .022], 0, .95, 0], leaf2: [[.075, .080, .026], 0, .95, 0],
   };
   function kit() {
     const p = [], n = [], u = [], c = [], a = [], B = { p, m: new T.Matrix4() }, v = V(), w = V(), nm = new T.Matrix3(), stack = [];
@@ -32,7 +32,7 @@ window.ASGARD_CITY = (() => {
     B.geo = (g, k, mat) => { const G = g.index ? g.toNonIndexed() : g, P = G.attributes.position, N = G.attributes.normal, U = G.attributes.uv, x = V(), y = V(), n3 = mat && new T.Matrix3().getNormalMatrix(mat); for (let i = 0; i < P.count; i++) { x.fromBufferAttribute(P, i); y.fromBufferAttribute(N, i); if (mat) { x.applyMatrix4(mat); y.applyMatrix3(n3); } vert(x.x, x.y, x.z, y.x, y.y, y.z, U ? U.getX(i) * 20 : 0, U ? U.getY(i) * 5 : 0, k); } };
     // a blade: outline [[out, up], ...] in the plane it stands in (out along +z), th thick
     B.blade = (pts, th, k, edge = k) => { const f = T.ShapeUtils.triangulateShape(pts.map(q => new T.Vector2(...q)), []), area = T.ShapeUtils.area(pts.map(q => new T.Vector2(...q))) > 0;   // the triangles come wound the same way whichever way the outline runs
-      for (const s of [-1, 1]) for (const t of f) for (const i of s > 0 ? [t[0], t[2], t[1]] : t) vert(s * th / 2, pts[i][1], pts[i][0], s, 0, 0, pts[i][0], pts[i][1], k);
+      for (const s of [-1, 1]) for (const t of f) for (const i of s > 0 ? [t[0], t[2], t[1]] : t) vert(s * th / 2, pts[i][1], pts[i][0], s, 0, 0, pts[i][0] * .3, pts[i][1] * .3, k);
       pts.forEach((A, i) => { const C = pts[(i + 1) % pts.length], [P, Q] = area ? [A, C] : [C, A]; B.quad([th / 2, P[1], P[0]], [th / 2, Q[1], Q[0]], [-th / 2, Q[1], Q[0]], [-th / 2, P[1], P[0]], edge); }); };
     B.tube = (pts, r, sides, k) => { const cur = new T.CatmullRomCurve3(pts.map(q => V(...q))); B.geo(new T.TubeGeometry(cur, max(2, pts.length * 4), r, sides, false), k); };
     B.geometry = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('aM', new T.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); return g; };
@@ -43,13 +43,13 @@ window.ASGARD_CITY = (() => {
   // Metal is only as good as what it mirrors: the sky's reflections do most of the work. Plates, seams, dents, rain streaks, and windows in the
   // rows a building of that size would have, so that the eye can read how large it is.
   const SURF = cut => `
-    { vec2 q = asU; float dist = length( asvW - cameraPosition ), metal = asA.x, win = asA.z; vec2 fw = fwidth( q ) + 1e-4; float far = clamp( max( fw.x, fw.y ), 0., 4. );
+    { vec2 q = asU; float dist = length( asvW - cameraPosition ), metal = asA.x, win = asA.z * step( abs( inverseTransformDirection( normal, viewMatrix ).y ), .55 ); vec2 fw = fwidth( q ) + 1e-4; float far = clamp( max( fw.x, fw.y ), 0., 4. );
       metalnessFactor = metal; roughnessFactor = asA.y; diffuseColor.rgb = vColor;
       ${cut}
       vec2 plate = vec2( 3.4, 7.2 ), pc = q / plate; pc.x += .5 * mod( floor( pc.y ), 2. ); vec2 pi_ = floor( pc ), pf = fract( pc ); float rn = cxN( vec3( pi_ * 3.71 + .5, 2.5 ) ), rn2 = cxN( vec3( pi_ * 5.13 + 9.5, 7.5 ) );
       float seam = max( smoothstep( .035 + far * .2, .0, min( pf.y, 1. - pf.y ) * 1.3 ), smoothstep( .05 + far * .3, .0, min( pf.x, 1. - pf.x ) ) * .6 ) / ( 1. + far * 3. ), st = cxF( vec3( q.x * .55, q.y * .035, 3. ), 4 ), st2 = cxF( vec3( asvW * .021 ), 3 );
       float m = step( .5, metal );
-      diffuseColor.rgb *= mix( 1., .72 + .56 * rn, m * .8 / ( 1. + far ) ); diffuseColor.rgb *= mix( vec3( 1. ), mix( vec3( .62, .50, .42 ), vec3( 1.1 ), smoothstep( .3, .62, st ) ), .8 * m + .35 ); diffuseColor.rgb *= 1. - seam * .55; diffuseColor.rgb *= .8 + .4 * st2;
+      diffuseColor.rgb *= mix( 1., .82 + .36 * rn, m * .7 / ( 1. + far ) ); diffuseColor.rgb *= mix( vec3( 1. ), mix( vec3( .74, .66, .60 ), vec3( 1.06 ), smoothstep( .3, .62, st ) ), .55 * m + .35 ); diffuseColor.rgb *= 1. - seam * .55; diffuseColor.rgb *= .8 + .4 * st2;
       roughnessFactor = clamp( roughnessFactor + m * ( ( rn2 - .5 ) * .16 + ( .5 - st ) * .34 ), .13, 1. );
       vec3 dent = vec3( cxN( vec3( q * .42, 1.5 ) ), cxN( vec3( q * .42, 11.5 ) ), cxN( vec3( q * .42, 21.5 ) ) ) - .5 + ( vec3( rn, rn2, fract( rn * 7. + rn2 ) ) - .5 ) * .55; normal = normalize( normal + dent * .11 * m / ( 1. + far * .6 ) );
       if ( win > 1.5 ) {   // an arcade: round-headed bays, dark behind, some with a lamp
@@ -81,7 +81,7 @@ window.ASGARD_CITY = (() => {
     // from the middle out they step down, steeply at first
     const rows = [[1, .80], [.70, .90], [.34, .98], [-.08, 1], [-.5, .95], [-.85, .84]];
     rows.forEach(([v, low], k) => { const n = round(2 * w / 14.6); for (let i = 0; i <= n; i++) { const x = ((i + (k % 2) * .5) / n * 2 - 1) * w, q = abs(x) / w; if (q > 1) continue; const zm = d * sqrt(1 - q * q * .96), t = Math.round(q * 13) / 13, f = Math.pow(max(0, 1 - lerp(q, t, .7)), 1.55); let h = (38 + (H * .90 - 38) * f) * low * (.94 + .1 * R()); h = max(h, 30 + 24 * R());
-      const rad = lerp(9.4, 6.6, q) * (.85 + .26 * R()); B.tint(.74 + .36 * R()); pipe(B, x + (R() - .5) * 2.4, v * zm + (R() - .5) * 5, rad, h, R() < .62 ? M.pipe : R() < .55 ? M.rose : M.gold, 14);
+      const rad = lerp(9.4, 6.6, q) * (.85 + .26 * R()); B.tint(.74 + .36 * R()); pipe(B, x + (R() - .5) * 2.4, v * zm + (R() - .5) * 5, rad, h, R() < .62 ? M.pipe : R() < .55 ? M.rose : M.gold, 12);
       if (v === 1 && R() < .75) pipe(B, x + (R() - .5) * 9, zm + rad + 2, rad * (.35 + .2 * R()), h * (.5 + .4 * R()), R() < .5 ? M.bronze : M.pale, 9); } });
     B.tint(1);
     // the peak: a cluster drawn close together, and a needle on it
@@ -141,7 +141,7 @@ window.ASGARD_CITY = (() => {
   function gate(B, o = {}) {
     const h = o.height ?? 58, w = o.width ?? 19;
     for (const s of [-1, 1]) { B.push(s * w, 0, 0, s > 0 ? 0 : PI);   // turned round, so both horns lean in
-      B.box(1, 0, 13, 15, -1, 7, M.stone, .92); B.box(1, 0, 11, 12.6, 6, 1.4, M.gold); let px = 1, py = 7.4, pr = 4.6; for (let i = 1; i <= 12; i++) { const t = i / 12, x = 1 - 9.5 * t ** 2.3 + 1.6 * sin(t * PI), y = 7.4 + (h - 7.4) * t, r = 4.6 * (1 - t) ** .75 + .15, k = i % 3 ? M.rose : M.pale, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; for (let j = 0; j < 4; j++) { const a = C[j], b = C[(j + 1) % 4], P = [[px + a[0] * pr, py, a[1] * pr], [px + b[0] * pr, py, b[1] * pr], [x + b[0] * r, y, b[1] * r], [x + a[0] * r, y, a[1] * r]]; B.quad(...P, k); } [px, py, pr] = [x, y, r]; }
+      B.box(1, 0, 13, 15, -1, 7, M.stone, .92); B.box(1, 0, 11, 12.6, 6, 1.4, M.gold); let px = 1, py = 7.4, pr = 4.6; for (let i = 1; i <= 12; i++) { const t = i / 12, x = 1 - 9.5 * t ** 2.3 + 1.6 * sin(t * PI), y = 7.4 + (h - 7.4) * t, r = 4.6 * (1 - t) ** .75 + .15, k = i % 3 ? M.rose : M.pale, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; for (let j = 0; j < 4; j++) { const a = C[j], b = C[(j + 1) % 4], P = [[px + a[0] * pr, py, a[1] * pr], [px + b[0] * pr, py, b[1] * pr], [x + b[0] * r, y, b[1] * r], [x + a[0] * r, y, a[1] * r]]; B.quad(...P, k, [[j * 9, py * .3], [j * 9 + pr * .6, py * .3], [j * 9 + pr * .6, y * .3], [j * 9, y * .3]]); } [px, py, pr] = [x, y, r]; }
       for (const z of [-9.5, 9.5]) { B.push(2, 0, z); B.lathe([[2.2, 0], [1.7, 1.5], [1.35, 20], [2.1, 20.5, M.pale], [2.1, 21.5, M.pale], [0, 27, M.gold]], 10, M.goldLit); B.pop(); } B.pop(); }
     const ring = (r, t, k, z, sq) => B.geo(new T.TorusGeometry(r, t, 6, 72), k, new T.Matrix4().makeTranslation(0, 13.5, z).multiply(new T.Matrix4().makeScale(1, 1, sq))); ring(17.6, 1.5, M.gold, 0, 2.2); ring(15.5, .5, M.pale, 1.6, 1); ring(15.5, .5, M.pale, -1.6, 1); for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * PI + .07, y = 13.5 + cos(a) * 17.6; if (y < 4) continue; B.geo(new T.BoxGeometry(.7, 4.4, 5), i % 2 ? M.copper : M.pale, new T.Matrix4().makeTranslation(sin(a) * 17.8, y, 0).multiply(new T.Matrix4().makeRotationZ(-a))); }
   }
@@ -158,7 +158,7 @@ window.ASGARD_CITY = (() => {
   const DOOR = { w: 5.8, h: 7.4 }, EYE = { y: 12.6, r: 7.6 }, RD = 26, CY = 9.5;
   const CUT = `if ( asO.z < 0. && abs( asO.x ) < ${DOOR.w.toFixed(2)} && asO.y < ${DOOR.h.toFixed(2)} + sqrt( max( 0., ${(DOOR.w ** 2).toFixed(2)} - asO.x * asO.x ) ) ) discard; if ( asO.z > 0. && length( asO.xy - vec2( 0., ${EYE.y.toFixed(2)} ) ) < ${EYE.r.toFixed(2)} ) discard;`;
   // chased metal: fans and rings in low relief
-  const RELIEF = `{ float an = atan( asO.x, asO.z ), el = atan( asO.y - ${CY.toFixed(1)}, length( asO.xz ) ), rr = length( asO.xz ); vec2 e = vec2( an * 22.92, el * 18. ); vec2 c = floor( e / 3. ) * 3. + vec2( 1.5, .2 ); vec2 l = e - c; float r = length( l ), th = atan( l.x, l.y ); float g = smoothstep( .2, .5, abs( fract( r * 1.7 ) - .5 ) ) * .6 + smoothstep( .1, .5, abs( fract( th * 3.2 ) - .5 ) ) * .5 * step( .5, r ), fd = 1. / ( 1. + dot( fwidth( e ), vec2( 14. ) ) ); diffuseColor.rgb *= mix( 1., .35 + .8 * g, fd ); roughnessFactor = .34; normal = normalize( normal + ( vec3( dFdx( g ), dFdy( g ), 0. ) ) * .9 * fd ); }`;
+  const RELIEF = `{ float an = atan( asO.x, asO.z ), el = atan( asO.y - ${CY.toFixed(1)}, length( asO.xz ) ), rr = length( asO.xz ); vec2 e = vec2( an * 22.92, el * 18. ); vec2 c = floor( e / 3. ) * 3. + vec2( 1.5, .2 ); vec2 l = e - c; float r = length( l ), th = atan( l.x, l.y ); float g = smoothstep( .2, .5, abs( fract( r * 1.7 ) - .5 ) ) * .6 + smoothstep( .1, .5, abs( fract( th * 3.2 ) - .5 ) ) * .5 * step( .5, r ), fd = 1. / ( 1. + dot( fwidth( e ), vec2( 14. ) ) ); diffuseColor.rgb *= mix( 1., .35 + .8 * g, fd ); roughnessFactor = .34; normal = normalize( normal + ( clamp( vec3( dFdx( g ), dFdy( g ), 0. ), -.3, .3 ) ) * .9 * fd ); }`;
   function observatory(o = {}) {
     const G = new T.Group(); G.name = 'Observatory'; const B = kit(), A = kit(), I = kit(), F = kit();
     // the bowl it stands on, with copper wings
@@ -168,7 +168,7 @@ window.ASGARD_CITY = (() => {
     // drum and dome, cut for the door and the window
     A.lathe([[RD + .6, 0], [RD + .6, 7.6], [RD + 1.8, 8, M.pale], [RD + 1.8, 9.3, M.pale], [RD, 9.6, M.pale]], 120, [M.bronze[0], .85, .4, 0]); { const P = []; for (let i = 0; i <= 26; i++) { const e = i / 26 * 1.24; P.push([RD * cos(e), CY + RD * 1.02 * sin(e)]); } A.lathe(P, 120, [[.50, .29, .16], .92, .34, 0]); }
     // inside: the same, facing in
-    { const P = []; for (let i = 26; i >= 0; i--) { const e = i / 26 * 1.5; P.push([(RD - 1.1) * cos(e), CY + (RD - 1.1) * 1.02 * sin(e)]); } P.push([RD - 1.1, 0]); I.lathe(P, 110, [[.92, .56, .26], .92, .34, 0]); }
+    { const P = []; for (let i = 26; i >= 0; i--) { const e = i / 26 * 1.5; P.push([(RD - 1.1) * cos(e), CY + (RD - 1.1) * 1.02 * sin(e)]); } P.push([RD - 1.1, 0]); I.lathe(P, 110, [[.70, .39, .16], .92, .34, 0]); }
     // ribs up the dome and hoops round it; they give way to the door and the window
     const open = (x, y, z, k = 1) => z < 0 && abs(x) < DOOR.w + 1.1 * k && y < DOOR.h + DOOR.w + 1 * k || z > 0 && hypot(x, y - EYE.y) < EYE.r + 1.2 * k;
     const bars = (r, th, k, nm, no, sd) => { for (let i = 0; i < nm; i++) { const a = i / nm * 2 * PI; let run = []; const end = () => { if (run.length > 1) B.tube(run, th, sd, k); run = []; }; for (let j = 0; j <= 16; j++) { const e = j / 16 * 1.24, p = [sin(a) * cos(e) * r, CY + r * 1.02 * sin(e), cos(a) * cos(e) * r]; open(...p) ? end() : run.push(p); } end(); }
@@ -180,12 +180,12 @@ window.ASGARD_CITY = (() => {
     // collar and mast: an open lattice that narrows to a point; options.lean tips it toward space
     B.push(0, CY + RD * .955, 0); B.lathe([[11, -1.6], [11, .6], [8.4, 1.1, M.pale], [8.4, 3.4], [6.8, 4, M.pale], [6.8, 5.2, M.pale], [0, 5.4]], 48, M.gold); B.m.multiply(new T.Matrix4().makeRotationX(o.lean || 0)); { const h = o.mast ?? 56, n = 8, st = 11, r = t => 5.4 * (1 - t) + 1.15 * t, P = (i, j) => { const a = (i + .5) / n * 2 * PI, t = j / st; return [sin(a) * r(t), 4.5 + h * t, cos(a) * r(t)]; }; for (let i = 0; i < n; i++) { B.tube([P(i, 0), P(i, st / 2), P(i, st)], .34, 4, M.pale); for (let j = 0; j < st; j++) { const bar = (a, b, w) => { const x = V(...a), y = V(...b), d = y.clone().sub(x), g = new T.CylinderGeometry(w, w, d.length(), 4, 1, true); B.geo(g, M.gold, new T.Matrix4().compose(x.clone().add(y).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1))); }; bar(P(i, j), P(i + 1, j + 1), .16); bar(P(i + 1, j), P(i, j + 1), .16); bar(P(i, j), P(i + 1, j), .2); } } B.lathe([[3.4, 4], [.7, 4 + h * .98], [1.7, 4.4 + h, M.pale], [1.1, 7 + h, M.pale], [0, 15 + h, M.pale]], 10, M.bronze); } B.pop();
     // floor inside: rings of inlay, three steps, and the stand in the middle
-    const glow = [[2.6, 1.5, .62], 0, .5, 0]; F.lathe([[RD - 1.0, .02], [21, .02, M.bronze], [20.6, .03, glow], [15.4, .03, M.rose], [15.0, .04, M.pale], [9.6, .04, M.bronze], [9.3, .05, glow], [9, .05, M.pale], [9, .55, M.gold], [7.2, .55, M.rose], [7.2, 1.05, M.gold], [5.6, 1.05, M.rose], [5.6, 1.5, M.gold], [0, 1.5, M.bronze]], 96, M.pave); F.push(0, 1.5, 1.6); F.lathe([[1.15, 0], [.8, .15], [.62, .95], [.95, 1.05, M.pale], [.95, 1.2, M.pale], [.28, 1.22], [.28, .9, M.dark], [0, .9, M.dark]], 24, M.gold); F.pop();
+    const glow = [[1.5, .82, .34], 0, .5, 0]; F.lathe([[RD - 1.0, .02], [21, .02, M.bronze], [20.6, .03, glow], [15.4, .03, M.rose], [15.0, .04, M.pale], [9.6, .04, M.bronze], [9.3, .05, glow], [9, .05, M.pale], [9, .55, M.gold], [7.2, .55, M.rose], [7.2, 1.05, M.gold], [5.6, 1.05, M.rose], [5.6, 1.5, M.gold], [0, 1.5, M.bronze]], 96, M.pave); F.push(0, 1.5, 1.6); F.lathe([[1.15, 0], [.8, .15], [.62, .95], [.95, 1.05, M.pale], [.95, 1.2, M.pale], [.28, 1.22], [.28, .9, M.dark], [0, .9, M.dark]], 24, M.gold); F.pop();
     for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 2 * PI; if (abs(sin(a)) < .3) continue; F.push(0, 0, 0, a); F.blade([[RD - 1.3, 0], [RD - 1.3, 20], [21.5, 24.5], [23.2, 18], [23.6, 6], [22, 1.4], [22, 0]], .9, M.gold, M.pale); F.pop(); }
-    for (const [y, r] of [[8.2, RD - 1.7], [22.5, 21.2], [30.6, 13.2]]) F.geo(new T.TorusGeometry(r, .28, 6, 90), glow, new T.Matrix4().makeTranslation(0, y, 0).multiply(new T.Matrix4().makeRotationX(PI / 2)));
+    for (const [y, r] of [[22.5, 21.2], [30.6, 13.2]]) F.geo(new T.TorusGeometry(r, .28, 6, 90), glow, new T.Matrix4().makeTranslation(0, y, 0).multiply(new T.Matrix4().makeRotationX(PI / 2)));
     const dim = { envMapIntensity: .22 }, add = (k, name, mat) => { const m = mesh(k, name, mat); G.add(m); return m; };
     add(B, 'Observatory frame'); add(A, 'Observatory dome', material('observatory dome', CUT, { std: { side: T.DoubleSide } })); add(I, 'Observatory inside', material('observatory inside', CUT + RELIEF, { std: { ...dim, side: T.DoubleSide } })).castShadow = false; add(F, 'Observatory floor', material('observatory floor', '', { fresh: true, std: dim })).castShadow = false;
-    for (const [x, y, z, i] of [[0, 9, -11, 2.4], [0, 17, 4, 3.2]]) { const l = new T.PointLight('#ffb468', i * (o.light ?? 1), 62, 1.3); l.position.set(x, y, z); G.add(l); }
+    for (const [x, y, z, i] of [[0, 9, -11, .95], [0, 17, 4, 1.15]]) { const l = new T.PointLight('#ffb468', i * (o.light ?? 1), 62, 1.3); l.position.set(x, y, z); G.add(l); }
     return G;
   }
 

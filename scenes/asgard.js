@@ -58,15 +58,15 @@
       { id: 'observatory', type: 'observatory', x: 0, z: end, y: DECK },
       ...Array.from({ length: 19 }, (_, i) => ({ id: `pylon-${i + 1}`, type: 'pylon', x: 0, z: START + 50 + i * 72, y: DECK })),
       // the crag the Observatory stands on, and rock along the lip to both sides of it
-      ...[[0, -26, 2, 54, 1.0, 3], [-39, -10, 14, 26, 1.0, 4], [40, -9, 12, 27, .95, 5], [-30, -8, -31, 20, .9, 6], [31, -8, -30, 21, .85, 7], [-22, -18, 40, 26, 1.2, 8], [24, -20, 39, 27, 1.2, 9], [-62, -6, 22, 17, .9, 10], [66, -6, 18, 19, .8, 11], [-51, -5, -14, 13, .8, 12], [54, -4, -20, 12, .9, 13], [-96, -3, 8, 11, .9, 14], [92, -3, 26, 13, .7, 15], [-128, -3, 30, 15, .8, 16], [140, -4, 6, 17, .7, 17], [-178, -3, 2, 10, 1, 18], [112, -2, -24, 7, 1, 19], [-84, -2, -30, 7, .9, 20], [205, -3, 20, 13, .9, 21]].map(([x, y, z, radius, tall, seed], i) => ({ id: `crag-${i + 1}`, type: 'rock', x, y, z: end + z, options: { radius, tall, seed } })),
+      ...[[0, -44, 0, 46, 1.0, 3], [-46, -26, 14, 30, 1.2, 4], [47, -27, 12, 31, 1.2, 5], [-33, -16, -36, 19, .9, 6], [35, -17, -35, 20, .9, 7], [-22, -50, 42, 34, 1.7, 8], [26, -56, 40, 36, 1.7, 9], [-68, -24, 14, 20, 1.6, 10], [71, -26, 10, 22, 1.6, 11], [-55, -9, -20, 12, .9, 12], [58, -8, -24, 11, .9, 13], [-88, -20, 6, 13, 1.7, 14], [92, -18, 4, 14, 1.6, 15], [-164, -22, -2, 19, 1.5, 16], [-181, -24, -4, 16, 1.6, 17], [-150, -17, 0, 12, 1.5, 18], [-173, -9, -14, 11, 1, 19], [-84, -3, -34, 6, .9, 20], [-196, -14, -8, 10, 1.4, 21], [-140, -14, 2, 8, 1.6, 22]].map(([x, y, z, radius, tall, seed], i) => ({ id: `crag-${i + 1}`, type: 'rock', x, y, z: end + z, options: { radius, tall, seed } })),
       ...[[-92, 4, 9, 22], [84, 2, 11, 23], [-128, -26, 14, 24], [122, -34, 13, 25], [-66, 16, 6, 26], [61, 18, 5, 27], [-190, -60, 20, 28], [186, -80, 22, 29]].map(([x, z, radius, seed], i) => ({ id: `shore-${i + 1}`, type: 'rock', x, y: -1, z, options: { radius, tall: .8, seed } })),
-      ...[[-24, 8, 7, 41], [24, 8, 7, 42], [-31, 1, 4.5, 43], [31, 1, 4.5, 44]].map(([x, z, height, seed], i) => ({ id: `crystals-${i + 1}`, type: 'crystals', x, y: i < 2 ? 1 : 9, z, options: { height, seed, n: 11, spread: .55 } })),
+      ...[[-35, -13, 7, 41], [35, -13, 7, 42]].map(([x, z, height, seed], i) => ({ id: `crystals-${i + 1}`, type: 'crystals', x, z, options: { height, seed, n: 11, spread: .55 } })),
     ];
     // falls from the terraces into the bay and off the mountains
     [[-.42, 13], [.40, 15], [-.66, 10], [.70, 12], [-.24, 7], [.26, 8]].forEach(([a, width], i) => props.push({ id: `fall-city-${i + 1}`, type: 'waterfall', x: W.CITY[0] + sin(a) * 564.6, z: W.CITY[1] + cos(a) * 564.6, y: 22, ry: a, options: { drop: 24, width } }));
     const slot = (along, across, turn = 0) => ({ along, across, ry: turn, figure: null }), at = (x, z, ry = 0, y) => ({ x, z, ry, ...(y == null ? {} : { y }), figure: null });
     return {
-      bridge: { length, width: 14, depth: 5, cell: 3.1, segment: 20, glow: 1, material: { color: '#d5ebf7', facet: 1.5, cut: .22, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.7, spread: 17, pulse: .55 } } },
+      bridge: { length, width: 14, depth: 5, cell: 3.1, segment: 20, glow: 1.25, material: { color: '#d5ebf7', facet: 1.5, cut: .22, clarity: .62, depth: 3.2, rough: .11, flow: { speed: 14, scale: 1.7, spread: 17, pulse: .55 } } },
       broken: { at: 1180, severity: 0, spread: 15, fall: 0, moment: 1.6 },
       props,
       slots: {
@@ -101,15 +101,16 @@
 
   // ---------- where to look from. The far side of the scene is out in space, so a camera may stand off the edge.
   const SHOTS = {
-    main: { name: 'From off the edge', p: [262, 92, 1770], t: [22, 108, 640], fov: 40, tall: { p: [150, 96, 1790], t: [-6, 120, 640], fov: 56 }, orbit: [-1.1, 1.1] },
+    main: { name: 'From off the edge', p: [238, 98, 1850], t: [-20, 116, 640], fov: 40, tall: { p: [150, 96, 1790], t: [-6, 120, 640], fov: 56 }, orbit: [-1.1, 1.1] },
     city: { name: 'The city', p: [306, 128, 262], t: [6, 214, -640], fov: 42, orbit: [-.95, .95], tall: { p: [200, 128, 420], t: [0, 230, -640], fov: 60 } },
     bridge: { name: 'On the deck', p: [3.4, DECK + 1.75, 566], t: [-2.2, DECK + 9.4, 470], fov: 50, near: .15, orbit: [-1, 1] },
     deck: { name: 'The crystal', p: [4.6, DECK + 1.5, 712], t: [.2, DECK - .6, 702.5], fov: 44, near: .08 },
-    break: { name: 'The break', p: [44, 27, 1212], t: [-2, 12, 1183], fov: 46, near: .3 },
-    span: { name: 'The far span', p: [150, 46, 1074], t: [-8, 14, 1300], fov: 44, near: .5 },
+    break: { name: 'The break', p: [56, 33, 1226], t: [-3, 10, 1182], fov: 50, near: .3 },
+    span: { name: 'The far span', p: [-150, 44, 1090], t: [6, 18, 1318], fov: 44, near: .5 },
     observatory: { name: 'The Observatory', p: [-88, 40, 1348], t: [2, 32, 1440], fov: 48, near: .5, orbit: [-1.4, 1.4] },
     edge: { name: 'The falls', p: [172, -28, 1640], t: [-28, -14, 1452], fov: 46, near: 1, floor: -900 },
     inside: { name: 'Inside it', p: [7.6, DECK + 4.6, 1463], t: [-2.6, DECK + 6.6, 1430], fov: 74, near: .1, orbit: [-.35, .35] },
+    window: { name: 'Its window', p: [-3.4, DECK + 2.6, 1429], t: [1.4, DECK + 10.4, 1474], fov: 66, near: .1, orbit: [-.35, .35] },
     gate: { name: 'The gate', p: [-13, DECK + 1.8, 52], t: [2.5, DECK + 23, -30], fov: 62, near: .15 },
     palace: { name: 'Over the city', p: [-420, 392, -980], t: [70, 130, 300], fov: 46, orbit: [-.7, .7] },
     under: { name: 'From below', p: [900, -420, 3900], t: [-60, -330, -200], fov: 44, near: 5, floor: -3000 },
