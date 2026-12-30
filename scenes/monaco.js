@@ -59,13 +59,13 @@
   function limousine(S, r) {
     const { x, z } = LIMOUSINE, y = r.top(x, z), car = LIMO.car(S, { ...LIMOUSINE, y, wreck: true, heat: .85 }), doors = LIMO.doors(S, { x: -78.3, z: -39.8, y: r.top(-78.3, -39.8), ry: 1.05 });
     const [hx, hy, hz] = LIMO.SEATS.driver, [px, py, pz] = LIMO.SEATS.rear;
-    aboard(car, [hx, hy, hz], { name: 'Happy Hogan', born: [3, 4], o: { outfit: 'tailored', build: 'heavy', hair: 'crew' }, dye: { '#323541': '#1a1b1f', '#513227': '#2a1c14' }, lean: .02, look: .75, nod: .02, hands: [[-.17, .3, .44], [.2, .34, .42]], pole: [[-1, -.8, -.2], [1, -.8, -.2]] });
-    aboard(car, [px, py, pz], { name: 'Pepper Potts', born: [3, 4], o: { outfit: 'plain', build: 'female', hair: 'long' }, dye: { '#39353c': '#5a1420', '#161922': '#5a1420', '#513227': '#a4562a' }, lean: -.06, look: .85, nod: .06, hands: [[-.2, .2, .42], [.1, .47, .24]], pole: [[-1, -.6, -.3], [1, -.9, 0]] });
+    aboard(S, car, [hx, hy, hz], { name: 'Happy Hogan', born: [3, 4], o: { outfit: 'tailored', build: 'heavy', hair: 'crew' }, dye: { '#323541': '#1a1b1f', '#513227': '#2a1c14' }, lean: .02, look: .75, nod: .02, hands: [[-.17, .3, .44], [.2, .34, .42]], pole: [[-1, -.8, -.2], [1, -.8, -.2]] });
+    aboard(S, car, [px, py, pz], { name: 'Pepper Potts', born: [3, 4], o: { outfit: 'plain', build: 'female', hair: 'long' }, dye: { '#39353c': '#5a1420', '#161922': '#5a1420', '#513227': '#a4562a' }, lean: -.06, look: .85, nod: .06, hands: [[-.2, .2, .42], [.1, .47, .24]], pole: [[-1, -.6, -.3], [1, -.9, 0]] });
     EFFECTS.sparks(S, { position: car.localToWorld(V(.6, 1, 1.5)).toArray(), direction: [.2, 1, -.5], n: 40, speed: 2.6, spread: .9, floor: y, seed: 14 }); RACERS.smoke(S, { x: x + 1.6, y: y + .9, z: z + 1.5, h: 5, r: .4, n: 18, a: .3, rate: .08, seed: 9, col: '#c2beb7', drift: [-.3, 0, .3] });
     const bits = RACERS.debris(S, { x: x + 1.5, z: z - .9, y: r.Y + .03, n: 46, r: 2.6, seed: 11, col: ['#0b0c10', '#0b0c10', '#d9cdb4', '#c3c7ca', '#d4d8db'] }); S.label('Happy Hogan and Pepper Potts', x, y + 2.1, z); S.anchors.limousine = car; RACERS.join(S, [car, doors, r.loose, bits]);
   }
   // Somebody in a seat: hips at `seat` in the car's frame, hands and elbows in the trunk's.
-  function aboard(car, seat, { name, born, o, dye, lean, look, nod, hands, pole }) {
+  function aboard(S, car, seat, { name, born, o, dye, lean, look, nod, hands, pole }) {
     const f = CH.figure({ add() {}, up() {}, label() {}, labelObj() {} }, 'civilian', born[0], born[1], { ...o, lod: 0 }), g = f.rig, k = f.scale.y; f.name = name; STK.dress(f, dye);
     g.legs.forEach((l, i) => l.rotation.set(-1.4, 0, (i ? 1 : -1) * .07)); g.knees.forEach(n => n.rotation.set(1.22, 0, 0)); g.feet.forEach(n => n.rotation.set(.12, 0, 0)); g.trunk.rotation.set(lean, .1, 0); g.head.rotation.set(nod, look, 0); g.arms.forEach((a, i) => a.reach(...hands[i], ...pole[i]));
     f.position.set(seat[0], seat[1] - .94 * k, seat[2]); f.rotation.set(0, 0, 0); car.add(f); CH.fit(S, f); f.updateMatrixWorld(true); return f;

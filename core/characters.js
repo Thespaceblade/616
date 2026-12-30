@@ -2502,6 +2502,8 @@ window.CH = (() => {
       if(swing&&carry&&s<0){e.splice(0,3,-.362,.255,.103);w.splice(0,3,-.348,.217,.4);}
       const arm=armRig(trunk,a,e,w,s),{upper,fore,hand}=arm;
       arm.bindA=a.slice();arm.bindE=e.slice();arm.bindW=w.slice();
+      // The middle of the closed hand, in the palm's frame: where the middle of what it holds goes. A giant's fist closes further out.
+      arm.grip=monster&&folk()?new T.Vector3(0,-.092,.032):gripCentre.clone();
       arms.push(arm);hands.push(hand);
       const bulky=(monster?1.34:woman?.85:spidey?.89:B.arm)*(monster||iron?1:.86);
       const sleeve=is('thor')?finish('#929399','mail'):is('wong')?finish('#2d2a4c'):spidey?(homemade||ffh||integrated?spiderBase:web):is('hawkeye')||tees?skin:is('hawkeye-2021')?finish('#2c1f42'):is('katebishop')?finish('#45286a'):suit;
