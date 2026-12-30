@@ -43,7 +43,7 @@
     f3: { r: woman({ 'head-diamond': .4, 'cheek-bones': .25, 'cheek-volume': .15, 'mouth-scale-horiz': .2, 'eye-corner2': .3 }, { weight: -.3 }), brow: .5, lip: .9 }, f4: { r: woman({ 'head-triangular': .3, 'nose-scale-horiz': .25, 'mouth-upperlip-volume': .4, 'eye-trans-out': .2 }), brow: .4, lip: .9 }, f5: { r: woman({ 'head-square': .35, 'chin-width': .2, 'nose-scale-vert': .2, 'cheek-volume': .1 }, { old: .4 }), brow: .35, lip: .7 },
     c0: { r: { sex: 0, child: .85, t: { 'cheek-volume': .3, 'eye-scale': .2 } }, brow: .3, lip: .7 }, c1: { r: { sex: 1, child: .85, t: { 'head-oval': .3, 'eye-scale': .25, 'nose-point-up': .2 } }, brow: .3, lip: .8 },
     // James Rhodes: a round, solid head, a broad short nose, a firm chin. By hand, and no actor's likeness.
-    rhodes: { r: man({ 'head-round': .3, 'head-square': .15, 'forehead-scale-vert': .15, 'cheek-volume': .15, 'cheek-bones': .2, 'nose-scale-vert': -.12, 'nose-point-width': .25, 'nose-width3': .15, 'mouth-lowerlip-volume': .15, 'chin-width': .2, 'chin-prominent': .15, 'eye-bag': .2, 'neck-scale-horiz': .3 }, { race: { af: 1 }, old: .2, muscle: .4 }), brow: .4, stubble: .3 },
+    rhodes: { r: man({ 'head-round': .3, 'head-square': .15, 'forehead-scale-vert': .15, 'cheek-volume': .15, 'cheek-bones': .2, 'nose-scale-vert': -.12, 'nose-point-width': .25, 'nose-width3': .15, 'mouth-lowerlip-volume': .15, 'chin-width': .2, 'chin-prominent': .15, 'eye-bag': .2 }, { race: { af: 1 }, old: .2, muscle: .4 }), brow: .4, stubble: .3 },
   };
   Object.assign(F, { 'thor-street': F.thor, 'loki-muzzled': F.loki, 'loki-suit': F.loki, 'cap-ww2': F.cap, 'hawkeye-2021': F.hawkeye });
   // One of the crowd in a colouring: 'm3/af'. Made once.

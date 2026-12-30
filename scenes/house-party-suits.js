@@ -103,14 +103,15 @@ window.HOUSE_PARTY = (() => {
   ];
   // Late arrival of the Mark XLII: from the brief of this event, not from one of the sources above.
 
+  // (The 2 and the 14 below are where the civilian draws its colours from: brown eyes and dark hair for both, and each man's own skin. The scene moves them.)
   // People. at: metres, feet; face: the way they look, as a turn about y (0 is south); tall: metres. figure: (S, slot) => Object3D standing at the
   // origin, facing +z, or null while there is no fit model: then nothing is drawn. have: what this site has of them, and why it is or is not used.
   const PEOPLE = {
     ellis: { name: 'President Ellis, held in the Iron Patriot', at: [42, 17.6, 33], face: 1.1, tall: 1.95, hung: true, figure: S => { const f = ARMOR.figure(S, 'patriot'); ARMOR.pose(f, ARMOR.SUITS.patriot.own.hung); return f; },
       have: 'The Iron Patriot of core/armor-patriot.js. Its helmet does not open, so Ellis himself is not seen. It hangs over the deck of the tanker, on the bare ropes of the crane at x = 42: this scene’s own staging.' },
     killian: { name: 'Aldrich Killian', at: [33, 13.7, 26.2], face: 1.1, tall: 1.83, figure: null, have: 'No model of him, or of an Extremis soldier.' },
-    tony: { name: 'Tony Stark, without a suit', at: [67.6, 9.62, -46.9], face: -.1, up: .22, tall: 1.74, figure: S => CH.figure(S, 'civilian', 0, 0, { head: 'tony', outfit: 'mj', build: 'average', hair: 'short', beard: 'goatee', pose: 'stand' }), have: 'The civilian figure with the face named tony, in plain dark clothes. What he wears at the port is in no source that was opened: the clothes are judged.' },
-    rhodes: { name: 'James Rhodes, without a suit', at: [65.8, 9.62, -47.5], face: -.2, up: .16, tall: 1.73, figure: S => CH.figure(S, 'civilian', 0, 0, { head: 'rhodes', outfit: 'plain', build: 'average', hair: 'crew', beard: '', pose: 'stand' }), skin: '#6f4430', have: 'The civilian figure with the face named rhodes, made by hand and no actor’s likeness, in plain dark clothes (judged).' },
+    tony: { name: 'Tony Stark, without a suit', at: [67.6, 9.62, -46.9], face: -.1, up: .22, tall: 1.74, figure: S => CH.figure(S, 'civilian', 2, 0, { head: 'tony', outfit: 'mj', build: 'average', hair: 'short', beard: 'goatee', pose: 'stand' }), have: 'The civilian figure with the face named tony, in plain dark clothes. What he wears at the port is in no source that was opened: the clothes are judged.' },
+    rhodes: { name: 'James Rhodes, without a suit', at: [65.8, 9.62, -47.5], face: -.2, up: .16, tall: 1.73, figure: S => CH.figure(S, 'civilian', 14, 0, { head: 'rhodes', outfit: 'plain', build: 'average', hair: 'crew', beard: '', pose: 'stand' }), have: 'The civilian figure with the face named rhodes, made by hand and no actor’s likeness, in plain dark clothes (judged).' },
     pepper: { name: 'Pepper Potts', at: null, face: 0, tall: 1.68, figure: null, have: 'scenes/monaco.js has her, dressed for the Grand Prix. Where she is while the armors arrive is not in a source, so she is not placed.' },
   };
   return { SOURCES, SUITS, PEOPLE, COUNT: { used: 36, by: ['weta', 'artofvfx', 'fxguide', 'cgw'], other: [[30, 'cbm'], [32, 'cgw']], rows: SUITS.length, unidentified: SUITS.filter(s => !s.mark).length } };
