@@ -13,8 +13,8 @@
 //     Q.river({ falls, small, slicks, boats, legs, basin })   silt at the banks, streaks of the current, foam, rings and wakes, laid into the water's material
 //
 // Sources: buildings, roads, trees and shores are the survey's (tools/dc/). Heights of the landmarks: Healy Hall's clock tower 61 m
-// (200 ft), the Netherlands Carillon 39 m (127 ft), the Marine Corps War Memorial's flagpole 18 m (60 ft); where they stand is from
-// OpenStreetMap. The river runs from Key Bridge down past both sides of the island (north-west to south-east).
+// (200 ft), the Netherlands Carillon 39 m (127 ft), the Marine Corps War Memorial's flagpole 18 m (60 ft); where they stand agrees with
+// OpenStreetMap to within 20 m (looked up 2026-12-30). The river runs from Key Bridge down past both sides of the island (north-west to south-east).
 // Judged: every facade (the survey has a building's outline, height and kind, not its windows), the rows of small houses and garden
 // flats between the surveyed ones, where cars, car parks and street trees are, the colour of the water.
 (() => {
@@ -169,7 +169,7 @@
       // Healy Hall: a grey stone front with the clock tower and a second spire
       at(38.90744, -77.07273, .02, () => { P.box('stone', 0, 0, 0, 10, 41, 10); P.box('stone', 0, 41, 0, 11, 1.4, 11, 1.1); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) spire(a * 4.6, 42, b * 4.6, 1.1, 7, 'stone'); for (const r of [0, 1, 2, 3]) P.at(0, 0, 0, r * PI / 2, () => { P.box('pale', 0, 33, 5.05, 4, 4, .1); P.box('dark', 0, 25, 5.05, 1.8, 6, .1); }); spire(0, 42.4, 0, 4.8, 19); P.box('stone', 2, 0, -52, 8, 32, 8); spire(2, 32, -52, 4.4, 17); P.box('slate', 0, 24, -24, 15, 5, 58, .9); for (let i = 0; i < 6; i++) spire(7.4, 26, -46 + i * 8.6, 1.7, 5); });
       // the Netherlands Carillon: an open tower of dark steel
-      at(38.88826, -77.06935, .05, () => { P.box('pale', 0, 0, 0, 28, 1, 28); for (const a of [-1, 1]) for (const b of [-1, 1]) P.box('steel', a * 3.4, 1, b * 4.8, 1.1, 38, 1.1); for (let i = 0; i < 7; i++) { const y = 6 + i * 5.2; P.box('steel', 0, y, 0, 7.4, .7, 10.4); if (i % 2) for (const a of [-1, 1]) P.box('steel', a * 3.4, y, 0, .4, 5, 9.4, .8); } P.box('dark', 0, 27, 0, 5, 8, 8); });
+      at(38.88822, -77.0695, .05, () => { P.box('pale', 0, 0, 0, 28, 1, 28); for (const a of [-1, 1]) for (const b of [-1, 1]) P.box('steel', a * 3.4, 1, b * 4.8, 1.1, 38, 1.1); for (let i = 0; i < 7; i++) { const y = 6 + i * 5.2; P.box('steel', 0, y, 0, 7.4, .7, 10.4); if (i % 2) for (const a of [-1, 1]) P.box('steel', a * 3.4, y, 0, .4, 5, 9.4, .8); } P.box('dark', 0, 27, 0, 5, 8, 8); });
       // the Marine Corps War Memorial: bronze figures on black granite, the flag on its pole
       at(38.89042, -77.06972, -.4, () => { P.box('pale', 0, 0, 0, 46, .5, 46); P.box('dark', 0, .5, 0, 15, 3.6, 8); P.box('steel', 0, 4, 0, 12, 1.6, 5, .7); for (let i = 0; i < 6; i++) P.box('steel', -4.4 + i * 1.7, 5, (i % 2 - .5) * 1.4, 1.5, 4 + i * .7, 1.7, .6 + i % 3 * .1); P.rod('steel', [-4, 6, 0], [6, 22, 0], .16, 1, 6); P.quad('flag', [[2.4, 14.6, 0], [2.6, 14.6, 7], [5.8, 19, 7], [5.6, 19, 0]]); P.quad('flag', [[5.6, 19, 0], [5.8, 19, 7], [2.6, 14.6, 7], [2.4, 14.6, 0]]); });
       const COL = { stone: '#8f8c84', pale: '#c9c4b7', dark: '#26282a', slate: '#4c5157', steel: '#3f453f', flag: '#9c4a4a' }, all = { p: [], n: [], c: [] }; for (const [m, b] of P.L) { const c = C(COL[m]); all.p.push(...b.p); all.n.push(...b.n); for (let i = 0; i < b.c.length; i += 3) all.c.push(b.c[i] * c.r, b.c[i] * c.g, b.c[i] * c.b); }
