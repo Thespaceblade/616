@@ -29,7 +29,11 @@ Sources: [FX] [fxguide](https://www.fxguide.com/?p=52127) · [AWN-M] [AWN on MPC
 - Some areas look 300 years old, beside new futuristic ones [AWN-M]. 40 or 50 hero buildings and hundreds of variations [FX]. Many colours in buildings and plants [FM1]; alien plants, flowers and round palm-like trees [FX]. The brightest place in the film [MPA].
 - The battle is in the atmosphere, in daylight [FM1]. The Nova Corps ships join into a net round the Dark Aster to keep it from the ground [AWN-C]: one Star Blaster on each point of a cloth-simulated grid, thousands of them [FX, summary].
 - The Dark Aster: about 4 km wide [FX, summary], like a flying mausoleum with a massive wingspan [MPA].
-- Not found: the headquarters' shape, building heights, the plaza's layout, the weather.
+- The film's concept paintings (O. Pron; C. Kesler and MPC), shown at slashfilm.com/533685 and in comicbookmovie.com's a108617, looked at as pictures; none is kept here. They are designs, so the film's own shots may differ:
+  - The city is a star of land in a shallow sea of many colours. A great canal runs through the long double arm; the far side opens as a fan with ring canals.
+  - The headquarters is a block of leaning, fused slabs of stone with veins of lit windows and long pointed metal stars. It stands on a rocky hill among old forts.
+  - Around it: sails, shells, cages, domes set with gold studs, stepped flats, green globes in gold cages, spires, leaning towers with platforms.
+- Not found: building heights, the plaza's layout, the weather.
 
 ## Real places: filmed there, built there, or used as a model
 
