@@ -88,6 +88,7 @@ window.COSMOS = (() => {
   const NOISE = `
     precision highp sampler3D; uniform sampler3D cxN; uniform float cxS;
     vec4 n4( vec3 p ) { vec3 q = p * cxS - .5, i = floor( q ), f = q - i; f = f * f * ( 3. - 2. * f ); return textureLod( cxN, ( i + f + .5 ) / cxS, 0. ); }
+    const mat3 cxT = mat3( 0., .8, .6, - .8, .36, - .48, - .6, - .48, .64 ); // a turn for the next size, so that the block's own directions do not line up
     float cxIgn( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( .06711056, .00583715 ) ) ) ); }
 `;
   const noise = () => { const t = EFFECTS.kit.noise(); return { cxN: u(t), cxS: u(t.image.width) }; };
@@ -240,15 +241,23 @@ window.COSMOS = (() => {
   const PL_BAKE = `uniform vec3 c0, c1, c2, c3, c4; uniform vec4 pA, pB; // pA: sea, craters, bands, scale   pB: seed, cover, storms, swirl
     vec3 h3( vec3 p ) { p = fract( p * vec3( .1031, .1030, .0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
     float crater( vec3 v, float s ) { vec3 q = v * s, i = floor( q ); float o = 0.; for ( int a = -1; a < 2; a ++ ) for ( int b = -1; b < 2; b ++ ) for ( int c = -1; c < 2; c ++ ) { vec3 g = i + vec3( a, b, c ), h = h3( g + pB.x ); if ( h.x > .55 ) continue; float r = .12 + .34 * h.y * h.y, d = length( g + .2 + .6 * h.yzx - q ) / r; o += r * ( smoothstep( 1., .75, d ) * ( - 1. + .9 * d * d ) + .55 * exp( - pow( ( d - 1. ) * 4., 2. ) ) ); } return o; }
-    vec3 twist( vec3 v ) { for ( int i = 0; i < 6; i ++ ) { if ( float( i ) >= pB.z ) break; vec3 h = h3( vec3( float( i ) + 1., pB.x, 7. ) ), c = normalize( vec3( h.x * 2. - 1., ( h.y - .5 ) * 1.1, h.z * 2. - 1. ) + 1e-3 ); float d = length( v - c ), r = .16 + .22 * h.z, a = pB.w * 4.6 * exp( - d * d / ( r * r ) ) * ( h.x > .5 ? 1. : -1. ); v = v * cos( a ) + cross( c, v ) * sin( a ) + c * dot( c, v ) * ( 1. - cos( a ) ); } return v; }
+    // smooth noise worked out on the spot, each size turned against the last: the table's own squares and folds would show as parallel lines
+    float h1( vec3 p ) { p = fract( p * .1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }
+    float vn( vec3 p ) { vec3 i = floor( p ), f = p - i; f = f * f * f * ( f * ( f * 6. - 15. ) + 10. ); vec2 o = vec2( 0., 1. ); return mix( mix( mix( h1( i ), h1( i + o.yxx ), f.x ), mix( h1( i + o.xyx ), h1( i + o.yyx ), f.x ), f.y ), mix( mix( h1( i + o.xxy ), h1( i + o.yxy ), f.x ), mix( h1( i + o.xyy ), h1( i + o.yyy ), f.x ), f.y ), f.z ); }
+    float fb( vec3 p, int n ) { float t = 0., a = .5, w = 0.; for ( int i = 0; i < n; i ++ ) { t += a * vn( p ); w += a; a *= .5; p = cxT * p * 2.03 + 7.1; } return t / w; }
     void main() { vec3 v = cxDir(), s = vec3( pB.x * 1.7, pB.x * .9, pB.x * 2.3 ), p = v * pA.w; 
     #ifdef CLOUD
-      vec3 w = twist( v ); vec4 a = n4( w * .42 * vec3( 1., 1.5, 1. ) + s ), z = n4( w * .9 + s + 9. ); w += ( z.rgr - .5 ) * .34; vec4 b = n4( w * 1.3 * vec3( 1., 1.7, 1. ) + s ), c = n4( w * 4.1 + s ), e = n4( w * 11. + s ); float lat = abs( v.y ), f = a.r * .46 + b.r * .30 + c.g * .15 + e.g * .09 + .05 * cos( v.y * 11. + a.g * 3. ), th = mix( .78, .20, pB.y );
-      float d = smoothstep( th - .02, th + .24, f ) * ( .55 + .45 * smoothstep( .3, .65, c.r * .5 + e.r * .5 ) );
+      // broad systems, broken into smaller cloud, with a front here and there; each storm lays two arms and an eye over them
+      vec3 z = s + 20., q = v * vec3( 1., 1.4, 1. ), wp = vec3( fb( q * 1.3 + z, 2 ), fb( q * 1.3 + z + 17., 2 ), fb( q * 1.3 + z + 41., 2 ) ) - .5, w = q + wp * .55;
+      float fine = fb( v * 17. + wp * 2. + z, 5 ), mid = fb( w * 3.6 + z + 11., 4 ), big = fb( w * 1.35 + z + 5., 3 ), front = 1. - abs( vn( w * 2.1 + wp * 1.5 + z + 31. ) * 2. - 1. ), add = 0.;
+      for ( int i = 0; i < 6; i ++ ) { if ( float( i ) >= pB.z ) break; vec3 h = h3( vec3( float( i ) + 1., pB.x, 7. ) ), c = normalize( vec3( h.x * 2. - 1., ( h.y - .5 ) * 1.1, h.z * 2. - 1. ) + 1e-3 ), e1 = normalize( cross( c, vec3( 0., 1., 0. ) ) ), e2 = cross( c, e1 );
+        float r = length( v - c ) / ( .16 + .22 * h.z ); if ( r > 2.8 ) continue; float arm = .5 + .5 * cos( 2. * atan( dot( v, e2 ), dot( v, e1 ) + 1e-6 ) + ( h.x > .5 ? 1. : -1. ) * ( 1.5 + 2.6 * pB.w ) * 1.25 * log( r + .10 ) + ( mid - .5 ) * 7. + ( fine - .5 ) * 4. + float( i ) );
+        add += min( 1., pB.w + .3 ) * ( exp( - r * r * .8 ) * ( .34 * arm - .12 ) + .10 * exp( - r * r * 12. ) - .25 * exp( - r * r * 278. ) ); }
+      float f = big * .46 + mid * .29 + fine * .25 + .10 * ( front * front * front - .25 ) + add, th = .495 + ( .5 - pB.y ) * .26 - .2 * smoothstep( .8, 1., pB.y ), d = smoothstep( th - .05, th + .27, f ) * ( .40 + .60 * smoothstep( .34, .62, fine * .7 + mid * .3 ) );
       vec4 g = n4( v * 1.1 + s + 21. ), k = n4( v * 6.3 + s ), l = n4( v * 23. + s ); float town = smoothstep( .52, .72, g.r * .5 + k.r * .5 ) * ( .25 * smoothstep( .45, .7, l.r ) + smoothstep( .60, .80, l.b * .6 + l.a * .4 ) );
       gl_FragColor = vec4( d, town, f, 1. );
     #else
-      vec4 a = n4( p * .31 + s ), z = n4( p * .7 + s + 4. ); vec3 q = p + ( z.rgr - .5 ) * .5; vec4 b = n4( q * .83 + s ), c = n4( q * 2.6 + s ), e = n4( q * 8.3 + s ), f = n4( q * 24. + s );
+      vec4 a = n4( p * .31 + s ); vec3 y = p * .7 + s + 24., q = p + ( vec3( fb( y, 2 ), fb( y + 17., 2 ), fb( y + 41., 2 ) ) - .5 ) * .7; vec4 b = n4( q * .83 + s ), c = n4( q * 2.6 + s ), e = n4( q * 8.3 + s ), f = n4( q * 24. + s );
       float h = a.r * .50 + b.r * .26 + c.r * .13 + e.r * .07 + f.r * .04, rg = b.b * .55 + c.b * .30 + e.b * .15; h += .16 * ( rg - .5 ) * smoothstep( .45, .6, h ); h = clamp( ( h - .5 ) * 1.5 + .5, 0., 1. );
       if ( pA.y > 0. ) h += pA.y * ( crater( v, 5. ) * .16 + crater( v, 13. ) * .09 + crater( v, 34. ) * .05 );
       float t = ( h - pA.x ) / max( .05, 1. - pA.x ), dry = n4( p * .52 + s + 13. ).g, m = t * 1.5 + ( dry - .5 ) * .9 + ( e.g - .5 ) * .25;
@@ -281,8 +290,10 @@ window.COSMOS = (() => {
         if ( pK.z > 0. && ! sea ) { float town = textureCube( sky, v ).g; col += vec3( 1., .62, .28 ) * town * pK.z * 1.1 * smoothstep( .06, - .10, nd ) * cs; }
         al = 1.;
       }
-      if ( pQ.x > 0. ) { vec2 Q = ball( o, d, 1.0035 ); float t = Q.x > 0. ? Q.x : hit ? 1e9 : Q.y; if ( t < 1e8 && t > 0. ) { vec3 p = o + d * t, n = normalize( p ), v = crot * n; float fo = t * pQ.w, c = textureCube( sky, v ).r, nd = dot( n, sd ), f = 34.; vec4 q0 = n4( v * f ), q1 = n4( v * f * 3.7 + 2. ); float k0 = 1. - smoothstep( .15, .6, fo * f * 9. ), k1 = 1. - smoothstep( .15, .6, fo * f * 33. );
-          c = clamp( c + ( ( q0.r - .5 ) * .9 * k0 + ( q1.r - .5 ) * .6 * k1 ) * smoothstep( .02, .3, c ) * ( 1.2 - c ), 0., 1. ); float up = textureCube( sky, normalize( v + crot * sd * .012 ) ).r, sh = exp( - max( up - c * .55, 0. ) * 1.9 );
+      if ( pQ.x > 0. ) { vec2 Q = ball( o, d, 1.0035 ); float t = Q.x > 0. ? Q.x : hit ? 1e9 : Q.y; if ( t < 1e8 && t > 0. ) { vec3 p = o + d * t, n = normalize( p ), v = crot * n; float fo = t * pQ.w, nd = dot( n, sd ), f = 34.; vec3 v1 = cxT * v, v2 = cxT * v1; float k0 = 1. - smoothstep( .15, .6, fo * f * 9. ), k1 = 1. - smoothstep( .15, .6, fo * f * 33. ), k2 = 1. - smoothstep( .15, .6, fo * f * 117. ); vec4 q1 = n4( v1 * f * 3.7 + 2. ), q0 = n4( v2 * f + ( q1.rgb - .5 ) * .12 ), q2 = k2 > .01 ? n4( v * f * 13. + 5. ) : vec4( .5 );
+          // close to, the picture's points are larger than the screen's: it is read a little astray, so that their straight edges do not show
+          vec3 vj = v + ( ( q1.rgb - .5 ) * k1 * 1.8 + ( q2.rgb - .5 ) * k2 * .9 ) * pQ.z; float c = textureCube( sky, vj ).r;
+          c = clamp( c + ( ( q0.r - .5 ) * .9 * k0 + ( q1.r - .5 ) * .6 * k1 + ( q2.r - .5 ) * .4 * k2 ) * smoothstep( .02, .3, c ) * ( 1.2 - c ), 0., 1. ); float up = textureCube( sky, normalize( vj + crot * sd * .012 ) ).r, sh = exp( - max( up - c * .74, 0. ) * 1.6 ) * ( 1. + c * ( ( q0.r - .5 ) * .55 * k0 + ( q1.r - .5 ) * .45 * k1 + ( q2.r - .5 ) * .35 * k2 ) );
           vec3 L = aK.w > .5 ? lit( p ) : vec3( smoothstep( - .003, .01, nd ) ); vec3 w = cc * ( sc * L * ( max( nd, 0. ) * .75 + .12 * smoothstep( - .1, .3, nd ) ) * sh * .92 + sc * aB * .22 * max( nd + .15, 0. ) + pK.w * vec3( .55, .7, 1. ) ); float a = smoothstep( 0., .55, c ) * .97; col = mix( col, w, a ); al = max( al, a ); } }
       if ( aK.w > .5 ) {
         float t0 = max( A.x, 0. ), t1 = hit ? B.x : A.y, dt = ( t1 - t0 ) / 10., mu = dot( d, sd ), ph = .06 * ( 1. + mu * mu ), gm = .78, pm = .08 * ( 1. - gm * gm ) / pow( 1. + gm * gm - 2. * gm * mu, 1.5 ); vec3 od = vec3( 0. ); float j = cxIgn( gl_FragCoord.xy );
@@ -329,8 +340,8 @@ window.COSMOS = (() => {
       else { vec2 ts = sunp - p; float ds = length( ts ), glow = exp( - ds * .75 ); vec2 to = ts / max( ds, .3 ) * .10; vec3 acc = vec3( 0. ); float Tr = 1.;
         for ( int i = 0; i < NL; i ++ ) { float x = 1. - ( float( i ) + fract( z ) ) / float( NL ); x = clamp( x, 0., 1. ); // 1: at the eye, 0: far ahead
           float id = float( i ) - floor( z ), near = x * x, sc = mix( 2.6, .30, pow( x, .7 ) ), life = smoothstep( 0., .25, x ) * smoothstep( 1., .80, x ); float tn = .5 + id * 1.9, tc = cos( tn ), ts1 = sin( tn ); mat2 rt = mat2( tc, ts1, - ts1, tc ); vec3 q = vec3( rt * p * sc, id * .37 ); vec2 off = vec2( fract( id * .618 ), fract( id * .381 ) ) * 4.; q.xy += off;
-          vec4 n = n4( q * .42 ), m = n4( q * 1.25 + n.rga * .35 ), e = n4( vec3( rt * ( p + to ) * sc + off, id * .37 ) * .42 ); float d = n.r * .58 + m.r * .28 + m.b * .14, den = smoothstep( .60 - .26 * a, .78 - .16 * a, d ) * life * min( 1., a * 2.2 ) * mix( .95, .72, near );
-          float shade = clamp( .5 + ( n.r - e.r ) * 3.2 + ( .5 - m.r ) * .7, 0., 1. ); vec3 c = mix( col * .62, mix( col, lit, .55 ) * 1.12, shade ) * mix( 1.06, .80, near ) + lit * glow * ( .10 + .45 * ( 1. - den ) * shade );
+          vec3 q1 = cxT * q; vec4 n = n4( q * .42 ), m = n4( q1 * 1.15 + .3 ), k = n4( cxT * q1 * 3.3 + .7 ), e = n4( vec3( rt * ( p + to ) * sc + off, id * .37 ) * .42 ); float d = n.r * .50 + m.r * .26 + m.b * .10 + k.r * .14, den = smoothstep( .60 - .26 * a, .78 - .16 * a, d ) * life * min( 1., a * 2.2 ) * mix( .95, .72, near );
+          float shade = clamp( .5 + ( n.r - e.r ) * 3.2 + ( .5 - m.r ) * .5 + ( .5 - k.r ) * .45, 0., 1. ); vec3 c = mix( col * .62, mix( col, lit, .55 ) * 1.12, shade ) * mix( 1.06, .80, near ) + lit * glow * ( .10 + .45 * ( 1. - den ) * shade );
           acc += Tr * den * c; Tr *= 1. - den; }
         float shut = smoothstep( .70, .97, a ); vec4 w = n4( vec3( p * .7, z * .21 ) ); vec3 back = mix( col * .80, col * 1.05, smoothstep( .3, .7, w.r ) ) + lit * glow * .42; acc += Tr * shut * back; Tr *= 1. - shut; float al = a >= .97 ? 1. : 1. - Tr; gl_FragColor = vec4( acc / max( al, 1e-3 ), al ); }
       ${OUT} }`;
