@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>A Deviant in Camden · development</title>
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  nav.dev{position:fixed;left:12px;top:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  footer.dev{position:fixed;left:12px;right:12px;bottom:10px;z-index:5;font-size:12px;text-shadow:0 1px 3px #000}
+  footer.dev a{color:inherit}
+  .knobs{position:fixed;right:12px;top:12px;z-index:5;display:grid;gap:2px;background:#000a;padding:8px 10px;border-radius:6px;font-size:12px}
+  .knobs label{display:grid;grid-template-columns:62px 90px;align-items:center}
+  .knobs input{width:90px;margin:0}
+  @media (max-width:700px){.knobs{display:none}}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading Camden</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Views, slots and levels"></nav>
+<form class="knobs" aria-label="Levels"></form>
+<footer class="dev"><div id="about"></div><div>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Contains Environment Agency information © Environment Agency and/or database right, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a> · Terrain Tiles, AWS Open Data</div></footer>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="districts/life.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/hydro.js"></script>
+<script src="districts/london.js"></script>
+<script src="districts/london-spots.js"></script>
+<script src="districts/london-light.js"></script>
+<script src="scenes/camden-transmute.js"></script>
+<script src="core/people.js"></script>
+<script src="core/people-faces.js"></script>
+<script src="core/people-skin.js"></script>
+<script src="core/people-hair.js"></script>
+<script src="core/characters.js"></script>
+<script src="core/cast-camden.js"></script>
+<script src="scenes/camden-event.js"></script>
+<script src="scenes/london.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  // dev/camden.html                    the staged moment                           #water, #gate ...  the other places to stand (#place: the place's own main view)
+  //   ?levels=0                        the place alone, or any one number for all levels; ?splash=.5&lamps=0 set single ones
+  //   ?at=2                            another second of the event's clock          ?still=0  let it run
+  //   ?cast=sersi,kro                  only some of the four; ?cast=0  nobody
+  //   ?fill=sersi,kro,sprite,dane      on this machine only: plain labelled blocks in the slots
+  const EV = LONDON.camdenEvent, q = new URLSearchParams(location.search), T = THREE, here = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), spot = location.hash.slice(1);
+  LONDON.spot = spot === 'place' ? undefined : EV.views.includes(spot) || SC.londonCamden.spots.includes(spot) ? spot : 'attack';
+  const levels = {}; for (const n in EV.levels) levels[n] = q.has(n) ? +q.get(n) : q.has('levels') ? +q.get('levels') : EV.attack[n];
+
+  // ---- what the slots are tried with: blocks with a name on them. They stand for a place and a size, not for anyone's looks.
+  const grey = new T.MeshStandardMaterial({ color: '#8f9498', roughness: .8 });
+  function plate(text, w, y, z) { const c = Object.assign(document.createElement('canvas'), { width: 512, height: 160 }), g = c.getContext('2d'); g.fillStyle = '#e9e9e4'; g.fillRect(0, 0, 512, 160); g.fillStyle = '#111'; g.textAlign = 'center'; g.font = 'bold 54px sans-serif'; g.fillText('SLOT TEST', 256, 66); g.font = '46px sans-serif'; g.fillText(text, 256, 128); const m = new T.Mesh(new T.PlaneGeometry(w, w * .3125), new T.MeshStandardMaterial({ map: K.tex(c, true), roughness: .8 })); m.position.set(0, y, z); return m; }
+  const part = (g, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), grey); m.position.set(x, y + h / 2, z); g.add(m); return m; };
+  const person = (name, h) => () => { const g = new T.Group(); part(g, .44, h, .3, 0, 0, 0); part(g, .1, .1, .25, 0, h * .8, .25); g.add(plate(name, .42, h * .6, .152)); return g; };
+  const beast = () => { const g = new T.Group(); part(g, 1, .8, 2.3, 0, .95, 0); for (const [x, z] of [[.5, .85], [-.5, .85], [.45, -.75], [-.45, -.75]]) part(g, .3, 1.3, .3, x, -.1, z); part(g, .2, .2, .4, 0, 1.3, 1.3); for (const s of [1, -1]) { const p = plate('Kro', .95, 1.35, s * .506); p.rotation.y = s > 0 ? 0 : Math.PI; const a = p.clone(); a.rotation.y = s * Math.PI / 2; a.position.set(s * .506, 1.35, 0); p.position.z = s * 1.152; g.add(p, a); } return g; };
+  const TEST = { sersi: person('Sersi', 1.2), sprite: person('Sprite', 1.5), dane: person('Dane Whitman', 1.8), kro: beast }, fill = here ? (q.get('fill') || '').split(',').filter(n => TEST[n]) : [], slots = {};
+  for (const n of fill) slots[n] = { figure: TEST[n], label: 'Slot test: ' + EV.layout.slots[n].label };
+  const cast = fill.length ? [] : (q.get('cast') ?? 'sersi,sprite,dane,kro').split(',').filter(n => CAMDEN[n]); for (const n of cast) slots[n] = { figure: CAMDEN.slot(n) };
+  EV.use = { slots, levels, ...(q.has('at') ? { moment: +q.get('at') } : {}), ...EV.test };
+
+  const NAMES = { place: 'Main view of the place', attack: 'The attack', side: 'From the side', water: 'From the island', gate: 'By the gates', paving: 'The paving', wall: 'The terrace', railing: 'The railing', bridge: 'High Street bridge' }, turn = (k, v) => { const p = new URLSearchParams(q); v == null ? p.delete(k) : p.set(k, v); return '?' + decodeURIComponent(p); }, br = '<span style="flex-basis:100%"></span>';
+  const link = (search, h, text, on) => `<a href="dev/camden.html${search}#${h}"${on ? ' aria-current="true"' : ''}>${text}</a>`, all = Object.keys(TEST).join();
+  document.querySelector('nav.dev').innerHTML = [...EV.views, 'place'].map(n => link(location.search, n, NAMES[n], n === (spot || 'attack'))).join('') + br + (here ? [[null, 'The four'], [all, 'Test all slots'], ['sersi', 'Sersi only'], ['kro', 'Kro only']].map(([f, n]) => link(turn('fill', f), spot, n, (f || '') === fill.join())).join('') : '')
+    + br + link('?levels=0', spot, 'The place alone', q.get('levels') === '0') + [-.2, .4, 1.15, 2.4, 5].map(m => link(turn('at', m), spot, m + ' s', +(q.get('at') ?? 1.15) === m)).join('') + link(turn('still', q.get('still') === '0' ? null : 0), spot, q.get('still') === '0' ? 'Hold still' : 'Run');
+  const panel = document.querySelector('.knobs'); panel.innerHTML = Object.entries(levels).map(([n, v]) => `<label>${n}<input type="range" name="${n}" min="0" max="1.5" step=".1" value="${v}"></label>`).join('');
+  panel.addEventListener('change', e => { location.search = turn(e.target.name, e.target.value); });
+  document.getElementById('about').textContent = fill.length ? 'Slot test: the blocks are not the characters, and are not part of the event.' : 'Kro attacks Sersi, Sprite and Dane Whitman at Camden Lock, in Eternals (2021).';
+  addEventListener('hashchange', () => location.reload());
+  window.VIEW = NYC.makeView(document.getElementById('stage'), 'londonCamden', { wheel: true });
+})();
+</script>
+</body>
+</html>
