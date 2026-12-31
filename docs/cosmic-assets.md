@@ -191,3 +191,12 @@ Not found: a length in metres for any ship but the Dark Aster, how the Milano's 
 | Official Marvel or Disney models for reuse | none turned up in general web searches; no dedicated search made |
 
 Judged from previews and page data only. Whether each file loads, its bones, UVs and hidden faces are unknown until one is opened.
+
+## In work: patterned and raised skin
+
+Our own code and drawing, with no outside asset or licence. Branch `claude/skin-marks`, commit `c6ec8a9`, not on GitHub yet (30 December 2026). `docs/characters.md` on that branch has the details.
+
+- A figure asks for it with `skin` (any colour) and `marks` (a name in `PEOPLE.MARKS`, or a list of lines), as in `CH.figure(S, 'civilian', x, z, { outfit: 'bare', build: 'heroic', hair: 'bald', brows: false, skin: '#6f7f74', marks: 'drax' })`. It can serve Drax, Gamora (green), Nebula (blue, with grooves for the seams between her plates) and later films.
+- The `drax` pattern is not traced from the film and must not be described as accurate to it.
+- Still **missing**: the faces of Drax, Gamora and Nebula, and Nebula's metal parts. The body in the test pictures is a base, not Drax.
+- For main figures only: about 45 MB of graphics memory for each colour and pattern, by estimate.
