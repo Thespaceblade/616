@@ -27,7 +27,7 @@ window.OPENINGS = (() => {
     culver: { k: 2, up: .5, az: [-1.2, 2.75], turn: { from: 1, to: 2.6, by: [-125.7, 9.5, 7.5], lift: 11 } },
     // the Avengers to Civil War
     times: { by: [13, 6, 0, 12, 2.8], fov: 57 }, battle: { by: [5, 4, 0, 30, -2] }, triskelion: { k: 1.35 }, ultron: { by: [6, 1.8, 0, 12, -1] }, leipzig: { k: 1.6 },
-    sfBuenaVista: { k: 1.7 }, sanctum: { by: [3, 3, -3, 20, 4] }, londonGreenwich: { k: 1.9 },
+    sfBuenaVista: { k: 1.7 }, sanctum: { by: [3, 3, -3, 20, 4] }, londonGreenwich: { k: 1.9 }, svartalfheim: { k: 1.35, up: .15 },
     // Homecoming to Endgame
     dcmonument: { k: 1.7 }, ferry: { k: 2.4, tall: { k: 1.8 } }, coney: { k: 1.45 }, sfLombard: { k: 2 }, village: { by: [6, 8, 2, 16, 2] }, heist: { by: [9, 2, 0, 30, 11.5] },
     // after it
