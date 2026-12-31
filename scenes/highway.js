@@ -106,7 +106,7 @@
   const CAMS = { main: { p: [47, 24, 47], t: [3, 6.2, 2], fov: 42 }, mainTall: { p: [50, 30, 58], t: [5, 8, 3], fov: 56 }, deck: { p: [-9, DECK + 2.1, 11.6], t: [6, DECK + .9, 5], fov: 52 }, deckTall: { p: [-11, DECK + 2.6, 11.8], t: [5, DECK + 1.2, 5.6], fov: 66 }, under: { p: [-4.6, 2, 37], t: [1.5, 5, 6], fov: 56 }, underTall: { p: [-4, 2, 42], t: [1, 6, 6], fov: 66 } };
   const pick = n => (innerWidth < innerHeight * .8 && CAMS[n + 'Tall']) || CAMS[n], points = () => [{ id: '', name: 'From above', ...pick('main') }, { id: 'deck', name: 'On the freeway', ...pick('deck'), orbit: { az: [-.3, .4], dist: [.6, 1.1], polar: [1.2, 1.55] }, camFloor: DECK + .6 }, { id: 'under', name: 'Fourth Street', ...pick('under'), orbit: { az: [-.12, .2], dist: [.7, 1.2], polar: [1.2, 1.66] }, camFloor: .8 }];
   async function scene(S) {
-    S.key = 'highway'; S.year = 2014; S.anchors = S.anchors || {}; S.when = { at: 'dc', date: '2014-07-08', hour: 15.2, weather: 'broken', see: [900, 8200] };
+    S.key = 'highway'; S.year = 2014; S.anchors = S.anchors || {}; S.when = { at: 'dc', date: '2014-07-11', hour: 15.2, weather: 'broken', see: [900, 8200] };
     LOOK.start(S, 'highway', { size: 190 }); const P = await build(S); await K.slice(); pileup(S, P); const c = pick('main');
     S.cam = { ...c }; S.camPlanned = true; S.near = .2; S.far = 9000; S.still = 1; S.swing = 0; S.spin = .12; S.maxPolar = 1.36; S.camFloor = DECK + 3; S.shadowSpan = 60; S.orbit = { az: [-.45, .45], dist: [.45, 1.3], polar: [.7, 1.36] };
   }

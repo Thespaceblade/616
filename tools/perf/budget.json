@@ -54,7 +54,10 @@
   "airForceOne": { "ci": { "tris": 187445, "calls": 89, "secs": 80.5, "views": { "hole": { "tris": 46863, "calls": 35 } } } },
   "houseParty": { "ci": { "tris": 681875, "calls": 238, "secs": 99.1, "views": { "ellis": { "tris": 266941, "calls": 132 } } } },
   "svartalfheim": { "ci": { "tris": 1539401, "calls": 300, "secs": 150.4, "views": { "ship": { "tris": 1139196, "calls": 111 }, "air": { "tris": 1441869, "calls": 318 } } } },
-  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } }
+  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } },
+  "lemurianStar": { "ci": { "tris": 546009, "calls": 341, "secs": 110, "views": { "deck": { "tris": 530649, "calls": 322 } } } },
+  "elevatorFight": { "ci": { "tris": 1027353, "calls": 231, "secs": 149.5, "views": { "inside": { "tris": 1052003, "calls": 235 } } } },
+  "highwayFight": { "ci": { "tris": 641755, "calls": 414, "secs": 120.1, "views": { "duel": { "tris": 612201, "calls": 302 }, "deck": { "tris": 480621, "calls": 198 } } } }
  },
  "environments": {
   "local": { "renderer": "a Mac's GPU (Metal)" },
@@ -117,6 +120,9 @@
   "airForceOne": 44,
   "houseParty": 64,
   "svartalfheim": 145,
-  "hammercrater": 121
+  "hammercrater": 121,
+  "lemurianStar": 95,
+  "elevatorFight": 101,
+  "highwayFight": 88
  }
 }
