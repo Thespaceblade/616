@@ -38,7 +38,7 @@ window.MORAG = window.MORAG || {};
   async function valley(S, L, v, pause) {
     const few = lite(), set = L.set, land = LAND.make({ seed: set.seed }), sun = { bearing: 318, height: 17 };
     COSMOS.air(S, { sun: { at: sun, colour: '#ffdcae', key: 2.5 }, fill: { sky: '#a3bcc0', ground: '#6a5a48', k: 1.55 }, top: '#1f5f7c', mid: '#8fc0b4', haze: { color: '#87a6a4', near: 260, far: 5200, haze: .00022, height: 260 }, weather: set.rain ? { kind: 'rain', amount: .75, alpha: .2, wind: [3.4, 1.2] } : 'none', look: 'golden', size: 420, at: [0, 0, -60] });
-    COSMOS.clouds(S, { base: 620, cover: .9, scale: 1300, breaks: [{ at: sun, size: 20, soft: .8 }, { at: { bearing: 24, height: 13 }, size: 15, soft: .8 }, { at: { bearing: 170, height: 14 }, size: 16, soft: .8 }], colour: '#7f9793', dark: '#23323a', lit: '#ffd59a', wind: [9, 3], scud: few ? 0 : .6, shadow: .35 });
+    COSMOS.clouds(S, { base: 620, cover: .9, scale: 1300, breaks: [{ at: sun, size: 22, soft: 1, ragged: .2 }], colour: '#7f9793', dark: '#23323a', lit: '#ffd59a', wind: [9, 3], scud: few ? 0 : .6, shadow: .35 });
     await pause();
     const site = (x, z) => max(land.way(x, z), hypot(x - TX, z - TZ - 14) < 46 ? 1 : 0);
     const ground = await COSMOS.terrain(S, { size: 5200, height: land.H, erode: { strength: .55, slope: 1.7, keep: site }, rock: ROCK, rough: 1.25, eye: [v.p[0], v.p[2]], look: 0, water: 0, seed: set.seed });

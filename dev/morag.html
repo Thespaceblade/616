@@ -62,7 +62,7 @@
       if (Q.has('k') && S.approach) { const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, 1, 9000), d = new T.Vector3(); S.approach.test(+Q.get('k'), cam); cam.getWorldDirection(d).multiplyScalar(20).add(cam.position); S.cam = { p: cam.position.toArray(), t: d.toArray(), fov: cam.fov }; Object.assign(S, free); }
       else if (c) { S.cam = { p: c.slice(0, 3), t: c.slice(3, 6), fov: c[6] || 55 }; Object.assign(S, free); }
     };
-    window.VIEW = NYC.makeView(document.getElementById('stage'), 'morag', { wheel: true, onScene: () => { window.READY = true; } });
+    window.VIEW = NYC.makeView(document.getElementById('stage'), 'morag', { wheel: true, onScene: () => { if (Q.has('k') && VIEW.S.approach) { VIEW.S.approach.show(+Q.get('k')); NYC.redraw?.(); } window.READY = true; } });
   });
 })();
 </script>
