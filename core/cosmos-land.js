@@ -56,6 +56,9 @@
   'use strict';
   const T = THREE, { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, NOISE, noise, OUT, fogOf, before, asSky, handle } = COSMOS.kit, { PI, sin, cos, min, max, abs, sqrt, exp, hypot, floor, atan2, pow } = Math, TAU = PI * 2, lin = c => C(c).convertSRGBToLinear();
 
+  // Laid over the picture without touching the canvas's own alpha: on phones the page, white, would shine through wherever a cloud is half there.
+  const OVER = { blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
+
   // ------------------------------------------------------------------ air
   function air(S, opts = {}) {
     const o = { top: '#4d5d6c', mid: '#a9b3b8', art: .75, weather: 'none', exposure: 1, size: 400, at: [0, 0, 0], look: 'overcast', clouds: 0, ...opts }; let sky = null, env = null; const dir = V();
@@ -77,11 +80,11 @@
   const DECK_F = `varying vec3 vDir; uniform vec3 eye, sd, cA, cB, cL, hz; uniform vec4 lay, brk[ 4 ], brq[ 4 ]; uniform vec2 blown; uniform float deep, far, time, flash, power;   // lay: base, thick, cover, 1 / scale
     // The breaks are cut as seen from below, their edge torn in all directions alike, so that it does not smear out toward the horizon
     float holes( vec3 v ) { float o = 0.; for ( int i = 0; i < 4; i ++ ) { if ( brk[ i ].w <= 0. ) continue; float w = brk[ i ].w; vec3 q = v * .30 / w + float( i ) * 3.1; q.y *= 1.5; q.z += time * .0016; vec4 n = n4( q ), m = n4( q * 3.1 + .7 ); float a = acos( clamp( dot( v, brk[ i ].xyz ), -1., 1. ) ) + ( n.r * .60 + m.r * .40 - .5 ) * brq[ i ].y * w * 2.6; o = max( o, 1. - smoothstep( w * ( 1. - brq[ i ].x * 1.1 ), w * ( 1. + brq[ i ].x * .7 ), a ) ); } return o; }
-    vec4 mass( vec3 p, float fine ) { vec3 q = vec3( p.x - blown.x, p.y * 1.5, p.z - blown.y ) * lay.w + time * vec3( 0., .0012, 0. ); vec4 a = n4( q * .40 ), b = n4( q * 1.05 + ( a.rga - .5 ) * .5 + 3. ); float c = fine > .02 ? n4( q * 2.9 + ( b.rga - .5 ) * .4 ).r - .5 : 0.; return vec4( a.r * .50 + b.r * .36 + .14 * b.b + c * .16 * fine, a.g * .65 + b.g * .35, 0., 0. ); }
+    vec4 mass( vec3 p, float fine ) { vec3 q = vec3( p.x - blown.x, p.y * 1.5, p.z - blown.y ) * lay.w + time * vec3( 0., .0012, 0. ); vec3 q1 = cxT * q; vec4 a = n4( q * .40 ), b = n4( q1 * 1.05 + 3. ); float c = fine > .02 ? n4( cxT * q1 * 2.9 ).r - .5 : 0.; return vec4( a.r * .50 + b.r * .36 + .14 * b.b + c * .16 * fine, a.g * .65 + b.g * .35, 0., 0. ); }
     void main() {
       vec3 v = normalize( vDir ); if ( v.y < .0005 ) discard; float t0 = ( lay.x - eye.y ) / v.y; if ( t0 < 0. ) discard; float len = min( lay.y / v.y, 2.2 / lay.w ), fade = exp( - pow( t0 / far, 1.4 ) * 1.6 ), j = cxIgn( gl_FragCoord.xy ), open = holes( v ), fine = exp( - t0 * lay.w * .55 ), dt = len / float( NS ), Tr = 1., got = 0.; vec3 at = vec3( 0. );
       for ( int i = 0; i < NS; i ++ ) {
-        vec3 p = eye + v * ( t0 + dt * ( float( i ) + .2 + .6 * j ) ); float h = ( p.y - lay.x ) / lay.y; vec4 m = mass( p, fine ); float body = m.x + .5 * ( m.x - .5 );
+        vec3 p = eye + v * ( t0 + dt * ( float( i ) + .5 + JIT * ( j - .5 ) ) ); float h = ( p.y - lay.x ) / lay.y; vec4 m = mass( p, fine ); float body = m.x + .5 * ( m.x - .5 );
         float dn = smoothstep( 0., .42, h + ( body - .5 ) * 1.5 * deep + .06 ), cov = lay.z >= 1. ? 1. : smoothstep( 1. - lay.z - .16, 1. - lay.z + .14, m.y * .7 + body * .3 + .02 ); dn *= cov * smoothstep( .95, .25, open + ( .5 - body ) * 2.8 * open * ( 1. - open ) );
         float w = Tr * ( 1. - exp( - dn * 9. * dt / lay.y * mix( v.y, 1., .35 ) ) ); at += p * w; got += w; Tr -= w; if ( Tr < .02 ) break;
       }
@@ -104,7 +107,7 @@
     if (opts.sea) { if (!window.CLOUDSEA) throw new Error('COSMOS.clouds: sea needs core/cloudsea.js'); const c = CLOUDSEA.make(S, opts.sea === true ? {} : opts.sea), h = handle(S, { ...opts }, { mesh: c.mesh, light: () => 1, set(p) { if (p.sea) c.set(p.sea); }, update: t => c.update(t), dispose: () => c.dispose() }); return h; }
     const o = { base: 700, thick: 500, cover: 1, scale: 1500, breaks: [], colour: '#5d666d', dark: '#1c2126', lit: '#ffd0a0', sun: 1, wind: [6, 2], depth: .7, far: 9000, haze: null, flashes: 0, scud: 0, shadow: 0, ...opts }, few = lite(), v4 = () => u(Array.from({ length: 4 }, () => new T.Vector4()));
     const U = { ...noise(), eye: u(V()), sd: u(V(0, 1, 0)), cA: u(C()), cB: u(C()), cL: u(C()), hz: u(C()), lay: u(new T.Vector4()), brk: v4(), brq: v4(), blown: u(new T.Vector2()), deep: u(.7), far: u(9000), time: u(0), flash: u(0), power: u(1) };
-    const m = K.mat.shader({ uniforms: U, defines: { NS: few ? 9 : 20 }, vertexShader: DECK_V, fragmentShader: NOISE + DECK_F, side: T.BackSide, depthTest: false, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor });
+    const m = K.mat.shader({ uniforms: U, defines: { NS: few ? 11 : 20, JIT: few ? '.22' : '.5' }, vertexShader: DECK_V, fragmentShader: NOISE + DECK_F, side: T.BackSide, depthTest: false, depthWrite: false, fog: false, blending: T.CustomBlending, ...OVER });
     const mesh = asSky(new T.Mesh(new T.BoxGeometry(200, 200, 200), m), -970); mesh.name = 'Cloud deck'; let rag = null, ru = null; S.add(mesh);
     function apply() {
       U.lay.value.set(o.base, o.thick, o.cover, 1 / o.scale); U.deep.value = clamp(o.depth, .02, 1); U.far.value = o.far; U.flash.value = o.flashes; U.power.value = o.sun; for (const [k, n] of [['cA', 'colour'], ['cB', 'dark'], ['cL', 'lit']]) U[k].value.copy(lin(o[n]));
@@ -112,7 +115,7 @@
       if (o.scud > 0 && !rag) {
         const n = few ? 26 : 64, R = K.rng(8080), g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); const P = new Float32Array(n * 4), Q = new Float32Array(n * 4), box = o.far * .5;
         for (let i = 0; i < n; i++) { P.set([(R() * 2 - 1) * box, o.base * (.55 + .4 * R()), (R() * 2 - 1) * box, o.scale * (.12 + .22 * R())], i * 4); Q.set([R(), R(), .7 + .6 * R(), .5 + .5 * R()], i * 4); } g.setAttribute('aP', new T.InstancedBufferAttribute(P, 4)); g.setAttribute('aQ', new T.InstancedBufferAttribute(Q, 4)); g.instanceCount = n;
-        ru = { ...noise(), time: U.time, wind: u(new T.Vector2()), eye: U.eye, box: u(box), cA: U.cA, cB: U.cB, hz: U.hz, k: u(1), far: U.far }; rag = asSky(new T.Mesh(g, K.mat.shader({ uniforms: ru, vertexShader: SCUD_V, fragmentShader: NOISE + SCUD_F, depthTest: false, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor })), -965); rag.name = 'Scud'; S.add(rag);
+        ru = { ...noise(), time: U.time, wind: u(new T.Vector2()), eye: U.eye, box: u(box), cA: U.cA, cB: U.cB, hz: U.hz, k: u(1), far: U.far }; rag = asSky(new T.Mesh(g, K.mat.shader({ uniforms: ru, vertexShader: SCUD_V, fragmentShader: NOISE + SCUD_F, depthTest: false, depthWrite: false, fog: false, blending: T.CustomBlending, ...OVER })), -965); rag.name = 'Scud'; S.add(rag);
       }
       if (rag) { rag.visible = o.scud > 0; ru.k.value = clamp(o.scud) * .8; ru.wind.value.set(o.wind[0] * 1.6, o.wind[1] * 1.6); }
     }
