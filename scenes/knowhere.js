@@ -78,7 +78,7 @@
       eye: { x: HD.EYE.at.x, y: HD.EYE.at.y, z: HD.EYE.at.z },
       props, remove: [],
       city: { seed: 2014, slabs: 64, huts: 3300, hanging: 34, pipes: 90 },
-      street: { ...STREET, people: 46 },
+      street: { ...STREET, people: 60 },
       traffic: { pods: 26 },
       slots: {
         // height: metres, floor to crown. turn: which way they face, from the street's own +z (toward the eye). holds: [what, hand]
@@ -119,7 +119,7 @@
   const out = (x, y, z) => [x, y, z], strt = (along, across, y) => { const s = sin(STREET.ry), c = cos(STREET.ry); return [STREET.x + across * c + along * s, STREET.y + y, STREET.z - across * s + along * c]; };
   const SHOTS = {
     main: { name: 'Inside the skull', p: STAND.toArray(), t: ahead(330, 0, 292), fov: 54, tall: { t: ahead(330, 60, 292), fov: 72 }, orbit: null, polar: [.75, 2.1], dist: [.45, 1.15] },
-    outside: { name: 'The head from space', p: out(4700, -900, 10200), t: out(150, -180, 0), fov: 42, tall: { p: out(6100, -900, 13200), fov: 50 }, orbit: null, polar: [.5, 2.5], dist: [.5, 1.5] },
+    outside: { name: 'The head from space', p: out(3700, -1000, 8000), t: out(-250, 60, 0), fov: 44, tall: { p: out(5200, -900, 11400), fov: 50 }, orbit: null, polar: [.5, 2.5], dist: [.5, 1.5] },
     street: { name: 'In the street', p: strt(-30, .9, 1.72), t: strt(-27.6, .84, 1.86), fov: 58, eye: true, orbit: null, polar: [.7, 2.2], dist: [.6, 1.6] },
     eye: { name: 'Into the eye', p: out(1500, 60, 4300), t: out(880, -120, 1700), fov: 46, orbit: [-1, 1], polar: [.9, 2.2] },
     pit: { name: 'The pit', p: ahead(260, 260, 420), t: ahead(1100, 120, -420), fov: 52, orbit: [-1, 1], polar: [.7, 2] },
@@ -143,8 +143,8 @@
     S.scene.fog = null; S.scene.background = new T.Color('#0c1a1a');
 
     // the gas it hangs in: teal and green, with a fire of orange low on one side
-    const space = COSMOS.space(S, { seed: L.sky.seed, stars: .7, band: false, light: false, gain: 1, sun: false, nebula: [{ at: [.12, .42, -1], size: 1.35, colour: '#43d6d0', colour2: '#0b4f49', density: 1.1, glow: 1.2, seed: 4 }, { at: [-.95, -.42, -.55], size: 1.2, colour: '#f0922e', colour2: '#5c1f07', density: 1, seed: 9 }, { at: [-.6, .15, -.9], size: 1.7, colour: '#4f9a4c', colour2: '#0f3a22', density: .9, seed: 2 }, { at: [.3, .05, 1], size: 1.6, colour: '#9fd6a0', colour2: '#1c6a5e', density: 1, seed: 6 }] });
-    S.exposure = 1; const fleets = [];
+    const space = COSMOS.space(S, { seed: L.sky.seed, stars: .7, band: false, light: false, gain: 1.9, sun: false, nebula: [{ at: [-.12, .30, -1], size: 2.2, colour: '#5fd8cf', colour2: '#12695f', density: 1.5, glow: 1.6, seed: 4 }, { at: [-.95, -.40, -.60], size: 1.7, colour: '#f2a040', colour2: '#8a3a10', density: 1.4, glow: 1.5, seed: 9 }, { at: [.75, -.1, -.75], size: 1.7, colour: '#8cc46a', colour2: '#1d5a3a', density: 1.3, glow: 1.3, seed: 2 }, { at: [.3, .05, 1], size: 2.2, colour: '#9fd6a0', colour2: '#1c6a5e', density: 1.4, glow: 1.4, seed: 6 }] });
+    S.exposure = 1; const fleets = [], outer = [];
 
     HD.uniforms.cxT.value = CRYSTAL.noise(); HD.uniforms.knL.value = null; const head = HD.build(S); await pause();
     const eye = CT.eye(S), inn = CT.works(S, { inside: true }), ext = CT.works(S, { inside: false }), beams = []; await pause();
@@ -158,17 +158,17 @@
     const tints = [TINT.red, TINT.rust, TINT.rust, TINT.ochre, TINT.cream, TINT.cream, TINT.grey, TINT.grey, TINT.teal, TINT.blue, TINT.green, TINT.dark], pick = (a = tints) => a[R() * a.length | 0];
     const quarter = (x, z) => HD.noise(x / 620 + 40, 3.3, z / 620), tone = (x, z) => { const q = quarter(x, z); return R() < .55 ? pick(q < .38 ? [TINT.teal, TINT.grey, TINT.blue] : q < .6 ? [TINT.rust, TINT.ochre, TINT.cream] : [TINT.red, TINT.red, TINT.rust]) : pick(); };   // quarters of the town have colours of their own
     // the street's own slab, and the town round it
-    inn.put('slab', st.x, st.y - .6, st.z, { ry: st.ry + PI / 2, tint: TINT.rust, scale: [1, 1, .62] });
-    const lay = (x, y, z, ry, s, n) => { inn.put('slab', x, y, z, { ry, scale: s, tint: tone(x, z) }); const c = cos(ry), d = sin(ry); for (let i = 0; i < n; i++) { const u = (R() - .5) * 262 * s, v = (R() - .5) * 176 * s, X = x + u * c + v * d, Z = z - u * d + v * c, k = R(), big = k < .72 ? 'huts' + (1 + R() * 4 | 0) : k < .8 ? 'block' : k < .86 ? 'tanks' : k < .9 ? 'gantry' : k < .94 ? 'stack' : k < .97 ? 'ribs' : 'spines', q = big.startsWith('huts') ? .8 + .7 * R() : .45 + .5 * R(); if (!clear(X, y, Z, 50 * q)) continue; inn.put(big, X, y + (big.startsWith('huts') ? 3 : 0), Z, { ry: floor(R() * 4) * PI / 2 + ry + (R() - .5) * .5, scale: q, tint: tone(X, Z) }); } };
+    inn.put('slab', st.x, st.y - .6, st.z, { ry: st.ry + PI / 2, tint: TINT.rust, scale: [1, 1, .62] }); for (const s of [-1, 1]) for (const l of [-98, -24, 50, 116]) { const p = strt(l, s * 38, 0); inn.put('ward' + (1 + (l + 98) / 74 % 3 | 0), p[0], p[1] - .3, p[2], { ry: st.ry + PI / 2 + (s > 0 ? PI : 0), scale: [.72, 1.3, .74], tint: s > 0 ? TINT.grey : TINT.rust }); }
+    const lay = (x, y, z, ry, s, n) => { inn.put('slab', x, y, z, { ry, scale: s, tint: tone(x, z) }); const c = cos(ry), d = sin(ry); for (let i = 0; i < 9; i++) { const u = (i % 3 - 1) * 97 * s, v = ((i / 3 | 0) - 1) * 68 * s, X = x + u * c + v * d, Z = z - u * d + v * c; if (R() < .2 || !clear(X, y, Z, 40 * s)) continue; inn.put('ward' + (1 + R() * 3 | 0), X, y, Z, { ry: ry + (R() < .5 ? 0 : PI), scale: [s * .96, s * (.7 + .7 * R()), s * .94], tint: tone(X, Z) }); } for (let i = 0; i < n * .5; i++) { const u = (R() - .5) * 262 * s, v = (R() - .5) * 176 * s, X = x + u * c + v * d, Z = z - u * d + v * c, k = R(), big = k < .72 ? 'huts' + (1 + R() * 4 | 0) : k < .8 ? 'block' : k < .86 ? 'tanks' : k < .9 ? 'gantry' : k < .94 ? 'stack' : k < .97 ? 'ribs' : 'spines', q = big.startsWith('huts') ? .8 + .7 * R() : .45 + .5 * R(); if (!clear(X, y, Z, 50 * q)) continue; inn.put(big, X, y + (big.startsWith('huts') ? 3 : 0), Z, { ry: floor(R() * 4) * PI / 2 + ry + (R() - .5) * .5, scale: q, tint: tone(X, Z) }); } };
     // the great terrace before the opening view
     for (const [f, r, y, s] of [[640, -330, -230, 1], [930, -180, -260, 1.05], [1150, 40, -330, 1.1], [900, 130, -300, .8], [1330, -230, -300, 1.2], [560, 120, -380, 1], [420, -420, -300, 1.1]]) { const p = at(f, r, y); lay(p.x, p.y, p.z, turn + (R() - .5) * .5, s, 15); } await pause();
     for (let i = 0, n = 0; i < 900 && n < (lite ? L.city.slabs * .7 : L.city.slabs); i++) { const x = (R() - .5) * 3400, z = -2300 + 3800 * R(), lv = Math.round(HD.noise(x / 500, 7, z / 500) * 7), y = -960 + lv * 120 + (R() < .16 ? 700 * R() : 0); if (HD.cavern(x, y, z) > -60 || HD.cavern(x, y + 120, z) > -40 || !clear(x, y, z, 190)) continue; n++; lay(x, y, z, floor(R() * 4) * PI / 2 + (R() - .5) * .4, .8 + .55 * R(), 13); if (n % 12 === 0) await pause(); }
 
     // ---------- huts on every wall, thick in some places and none in others; those on the roof hang
-    const C = V(0, 300, -400), huts = lite ? L.city.huts * .55 : L.city.huts, dir = V(); let placed = 0;
+    const C = V(0, 300, -400), huts = lite ? L.city.huts * .55 : L.city.huts, dir = V(), seat = V(); let placed = 0, low = false;
     for (let i = 0; i < huts * 3 && placed < huts; i++) {
-      const u = R() * 2 - 1, a = R() * 2 * PI, q = sqrt(1 - u * u); dir.set(q * cos(a), u * .9, q * sin(a)).normalize(); const from = i % 3 ? C : V(0, -500, 0), h = HD.wall(from, dir); if (!h) continue; const { p, n } = h, d = HD.noise(p.x / 330 + 9, p.y / 260, p.z / 330); if (d < .40 && R() < .85) continue; if (!clear(p.x, p.y, p.z, 40) || hypot(p.x - E.x, p.y - E.y) < 640 && p.z > 600) continue;
-      placed++; const over_ = n.y < -.45, s = .9 + 1.1 * R(), k = R(), ry = Math.atan2(n.x, n.z) + (R() - .5) * .6;
+      if (i % 7 === 0) { const u = R() * 2 - 1, a = R() * 2 * PI, q = sqrt(1 - u * u); seat.set(q * cos(a), u * .9, q * sin(a)).normalize(); low = !(i % 3); } dir.copy(seat).add(V((R() - .5) * .10, (R() - .5) * .07, (R() - .5) * .10)).normalize(); const from = low ? V(0, -500, 0) : C, h = HD.wall(from, dir); if (!h) continue; const { p, n } = h, d = HD.noise(p.x / 330 + 9, p.y / 260, p.z / 330); if (d < .47 && R() < .93) continue; if (!clear(p.x, p.y, p.z, 40) || hypot(p.x - E.x, p.y - E.y) < 640 && p.z > 600) continue;
+      placed++; const over_ = n.y < -.45, s = .6 + .8 * R(), k = R(), ry = Math.atan2(n.x, n.z) + (R() - .5) * .6;
       if (k < .90) inn.put('huts' + (1 + R() * 4 | 0), p.x + n.x * 4, p.y + (over_ ? 4 : -4), p.z + n.z * 4, { ry, rx: over_ ? PI : 0, scale: s, tint: tone(p.x, p.z) });
       else if (k < .94) inn.put('deck', p.x + n.x * 70, p.y, p.z + n.z * 70, { ry: ry - PI / 2, scale: .7 + .8 * R(), tint: tone(p.x, p.z) }); else if (k < .96 && abs(n.y) < .5) inn.put('fan', p.x + n.x * 12, p.y, p.z + n.z * 12, { ry, scale: .6 + .9 * R() }); else if (over_) inn.put(R() < .5 ? 'hangChain' : 'hangPod', p.x, p.y, p.z, { ry, scale: .6 + .9 * R(), tint: pick() }); else inn.put('block', p.x + n.x * 10, p.y - 20, p.z + n.z * 10, { ry, scale: .8 + .8 * R(), tint: tone(p.x, p.z) });
       if (i % 400 === 0) await pause();
@@ -190,7 +190,7 @@
     const G = HD.lights(), col = new T.Color(); for (const q of inn.lamps) G.add(q[0], q[1] - 6, q[2], col.setRGB(q[3], q[4], q[5]), q[7] * .52, 90 + 42 * q[6]); for (const q of eye.lamps) G.add(q[0], q[1], q[2], col.setRGB(q[3], q[4], q[5]), .5, 170);
     // larger pools: a furnace glow deep in the pit, floodlit yards, a red quarter
     for (const [f, r, y, c, p, d] of [[1200, -330, -140, '#ff9a3c', 1.5, 420], [1000, -430, 560, '#ffcf98', 1.1, 380], [1500, 420, -620, '#ff7a30', 1.4, 560], [1900, 100, -500, '#ff9a4a', 1.2, 560], [700, -150, -140, '#ffb060', .8, 300], [2350, 500, -300, '#ff5a30', 1.0, 420], [1700, -650, 100, '#ff8848', .9, 420]]) { const q = at(f, r, y); G.add(q.x, q.y, q.z, col.set(c), p, d); } G.finish(); await pause();
-    const inLamps = CT.lamps(S, inn.lamps.concat(eye.lamps)), outLamps = CT.lamps(S, ext.lamps.map(q => [...q.slice(0, 6), q[6] * 2]).concat(eye.lamps), false);
+    const inLamps = CT.lamps(S, inn.lamps.concat(eye.lamps)), outLamps = CT.lamps(S, ext.lamps.map(q => [...q.slice(0, 6), q[6] * 1.3]).concat(eye.lamps), false);
 
     // ---------- shafts of light through the brow and the eye, floodlights under the works
     beams.push([1000, 1700, 1500, -.45, -.62, -.75, 3400, 760, .30, .5, .95, .92], [880, -120, 1300, -.5, .02, -.8, 2600, 900, .20, .3, .9, .85]);
@@ -199,19 +199,19 @@
     const bm = CT.beams(S, beams), smoke = []; for (let i = 0; i < (lite ? 26 : 70); i++) { const f = 500 + 2200 * R(), r = -900 + 1900 * R(), q = at(f, r, -700 + 500 * R()); if (HD.cavern(q.x, q.y, q.z) < -60) smoke.push([q.x, q.y, q.z, 110 + 170 * R(), .17, R() < .4 ? 260 : 0, .20 + .1 * R(), .15 + .05 * R(), .11]); } const sk = CT.puffs(S, smoke); await pause();
 
     // ---------- what the paint and steel of the street mirror: the cavern as it is from there, dim, with the eye and the lamps in it
-    { const r = window.NYC?.renderer; if (r) { const sc = new T.Scene(), g = new T.PMREMGenerator(r), m = K.mat.shader({ side: T.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: `varying vec3 d; void main() { vec3 v = normalize( d ); vec3 c = mix( vec3( .10, .055, .028 ), vec3( .035, .075, .08 ), smoothstep( -.5, .6, v.y ) ); vec2 q = floor( vec2( atan( v.x, v.z ) * 14., v.y * 16. ) ); float h = fract( sin( dot( q, vec2( 12.9, 78.2 ) ) ) * 43758.5 ); c += step( .90, h ) * mix( vec3( 1.6, .75, .25 ), vec3( .5, 1.2, 1.1 ), step( .97, h ) ); c += vec3( .3, 1.5, 1.4 ) * smoothstep( .95, .99, dot( v, normalize( vec3( ${(L.eye.x - st.x).toFixed(1)}, ${(L.eye.y - st.y).toFixed(1)}, ${(L.eye.z - st.z).toFixed(1)} ) ) ) ); gl_FragColor = vec4( c, 1. ); }` }), b = new T.Mesh(new T.SphereGeometry(20, 32, 16), m); sc.add(b); const t = g.fromScene(sc, 0, .1, 100); S.scene.environment = t.texture; S._sky = { dispose: () => t.dispose(), env: () => t.texture }; g.dispose(); m.dispose(); } }
-    S.scene.fog = new T.Fog('#2c231c', 14, 330);
+    { const r = window.NYC?.renderer; if (r) { const sc = new T.Scene(), g = new T.PMREMGenerator(r), m = K.mat.shader({ side: T.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: `varying vec3 d; void main() { vec3 v = normalize( d ); vec3 c = mix( vec3( .07, .04, .02 ), vec3( .025, .055, .06 ), smoothstep( -.5, .6, v.y ) ); vec2 q = floor( vec2( atan( v.x, v.z ) * 14., v.y * 16. ) ); float h = fract( sin( dot( q, vec2( 12.9, 78.2 ) ) ) * 43758.5 ); c += step( .90, h ) * mix( vec3( 1.6, .75, .25 ), vec3( .5, 1.2, 1.1 ), step( .97, h ) ); c += vec3( .08, .34, .32 ) * smoothstep( .90, .99, dot( v, normalize( vec3( ${(L.eye.x - st.x).toFixed(1)}, ${(L.eye.y - st.y).toFixed(1)}, ${(L.eye.z - st.z).toFixed(1)} ) ) ) ); gl_FragColor = vec4( c, 1. ); }` }), b = new T.Mesh(new T.SphereGeometry(20, 32, 16), m); sc.add(b); const t = g.fromScene(sc, 0, .1, 100); S.scene.environment = t.texture; S._sky = { dispose: () => t.dispose(), env: () => t.texture }; g.dispose(); m.dispose(); } }
+    S.scene.fog = new T.Fog('#2b2620', 8, 210);
 
     // ---------- the street, with its people
     let town = null; if (window.KNOWHERE_STREET && L.street) town = await KNOWHERE_STREET.build(S, L, { lite, bad, pause });
 
     // ---------- mining pods about their work: slow, sturdy things (Framestore's words for them), a round cabin between two long arms
     if (window.CRAFT) { pod(); const run = (n, pts, speed, start, o = {}) => CRAFT.fleet(S, { hull: 'mining-pod', n, path: CRAFT.path(pts, { speed, loop: true }), start, formation: 'swarm', spacing: [7, 4, 9], wobble: 1, seed: n + start, trail: false, ...o });
-      const p = (f, r, y) => ahead(f, r, y), s = (al, ac, y) => strt(al, ac, y), k = L.traffic.pods / 26, m = v => max(1, Math.round(v * k * (lite ? .5 : 1)));
-      fleets.push(run(m(9), [p(420, 60, 210), p(760, 200, 160), p(1200, 260, 240), p(1300, -90, 330), p(800, -160, 260)], 22, 40), run(m(8), [p(700, 330, 60), p(1400, 300, -60), p(1700, 0, 60), p(1100, 20, -60)], 26, 10), run(m(5), [s(-10, 12, 46), s(60, 30, 62), s(130, -20, 80), s(40, -40, 70), s(-50, -14, 58)], 11, 6, { spacing: [4, 2.4, 5] }), run(m(4), [p(180, 90, 330), p(420, 200, 380), p(600, 20, 420), p(330, -110, 370)], 16, 22)); }
+      let outrun; const p = (f, r, y) => ahead(f, r, y), s = (al, ac, y) => strt(al, ac, y), k = L.traffic.pods / 26, m = v => max(1, Math.round(v * k * (lite ? .5 : 1)));
+      fleets.push(run(m(9), [p(420, 60, 210), p(760, 200, 160), p(1200, 260, 240), p(1300, -90, 330), p(800, -160, 260)], 22, 40), run(m(8), [p(700, 330, 60), p(1400, 300, -60), p(1700, 0, 60), p(1100, 20, -60)], 26, 10), run(m(5), [s(-10, 12, 46), s(60, 30, 62), s(130, -20, 80), s(40, -40, 70), s(-50, -14, 58)], 11, 6, { spacing: [4, 2.4, 5] }), outrun = run(m(12), [[1100, -130, 2500], [2300, 300, 4700], [3900, 100, 6900], [2700, -900, 5600], [1500, -500, 3000]], 60, 30, { spacing: [60, 40, 90] }), run(m(4), [p(180, 90, 330), p(420, 200, 380), p(600, 20, 420), p(330, -110, 370)], 16, 22)); outer.push(outrun.group); }
 
     // ---------- inside and outside: what one cannot see from the other is not drawn
-    const pods = fleets.flatMap(f => [f.group || f.mesh]).filter(Boolean), inside = [...pods, inn.group, inLamps, bm, sk, eye.inside, eye.veil, ...(town ? [town.group] : [])], outer = [ext.group, outLamps, eye.outside]; let was = '';
+    const pods = fleets.map(f => f.group).filter(g => g && !outer.includes(g)), inside = [...pods, inn.group, inLamps, bm, sk, eye.inside, eye.veil, ...(town ? [town.group] : [])], _ = outer.push(ext.group, outLamps, eye.outside); let was = '';
     const state = cam => { if (show) return show; const p = cam.position; return HD.cavern(p.x, p.y, p.z) < 80 || hypot(p.x - L.eye.x, p.y - L.eye.y) < 520 && p.z > 700 && p.z < 2000 ? 'in' : hypot(p.x - L.eye.x, p.y - L.eye.y, p.z - L.eye.z) < 3600 ? 'both' : 'out'; };
     const put = w => { if (w === was) return; was = w; for (const o of inside) o.visible = w !== 'out'; for (const o of outer) o.visible = w !== 'in'; HD.uniforms.knIn.value = 1; };
     S.cull = cam => { put(state(cam)); inn.see(cam); ext.see(cam); if (town) { const near = V(cam.position.x - st.x, cam.position.y - st.y, cam.position.z - st.z).length() < 260; town.near(near && was !== 'out'); } };

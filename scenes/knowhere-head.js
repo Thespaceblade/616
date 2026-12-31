@@ -134,16 +134,16 @@ window.KNOWHERE_HEAD = (() => {
       vec3 b = vec3( 900., 1650., 1450. ) - p; d = length( b ); b /= d; vec3 u = normalize( vec3( .45, .62, .75 ) ); float cone = smoothstep( .80, .97, dot( b, u ) ); return c + vec3( .42, .74, .74 ) * ( .2 + .8 * max( 0., dot( n, b ) ) ) * ( .10 + cone * 1.2 ) / ( 1. + d * d / 4e6 ); }
     // light on a surface inside: day, lamps (lit from the side they are brighter on) and what the whole city throws about
     vec3 knInside( vec3 p, vec3 n, float ao ) {
-      vec3 q = p + n * 34., a = knLamp( q ), w = knLamp( p - n * 30. + vec3( 0., 26., 0. ) ); vec3 c = a * 1.15 + w * .25;
+      vec3 q = p + n * 34., a = knLamp( q ), w = knLamp( p - n * 30. + vec3( 0., 26., 0. ) ); vec3 c = a * .62 + w * .16;
       vec3 amb = mix( vec3( .080, .052, .034 ), vec3( .040, .072, .078 ), smoothstep( -900., 1300., p.y ) ) * ( .7 + .3 * n.y ) + vec3( .012 );
       return ( amb + c ) * ao + knDay( p, n ) * mix( 1., ao, .7 ); }
     // dust between the eye and a place inside: how much is lost, and the lit air put in its stead
-    vec4 knAir( vec3 p ) { vec3 v = p - cameraPosition; float d = length( v ), k = exp( - d * knDust / 3300. ); vec3 s = vec3( 0. ); 
+    vec4 knAir( vec3 p ) { vec3 v = p - cameraPosition; float d = length( v ), k = exp( - d * knDust / 2300. ); vec3 s = vec3( 0. ); 
       for ( int i = 0; i < 5; i ++ ) { float t = ( float( i ) + .5 ) / 5.; vec3 q = cameraPosition + v * t; vec3 l = knLamp( q ), e = knEye - vec3( 0., 0., 300. ) - q; float r = length( e ); 
-        s += min( l * .42, vec3( .5 ) ) + mix( vec3( .060, .036, .024 ), vec3( .034, .070, .074 ), smoothstep( -1000., 900., q.y ) ) + vec3( .10, .34, .33 ) * ( .3 + .7 * max( 0., e.z / r ) ) / ( 1. + r * r / 8e5 ); }
+        s += min( l * .42, vec3( .5 ) ) + mix( vec3( .105, .064, .042 ), vec3( .046, .118, .122 ), smoothstep( -1000., 900., q.y ) ) + vec3( .10, .34, .33 ) * ( .3 + .7 * max( 0., e.z / r ) ) / ( 1. + r * r / 8e5 ); }
       float w = .72 + .5 * cxF( p * .0009 + vec3( knT * .004, 0., 0. ), 2 ); return vec4( s / 5. * ( 1. - k ) * w, k ); }
     // starlight outside
-    vec3 knOutside( vec3 n, float ao, float sh ) { return vec3( .95, 1.08, 1.02 ) * 2.1 * max( 0., dot( n, knSun ) ) * sh + ao * ( vec3( .030, .085, .078 ) * ( .6 + .4 * n.y ) + vec3( .15, .075, .025 ) * max( 0., dot( n, normalize( vec3( -.7, -.65, .25 ) ) ) ) + vec3( .02, .10, .10 ) * max( 0., dot( n, normalize( vec3( .8, .1, -.5 ) ) ) ) ); }`;
+    vec3 knOutside( vec3 n, float ao, float sh ) { return vec3( .92, 1.06, 1.0 ) * 1.45 * max( 0., dot( n, knSun ) ) * sh + ao * 1.7 * ( vec3( .030, .085, .078 ) * ( .6 + .4 * n.y ) + vec3( .15, .075, .025 ) * max( 0., dot( n, normalize( vec3( -.7, -.65, .25 ) ) ) ) + vec3( .02, .10, .10 ) * max( 0., dot( n, normalize( vec3( .8, .1, -.5 ) ) ) ) ); }`;
 
   function material() {
     const m = K.mat.shader({ uniforms, vertexShader: 'attribute vec3 aS; varying vec3 vS, vP, vN; void main() { vS = aS; vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
@@ -151,9 +151,10 @@ window.KNOWHERE_HEAD = (() => {
       void main() {
         vec3 n = normalize( vN ), p = vP; float d = distance( p, cameraPosition ), px = d * .0011, in_ = smoothstep( .35, .65, vS.z ), low = smoothstep( 350., -700., p.y ) * ( 1. - in_ );
         // relief at four sizes, each only while it is larger than a dot of the picture
-        vec3 g = vec3( 0. ); float cav = 0., big = cxF( p * .0021 + 3., 4 );
-        for ( int i = 0; i < 4; i ++ ) { float s = i == 0 ? 210. : i == 1 ? 62. : i == 2 ? 17. : 4.6, k = 1. - smoothstep( .16, .5, px / s ); if ( k <= 0. ) break; vec3 q = p / s * vec3( 1., i < 2 && in_ > .5 ? 1.9 : 1., 1. ) + float( i ) * 7.; float e = .22; float a = cxN( q );
-          vec3 h = vec3( cxN( q + vec3( e, 0., 0. ) ), cxN( q + vec3( 0., e, 0. ) ), cxN( q + vec3( 0., 0., e ) ) ) - a; g += h * k * ( i == 0 ? .8 : 1.15 ); cav += ( a - .5 ) * k * .5; }
+        // (each turned against the last, so that the grid of the noise does not show)
+        const mat3 TR = mat3( 0., .8, .6, -.8, .36, -.48, -.6, -.48, .64 ); mat3 A = mat3( .36, .48, -.8, -.8, .6, 0., .48, .64, .6 ); vec3 g = vec3( 0. ); float cav = 0., big = cxF( p * .0021 + 3., 4 );
+        for ( int i = 0; i < 4; i ++ ) { float s = i == 0 ? 210. : i == 1 ? 62. : i == 2 ? 17. : 4.6, k = 1. - smoothstep( .05, .17, px / s ); if ( k <= 0. ) break; A = TR * A; vec3 q = A * p / s + float( i ) * 7.; float e = .22; float a = cxN( q );
+          vec3 h = vec3( cxN( q + A[0] * e ), cxN( q + A[1] * e ), cxN( q + A[2] * e ) ) - a; g += h * k * ( i == 0 ? .8 : 1.15 ); cav += ( a - .5 ) * k * .5; }
         vec3 cr = p * .0034 + cxF( p * .0052, 3 ) * 1.7; float crack = smoothstep( .055, .0, abs( cxN( cr ) - .5 ) ) * smoothstep( .42, .6, big );
         vec3 fib = p * vec3( .021, .0042, .021 ) + big * 3.; float sinew = abs( cxF( fib, 3 ) - .5 ) * 2.;
         g += ( vec3( cxF( fib + vec3( .2, 0., 0. ), 3 ), .5, cxF( fib + vec3( 0., 0., .2 ), 3 ) ) - cxF( fib, 3 ) ) * 2.2 * low;
@@ -167,7 +168,7 @@ window.KNOWHERE_HEAD = (() => {
         // lamps too far off to be built: in seams across the works in the face, and all over the cavern's walls
         float cl = cxF( p * .0031 + 21., 3 ), siz = 26.; vec3 q = p / siz, id = floor( q ), f = fract( q ) - .5; float r = cxN( id * 3.71 + .5 ), r2 = cxN( id * 2.13 + 9.5 ), on = step( mix( .74, .60, smoothstep( .45, .65, cl ) ), r ) * mix( smoothstep( .54, .66, cl ) * low, smoothstep( .40, .56, cl ), in_ );
         float s = max( .16, px / siz * .9 ), dot_ = smoothstep( s, s * .4, length( f.xy + ( r2 - .5 ) * .5 ) ) * min( 1., .05 / ( s * s ) + .12 ); vec3 lc = r2 < .42 ? vec3( 1., .56, .20 ) : r2 < .6 ? vec3( 1., .82, .52 ) : r2 < .7 ? vec3( .55, .95, 1. ) : vec3( 1., .32, .14 );
-        vec3 lamp = lc * on * dot_ * mix( 1.6, 2.6, in_ ) * smoothstep( 40., 260., d );
+        vec3 lamp = lc * on * dot_ * mix( 3.4, 2.6, in_ ) * smoothstep( 40., 260., d );
         if ( in_ > .01 ) { vec3 l = c * knInside( p, n, vS.x * clamp( .8 + cav, .3, 1.2 ) ) + lamp; vec4 a = knAir( p ); a = mix( vec4( 0., 0., 0., 1. ), a, knIn ); o += ( l * a.a + a.rgb ) * in_; } else o += lamp;
         gl_FragColor = vec4( o, 1. );
         #include <tonemapping_fragment>
@@ -176,7 +177,7 @@ window.KNOWHERE_HEAD = (() => {
     return m;
   }
   function build(S, o = {}) {
-    uniforms.cxT.value = CRYSTAL.noise(); uniforms.knL.value ||= blank(); const t0 = performance.now(), m = new T.Mesh(mesh(o.cell || (lite() ? 66 : 45)), material()); m.name = 'The head'; m.frustumCulled = false; m.userData.keep = true; m.userData.took = performance.now() - t0; S.up(t => { uniforms.knT.value = t; }); return S.add(m);
+    uniforms.cxT.value = CRYSTAL.noise(); uniforms.knL.value ||= blank(); const t0 = performance.now(), m = new T.Mesh(mesh(o.cell || (lite() ? 66 : 50)), material()); m.name = 'The head'; m.frustumCulled = false; m.userData.keep = true; m.userData.took = performance.now() - t0; S.up(t => { uniforms.knT.value = t; }); return S.add(m);
   }
   return { field, cavern, normal, wall, mesh, build, material, lights, uniforms, GLSL, EYE, SUN, LG, noise, fbm, lite, clamp };
 })();
