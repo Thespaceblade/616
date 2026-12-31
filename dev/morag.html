@@ -7,7 +7,8 @@
 <title>Morag (development)</title>
 <!-- Morag (scenes/morag.js), not an event on the site yet. dev/morag.html#main, #vault.
      In the address, before the #:   ?fill=1  plain grey markers in the empty places, for testing only; they stand for no design
-       ?event=0  the place alone     ?rain=0 ?steam=2 ?rocks=.5 ?seed=3 ?ruins=0     ?k=0..1  a moment of the way down from space     ?ui=0  for pictures -->
+       ?event=0  the place alone     ?rain=0 ?steam=2 ?rocks=.5 ?seed=3 ?ruins=0     ?k=0..1  a moment of the way down from space
+       ?cam=x,y,z,x,y,z[,fov]  the camera anywhere: where it is, what it looks at     ?ui=0  for pictures -->
 <base href="../">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="pages/site.css">
@@ -54,7 +55,15 @@
   if (Q.has('fill')) window.MORAG_FILL = (S, s) => { const g = new T.Group(), h = s.height, w = s.length || h * .3, m = new T.Mesh(new T.BoxGeometry(s.length ? w * .8 : w, h, w), new T.MeshStandardMaterial({ color: '#7b8087' })); m.position.y = h / 2; g.add(m); return g; };
   addEventListener('hashchange', () => location.reload());
   document.querySelector('nav.dev').innerHTML = [['main', 'The dead sea'], ['vault', 'Inside the temple']].map(([k, n]) => `<a href="dev/morag.html${location.search}#${k}">${n}</a>`).join('');
-  window.VIEW = NYC.makeView(document.getElementById('stage'), 'morag', { wheel: true, onScene: () => { window.READY = true; } });
+// another moment or another camera: the finished scene is given another opening
+  NYC.need('morag').then(() => {
+    const build = SC.morag.build; SC.morag.build = async S => {
+      await build(S); const c = Q.get('cam')?.split(',').map(Number), free = { orbit: null, maxPolar: 3, camFloor: -9000, solid: null };
+      if (Q.has('k') && S.approach) { const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, 1, 9000), d = new T.Vector3(); S.approach.test(+Q.get('k'), cam); cam.getWorldDirection(d).multiplyScalar(20).add(cam.position); S.cam = { p: cam.position.toArray(), t: d.toArray(), fov: cam.fov }; Object.assign(S, free); }
+      else if (c) { S.cam = { p: c.slice(0, 3), t: c.slice(3, 6), fov: c[6] || 55 }; Object.assign(S, free); }
+    };
+    window.VIEW = NYC.makeView(document.getElementById('stage'), 'morag', { wheel: true, onScene: () => { window.READY = true; } });
+  });
 })();
 </script>
 </body>
