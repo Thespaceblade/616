@@ -1,8 +1,8 @@
 // The men in the lift (scenes/elevator-fight.js), without a browser: nobody outside the car, nobody in anybody else, every hand and foot where it is asked.
-//   node tools/people/elevator.test.mjs [--draw out.png [x,y,z tx,ty,tz fov]]    prints what is wrong, the worst first; the picture is a rough one
-import vm from 'node:vm'; import { readFileSync, writeFileSync } from 'node:fs'; import { deflateSync, crc32 } from 'node:zlib'; import { env } from './env.mjs';
+//   node tools/people/elevator.test.mjs [--draw out.png [x,y,z tx,ty,tz fov]] [--joints] [--plain: without the film's own cast]    prints what is wrong, the worst first; the picture is a rough one
+import vm from 'node:vm'; import { existsSync, readFileSync, writeFileSync } from 'node:fs'; import { deflateSync, crc32 } from 'node:zlib'; import { env } from './env.mjs';
 const { THREE: T, CH, stage } = await env(), run = f => vm.runInThisContext(readFileSync(new URL('../../' + f, import.meta.url), 'utf8'), { filename: f }); globalThis.SC ||= {}; if (!globalThis.window) globalThis.window = globalThis;
-for (const f of ['core/pile.js', 'core/civilwar.js', 'scenes/elevator.js', 'scenes/elevator-fight.js']) run(f);
+for (const f of ['core/pile.js', 'core/civilwar.js', 'core/cast-wintersoldier.js', 'scenes/elevator.js', 'scenes/elevator-fight.js']) if (existsSync(new URL('../../' + f, import.meta.url)) && !(f.includes('winter') && process.argv.includes('--plain'))) run(f);
 const D = SC.elevatorFight, S = stage(), car = new T.Group(), who = {}; if (S.add) S.add(car); const A = process.argv.slice(2), n = A.indexOf('--draw');
 D.slots.forEach((s, i) => { const f = s.figure(S, 3 + i * 1.7, 5 + i * 2.3, { lod: 1, hands: s.fist || 'grip' }); who[s.id] = D.pose(f, s, car, who); if (n >= 0) CH.settle(f, 1); });
 const bad = D.check(who, car); if (A.includes('--joints')) for (const [k, f] of Object.entries(who)) console.log(k, f.rig.arms.map(a => 'sh ' + car.worldToLocal(a.shoulder.getWorldPosition(new T.Vector3())).toArray().map(v => v.toFixed(2)) + ' ha ' + car.worldToLocal(a.hand.getWorldPosition(new T.Vector3())).toArray().map(v => v.toFixed(2))).join(' | '), 'scale', f.scale.y.toFixed(2));
