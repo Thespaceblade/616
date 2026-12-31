@@ -96,6 +96,6 @@ window.XANDAR = window.XANDAR || {};
   }
   const view = id => { const v = VIEWS[id], tall = innerWidth < innerHeight * .8 && v.tall || {}; return { id, name: v.name, p: v.p, t: v.t, fov: v.fov, ...tall, orbit: v.orbit, maxPolar: v.orbit.polar[1], camFloor: v.camFloor, ...(v.near ? { near: v.near } : {}) }; };
   Object.assign(window.XANDAR, { VIEWS, views: Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [k, v.name])) });
-  SC.xandar = { at: [0, 0], r: 9000, sky: 0, bare: true, away: true, beyond: true, building: 'Building Xandar', still: 7, build };
+  SC.xandar = { at: [0, 0], r: 9000, sky: 0, bare: true, away: true, beyond: true, via: 'jump', building: 'Building Xandar', still: 7, build };
   SC.xandar.points = () => [{ id: '', name: VIEWS.main.name }, view('quay')];
 })();
