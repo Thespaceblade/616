@@ -51,7 +51,7 @@
       const s = API.set, v = view('small'); S.key ||= 'antmanBedroom'; S.opening = false;
       SCALE.use(S, v.scale); S.cam = { p: v.p, t: v.t, fov: v.fov }; S.camPlanned = true; S.swing = 0; S.spin = 0;
       const room = await BEDROOM.build(S, { light: s.light, at: s.train }); S.bedroom = room; string(room.group, s.light === 'evening' ? s.lights : 0);
-      S.people = {}; for (const c of CAST) { const y = c.p[1] ?? ground(room.group, c.p[0], c.p[2]), f = ANTMAN[c.who](S, c.p[0], c.p[2], { y, ry: c.ry, pose: c.pose, size: c.size, lod: 0 }); if (!f) continue; S.people[c.who] = f; if (c.who === 'antman') fill(room.group, [c.p[0], y, c.p[2]]); }
+      S.people = {}; for (const c of CAST) { const y = c.p[1] ?? ground(room.group, c.p[0], c.p[2]), f = ANTMAN[c.who](S, c.p[0], c.p[2], { y, ry: c.ry, pose: c.pose, size: c.size, lod: 0 }); if (!f) continue; S.people[c.who] = f; SCALE.fine(f); if (c.who === 'antman') fill(room.group, [c.p[0], y, c.p[2]]); }
     },
     points: () => [{ id: '', name: 'On the carpet' }, { id: 'room', name: 'The whole room', ...view('room'), glide: true, secs: 5 }],
   };
