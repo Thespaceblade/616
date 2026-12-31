@@ -126,6 +126,8 @@ window.EVENTS = [
   // The San Francisco scenes show the places only, without the action.
   { id: 'sfBuenaVista', where: 'sf', y: 2015.5, year: '2015', title: 'A corner by the park', place: 'Buena Vista Avenue West at Java Street', boro: 'San Francisco', film: 'Ant-Man', rel: '2015',
     text: "Scott Lang breaks into Hank Pym's home in Ant-Man. The outside was filmed at a private house on this corner by Buena Vista Park, shown on a quiet morning." },
+  { id: 'antmanBedroom', where: 'sf', y: 2015.56, year: '2015', title: 'Ant-Man on the toy railway', place: "Cassie Lang's bedroom", boro: 'San Francisco', film: 'Ant-Man', rel: '2015',
+    text: "Scott Lang, shrunk to the height of a fingernail, runs clear of a toy train, on the carpet of his daughter's bedroom." },
   { id: 'sanctum', y: 2016, year: 'c. 2016', title: 'The Sanctum holds', place: '177A Bleecker Street', boro: 'Manhattan', film: 'Doctor Strange', rel: '2016',
     text: "Stephen Strange, still a novice, holds off Kaecilius's zealots alone, on the steps of the New York Sanctum on Bleecker Street." },
   { id: 'leipzig', where: 'leipzig', y: 2016.2, year: '2016', title: 'The airport fight', place: 'Leipzig/Halle Airport', boro: 'Germany', film: 'Captain America: Civil War', rel: '2016',

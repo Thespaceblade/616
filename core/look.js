@@ -132,6 +132,7 @@ window.LOOK = (() => {
     londonGreenwich: { at: 'london', date: '2013-11-08', hour: 11, weather: 'clear', air: .8, see: [900, 6500] },   // November, when the film came out (day and hour judged): the sun low in the south, beside the domes, in clear morning air, so it is daylight and not a sunset
     londonBridge: { at: 'london', date: '2024-07-06', hour: 15.5, weather: 'overcast', see: [220, 2600], light: { exposure: .65 } },   // the attack: a grey, heavy afternoon in the film (day and hour judged)
     londonCamden: { at: 'london', date: '2024-05-17', hour: 22.5, weather: 'clear', see: [260, 2200] },
+    antmanBedroom: { at: 'sf', date: '2015-07-17', hour: 21.6, weather: 'clear', see: [20, 200] },   // night by the film; day and hour judged
     sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfLombard: { at: 'sf', date: '2018-05-12', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },

@@ -74,6 +74,7 @@ engine: {
     randys: ['core/armor.js', 'core/armor-mark4.js', 'core/fury.js', 'districts/inglewood.js', 'scenes/randys.js'],
     valkyrie: ['core/valkyrie.js', 'scenes/valkyrie.js'],
     sfCalifornia: SFO, sfLombard: SFO, sfBuenaVista: SFO,
+    antmanBedroom: ['core/scale.js', 'core/nearkit.js', 'core/toyrail.js', 'core/cast-antman.js', 'scenes/bedroom.js', 'scenes/antman-bedroom.js'],
     dcmonument: [...DC, 'scenes/monument.js'], dcwhitehouse: [...DC, 'core/brave.js', 'scenes/hains.js', 'scenes/whitehouse-event.js'], dchains: [...DC, 'core/brave.js', 'scenes/hains.js'],
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'core/pile.js', 'core/smoke.js', 'core/carrier.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
@@ -118,6 +119,7 @@ engine: {
     'sfCalifornia',
     'sfLombard',
     'sfBuenaVista',
+    'antmanBedroom',
     'veniceRialto',
     'monaco',
     'culver',
@@ -140,6 +142,7 @@ engine: {
     hydraTrain: { at: [47.1, 12.7], r: 900, sky: 0, bare: true, away: true },
     londonGreenwich: { at: [51.4829, -.006], r: 600, sky: 0, bare: true, away: true }, londonBridge: { at: [51.5055, -.0754], r: 600, sky: 0, bare: true, away: true }, londonCamden: { at: [51.5413, -.1463], r: 600, sky: 0, bare: true, away: true },
     sfCalifornia: { at: [37.79195, -122.40925], r: 600, sky: 0, bare: true, away: true }, sfLombard: { at: [37.8021, -122.4186], r: 600, sky: 0, bare: true, away: true }, sfBuenaVista: { at: [37.76695, -122.44393], r: 600, sky: 0, bare: true, away: true },
+    antmanBedroom: { at: [37.748, -122.467], r: 600, sky: 0, bare: true, away: true },   // the film's address in San Francisco is made up: a spot in the city stands for it
     veniceRialto: { at: [45.438, 12.3359], r: 600, sky: 0, bare: true, away: true },
     monaco: { at: [43.7356, 7.4227], r: 900, sky: 0, bare: true, away: true },
     culver: { at: [43.6615, -79.3956], r: 900, sky: 0, bare: true, away: true },
