@@ -70,6 +70,6 @@ window.KYLN = window.KYLN || {};
   }
   const view = id => { const v = VIEWS[id], tall = innerWidth < innerHeight * .8 && v.tall || {}; return { id, name: v.name, p: v.p, t: v.t, fov: v.fov, ...tall, orbit: v.orbit, maxPolar: v.orbit.polar[1], ...(v.near ? { near: v.near } : {}), ...(v.camFloor != null ? { camFloor: v.camFloor } : {}) }; };
   Object.assign(window.KYLN, { LAYOUT, VIEWS, views: Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [k, v.name])) });
-  SC.kyln = { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, building: 'Building the Kyln', still: 9, build };
+  SC.kyln = { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'jump', building: 'Building the Kyln', still: 9, build };
   SC.kyln.points = () => [{ id: '', name: VIEWS.main.name }, view('tower'), view('outside')];
 })();

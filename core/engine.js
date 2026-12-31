@@ -162,7 +162,7 @@ engine: {
     houseParty: { at: [25.774, -80.17], r: 900, sky: 0, bare: true, away: true },
     hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it
     svartalfheim: { at: [0, 0], r: 1400, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },   // one of the Nine Realms, by the way they share
-    kyln: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true },
+    kyln: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'jump' },
     world: { at: [0, 0], r: 1000, bare: true } };
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
