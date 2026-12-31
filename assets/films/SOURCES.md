@@ -54,6 +54,7 @@ These have no wordmark: no file met all four conditions. Their badges give the n
 | --- | --- |
 | Captain America: The First Avenger | The tagged file is a redrawing, heavier and tighter than the title on Disney+ and with a smaller subtitle. The official image has a deletion request open |
 | Iron Man and Iron Man 3 | The tagged files are redrawings that could not be checked. The Iron Man 2 by the same user was heavier and tighter than the title on Disney+ |
+| Thor | The tagged file is a user's own redrawing that names no official source, and it was not checked against the title. The others are not of this film or are CC BY-SA from an uploader |
 | Avengers: Age of Ultron | One file is CC BY-SA from an uploader who does not own the title; the other has a deletion request open |
 | Captain America: Civil War | The tagged file is textured artwork, one title laid over another: its outline alone is not the title. The other is CC BY-SA from an uploader |
 | Doctor Strange | CC BY-SA from uploaders only. The tagged file is the Sanctum's window, not the title |

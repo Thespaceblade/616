@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Attack on Asgard (development)</title>
+<!-- Attack on Asgard, Thor: The Dark World (scenes/asgard-attack.js on scenes/asgard-war.js): #main #gun #breach #street #air #ark. Not on the site.
+     ?damage=<0..1> ?smoke=<0..2> ?fire=<0..2> ?guns=<0..1> over all of the event's own        ?shield=<0..1> the golden dome (unverified, off)
+     ?fill=all, or names: plain labelled blocks in the empty places, in the size each place says      ?ui=0 hides the controls
+     ?still=0 runs the loop         ?film=0 the guns and damage on the city of Thor (2011)
+     ?test=bad  entries that are wrong: each is reported in the console and left out
+     ?test=burning&k=<0..1>  the module's settings for a city on fire: a test of the settings, not an event (see the top of asgard-war.js) -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#05070d;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  .dev{position:fixed;left:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px);box-sizing:border-box}
+  nav.dev{top:12px}
+  nav.dev a{flex:none;color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  form.dev{bottom:12px;background:#000b;padding:8px 12px;border-radius:6px;gap:6px 16px}
+  form.dev label{display:flex;gap:7px;align-items:center}
+  form.dev input[type=range]{width:110px}
+  form.dev output{min-width:3.2em;font-variant-numeric:tabular-nums}
+  form.dev p{flex-basis:100%;margin:0}
+  .bare .dev{display:none}
+  @media (max-width:759px){nav.dev{flex-wrap:nowrap;overflow-x:auto} nav.dev a{white-space:nowrap} form.dev input[type=range]{width:84px}}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Views"></nav>
+<form class="dev"><p id="about"></p><span id="dials" style="display:contents"></span>
+  <label><input type="checkbox" id="fill"> Test blocks in the slots</label>
+  <label><input type="checkbox" id="run"> Let it run</label>
+</form>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/crystal.js"></script>
+<script src="core/effects.js"></script>
+<script src="core/effects-bolt.js"></script>
+<script src="scenes/asgard-world.js"></script>
+<script src="scenes/asgard-city.js"></script>
+<script src="scenes/asgard.js"></script>
+<script src="core/cast-asgard.js"></script>
+<script src="core/ships-darkworld.js"></script>
+<script src="scenes/asgard-war.js"></script>
+<script src="scenes/asgard-attack.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const T = THREE, A = ASGARD_ATTACK, q = new URLSearchParams(location.search), h = location.hash.slice(1), here = A.SHOTS[h] ? h : 'main', $ = id => document.getElementById(id), num = n => q.get(n) != null && isFinite(+q.get(n)) ? +q.get(n) : undefined, test = q.get('test') === 'burning';
+  document.querySelector('nav.dev').innerHTML = Object.entries(A.SHOTS).map(([n, v]) => `<a href="dev/asgard-attack.html${location.search}#${n}"${n === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('') + (test ? '<a href="dev/asgard-attack.html">Back to the event</a>' : '<a href="dev/asgard-attack.html?test=burning#air">Settings test: on fire</a>');
+  addEventListener('hashchange', () => location.reload()); A.shot = here; if (q.get('ui') === '0') document.body.classList.add('bare');
+  for (const n of Object.keys(A.set)) if (num(n) !== undefined) A.set[n] = num(n);
+
+  // Test blocks: as large as the place says, with a label and a lighter nose at the front. They stand for nothing but the place.
+  const label = (t, w) => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#15181c'; x.textAlign = 'center'; x.font = 'bold 44px sans-serif'; x.fillText(t, 256, 56, 490); x.font = '32px sans-serif'; x.fillText('TEST BLOCK', 256, 104); const m = new T.CanvasTexture(c); m.encoding = T.sRGBEncoding; const o = new T.Mesh(new T.PlaneGeometry(w, w / 4), K.mat({ map: m, roughness: .8, side: T.FrontSide })); return o; };
+  const block = (name, s) => () => { const g = new T.Group(), [w, y, l] = s.size || [.55, 1.85, .4], ship = !!s.size, body = new T.Mesh(new T.BoxGeometry(w, y, l), K.mat({ color: '#77808a', roughness: .75 })), nose = new T.Mesh(new T.BoxGeometry(w * .5, y * (y > l * 2 ? .04 : .3), l * .12), K.mat({ color: '#e2ddd0', roughness: .8 })); body.position.y = ship ? 0 : y / 2; nose.position.set(0, body.position.y + (ship ? 0 : y * .3), l * .55); g.add(body, nose);
+    const tower = ship && y > l * 2, t = new T.Group(), f = label(name, ship ? (tower ? w * .9 : Math.max(w, l) * .9) : 1.5), b = f.clone(); b.rotation.y = Math.PI; t.add(f, b); if (tower) t.position.set(0, -y * .3, l * .62); else t.position.y = ship ? y * .5 + l * .16 + 1 : 2.15; if (ship && l > w) t.rotation.y = Math.PI / 2; g.add(t); return g; };
+  const names = q.get('fill'); A.change = o => {
+    if (test) { const k = num('k') ?? 1, b = ASGARD_WAR.burning(k); Object.assign(o, b, { guns: [], air: {} }); for (const n in o.slots) o.slots[n] = null; if (num('smoke') !== undefined) o.smoke = { ...o.smoke, amount: num('smoke') }; }
+    if (q.get('film') === '0') { o.film = false; o.light = { day: 0 }; o.props = []; }
+    if (q.get('test') === 'bad') { o.damage = [null, { target: 'gun:nobody' }, { kind: 'breach' }, { kind: 'break', at: 5 }, { target: 'nowhere' }, ...o.damage]; o.guns = [...o.guns, { id: 'gun-lost', z: 3 }]; o.props = [...o.props, { id: 'odd', type: 'castle', x: 0, z: 0 }]; }
+    if (names) for (const set of [o.slots, o.air]) for (const n in set) if (set[n] && (names === 'all' || names.split(',').includes(n))) set[n] = { ...set[n], figure: block(n, set[n]) };
+    return o; };
+  const dial = [['damage', 0, 1, .05, 'Damage'], ['smoke', 0, 2, .05, 'Smoke'], ['fire', 0, 2, .05, 'Fire'], ['guns', 0, 1, .1, 'Guns'], ['shield', 0, 1, .05, 'Golden dome (unverified)']];
+  $('about').textContent = test ? 'A test of the settings in scenes/asgard-war.js: a city on fire from end to end. Not an event.' : 'Attack on Asgard, Thor: The Dark World (2013). Not shown on the site.' + (names ? ' The blocks only test the places.' : '');
+  $('dials').innerHTML = dial.map(([n, a, b, s, t]) => `<label>${t} <input type="range" name="${n}" min="${a}" max="${b}" step="${s}" value="${A.set[n]}"><output>${A.set[n]}</output></label>`).join('');
+  $('fill').checked = !!names; $('run').checked = q.get('still') === '0'; const go = (n, v) => { v == null ? q.delete(n) : q.set(n, v); location.search = q; };
+  $('fill').onchange = e => go('fill', e.target.checked ? 'all' : null); $('run').onchange = e => go('still', e.target.checked ? '0' : null);
+  $('dials').oninput = e => { e.target.nextElementSibling.textContent = e.target.value; }; $('dials').onchange = e => go(e.target.name, e.target.value);   // built again: what is broken is cut from the city's own mesh
+  window.VIEW = NYC.makeView($('stage'), 'asgardAttack', { wheel: true });
+})();
+</script>
+</body>
+</html>
