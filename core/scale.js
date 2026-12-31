@@ -8,12 +8,13 @@
 //                bias and penumbra, reflections, contact patches, how far the camera may be moved before it is drawn again.
 //                A scene that never calls SCALE has no S.unit, and is drawn exactly as it was before this file existed.
 //   S.scaling    what SCALE.use was given for the view on screen, made complete
-//   S.dof        its lens, for the depth of field pass of look.js: { aperture, focus, lens, at }
+//   S.dof        its lens, for the depth of field pass of look.js: { aperture, focus, deep, lens, at }
 //
-//   SCALE.use(S, { size, focus, aperture, lens, floor, near, room, span })
+//   SCALE.use(S, { size, focus, aperture, deep, lens, floor, near, room, span })
 //       size      height of the eye's owner in metres
 //       focus     metres from the eye to what is sharp (it follows when the view is zoomed); left out: what the camera looks at
 //       aperture  f-number of the lens, as on a camera: 2.8 blurs a lot, 22 a little; 0: everything sharp. Left out: by size (SCALE.stop)
+//       deep      metres on each side of the focus in which everything stays sharp, so that a figure is not cut in two by it (.35 of size)
 //       lens      focal length in metres; left out: the one a full-frame camera needs for the view's angle
 //       floor     the lowest the eye may go, metres (height of the surface it stands on, and a little)
 //       near      metres; left out: a sixteenth of size
@@ -31,19 +32,20 @@
   // ---------- the eye
   // The f-number that goes with a size when none is given. A person's eye in a room sees nearly all of it sharp; a real macro lens
   // stopped well down is what small things are known by.
-  const stop = size => size >= 1 ? 0 : clamp(22 * Math.pow(size / .015, .12), 11, 32);
+  // Under that size it is a microscope's: the smaller the thing, the wider the lens is open for its length.
+  const stop = size => size >= 1 ? 0 : size >= .015 ? min(32, 22 * Math.pow(size / .015, .12)) : max(.7, 22 * size / .015);
   const near = size => size / 16;
   // What use() was given, made complete.
   function full(o) {
     const size = clamp(o.size || MAN, 1e-5, 1e4);
-    return { size, unit: size / MAN, focus: o.focus ?? null, aperture: o.aperture ?? stop(size), lens: o.lens || 0, floor: o.floor ?? size * .3, near: o.near || near(size), room: o.room || 6, span: o.span || 8 };
+    return { size, unit: size / MAN, focus: o.focus ?? null, aperture: o.aperture ?? stop(size), lens: o.lens || 0, deep: o.deep ?? size * .35, floor: o.floor ?? size * .3, near: o.near || near(size), room: o.room || 6, span: o.span || 8 };
   }
   // Puts a complete setting on a scene, or takes it off again (null): the scene is then as if it had never had one.
   function put(S, c) {
     if (!c) { if (S.scaling) { delete S.unit; delete S.scaling; delete S.dof; } return null; }
     const first = !S.scaling; S.scaling = c; S.unit = c.unit;
     if (first && S._lookDone) window.LOOK?.late?.(S);   // materials get their shadow code for small eyes: a scene that calls use() while it is built has it from the start
-    S.dof = c.aperture ? { aperture: c.aperture, focus: c.focus, lens: c.lens, at: null } : null;   // at: the distance to the target when focus was set (look.js fills it in)
+    S.dof = c.aperture ? { aperture: c.aperture, focus: c.focus, lens: c.lens, deep: c.deep, at: null } : null;   // at: the distance to the target when focus was set (look.js fills it in)
     return c;
   }
   function use(S, o = {}) { const c = put(S, full(o)); S.nearest = c.near; S.camFloor = c.floor; if (S.maxPolar == null) S.maxPolar = PI * .56; return c; }
@@ -92,7 +94,7 @@
   // Two settings, and a share k of the way between them.
   function blend(a, b, k) {
     const size = ratio(a.size, b.size, k), n = mix(a.aperture ? 1 / a.aperture : 0, b.aperture ? 1 / b.aperture : 0, k);   // f-numbers by how much they blur, so that 0 (none) is a place like any other
-    return { size, unit: size / MAN, focus: null, aperture: k <= 0 ? a.aperture : k >= 1 ? b.aperture : n > 1e-4 ? 1 / n : 0, lens: 0, floor: min(a.floor, b.floor), near: ratio(a.near, b.near, k), room: mix(a.room, b.room, k), span: mix(a.span, b.span, k) };
+    return { size, unit: size / MAN, focus: null, aperture: k <= 0 ? a.aperture : k >= 1 ? b.aperture : n > 1e-4 ? 1 / n : 0, lens: 0, deep: ratio(a.deep, b.deep, k), floor: min(a.floor, b.floor), near: ratio(a.near, b.near, k), room: mix(a.room, b.room, k), span: mix(a.span, b.span, k) };
   }
   // The same for the camera and the setting together: the way viewpoints.js glides, and travel() below.
   function between(S, a, b, o) {
@@ -133,6 +135,9 @@
     root.traverse(o => { if (o.isMesh && o.material) { o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); if (o.userData.kit?.bumpMap) o.userData.kit = twin(o.userData.kit); } });
     return k => { for (const { w, b } of own.values()) w.bumpScale = b * k; };
   }
+  // The kit's figures (CH) choose how fine they are from the scene's main camera, never counted as nearer than 40 cm: one of 15 mm
+  // would get the body of somebody across the street. This keeps one whole, whatever its size. Call it before the scene is finished.
+  function fine(root) { root.traverse(o => { if (o.rig?.levels && !o.rig.settled) try { window.CH?.settle?.(o, 0, false, true); } catch (e) { console.warn('SCALE.fine', o.name, e); } }); return root; }
   // Its visible height and where its feet are, as it stands now.
   function measure(o) {
     o.updateWorldMatrix(true, true); const box = new T.Box3(), one = new T.Box3();
@@ -142,7 +147,7 @@
   // from, to: metres of height. at: [x, y, z] of the point that stays (left out: where its feet are now). height: how tall the figure
   // is at its present scale (left out: measured). on(k, height): called at each step. -> { set(k), size(metres), play(back), now }
   function resize(S, o, { from, to, at, secs = 1.1, height, on } = {}) {
-    const m = measure(o), h0 = height || m.h || MAN, s0 = o.scale.clone(), foot = m.y - o.position.y, stand = at ? V(at) : new T.Vector3(o.position.x, m.y, o.position.z);
+    fine(o); const m = measure(o), h0 = height || m.h || MAN, s0 = o.scale.clone(), foot = m.y - o.position.y, stand = at ? V(at) : new T.Vector3(o.position.x, m.y, o.position.z);
     const A = from || h0, B = to ?? .015, bumps = relief(o); let turn = 0;
     const me = {
       now: h0, from: A, to: B, figure: o, stand,
@@ -176,7 +181,7 @@
     }
   }
 
-  const api = window.SCALE = { MAN, use, put, full, stop, near, path, between, blend, ratio, zoompan, travel, resize, relief, measure, detail, viewOf, fx: {}, surface: {} };
+  const api = window.SCALE = { MAN, use, put, full, stop, near, path, between, blend, ratio, zoompan, travel, resize, relief, fine, measure, detail, viewOf, fx: {}, surface: {} };
 
   // ---------- until core/scale-surface.js and core/scale-fx.js are loaded: the site's own finishes, so that a scene can be laid out
   const NAMES = { ceramic: 'enamel', chrome: 'chrome', brass: 'brushed', carpet: 'cloth', cloth: 'cloth', wood: 'wood', plastic: 'paint', paint: 'paint', paper: 'matte', glass: 'glass', concrete: 'concrete' };
