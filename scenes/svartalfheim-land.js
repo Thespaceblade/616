@@ -74,8 +74,8 @@
     const H = (x, z) => { let y = base(x, z); for (const s of shapes) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz < s.reach * s.reach) y = s.bend(y, dx, dz, x, z); } return y; };
     const wet = (x, z) => { let w = line(x, z); w = max(w, sm(.60, .74, fbm(x / 58 + 11, z / 90 + 3, 71, 3)) * .8); return w * sm(720, 480, hypot(x - MID[0], z - MID[1])); };
 
-    // ---------------- the mesh: rings round the eye, finer the nearer, so a triangle is about as large on the screen wherever it is
-    const A = lite ? 372 : 720, SEC = 12, rs = [0]; for (let r = .6; r < 7900; r += max(lite ? .6 : .34, r * (lite ? .021 : .0125))) rs.push(r); const M = rs.length, w = A;
+    // ---------------- the mesh: rings round the eye, finer the nearer, so a triangle is about as large on the screen wherever it is; the plain near by is smooth, and does with fewer rings than the far ridges
+    const A = lite ? 372 : 720, SEC = 12, rs = [0]; for (let r = .6; r < 7900; r += lite ? max(.6, r * .021) : r < 60 ? max(.55, r * .022) : r * (r < 600 ? .016 : .0125)) rs.push(r); const M = rs.length, w = A;
     // the columns stand nearly three times as close where the eye looks as behind it: that is what the far ridges are drawn with. th: each one's angle, turn: angle to column
     const th = new Float32Array(w + 1), FIN = 4096, turn = new Float32Array(FIN + 1), a0 = atan2(-cos(look), sin(look)); { const sum = new Float64Array(FIN + 1), wide = a => 1 + 1.9 * exp(-((atan2(sin(a - a0), cos(a - a0)) / .8) ** 2)); for (let i = 0; i < FIN; i++) sum[i + 1] = sum[i] + wide((i + .5) / FIN * TAU); for (let i = 0; i <= FIN; i++) turn[i] = sum[i] / sum[FIN] * w; for (let i = 0, k = 0; i <= w; i++) { while (k < FIN - 1 && turn[k + 1] < i) k++; th[i] = (k + (i - turn[k]) / (turn[k + 1] - turn[k])) / FIN * TAU; } }
     const hs = new Float32Array(M * w), cs = Float32Array.from({ length: w }, (_, i) => cos(th[i])), sn = Float32Array.from({ length: w }, (_, i) => sin(th[i]));

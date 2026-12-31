@@ -1,5 +1,5 @@
 // The places events happen in, in the order a phase lists them (ui.js phases). An event says where it is with `where`; one that says
-// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world.
+// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world; via = the way there (GATES, below).
 // left: its name goes to the left of the pin, clear of a neighbour's. credit: data used there and nowhere else, named under its write-ups on the map.
 window.PLACES = {
   nyc: { name: 'New York', at: [40.7128, -74.006] },
@@ -25,6 +25,14 @@ window.PLACES = {
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
+  asgard: { name: 'Asgard', via: 'bifrost' },
+};
+// The ways off the Earth (core/crossings.js), for places with `via`. Each has one gate, that stands for every place on it; it shows once
+// one of them has an event, under that place's name while there is only one. With `at` it hangs over that spot on the globe: the jump, over
+// St. Charles, Missouri, Peter Quill's home town. Without, it is an island far off in the sky, on no spot of the Earth: Asgard.
+window.GATES = {
+  bifrost: { name: 'The Nine Realms' },
+  jump: { name: 'Across the galaxy', at: [38.78, -90.48] },
 };
 PLACES.miami.credit = 'Coastline: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).';
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
