@@ -50,7 +50,8 @@
   "asgardAttack": { "ci": { "tris": 1504803, "calls": 87, "secs": 121.6 } },
   "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } },
   "svartalfheim": { "ci": { "tris": 1523283, "calls": 300, "secs": 150.4 } },
-  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } }
+  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } },
+  "lemurianStar": { "ci": { "tris": 760703, "calls": 489, "secs": 110, "views": { "deck": { "tris": 530649, "calls": 322 } } } }
  },
  "environments": {
   "local": { "renderer": "a Mac's GPU (Metal)" },
@@ -109,6 +110,7 @@
   "asgardAttack": 67,
   "malibuAttack": 116,
   "svartalfheim": 145,
-  "hammercrater": 121
+  "hammercrater": 121,
+  "lemurianStar": 95
  }
 }
