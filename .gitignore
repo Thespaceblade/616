@@ -55,3 +55,6 @@ dev/*
 !dev/hammercrater.html
 notes/
 !dev/malibu-attack.html
+!dev/kyln.html
+!dev/prison-kit.html
+!dev/prison-kit.js
