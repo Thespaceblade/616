@@ -1,5 +1,5 @@
 // The places events happen in, in the order a phase lists them (ui.js phases). An event says where it is with `where`; one that says
-// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world.
+// nothing is in New York. at = [latitude, longitude], for the pin on the globe (core/world.js); none = not on this world; via = the way there (GATES, below).
 // left: its name goes to the left of the pin, clear of a neighbour's. credit: data used there and nowhere else, named under its write-ups on the map.
 window.PLACES = {
   nyc: { name: 'New York', at: [40.7128, -74.006] },
@@ -14,6 +14,7 @@ window.PLACES = {
     credit: 'Canals and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).' },
   inglewood: { name: 'Inglewood', at: [33.962, -118.37], left: true,
     credit: 'Streets: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Building outlines: <a href="https://egis-lacounty.hub.arcgis.com/">County of Los Angeles</a>. Ground levels: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a>.' },
+  newmexico: { name: 'New Mexico', at: [35.35, -106] },
   toronto: { name: 'Toronto', at: [43.6615, -79.3956],
     credit: 'Culver University is in Virginia in the film, which shot it here. Buildings and lawns: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Contains information licensed under the <a href="https://open.toronto.ca/open-data-license/">Open Government Licence – Toronto</a>.' },
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
@@ -23,6 +24,14 @@ window.PLACES = {
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
+  asgard: { name: 'Asgard', via: 'bifrost' },
+};
+// The ways off the Earth (core/crossings.js), for places with `via`. Each has one gate, that stands for every place on it; it shows once
+// one of them has an event, under that place's name while there is only one. With `at` it hangs over that spot on the globe: the jump, over
+// St. Charles, Missouri, Peter Quill's home town. Without, it is an island far off in the sky, on no spot of the Earth: Asgard.
+window.GATES = {
+  bifrost: { name: 'The Nine Realms' },
+  jump: { name: 'Across the galaxy', at: [38.78, -90.48] },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
 // One badge per film, drawn by ui.js after the film's own title treatment. look = which treatment, sub = its subtitle line,
@@ -32,6 +41,7 @@ window.FILMS = {
   'Iron Man': { phase: 1, look: 'ironman', t: 'Iron Man', c: '#140c07', k: '#e8b44c' },
   'Iron Man 2': { phase: 1, look: 'ironman', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { phase: 1, look: 'hulk', t: 'Hulk', sub: 'The Incredible', c: '#08090a', k: '#a9cf5e' },
+  'Thor': { phase: 1, look: 'darkworld', t: 'Thor', c: '#10161c', k: '#cfd8de' },
   "Marvel's The Avengers": { phase: 1, look: 'avengers', t: 'Avengers', finish: 'silver', c: '#0e1a2b', k: '#dfe6ee' },
   'Iron Man 3': { phase: 2, look: 'ironman', t: 'Iron Man 3', c: '#140c07', k: '#e8b44c' },
   'Thor: The Dark World': { phase: 2, look: 'darkworld', t: 'Thor', sub: 'The Dark World', c: '#10161c', k: '#cfd8de' },
@@ -77,6 +87,8 @@ window.EVENTS = [
     text: 'Ivan Vanko walks onto the track with two electrified whips and cuts the race cars apart. Tony Stark meets him in the suitcase suit, the Mark V, on Monaco’s harbour front.' },
   { id: 'randys', where: 'inglewood', y: 2009.98, year: 'c. 2010', title: 'Tony Stark in the donut', place: "Randy's Donuts, West Manchester Boulevard", boro: 'Inglewood', film: 'Iron Man 2', rel: '2010',
     text: "Tony Stark eats donuts in his armor until Nick Fury tells him to get out, in the giant donut on the roof of Randy's Donuts, the morning after his fight with Rhodes." },
+  { id: 'hammercrater', where: 'newmexico', y: 2009.99, year: 'c. 2010', title: 'Thor and the hammer', place: 'The desert outside Puente Antiguo', boro: 'New Mexico', film: 'Thor', rel: '2011',
+    text: 'Thor pulls at his hammer with both hands and it does not move, while Clint Barton aims an arrow at him, inside a S.H.I.E.L.D. camp in the New Mexico desert.' },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Iron Man and War Machine fight Whiplash and the Hammer drones, at the Stark Expo in Queens." },
   { id: 'culver', where: 'toronto', y: 2010.4, year: 'c. 2010', title: 'The Hulk at Culver University', place: 'King’s College Circle, University of Toronto', boro: 'Toronto', film: 'The Incredible Hulk', rel: '2008',
