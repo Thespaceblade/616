@@ -87,7 +87,7 @@ window.XANDAR = window.XANDAR || {};
     h.drum('#d5cfc2', -226, -.1, 282, 9, .8, { n: 28 }); h.drum('#2f7f7c', -226, .55, 282, 8.4, .2, { n: 28 }); solid(h.geometry(), mat, S.scene).name = 'Walls, quays and bridges'; const mark = solid(F.star(6.4), steel, S.scene); mark.position.set(-226, 9, 282); mark.rotation.y = .5; await pause();
 
     S.far = 30000; S.near = 1; S.shadowSpan = 420; S.swing = S.spin = 0; S.opening = false; const tall = innerWidth < innerHeight * .8, v = { ...VIEWS.main, ...(tall && VIEWS.main.tall) }; S.cam = { p: [...v.p], t: [...v.t], fov: v.fov }; S.camPlanned = true; S.orbit = v.orbit; S.maxPolar = 1.6; S.camFloor = 60;
-    COSMOS.approach(S, { mid: .5, veil: .08, planet: { surface: { like: 'ocean', seaLevel: .78, sea: '#0f4a5c', low: '#6f8a4a', mid: '#a4966a', high: '#cfc2a0' }, clouds: { cover: .5, storms: 4, colour: '#f2f5f6' }, air: { colour: '#5f9fd0', thick: .7, haze: .12 }, power: .6, sun }, space: { nebula: 'gold' }, cloud: '#e2eaee' });
+    COSMOS.approach(S, { mid: .5, veil: .08, planet: { surface: { like: 'ocean', seaLevel: .78, sea: '#0f4a5c', low: '#6f8a4a', mid: '#a4966a', high: '#cfc2a0' }, seed: 4, clouds: { cover: .38, storms: 3, swirl: .7, colour: '#ffffff' }, air: { colour: '#5f9fd0', thick: .7, haze: .12 }, power: .6, sun }, space: { nebula: 'gold' }, cloud: '#e2eaee' });
     const slots = window.XANDAR_EVENT && window.XANDAR.event !== false ? await XANDAR_EVENT.lay(S) : {}; S.xandar = { slots, cells: blocks.length, layout: L };
   }
   const view = id => { const v = VIEWS[id], tall = innerWidth < innerHeight * .8 && v.tall || {}; return { id, name: v.name, p: v.p, t: v.t, fov: v.fov, ...tall, orbit: v.orbit, maxPolar: v.orbit.polar[1], camFloor: v.camFloor, ...(v.near ? { near: v.near } : {}) }; };
