@@ -30,7 +30,7 @@ In `core/engine.js` NEED, before the scene's own files:
 | `floor` | lowest the eye may go, metres: the surface it stands on and a little | .3 of size |
 | `near` | nearest thing drawn, metres | size / 16 (.9 mm for Ant-Man) |
 | `room` | how far from what is looked at walls and roof must still keep the sun out | 6 |
-| `span` | least radius of the sharp shadow, in heights | 22 |
+| `span` | least radius of the sharp shadow, in heights | 8 |
 
 An event that opens on the small view calls `SCALE.use(S, { size: .015, ... })` and gives the wide one `scale: { size: 1.7 }`.
 `glide: true` makes the arrows travel in one shot; `via: [{ p, t }, ...]` are places the eye passes on the way, over a rim or between

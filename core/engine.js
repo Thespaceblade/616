@@ -91,6 +91,7 @@ engine: {
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
+    scale: ['core/scale.js', 'core/civilwar.js', 'dev/scale.js'],   // the test scene of core/scale.js (dev/scale.html)
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
   const OWN = [
@@ -422,6 +423,7 @@ engine: {
     // The look first: it puts up the sky that the reflections below are made from.
     window.LOOK?.finish(S, S.key);
     // A sky of sky.js has made its own, clouds and street included. Otherwise reuse one reflection map per sky preset across all event files.
+    if (S.roomEnv) { S.scene.environment = S.roomEnv; steady(S); return; }   // a closed room's own reflections, made in its build with a PMREMGenerator: the open sky is not what its metal sees
     if (S._sky && S.scene.environment) { steady(S); return; }
     if (!environments.has(S.skyKey)) {
       const env = new T.Scene(), sk = S.skyMesh.clone();

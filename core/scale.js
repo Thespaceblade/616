@@ -18,7 +18,7 @@
 //       floor     the lowest the eye may go, metres (height of the surface it stands on, and a little)
 //       near      metres; left out: a sixteenth of size
 //       room      how far from what is looked at the sun must still be kept out by walls and roof, metres (6)
-//       span      least radius of the sharp part of the sun's shadow, in heights of the eye's owner (22, as for a person)
+//       span      least radius of the sharp part of the sun's shadow, in heights of the eye's owner (8)
 //   A viewpoint of SC.<key>.points takes the same as  scale: { ... }  (viewpoints.js).
 (() => {
   'use strict';
@@ -36,12 +36,13 @@
   // What use() was given, made complete.
   function full(o) {
     const size = clamp(o.size || MAN, 1e-5, 1e4);
-    return { size, unit: size / MAN, focus: o.focus ?? null, aperture: o.aperture ?? stop(size), lens: o.lens || 0, floor: o.floor ?? size * .3, near: o.near || near(size), room: o.room || 6, span: o.span || 22 };
+    return { size, unit: size / MAN, focus: o.focus ?? null, aperture: o.aperture ?? stop(size), lens: o.lens || 0, floor: o.floor ?? size * .3, near: o.near || near(size), room: o.room || 6, span: o.span || 8 };
   }
   // Puts a complete setting on a scene, or takes it off again (null): the scene is then as if it had never had one.
   function put(S, c) {
     if (!c) { if (S.scaling) { delete S.unit; delete S.scaling; delete S.dof; } return null; }
-    S.scaling = c; S.unit = c.unit;
+    const first = !S.scaling; S.scaling = c; S.unit = c.unit;
+    if (first && S._lookDone) window.LOOK?.late?.(S);   // materials get their shadow code for small eyes: a scene that calls use() while it is built has it from the start
     S.dof = c.aperture ? { aperture: c.aperture, focus: c.focus, lens: c.lens, at: null } : null;   // at: the distance to the target when focus was set (look.js fills it in)
     return c;
   }
@@ -124,6 +125,14 @@
   }
 
   // ---------- a figure that shrinks or grows where it stands
+  // three.js takes the height of a bump map in metres of the scene, whatever the object's own scale: on a man of 15 mm a crease of
+  // 1 mm would stand as high as his knee, and his suit turns to grit. So the relief shrinks with the figure, on materials of its own.
+  // -> f(k): k times as high as it was made. For anything drawn at another size than it was modelled in.
+  function relief(root) {
+    const own = new Map(), twin = m => { if (!m || !m.bumpMap) return m; if (!own.has(m)) { const w = K.twin ? K.twin(m) : m.clone(); own.set(m, { w, b: m.bumpScale }); } return own.get(m).w; };
+    root.traverse(o => { if (o.isMesh && o.material) { o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); if (o.userData.kit?.bumpMap) o.userData.kit = twin(o.userData.kit); } });
+    return k => { for (const { w, b } of own.values()) w.bumpScale = b * k; };
+  }
   // Its visible height and where its feet are, as it stands now.
   function measure(o) {
     o.updateWorldMatrix(true, true); const box = new T.Box3(), one = new T.Box3();
@@ -134,10 +143,10 @@
   // is at its present scale (left out: measured). on(k, height): called at each step. -> { set(k), size(metres), play(back), now }
   function resize(S, o, { from, to, at, secs = 1.1, height, on } = {}) {
     const m = measure(o), h0 = height || m.h || MAN, s0 = o.scale.clone(), foot = m.y - o.position.y, stand = at ? V(at) : new T.Vector3(o.position.x, m.y, o.position.z);
-    const A = from || h0, B = to ?? .015; let turn = 0;
+    const A = from || h0, B = to ?? .015, bumps = relief(o); let turn = 0;
     const me = {
       now: h0, from: A, to: B, figure: o, stand,
-      size(h) { const f = h / h0; me.now = h; o.scale.copy(s0).multiplyScalar(f); o.position.set(stand.x, stand.y - foot * f, stand.z); o.updateMatrixWorld(true); window.NYC?.redraw(3); return me; },
+      size(h) { const f = h / h0; me.now = h; o.scale.copy(s0).multiplyScalar(f); bumps(f); o.position.set(stand.x, stand.y - foot * f, stand.z); o.updateMatrixWorld(true); window.NYC?.redraw(3); return me; },
       set(k) { k = clamp(k, 0, 1); me.k = k; me.size(ratio(A, B, k)); on?.(k, me.now); return me; },
       play(back = false) {
         const mine = ++turn, k0 = me.k ?? (back ? 1 : 0), k1 = back ? 0 : 1; if (reduce() || !(secs > 0)) { me.set(k1); return Promise.resolve(me); }
@@ -167,7 +176,7 @@
     }
   }
 
-  const api = window.SCALE = { MAN, use, put, full, stop, near, path, between, blend, ratio, zoompan, travel, resize, measure, detail, viewOf, fx: {}, surface: {} };
+  const api = window.SCALE = { MAN, use, put, full, stop, near, path, between, blend, ratio, zoompan, travel, resize, relief, measure, detail, viewOf, fx: {}, surface: {} };
 
   // ---------- until core/scale-surface.js and core/scale-fx.js are loaded: the site's own finishes, so that a scene can be laid out
   const NAMES = { ceramic: 'enamel', chrome: 'chrome', brass: 'brushed', carpet: 'cloth', cloth: 'cloth', wood: 'wood', plastic: 'paint', paint: 'paint', paper: 'matte', glass: 'glass', concrete: 'concrete' };

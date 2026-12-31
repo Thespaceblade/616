@@ -86,6 +86,7 @@ window.LOOK = (() => {
     malibu: { at: [34.0031, -118.8068], tz: 'America/Los_Angeles', glow: .12 }, longbeach: { at: [33.77, -118.19], tz: 'America/Los_Angeles', glow: .6 },
   };
   const WHEN = {
+    scale: { at: 'sf', date: '2015-07-17', hour: 9.6, weather: 'clear' },   // the test scene of core/scale.js: a morning, so that the sun comes in at its east window
     // the site's own present (owner's choice): a clear evening late in August, the sun 28 degrees up in the west
     today: { at: 'nyc', date: '2026-08-22', hour: 17.2, weather: 'clear' },
     sanctumToday: { at: 'nyc', date: '2026-08-22', hour: 18.1, weather: 'clear' },
@@ -496,6 +497,27 @@ window.LOOK = (() => {
 			vec2 nycRim = min( shadowCoord.xy, 1. - shadowCoord.xy );
 			float nycIn = smoothstep( 0., .06, min( nycRim.x, nycRim.y ) ), nycWide = 1.;
 			nycTile = vec4( 1., 1., 0., 0. );
+			#ifdef NYC_SCALED
+			if ( shadowRadius < -131072. ) {
+				// Seen by an eye of another size (core/scale.js): three pictures of the same middle over the same depth, each as many times as wide
+				// as the one before it; what lies outside one is read in the next. How many times stands in the high digits of shadowRadius.
+				float code = floor( - shadowRadius / 131072. ), far = exp2( code * .125 ), mid = sqrt( far );
+				shadowRadius = - shadowRadius - code * 131072.;
+				if ( nycIn < 1. ) {
+					vec2 size = shadowMapSize * .5, a = ( shadowCoord.xy - .5 ) / mid + .5, b = ( shadowCoord.xy - .5 ) / far + .5, ar = min( a, 1. - a ), br = min( b, 1. - b );
+					float lean = ( abs( nycSlope2.x ) + abs( nycSlope2.y ) ) * 1.5 / size.x;
+					float za = shadowCoord.z + shadowBias * mid * 3.6 - min( lean * mid, .004 ), zb = shadowCoord.z + shadowBias * far * 3.6 - min( lean * far, .01 );
+					float aIn = smoothstep( 0., .06, min( ar.x, ar.y ) ), bIn = smoothstep( 0., .06, min( br.x, br.y ) ), as = 0., bs = 0.;
+					for ( int i = 0; i < 4; i ++ ) {
+						float fi = float( i ), th = nycN + fi * 2.39996323; vec2 o = sqrt( ( fi + .5 ) / 4. ) * vec2( cos( th ), sin( th ) ) * 1.4 / size;
+						if ( aIn > 0. ) { nycTile = vec4( 1. / 3., .5, 2. / 3., .5 ); as += nycLerp( shadowMap, size, a + o, za ); }
+						if ( aIn < 1. && bIn > 0. ) { nycTile = vec4( 1. / 3., .5, 2. / 3., 0. ); bs += nycLerp( shadowMap, size, b + o, zb ); }
+					}
+					nycWide = mix( mix( 1., bs * .25, bIn ), as * .25, aIn );
+				}
+				nycTile = vec4( 2. / 3., 1., 0., 0. );
+			} else
+			#endif
 			if ( shadowRadius < 0. ) {
 				shadowRadius = - shadowRadius;
 				vec3 w = ( shadowCoord.xyz - .5 ) / vec3( ${WIDE}., ${WIDE}., ${WIDEZ}. ) + .5;
@@ -699,6 +721,8 @@ window.LOOK = (() => {
     const d = S._sun; if (!d || !d.castShadow || !target) return;
     const look = S._look, fit = S._fit, sh = d.shadow;
     const dist = cam.position.distanceTo(target);
+    if (soft && S.scaling) { fitSmall(S, d, dist, target); return; }
+    if (fit.small) { fit.small = false; fit.r = 0; plain(sh, fit); }
     let r = Math.max(fit.min, dist * .74);
     r = fit.min * Math.pow(2, Math.ceil(Math.log2(r / fit.min) * 3) / 3);
     r = Math.min(r, fit.max);
@@ -722,6 +746,48 @@ window.LOOK = (() => {
       if (fit.wide) sh.radius = -sh.radius;
     }
     hold(S, d, texel);
+  }
+  // The same for a scene with an eye of its own size (core/scale.js): S.unit in place of every metre. The sun's map holds three
+  // pictures round one middle: a sharp one of what is looked at, one of its surroundings, and one of the whole room (S.scaling.room).
+  // All three reach from the light to well under the floor, so a roof shades at every scale; the room's size keeps that depth short enough.
+  function fitSmall(S, d, dist, target) {
+    const look = S._look, fit = S._fit, sh = d.shadow, c = S.scaling, room = Math.max(c.room, dist * 1.6);
+    if (!fit.small) {
+      fit.small = true; fit.r = 0;
+      if (sh.map && !fit.wide) { sh.map.dispose(); sh.map = null; }
+      sh._frameExtents.set(1.5, 1); sh._viewportCount = 3; sh._viewports = [new T.Vector4(1, 0, .5, .5), new T.Vector4(1, .5, .5, .5), new T.Vector4(0, 0, 1, 1)];
+      three(sh, fit);
+    }
+    const lo = c.span * c.size; let r = Math.max(lo, dist * .74); r = Math.min(lo * Math.pow(2, Math.ceil(Math.log2(r / lo) * 3 - 1e-6) / 3), room * .5);
+    const code = Math.max(1, Math.min(127, Math.round(Math.log2(room / r) * 8))), far = Math.pow(2, code / 8), texel = 2 * r / sh.mapSize.x, away = 1.5 * room;
+    _z.copy(fit.dir); _x.crossVectors(_up, _z).normalize(); _y.crossVectors(_z, _x);
+    const sx = Math.round(target.dot(_x) / texel) * texel, sy = Math.round(target.dot(_y) / texel) * texel, sz = target.dot(_z);
+    _c.set(0, 0, 0).addScaledVector(_x, sx).addScaledVector(_y, sy).addScaledVector(_z, sz);
+    d.target.position.copy(_c); d.position.copy(_c).addScaledVector(_z, away);
+    d.target.updateMatrixWorld(); d.updateMatrixWorld();
+    if (fit.r !== r || fit.far !== far || fit.away !== away || fit.unit !== S.unit) {
+      fit.r = r; fit.far = far; fit.away = away; fit.unit = S.unit;
+      sh.normalBias = 1.3 * r / sh.mapSize.x; sh.bias = -1.8 * texel / (2 * away);   // under two texels, as for a person's view
+      sh.radius = -(code * 131072 + Math.round(T.MathUtils.clamp(fit.pen * S.unit / texel, 2.5, 22)) * 4096 + Math.min(4095, Math.max(1, Math.round((S.shadowSoft ?? look.soft) * 2 * away / texel / 16))));
+    }
+    hold(S, d, texel);
+  }
+  function three(sh, fit) {
+    if (sh._three) return; sh._three = true;
+    const base = sh.updateMatrices, mine = sh.camera, cams = [0, 1, 2].map(() => mine.clone());   // a lens each, as in widen()
+    sh.updateMatrices = function (light, vp) {
+      if (!fit.small) { base.call(this, light, vp); return; }
+      const r = fit.r * (vp === 0 ? fit.far : vp === 1 ? Math.sqrt(fit.far) : 1), cs = this.camera = cams[vp];
+      cs.left = cs.bottom = -r; cs.right = cs.top = r; cs.near = 0; cs.far = 2 * fit.away; cs.updateProjectionMatrix();
+      Object.getPrototypeOf(this).updateMatrices.call(this, light, vp);
+    };
+    sh._back = () => { sh.camera = mine; };
+  }
+  // Back to the light's own ways, when a scene goes from such a view to one without.
+  function plain(sh, fit) {
+    sh._back?.();
+    if (fit.wide) { sh._viewportCount = 2; sh._viewports = [new T.Vector4(1, 0, .5, .5), new T.Vector4(0, 0, 1, 1)]; return; }
+    sh._viewportCount = 1; sh._viewports = [new T.Vector4(0, 0, 1, 1)]; sh._frameExtents.set(1, 1); if (sh.map) { sh.map.dispose(); sh.map = null; }
   }
   // The second, wide picture: drawn first, in the strip beside the sharp one; the matrix left behind is the sharp one's.
   function widen(sh, fit) {
@@ -754,7 +820,7 @@ window.LOOK = (() => {
         }
         for (const c of o.children) note(c);
       })(S.scene);
-      const key = [n, a, e0.x, e0.y, e0.z, e1.x, e1.y, e1.z, S._fit.r].join();
+      const key = [n, a, e0.x, e0.y, e0.z, e1.x, e1.y, e1.z, S._fit.r, S._fit.small ? S._fit.far : ''].join();
       sh.autoUpdate = false;
       // One more pass after a change: matrices are brought up to date while the frame is drawn, after this ran.
       if (key !== S._held || !sh.map) { S._held = key; S._again = 2; }
@@ -806,7 +872,8 @@ window.LOOK = (() => {
       if (b) boxes.set(o, b);
       return b;
     };
-    const prop = (w, d, h, y0) => Math.max(w, d) <= 16 && Math.min(w, d) >= .12 && h >= .3 && h <= 15 && y0 > -.7 && y0 < .75;
+    // Seen by small eyes too (core/scale.js), a screw gets its patch like a car: limits, rim and lift in proportion to the thing.
+    const fine = !!S.scaling, prop = (w, d, h, y0) => fine ? Math.max(w, d) <= 3 && Math.min(w, d) >= .0015 && h >= .0008 && h <= 4 && h > .06 * Math.min(w, d) && y0 > -.7 && y0 < h * .5 + .001 : Math.max(w, d) <= 16 && Math.min(w, d) >= .12 && h >= .3 && h <= 15 && y0 > -.7 && y0 < .75;
     const items = [];
     // The footprint in the node's own frame, so a car parked at an angle gets a patch at that angle.
     const local = o => {
@@ -858,13 +925,13 @@ window.LOOK = (() => {
         tmp.copy(b).applyMatrix4(m); tmp.getCenter(p); y0 = tmp.min.y;
         hx = (tmp.max.x - tmp.min.x) / 2; hz = (tmp.max.z - tmp.min.z) / 2; yaw = 0; tall = tmp.max.y - tmp.min.y;
       }
-      const G = S.groundAt ? S.groundAt(p.x, p.z, Math.max(.4, Math.min(hx, hz))) : null; if (G) y0 -= G[0];
+      const G = S.groundAt ? S.groundAt(p.x, p.z, fine ? Math.min(hx, hz) : Math.max(.4, Math.min(hx, hz))) : null; if (G) y0 -= G[0];
       // Off the ground the patch thins out and goes.
-      const lift = T.MathUtils.clamp(1 - (y0 - .75) / 1.6, 0, 1);
+      const lift = fine ? T.MathUtils.clamp(1 - (y0 - tall * .04) / (tall * .4), 0, 1) : T.MathUtils.clamp(1 - (y0 - .75) / 1.6, 0, 1);
       if (!lift || !prop(hx * 2, hz * 2, tall, Math.min(y0, .7))) { mesh.setMatrixAt(i, zero); return; }
-      const k = 1.32 * lift, pad = .14, cx = p.x, cz = p.z;
+      const k = 1.32 * lift, pad = fine ? Math.min(.14, .22 * Math.min(hx, hz)) : .14, up = fine ? Math.min(.004, .012 * Math.min(hx, hz)) : .03, cx = p.x, cz = p.z;
       m4.makeRotationY(yaw); m4.scale(p.set(hx * k + pad, 1, hz * k + pad));
-      m4.setPosition(cx, (G ? G[0] : Math.max(Math.min(y0, .75), 0)) + .03, cz);
+      m4.setPosition(cx, (G ? G[0] : fine ? 0 : Math.max(Math.min(y0, .75), 0)) + up, cz);
       if (G) { const q = m4.elements; q[1] = G[1] * q[0] + G[2] * q[2]; q[9] = G[1] * q[8] + G[2] * q[10]; }   // leaned with the slope: the same footprint, seen from above
       mesh.setMatrixAt(i, m4);
     };
@@ -964,13 +1031,17 @@ window.LOOK = (() => {
     // Wet if the preset says so, or if the scene asked base() for wet streets.
     let rainy = !!look.wet;
     if (!rainy) S.scene.traverse(o => { if (o.material && !Array.isArray(o.material) && o.material.userData.nycWet) rainy = true; });
+    // A scene with small eyes (core/scale.js) has shadow code of its own in its materials: one it shares with other scenes is changed for a twin.
+    const twins = new Map(), own = m => { if (!m || !K.lent || !K.lent(m)) return m; if (!twins.has(m)) { const w = K.twin(m); S.own?.(w); twins.set(m, w); } return twins.get(m); };
     S.scene.traverse(o => {
+      if (S.scaling && o.material) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
       const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
       for (const m of ms) {
         if (seen.has(m)) continue; seen.add(m);
         // Scenes that made their ground a dark mirror for rain get the same puddled surface as the roads.
         if (rainy && m.isMeshStandardMaterial && m.metalness >= .4 && m.roughness <= .3 && o.isMesh && !o.isInstancedMesh && o.receiveShadow && !o.castShadow && !m.userData.nycWet) wet(m);
         if (m.isMeshStandardMaterial && !m.userData.keepEnv && look.env !== 1 && m.envMapIntensity === 1) m.envMapIntensity = look.env;
+        if (S.scaling && soft && !m.isMeshBasicMaterial && !(m.defines && m.defines.NYC_SCALED)) { m.defines = { ...(m.defines || {}), NYC_SCALED: 1 }; m.needsUpdate = true; }   // the shadow of three pictures (fitSmall): a program of its own, so that no other scene carries it
         // Ground worth a reflection pass: a smooth floor, wet road, ice or water (not on the city map: too far up to see it).
         if (S.sunLight && m.isMeshStandardMaterial && !m.userData.mirrored && !m.transparent && o.isMesh && o.receiveShadow && !o.castShadow && (m.userData.nycWet || m.userData.gloss || m.roughness < .42)) S._mirror = true;
         if (m.userData.gloss != null && L.tier === 'full' && !(m.defines && m.defines.NYC_GLOSS)) { m.defines = { ...(m.defines || {}), NYC_GLOSS: m.userData.gloss.toFixed(3) }; m.needsUpdate = true; }
@@ -1058,7 +1129,7 @@ window.LOOK = (() => {
     // View distance from a depth sample: logarithmic depth buffer (logFar > 0), or the standard one.
     float zOf( float d ) { return logFar > 0. ? exp2( d * logFar ) - 1. : zLin.x / ( zLin.y - d ); }
     vec3 posAt( vec2 uv, float z ) { return vec3( ( ( uv * 2. - 1. ) + proj.zw ) * proj.xy * z, -z ); }`;
-  const mAO = pass(`${DEPTH} uniform vec2 res; uniform float pxScale; varying vec2 vUv;
+  const mAO = pass(`${DEPTH} uniform vec2 res; uniform float pxScale, reach; varying vec2 vUv;
     void main() {
       vec2 c = mid( vUv ); float d = rawDepth( c );
       if ( d > .99999 ) { gl_FragColor = vec4( 1. ); return; }
@@ -1070,7 +1141,7 @@ window.LOOK = (() => {
       vec3 dy = abs( zu - z ) < abs( z - zd ) ? posAt( u1, zu ) - P : P - posAt( d1, zd );
       vec3 N = normalize( cross( dx, dy ) );
       // About 1.3 m of reach close up, a fixed share of the picture further out, so blocks shade each other from far away too.
-      float rpx = clamp( 2.4 * pxScale / z, .03 * pxScale, .1 * pxScale );
+      float rpx = clamp( reach * pxScale / z, .03 * pxScale, .1 * pxScale );
       float rw = rpx * z / pxScale;
       float n = fract( 52.9829189 * fract( dot( floor( mod( gl_FragCoord.xy, 4. ) ), vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
       float sum = 0.;
@@ -1082,11 +1153,11 @@ window.LOOK = (() => {
         sum += max( dot( v, N ) - .06, 0. ) / ( vv + .08 ) * max( 0., 1. - vv * .55 );
       }
       gl_FragColor = vec4( vec3( clamp( 1. - 1.25 * sum / float( AO_TAPS ), 0., 1. ) ), 1. );
-    }`, { tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), res: U(v2()), pxScale: U(1) }, { AO_TAPS: 16 });
+    }`, { tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), res: U(v2()), pxScale: U(1), reach: U(2.4) }, { AO_TAPS: 16 });
   // Reflections of the picture itself in smooth level ground: from each such pixel the mirrored ray is walked through
   // the depth buffer until it goes behind something. What is off screen or hidden is not found, and the surface keeps
   // the sky it already reflects. Colour times certainty, and certainty; mOut weighs it by gloss and angle.
-  const mSSR = pass(`${DEPTH} uniform sampler2D tColor; uniform vec3 upV; uniform float zNear, cap; varying vec2 vUv;
+  const mSSR = pass(`${DEPTH} uniform sampler2D tColor; uniform vec3 upV; uniform float zNear, cap, unit; varying vec2 vUv;
     vec2 scr( vec3 Q ) { return ( Q.xy / ( - Q.z * proj.xy ) - proj.zw ) * .5 + .5; }
     vec4 pic( vec2 uv ) { return textureLod( tColor, min( uv * sDepth, mDepth ), 0. ); }
     vec4 ray( vec3 P, vec3 V, float z, float rough, vec2 xi ) {
@@ -1094,14 +1165,14 @@ window.LOOK = (() => {
       float a = xi.x * 6.2831853, r = sqrt( xi.y ) * rough;
       vec3 N = normalize( upV + ( sx * cos( a ) * .55 + sy * sin( a ) ) * r ), D = reflect( V, N );
       float lift = dot( D, upV ); if ( lift < .01 ) D = normalize( D + upV * ( .01 - lift ) );
-      float t = .04 + .006 * z, was = 0.; t *= .7 + .6 * xi.x;
+      float t = .04 * unit + .006 * z, was = 0.; t *= .7 + .6 * xi.x;
       vec2 uv; bool hit = false;
       for ( int i = 0; i < 34; i ++ ) {
         vec3 Q = P + D * t;
         if ( - Q.z < zNear ) break;
         uv = scr( Q ); if ( uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1. ) break;
         float gap = - Q.z - zOf( rawDepth( uv ) );
-        if ( gap > 0. && gap < .25 + ( t - was ) * 1.3 ) { hit = true; break; }
+        if ( gap > 0. && gap < .25 * unit + ( t - was ) * 1.3 ) { hit = true; break; }
         was = t; t *= 1.22;
       }
       if ( !hit ) return vec4( 0. );
@@ -1114,7 +1185,7 @@ window.LOOK = (() => {
       float gap = abs( - Q.z - zOf( rawDepth( uv ) ) );
       vec4 c = pic( uv );
       vec2 e = min( uv, 1. - uv );
-      float sure = smoothstep( 0., .07, min( e.x, e.y ) ) * ( 1. - smoothstep( .15 + hi * .03, .4 + hi * .08, gap ) ) * step( .97, c.a );   // level ground cannot mirror itself
+      float sure = smoothstep( 0., .07, min( e.x, e.y ) ) * ( 1. - smoothstep( .15 * unit + hi * .03, .4 * unit + hi * .08, gap ) ) * step( .97, c.a );   // level ground cannot mirror itself
       return c.rgb == c.rgb ? vec4( min( c.rgb, vec3( cap ) ) * sure, sure ) : vec4( 0. );
     }
     void main() {
@@ -1127,7 +1198,7 @@ window.LOOK = (() => {
       vec2 xi = vec2( fract( ( k + .5 ) * .61803399 ), ( k + .5 ) / 16. );
       float rough = .012 + .1 * ( 1. - gloss );
       gl_FragColor = .5 * ( ray( P, V, z, rough, xi ) + ray( P, V, z, rough, fract( xi + vec2( .37, .53 ) ) ) );
-    }`, { tDepth: U(null), tColor: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), upV: U(new T.Vector3(0, 1, 0)), zNear: U(.1), cap: U(8) });
+    }`, { tDepth: U(null), tColor: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), upV: U(new T.Vector3(0, 1, 0)), zNear: U(.1), cap: U(8), unit: U(1) });
   // Averages whole 4 x 4 blocks, so every one of the sixteen rays counts once and no grain is left; three blocks one
   // above the other, since rough level ground draws its reflections out downwards.
   const mSoft = pass(`uniform sampler2D tSrc; uniform vec2 scale, texel, uvMax; varying vec2 vUv;
@@ -1342,6 +1413,7 @@ window.LOOK = (() => {
     if (S._w && S._w.anim) stepWorld(S);
     const look = S._look || lookOf(S);
     if (!S._lookDone) finish(S);
+    if (S.onEye) S.onEye(S, cam, target);   // (core/scale.js: what is only there for an eye that comes close)
     fitShadow(S, cam, target);
     if (L.tier !== 'full') { rdr.render(S.scene, cam); return; }
     const dpr = rdr.getPixelRatio(), w = Math.max(1, Math.floor(rect.width * dpr)), h = Math.max(1, Math.floor(rect.height * dpr));
@@ -1372,7 +1444,7 @@ window.LOOK = (() => {
     if (useAO) {
       const dst = used(R.ao, w, h, 1), u = mAO.uniforms;
       u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
-      u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.res.value.set(dst.w, dst.h); u.pxScale.value = dst.h * .5 * pe[5];
+      u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.res.value.set(dst.w, dst.h); u.pxScale.value = dst.h * .5 * pe[5]; u.reach.value = 2.4 * (S.unit || 1);
       draw(mAO, dst);
     }
     m3.setFromMatrix4(cam.matrixWorldInverse);
@@ -1382,7 +1454,7 @@ window.LOOK = (() => {
       if (!R.ssr) { R.ssr = R.mk(1, T.HalfFloatType); R.soft = R.mk(1, T.HalfFloatType); }
       const u = mSSR.uniforms, raw = used(R.ssr, w, h, 1), b = mSoft.uniforms;
       u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
-      u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.upV.value.copy(upV); u.zNear.value = zn; u.cap.value = 6 / S.exposure;
+      u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn)); u.proj.value.copy(proj); u.upV.value.copy(upV); u.zNear.value = zn; u.cap.value = 6 / S.exposure; u.unit.value = S.unit || 1;
       draw(mSSR, raw);
       b.tSrc.value = R.ssr.texture; setSrc(b, raw, b.scale, b.uvMax, b.texel); draw(mSoft, used(R.soft, w, h, 1));
     }
@@ -1435,7 +1507,10 @@ window.LOOK = (() => {
     return (performance.now() - t0) / n;
   }
 
-  return { P, SCENES, WHEN, PLACES, WEATHER, start, lookOf, nameAt, init, finish, render, warm, warp, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
+  // Once more for parts added to a scene after its first frame (core/scale.js detail).
+  const late = S => { if (S._lookDone) materials(S, S._look); };
+
+  return { P, SCENES, WHEN, PLACES, WEATHER, start, lookOf, nameAt, init, finish, late, render, warm, warp, proxy, govern, wet, worn, GLASS, bench, state: L, get level() { return level; },
     // world(hour, weather, scene key): the sky over a scene (the map's, if none is named); skyOf(key, hour): where its sun and moon stand
     world: (t, weather, key) => world(t, weather, null, whenOf(key || 'today')), skyOf, setTime, get now() { return LOOK_world; },
     // engine.js, when it lets a scene go: the clock no longer holds it (it held every scene ever shown).
