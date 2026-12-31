@@ -10,7 +10,7 @@
 //     Q.trees({ near, eye, fine, reach, hot })  crowns: closed over the island, the surveyed ones about it, street trees. near: [x, z, r] is left to
 //                        W.trees; fine: metres from the eye within which they are drawn full; hot: [x, z, r] scorched places
 //     Q.traffic()        cars on the wide roads and the bridge       Q.marks()   Healy Hall, the Watergate's balconies, the Carillon, the Marine Corps memorial
-//     Q.river({ falls, slicks, boats })   silt at the banks, streaks of the current, foam, rings and wakes, laid into the water's material
+//     Q.river({ falls, small, slicks, boats, legs, basin })   silt at the banks, streaks of the current, foam, rings and wakes, laid into the water's material
 //
 // Sources: buildings, roads, trees and shores are the survey's (tools/dc/). Heights of the landmarks: Healy Hall's clock tower 61 m
 // (200 ft), the Netherlands Carillon 39 m (127 ft), the Marine Corps War Memorial's flagpole 18 m (60 ft); where they stand is from
