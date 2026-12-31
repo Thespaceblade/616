@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The cosmos kit (development)</title>
+<!-- The test scene of core/cosmos*.js: worlds from orbit, their ground and sky, nebulae, rocks and the ways between them. ?show= one of the names at the top, ?t=6 the second held, ?ui=0 no buttons -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body { margin: 0; overflow: hidden; background: #0e1114; color: #fff; }
+  .kit { position: fixed; z-index: 5; left: 12px; right: 12px; font: 13px/1.3 Roboto, system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  #shows { top: 12px; } #tools { bottom: 12px; }
+  .kit a, .kit button, .kit label { padding: 6px 10px; background: #fffffff0; color: #16202a; text-decoration: none; border: 0; border-radius: 3px; font: inherit; cursor: pointer; display: flex; gap: 7px; align-items: center; }
+  .kit [aria-current], .kit [aria-pressed=true] { background: #16202a; color: #fff; } .kit output { min-width: 3em; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="kit" id="shows" aria-label="What to show"></nav>
+<div class="kit" id="tools"></div>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  // The kit's files and dev/cosmos.js are not here: the engine fetches them, as it does an event's files.
+  const q = new URLSearchParams(location.search), at = location.pathname, $ = (n, o = {}, ...c) => { const e = Object.assign(document.createElement(n), o); e.append(...c); return e; };
+  const v = window.VIEW = NYC.makeView(document.getElementById('stage'), 'cosmos', { wheel: true, onReady: ready });
+  // Any second of the scene: everything in the kit is worked out from the clock alone, so a still can be turned to it.
+  window.moment = t => { const S = v.S; S.t = t; for (const f of [...(S.ups || []), ...(S.live || [])]) f(t, 0); NYC.redraw(3); };
+  function ready() {
+    const S = v.S, tools = document.getElementById('tools'), show = S.showing;
+    document.getElementById('shows').append(...SC.cosmos.shows.map(n => $('a', { href: at + '?show=' + n, textContent: n, ...(n === show ? { ariaCurrent: 'page' } : {}) })));
+    const slide = (name, min, max, val, f) => { const out = $('output', { textContent: val.toFixed(2) }), r = $('input', { type: 'range', min, max, step: .01, value: val }); r.oninput = () => { out.textContent = (+r.value).toFixed(2); f(+r.value); }; return $('label', {}, name, r, out); };
+    tools.append(slide('second', 0, 30, S.still || 0, window.moment));
+    // The part of the flight that comes after the jump: played by a button here, by the flight itself on the map.
+    const A = S.approach, W = S.move; if (!A && !W) return;
+    window.travel = k => { const c = v.cam; if (A) A.test(k, c); else W.at(k, c); c.updateProjectionMatrix(); NYC.redraw(3); };
+    const play = (from, to, dur) => { const t0 = performance.now(); v.controls.enabled = false; const step = n => { const u = Math.min(1, (n - t0) / dur / 1000); window.travel(from + (to - from) * u); if (u < 1) requestAnimationFrame(step); else v.controls.enabled = true; }; requestAnimationFrame(step); };
+    tools.append($('button', { textContent: A ? 'arrive' : 'go through', onclick: () => play(0, 1, A ? A.dur : 14) }), $('button', { textContent: A ? 'leave' : 'and back', onclick: () => play(1, 0, A ? A.back : 9) }), slide('way', 0, 1, 1, window.travel));
+  }
+  if (q.get('ui') === '0') document.head.append($('style', { textContent: '.kit, .stage .ctl { display: none !important }' }));
+})();
+</script>
+</body>
+</html>
