@@ -123,7 +123,7 @@
     const id = location.hash.slice(1), e = E.find(x => x.id === id);
     strip.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === id)); points.leave();
     if (e) {
-      panel.innerHTML = copy(e); panel.hidden = false; UI.throne(panel, { text: e.title, reach: .085, steps: 1 }); back.hidden = false; flyRow.hidden = home.hidden = true; setOpen(open);
+      panel.innerHTML = copy(e); panel.hidden = false; UI.throne(panel, { text: e.title, reach: .034, steps: 1 }); back.hidden = false; flyRow.hidden = home.hidden = true; setOpen(open);
       document.getElementById('back-to').textContent = outside(id) ? ' to the Earth' : ' to New York';
       travel(id);
       prepare();
