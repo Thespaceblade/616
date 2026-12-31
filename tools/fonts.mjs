@@ -16,10 +16,7 @@ const PAGE = [
 ];
 const FILM = [
   ['Archivo', '900', 'wdth,wght@125,900', ASCII], ['Bangers', '400', '', ASCII], ['Jost', '400 500', 'wght@400..500', ASCII],
-  ['Caveat', '600', 'wght@600', ' FHNWacegimnory'],   // its joined letters are heavy: only those the badges use (ui.js, f: 'caveat')
-  ['Krona One', '400', '', ASCII], ['League Gothic', '400', '', ASCII], ['Michroma', '400', '', ASCII],
-  ['Saira Condensed', '700', 'wght@700', ASCII], ['Saira Condensed', '900', 'wght@900', ASCII],
-  ['Teko', '600', 'wght@600', ASCII], ['Unbounded', '900', 'wght@900', ASCII],
+  ['Caveat', '600', 'wght@600', ' FHNWacegimnory'],   // its joined letters are heavy: only these
 ];
 // Google sends woff2 only to a browser it knows.
 const UA = { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' };
