@@ -85,6 +85,9 @@ engine: {
     world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
+    // The cosmos and craft kits (Guardians of the Galaxy and after): a scene lists the files it uses before its own.
+    cosmos: ['core/effects.js', 'core/cloudsea.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/cosmos-rocks.js', 'dev/cosmos.js'],
+    spacecraft: ['core/effects.js', 'core/flight.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/spacecraft.js', 'core/spacecraft-shield.js', 'core/spacecraft-wreck.js', 'dev/spacecraft.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
   const OWN = ['knowhere', 'incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'malibuAttack', 'world'];
