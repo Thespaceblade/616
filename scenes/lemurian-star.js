@@ -31,17 +31,17 @@
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { min, max, sin, cos, atan2 } = Math, SHIP = window.LAUNCHSHIP, D = 18, AT = [16.92002, 72.9353];
-  const WHEN = { at: AT, tz: 'Asia/Kolkata', glow: 0, date: '2014-07-08', hour: 22.15, weather: 'clear', see: [500, 7000], facing: 330, light: { key: 2.2, fill: 2.2 } };
+  const WHEN = { at: AT, tz: 'Asia/Kolkata', glow: 0, date: '2014-07-08', hour: 22.15, weather: 'clear', see: [500, 7000], facing: 285, light: { key: 1.45, fill: 1.5 } };
 
   // ---------------------------------------------------------------- who
   const cast = (name, o, stand) => (S, x, z) => window.WINTER && WINTER[name] ? WINTER[name](S, x, z, o) : stand(S, x, z);
   const pirate = (n, o) => cast('pirate', { look: n }, (S, x, z) => CH.figure(S, 'civilian', x + n * 3, z, { outfit: 'tactical', build: 'average', hands: 'relaxed', ...o }));
   const SLOTS = {
-    steve: { name: 'Steve Rogers', at: [43.05, -11.5], ry: PI / 2, figure: cast('steve', { suit: 'stealth', cowl: false, shield: 'back' }, (S, x, z) => backed(CH.figure(S, 'cap', x, z, { hands: 'fist' }))),
+    steve: { name: 'Steve Rogers', at: [43, -11.3], ry: 1.81, figure: cast('steve', { suit: 'stealth', cowl: false, shield: 'back' }, (S, x, z) => backed(CH.figure(S, 'cap', x, z, { hands: 'fist' }))),
       pose: { drop: .13, lean: [-.05, 0], trunk: [.1, -.3, .06], head: [.04, .22, -.04], feet: [{ at: [-.2, -.42], toe: -.55 }, { at: [.17, .27], toe: .1 }], knees: [[-.35, 0, 1], [.12, 0, 1]],
-        hands: [{ at: [-.02, 1.55, .36], pole: [-.6, -1, .1] }, { at: [.2, 1.66, .4], pole: [.5, -1, .15] }] } },
-    batroc: { name: 'Georges Batroc', at: [44.32, -11.36], ry: -PI / 2 + .95, figure: cast('batroc', {}, (S, x, z) => CH.figure(S, 'civilian', x, z, { outfit: 'tactical', build: 'heroic', hair: 'crew', beard: 'short', hands: 'fist' })),
-      pose: { drop: .06, lean: [-.1, -.42], trunk: [.12, -.35, -.1], head: [.05, -.55, .3], feet: [{ kick: [-.95, 1.6, .5], point: .5 }, { at: [.05, -.02], toe: .75 }], knees: [[-.2, .6, 1], [.4, 0, 1]],
+        hands: [{ at: [-.06, 1.47, .34], pole: [-.7, -1, .1] }, { at: [.13, 1.56, .36], pole: [.7, -1, .1] }] } },
+    batroc: { name: 'Georges Batroc', at: [44.02, -11.55], ry: -.38, figure: cast('batroc', {}, (S, x, z) => CH.figure(S, 'civilian', x, z, { outfit: 'casual', build: 'heroic', hair: 'crew', beard: '', hands: 'fist' })),
+      pose: { drop: .06, lean: [-.1, -.42], trunk: [.12, -.35, -.1], head: [.05, -.55, .3], feet: [{ kick: [-.66, 1.52, .24], point: .45 }, { at: [.05, -.02], toe: .75 }], knees: [[-.2, .6, 1], [.4, 0, 1]],
         hands: [{ at: [-.18, .98, -.36], pole: [-1, .1, -.6] }, { at: [.33, 1.42, .3], pole: [.8, -1, -.1] }] } },
     pirate1: { name: '', at: [51.9, -13.1], ry: 2.3, figure: pirate(1, {}), lie: { back: true, arms: [[-.62, .2, -.05], [.4, -.16, .2]], knee: .5 } },
     pirate2: { name: '', at: [36.75, -13.05], ry: PI / 2, figure: pirate(2, {}), sit: true },
@@ -76,10 +76,22 @@
     f.updateWorldMatrix(true, true); const b = new T.Box3().setFromObject(f); f.position.y += y0 - b.min.y - .015; f.updateWorldMatrix(true, true);
   }
 
+  // A figure in its pose as one mesh for each of its materials: a few draws in place of eighty.
+  function join(S, f) {
+    f.updateWorldMatrix(true, true); const by = new Map(), v = V(), I = f.matrixWorld.clone().invert(), g = new T.Group();
+    f.traverseVisible(m => { const p = m.isMesh && !m.isInstancedMesh && m.geometry.attributes.position; if (!p || !p.count || Array.isArray(m.material)) return; const key = m.material.uuid + Object.keys(m.geometry.attributes).sort().join(); if (!by.has(key)) by.set(key, { m: m.material, cast: false, L: [] }); const b = by.get(key); b.cast ||= m.castShadow; b.L.push(m); });
+    for (const { m, cast, L } of by.values()) {
+      const names = Object.keys(L[0].geometry.attributes).filter(n => L.every(o => o.geometry.attributes[n]?.itemSize === L[0].geometry.attributes[n].itemSize)), out = Object.fromEntries(names.map(n => [n, []]));
+      for (const o of L) { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, M = I.clone().multiply(o.matrixWorld), N = new T.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, n = q.attributes.position.count; for (const a of names) { const A = q.attributes[a], s = A.itemSize, D = out[a]; for (let i = 0; i < n; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; if (a === 'position' || a === 'normal') { v.fromBufferAttribute(A, j); a === 'normal' ? v.applyMatrix3(N).normalize() : v.applyMatrix4(M); D.push(v.x, v.y, v.z); } else { D.push(A.getX(j)); if (s > 1) D.push(A.getY(j)); if (s > 2) D.push(A.getZ(j)); if (s > 3) D.push(A.getW(j)); } } } }
+      const G = new T.BufferGeometry(); for (const a of names) G.setAttribute(a, new T.Float32BufferAttribute(out[a], L[0].geometry.attributes[a].itemSize)); const o = new T.Mesh(G, m); o.name = f.name; o.castShadow = cast; o.receiveShadow = true; o.renderOrder = L[0].renderOrder; o.userData.keep = true; g.add(o);
+    }
+    g.name = f.name; g.position.copy(f.position); g.quaternion.copy(f.quaternion); g.scale.copy(f.scale); f.removeFromParent(); S.add(g); return g;
+  }
+
   // ---------------------------------------------------------------- the scene
   const POINTS = [
-    { id: '', name: 'The Lemurian Star', p: [106, 41, -96], t: [14, 13, -3], fov: 40, tall: { p: [128, 44, -84], t: [38, 16, -5], fov: 50 } },
-    { id: 'deck', name: 'Captain America and Batroc', site: true, p: [47.2, D + 1.45, -15], t: [43.75, D + 1.12, -11.3], fov: 40, orbit: { az: [-.5, .5], dist: [.55, 1.08], polar: [1.2, 1.56] }, camFloor: D + .5, maxPolar: 1.56, glide: false },
+    { id: '', name: 'The Lemurian Star', p: [120, 42, -112], t: [38, 15, -2], fov: 40, tall: { p: [132, 46, -96], t: [40, 16, -4], fov: 54 } },
+    { id: 'deck', name: 'Captain America and Batroc', site: true, p: [46.7, D + 1.4, -7.35], t: [43.55, D + 1.08, -11.5], fov: 40, orbit: { az: [-.08, .75], dist: [.55, 1.03], polar: [1.2, 1.54] }, camFloor: D + .5, maxPolar: 1.56, glide: false },
     { id: 'bow', name: 'The bow', p: [112, 30, -26], t: [84, 19, -2], fov: 45 }, { id: 'side', name: 'The openings in the side', p: [10, 24, -58], t: [-14, 20, -16], fov: 45 }, { id: 'bay', name: 'The bay from outside', p: [50, 25, -34], t: [45, 20, -9], fov: 45 },
     { id: 'aft', name: 'The deck, looking aft', p: [53.5, D + 1.7, -12.4], t: [40, D + 1.6, -10.6], fov: 50 }, { id: 'stern', name: 'The stern', p: [-150, 40, -70], t: [-80, 20, 0], fov: 45 }, { id: 'air', name: 'From the air', p: [60, 120, -120], t: [5, 10, 0], fov: 50 },
   ];
@@ -89,11 +101,13 @@
     const ship = S.ship = await SHIP.build(S, { name: 'Lemurian Star', lite }); SHIP.foam(S, ship); await pause();
 
     // Lamps that throw real light and shadow where the two fight: the floodlight at the crane's foot, a lamp on the house wall, one at the forward end.
-    const key = K.lamp.spot('work', '#ffcf96', 5.2, 34, .82, .7, 1.1); key.position.set(36.6, D + 7.4, -8); key.target.position.set(45, D, -12.2); key.castShadow = !lite; key.shadow.mapSize.setScalar(2048); key.shadow.camera.near = 1; key.shadow.camera.far = 34; key.shadow.bias = -.0006; key.shadow.normalBias = .02; S.add(key); S.add(key.target);
-    const wall = K.lamp('work', '#ffc27e', 1.5, 13, 1.4); wall.position.set(46, D + 3.4, -7.3); S.add(wall); const rim = K.lamp('work', '#bcd6ee', 1.5, 15, 1.4); rim.position.set(47.6, D + 4.6, -16.6); S.add(rim);
+    const key = K.lamp.spot('work', '#ffcf96', 3.4, 34, .82, .7, 1.1); key.position.set(36.6, D + 7.4, -8); key.target.position.set(45, D, -12.2); key.castShadow = !lite; key.shadow.mapSize.setScalar(2048); key.shadow.camera.near = 1; key.shadow.camera.far = 34; key.shadow.bias = -.0006; key.shadow.normalBias = .02; S.add(key); S.add(key.target);
+    const wall = K.lamp('work', '#ffc27e', .75, 13, 1.4); wall.position.set(46, D + 3.4, -7.3); S.add(wall); const rim = K.lamp('work', '#a9c8ea', 1.3, 13, 1.4); rim.position.set(39.5, D + 3.4, -17.5); S.add(rim);
+    // what the bright sea and sky give back on the side away from the moon: a weak even light from far off, no lamp to see
+    const dim = K.lamp.spot('fill', '#8fb0dc', .3, 0, 1, .5, 0); dim.position.set(60, 60, -200); dim.target.position.set(10, 10, 0); S.add(dim); S.add(dim.target);
 
     const who = S.anchors = {}, view = POINTS[1], cam = { cam: { p: view.p, t: view.t, fov: view.fov }, orbit: view.orbit };
-    for (const id in SLOTS) { const s = SLOTS[id], [x, z] = s.at, f = await s.figure(S, x, z); if (!f) continue; f.position.set(x, D, z); f.rotation.set(0, s.ry, 0); if (!f.parent) S.add(f); f.name = s.name || 'Pirate'; if (f.rig) { s.pose ? hold(f, s.pose, D) : fallen(f, s, D); CH.fit(S, f, { view: cam }); } if (s.name) S.labelObj?.(s.name, f, 2.15); who[id] = f; await pause(); }
+    for (const id in SLOTS) { const s = SLOTS[id], [x, z] = s.at, f = await s.figure(S, x, z); if (!f) continue; f.position.set(x, D, z); f.rotation.set(0, s.ry, 0); if (!f.parent) S.add(f); f.name = s.name || 'Pirate'; if (f.rig) { s.pose ? hold(f, s.pose, D) : fallen(f, s, D); CH.fit(S, f, { view: cam }); join(S, f); } if (s.name) S.labelObj?.(s.name, f, 2.15); who[id] = f; await pause(); }
     // Steve's helmet, off and on the deck behind him
     helmet(S, ship, 41.7, -12.75, .8);
 
