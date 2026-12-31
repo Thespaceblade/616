@@ -86,7 +86,7 @@
     site: 'buenavista', year: 2015, building: 'Building Buena Vista Avenue',
     o: { fine: 120, fair: 270, yard: '#737258', lines: [], plant: .5, dress: b => b.i === 20 ? CORNER : null },
     cam: { p: [20.5, 1.7, .4], t: [-3, 7.3, -2.2], fov: 50 }, tall: { fov: 62 },
-    also: { park: 'The corner, from the park' },
+    also: {},   // the corner from the park is the opening, turned
     spots: { java: { p: [-23.5, 1.7, 32.2], t: [0, 9, 9.5], fov: 56 }, park: { p: [18, 1.7, -22], t: [-4, 6, 6], fov: 58 } },
     labels: [['Buena Vista Avenue West at Java Street', -5, 20, 2]],
     async make(k, step) {

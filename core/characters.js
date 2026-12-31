@@ -3042,10 +3042,11 @@ window.CH = (() => {
         const hammer=group(hands[0],0,0,0);
         if(throwing)thrown=hammer;
         wield(arms[0],hammer,fly?{tilt:.7}:{});
-        bone(hammer,hide,[0,-.132,0],[0,.326,0],.0185);
-        for(let i=0;i<9;i++)section(hammer,steel,[0,-.12,0],[0,.29,0],i/10,i/10+.022,.0195);
-        plate(hammer,steel,[[-.154,.279],[-.129,.254],[.129,.254],[.154,.279],[.154,.401],[.129,.426],[-.129,.426],[-.154,.401]],.155).position.z=-.078;
-        for(const s of sides)box(hammer,gun,s*.12,.34,0,.012,.17,.164);
+        // The size of the full-size replicas of the film's: a head of 225 x 140 x 140 mm, 46 cm in all.
+        bone(hammer,hide,[0,-.12,0],[0,.21,0],.0185);
+        for(let i=0;i<9;i++)section(hammer,steel,[0,-.112,0],[0,.2,0],i/10,i/10+.026,.0195);
+        plate(hammer,steel,[[-.1095,.222],[-.0905,.203],[.0905,.203],[.1095,.222],[.1095,.318],[.0905,.337],[-.0905,.337],[-.1095,.318]],.134).position.z=-.067;
+        for(const s of sides)box(hammer,gun,s*.085,.27,0,.009,.146,.147);
       }else if(is('thor-street')){
         const umbrella=group(hands[0],0,0,0);
         umbrella.scale.y=.94;

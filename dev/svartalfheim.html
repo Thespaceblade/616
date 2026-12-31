@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Svartalfheim environment (development)</title>
+<!-- Svartalfheim (scenes/svartalfheim.js), an environment and not an event on the site. dev/svartalfheim.html#main, and after the # any view of the bar.
+     In the address, before the #:
+       ?fill=ship,malekith      plain labelled blocks in those places (all: in every empty one), to see that a place works
+       ?haze= ?sand= ?glow=     amounts, 0 to 2         ?seed=7   other hills, other stones       ?wind=1,0   the way it blows
+       ?thor=0 ?loki=0          without them            ?bad=1    a layout filled in wrongly, to see it reported
+       ?still=0                 runs the loop           ?ui=0     without the bars, for pictures -->
+<base href="../">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body { margin: 0; overflow: hidden; background: #0e1114; color: #fff; font: 14px/1.4 system-ui, sans-serif; }
+  #gl, .stage { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .load { position: absolute; left: 0; right: 0; top: 46%; text-align: center; }
+  nav.dev { position: fixed; left: 12px; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+  nav.dev > * { pointer-events: auto; }
+  nav.dev a, nav.dev label { color: #fff; background: #000a; padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 13px; }
+  nav.dev a[aria-current] { background: #fff; color: #111; }
+  nav.dev label { display: flex; gap: 8px; align-items: center; } nav.dev input { width: 90px; } nav.dev i { flex-basis: 100%; height: 0; }
+  footer.dev { position: fixed; left: 12px; right: 12px; bottom: 10px; z-index: 5; font-size: 12px; text-shadow: 0 1px 3px #000; }
+  .bare nav.dev, .bare footer.dev, .bare .labels { display: none; }
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Building Svartalfheim</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Views"></nav>
+<footer class="dev" id="about"></footer>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const T = THREE, Q = new URLSearchParams(location.search), spot = location.hash.slice(1) || 'main', NAMES = { main: 'The plain', phone: 'The plain, phone', film: 'As in the still', heroes: 'Thor and Loki', ridge: 'From the ridge', rocks: 'The rocks', ship: 'Where the ship stands', derelict: 'A derelict’s place', air: 'From the air' };
+  if (Q.get('ui') === '0') document.body.classList.add('bare');
+  // Test blocks: plain grey shapes with the slot's name on them, as large as the slot says. They are only on this page and stand for no design.
+  const grey = () => new T.MeshStandardMaterial({ color: '#7b8087', roughness: .8 });
+  function label(text, w, y) { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#111c'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff'; g.font = '600 88px system-ui'; g.textAlign = 'center'; text.split('\n').forEach((t, i) => g.fillText(t, 512, 108 + i * 100)); const s = new T.Mesh(new T.PlaneGeometry(w, w / 4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true })), b = s.clone(), o = new T.Group(); b.rotation.y = Math.PI; o.add(s, b); o.position.y = y; return o; }
+  const person = name => () => { const g = new T.Group(), q = new T.Mesh(new T.CylinderGeometry(.26, .22, 1.85, 16), grey()), n = new T.Mesh(new T.BoxGeometry(.1, .1, .3), q.material); q.position.y = .925; n.position.set(0, 1.65, .3); g.add(q, n, label(name.toUpperCase() + '\ntest block', 1.2, 2.2)); return g; };
+  const ship = name => (S, s) => { const { height: h, span, foot } = s.size, g = new T.Group(), m = grey(), torn = name === 'ship', q = new T.Mesh(torn ? new T.CylinderGeometry(foot * .35, foot / Math.SQRT2, h, 4) : new T.BoxGeometry(foot, h, span), m); if (torn) q.rotation.y = Math.PI / 4; q.position.y = torn ? h / 2 - 2 : name === 'skiff' ? h / 2 : h * .1; g.add(q); if (!torn) { g.rotation.order = 'YXZ'; const f = s.frame.rotation; if (name !== 'skiff') { f.x *= .12; f.z *= .5; } } const l = label(name.toUpperCase() + ', TEST BLOCK\n' + h + ' m', Math.max(4, foot * 1.6), torn ? h * .1 + 14 : h + 2); l.position.z = torn ? foot * .9 : 0; g.add(l); return g; };
+  // Laid over the default layout; the format is at the top of scenes/svartalfheim.js
+  const fill = (Q.get('fill') || '').split(',').filter(Boolean), want = n => fill.includes(n) || fill.includes('all');
+  window.SVARTALFHEIM = { view: spot, layout: L => {
+    for (const k of ['haze', 'sand', 'glow', 'seed']) if (Q.has(k)) L.set[k] = +Q.get(k); if (Q.has('wind')) L.set.wind = Q.get('wind').split(',').map(Number);
+    for (const n in L.slots) { if (Q.get(n) === '0') L.slots[n].figure = null; else if (!L.slots[n].figure && want(n)) L.slots[n].figure = person(n); } for (const n in L.ships) if (want(n)) L.ships[n].figure = ship(n);
+    if (Q.get('bad')) { L.props.push({ id: 'crag-1', type: 'crag', x: 0, z: 0 }, { id: 'odd', type: 'tree', x: 0, z: 0 }, { id: 'lost', type: 'crag', x: 'here', z: 0 }); L.slots.malekith.figure = 'a word'; L.ships.skiff.size = {}; L.set.haze = 'thick'; }
+    return L;
+  } };
+  const link = (o, h, text, on) => { const p = new URLSearchParams(Q); for (const [k, v] of Object.entries(o)) v == null ? p.delete(k) : p.set(k, v); return `<a href="dev/svartalfheim.html?${p}#${h}"${on ? ' aria-current="true"' : ''}>${text}</a>`; }, loop = Q.get('still') === '0';
+  document.querySelector('nav.dev').innerHTML = Object.entries(NAMES).map(([k, v]) => link({}, k, v, k === spot)).join('') + '<i></i>' + link({ fill: null }, spot, 'As it stands', !fill.length) + link({ fill: 'ship' }, spot, 'Test block for the ship', fill.join() === 'ship') + link({ fill: 'all' }, spot, 'Test blocks everywhere', fill.join() === 'all') + link({ still: loop ? null : 0 }, spot, loop ? 'Hold still' : 'Let the wind blow') + '<i></i>' + [['haze', 'Haze', 2, .1, 1], ['sand', 'Blown sand', 2, .1, 1], ['seed', 'Seed', 20, 1, 616]].map(([k, n, m, s, d]) => `<label>${n} <input type="range" min="0" max="${m}" step="${s}" data-set="${k}" value="${Q.get(k) ?? d}"></label>`).join('');
+  document.querySelectorAll('[data-set]').forEach(i => i.addEventListener('change', () => { Q.set(i.dataset.set, i.value); location.href = `${location.pathname}?${Q}#${spot}`; }));
+  document.getElementById('about').textContent = fill.length ? 'Test blocks stand in empty places. They are not part of the environment.' : 'Svartalfheim, Thor: The Dark World (2013). An environment: Malekith, Kurse, their soldiers, Jane Foster and the ships have no model yet, and their places are empty.';
+  addEventListener('hashchange', () => location.reload());
+  window.VIEW = NYC.makeView(document.getElementById('stage'), 'svartalfheim', { wheel: true });
+})();
+</script>
+</body>
+</html>

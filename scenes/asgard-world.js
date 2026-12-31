@@ -64,13 +64,16 @@ window.ASGARD_WORLD = (() => {
   function land(x, z) { const H = carve(), u = clamp((x - CITY[0]) / CELL + GN / 2 - .5, 0, GN - 1.001), v = clamp((z - CITY[1]) / CELL + GN / 2 - .5, 0, GN - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * GN + i; return (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + GN] * (1 - a) + H[o + GN + 1] * a) * b; }
 
   // ------------------------------------------------------------------ air: haze that thickens toward the sea and glows toward the sun. Every material here takes it.
+  // By day (option light.day of scenes/asgard.js) the haze is blue: DAY holds how much of a day it is for the scene that is being drawn.
+  const DAY = { value: 0 };
   const AIR_F = `
-    vec3 asAir( vec3 c, vec3 w ) {
+    uniform float asDay;    vec3 asAir( vec3 c, vec3 w ) {
       vec3 ray = w - cameraPosition; float d = length( ray ), b = .0042, e0 = exp( - clamp( cameraPosition.y * b, 0., 9. ) - max( 0., - min( w.y + 40., cameraPosition.y ) ) * .008 ), dy = ray.y * b; ray /= max( d, 1e-3 );
-      float od = d * .000105 * e0 * ( abs( dy ) > .004 ? ( 1. - exp( - clamp( dy, -4., 30. ) ) ) / dy : 1. ) + d * .000012; float k = 1. - exp( - od ), s = max( dot( ray, ${glsl(SUN)} ), 0. );
-      vec3 h = mix( vec3( .105, .150, .205 ), vec3( .70, .38, .20 ), s * s * .8 + .08 ); return c * exp( - od * vec3( .8, 1., 1.25 ) ) + h * k;
+      float od = d * .000105 * e0 * ( abs( dy ) > .004 ? ( 1. - exp( - clamp( dy, -4., 30. ) ) ) / dy : 1. ) + d * .000012; od *= 1. + 1.3 * asDay; float k = 1. - exp( - od ), s = max( dot( ray, ${glsl(SUN)} ), 0. );
+      vec3 h = mix( vec3( .105, .150, .205 ), vec3( .70, .38, .20 ), s * s * .8 + .08 ); h = mix( h, mix( vec3( .30, .43, .56 ), vec3( .92, .84, .74 ), s * s * .7 ), asDay ); return c * exp( - od * vec3( .8, 1., 1.25 ) ) + h * k;
     }`;
   const AIR = { key: ' asgard-air', patch(sh) {
+    sh.uniforms.asDay = DAY;
     sh.vertexShader = 'varying vec3 asvW;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 q = vec4( transformed, 1. );\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nasvW = ( modelMatrix * q ).xyz; }');
     sh.fragmentShader = 'varying vec3 asvW;' + AIR_F + '\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = asAir( gl_FragColor.rgb, asvW );\n#include <tonemapping_fragment>');
   } };
@@ -122,10 +125,42 @@ window.ASGARD_WORLD = (() => {
       #include <tonemapping_fragment>
       #include <encodings_fragment>
     }`;
-  function sky(S) {
-    const m = K.mat.shader({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...nz(), sd: { value: SUN.clone() }, sc: { value: new T.Color(1, .62, .3) } },
-      vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; }', fragmentShader: SKY_F });
-    const o = new T.Mesh(new T.BoxGeometry(200, 200, 200), m); o.name = 'Cosmic sky'; o.frustumCulled = false; o.renderOrder = -1000; o.userData.keep = true; m.userData.nycFx = 1; S.add(o); S.skyMesh = o; S.skyKey = 'asgard'; return o;
+  // The day over Asgard, as in The Dark World (2013): blue sky with thin cloud, white heaps behind the mountains, and clouds of stars that still
+  // show, pink and blue, high up. The same drawing with its numbers changed, so that the night of stars stays exactly as it was.
+  const DAY_F = SKY_F.replace(/void main\(\) \{[\s\S]*$/, `
+    void main() {
+      vec3 v = normalize( vDir ); float y = v.y, s = dot( v, sd ), h = max( y, 0. ), under = smoothstep( .02, -.13, y ), day = pow( max( s * .5 + .5, 0. ), 2. );
+      vec3 c = mix( vec3( .060, .170, .355 ), vec3( .30, .50, .68 ), exp( - h * 3.6 ) ); c = mix( c, mix( vec3( .56, .70, .78 ), vec3( .95, .88, .76 ), day * .8 ), exp( - h * 9. ) ); c = mix( c, mix( vec3( .46, .60, .69 ), vec3( .05, .11, .18 ), smoothstep( -.02, -.55, y ) ), smoothstep( .01, -.03, y ) );
+      vec3 q = v * 1.9, w = vec3( cxF( q + 3., 4 ), cxF( q + 17., 4 ), cxF( q + 31., 4 ) ) - .5; float n1 = cxF( q * 1.5 + w * 2.8 + 9., 6 ), n2 = cxF( q * 2.6 + w * 3.6 + 41., 6 ), up = smoothstep( .16, .60, y ), side = smoothstep( -.5, .6, v.x * .9 + w.x * 1.2 );
+      vec3 hue = mix( vec3( .52, .16, .34 ), vec3( .10, .26, .56 ), side ); float body = smoothstep( .42, .78, n1 ), thread = pow( 1. - abs( n2 * 2. - 1. ), 8. ) * smoothstep( .38, .62, n1 );
+      c += ( hue * body * .62 + mix( hue, vec3( 1., .9, .95 ), .5 ) * thread * .26 ) * up;
+      #ifndef ENV_SKY
+        c += ( stars( v, 70., .03, .07 ) + stars( v, 190., .06, .14 ) * .5 + stars( v, 430., clamp( .4 * thread + .12 * body, .01, .4 ), .28 ) * .4 ) * up * .8;
+      #endif
+      c += sc * ( pow( max( s, 0. ), 9. ) * .10 + pow( max( s, 0. ), 90. ) * .5 ) * ( 1. - under );
+      #ifndef ENV_SKY
+        c += sc * smoothstep( .99935, .9997, s ) * 26.;
+      #else
+        c += sc * smoothstep( .90, .985, s ) * 7.; c = mix( c, vec3( .055, .085, .095 ), smoothstep( .0, -.12, y ) );
+      #endif
+      if ( y > .004 ) {
+        // thin cloud high up
+        vec2 p = v.xz / ( y + .16 ); vec3 u = vec3( p.x * .8 + 4., .5, p.y * .8 + 11. ), ww = vec3( cxF( u * 1.4 + 9., 3 ), 0., cxF( u * 1.4 + 27., 3 ) ) - .5; float d0 = cxF( u * vec3( 1.6, 1., .8 ) + ww * 1.6, 6 );
+        c = mix( c, vec3( .86, .88, .90 ), smoothstep( .50, .86, d0 ) * smoothstep( .02, .2, y ) * .62 );
+        // heaps along the horizon: flat below, full above, white on the sun's side
+        float az = atan( v.x, v.z ); vec3 k = vec3( cos( az ) * 5. + 9., y * 11., sin( az ) * 5. + 5. ); vec3 kw = vec3( cxF( k * 1.7 + 7., 4 ), cxF( k * 1.7 + 19., 4 ), 0. ) - .5; float hp = cxF( k + kw * .8, 6 ), top = .11 + .20 * cxN( vec3( cos( az ) * 2.3 + 3., 1.5, sin( az ) * 2.3 + 8. ) );
+        float a = smoothstep( .44, .50, hp + ( top - y ) * 1.9 - .10 ) * smoothstep( top + .10, top - .02, y ) * smoothstep( .004, .05, y ), lit = clamp( .55 + ( hp - cxF( k + kw * .8 + vec3( -.14, .26, .06 ), 5 ) ) * 6.5, 0., 1. );
+        c = mix( c, mix( vec3( .36, .46, .57 ), vec3( 1.25, 1.18, 1.06 ), lit ), a * .92 * mix( .62, 1., smoothstep( .0, .07, y ) ) );
+      }
+      gl_FragColor = vec4( max( c, 0. ), 1. );
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }`);
+  function sky(S, set = {}) {
+    const day = set.day > 0;
+    const m = K.mat.shader({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...nz(), sd: { value: (set.sun || SUN).clone() }, sc: { value: day ? new T.Color(1, .9, .74) : new T.Color(1, .62, .3) } },
+      vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; }', fragmentShader: day ? DAY_F : SKY_F });
+    const o = new T.Mesh(new T.BoxGeometry(200, 200, 200), m); o.name = 'Cosmic sky'; o.frustumCulled = false; o.renderOrder = -1000; o.userData.keep = true; m.userData.nycFx = 1; S.add(o); S.skyMesh = o; S.skyKey = day ? 'asgard day' : 'asgard'; return o;
   }
 
   // ------------------------------------------------------------------ rock, grass and snow
@@ -214,7 +249,7 @@ window.ASGARD_WORLD = (() => {
       #include <tonemapping_fragment>
       #include <encodings_fragment>
     }`;
-  const fallMat = (u, face) => { const m = K.mat.shader({ uniforms: { ...nz(), asT: u }, vertexShader: FALL_V, fragmentShader: FALL_F.replace('asFace', face.toFixed(2)), transparent: true, depthWrite: false, side: T.DoubleSide }); m.userData.nycFx = 1; return m; };
+  const fallMat = (u, face) => { const m = K.mat.shader({ uniforms: { ...nz(), asT: u, asDay: DAY }, vertexShader: FALL_V, fragmentShader: FALL_F.replace('asFace', face.toFixed(2)), transparent: true, depthWrite: false, side: T.DoubleSide }); m.userData.nycFx = 1; return m; };
   function strips(S, name, parts, face) {   // parts: { n across, rows, at(i, k) -> [x, y, z, along, fallen], H, layer }
     const p = [], f = [], ix = []; for (const q of parts) { const o = p.length / 3; for (let k = 0; k <= q.rows; k++) for (let i = 0; i <= q.n; i++) { const c = q.at(i / q.n, k / q.rows); p.push(c[0], c[1], c[2]); f.push(c[3], c[4], q.H, q.layer); } for (let k = 0; k < q.rows; k++) for (let i = 0; i < q.n; i++) { const a = o + k * (q.n + 1) + i, b = a + q.n + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aF', new T.Float32BufferAttribute(f, 4)); g.setIndex(ix); const u = { value: 0 }, m = new T.Mesh(g, fallMat(u, face)); m.name = name; m.renderOrder = 3; m.userData.keep = true; m.frustumCulled = false; S.up(t => { u.value = t; }); return S.add(m);
@@ -264,5 +299,5 @@ window.ASGARD_WORLD = (() => {
     m.userData.nycFx = 1; const o = new T.Mesh(g, m); o.name = 'Shafts of light'; o.frustumCulled = false; o.renderOrder = 5; o.userData.keep = o.userData.dry = true; S.up(t => { m.uniforms.asT.value = t; }); return S.add(o);
   }
 
-  return { CITY, RIM, SUN, AIR, AIR_F, land, rim, polar, noise, fb, std, sky, terrain, rocks, sea, edgeFalls, falls, cascadeAt, mist, shafts, lite };
+  return { CITY, RIM, SUN, AIR, AIR_F, DAY, land, rim, polar, noise, fb, std, sky, terrain, rocks, sea, edgeFalls, falls, cascadeAt, mist, shafts, lite };
 })();
