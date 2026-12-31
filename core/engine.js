@@ -84,6 +84,7 @@ engine: {
     asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
+    kyln: ['core/effects.js', 'core/cosmos.js', 'core/prison-kit.js', 'scenes/kyln-yard.js', 'scenes/kyln-hull.js', 'scenes/kyln-event.js', 'scenes/kyln.js'],   // it opens on its page in dev/ only
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
@@ -92,7 +93,7 @@ engine: {
     spacecraft: ['core/effects.js', 'core/flight.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/spacecraft.js', 'core/spacecraft-shield.js', 'core/spacecraft-wreck.js', 'dev/spacecraft.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'kyln', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all; via: how it is reached then (core/crossings.js; without one, by an incursion),
   // and `at` is where on the Earth the way there starts, as in GATES (pages/data.js); [0, 0] for one that starts from no place on it.
@@ -115,6 +116,7 @@ engine: {
     starkroof: { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true },
     hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it
     svartalfheim: { at: [63.98, -19.06], r: 1400, sky: 0, bare: true, away: true, beyond: true },   // another world: where it was filmed, by Hekla in Iceland, stands for it
+    kyln: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true },
     world: { at: [0, 0], r: 1000, bare: true } };
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
