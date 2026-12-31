@@ -139,6 +139,7 @@ window.LOOK = (() => {
     // The Incredible Hulk: filmed here in the second half of 2007, and the daylight in it is low and warm under broken cloud. So the middle of
     // September, the sun 31 degrees up in the west-south-west, on the front of University College (year as in pages/data.js; day and hour judged)
     culver: { at: [43.6615, -79.3956], tz: 'America/Toronto', glow: .7, date: '2010-09-15', hour: 16.4, weather: 'broken', see: [500, 6000] },
+    antmanCompound: { at: [41.8282, -73.9582], tz: 'America/New_York', glow: .05, date: '2015-08-20', hour: 17.3, weather: 'broken', see: [700, 7200] },   // Ant-Man: August 2015 (the Marvel Cinematic Universe wiki's timeline); low warm daylight in the film's stills (day and hour judged): the sun 27 degrees up in the west
     airForceOne: { at: [25.727, -80.093], tz: 'America/New_York', glow: 0, air: 1, facing: 300, date: '2012-12-23', hour: 13.2, weather: 'cloud:.45', see: [9000, 60000] },   // Iron Man 3, by day at Christmas (year, day and hour judged): the sun 40 degrees up behind the left shoulder
     randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
     // Iron Man 3: Christmas 2012 (the year from Marvel's timeline, the season from the film; day and hour judged). The real moon of that night is nearly full and high.

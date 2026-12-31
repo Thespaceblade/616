@@ -101,12 +101,19 @@
       for (const a of side) { const q = [pt(r - 14, a, foot - .4), pt(r + out + .4, a, foot - .4), pt(r + out + .4, a, foot + .6), pt(r, a, .3), pt(r - 14, a, 0)]; P.quad('concrete', q.slice(0, 4), .9); P.tri('concrete', [q[0], q[3], q[4]], [[0, 0], [4, 4], [0, 4]], .9); }
       P.quad('concrete', [pt(r + .1, side[0], -.75), pt(r + .1, side[1], -.75), pt(r + .1, side[1], .1), pt(r + .1, side[0], .1)]); P.quad('deck', [pt(r - 15, side[0], foot + .02), pt(r + out + 3, side[0], foot + .02), pt(r + out + 3, side[1], foot + .02), pt(r - 15, side[1], foot + .02)], .6); P.quad('black', [pt(r - 14, side[0], foot), pt(r - 14, side[1], foot), pt(r - 14, side[1], 0), pt(r - 14, side[0], 0)]);
       for (let i = 0; i < 4; i++) { const c = pt(r - 2 - i * 3.4, (side[0] + side[1]) / 2, -.72); P.box('lamp', c[0], c[1], c[2], .3, .06, 2.4); }
-      // small things on the deck: a tractor, chocks, steps, extinguishers, flood lamps
-      for (const [u, v, w, hh, d, m] of [[-6, -12, 2.6, 1.1, 1.5, 'yellow'], [-6.4, -12, 1, 1.7, 1.3, 'grey'], [-9, 14, 3, .9, 1.6, 'metal'], [-5, 9, 1.2, 1.4, 1.2, 'red'], [-5, 3, 1.8, 2.6, 1, 'metal'], [-24, 34, 2.2, 1.2, 1.4, 'grey'], [-44, 27, .8, 1.1, .6, 'red']]) P.box(m, u, .1, v, w, hh, d);
+      // the two straight sides: a rail of white lattice with lamps, boxes of switchgear behind it, as in the film's aerial view
+      for (const [a, sd] of [[a0, -1], [a1, 1]]) { const p = [-3, .1, sd * h.half], q = pt(r - 2, a, .1), n = 22, on = (t, y) => [lerp(p[0], q[0], t), y, lerp(p[2], q[2], t)]; for (let i = 0; i <= n; i++) { P.rod('white', on(i / n, .1), on(i / n, 1.25), .035, 1, 5); if (i < n) P.rod('white', on(i / n, i % 2 ? .3 : 1.2), on((i + 1) / n, i % 2 ? 1.2 : .3), .025, 1, 4); if (i % 5 === 2) { Q.box('lamp', on(i / n, 0)[0], 1.27, on(i / n, 0)[2], .3, .14, .3); const c = on(i / n, 0); P.box(i % 2 ? 'grey' : 'metal', c[0], .1, c[2] - sd * 1.3, 1.6, 1 + hash(i, sd) * .6, .9); } } for (const y of [.3, 1.25]) P.rod('white', on(0, y), on(1, y), .035, 1, 5); }
+      // ground equipment: two tow tractors, a power unit on wheels, steps, crates on pallets, extinguishers
+      const wheel = (x, z, R = .36) => P.rod('black', [x - .14, .1 + R, z], [x + .14, .1 + R, z], R, 1.7, 12);
+      for (const [u, v, t] of [[-9, -24, 1.2], [-12, 1.5, -1.5]]) P.at(u, 0, v, t, () => { P.box('yellow', 0, .4, 0, 1.6, .62, 3); P.box('yellow', 0, 1.02, -1, 1.5, .25, .9); P.box('dark', 0, 1.02, -.15, 1.2, .45, .5); for (const e of [-.66, .66]) for (const g of [-.3, -1.35]) P.rod('metal', [e, 1.2, g], [e, 2.1, g], .035, 1, 5); P.box('yellow', 0, 2.1, -.82, 1.5, .07, 1.3); for (const e of [-.78, .78]) for (const g of [-.95, .95]) wheel(e, g); P.box('beacon', 0, 2.17, -.8, .14, .12, .14); });
+      for (const [u, v, t] of [[-14, -4.5, .4], [-13, 24, 1.1]]) P.at(u, 0, v, t, () => { P.box('pale', 0, .5, 0, 1.5, 1.1, 2.6, 1.1); P.box('dark', .76, .7, .3, .04, .6, 1.2); P.box('grey', 0, 1.6, .5, .9, .2, .9); for (const e of [-.7, .7]) for (const g of [-.8, .8]) wheel(e, g, .26); P.rod('metal', [0, .5, 1.3], [0, .3, 2.4], .04); });
+      P.at(-18, 0, -26, .5, () => { for (let i = 0; i < 7; i++) P.box('metal', 0, .1 + i * .28, -i * .3, 1.1, .06, .3); for (const e of [-.55, .55]) { P.rod('metal', [e, .1, .2], [e, 2, -2], .03); P.rod('metal', [e, 1.1, .2], [e, 3, -2], .025); P.rod('metal', [e, .1, -2.1], [e, 3, -2.1], .03); } });
+      for (const [u, v, t, n] of [[-5.5, -12, .1, 3], [-6, -9.4, .3, 2], [-6, 12, -.2, 3]]) P.at(u, .1, v, t, () => { P.box('wood', 0, 0, 0, 1.3, .14, 1.3, 1.1); for (let i = 0; i < n; i++) P.box(i % 2 ? 'grey' : 'box', (hash(i, u) - .5) * .1, .14 + i * .5, 0, 1.15, .5, 1.1, .8 + .2 * hash(u, i)); });
+      for (const [u, v] of [[-46, 4], [-40, -28], [-30, 33]]) { P.rod('red', [u, .25, v], [u, 1.1, v], .2, 1, 10); P.rod('metal', [u, 1.1, v], [u, 1.3, v], .06); wheel(u, v + .22, .16); }
       for (const a of [-44, -18, 8, 30, 50]) { const c = pt(r - 1.4, a * RAD, .1); Q.rod('metal', c, [c[0], 7.2, c[2]], .07, 1, 6); Q.box('grey', c[0], 7.1, c[2], .8, .22, .8); Q.box('lamp', c[0], 7.04, c[2], .66, .06, .66); }
     }));
   }
-  const jets = k => { if (C.jet) JETS.forEach(([u, v], i) => { const [x, z] = k.xz(u, v); C.jet(k, { x, z, y: .1, ry: k.P.hall.ry - PI / 2 + [.24, -.2][i], seed: i }); }); };
+  const jets = k => { if (C.jet) JETS.forEach(([u, v], i) => { const [x, z] = k.xz(u, v); C.jet(k, { x, z, y: .1, ry: k.P.hall.ry + PI / 2 + [.1, -.14][i], seed: i }); }); };
 
   // ---------------------------------------------------------------- the house round a court
   // outline and court in its own metres (x east, z south before turning); each side of the outline is glass or white panels
@@ -209,5 +216,5 @@
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; Q.box('lamp', sin(a) * (p.r + .35), 1.1, cos(a) * (p.r + .35), .22, .16, .22); } for (const a of [.3, 3.4]) P.at(sin(a) * p.r, .1, cos(a) * p.r, a, () => { for (let j = 0; j < 5; j++) P.box('concrete', 0, 0, 1.2 + j * .3, 2.6, 1 - j * .2, .32); });
     }));
   }
-  Object.assign(C, { hall, apron, house, bridge, store, stores, pad, jets, badge, JETS });
+  Object.assign(C, { place, hall, apron, house, bridge, store, stores, pad, jets, badge, JETS });
 })();

@@ -8,7 +8,7 @@
 //   COMPOUND.house(k, o)          the glass and white building round a court                COMPOUND.bridge(k, o)  the footbridge between the two
 //   COMPOUND.store(k, { x, z, ry, open, doors, seed })   one of the old concrete stores     COMPOUND.stores(k)     all of the plan's
 //   COMPOUND.pad(k, o)            the round helicopter pad                                  COMPOUND.jet(k, { x, y, z, ry })   a parked quinjet
-//   COMPOUND.woods(k), .lake(k), .planting(k), .grass(k, { at, r })                         what grows, and the lake with its rocks
+//   COMPOUND.woods(k), .lake(k), .planting(k), .grass(k, { eye, look })                        what grows, and the lake with its rocks
 //   COMPOUND.things(k)            lamps, fence, signs, parked cars
 //   k.finish()                    draws what has been gathered. COMPOUND.all(k) calls everything in order.
 //   k.H(x, z)                     height of the ground     k.kind(x, z)   what lies there: 'road', 'path', 'built', 'water', 'lawn', 'field', 'wood'
@@ -155,7 +155,7 @@ window.COMPOUND = (() => {
     const paver = (g, n) => { const R = K.rng(5); g.fillStyle = '#8a7d70'; g.fillRect(0, 0, n, n); for (let j = 0; j < 32; j++) for (let i = -1; i < 16; i++) { const v = R(); g.fillStyle = `rgb(${142 + v * 50 | 0},${112 + v * 40 | 0},${92 + v * 32 | 0})`; g.fillRect((i + (j % 2) / 2) * n / 16 + 1, j * n / 32 + 1, n / 16 - 2, n / 32 - 2); } blots(g, R, 40, n, ['60,56,50', '210,200,184'], .2, 20, 90); };
     const N = lo ? 512 : 1024, maps = (key, metres, draw) => ({ map: once(key + N, () => paint(N, N, metres, draw(false))), ...(lo ? {} : { bumpMap: once(key + 'b' + N, () => paint(N, N, metres, draw(true), false)) }) }), one = (key, metres, draw) => ({ map: once(key + N, () => paint(N, N, metres, draw)) });
     const M = {
-      skin: m('#d9d8d2', .42, .25, { ...maps('cp-skin', 10.8, skin), bumpScale: .02 }), white: m('#d6d6d0', .45, .1), concrete: m('#a9a294', .92, 0, { ...maps('cp-cast', 8, cast), bumpScale: .05 }), pale: m('#b9b3a6', .9, 0, one('cp-roof', 9, roof)), roof: m('#aeaba2', .9, 0, one('cp-roof', 9, roof)), gravel: m('#9a948a', .97, 0, { ...maps('cp-gravel', 1.6, gravel), bumpScale: .03 }),
+      skin: m('#d9d8d2', .42, .25, { ...maps('cp-skin', 10.8, skin), bumpScale: .02 }), white: m('#d6d6d0', .45, .1), concrete: m('#a19d93', .92, 0, { ...maps('cp-cast', 8, cast), bumpScale: .05 }), pale: m('#b9b3a6', .9, 0, one('cp-roof', 9, roof)), roof: m('#aeaba2', .9, 0, one('cp-roof', 9, roof)), gravel: m('#9a948a', .97, 0, { ...maps('cp-gravel', 1.6, gravel), bumpScale: .03 }),
       tar: m('#77777a', .93, 0, { ...maps('cp-tar', 6, tar), bumpScale: .012 }), walk: m('#aaa597', .92, 0, one('cp-roof', 9, roof)), brick: m('#a08c7c', .92, 0, one('cp-paver', 3.2, paver)), deck: m('#8b8d8e', .82, .05, one('cp-roof', 9, roof)),
       grey: m('#585b5e', .5, .4), dark: m('#26282b', .72, .1), louvre: m('#7c7a72', .72, .15), black: m('#0c0d0f', .95), metal: m('#8c9094', .38, .7), line: m('#d8d6cc', .8), yellow: m('#c49a2c', .7), red: m('#9c2f22', .6), wood: m('#7d5c3a', .8), box: m('#8f7a58', .92),
       glass: K.mat({ color: '#5f747c', vertexColors: true, side: T.DoubleSide, roughness: .07, metalness: .62, envMapIntensity: 1.15 }),
@@ -172,7 +172,7 @@ window.COMPOUND = (() => {
   const piece = (k, name, o, f) => { const at = {}; for (const [m, b] of k.pile.L) at[m] = b.p.length / 9; f(); const range = {}; for (const [m, b] of k.pile.L) if (b.p.length / 9 > (at[m] || 0)) range[m] = [at[m] || 0, b.p.length / 9]; k.all.push({ name, damage: o?.damage || 0, tris: range }); };
 
   // ---------------------------------------------------------------- the land
-  const GREEN = { lawn: '#55652f', field: '#6f7038', dry: '#8d8149', wood: '#33401f', far: '#3a4a27', shore: '#6d6a4c' };
+  const GREEN = { lawn: '#525c30', field: '#75703c', dry: '#978852', wood: '#33401f', far: '#3a4a27', shore: '#6d6a4c' };
   function ground(k) {
     const { S, P } = k, c = {}, C = V3(); for (const n in GREEN) c[n] = new T.Color(GREEN[n]);
     const lines = (a, b, u, v, step) => { const L = []; for (let x = u; x <= v + .01; x += step) L.push(x); let s = step; for (let x = v; x < b;) { s *= 1.24; x = min(b, x + s); L.push(x); } s = step; for (let x = u; x > a;) { s *= 1.24; x = max(a, x - s); L.unshift(x); } return L; };
