@@ -33,6 +33,10 @@ dev/*
 !dev/army.js
 !dev/ships.html
 !dev/ships.js
+!dev/cosmos.html
+!dev/cosmos.js
+!dev/spacecraft.html
+!dev/spacecraft.js
 !dev/wreck.html
 !dev/destroyer.html
 !dev/destroyer.js
