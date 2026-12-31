@@ -163,9 +163,14 @@ Then open http://localhost:8616.
   than once in one page: what they listen for on `window` or `document` must take `signal`, which ends with the page.
 - **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
   which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
-- **Viewpoints.** A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
+- **Openings.** Every event opens on a wide view, and people find the rest by turning and zooming. `core/openings.js` has one row an
+  event: how far the camera is drawn back from the scene's own `S.cam`, which stays the close shot the scene is built for. The engine
+  puts it in place after the build and widens `S.orbit`; zooming in reaches the close distance again. A row's `turn` carries the view on
+  to a second place as it is turned (at Culver, to the broken walkway). A new scene needs no row: make `S.cam` the wide view itself. One
+  that builds under a key that has a row keeps its own with `S.opening = false`. The pages in `dev/` show the scenes' own cameras.
+- **Viewpoints.** What turning or zooming from the opening can show is not a viewpoint. A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
   timeline show two arrows that go round them, and a counter (`core/viewpoints.js`; the format is at the top of the file). A scene has
-  one to three views, the main one included: the whole place, the subject closer, or something hidden from the others. With one there
+  one to three views, the opening included: the whole place, the subject closer, or something hidden from the others. With one there
   are no arrows. The camera travels there where the way is clear (`glide`), or moves inside the same cloud. A viewpoint is a camera
   in the scene already built, or `stand`, which builds the scene again for that place.
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and

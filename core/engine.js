@@ -337,6 +337,7 @@ engine: {
   }
   function resetView(v) {
     if (!v.home || !v.controls) return;
+    v.slid = null;
     if (v.points) { v.controls.enableDamping = false; v.controls.update(); v.controls.enableDamping = true; }   // what is left of the last drag would carry it off again
     v.cam.position.copy(v.home.p); v.controls.target.copy(v.home.t);
     v.swing = v.S.frozen ? 0 : v.S.swing; v.swingStart = v.S.t;
@@ -407,7 +408,7 @@ engine: {
     v.azimuth = Math.atan2(v.cam.position.x - c.target.x, v.cam.position.z - c.target.z);
     c.addEventListener('start', () => { v.swing = 0; c.autoRotate = false; v.fly = null; });
     v.el.style.touchAction = v.opts.passive ? 'auto' : v.opts.wheel ? 'none' : 'pan-y';
-    v.controls = c; v.home = { fov: cfg.fov, p: v.cam.position.clone(), t: c.target.clone() };
+    v.controls = c; v.slid = null; v.home = { fov: cfg.fov, p: v.cam.position.clone(), t: c.target.clone() };
     v.S = S;
     // Hidden until the first frame places them, so they never flash in the corner.
     v.labels.innerHTML = S.labels.map(l => `<span style="visibility:hidden"${l.href ? ` data-href="${l.href}" class="pin"` : ''}>${l.t}</span>`).join('');
@@ -577,6 +578,7 @@ engine: {
       // the street trees round the spot the scene looks from, in the detail of that distance (nature.js)
       try { if (S.cam?.p && S.scene && K.nature?.refine) K.nature.refine(S.scene, S.cam.p); } catch (error) { console.warn('Trees not refined', key, error); }
       K.surface?.close(); window.PEOPLE?.drop?.(); done(); built(); }   // (the heads and hands made for it are in its own meshes now)
+    window.OPENINGS?.apply(S, key);   // it opens further back than the shot it was built for (openings.js)
     S.ms = { build: performance.now() - t0 };
     // The far ground closes the horizon before the scene shows; the rest of the city is built
     // tile by tile once the scene is on screen (two frames from now).
@@ -1795,7 +1797,7 @@ engine: {
         p.x = t.x + radius * Math.sin(a); p.z = t.z + radius * Math.cos(a);
       }
       const spin = v.controls.autoRotate; if (v.hold || v.hot >= 0) v.controls.autoRotate = false;
-      v.controls.update(); v.controls.autoRotate = spin;
+      v.controls.update(); v.controls.autoRotate = spin; if (S.turn) window.OPENINGS.turn(v);
       if (S.maxPolar && v.cam.position.y < (S.camFloor ?? .8)) { v.cam.position.y = S.camFloor ?? .8; v.cam.lookAt(v.controls.target); }
       if (S.frozen) keepOut(v, S);
       // A passive view's camera is the scene's own: k runs from -1 to 1 over its turn in a reel, 0 when it stands still.
