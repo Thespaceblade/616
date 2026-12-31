@@ -84,7 +84,7 @@ engine: {
     asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
-    xandar: ['core/effects.js', 'core/cosmos.js', 'core/cosmos-land.js', 'scenes/xandar-plan.js', 'scenes/xandar-forms.js', 'scenes/xandar-event.js', 'scenes/xandar.js'],   // it opens on its page in dev/ only
+    xandar: ['core/effects.js', 'core/cosmos.js', 'core/cosmos-land.js', 'scenes/xandar-plan.js', 'scenes/xandar-forms.js', 'core/cosmic-cast.js', 'scenes/xandar-event.js', 'scenes/xandar.js'],   // it opens on its page in dev/ only
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],

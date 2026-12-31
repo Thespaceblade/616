@@ -51,7 +51,7 @@
   if (Q.get('ui') === '0') document.body.classList.add('bare');
   window.XANDAR = { layout: {}, event: Q.get('event') !== '0' };
   // plain grey posts as high as the slot says, only here
-  if (Q.has('fill')) window.XANDAR_FILL = (S, s) => { const g = new T.Group(), h = s.height || s.length * .12, w = s.length || h * .3, m = new T.Mesh(new T.BoxGeometry(w, h, w * .6), new T.MeshStandardMaterial({ color: '#7b8087' })); m.position.y = h / 2; m.castShadow = true; g.add(m); return g; };
+  if (Q.has('fill')) window.XANDAR_FILL = (S, s) => COSMIC.marker(S, s);
   addEventListener('hashchange', () => location.reload());
   document.querySelector('nav.dev').innerHTML = [['main', 'Over the city'], ['quay', 'By the canal']].map(([k, n]) => `<a href="dev/xandar.html${location.search}#${k}">${n}</a>`).join('');
   // the page opens where it is asked to, by giving the finished scene another opening
