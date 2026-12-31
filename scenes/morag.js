@@ -37,7 +37,7 @@ window.MORAG = window.MORAG || {};
   // ------------------------------------------------------------------ outside
   async function valley(S, L, v, pause) {
     const few = lite(), set = L.set, land = LAND.make({ seed: set.seed }), sun = { bearing: 318, height: 17 };
-    COSMOS.air(S, { sun: { at: sun, colour: '#ffdcae', key: 2.5 }, fill: { sky: '#8fb6c4', ground: '#3b332c', k: .85 }, top: '#1f5f7c', mid: '#8fc0b4', haze: { color: '#87a6a4', near: 260, far: 5200, haze: .00022, height: 260 }, weather: set.rain ? 'rain' : 'none', look: 'golden', size: 420, at: [0, 0, -60] });
+    COSMOS.air(S, { sun: { at: sun, colour: '#ffdcae', key: 2.5 }, fill: { sky: '#8fb6c4', ground: '#4a4037', k: 1.2 }, top: '#1f5f7c', mid: '#8fc0b4', haze: { color: '#87a6a4', near: 260, far: 5200, haze: .00022, height: 260 }, weather: set.rain ? 'rain' : 'none', look: 'golden', size: 420, at: [0, 0, -60] });
     COSMOS.clouds(S, { base: 620, cover: .72, scale: 1300, breaks: [{ at: sun, size: 34, soft: .6 }, { at: { bearing: 20, height: 24 }, size: 26, soft: .5 }, { at: { bearing: 170, height: 20 }, size: 30, soft: .5 }], colour: '#7f9793', dark: '#23323a', lit: '#ffd59a', wind: [9, 3], scud: few ? 0 : .6, shadow: .35 });
     await pause();
     const site = (x, z) => max(land.way(x, z), hypot(x - TX, z - TZ - 14) < 46 ? 1 : 0);
@@ -73,7 +73,7 @@ window.MORAG = window.MORAG || {};
     COSMOS.geysers(S, { spots: L.geysers.map(g => ({ at: [g.x, max(0, H(g.x, g.z)), g.z], ...g, lean: [.08, .02] })), wind: [5, 1.5], steam: set.steam, colour: '#e3ebe6' });
     // steam and spray that hang in the hollows
     const puffs = []; for (let i = 0; i < (few ? 24 : 64) * set.steam; i++) { const z = 60 - R() * 620, x = land.mid(z) + (R() - .5) * 2.2 * land.half(z), s = 22 + 46 * R(); if (hypot(x - v.p[0], z - v.p[2]) < 55) continue; puffs.push({ p: [x, max(0, H(x, z)) + s * .12, z], s, c: [.50, .56, .55], a: .05 + .07 * R(), heat: 0 }); } if (puffs.length) K.fx.billows(S, puffs, { name: 'Steam', relief: .3, order: 4 });
-    COSMOS.approach(S, { planet: { surface: { like: 'rock', seaLevel: .12, sea: '#26393a', low: '#3a3129', mid: '#66553f', high: '#9a8061', relief: 1.6 }, clouds: { cover: .5, storms: 6, swirl: 1.4, colour: '#b9c0b6' }, air: { colour: '#6f9aa0', thick: .75, haze: .12 }, sun }, space: { nebula: 'teal' }, cloud: '#a9bcb6' });
+    COSMOS.approach(S, { planet: { surface: { like: 'rock', seaLevel: .12, sea: '#26393a', low: '#3a3129', mid: '#66553f', high: '#9a8061', relief: 1.6 }, clouds: { cover: .5, storms: 6, swirl: 1.4, colour: '#b9c0b6' }, air: { colour: '#47767e', thick: .5, haze: .06 }, power: .42, sun }, space: { nebula: 'teal' }, cloud: '#a9bcb6' });
     S.far = 9000; S.orbit = { dist: [.3, 1.5], polar: [.9, 1.66] }; S.maxPolar = 1.66; S.solid = (x, z) => max(0, H(x, z)) + .5; S.shadowSpan = 90;
     return H;
   }
