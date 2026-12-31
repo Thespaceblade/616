@@ -51,7 +51,6 @@
   "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } },
   "svartalfheim": { "ci": { "tris": 1523283, "calls": 300, "secs": 150.4 } },
   "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } },
-  "svartalfheim": { "ci": { "tris": 1592537, "calls": 164, "secs": 150.4 } },
   "airForceOne": { "ci": { "tris": 187445, "calls": 89, "secs": 80.5, "views": { "hole": { "tris": 46863, "calls": 35 } } } }
  },
  "environments": {
