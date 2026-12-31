@@ -21,6 +21,9 @@ dev/*
 !dev/carrier.js
 !dev/dc.html
 !dev/greenwich.html
+!dev/highway.html
+!dev/elevator.html
+!dev/lemurian-star.html
 !dev/hydra-factory.html
 !dev/forest.html
 !dev/forest.js

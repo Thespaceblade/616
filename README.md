@@ -7,10 +7,10 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-52-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 52">
+  <img src="https://img.shields.io/badge/events-56-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 56">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
-  <img src="https://img.shields.io/badge/places-18-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 18">
+  <img src="https://img.shields.io/badge/places-19-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 19">
 </p>
 
 <h3 align="center">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 52 events, in order: 23 in New York, 26 elsewhere on Earth, and three beyond it. Click one to fly there.
+All 56 events, in order: 23 in New York, 29 elsewhere on Earth, and four beyond it. Click one to fly there.
 
 <table>
   <tr>
@@ -65,49 +65,55 @@ All 52 events, in order: 23 in New York, 26 elsewhere on Earth, and three beyond
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#houseParty"><img src=".github/images/events/houseParty.jpg" width="100%" alt="House Party Protocol"></a><br><b>House Party Protocol</b><br><sub>2012 &middot; Miami &middot; Iron Man 3</sub></td>
   </tr>
   <tr>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#asgardAttack"><img src=".github/images/events/asgardAttack.jpg" width="100%" alt="The Dark Elves attack Asgard"></a><br><b>The Dark Elves attack Asgard</b><br><sub>2013 &middot; Asgard &middot; Thor: The Dark World</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#svartalfheim"><img src=".github/images/events/svartalfheim.jpg" width="100%" alt="Thor and Loki face Malekith"></a><br><b>Thor and Loki face Malekith</b><br><sub>2013 &middot; Svartalfheim &middot; Thor: The Dark World</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#londonGreenwich"><img src=".github/images/events/londonGreenwich.jpg" width="100%" alt="The Convergence at Greenwich"></a><br><b>The Convergence at Greenwich</b><br><sub>2013 &middot; London &middot; Thor: The Dark World</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#lemurianStar"><img src=".github/images/events/lemurianStar.jpg" width="100%" alt="Captain America and Batroc"></a><br><b>Captain America and Batroc</b><br><sub>2014 &middot; Indian Ocean &middot; Captain America: The Winter Soldier</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#elevatorFight"><img src=".github/images/events/elevatorFight.jpg" width="100%" alt="The elevator fight"></a><br><b>The elevator fight</b><br><sub>2014 &middot; Washington &middot; Captain America: The Winter Soldier</sub></td>
+  </tr>
+  <tr>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#highwayFight"><img src=".github/images/events/highwayFight.jpg" width="100%" alt="The fight under the freeway"></a><br><b>The fight under the freeway</b><br><sub>2014 &middot; Washington &middot; Captain America: The Winter Soldier</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#triskelion"><img src=".github/images/events/triskelion.jpg" width="100%" alt="The fall of the Triskelion"></a><br><b>The fall of the Triskelion</b><br><sub>2014 &middot; Washington &middot; Captain America: The Winter Soldier</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#ultron"><img src=".github/images/events/ultron.jpg" width="100%" alt="Ultron wakes up"></a><br><b>Ultron wakes up</b><br><sub>2015 &middot; New York &middot; Avengers: Age of Ultron</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sfBuenaVista"><img src=".github/images/events/sfBuenaVista.jpg" width="100%" alt="A corner by the park"></a><br><b>A corner by the park</b><br><sub>2015 &middot; San Francisco &middot; Ant-Man</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sanctum"><img src=".github/images/events/sanctum.jpg" width="100%" alt="The Sanctum holds"></a><br><b>The Sanctum holds</b><br><sub>c. 2016 &middot; New York &middot; Doctor Strange</sub></td>
   </tr>
   <tr>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sanctum"><img src=".github/images/events/sanctum.jpg" width="100%" alt="The Sanctum holds"></a><br><b>The Sanctum holds</b><br><sub>c. 2016 &middot; New York &middot; Doctor Strange</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#leipzig"><img src=".github/images/events/leipzig.jpg" width="100%" alt="The airport fight"></a><br><b>The airport fight</b><br><sub>2016 &middot; Germany &middot; Captain America: Civil War</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dcmonument"><img src=".github/images/events/dcmonument.jpg" width="100%" alt="Rescue at the Monument"></a><br><b>Rescue at the Monument</b><br><sub>2016 &middot; Washington &middot; Spider-Man: Homecoming</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#ferry"><img src=".github/images/events/ferry.jpg" width="100%" alt="The ferry splits"></a><br><b>The ferry splits</b><br><sub>2016 &middot; New York &middot; Spider-Man: Homecoming</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#coney"><img src=".github/images/events/coney.jpg" width="100%" alt="Moving-day crash"></a><br><b>Moving-day crash</b><br><sub>2016 &middot; New York &middot; Spider-Man: Homecoming</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sfLombard"><img src=".github/images/events/sfLombard.jpg" width="100%" alt="The crooked street"></a><br><b>The crooked street</b><br><sub>2018 &middot; San Francisco &middot; Ant-Man and the Wasp</sub></td>
   </tr>
   <tr>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sfLombard"><img src=".github/images/events/sfLombard.jpg" width="100%" alt="The crooked street"></a><br><b>The crooked street</b><br><sub>2018 &middot; San Francisco &middot; Ant-Man and the Wasp</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#village"><img src=".github/images/events/village.jpg" width="100%" alt="Thanos&#x27;s children land"></a><br><b>Thanos's children land</b><br><sub>2018 &middot; New York &middot; Avengers: Infinity War</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#heist"><img src=".github/images/events/heist.jpg" width="100%" alt="The time heist"></a><br><b>The time heist</b><br><sub>2023 → 2012 &middot; New York &middot; Avengers: Endgame</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#grc"><img src=".github/images/events/grc.jpg" width="100%" alt="The GRC vote"></a><br><b>The GRC vote</b><br><sub>2024 &middot; New York &middot; The Falcon and the Winter Soldier</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sfCalifornia"><img src=".github/images/events/sfCalifornia.jpg" width="100%" alt="Down from Nob Hill"></a><br><b>Down from Nob Hill</b><br><sub>c. 2024 &middot; San Francisco &middot; Shang-Chi and the Legend of the Ten Rings</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#veniceRialto"><img src=".github/images/events/veniceRialto.jpg" width="100%" alt="Hydro-Man at the Rialto"></a><br><b>Hydro-Man at the Rialto</b><br><sub>2024 &middot; Venice &middot; Spider-Man: Far From Home</sub></td>
   </tr>
   <tr>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#veniceRialto"><img src=".github/images/events/veniceRialto.jpg" width="100%" alt="Hydro-Man at the Rialto"></a><br><b>Hydro-Man at the Rialto</b><br><sub>2024 &middot; Venice &middot; Spider-Man: Far From Home</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#londonBridge"><img src=".github/images/events/londonBridge.jpg" width="100%" alt="Mysterio over the Thames"></a><br><b>Mysterio over the Thames</b><br><sub>2024 &middot; London &middot; Spider-Man: Far From Home</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#reveal"><img src=".github/images/events/reveal.jpg" width="100%" alt="Identity revealed"></a><br><b>Identity revealed</b><br><sub>2024 &middot; New York &middot; Spider-Man: Far From Home</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#londonCamden"><img src=".github/images/events/londonCamden.jpg" width="100%" alt="A Deviant in Camden"></a><br><b>A Deviant in Camden</b><br><sub>c. 2024 &middot; London &middot; Eternals</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#bridge"><img src=".github/images/events/bridge.jpg" width="100%" alt="Doctor Octopus on the bridge"></a><br><b>Doctor Octopus on the bridge</b><br><sub>2024 &middot; New York &middot; Spider-Man: No Way Home</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#liberty"><img src=".github/images/events/liberty.jpg" width="100%" alt="The Statue of Liberty"></a><br><b>The Statue of Liberty</b><br><sub>2024 &middot; New York &middot; Spider-Man: No Way Home</sub></td>
   </tr>
   <tr>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#liberty"><img src=".github/images/events/liberty.jpg" width="100%" alt="The Statue of Liberty"></a><br><b>The Statue of Liberty</b><br><sub>2024 &middot; New York &middot; Spider-Man: No Way Home</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#rockefeller"><img src=".github/images/events/rockefeller.jpg" width="100%" alt="Christmas at Rockefeller Center"></a><br><b>Christmas at Rockefeller Center</b><br><sub>2024 &middot; New York &middot; Hawkeye</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#gargantos"><img src=".github/images/events/gargantos.jpg" width="100%" alt="Gargantos in SoHo"></a><br><b>Gargantos in SoHo</b><br><sub>c. 2025 &middot; New York &middot; Doctor Strange in the Multiverse of Madness</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#josie"><img src=".github/images/events/josie.jpg" width="100%" alt="Last call at Josie&#x27;s"></a><br><b>Last call at Josie's</b><br><sub>c. 2025 &middot; New York &middot; Daredevil: Born Again</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#kitchen"><img src=".github/images/events/kitchen.jpg" width="100%" alt="Mayor Fisk&#x27;s city"></a><br><b>Mayor Fisk's city</b><br><sub>c. 2026 &middot; New York &middot; Daredevil: Born Again</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dcwhitehouse"><img src=".github/images/events/dcwhitehouse.jpg" width="100%" alt="The Rose Garden"></a><br><b>The Rose Garden</b><br><sub>c. 2027 &middot; Washington &middot; Captain America: Brave New World</sub></td>
   </tr>
   <tr>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dcwhitehouse"><img src=".github/images/events/dcwhitehouse.jpg" width="100%" alt="The Rose Garden"></a><br><b>The Rose Garden</b><br><sub>c. 2027 &middot; Washington &middot; Captain America: Brave New World</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dchains"><img src=".github/images/events/dchains.jpg" width="100%" alt="Among the cherry trees"></a><br><b>Among the cherry trees</b><br><sub>c. 2027 &middot; Washington &middot; Captain America: Brave New World</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#void"><img src=".github/images/events/void.jpg" width="100%" alt="The Void"></a><br><b>The Void</b><br><sub>c. 2027 &middot; New York &middot; Thunderbolts*</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dodc"><img src=".github/images/events/dodc.jpg" width="100%" alt="The Savage Hulk"></a><br><b>The Savage Hulk</b><br><sub>c. 2027 &middot; New York &middot; Spider-Man: Brand New Day</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#roosevelt"><img src=".github/images/events/roosevelt.jpg" width="100%" alt="The Mindwave"></a><br><b>The Mindwave</b><br><sub>c. 2027 &middot; New York &middot; Spider-Man: Brand New Day</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#incursion"><img src=".github/images/events/incursion.jpg" width="100%" alt="The Incursion"></a><br><b>The Incursion</b><br><sub>c. 2027 &middot; New York &middot; Avengers: Doomsday</sub></td>
   </tr>
   <tr>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#incursion"><img src=".github/images/events/incursion.jpg" width="100%" alt="The Incursion"></a><br><b>The Incursion</b><br><sub>c. 2027 &middot; New York &middot; Avengers: Doomsday</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#battleworld"><img src=".github/images/events/battleworld.jpg" width="100%" alt="???"></a><br><b>???</b><br><sub>Beyond Earth &middot; Avengers: Doomsday</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#city"><img src=".github/images/map.jpg" width="100%" alt="The whole city"></a><br><b>The whole city</b><br><sub>New York, with its events pinned on one map</sub></td>
   </tr>
@@ -115,7 +121,7 @@ All 52 events, in order: 23 in New York, 26 elsewhere on Earth, and three beyond
 
 Three of them show the place as it stands, without the action: the ones in San Francisco.
 
-Some pins are judged, because the film gives no exact spot: *Thor and the hammer* in the New Mexico desert, *House Party Protocol* at PortMiami and *The Air Force One rescue* off Miami. Puente Antiguo was a set near Galisteo. *The Incredible Hulk* puts Culver University in Virginia; its pin is at the University of Toronto, where it was filmed. One small island far off in the sky on the globe stands for both Asgard and Svartalfheim; what Svartalfheim still has different from the film is in [docs/svartalfheim.md](docs/svartalfheim.md).
+Some pins are judged, because the film gives no exact spot: *Thor and the hammer* in the New Mexico desert, *House Party Protocol* at PortMiami and *The Air Force One rescue* off Miami. Puente Antiguo was a set near Galisteo. *The Incredible Hulk* puts Culver University in Virginia; its pin is at the University of Toronto, where it was filmed. One small island far off in the sky on the globe stands for both Asgard and Svartalfheim; what they still have different from the film is in [docs/asgard-attack.md](docs/asgard-attack.md) (the Dark Elves' attack) and [docs/svartalfheim.md](docs/svartalfheim.md). The Lemurian Star is at the position on the title card of *The Winter Soldier*, and *The fight under the freeway* is on 4th Street SW in Washington, though the film shot it in Cleveland.
 
 ## How it works
 
