@@ -78,6 +78,7 @@ engine: {
     triskelion: ['districts/dc.js', 'districts/dc-landmarks.js', 'core/civilwar.js', 'core/pile.js', 'core/smoke.js', 'core/carrier.js', 'scenes/triskelion.js', 'scenes/triskelion-heroes.js'],
     malibuFlight: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'scenes/malibu-armor.js', 'scenes/malibu.js'],
     malibuAttack: ['core/destruction.js', 'core/flight.js', 'core/glb.js', 'core/bell407.js', 'core/armor.js', 'core/armor-expo.js', 'core/armor-mark42.js', 'scenes/malibu-armor.js', 'scenes/malibu.js', 'scenes/cliffhouse.js', 'scenes/malibu-attack.js'],
+    airForceOne: ['core/cloudsea.js', 'core/flight.js', 'core/glb.js', 'core/airforceone.js', 'core/armor.js', 'core/armor-expo.js', 'core/armor-mark42.js', 'scenes/malibu-armor.js', 'scenes/air-force-one-armor.js', 'scenes/air-force-one.js'],
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'core/army.js', 'core/cast2011.js', 'core/cast-asgard.js', 'core/destroyer.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo-cast.js', 'scenes/puenteantiguo.js'],
@@ -102,6 +103,7 @@ engine: {
     'hydraFactory',
     'hydraTrain',
     'malibuFlight',
+    'airForceOne',
     'starkroof',
     'londonGreenwich',
     'londonBridge',
@@ -147,6 +149,7 @@ engine: {
     asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true },
     asgardBridge: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },
     malibuAttack: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
+    airForceOne: { at: [25.727, -80.093], r: 900, sky: 0, bare: true, away: true },
     hammercrater: { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true },
     starkroof: { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true },
     hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it

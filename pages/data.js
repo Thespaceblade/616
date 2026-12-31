@@ -20,6 +20,7 @@ window.PLACES = {
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   monaco: { name: 'Monaco', at: [43.7356, 7.4227],
     credit: 'Streets, buildings and the circuit: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground levels: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">sources</a>).' },
+  miami: { name: 'Miami', at: [25.774, -80.17] },
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
@@ -34,6 +35,7 @@ window.GATES = {
   bifrost: { name: 'The Nine Realms' },
   jump: { name: 'Across the galaxy', at: [38.78, -90.48] },
 };
+PLACES.miami.credit = 'Coastline: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).';
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
 // One badge per film, drawn by ui.js. logo = its wordmark in film-logos.js (sources and terms: assets/films/SOURCES.md); a film
 // without one has its name in plain lettering: t, and sub on a second line. c = plate colour, k = colour of the lettering and the year tag.
@@ -106,6 +108,8 @@ window.EVENTS = [
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
     text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
+  { id: 'airForceOne', where: 'miami', y: 2012.97, year: '2012', title: 'The Air Force One rescue', place: 'High over the sea, off Miami', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
+    text: 'Iron Man\'s Mark 42 armor holds a chain of thirteen people blown out of Air Force One. They fall hand in hand over the sea off Miami, below the smoking aircraft.' },
   { id: 'svartalfheim', where: 'svartalfheim', y: 2012.99, year: '2013', title: 'Thor and Loki face Malekith', place: 'The black plain', boro: 'Svartalfheim', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor, Loki and Jane Foster face Malekith and Kurse on the black sand of Svartalfheim. A line of Dark Elf soldiers waits behind them, under their great ship." },
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
