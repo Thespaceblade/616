@@ -222,3 +222,16 @@ Checked on 30 December 2026 against Sketchfab's public data for each model, the 
 **What this does not settle:** authorship rests on the pages, not on proof. The licence covers the author's work, not Marvel's rights in the design; that is the same for everything on this site that shows the films.
 
 **State: approved on these terms, waiting for the files.** Sketchfab gives downloads only to a signed-in account, so the project owner has to fetch them. After that: read the licence note that comes with each file, compare it with this table, and only then add it to the repository.
+
+## Systems the missing characters wait for
+
+Agreed with the Character Redesign work on 30 December 2026.
+
+| System | Where | State |
+|---|---|---|
+| Human figures with other skins: `skin`, `marks`, `brows`, `outfit: 'bare'` | branch `claude/skin-marks` | names and meaning are final; no faces or costumes of the Guardians yet |
+| Figures that are not human in shape: any skeleton, poses, detail levels, swappable parts, supplied rigged files | `core/creature.js` (`CREATURE`), Character Redesign's | being built. Its grey test figures are nobody: they are not Rocket or Groot, nor bases for them |
+| Held things on a human figure | `rig.arms[i].grip`, see `docs/characters.md` | exists |
+| Ship hulls from licensed files | `core/spacecraft.js` (`CRAFT.file`), the cosmic kit's | being built |
+
+The characters themselves stay missing until there is a licensed model or the project owner decides otherwise.
