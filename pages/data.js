@@ -113,6 +113,8 @@ window.EVENTS = [
     text: 'Iron Man\'s Mark 42 armor holds a chain of thirteen people blown out of Air Force One. They fall hand in hand over the sea off Miami, below the smoking aircraft.' },
   { id: 'houseParty', where: 'miami', y: 2012.98, year: '2012', title: 'House Party Protocol', place: 'The Norco, an oil tanker at a cargo port', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
     text: "Tony Stark's armors surround him and James Rhodes at a port by night. Behind them President Ellis hangs from a crane, locked in the Iron Patriot armor." },
+  { id: 'asgardAttack', where: 'asgard', y: 2012.985, year: '2013', title: 'The Dark Elves attack Asgard', place: "Odin's palace and the Rainbow Bridge", boro: 'Asgard', film: 'Thor: The Dark World', rel: '2013',
+    text: "The Dark Elves fly their ships over Asgard and crash one into Odin's palace, while guards man the guns and Heimdall faces Malekith's great ship from the Rainbow Bridge." },
   { id: 'svartalfheim', where: 'svartalfheim', y: 2012.99, year: '2013', title: 'Thor and Loki face Malekith', place: 'The black plain', boro: 'Svartalfheim', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor, Loki and Jane Foster face Malekith and Kurse on the black sand of Svartalfheim. A line of Dark Elf soldiers waits behind them, under their great ship." },
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
