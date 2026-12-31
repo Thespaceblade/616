@@ -253,10 +253,10 @@ window.LAUNCHSHIP = (() => {
   }
   // Up to 32 lamps that light the ship itself (core/port.js); what the lamps are is in fore(), house(), stern().
   function light(L) {
-    const amber = '#ffbe74', cool = '#d8ecec'; for (const x of [39.4, 44.6, 49.8, 54.4]) L.add([x, D + 3.4, -HOUSE - .5], 11, .9, amber); L.add([36.6, D + 2.6, -11.6], 7, .5, amber); L.add([55.4, D + 3, -10], 7, .6, amber); for (const x of [37.6, 45.2, 52.8]) L.add([x, 24.1, -12.4], 12.5, .6, '#ffc98a');
+    const amber = '#ffbe74', cool = '#d8ecec'; for (const x of [39.4, 44.6, 49.8, 54.4]) L.add([x, D + 3.4, -HOUSE - .5], 11, 1.35, amber); L.add([36.6, D + 2.6, -11.6], 7, .5, amber); L.add([55.4, D + 3, -10], 7, .6, amber); for (const x of [37.6, 45.2, 52.8]) L.add([x, 24.1, -12.4], 12.5, .6, '#ffc98a');
     for (const [a, e, t] of HOLES) L.add([(a + e) / 2, t ? 23.2 : 20, -B + 3.4], t ? 13 : 9, 1.5, cool); for (const [x, y, r] of [[-60, 20.2, 24], [-22, 22.5, 22], [5, 20.2, 20]]) L.add([x, y, B - 2.6], r, 1, cool);
     L.add([47, D + 4, HOUSE + 1.4], 20, .9, amber); L.add([80.6, D + 3.2, -5], 21, 1.05, amber); L.add([80.6, D + 3.2, 5], 21, 1.05, amber); L.add([91, 22.6, 0], 17, .7, amber); L.add([66, D + 3, -12.2], 12, .9, amber);
-    L.add([37, 29, 0], 26, 1.1, '#ffd3a0'); L.add([34.5, 27, -14.5], 19, .9, '#e8eef4'); L.add([-10, 40, 0], 30, .55, cool); L.add([-60, 29, -4], 26, .6, amber); L.add([-92, D + 3.4, 0], 18, .9, amber); L.add([66, 38, 0], 16, .5, cool);
+    L.add([37, 29, 0], 26, 1.3, '#ffbe80'); L.add([36, 27, -13], 20, 1.2, '#ffcf9c'); L.add([-10, 40, 0], 30, .55, cool); L.add([-60, 29, -4], 26, .6, amber); L.add([-92, D + 3.4, 0], 18, .9, amber); L.add([66, 38, 0], 16, .5, cool);
   }
 
   function* steps(S, o) {

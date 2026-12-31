@@ -27,27 +27,23 @@
 //     knees [r, l]          which way each knee points [x, y, z]
 //     hands [r, l]          each { at: [x, y, z], pole: [x, y, z] }: the wrist and where the elbow points, in the figure's frame, y from the deck
 //   lie               for a man on the deck: turns of the whole figure in place of a stance
-// The figures of this film come from core/cast-wintersoldier.js (window.WINTER) when it is loaded. Until then: `stand` below, the kit's nearest.
+// The figures are those of core/cast-wintersoldier.js (window.WINTER).
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { min, max, sin, cos, atan2 } = Math, SHIP = window.LAUNCHSHIP, D = 18, AT = [16.92002, 72.9353];
-  const WHEN = { at: AT, tz: 'Asia/Kolkata', glow: 0, date: '2014-07-08', hour: 22.15, weather: 'clear', see: [500, 7000], facing: 285, light: { key: 1.45, fill: 1.5 } };
+  const WHEN = { at: AT, tz: 'Asia/Kolkata', glow: 0, date: '2014-07-08', hour: 22.15, weather: 'clear', see: [500, 7000], facing: 305, light: { key: 1.45, fill: 1.5 } };
 
   // ---------------------------------------------------------------- who
-  const cast = (name, o, stand) => (S, x, z) => window.WINTER && WINTER[name] ? WINTER[name](S, x, z, o) : stand(S, x, z);
-  const pirate = (n, o) => cast('pirate', { look: n }, (S, x, z) => CH.figure(S, 'civilian', x + n * 3, z, { outfit: 'tactical', build: 'average', hands: 'relaxed', ...o }));
   const SLOTS = {
-    steve: { name: 'Steve Rogers', at: [43, -11.3], ry: 1.81, figure: cast('steve', { suit: 'stealth', cowl: false, shield: 'back' }, (S, x, z) => backed(CH.figure(S, 'cap', x, z, { hands: 'fist' }))),
+    steve: { name: 'Steve Rogers', at: [43, -11.3], ry: 1.81, figure: (S, x, z) => WINTER.steve(S, x, z, { suit: 'stealth', paint: 'stealth', cowl: false, shield: 'back', hands: 'fist' }),
       pose: { drop: .13, lean: [-.05, 0], trunk: [.1, -.3, .06], head: [.04, .22, -.04], feet: [{ at: [-.2, -.42], toe: -.55 }, { at: [.17, .27], toe: .1 }], knees: [[-.35, 0, 1], [.12, 0, 1]],
         hands: [{ at: [-.06, 1.47, .34], pole: [-.7, -1, .1] }, { at: [.13, 1.56, .36], pole: [.7, -1, .1] }] } },
-    batroc: { name: 'Georges Batroc', at: [44.02, -11.55], ry: -.38, figure: cast('batroc', {}, (S, x, z) => CH.figure(S, 'civilian', x, z, { outfit: 'casual', build: 'heroic', hair: 'crew', beard: '', hands: 'fist' })),
+    batroc: { name: 'Georges Batroc', at: [44.02, -11.55], ry: -.38, figure: (S, x, z) => WINTER.batroc(S, x, z, {}),
       pose: { drop: .06, lean: [-.1, -.42], trunk: [.12, -.35, -.1], head: [.05, -.55, .3], feet: [{ kick: [-.66, 1.52, .24], point: .45 }, { at: [.05, -.02], toe: .75 }], knees: [[-.2, .6, 1], [.4, 0, 1]],
         hands: [{ at: [-.18, .98, -.36], pole: [-1, .1, -.6] }, { at: [.33, 1.42, .3], pole: [.8, -1, -.1] }] } },
-    pirate1: { name: '', at: [51.9, -13.1], ry: 2.3, figure: pirate(1, {}), lie: { back: true, arms: [[-.62, .2, -.05], [.4, -.16, .2]], knee: .5 } },
-    pirate2: { name: '', at: [36.75, -13.05], ry: PI / 2, figure: pirate(2, {}), sit: true },
+    pirate1: { name: '', at: [51.9, -13.1], ry: 2.3, figure: (S, x, z) => WINTER.pirate(S, x, z, { look: 1, gun: false, hands: 'relaxed' }), lie: { back: true, arms: [[-.62, .2, -.05], [.4, -.16, .2]], knee: .5 } },
+    pirate2: { name: '', at: [36.75, -13.05], ry: PI / 2, figure: (S, x, z) => WINTER.pirate(S, x, z, { look: 2, gun: false, hands: 'relaxed' }), sit: true },
   };
-  // The shield from the arm to the back, for the kit's Captain America.
-  function backed(f) { const g = f.rig.hands[1].children.find(o => o.isGroup && o.children.some(c => c.geometry?.type === 'LatheGeometry')); if (g) { f.rig.trunk.add(g); g.position.set(0, .3, -.27); g.rotation.set(0, PI, 0); } return f; }
 
   // ---------------------------------------------------------------- how they stand
   const Q = () => new T.Quaternion(), world = o => o.getWorldPosition(V());
@@ -107,7 +103,7 @@
     const dim = K.lamp.spot('fill', '#8fb0dc', .3, 0, 1, .5, 0); dim.position.set(60, 60, -200); dim.target.position.set(10, 10, 0); S.add(dim); S.add(dim.target);
 
     const who = S.anchors = {}, view = POINTS[1], cam = { cam: { p: view.p, t: view.t, fov: view.fov }, orbit: view.orbit };
-    for (const id in SLOTS) { const s = SLOTS[id], [x, z] = s.at, f = await s.figure(S, x, z); if (!f) continue; f.position.set(x, D, z); f.rotation.set(0, s.ry, 0); if (!f.parent) S.add(f); f.name = s.name || 'Pirate'; if (f.rig) { s.pose ? hold(f, s.pose, D) : fallen(f, s, D); CH.fit(S, f, { view: cam }); join(S, f); } if (s.name) S.labelObj?.(s.name, f, 2.15); who[id] = f; await pause(); }
+    for (const id in SLOTS) { const s = SLOTS[id], [x, z] = s.at, f = await s.figure(S, x, z); if (!f) continue; f.position.set(x, D, z); f.rotation.set(0, s.ry, 0); if (!f.parent) S.add(f); f.name = s.name || 'Pirate'; if (f.rig) { s.pose ? hold(f, s.pose, D) : fallen(f, s, D); CH.fit(S, f, { lod: s.pose ? 0 : 1, view: cam }); join(S, f); } if (s.name) S.labelObj?.(s.name, f, 2.15); who[id] = f; await pause(); }
     // Steve's helmet, off and on the deck behind him
     helmet(S, ship, 41.7, -12.75, .8);
 
