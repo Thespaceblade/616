@@ -43,14 +43,16 @@ window.CARS = (() => {
 
   // ---------------------------------------------------------------- lettering: one small atlas
   const ATLAS = {};
-  let atlasTex = null;
-  function atlas() {
-    if (atlasTex) return atlasTex;
+  const SHEETS = {};   // the sheet of each place whose plates it carries: '' New York, 'dc' Washington
+  function atlas(place = '') {
+    if (SHEETS[place]) return SHEETS[place];
     const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     g.clearRect(0, 0, W, H); g.textBaseline = 'middle'; g.textAlign = 'center';
     const put = (n, x, y, w, h, f) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); ATLAS[n] = [x + 1, y + 1, x + w - 1, y + h - 1].map((v, i) => i % 2 ? 1 - v / H : v / W); };
     const text = (s, font, col, bg, sx = 1) => (w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = col; g.font = font; const m = g.measureText(s).width; g.translate(w / 2, h / 2 + 2); g.scale(Math.min(1, w * .94 / m) * sx, 1); g.fillText(s, 0, 0); };
     put('plate', 0, 0, 256, 128, (w, h) => { g.fillStyle = '#e9e7dc'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d3266'; g.fillRect(0, 0, w, 22); g.fillStyle = '#d9a21c'; g.fillRect(0, h - 16, w, 16); g.fillStyle = '#e9e7dc'; g.font = '700 17px Arial'; g.fillText('NEW YORK', w / 2, 13); });
+    // Washington's plate of the 2010s: white, the city's name above, the words it has carried since 2000 below (the number keeps New York's pattern)
+    if (place === 'dc') put('plate', 0, 0, 256, 128, (w, h) => { g.fillStyle = '#f1f1ee'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b3a73'; g.font = '700 17px Arial'; g.fillText('WASHINGTON, DC', w / 2, 13); g.fillStyle = '#b3202c'; g.font = '700 11px Arial'; g.fillText('TAXATION WITHOUT REPRESENTATION', w / 2, h - 9, w - 12); });
     put('plateT', 256, 0, 256, 128, (w, h) => { g.fillStyle = '#e4b51e'; g.fillRect(0, 0, w, h); g.fillStyle = '#16213d'; g.font = '700 17px Arial'; g.fillText('NEW YORK', w / 2, 13); });
     put('plate43', 512, 0, 256, 128, (w, h) => { g.fillStyle = '#2b2a27'; g.fillRect(0, 0, w, h); g.fillStyle = '#d6a93a'; g.font = '700 18px Arial'; g.fillText('NY 43', w / 2, h - 18); });
     put('nypd', 0, 128, 256, 96, text('NYPD', '900 86px Arial', '#1b3f8c'));
@@ -67,7 +69,7 @@ window.CARS = (() => {
     put('ad', 0, 360, 256, 64, (w, h) => { g.fillStyle = '#c3242b'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff6e0'; g.font = '900 38px Arial'; g.fillText('SEE THE CITY', w / 2, h / 2, w - 20); });
     // what the plates' numbers are set in: 0-9, A-Z, 28 pixels each (material() below picks each vehicle's own)
     put('glyphs', 0, 432, 1024, 56, (w, h) => { g.fillStyle = '#ffffff'; g.font = '700 52px "Arial Narrow", Arial'; [...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((ch, i) => { g.save(); g.translate(i * 28 + 14, h / 2 + 2); g.scale(Math.min(1, 23 / g.measureText(ch).width), 1); g.fillText(ch, 0, 0); g.restore(); }); });
-    atlasTex = new T.CanvasTexture(c); atlasTex.anisotropy = 4; atlasTex.encoding = T.sRGBEncoding; atlasTex.generateMipmaps = true; return K.shared ? K.shared(atlasTex) : atlasTex;
+    const t = SHEETS[place] = new T.CanvasTexture(c); t.anisotropy = 4; t.encoding = T.sRGBEncoding; t.generateMipmaps = true; return K.shared ? K.shared(t) : t;
   }
   const uvOf = n => { atlas(); return ATLAS[n]; };
 
@@ -883,14 +885,14 @@ window.CARS = (() => {
   }
 
   // ---------------------------------------------------------------- the one material
-  let MAT = null, MATS = null;
+  let MATS = null; const MAT_OF = {};
   const glsl = v => { const s = String(+v.toFixed(4)); return /[.e]/.test(s) ? s : s + '.'; };
-  function material() {
-    if (MAT) return MAT;
+  function material(place = '') {
+    if (MAT_OF[place]) return MAT_OF[place];
     const full = !window.LOOK || LOOK.state.tier === 'full', o = { color: '#ffffff', roughness: .4, metalness: .2, side: T.FrontSide };
-    MAT = full ? K.mat.physical({ ...o, clearcoat: 1, clearcoatRoughness: .05 }) : K.mat(o);
+    const MAT = MAT_OF[place] = full ? K.mat.physical({ ...o, clearcoat: 1, clearcoatRoughness: .05 }) : K.mat(o);
     MAT.name = 'Vehicles'; MAT.userData.keepEnv = true;
-    const N = SURF.length, tab = SURF.map(s => new T.Color(s[1])).map(c => c.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5)), U = { uAtlas: { value: atlas() } };
+    const N = SURF.length, tab = SURF.map(s => new T.Color(s[1])).map(c => c.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5)), U = { uAtlas: { value: atlas(place) } };
     MAT.onBeforeCompile = sh => {
       sh.uniforms.uAtlas = U.uAtlas;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -1002,7 +1004,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
         }`);
     };
     MAT.customProgramCacheKey = () => 'cars2';
-    if (K.shared) K.shared(MAT); MATS = K.mat.lambert({ color: '#000000' }); if (K.shared) K.shared(MATS);
+    if (K.shared) K.shared(MAT); if (!MATS) { MATS = K.mat.lambert({ color: '#000000' }); if (K.shared) K.shared(MATS); }
     if (K.surface) K.surface.tame(MAT, .56);   // white trucks and vans in full sun keep their shape
     return MAT;
   }
@@ -1051,12 +1053,12 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
         S = { n: 0, lv: (s.car ? [0, 1, 2, 3] : [0, 1, 2]).map(l => {
           const g0 = geo(shape, l), g = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'aSurf']) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); g.boundingBox = g0.boundingBox; g.boundingSphere = g0.boundingSphere;
           for (const [k, n] of [['aFx', 4], ['aFy', 4], ['aCab', 4], ['aCol2', 4]]) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(4 * n), n));
-          const im = new T.InstancedMesh(g, material(), 4); im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(12), 3); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.name = 'Vehicles ' + shape + ' ' + l; im.userData.keep = im.userData.noContact = true; g.addEventListener('dispose', () => im.dispose()); super.add(im); return im;
+          const im = new T.InstancedMesh(g, material(this.plates), 4); im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(12), 3); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.name = 'Vehicles ' + shape + ' ' + l; im.userData.keep = im.userData.noContact = true; g.addEventListener('dispose', () => im.dispose()); super.add(im); return im;
         }) }; this.sets.set(shape, S);
       }
       S.n++; for (const im of S.lv) this.room(im, S.n, true);
       const k = s.hv ? 'box' : 'car'; let c = this.cast[k];
-      if (!c) { material(); c = this.cast[k] = new T.InstancedMesh(shades()[k], MATS, 4); c.count = 0; c.castShadow = !this.noShadow; c.receiveShadow = false; c.frustumCulled = false; c.name = 'Vehicle shadows'; c.userData.keep = true; let n = 0; c.onBeforeRender = () => { n = c.count; c.count = 0; }; c.onAfterRender = () => { c.count = n; }; super.add(c); }
+      if (!c) { material(this.plates); c = this.cast[k] = new T.InstancedMesh(shades()[k], MATS, 4); c.count = 0; c.castShadow = !this.noShadow; c.receiveShadow = false; c.frustumCulled = false; c.name = 'Vehicle shadows'; c.userData.keep = true; let n = 0; c.onBeforeRender = () => { n = c.count; c.count = 0; }; c.onAfterRender = () => { c.count = n; }; super.add(c); }
       this.room(c, c.count + 1); e.cast = c; e.ci = c.count++; this.shadow(e);
     }
     shadow(e) { mw.copy(e.m); if (e.hid) mw.makeScale(0, 0, 0); else { const w = 1 - e.fx[2] * .3 * Math.min(1, e.s.crush); mw.scale(v3.set(e.s.W * .95, e.s.H * .97 * w, e.s.L * .97)); } e.cast.setMatrixAt(e.ci, mw); e.cast.instanceMatrix.needsUpdate = true; }
@@ -1099,6 +1101,7 @@ float sc = smoothstep( .57, .72, cN3( vP * vec3( 7., 10., 6. ) + cSeed ) + wreck
   // An everyday vehicle for a builder that only has a colour and a place: yellow is a cab, the rest a street's mix.
   const MIX = ['sedan', 'suv', 'compact', 'sedan', 'minivan', 'suv', 'sedan', 'van', 'compact', 'pickup', 'sedan', 'suv'];
   const any = (col, x, z) => { const c = new T.Color(col); if (c.r > .8 && c.g > .5 && c.b < .3) return Math.abs(Math.sin(x * 3.7 + z)) < .3 ? 'nv200' : 'taxi'; return MIX[Math.floor(Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453)) % MIX.length]; };
-  const of = parent => { let f = fleets.get(parent); if (!f) { f = new Fleet(); fleets.set(parent, f); parent.add(f); } return f; };
+  // plates: 'dc' for a fleet with Washington's number plates; asked for before its first vehicle. Without it, New York's.
+  const of = (parent, plates) => { let f = fleets.get(parent); if (!f) { f = new Fleet(); fleets.set(parent, f); parent.add(f); } if (plates && !f.list.length) f.plates = plates; return f; };
   return { of, any, cut, Fleet, kind, len: lenOf, SHAPE, PART, geo, mesh, material };
 })();

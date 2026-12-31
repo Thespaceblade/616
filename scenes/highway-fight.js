@@ -49,7 +49,7 @@
     W.debris({ x: 6, z: 25.6, r: 4, n: 420, kind: 'glass', dir: [3, 0] }); W.debris({ x: -5, z: 27, r: 7, n: 110 }); W.debris({ x: 4.6, z: 26.8, r: 2.6, n: 70, kind: 'casing' }); W.debris({ x: -5, z: 20, r: 5, n: 60, kind: 'stone' }); W.skid([[14, 24.4], [11, 24.8], [9.6, 25.4]]);
     return W;
   }
-  const CAMS = { main: { p: [11.6, 2.7, 33], t: [-2.6, 3.7, 15], fov: 55 }, mainTall: { p: [4.6, 2.3, 38.4], t: [4.2, 3.9, 22], fov: 71 }, duel: { p: [2.7, 1.45, 28.7], t: [1.15, 1.12, 25], fov: 40 }, duelTall: { p: [2.3, 1.5, 30.6], t: [1.3, 1.15, 25], fov: 50 }, deck: { p: [-2.1, 9.25, 14.9], t: [-5.6, 8.75, 13], fov: 48 }, deckTall: { p: [-1.7, 9.35, 15], t: [-5.6, 8.7, 13.5], fov: 58 } };
+  const CAMS = { main: { p: [11.6, 2.7, 33], t: [-2.6, 3.7, 15], fov: 55 }, mainTall: { p: [-3.9, 2, 33.4], t: [4.36, 2.7, 24.7], fov: 68 }, duel: { p: [2.7, 1.45, 28.7], t: [1.15, 1.12, 25], fov: 40 }, duelTall: { p: [2.3, 1.5, 30.6], t: [1.3, 1.15, 25], fov: 50 }, deck: { p: [-2.1, 9.25, 14.9], t: [-5.6, 8.75, 13], fov: 48 }, deckTall: { p: [-1.7, 9.35, 15], t: [-5.6, 8.7, 13.5], fov: 58 } };
   const pick = n => (innerWidth < innerHeight * .8 && CAMS[n + 'Tall']) || CAMS[n], points = () => [{ id: '', name: 'Under the freeway', ...pick('main') }, { id: 'duel', name: 'Steel against the shield', ...pick('duel'), orbit: { az: [-.7, .6], dist: [.6, 1.5], polar: [1.1, 1.56] }, camFloor: .5 }, { id: 'deck', name: 'On the bridge', ...pick('deck'), orbit: { az: [-.3, .35], dist: [.6, 1.1], polar: [1.1, 1.5] }, camFloor: HIGHWAY.DECK + .8 }];
   async function build(S) {
     S.key = 'highwayFight'; S.year = 2014; S.anchors = S.anchors || {};

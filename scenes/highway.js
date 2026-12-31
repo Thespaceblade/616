@@ -21,6 +21,7 @@
   }
 
   async function build(S) {
+    CARS.of(S, 'dc');   // Washington's number plates on every vehicle here
     const k = K.kit({ to: S, ...K.kit.baked }), { shape: Q } = K.kit, conc = K.surface('concrete'), steel = K.surface('steelwork'), metal = K.surface('metal'), box = (f, c, ...a) => k.put(Q.cube, f, c, ...a), R = K.rng(395);
     const road = (tint, m = 9) => K.std(tint, .92, 0, { map: K.ground.scaled(K.surfaces.road(), m) }), walkMat = K.std('#c9c5bb', .9, 0, { map: K.ground.scaled(K.surfaces.walk(), 6) });
     const flat = (mat, x, z, w, d, y) => { const g = new T.PlaneGeometry(w, d); g.rotateX(-PI / 2); g.translate(x, y, z); const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i), p.getZ(i)); const m = new T.Mesh(g, mat); m.receiveShadow = true; S.add(m); return m; };
