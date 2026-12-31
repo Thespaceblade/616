@@ -18,7 +18,8 @@ A film has a wordmark here only if, on 2026-12-30, its source on Commons
 
 1. carried the PD-textlogo tag. A Creative Commons licence, or CC0, given by an uploader who does not own the title does not count;
 2. had no deletion request open;
-3. could be brought down to the plain outline of its letters and still be the film's title.
+3. could be brought down to the plain outline of its letters and still be the film's title;
+4. was not a user's redrawing that differs from the official title, or that could not be checked against it.
 
 To take one out, delete the SVG, remove `logo` from the film in `pages/data.js` and run the tool: the badge goes back to plain lettering.
 
@@ -29,12 +30,9 @@ same amount both ways. "Traced" means that the source is a bitmap and its outlin
 
 | File | Film | Source on Wikimedia Commons | Where Commons says it is from | Made here |
 | --- | --- | --- | --- | --- |
-| `captain-america-the-first-avenger.svg` | Captain America: The First Avenger | [Captain America The First Avenger 2011 Movie Logo.svg](https://commons.wikimedia.org/wiki/File:Captain_America_The_First_Avenger_2011_Movie_Logo.svg) | Redrawn by the uploader, Shyamal | Outline as it is |
-| `iron-man.svg` | Iron Man | [Iron Man - 2008 movie logo.svg](https://commons.wikimedia.org/wiki/File:Iron_Man_-_2008_movie_logo.svg) | Redrawn by the uploader, Versedi | Outline as it is |
 | `iron-man-2.svg` | Iron Man 2 | [Marvel Studios' Iron Man 2 Logo.png](https://commons.wikimedia.org/wiki/File:Marvel_Studios%27_Iron_Man_2_Logo.png) | Disney+ | Traced |
 | `the-incredible-hulk.svg` | The Incredible Hulk | [Marvel Studios' The Incredible Hulk Logo.png](https://commons.wikimedia.org/wiki/File:Marvel_Studios%27_The_Incredible_Hulk_Logo.png) | Disney+ | Traced. "The Incredible" is cut out of the large letters and solid between them |
 | `the-avengers.svg` | Marvel's The Avengers | [The Avengers Logo Black.svg](https://commons.wikimedia.org/wiki/File:The_Avengers_Logo_Black.svg) | Press kit of the film | Outline as it is |
-| `iron-man-3.svg` | Iron Man 3 | [Iron Man 3 - 2013 movie logo.svg](https://commons.wikimedia.org/wiki/File:Iron_Man_3_-_2013_movie_logo.svg) | Redrawn by the uploader, Versedi | Outline as it is |
 | `thor-the-dark-world.svg` | Thor: The Dark World | [Thor The Dark World Logo.svg](https://commons.wikimedia.org/wiki/File:Thor_The_Dark_World_Logo.svg) | Production notes of the film (PDF) | Outline as it is |
 | `captain-america-the-winter-soldier.svg` | Captain America: The Winter Soldier | [Captain America The Winter Soldier logo.png](https://commons.wikimedia.org/wiki/File:Captain_America_The_Winter_Soldier_logo.png) | A clip-art site, ya-webdesign.com | Traced |
 | `ant-man.svg` | Ant-Man | [Marvel Studios' Ant-Man.png](https://commons.wikimedia.org/wiki/File:Marvel_Studios%27_Ant-Man.png) | Disney+ | Traced |
@@ -48,15 +46,14 @@ same amount both ways. "Traced" means that the source is a bitmap and its outlin
 | `spider-man-brand-new-day.svg` | Spider-Man: Brand New Day | [Spider-Man Brand New Day Logo.svg](https://commons.wikimedia.org/wiki/File:Spider-Man_Brand_New_Day_Logo.svg) | marvel.com | Front of the letters only, without their depth |
 | `avengers-doomsday.svg` | Avengers: Doomsday | [Avengers Doomsday logo.png](https://commons.wikimedia.org/wiki/File:Avengers_Doomsday_logo.png) | Marvel Studios | Traced |
 
-Iron Man, Iron Man 3 and Captain America: The First Avenger are redrawings by Commons users, not studio files. They have not been held against
-official art; a redrawing of Iron Man 2 by the same user as the other two proved heavier and tighter than the title on Disney+, so it is not used.
-
 ## Films in plain lettering
 
-These have no wordmark: no file met all three conditions. Their badges give the name in Jost, which copies no title.
+These have no wordmark: no file met all four conditions. Their badges give the name in Jost, which copies no title.
 
 | Film | Why |
 | --- | --- |
+| Captain America: The First Avenger | The tagged file is a redrawing, heavier and tighter than the title on Disney+ and with a smaller subtitle. The official image has a deletion request open |
+| Iron Man and Iron Man 3 | The tagged files are redrawings that could not be checked. The Iron Man 2 by the same user was heavier and tighter than the title on Disney+ |
 | Avengers: Age of Ultron | One file is CC BY-SA from an uploader who does not own the title; the other has a deletion request open |
 | Captain America: Civil War | The tagged file is textured artwork, one title laid over another: its outline alone is not the title. The other is CC BY-SA from an uploader |
 | Doctor Strange | CC BY-SA from uploaders only. The tagged file is the Sanctum's window, not the title |

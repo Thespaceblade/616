@@ -28,12 +28,12 @@ window.PLACES = {
 // One badge per film, drawn by ui.js. logo = its wordmark in film-logos.js (sources and terms: assets/films/SOURCES.md); a film
 // without one has its name in plain lettering: t, and sub on a second line. c = plate colour, k = colour of the lettering and the year tag.
 window.FILMS = {
-  'Captain America: The First Avenger': { phase: 1, logo: 'captain-america-the-first-avenger', t: 'Captain America', sub: 'The First Avenger', c: '#0d1424', k: '#dfe4ea' },
-  'Iron Man': { phase: 1, logo: 'iron-man', t: 'Iron Man', c: '#140c07', k: '#e8b44c' },
+  'Captain America: The First Avenger': { phase: 1, t: 'Captain America', sub: 'The First Avenger', c: '#0d1424', k: '#dfe4ea' },
+  'Iron Man': { phase: 1, t: 'Iron Man', c: '#140c07', k: '#e8b44c' },
   'Iron Man 2': { phase: 1, logo: 'iron-man-2', t: 'Iron Man 2', c: '#140c07', k: '#e8b44c' },
   'The Incredible Hulk': { phase: 1, logo: 'the-incredible-hulk', t: 'The Incredible Hulk', c: '#08090a', k: '#a9cf5e' },
   "Marvel's The Avengers": { phase: 1, logo: 'the-avengers', t: 'Avengers', c: '#0e1a2b', k: '#dfe6ee' },
-  'Iron Man 3': { phase: 2, logo: 'iron-man-3', t: 'Iron Man 3', c: '#140c07', k: '#e8b44c' },
+  'Iron Man 3': { phase: 2, t: 'Iron Man 3', c: '#140c07', k: '#e8b44c' },
   'Thor: The Dark World': { phase: 2, logo: 'thor-the-dark-world', t: 'Thor', sub: 'The Dark World', c: '#10161c', k: '#cfd8de' },
   'Captain America: The Winter Soldier': { phase: 2, logo: 'captain-america-the-winter-soldier', t: 'Captain America', sub: 'The Winter Soldier', c: '#22303a', k: '#d5dee3' },
   'Avengers: Age of Ultron': { phase: 2, t: 'Avengers', sub: 'Age of Ultron', c: '#131519', k: '#d5d9df' },
