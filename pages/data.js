@@ -93,6 +93,8 @@ window.EVENTS = [
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
   // The Washington scenes all show their events.
+  { id: 'elevatorFight', where: 'dc', y: 2014.08, year: '2014', title: 'The elevator fight', place: 'The Triskelion, Theodore Roosevelt Island', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
+    text: "Steve Rogers fights off Brock Rumlow, Jack Rollins and their S.T.R.I.K.E. men, one wrist cuffed to the wall, in a glass elevator of the Triskelion." },
   { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Steve Rogers's team turns Hydra's helicarriers on each other, and one of them runs into the Triskelion, on the Potomac." },
   { id: 'ultron', y: 2015, year: '2015', title: 'Ultron wakes up', place: 'Avengers Tower', boro: 'Manhattan', film: 'Avengers: Age of Ultron', rel: '2015',
