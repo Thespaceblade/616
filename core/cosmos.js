@@ -54,7 +54,8 @@
 //   from       { alt: 2.4 (planet radii over the ground), el: 1.38, az: -.5 (radians off the opening's bearing), fov: 44 }
 //   high       12            how many times further off than at the opening the scene is met     sink  1.2   radians it is met from (elevation)
 //   mid        .56           when the scene takes the planet's place, inside the cloud          veil  .15   how long the cloud takes to close, in k
-//   cloud      '#c9d2da'     colour of that cloud
+//   cloud      colour of that cloud. Default: from the planet's cloud over to the scene's haze
+//   reach      S.far         metres round the opening that are drawn. S.far is raised, once, so that they are also seen from the farthest point of the way
 //   A place without air, all in one space (the Kyln, Knowhere):
 //   path       [{ p: [x, y, z], t: [x, y, z] looked at (default: along the way), fov, k }, ...]   from the start on; S.cam is added at the end
 //   from, eye, to     the short way to the same: start, the opening it goes through, a last point on the way
@@ -176,7 +177,7 @@ window.COSMOS = (() => {
       if ( sz > 0. ) c += env > .5 ? sc * smoothstep( .26, .10, a ) * 9. : sc * ( smoothstep( sz * 1.04, sz * .96, a ) * 34. + .55 * exp( - a / ( sz * 1.6 ) ) + .06 * exp( - a * 7. ) );
       gl_FragColor = vec4( c, 1. ); ${OUT} }`;
   const STAR_V = `attribute vec4 aS; attribute vec3 aC; varying vec4 vC; uniform samplerCube map; uniform float px, k;
-    void main() { gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; float through = texture( map, position ).a; float f = aS.x * k * mix( .06, 1., through * through ), d = clamp( sqrt( f ) * 1.5, 1.15, 5.5 ); gl_PointSize = d * px + 1.; vC = vec4( aC * f / ( d * d ) * 1.9, d ); if ( f < .004 ) gl_Position = vec4( 2., 2., 2., 1. ); }`;
+    void main() { gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; float through = texture( map, position ).a; float f = aS.x * k * 1.7 * mix( .06, 1., through * through ), d = clamp( sqrt( f ) * 1.5, 1.15, 5.5 ); gl_PointSize = d * px + 1.; vC = vec4( aC * f / ( d * d ) * 1.9, d ); if ( f < .004 ) gl_Position = vec4( 2., 2., 2., 1. ); }`;
   const STAR_F = `varying vec4 vC; void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = dot( q, q ); if ( r > 1. ) discard; gl_FragColor = vec4( vC.rgb * ( exp( - r * 5. ) * 1.4 ), 1. ); ${OUT} }`;
   function space(S, opts = {}) {
     const o = { seed: 1, stars: 1, band: {}, nebula: 'gold', sun: {}, light: {}, exposure: 1, gain: 1, keep: false, ...opts }, few = lite(), group = new T.Group(); group.name = 'Space'; group.userData.keep = true;
@@ -203,7 +204,7 @@ window.COSMOS = (() => {
     }
     function apply(p) {
       const list = o.nebula ? Array.isArray(o.nebula) ? o.nebula : NEBULAE[o.nebula] || NEBULAE.gold : [];
-      for (let i = 0; i < 4; i++) { const c = list[i]; nu.nA.value[i].set(0, 0, 0, 0); if (!c) continue; const d = dirOf(c.at); nu.nA.value[i].set(d.x, d.y, d.z, c.size ?? .9); nu.nD.value[i].set(c.density ?? 1, c.dust ?? 1, (c.seed ?? i * 2.3) + 1.7, (c.glow ?? 1) * 1.15); nu.nC.value[i].set(c.colour || '#ffb45e').convertSRGBToLinear(); nu.nE.value[i].set(c.colour2 || '#8c3b34').convertSRGBToLinear(); }
+      for (let i = 0; i < 4; i++) { const c = list[i]; nu.nA.value[i].set(0, 0, 0, 0); if (!c) continue; const d = dirOf(c.at); nu.nA.value[i].set(d.x, d.y, d.z, c.size ?? .9); nu.nD.value[i].set(c.density ?? 1, c.dust ?? 1, (c.seed ?? i * 2.3) + 1.7, (c.glow ?? 1) * 3.4); nu.nC.value[i].set(c.colour || '#ffb45e').convertSRGBToLinear(); nu.nE.value[i].set(c.colour2 || '#8c3b34').convertSRGBToLinear(); }
       nu.seed.value = o.seed; nu.band.value = o.band === false ? 0 : o.band?.strength ?? 1; nu.axis.value.copy(dirOf(o.band?.axis, [.2, 1, .1]));
       const s = o.sun === false ? null : o.sun || {}; sun.copy(dirOf(s?.at ?? S.sunAt)); du.sc.value.set(s?.colour || '#fff1dc').convertSRGBToLinear().multiplyScalar(s?.power ?? 1); du.sz.value = s ? (s.size ?? 1.2) * D2 / 2 : 0; du.gain.value = o.gain;
       if (!p || ['seed', 'nebula', 'band'].some(k => k in p)) { pic.begin(); du.map.value = pic.texture; reflect(); } else if ('sun' in p) reflect(); if (!p || ['seed', 'stars', 'band'].some(k => k in p)) sow();
@@ -278,7 +279,7 @@ window.COSMOS = (() => {
           vec3 L = aK.w > .5 ? lit( p ) : vec3( smoothstep( - .003, .01, nd ) ); vec3 w = cc * ( sc * L * ( max( nd, 0. ) * .75 + .12 * smoothstep( - .1, .3, nd ) ) * sh * .92 + sc * aB * .22 * max( nd + .15, 0. ) + pK.w * vec3( .55, .7, 1. ) ); float a = smoothstep( 0., .55, c ) * .97; col = mix( col, w, a ); al = max( al, a ); } }
       if ( aK.w > .5 ) {
         float t0 = max( A.x, 0. ), t1 = hit ? B.x : A.y, dt = ( t1 - t0 ) / 10., mu = dot( d, sd ), ph = .06 * ( 1. + mu * mu ), gm = .78, pm = .08 * ( 1. - gm * gm ) / pow( 1. + gm * gm - 2. * gm * mu, 1.5 ); vec3 od = vec3( 0. ); float j = cxIgn( gl_FragCoord.xy );
-        for ( int i = 0; i < 10; i ++ ) { vec3 p = o + d * ( t0 + ( float( i ) + j ) * dt ); float dn = exp( - max( length( p ) - 1., 0. ) / aK.x ) * dt / aK.x; vec3 st = ( aB + aM ) * dn; vec3 L = lit( p ); air += exp( - od - st * .5 ) * dn * L * ( aB * ph + aM * pm ) * 17.; od += st; }
+        for ( int i = 0; i < 10; i ++ ) { vec3 p = o + d * ( t0 + ( float( i ) + j ) * dt ); float dn = exp( - max( length( p ) - 1., 0. ) / aK.x ) * dt / aK.x; vec3 st = ( aB + aM ) * dn; vec3 L = lit( p ); air += exp( - od - st * .5 ) * dn * L * ( aB * ph + aM * pm ) * 6.5; od += st; }
         vec3 tr = exp( - od ); col = col * tr + sc * air; al = max( al, 1. - dot( tr, vec3( .3333 ) ) );
       }
       gl_FragColor = vec4( col, 1. ); ${OUT} float cover = al; gl_FragColor.rgb += ( cxIgn( gl_FragCoord.xy + 7. ) - .5 ) / 400. * cover; gl_FragColor.a = cover;
@@ -305,7 +306,7 @@ window.COSMOS = (() => {
     const undo = before(S, (cam, r) => {
       if (!mesh.visible) return; const e = cam.matrixWorld.elements;
       if (h.eye) U.pc.value.copy(h.eye); else if (o.at) { at.copy(vec(o.at)); U.pc.value.set((e[12] - at.x) / o.radius, (e[13] - at.y) / o.radius, (e[14] - at.z) / o.radius); } else U.pc.value.copy(dirOf(o.dir)).multiplyScalar(-1 / sin(min(179, o.angle) * D2 / 2));
-      U.sd.value.copy(o.sun ? dirOf(o.sun) : S.sunAt || (S.sunLight ? at.copy(S.sunLight.position).sub(S.sunLight.target.position).normalize() : dirOf())); U.sc.value.set('#fff6ea').convertSRGBToLinear().multiplyScalar(3 * o.power);
+      U.sd.value.copy(o.sun ? dirOf(o.sun) : S.sunAt || (S.sunLight ? at.copy(S.sunLight.position).sub(S.sunLight.target.position).normalize() : dirOf())); U.sc.value.set('#fff6ea').convertSRGBToLinear().multiplyScalar(1.9 * o.power);
       q0.setFromEuler(new T.Euler(...o.turn)).multiply(q1.setFromAxisAngle(Y, o.spin * clock)).invert(); U.rot.value.setFromMatrix4(M.makeRotationFromQuaternion(q0)); q0.premultiply(q1.setFromAxisAngle(Y, -cl.speed * clock)); U.crot.value.setFromMatrix4(M.makeRotationFromQuaternion(q0));
       U.pQ.value.w = 2 / (cam.projectionMatrix.elements[5] * max(1, r.getDrawingBufferSize(size).y));
     });
@@ -321,9 +322,9 @@ window.COSMOS = (() => {
         al = smoothstep( 1. - a * 1.35, 1.32 - a * 1.35, s + .22 * a ); gl_FragColor = vec4( col * ( .80 + .42 * smoothstep( .3, .7, s ) ), a >= 1. ? 1. : al ); }
       ${OUT} }`;
   function veil(S) {
-    const U = { ...noise(), a: u(0), z: u(0), asp: u(1), kind: u(0), col: u(C('#c9d2da')) }, m = K.mat.shader({ uniforms: U, vertexShader: VS2, fragmentShader: NOISE + VEIL_F, transparent: true, depthTest: false, depthWrite: false, fog: false });
+    const U = { ...noise(), a: u(0), z: u(0), asp: u(1), kind: u(0), col: u(C('#c9d2da')) }, m = K.mat.shader({ uniforms: U, vertexShader: VS2, fragmentShader: NOISE + VEIL_F, transparent: true, depthFunc: T.AlwaysDepth, depthWrite: false, fog: false });
     const q = asSky(new T.Mesh(quad(), m), 1e6); q.name = 'Veil'; q.visible = false; S.add(q); before(S, cam => { U.asp.value = cam.aspect; });
-    return { mesh: q, put(a, z = 0, kind = 'cloud', colour) { q.visible = a > .003; U.a.value = clamp(a); U.z.value = z; U.kind.value = kind === 'dark' ? 1 : 0; if (colour) U.col.value.set(colour).convertSRGBToLinear(); } };
+    return { mesh: q, put(a, z = 0, kind = 'cloud', colour) { q.visible = a > .003; m.depthWrite = a > .75; U.a.value = clamp(a); U.z.value = z; U.kind.value = kind === 'dark' ? 1 : 0; if (colour) U.col.value.set(colour).convertSRGBToLinear(); } };
   }
 
   // ------------------------------------------------------------------ the way in
@@ -331,7 +332,7 @@ window.COSMOS = (() => {
   const eyeOf = (a, out = V()) => out.set(sin(a.az) * cos(a.el), sin(a.el), cos(a.az) * cos(a.el)).multiplyScalar(a.d).add(a.q);
   const turned = (a, b) => atan2(sin(b - a), cos(b - a));
   function approach(S, opts = {}) {
-    const o = { dur: 4, back: 2.2, mid: .56, veil: .15, cloud: '#c9d2da', high: 12, sink: 1.2, calls: [], stay: [], ...opts }, end = () => poseOf(V(...S.cam.p), V(...S.cam.t), S.cam.fov), air = !(o.path || Array.isArray(o.from) || o.from?.isVector3);
+    const o = { dur: 4, back: 2.2, mid: .56, veil: .15, cloud: null, high: 12, sink: 1.2, calls: [], stay: [], ...opts }, end = () => poseOf(V(...S.cam.p), V(...S.cam.t), S.cam.fov), air = !(o.path || Array.isArray(o.from) || o.from?.isVector3);
     const f = air ? { alt: 2.4, el: 1.38, az: -.5, fov: 44, ...o.from } : null; let body = o.body || null, stars = null; const far = [];
     if (air) { if (!body) { const sun = S.sunAt || (S.sunLight ? S.sunLight.position.clone().sub(S.sunLight.target.position).normalize() : null); stars = space(S, { ...(sun ? { sun: { at: sun } } : {}), nebula: 'violet', ...(Array.isArray(o.space) ? {} : o.space), keep: true }); body = planet(S, { surface: 'rock', sun: stars.sun, turn: [.4, .3, 0], ...o.planet }); far.push(stars.group, body.mesh); } else { far.push(body.mesh); } }
     if (Array.isArray(o.space)) far.push(...o.space); const cover = air || o.dark ? veil(S) : null, whole = o.whole ?? !air;
@@ -357,12 +358,15 @@ window.COSMOS = (() => {
       const a = L[max(0, i - 1)], b = L[i], c = L[i + 1], d = L[min(n - 1, i + 2)], A = i ? a : b, D = i < n - 2 ? d : c, sp = v => spline(A[v], b[v], c[v], D[v], A.k, b.k, c.k, D.k, k, V());
       return poseOf(sp('p'), sp('t'), lerp(b.fov, c.fov, ss(b.k, c.k, k)));
     }
+    // what stands round the opening must not be cut off from the farthest point of the way either
+    { const c = V(...S.cam.p), e = V(), was = S.far || 9000, d = air ? max(...[0, .2, .4].map(x => eyeOf(descend(o.mid + x * (1 - o.mid)), e).distanceTo(c))) : max(...route().map(q => q.p.distanceTo(c))); S.far = max(was, hypot(d, o.reach ?? was)); }
+    const tone = C(), A0 = C(), B0 = C(), cloudAt = k => { if (o.cloud) return o.cloud; const f = S.scene.fog; A0.set(body.options.clouds?.colour || '#ffffff').multiplyScalar(.62); if (f) { B0.copy(f.color); if (!lite()) B0.convertLinearToSRGB(); } else B0.copy(A0); return tone.copy(A0).lerp(B0, ss(o.mid - o.veil * .8, o.mid + o.veil * .5, k)); };
     const pose = k => k >= 1 ? end() : air ? descend(clamp(k)) : fly(k);
     let sides = o.calls.map(() => null);
     function show(k) {
       const out = air && k < o.mid; if (air) { for (const x of far) x.visible = out; if (out) { const a = 1 + dive(k); (body.eye ||= V()).set(0, a, 0); } else body.eye = null; swap(out); }
       else if (far.length) for (const x of far) x.visible = k < (o.dark?.k ?? 1);
-      if (cover) { const m = air ? o.mid : o.dark.k, w = air ? o.veil : o.dark.veil ?? .1, a = k <= 0 || k >= 1 ? 0 : 1 - ss(w * .25, w * (k > m ? 1.7 : 1), abs(k - m)); cover.put(a, k * 5, air ? 'cloud' : 'dark', o.cloud); }
+      if (cover) { const m = air ? o.mid : o.dark.k, w = air ? o.veil : o.dark.veil ?? .1, a = k <= 0 || k >= 1 ? 0 : 1 - ss(w * .25, w * (k > m ? 1.7 : 1), abs(k - m)); cover.put(a, k * 5, air ? 'cloud' : 'dark', air ? cloudAt(k) : null); }
       o.calls.forEach((c, i) => { const inside = k >= c.k; if (sides[i] !== inside || k <= 0 || k >= 1) { sides[i] = inside; c.f(inside, k); } }); redraw();
     }
     const h = S.approach = { dur: o.dur, back: o.back, pose, show, options: o, body, space: stars, test(k, cam) { const p = pose(k); show(k); eyeOf(p, cam.position); cam.up.set(0, 1, 0); cam.lookAt(p.q); cam.fov = p.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return p; } };

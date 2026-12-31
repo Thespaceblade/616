@@ -56,7 +56,7 @@
     tools.append(slide('second', 0, 30, S.still || 0, window.moment));
     // The part of the flight that comes after the jump: played by a button here, by the flight itself on the map.
     const A = S.approach, W = S.move; if (!A && !W) return;
-    window.travel = k => { const c = v.cam; if (A) A.test(k, c); else W.at(k, c); c.updateProjectionMatrix(); NYC.redraw(3); };
+    window.travel = k => { const c = v.cam, q = v.controls; q.minDistance = 0; q.maxDistance = 1e9; q.minPolarAngle = 0; q.maxPolarAngle = Math.PI; if (A) q.target.copy(A.test(k, c).q); else q.target.copy(W.at(k, c).t); c.updateProjectionMatrix(); NYC.redraw(3); };
     const play = (from, to, dur) => { const t0 = performance.now(); v.controls.enabled = false; const step = n => { const u = Math.min(1, (n - t0) / dur / 1000); window.travel(from + (to - from) * u); if (u < 1) requestAnimationFrame(step); else v.controls.enabled = true; }; requestAnimationFrame(step); };
     tools.append($('button', { textContent: A ? 'arrive' : 'go through', onclick: () => play(0, 1, A ? A.dur : 14) }), $('button', { textContent: A ? 'leave' : 'and back', onclick: () => play(1, 0, A ? A.back : 9) }), slide('way', 0, 1, 1, window.travel));
   }
