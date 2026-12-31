@@ -6,10 +6,10 @@
 //   jump      the galaxy of the Guardians: a honeycomb closes over the picture, and one hexagonal gate after another goes by
 //
 // A place takes one with `via` in pages/data.js (PLACES), and its scene with the same `via` in engine.js (STUB). Each way has one
-// gate on the globe (GATES in data.js, drawn by core/world.js), which stands for all the places behind it.
+// gate (GATES in data.js, drawn by core/world.js), on the globe or far off in its sky, which stands for all the places behind it.
 // Each is a fragment shader. a: how far it has closed, 0 to 1, and at 1 nothing shows through. go: 1 when it opens on the far side.
 // t: seconds since it closed. b: the far end, 0 to 1, once the next world can be drawn. z: how far along it the camera is. asp: width over height. c: its middle on the screen.
-// foot: where across the screen it starts from, the gate on the globe (else its middle). It must not flash: brightness changes slowly, whatever goes by.
+// foot: where across the screen it starts from, the gate (else its middle). It must not flash: brightness changes slowly, whatever goes by.
 window.CROSSINGS = (() => {
   const HEAD = `uniform float a, z, asp, go, t, b, foot; uniform vec2 c; varying vec2 u;
     float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }

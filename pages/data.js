@@ -25,11 +25,11 @@ window.PLACES = {
   beyond: { name: 'Beyond Earth' },
   asgard: { name: 'Asgard', via: 'bifrost' },
 };
-// The ways off the Earth (core/crossings.js), for places with `via`. Each has one gate on the globe, over `at`, that stands for every place
-// on it; it shows once one of them has an event, under that place's name while there is only one.
-// The Bifrost comes down near Puente Antiguo, New Mexico, in Thor. The jump stands over St. Charles, Missouri, Peter Quill's home town.
+// The ways off the Earth (core/crossings.js), for places with `via`. Each has one gate, that stands for every place on it; it shows once
+// one of them has an event, under that place's name while there is only one. With `at` it hangs over that spot on the globe: the jump, over
+// St. Charles, Missouri, Peter Quill's home town. Without, it is an island far off in the sky, on no spot of the Earth: Asgard.
 window.GATES = {
-  bifrost: { name: 'The Nine Realms', at: [35.37, -105.95] },
+  bifrost: { name: 'The Nine Realms' },
   jump: { name: 'Across the galaxy', at: [38.78, -90.48] },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.

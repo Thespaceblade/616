@@ -89,7 +89,7 @@ engine: {
   const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'malibuAttack', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all; via: how it is reached then (core/crossings.js; without one, by an incursion),
-  // and `at` is where on the Earth the way there starts, as in GATES (pages/data.js).
+  // and `at` is where on the Earth the way there starts, as in GATES (pages/data.js); [0, 0] for one that starts from no place on it.
   const STUB = { battleworld: { at: [40.7095, -74.0112], r: 600, sky: 0, bare: true, away: true, beyond: true }, leipzig: { at: [51.41856, 12.22113], r: 3000, bare: true, away: true },
     caveescape: { at: [34.85, 71.1], r: 1400, sky: 0, bare: true, away: true },
     hydraTrain: { at: [47.1, 12.7], r: 900, sky: 0, bare: true, away: true },
@@ -608,7 +608,9 @@ engine: {
   const mouth = S => { const h = shot(S.cam, S); h.d *= 1.3; return h; };
   // On the globe: straight above a scene's place (above New York for any scene there). A bearing there is a longitude and
   // an elevation a latitude.
-  const GLOBE = 1000, above = key => { const [la, lo] = zone(key) === 'nyc' ? MAP0.c : whereIs(key); return { q: new T.Vector3(), d: GLOBE * (via(key) === 'jump' ? 1.5 : 1.16), el: la * Math.PI / 180, az: lo * Math.PI / 180, fov: 36 }; };
+  // (from: the pose a flight is in. A way that starts from no place on the Earth starts from its island, core/world.js.)
+  const afar = key => !!via(key) && !window.GATES?.[via(key)]?.at;
+  const GLOBE = 1000, above = (key, from) => { if (afar(key)) { const W = built.get('world'); if (W?.island) return W.island(from); } const [la, lo] = zone(key) === 'nyc' ? MAP0.c : whereIs(key); return { q: new T.Vector3(), d: GLOBE * (via(key) === 'jump' ? 1.5 : 1.16), el: la * Math.PI / 180, az: lo * Math.PI / 180, fov: 36 }; };
   // On the ground: where a flight to or from the globe takes hold of a scene or of the map.
   const aloft = S => { if (S.key === 'today') return { ...shot(S.cam, S), d: 36000, el: 1.2 }; const h = hover(S); h.d *= 1.8; return h; };
   function leg(a, b, dur, last) {
@@ -1154,6 +1156,15 @@ engine: {
         swap(v, W, above(cur.key)); return nextLeg(v);
       }
       if (beyond) { const g = leg(here, shot(cur.cam, cur), 2.6); g.globe = true; g.rise = 0; g.from = tr.out; tr.out = false; return g; }
+      if (here.q.lengthSq() > 1 && !afar(to)) {   // from the island, or on the way to it: back before the Earth first
+        const g = leg(here, { q: new T.Vector3(), d: GLOBE * 3.2, el: here.el, az: here.az, fov: 36 }, 1.8); g.from = tr.out; tr.out = false; tr.near = false; return g;
+      }
+      if (!tr.near && !tr.seen && afar(to)) {   // out towards the island, until it stands clear in the view
+        tr.seen = true; const g = leg(here, { ...above(to, here), d: 1900 }, 2.4); g.rise = here.d < GLOBE * 2 ? 700 : 0; g.from = tr.out; tr.out = false; g.dur = Math.max(g.dur, g.from ? 3 : 2.2); return g;
+      }
+      if (!tr.near && afar(to)) {   // and in to it
+        tr.near = true; const g = leg(here, above(to, here), 2); g.rise = 0; g.into = tr.cloud = true; g.dur = Math.max(g.dur, 1.8); return g;
+      }
       if (!tr.near) {   // round it, rising with the distance, and down
         tr.near = true; const b = above(to), g = leg(here, b, 3), f = (p, w) => Math.cos(p.el) * Math.cos(w.el) * Math.cos(p.az - w.az) + Math.sin(p.el) * Math.sin(w.el);
         g.rise = GLOBE * Math.max(0, Math.min(1.7, Math.acos(T.MathUtils.clamp(f(here, b), -1, 1)) * 1.5) - Math.max(0, (Math.max(here.d, b.d) / GLOBE - 1.3) * .6));
@@ -1664,7 +1675,7 @@ engine: {
   // One scene into the viewport and scissor already set.
   function paint(S, cam, target, r) {
     renderer.toneMappingExposure = S.exposure;
-    if (S.cull) { cam.updateMatrixWorld(); S.cull(cam); }
+    if (S.cull) { cam.updateMatrixWorld(); S.cull(cam, views.some(v => v.trip)); }
     lamps(S);
     if (window.LOOK) LOOK.render(renderer, S, cam, target, r); else renderer.render(S.scene, cam);
     S.drawn = true;
