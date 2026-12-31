@@ -187,7 +187,7 @@ window.WINTER = (() => {
   // ---------- Natasha Romanoff and Sam Wilson
   function natasha(S, x, z, o = {}) {
     const f = CH.figure(S, 'civilian', x, z, { lod: 0, scale: .95, hands: 'relaxed', ...o, build: 'female', outfit: 'longcoat', coat: { len: .05, open: .2, flare: .03, ...o.coat }, hair: 'wavy', beard: '', head: 'blackwidow' }), r = f.rig; r.faceName = 'blackwidow';
-    paint(f, { ...skin('#e6b796'), '#17171a': '#2b2220', '#0c0c0e': '#3a3d42' }); locks(f, '#93371e'); wear(f, { seat: '#262b36', thigh: '#262b36', shin: '#262b36' }); boots(f, '#1c1817', { top: 1.78 }); return named(f, 'Natasha Romanoff');
+    paint(f, { ...skin('#d3a283'), '#17171a': '#2b2220', '#0c0c0e': '#3a3d42' }); locks(f, '#93371e'); wear(f, { seat: '#262b36', thigh: '#262b36', shin: '#262b36' }); boots(f, '#1c1817', { top: 1.78 }); return named(f, 'Natasha Romanoff');
   }
   function sam(S, x, z, o = {}) {
     const f = CH.figure(S, 'civilian', x, z, { lod: 0, scale: .967, hands: 'fist', ...o, build: 'heroic', outfit: 'casual', hair: 'crew', beard: 'goatee', head: 'falcon' }), r = f.rig; r.faceName = 'falcon';
