@@ -20,11 +20,11 @@
   const T = THREE, { PI, sin, cos, atan2, hypot, min, max, floor, sqrt } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
   const cam = (p, t, fov) => ({ p, t, fov });
   const CAMS = { main: cam([36, 1.3, 12.3], [34.7, 2.0, -3.5], 48), tall: cam([38.7, 1.5, 12.6], [35.3, 1.95, -3], 56) };
-  // The other places to stand. The site has the main one and those with site (core/viewpoints.js); all of them are on dev/culver.html
+  // The other places to stand, all on dev/culver.html. The site has one view, from further back; turned toward Knox College it goes on to the broken walkway (core/openings.js)
   const POINTS = [
     { id: '', name: 'The stand-off' }, { id: 'hulk', name: 'The Hulk', ...cam([36.4, 1.1, 3.2], [34.6, 1.55, -1.4], 42) }, { id: 'cannon', name: 'Sonic cannon', ...cam([50.6, 2.9, -21.2], [39.4, 1.3, -9.4], 50) },
-    { id: 'ross', name: 'Ross and Betty', ...cam([-24.9, 1.9, 1.7], [-31.4, 1.5, -3.6], 46) }, { id: 'quad', name: 'The broken walkway at Knox College', site: true, ...cam([-91.2, 2.5, -15], [-90.6, 4.5, 6], 58) },
-    { id: 'wreck', name: 'Turned over', ...cam([42.2, 1.5, -14], [39.6, .55, -20.4], 46) }, { id: 'air', name: 'The whole lawn, from above', site: true, glide: true, ...cam([64, 24, 32], [27, 1, -16], 46) },
+    { id: 'ross', name: 'Ross and Betty', ...cam([-24.9, 1.9, 1.7], [-31.4, 1.5, -3.6], 46) }, { id: 'quad', name: 'The broken walkway at Knox College', ...cam([-91.2, 2.5, -15], [-90.6, 4.5, 6], 58) },
+    { id: 'wreck', name: 'Turned over', ...cam([42.2, 1.5, -14], [39.6, .55, -20.4], 46) }, { id: 'air', name: 'The whole lawn, from above', ...cam([64, 24, 32], [27, 1, -16], 46) },
   ];
   // Who stands where. To put a better model in, change its maker in core/cast2008.js, or `make` here: (S, slot) -> an object with its feet on y = 0
   // ry turns the figure from facing +z. All are filled, by the site's own figures in this film's clothes; core/cast2008.js lists what is not as in the film
@@ -62,12 +62,21 @@
     I.clods({ x: 34.5, z: -3.5, r: 5, n: 90 }).burst({ at: [31.4, -.2, -5.4], dir: [-.25, 1, -.35], size: 2.7 }); return I;
   }
 
+  // The lamps of all the vehicles as one mesh: they stand too far apart for the batcher to join, and each set would be a draw of its own
+  function lamps(S) {
+    const by = new Map(); S.scene.updateMatrixWorld(true); for (const g of S.scene.children) if (['humvee', 'sonic', 'armoured'].includes(g.userData.kind)) for (const q of g.children) if (q.isMesh && !q.castShadow) by.set(q.material, [...by.get(q.material) || [], q]);
+    for (const [m, L] of by) if (L.length > 1) {
+      const parts = L.map(q => { const g = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); return g.applyMatrix4(q.matrixWorld); }), geo = new T.BufferGeometry();
+      for (const [n, a] of Object.entries(parts[0].attributes)) { const all = new Float32Array(parts.reduce((s, g) => s + g.attributes[n].array.length, 0)); let at = 0; for (const g of parts) { all.set(g.attributes[n].array, at); at += g.attributes[n].array.length; } geo.setAttribute(n, new T.BufferAttribute(all, a.itemSize)); }
+      const o = new T.Mesh(geo, m); o.name = 'Lamps'; o.receiveShadow = true; S.scene.add(o); for (const q of L) q.removeFromParent();
+    }
+  }
   function vehicles(S, k) {
     const ground = k.top, HY = k.H(HX, HZ), cannons = CANNONS.map(([x, z], i) => ARMY.sonic(S, { x, z, ry: at(x, z, HX, HZ) + (i ? .35 : -.35), ground, lift: .03, aim: [HX, HY + 1.7, HZ], seed: 2 + 2 * i }));
     ARMY.humvee(S, { x: 16.6, z: -26, ry: 2.3, rz: .05, ground, burnt: .9, crumple: .5, glass: false, off: ['fl'], hits: [{ at: [.3, 1.6, .8], r: 1.4, push: [-.1, -.7, -.2] }], seed: 3 });
     ARMY.humvee(S, { x: 39.8, z: -20.2, y: k.top(39.8, -20.2), ry: .5, rz: 2.99, rx: .05, roll: 1.8, crumple: .25, hits: [{ at: [-1, 1, 0], r: 1.3, push: [.7, 0, 0] }], seed: 5, gun: false }); ARMY.wheel(S, { x: 24.2, y: k.top(24.2, -23.4) + .14, z: -23.4, rx: PI / 2 + .02 });
     ARMY.humvee(S, { x: 53.5, z: 8.5, ry: -1.9, ground, lift: .02, seed: 6 }); ARMY.humvee(S, { x: 20.5, z: 11.5, ry: 1.9, ground, lift: .02, seed: 7 }); ARMY.armoured(S, { x: -37.8, z: -3.6, ry: 1.15, ground, turret: .2 });
-    S.anchors.apache = ARMY.apache(S, { x: 44, y: 24, z: -66, ry: -.12, rx: .12, rz: .05 }); return cannons;
+    S.anchors.apache = ARMY.apache(S, { x: 44, y: 24, z: -66, ry: -.12, rx: .12, rz: .05 }); lamps(S); return cannons;
   }
 
   function cast(S, k, cars) {
@@ -125,5 +134,5 @@
     const w = c.at(0, 0, 0); S.label('Knox College', w[0], c.roof + 5, w[2]); S.label('University College', 8, k.H(8, -119) + 38, -119); CANNONS.forEach(([x, z]) => S.label('Sonic cannon', x, k.H(x, z) + 3.8, z)); S.label('Convocation Hall', 12, k.H(12, 79) + 26, 79);
   }
   SC.culver = { at: [43.6615, -79.3956], r: 900, sky: 0, build, bare: true, away: true, building: 'Building King’s College Circle', still: 3, slots: SLOTS };
-  SC.culver.points = () => POINTS.filter(p => !p.id || p.site); SC.culver.spots = POINTS;
+  SC.culver.points = () => []; SC.culver.spots = POINTS;
 })();

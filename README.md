@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-44-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 44">
+  <img src="https://img.shields.io/badge/events-46-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 46">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/places-13-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 13">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond it. Click one to fly there.
+All 46 events, in order: 23 in New York, 22 elsewhere on Earth, and one beyond it. Click one to fly there.
 
 <table>
   <tr>
@@ -103,7 +103,7 @@ All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond i
 
 Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
 
-One more event is on the map but not in the table yet: [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+Two more events are on the map but not in the table yet. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. The other is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
 
 ## How it works
 
@@ -163,9 +163,14 @@ Then open http://localhost:8616.
   than once in one page: what they listen for on `window` or `document` must take `signal`, which ends with the page.
 - **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
   which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
-- **Viewpoints.** A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
+- **Openings.** Every event opens on a wide view, and people find the rest by turning and zooming. `core/openings.js` has one row an
+  event: how far the camera is drawn back from the scene's own `S.cam`, which stays the close shot the scene is built for. The engine
+  puts it in place after the build and widens `S.orbit`; zooming in reaches the close distance again. A row's `turn` carries the view on
+  to a second place as it is turned (at Culver, to the broken walkway). A new scene needs no row: make `S.cam` the wide view itself. One
+  that builds under a key that has a row keeps its own with `S.opening = false`. The pages in `dev/` show the scenes' own cameras.
+- **Viewpoints.** What turning or zooming from the opening can show is not a viewpoint. A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
   timeline show two arrows that go round them, and a counter (`core/viewpoints.js`; the format is at the top of the file). A scene has
-  one to three views, the main one included: the whole place, the subject closer, or something hidden from the others. With one there
+  one to three views, the opening included: the whole place, the subject closer, or something hidden from the others. With one there
   are no arrows. The camera travels there where the way is clear (`glide`), or moves inside the same cloud. A viewpoint is a camera
   in the scene already built, or `stand`, which builds the scene again for that place.
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
