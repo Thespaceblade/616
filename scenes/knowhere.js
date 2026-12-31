@@ -209,6 +209,6 @@
   const view = (n, id) => { const s = SHOTS[n], tall = innerWidth < innerHeight * .8 && s.tall || {}; return { id, name: s.name, p: s.p, t: s.t, fov: s.fov, ...tall, eye: s.eye, orbit: { az: s.orbit || undefined, dist: s.dist, polar: s.polar }, maxPolar: PI * .8, camFloor: s.eye ? STREET.y + .4 : -9000, ...(s.eye ? { near: .12 } : {}) }; };
   window.KNOWHERE = { lane, ahead, LAYOUT, SHOTS, layoutOf, layout: null, shot: 'main', STREET, TINT, // from space to the eye, through it, and across the cavern along the way that is kept clear, turning steadily into the opening view
     approach: { path: [{ p: [2600, 900, 14000], t: [300, 0, 0], fov: 44, k: 0 }, { p: [1150, -80, 3300], t: [880, -120, 1400], fov: 48, k: .40 }, { p: [860, -120, 1500], t: [500, 0, 300], k: .56 }, { p: [300, 20, 690], t: [-120, 20, -216], k: .70 }, { p: [-450, 170, -60], t: [-50, 130, -753], k: .82 }, { p: [-1050, 250, -655], t: [-456, 262, -738], k: .92 }] }, show: w => { show = w; } };
-  SC.knowhere = { at: [0, 0], r: 9000, sky: 0, build, noClear: true, bare: true, away: true, beyond: true };
+  SC.knowhere = { at: [0, 0], r: 9000, sky: 0, build, noClear: true, bare: true, away: true, beyond: true, via: 'jump' };
   SC.knowhere.points = () => window.KNOWHERE.shot === 'main' ? [{ id: '', name: SHOTS.main.name }, view('outside', 'outside'), view('street', 'street')] : [];
 })();

@@ -155,7 +155,7 @@ engine: {
     puenteantiguo: { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true },
     asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },
     asgardBridge: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },
-    knowhere: { at: [0, 0], r: 9000, sky: 0, bare: true, away: true, beyond: true },
+    knowhere: { at: [0, 0], r: 9000, sky: 0, bare: true, away: true, beyond: true, via: 'jump' },
     malibuAttack: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
     airForceOne: { at: [25.727, -80.093], r: 900, sky: 0, bare: true, away: true },
     hammercrater: { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true },
