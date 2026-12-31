@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Morag (development)</title>
+<!-- Morag (scenes/morag.js), not an event on the site yet. dev/morag.html#main, #vault.
+     In the address, before the #:   ?fill=1  plain grey markers in the empty places, for testing only; they stand for no design
+       ?event=0  the place alone     ?rain=0 ?steam=2 ?rocks=.5 ?seed=3 ?ruins=0     ?k=0..1  a moment of the way down from space     ?ui=0  for pictures -->
+<base href="../">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body { margin: 0; overflow: hidden; background: #0e1114; color: #fff; font: 14px/1.4 system-ui, sans-serif; }
+  #gl, .stage { position: fixed; inset: 0; width: 100%; height: 100%; } .load { position: absolute; left: 0; right: 0; top: 46%; text-align: center; }
+  nav.dev { position: fixed; left: 12px; top: 12px; z-index: 5; display: flex; gap: 6px; } nav.dev a { color: #fff; background: #000a; padding: 6px 10px; border-radius: 6px; text-decoration: none; }
+  .bare nav.dev, .bare .labels { display: none; }
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Building Morag</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Views"></nav>
+<footer class="dev" id="about"></footer>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const T = THREE, Q = new URLSearchParams(location.search), spot = location.hash.slice(1) || 'main', set = {};
+  if (Q.get('ui') === '0') document.body.classList.add('bare');
+  for (const k of ['rain', 'steam', 'rocks', 'seed']) if (Q.has(k)) set[k] = +Q.get(k); if (Q.get('ruins') === '0') set.ruins = false;
+  window.MORAG = { view: spot, layout: { set }, event: Q.get('event') !== '0' };
+  // plain grey posts as high as the slot says, only here
+  if (Q.has('fill')) window.MORAG_FILL = (S, s) => { const g = new T.Group(), h = s.height, w = s.length || h * .3, m = new T.Mesh(new T.BoxGeometry(s.length ? w * .8 : w, h, w), new T.MeshStandardMaterial({ color: '#7b8087' })); m.position.y = h / 2; g.add(m); return g; };
+  addEventListener('hashchange', () => location.reload());
+  document.querySelector('nav.dev').innerHTML = [['main', 'The dead sea'], ['vault', 'Inside the temple']].map(([k, n]) => `<a href="dev/morag.html${location.search}#${k}">${n}</a>`).join('');
+  window.VIEW = NYC.makeView(document.getElementById('stage'), 'morag', { wheel: true, onScene: () => { window.READY = true; } });
+})();
+</script>
+</body>
+</html>

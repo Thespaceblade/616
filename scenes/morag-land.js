@@ -102,7 +102,7 @@ window.MORAG_LAND = (() => {
       const u = j / fine, a = PI * (1 - u), x = cos(a) * span / 2 * (1 + .10 * sin(a * 2 + seed)), y = max(0, sin(a)) ** .72 * rise * (1 + skew * (u - .5)) - (1 - sin(a)) * 6, foot = abs(u - thin) * 2, w = lerp(.50, 1.75, foot ** 2.1), tx = -sin(a) * span / 2, ty = cos(a) * rise, tl = hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl, z0 = (noise(u * 3, seed, 7) - .5) * deep * .7;
       for (let i = 0; i < N; i++) { const b = i / N * TAU + .3, k = cut[i] * w * (1 + .42 * (noise(u * 9 + i * 1.7, i * .9, seed) - .5) + .22 * (noise(u * 23, i * 2.1, seed + 4) - .5)), A = cos(b) * thick / 2 * k, B = sin(b) * deep / 2 * k; P.push([x - nx * A, y - ny * A, z0 + B]); }
     }
-    for (let j = 0; j < fine; j++) for (let i = 0; i < N; i++) { const k = (i + 1) % N, a = j * N + i, b = j * N + k, c = a + N, d = b + N; if ((i + j) % 2) I.push(a, c, b, b, c, d); else I.push(a, c, d, a, d, b); }
+    for (let j = 0; j < fine; j++) for (let i = 0; i < N; i++) { const k = (i + 1) % N, a = j * N + i, b = j * N + k, c = a + N, d = b + N; if ((i + j) % 2) I.push(a, b, c, b, d, c); else I.push(a, d, c, a, b, d); }
     return faceted(P, I, seed, 1, line);
   }
   return { TEMPLE, make, fang, arch, noise, fbm, peaks, tone, faceted, TONES };
