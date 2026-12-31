@@ -7,7 +7,7 @@
 //                 to the wall for a while. His shield lies on the floor for most of the fight
 //                 (https://trustory.fm/marvelmovieminute/catws-minutes-46-50-does-anyone-want-to-get-out/, https://wwrdeepdives.substack.com/p/the-greatest-scene-in-the-mcu-the)
 //   how many      the stunt team had twelve in the car (https://uproxx.com/movies/captain-america-winter-soldier-mcu-russo-brothers); the podcast counts nine or
-//                 ten knocked out; a picture of the end shows ten on the floor. Ten here, with Rumlow and Rollins
+//                 ten knocked out; a picture of the end shows ten on the floor. Nine against him here, with Rumlow and Rollins
 //   clothes       from that picture: black T-shirts and long sleeves, cargo trousers, belts, boots, fingerless gloves; dark suits, ties and blue passes on two;
 //                 Steve in the dark blue suit with brown straps, bareheaded
 // WHAT IS JUDGED
@@ -27,6 +27,9 @@
   const T = THREE, PI = Math.PI, RAD = PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), E = window.ELEVATOR, { X, Z, H } = E.CAR, POST = E.POST;
 
   // ------------------------------------------------------------------ the figures. Until the film's own cast is here (WINTER), the nearest the kit has
+  // A hand closed round an arm or a neck, wider than any handle: the kit's hands stop at 18 mm. Known to CH.handPose as 'limb', and laid on bare hands by limb()
+  const LIMB = { f: [[.42, .6, .5], [.4, .58, .5], [.42, .6, .5], [.48, .62, .5]], spread: .02, thumb: [[.55, .62, .56], [.25, .3, .92], [.05, -.25, .97]] }, known = CH.handPose; CH.handPose = n => n === 'limb' ? LIMB : known(n);
+  const limb = (fig, form) => { const r = fig.rig, face = r.faceName; if (!window.PEOPLE?.on || !PEOPLE.hand || !face || !PEOPLE.face(face)) return fig; r.arms.forEach((a, i) => { const lv = r.levels.find(l => l.m.parent === a.palm && !l.hand); if (lv && !fig.gloves && form === 'limb') lv.make = () => PEOPLE.hand({ recipe: PEOPLE.face(face).r, side: i ? 1 : -1, name: 'limb', pose: LIMB, lod: Math.max(0, r.lod || 0), gloved: false }); }); return fig; };
   const cast = (name, o, other) => (S, x, z, q) => window.WINTER?.[name] ? WINTER[name](S, x, z, { ...o, ...q }) : other(S, x, z, q);
   const dye = (f, map) => window.CIVILWAR ? (CIVILWAR.dye(f, map), f) : f;
   const TEE = { '#e4e0d8': '#1b1c1f', '#3d5577': '#1d1e20', [CH.colors?.denim]: '#1d1e20', '#161922': '#1b1c1f' };
@@ -43,17 +46,17 @@
   const f = (x, z, yaw, o = {}) => ({ at: [x, z], yaw: yaw * RAD, ...o }), h = (at, elbow, o = {}) => ({ at, elbow, ...o });
   const slots = [
     // Rumlow drives the lit rod at his ribs
-    { id: 'rumlow', name: 'Brock Rumlow', figure: figures.rumlow, face: 'angry', hip: [.0, .775, -.4], ry: 74 * RAD, lean: [.34, .42, 0], look: [1.0, 1.55, 0], hands: [h([.62, 1.1, -.26], [0, -1, -.3], { rod: [.8, .1, .5] }), h([.42, 1.36, -.62], [.2, -1, -.6])], feet: [f(-.5, -.52, 60, { y: .05, pitch: .4 }), f(.34, -.2, 78)] },
+    { id: 'rumlow', name: 'Brock Rumlow', figure: figures.rumlow, face: 'angry', hip: [.0, .775, -.4], ry: 74 * RAD, lean: [.34, .42, 0], look: [1.0, 1.55, 0], hands: [h([.66, 1.0, -.36], [-.3, -1, .1], { rod: [.45, .4, .75] }), h([.42, 1.36, -.62], [.2, -1, -.6])], feet: [f(-.5, -.52, 60, { y: .05, pitch: .4 }), f(.34, -.2, 78)] },
     // his left wrist held to the post, turned half towards Rumlow, his right hand shut on the arm that brings the rod
-    { id: 'steve', fist: 'haft', name: 'Steve Rogers', figure: figures.steve, face: 'shout', hip: [1.07, .84, .02], ry: -84 * RAD, lean: [.12, .1, -.1], look: [.1, 1.5, -.35], hands: [h([.56, 1.2, -.36], [.2, -1, -.6], { on: ['rumlow', 0, .62] }), h([CUFF[0] - .02, CUFF[1], CUFF[2] - .02], [.3, -1, .4], { palm: [0, 0, 1] })], feet: [f(.72, -.26, -70), f(1.3, .3, -110)] },
+    { id: 'steve', fist: 'limb', name: 'Steve Rogers', figure: figures.steve, face: 'shout', hip: [1.07, .84, .02], ry: -84 * RAD, lean: [.12, .1, -.1], look: [.1, 1.5, -.35], hands: [h([.56, 1.2, -.36], [.2, -1, -.6], { on: ['rumlow', 0, .62] }), h([CUFF[0] - .02, CUFF[1], CUFF[2] - .02], [.3, -1, .4], { palm: [0, 0, 1] })], feet: [f(.72, -.26, -70), f(1.3, .3, -110)] },
     // one has him from behind, an arm across his chest and one over the shoulder
-    { id: 'grab', fist: 'haft', name: 'S.T.R.I.K.E.', figure: figures.strike(1), face: 'determined', hip: [1.42, .815, -.4], ry: -62 * RAD, lean: [.3, .1, 0], look: [.6, 1.75, .1], hands: [h([.9, 1.3, -.2], [-.3, -1, -.7], { on: ['steve', 0, .45], upper: true }), h([1.13, 1.48, .14], [1, -.3, .3])], feet: [f(1.24, -.72, -50), f(1.54, -.36, -70)] },
+    { id: 'grab', fist: 'limb', name: 'S.T.R.I.K.E.', figure: figures.strike(1), face: 'determined', hip: [1.42, .815, -.4], ry: -62 * RAD, lean: [.3, .1, 0], look: [.6, 1.75, .1], hands: [h([.9, 1.3, -.2], [-.3, -1, -.7], { on: ['steve', 0, .45], upper: true }), h([1.13, 1.48, .14], [1, -.3, .3])], feet: [f(1.24, -.72, -50), f(1.54, -.36, -70)] },
     // one leans on the cuffed arm with both hands
-    { id: 'cuff', fist: 'haft', name: 'S.T.R.I.K.E.', figure: figures.strike(2), face: 'pain', hip: [1.21, .81, .92], ry: 158 * RAD, lean: [.28, -.1, 0], look: [1.45, 1.5, .4], hands: [h([1.46, 1.5, .44], [.8, -.7, .2], { on: ['steve', 1, .72] }), h([1.3, 1.47, .37], [-.8, -.6, .2], { on: ['steve', 1, .2] })], feet: [f(1.04, 1.2, 150), f(1.4, .8, 165)] },
+    { id: 'cuff', fist: 'limb', name: 'S.T.R.I.K.E.', figure: figures.strike(2), face: 'pain', hip: [1.21, .81, .92], ry: 158 * RAD, lean: [.28, -.1, 0], look: [1.45, 1.5, .4], hands: [h([1.46, 1.5, .44], [.8, -.7, .2], { on: ['steve', 1, .72] }), h([1.3, 1.47, .37], [-.8, -.6, .2], { on: ['steve', 1, .2] })], feet: [f(1.04, 1.2, 150), f(1.4, .8, 165)] },
     // Rollins comes in over the others with the second rod up
-    { id: 'rollins', name: 'Jack Rollins', figure: figures.rollins, face: 'shout', hip: [-.48, .85, -.92], ry: 62 * RAD, lean: [.24, -.4, .06], look: [.9, 1.5, -.1], hands: [h([-.42, 1.92, -.6], [-1, .1, -.6], { rod: [.4, .85, .3] }), h([.08, 1.22, -.7], [.4, -1, .2])], feet: [f(-.92, -1.02, 50, { y: .05, pitch: .4 }), f(-.1, -.82, 66)] },
+    { id: 'rollins', name: 'Jack Rollins', figure: figures.rollins, face: 'shout', hip: [-.48, .85, -.92], ry: 62 * RAD, lean: [.24, -.4, .06], look: [.9, 1.5, -.1], hands: [h([-.42, 1.92, -.6], [-1, .1, -.6], { rod: [-.8, .6, .1] }), h([.08, 1.22, -.7], [.4, -1, .2])], feet: [f(-.92, -1.02, 50, { y: .05, pitch: .4 }), f(-.1, -.82, 66)] },
     // a man in a suit pulls at his right arm from the door side
-    { id: 'suit', fist: 'haft', name: 'S.H.I.E.L.D. agent', figure: figures.agent(1), face: 'determined', hip: [.62, .84, -.86], ry: 8 * RAD, lean: [.3, 0, 0], look: [.75, 1.3, -.2], hands: [h([.58, 1.24, -.5], [-1, -.5, 0], { on: ['steve', 0, .55] }), h([.78, 1.34, -.42], [1, -.6, 0], { on: ['steve', 0, .1] })], feet: [f(.46, -1.06, 0), f(.8, -.66, 10)] },
+    { id: 'suit', fist: 'limb', name: 'S.H.I.E.L.D. agent', figure: figures.agent(1), face: 'determined', hip: [.62, .84, -.86], ry: 8 * RAD, lean: [.3, 0, 0], look: [.75, 1.3, -.2], hands: [h([.58, 1.24, -.5], [-1, -.5, 0], { on: ['steve', 0, .55] }), h([.78, 1.34, -.42], [1, -.6, 0], { on: ['steve', 0, .1] })], feet: [f(.46, -1.06, 0), f(.8, -.66, 10)] },
     // thrown back against the glass at the south end, clear of the floor
     { id: 'thrown', fist: 'open', name: 'S.T.R.I.K.E.', figure: figures.strike(3), face: 'pain', hip: [-1.32, 1.04, -.62], ry: 84 * RAD, tilt: [-.05, .12], lean: [-.12, .1, .1], look: [-.2, 2.1, -.3], hands: [h([-1.1, 1.38, .06], [-.2, -1, .6]), h([-1.22, 1.52, -1.16], [-.2, -1, -.6])], feet: [f(-.94, -.72, 80, { y: .2, pitch: .7 }), f(-.8, -.4, 95, { y: .36, pitch: .5 })] },
     // down: one flat on his back along the river side, one sitting against the glass, one trying to get up
@@ -74,13 +77,23 @@
     const side = V().crossVectors(d, p), side0 = V().crossVectors(V(0, -1, 0), V(0, 0, 1)), q1 = basis(u1, side).multiply(basis(u0, side0).invert()), q2 = basis(v1, side).multiply(basis(v0, side0).invert());
     hip.quaternion.copy(q1); knee.quaternion.copy(q1.clone().invert().multiply(q2)); foot.quaternion.copy(q2.invert().multiply(F.getWorldQuaternion(new T.Quaternion()).invert()).multiply(turn)); return miss * fig.scale.y;
   }
+  // a hand closed on a line through c along d: a rod, which comes out of the fist on the thumb's side, or round = { a, b, r }, a limb it lies on. All in the trunk's
+  // frame. Of the ways round the line, the one that bends the wrist least and keeps the forearm out of the limb
+  function clasp(a, i, c, d, round, pole) {
+    const side = i ? 1 : -1, p = a.palm, k = p.scale.x, D = d.normalize(), u = V().crossVectors(D, Math.abs(D.y) < .9 ? V(0, 1) : V(1)).normalize(), w = V().crossVectors(D, u), hold = (round ? V(0, -.076, .014 + round.r / k) : V(0, -.07, .022)).multiplyScalar(k); let best = null;
+    const arm = c.clone().sub(a.shoulder.position).normalize(), way = V(...pole).normalize(), put = (n, flip, turn) => { const P = way.clone().applyAxisAngle(arm, turn); const x = D.clone().multiplyScalar(side * flip), y = V().crossVectors(n, x), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, n)), at = c.clone().sub(hold.clone().applyQuaternion(q)), cuff = at.clone().addScaledVector(y, .035 * k); a.reach(...cuff.toArray(), ...P.toArray()); const f = a.hand.position.clone().sub(a.elbow.position).normalize(), miss = cuff.distanceTo(a.hand.position), bend = f.angleTo(y.clone().negate()), into = round ? Math.max(0, round.r + .04 - gap(a.elbow.position, a.hand.position, round.a, round.b)) : 0; p.quaternion.copy(q); p.position.copy(at).sub(cuff); return { n, flip, turn, miss, bend, cost: miss * 30 + bend * bend + into * 40 + turn * turn * .2 }; };
+    for (const turn of [0, .4, -.4, .8, -.8, 1.2, -1.2]) for (let j = 0; j < 36; j++) for (const flip of round ? [1, -1] : [1]) { const t = j * PI / 18, o = put(u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w, Math.sin(t)), flip, turn); if (!best || o.cost < best.cost) best = o; }
+    const o = put(best.n, best.flip, best.turn); a.bend = o.bend; return o.miss;
+  }
   function pose(fig, s, car, who = {}) {
-    s = { ...s, hands: s.hands.map(o => { const g = o.on && who[o.on[0]]; if (!g) return o; const a = g.rig.arms[o.on[1]], e = car.worldToLocal((o.upper ? a.shoulder : a.elbow).getWorldPosition(V())), w = car.worldToLocal((o.upper ? a.elbow : a.hand).getWorldPosition(V())), at = e.clone().lerp(w, o.on[2]), d = w.sub(e).normalize(), to = V(...s.hip).setY(at.y).sub(at); to.addScaledVector(d, -to.dot(d)).normalize(); return { ...o, at: at.addScaledVector(to, o.upper ? .034 : .024).toArray(), along: d.multiplyScalar(o.on[3] || 1).toArray() }; }) };   // a hand shut on someone's arm
+    s = { ...s, hands: s.hands.map(o => { const g = o.on && who[o.on[0]]; if (!g) return o; const a = g.rig.arms[o.on[1]], e = car.worldToLocal((o.upper ? a.shoulder : a.elbow).getWorldPosition(V())), w = car.worldToLocal((o.upper ? a.elbow : a.hand).getWorldPosition(V())); return { ...o, at: e.clone().lerp(w, o.on[2]).toArray(), round: { a: e, b: w, r: (o.upper ? .068 : .06 - .014 * o.on[2]) * g.scale.y } }; }) };   // a hand shut on someone's arm
     const r = fig.rig, qc = car.getWorldQuaternion(new T.Quaternion()), world = p => V(...p).applyMatrix4(car.matrixWorld), dir = p => V(...p).applyQuaternion(qc), miss = {}; fig.rotation.order = 'YXZ'; if (fig.parent !== car) car.add(fig);
     car.updateWorldMatrix(true, false); fig.rotation.set(s.tilt?.[0] || 0, s.ry, s.tilt?.[1] || 0); r.trunk.rotation.set(...(s.lean || [0, 0, 0])); fig.position.set(0, 0, 0); fig.updateMatrixWorld(true); fig.position.copy(V(...s.hip).sub(car.worldToLocal(r.trunk.getWorldPosition(V())))); fig.updateMatrixWorld(true);
     s.feet.forEach((o, i) => { const k = fig.scale.y, turn = qc.clone().multiply(q0.clone().setFromEuler(new T.Euler(o.lie ? -1.15 : o.pitch || 0, o.yaw, 0, 'YXZ'))), up = V(0, .098, -.02).multiplyScalar(k); if (o.pitch) up.set(0, .098 * Math.cos(o.pitch) + .13 * Math.sin(o.pitch), -.02).multiplyScalar(k); if (o.lie) up.set(0, .1, 0).multiplyScalar(k); const ankle = world([o.at[0], (o.y || 0), o.at[1]]).add(up); miss['foot' + i] = leg(fig, i, ankle, o.knee ? dir(o.knee) : dir(o.lie ? [0, 1, 0] : [Math.sin(o.yaw), .15, Math.cos(o.yaw)]), turn); });
     fig.updateMatrixWorld(true); const inv = new T.Matrix4().copy(r.trunk.matrixWorld).invert(), local = d => V(...d).transformDirection(car.matrixWorld).transformDirection(inv).toArray();
-    s.hands.forEach((o, i) => { const a = r.arms[i], axis = o.rod || o.along; a.wrist.axis = axis ? local(axis) : null; if (o.palm) a.wrist.hint = local(o.palm); const t = r.trunk.worldToLocal(world(o.at)); a.reach(...t.toArray(), ...local(o.elbow)); miss['hand' + i] = t.distanceTo(a.hand.position) * fig.scale.y; });
+    s.hands.forEach((o, i) => { const a = r.arms[i], t = r.trunk.worldToLocal(world(o.at)), pole = local(o.elbow); a.wrist.axis = null; if (o.palm) a.wrist.hint = local(o.palm);
+      if (o.round || o.rod) miss['hand' + i] = clasp(a, i, t, V(...local(o.rod || o.round.b.clone().sub(o.round.a).toArray())), o.round && { a: r.trunk.worldToLocal(world(o.round.a.toArray())), b: r.trunk.worldToLocal(world(o.round.b.toArray())), r: o.round.r / fig.scale.y }, pole) * fig.scale.y;
+      else { a.reach(...t.toArray(), ...pole); miss['hand' + i] = t.distanceTo(a.hand.position) * fig.scale.y; } });
     if (s.look) { const p = r.trunk.worldToLocal(world(s.look)).sub(r.head.position), c = (v, m) => Math.max(-m, Math.min(m, v)); r.head.rotation.order = 'YXZ'; r.head.rotation.set(c(-Math.atan2(p.y - .1, Math.hypot(p.x, p.z)), .6), c(Math.atan2(p.x, p.z), 1.15), 0); }
     fig.updateMatrixWorld(true); fig.userData.miss = miss; return fig;
   }
@@ -100,6 +113,7 @@
     for (const [id, g, L] of all) {
       for (const [n, a, b, r] of L) for (const p of [a, b]) { const far = Math.max(Math.abs(p.x) + r - X, Math.abs(p.z) + r - Z, p.y + r - (H - .1), r * .6 - p.y); if (far > .02) out.push({ who: id, what: n + ' through the car', cm: cm(far) }); }
       for (const [k, v] of Object.entries(g.userData.miss || {})) if (v > .03) out.push({ who: id, what: k + ' falls short', cm: cm(v) });
+      g.rig.arms.forEach((a, i) => { if (a.bend > 1) out.push({ who: id, what: `wrist ${i} bent ${Math.round(a.bend / RAD)} degrees`, cm: 5 }); });
       const own = [[0, 'trunk']]; for (const [n, a, b, r] of L) if (/forearm|hand/.test(n)) for (const [i] of own) { const d = L[i][3] + r - gap(a, b, L[i][1], L[i][2]); if (d > .05) out.push({ who: id, what: n + ' in his own body', cm: cm(d) }); }
     }
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const [a, , P] = all[i], [b, , Q] = all[j]; for (const [m, p0, p1, r] of P) for (const [n, q0, q1, s] of Q) { const deep = r + s - gap(p0, p1, q0, q1), may = held(a, b) ? (arm(m) || arm(n) ? .07 : .03) : .015; if (deep > may) out.push({ who: a + ' and ' + b, what: m + ' in ' + n, cm: cm(deep) }); } }
@@ -142,14 +156,16 @@
     const pause = () => K.slice ? K.slice() : null, tall = innerWidth < innerHeight * .8;
     const W = await K.dc.build(S, { place: 'river', at: E.AT, season: 'summer', key: 'elevatorFight', shadow: 120, mirror: { land: () => true }, eye: [100, 60], treeReach: 2200, clear: E.built, near: .1 }), M = E.mats(); await pause();
     W.trees({ close: 0, mid: 0, shade: 0, wood: false, skip: E.built }); await pause(); E.tower(W, M); await pause(); E.shaft(W, M); const car = S.car = E.car(S, M); await pause();
-    const who = S.who = {}; for (const [i, s] of slots.entries()) { if (!s.figure) continue; const fig = s.figure(S, 3 + i * 1.7, 5 + i * 2.3, { hands: s.fist || 'grip' }); who[s.id] = pose(fig, s, car, who); fig.name = s.name; if (s.face) CH.express?.(fig, s.face); await pause(); }
+    const who = S.who = {}; for (const [i, s] of slots.entries()) { if (!s.figure) continue; const fig = limb(s.figure(S, 3 + i * 1.7, 5 + i * 2.3, { hands: s.fist || 'grip' }), s.fist); who[s.id] = pose(fig, s, car, who); fig.name = s.name; if (s.face) CH.express?.(fig, s.face); await pause(); }
     props(S, car, who); K.dc.split(S);
+    // laid on the pose they end in, as fine as the view in the car wants them: the opening alone would leave the faces coarse
+    { const v = VIEWS.inside; car.updateMatrixWorld(true); CH.settleAll({ cam: { p: E.world([-.9, 1.9, .1]), t: E.world(v.t), fov: v.fov } }, Object.values(who), null, true); }
     // light: the ceiling's panels, and the day thrown back by the floor
     for (const [x, z, i] of [[-.8, .3, .5], [.9, -.2, .6]]) { const l = K.lamp('lamp', '#eef4ff', i, 5, 1.6); l.position.set(x, H - .25, z); car.add(l); } { const l = K.lamp('fill', '#dfe8ee', .35, 6, 1.4); l.position.set(-.4, 1.2, 2.6); car.add(l); }
     const at = v => ({ p: E.world(v.p), t: E.world(v.t), fov: v.fov }); S.far = 14000; S.cam = at(tall ? VIEWS.tall : VIEWS.main); S.camPlanned = true; S.swing = 0; S.still = 0; S.maxPolar = 1.66; S.camFloor = E.HOME.p[1] - .5; S.orbit = { az: [-.45, .75], dist: [.62, 1.7], polar: [1.2, 1.64] }; S.shadowSpan = 14;
     const was = S.cull; S.cull = c => { was?.(c); if (S._fit && S._fit.min > 9) { S._fit.min = 9; S._fit.r = 0; } };
     const mark = (t, p) => S.label?.(t, ...E.world(p)); for (const id of ['steve', 'rumlow', 'rollins']) if (who[id]) { const p = car.worldToLocal(who[id].rig.head.getWorldPosition(V())); mark(who[id].name, [p.x, p.y + .32, p.z]); }
-    S.dc = W;
+    S.dc = W; await pause(); SC._h?.batchScene?.(S);
   }
   SC.elevatorFight.points = S => { const v = VIEWS.inside; return [{ id: 'inside', name: 'Inside the lift, from a corner of the ceiling', p: E.world(v.p), t: E.world(v.t), fov: innerWidth < innerHeight * .8 ? 88 : v.fov, near: .08, maxPolar: 2.2, camFloor: E.HOME.p[1] + 1, orbit: { az: [-.1, .1], dist: [.96, 1.0], polar: [1.0, 1.2] } }]; };
 })();
