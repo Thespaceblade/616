@@ -62,7 +62,7 @@
       else if (c) { S.cam = { p: c.slice(0, 3), t: c.slice(3, 6), fov: c[6] || 60 }; Object.assign(S, free); }
       else if (v && spot !== 'main') { S.cam = { p: [...v.p], t: [...v.t], fov: v.fov, ...(innerWidth < innerHeight * .8 && v.tall) }; Object.assign(S, { orbit: v.orbit, maxPolar: v.orbit.polar[1], camFloor: v.camFloor, ...(v.near && { near: v.near }) }); }
     };
-    window.VIEW = NYC.makeView(document.getElementById('stage'), 'xandar', { wheel: true, onScene: () => { window.READY = true; } });
+    window.VIEW = NYC.makeView(document.getElementById('stage'), 'xandar', { wheel: true, onScene: () => { if (Q.has('k')) { VIEW.S.approach.show(+Q.get('k')); window.NYC.redraw?.(); } window.READY = true; } });
   });
 })();
 </script>
