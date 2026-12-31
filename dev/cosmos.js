@@ -1,5 +1,5 @@
 // The test scene of the cosmos kit (dev/cosmos.html): core/cosmos.js, cosmos-land.js and cosmos-rocks.js, one part at a time. No place of any film is here;
-// the grey blocks marked TEST only give a size. ?show=land|ground|flood|ocean|rock|ice|gas|storm|night|nebula|rocks|down|passage|stages
+// the grey blocks marked TEST only give a size. ?show=land|ground|flood|day|ocean|rock|ice|gas|storm|night|nebula|rocks|down|passage|stages
 (() => {
   'use strict';
   const T = THREE, D = Math.PI / 180, q = new URLSearchParams(location.search), one = n => q.get(n) != null;
@@ -18,6 +18,11 @@
     land: S => land(S), ground: async S => { // from standing height, with a floor of dressed stone beside the loose ground
       const L = await land(S), y = L.heightAt(0, 60), m = new T.Mesh(new T.BoxGeometry(6, .5, 6), COSMOS.rockMaterial({ gravel: 0 })); m.position.set(-4.5, y + .1, 54); m.receiveShadow = true; S.add(m); cam(S, [0, y + 1.7, 60], [-2, y + .3, 50], 58, .1); },
     flood: async S => { const L = await land(S, { sea: 14, land: { water: 14 } }), m = new T.Mesh(new T.CircleGeometry(4600, 64), K.mat({ color: '#141a1c', roughness: .06, metalness: 0 })); m.rotation.x = -Math.PI / 2; m.position.y = 14; S.add(m); return L; },
+    day: S => { // bright haze under a high broken deck, over a plain: ground, far blocks, deck and sky must all end in one colour
+      const at = { bearing: 230, height: 42 }; COSMOS.air(S, { sun: { at, colour: '#fff0d8', key: 3 }, fill: { sky: '#bcd6ea', ground: '#7a7460', k: 1 }, top: '#3a78b4', mid: '#a9cfe0', haze: { color: '#c3d6dc', near: 700, far: 17000, haze: .000085, height: 900 }, look: 'midday', size: 520 });
+      COSMOS.clouds(S, { base: 1900, thick: 900, cover: .56, scale: 4200, breaks: [{ at, size: 34, soft: .9 }], colour: '#d9e2e6', dark: '#8397a4', lit: '#fff4e2', wind: [12, 4], far: 26000 });
+      const m = new T.Mesh(new T.CircleGeometry(30000, 64), K.mat({ color: '#8f9a86', roughness: .95 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; S.add(m); for (let i = 0; i < 40; i++) { const r = 500 + i * 380, a = i * 2.4 % 1.5 - .75, h = 120 + i % 5 * 90; block(S, [r * Math.sin(a), h / 2, -r * Math.cos(a)], [60, h, 60], '#b8b6ae'); }
+      cam(S, [0, 420, 300], [0, 330, -1200], 50, 1, 40000); },
     ocean: S => world(S, 'ocean', { clouds: .5 }), rock: S => world(S, 'rock', { clouds: .25, air: { colour: '#b08a68', thick: .7, haze: .5 } }), ice: S => world(S, 'ice', { clouds: .2 }), gas: S => world(S, 'gas'), storm: S => world(S, 'storm', { clouds: .75 }),
     night: S => world(S, 'ocean', { clouds: .35, lights: 1, sun: [-.8, .1, -.75] }),
     limb: S => world(S, 'ocean', { clouds: .5, radius: 88, at: [0, -70, -76], fov: 50, y: 24 }),

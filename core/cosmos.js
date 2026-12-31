@@ -93,6 +93,12 @@ window.COSMOS = (() => {
   const noise = () => { const t = EFFECTS.kit.noise(); return { cxN: u(t), cxS: u(t.image.width) }; };
   const OUT = '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n';
 
+  // The haze as light, for a shader that mixes it in before OUT. The fog's colour is the one it has on screen; with the screen passes look.js has turned
+  // it into light by now, without them (phones) it is turned here, by the tone mapping run backward, so that it lands on that same colour.
+  const oI = new T.Matrix3().set(1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602).invert(), iI = new T.Matrix3().set(.59719, .35458, .04823, .07600, .90834, .01566, .02840, .13383, .83777).invert(), hv = V();
+  const unmap = y => { y = clamp(y, 0, .99); const a = 1 - .983729 * y, b = .0245786 - .432951 * y, c = -(.000090537 + .238081 * y); return (-b + sqrt(max(0, b * b - 4 * a * c))) / (2 * a); };
+  const fogOf = (S, out) => { const f = S.scene.fog; if (!f) return out; out.copy(f.color); if (!lite()) return out; hv.set(min(out.r, .985), min(out.g, .985), min(out.b, .985)).applyMatrix3(oI); hv.set(unmap(hv.x), unmap(hv.y), unmap(hv.z)).applyMatrix3(iI).multiplyScalar(.6 / (S.exposure || 1)); return out.setRGB(max(0, hv.x), max(0, hv.y), max(0, hv.z)); };
+
   // Called before each picture of the scene, with the camera that takes it: before three.js looks over what to draw, so parts may still be changed.
   function before(S, f) {
     let L = S._cosmos; if (!L) {
@@ -399,5 +405,5 @@ window.COSMOS = (() => {
     return h.go(names[0]);
   }
 
-  return { space, planet, approach, stages, surfaces: LAND, nebulae: NEBULAE, kit: { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, renderer, NOISE, noise, OUT, before, asSky, handle, settling, cube, veil, poseOf, eyeOf, D2 } };
+  return { space, planet, approach, stages, surfaces: LAND, nebulae: NEBULAE, kit: { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, renderer, NOISE, noise, OUT, fogOf, before, asSky, handle, settling, cube, veil, poseOf, eyeOf, D2 } };
 })();
