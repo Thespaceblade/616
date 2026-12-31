@@ -69,6 +69,8 @@
     const r = f.rig; f.rotation.order = 'YXZ'; if (s.sit) { r.legs[0].rotation.set(-1.42, 0, -.2); r.legs[1].rotation.set(-1.75, 0, .22); r.knees[0].rotation.x = .12; r.knees[1].rotation.x = .75; r.trunk.rotation.set(-.12, .1, .12); r.head.rotation.set(.5, .15, .25); r.arms[0].reach(-.3, -.2, .16, -1, .2, -.4); r.arms[1].reach(.24, -.12, .3, 1, .1, -.3); }
     else { f.rotation.x = s.lie.back ? -PI / 2 : PI / 2; r.legs[0].rotation.set(.02, 0, -.16); r.legs[1].rotation.set(-s.lie.knee, 0, .24); r.knees[1].rotation.x = s.lie.knee * 1.9; r.head.rotation.set(.06, .5, 0); s.lie.arms.forEach((a, i) => r.arms[i].reach(...a, i ? 1 : -1, .1, -.2)); }
     f.updateWorldMatrix(true, true); const b = new T.Box3().setFromObject(f); f.position.y += y0 - b.min.y - .015; f.updateWorldMatrix(true, true);
+    // a man lying on his back: each leg let down from the hip until its foot is on the deck
+    if (s.lie?.back) r.feet.forEach((o, i) => { const L = r.legs[i]; for (let n = 0; n < 6; n++) { const up = new T.Box3().setFromObject(o, true).min.y - y0; if (Math.abs(up) < .004) break; L.rotation.x += max(-.2, min(.2, up / max(.3, Math.hypot(...world(o).sub(world(L)).toArray())))); f.updateWorldMatrix(true, true); } });
   }
 
   // A figure in its pose as one mesh for each of its materials: a few draws in place of eighty.
@@ -85,7 +87,7 @@
 
   // ---------------------------------------------------------------- the scene
   const POINTS = [
-    { id: '', name: 'The Lemurian Star', p: [155, 48, -122], t: [15, 14, -2], fov: 40, tall: { p: [132, 46, -96], t: [40, 16, -4], fov: 54 } },
+    { id: '', name: 'The Lemurian Star', p: [66.5, 29, -40], t: [43.5, 20.2, -9.5], fov: 42, tall: { p: [73, 32, -42], t: [43, 19.6, -8.5], fov: 48 } },
     { id: 'deck', name: 'Captain America and Batroc', site: true, p: [46.7, D + 1.4, -7.35], t: [43.55, D + 1.08, -11.5], fov: 40, orbit: { az: [-.08, .75], dist: [.55, 1.03], polar: [1.2, 1.54] }, camFloor: D + .5, maxPolar: 1.56, glide: false },
     { id: 'bow', name: 'The bow', p: [112, 30, -26], t: [84, 19, -2], fov: 45 }, { id: 'side', name: 'The openings in the side', p: [10, 24, -58], t: [-14, 20, -16], fov: 45 }, { id: 'bay', name: 'The bay from outside', p: [50, 25, -34], t: [45, 20, -9], fov: 45 },
     { id: 'aft', name: 'The deck, looking aft', p: [53.5, D + 1.7, -12.4], t: [40, D + 1.6, -10.6], fov: 50 }, { id: 'stern', name: 'The stern', p: [-150, 40, -70], t: [-80, 20, 0], fov: 45 }, { id: 'air', name: 'From the air', p: [60, 120, -120], t: [5, 10, 0], fov: 50 },
@@ -107,7 +109,7 @@
     helmet(S, ship, 41.7, -12.75, .8);
 
     const spots = S.spots = POINTS, here = SC.lemurianStar.spot, own = here && spots.find(p => p.id === here), main = tall ? spots[0].tall : spots[0]; S.cam = own || main; S.camPlanned = true; S.swing = .1;
-    S.orbit = own?.orbit || (tall ? { az: [-.35, .45], dist: [.42, 1.35], polar: [.9, 1.48] } : { az: [-.45, .65], dist: [.5, 1.1], polar: [.9, 1.48] }); S.maxPolar = own?.maxPolar || 1.5; S.camFloor = own?.camFloor || 5; S.label?.('Lemurian Star', -20, 44, 0);
+    S.orbit = own?.orbit || { az: [-.25, .3], dist: [.6, 3.6], polar: [.9, 1.42] }; S.maxPolar = own?.maxPolar || 1.5; S.camFloor = own?.camFloor || 5; S.label?.('Lemurian Star', -20, 44, 0);
   }
   function helmet(S, ship, x, z, ry) {
     const m = ship.L.on(K.std('#1f3350', .5, .15)), t = K.std('#8d959c', .45, .3), k = K.std('#15181c', .7), g = new T.Group(), n = 26, P = [], I = [];
