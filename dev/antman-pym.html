@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pym Technologies (development)</title>
+<!-- The heist at Pym Technologies (scenes/antman-pym.js) and all its cameras: dev/antman-pym.html#small, #above, #window, #side; none: the vault.
+     #@x,y,z,x,y,z,fov,size  any camera: where it is, what it looks at, field of view, height of the eye's owner (metres). -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .cbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
+  .cbar a { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .cbar a[aria-current] { background: #16202a; color: #fff; }
+  .note { position: fixed; z-index: 5; left: 12px; bottom: 10px; right: 12px; font: 13px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="m-stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="cbar" id="cbar" aria-label="Views"></nav><p class="note" id="note"></p>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  (async () => {
+    await NYC.need('antmanPym'); const D = SC.antmanPym, here = decodeURIComponent(location.hash.slice(1)), $ = id => document.getElementById(id); D.spot = here;
+    $('cbar').innerHTML = [['', 'The vault'], ['small', 'At the tube, 15 mm'], ['above', 'Down the tube'], ['side', 'The pod'], ['window', 'The laboratory']].map(([id, n]) => `<a href="dev/antman-pym.html${location.search}#${id}"${id === here ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+    $('note').textContent = 'Empty slots: ' + D.slots.filter(s => !s.figure).map(s => s.who).join('; ') + '.';
+    addEventListener('hashchange', () => location.reload());
+    window.VIEW = NYC.makeView(document.querySelector('.stage'), 'antmanPym', { wheel: true });
+  })();
+</script>
+</body>
+</html>

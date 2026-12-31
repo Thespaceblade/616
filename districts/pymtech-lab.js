@@ -10,7 +10,7 @@
 //                               stand    the floor inside the pod, for a suit 1.83 m tall facing +z (kept empty: see the slots of the event)
 //                               door     the threshold, on the upper floor       window   the middle of the laboratory window       cap   the top of the pod
 //     L.bore                  { r, depth }  radius and depth of the tube, metres
-//     L.posts                 [{ x, z, r }]  the steel columns round the tube, for what climbs on them
+//     L.posts                 [{ x, z, r }]  the steel columns round the tube, for what climbs on them, from the middle of its mouth
 //     L.power(k)              the lights of the pod, 0 to 1
 //   PYMLAB.steel(o), .dark(o), .shell(o), .rubber(o)   the surfaces, for other parts of the building
 //
@@ -175,9 +175,9 @@ window.PYMLAB = (() => {
 
     // floors: the walkway, its nosing with a line of light under it, the well
     k.put(M.floor, new T.RingGeometry(WELL, R + .3, 120, 1), [0, UP, 0], [-PI / 2, 0, 0]);
-    k.put(M.steel, turned([[WELL + .12, UP + .004], [WELL, UP + .004], [WELL - .02, UP - .02], [WELL - .02, UP - .14], [WELL + .05, UP - .16]], 120, .008, true));
+    k.put(M.steel, turned([[WELL + .12, UP + .004], [WELL, UP + .004], [WELL - .02, UP - .02], [WELL - .02, UP - .14], [WELL + .05, UP - .16]], 120, .008));
     k.put(M.cyan, new T.TorusGeometry(WELL + .03, .008, 6, 120), [0, UP - .165, 0], [PI / 2, 0, 0]);
-    k.put(M.blue, turned([[WELL + .06, UP - .16], [WELL + .06, 0]], 120, 0, true)); k.put(M.well, new T.CircleGeometry(WELL + .1, 96), [0, 0, 0], [-PI / 2, 0, 0]);
+    k.put(M.blue, turned([[WELL + .06, UP - .16], [WELL + .06, 0]], 120, 0)); k.put(M.well, new T.CircleGeometry(WELL + .1, 96), [0, 0, 0], [-PI / 2, 0, 0]);
     for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * PI; k.put(M.dark, rounded(.014, .012, 1.1, .003), [2.25 * sin(a), .004, 2.25 * cos(a)], [0, a, 0]); }
     for (const r of [1.68, 2.82]) k.put(M.steel, turned([[r + .03, 0], [r + .03, .012], [r - .03, .012], [r - .03, 0]], 96, .003));
     // steps down to the pod, on the door's side
@@ -205,12 +205,13 @@ window.PYMLAB = (() => {
     // ceiling: deep coffers, a wide ring lamp, small ring lamps, a cable tray all round
     k.put(M.blue, new T.CircleGeometry(R + .2, 72), [0, TOP + .32, 0], [PI / 2, 0, 0]);
     for (let i = -5; i <= 5; i++) for (const s of [0, 1]) { const q = i * 1.02, w = 2 * sqrt(max(0, R * R - q * q)); if (w > .4) k.put(M.dark, rounded(s ? .07 : w, .34, s ? w : .07, .006), [s ? q : 0, TOP + .16, s ? 0 : q]); }
-    k.put(M.shell, turned([[1.96, TOP + .02], [1.96, TOP - .06], [1.92, TOP - .09], [1.58, TOP - .09], [1.54, TOP - .06], [1.54, TOP + .02]], 96, .01)); k.put(M.ring, turned([[1.89, TOP - .088], [1.89, TOP - .098], [1.61, TOP - .098], [1.61, TOP - .088]], 96, .003));
+    k.put(M.shell, turned([[1.54, TOP + .02], [1.54, TOP - .06], [1.58, TOP - .09], [1.92, TOP - .09], [1.96, TOP - .06], [1.96, TOP + .02]], 96, .01)); k.put(M.ring, turned([[1.61, TOP - .088], [1.61, TOP - .098], [1.89, TOP - .098], [1.89, TOP - .088]], 96, .003));
     for (let i = 0; i < 9; i++) { const a = (i + .5) / 9 * 2 * PI; k.put(M.strip, new T.TorusGeometry(.17, .022, 8, 40), [3.9 * sin(a), TOP + .02, 3.9 * cos(a)], [PI / 2, 0, 0]); }
     for (let j = 0; j < 7; j++) { const r = 4.92 + j * .035, P = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * 2 * PI; P.push([r * sin(a), TOP - .06 - .012 * sin(a * 9 + j * 2) + (j & 1) * .03, r * cos(a)]); } k.put(j % 3 === 1 ? M.blue : M.black, tube(P, .013, 180, 7)); }
-    k.put(M.steel, turned([[5.2, TOP - .1], [5.2, TOP - .02], [5.19, TOP - .02], [5.19, TOP - .09], [4.86, TOP - .09], [4.86, TOP - .02], [4.85, TOP - .02], [4.85, TOP - .1]], 96, .002));
+    k.put(M.steel, turned([[4.85, TOP - .1], [5.2, TOP - .1], [5.2, TOP - .02], [5.19, TOP - .02], [5.19, TOP - .09], [4.86, TOP - .09], [4.86, TOP - .02], [4.85, TOP - .02], [4.85, TOP - .1]], 96, .002));
 
-    pod(k, M, G, small); const posts = turret(k, M, small); consoles(k, M, G); laboratory(k, M, G);
+    pod(k, M, G, small); const head = new T.Group(); head.name = 'The tube and its machine'; head.position.y = CAP; G.add(head); const k2 = gather(head), posts = turret(k2, M, small); k2.done();   // about its own origin: numbers of a tenth of a millimetre stay exact
+     consoles(k, M, G); laboratory(k, M, G);
     k.done(); S.add(G);
     const at = p => p.map((v, i) => v + (o.at || [0, 0, 0])[i]), glow = [M.cyan, G.userData.core].filter(Boolean), base = glow.map(m => m.emissiveIntensity);
     return { group: G, mat: M, env, bore: { r: BORE, depth: DEPTH }, posts, size: { R, WELL, UP, TOP, CAP, GLASS },
@@ -268,7 +269,7 @@ window.PYMLAB = (() => {
     const beam = new T.Mesh(new T.CylinderGeometry(GLASS - .15, GLASS - .1, lid - .5, 48, 1, true), K.mat.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: {}, vertexShader: 'varying vec3 n, v; varying float h; void main() { h = uv.y; n = normalMatrix * normal; vec4 p = modelViewMatrix * vec4( position, 1. ); v = p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec3 n, v; varying float h; void main() { float k = pow( abs( dot( normalize( n ), normalize( v ) ) ), 2.4 ); gl_FragColor = vec4( vec3( .55, .78, 1. ) * k * ( .05 + .11 * h * h ), 1. ); }' })); beam.position.y = (lid + .5) / 2; beam.renderOrder = 1; beam.userData.noContact = true; G.add(beam);
     // the cap: white shell, a steel band, a dark top plate with a raised collar in the middle
     k.put(M.shell, turned([[GLASS - .06, lid], [.74, lid], [.8, lid + .03], [.82, lid + .08], [.82, lid + .15], [.78, lid + .21], [.7, lid + .235]], 120, .014));
-    k.put(M.steel, turned([[.823, lid + .09], [.828, lid + .1], [.828, lid + .13], [.823, lid + .14]], 120, .002)); k.put(M.steel, turned([[GLASS + .04, lid - .05], [GLASS + .04, lid], [GLASS - .05, lid], [GLASS - .05, lid - .05]], 120, .006)); k.put(M.dark, turned([[GLASS - .06, lid + .001], [0, lid + .001]], 64, 0, true));
+    k.put(M.steel, turned([[.823, lid + .09], [.828, lid + .1], [.828, lid + .13], [.823, lid + .14]], 120, .002)); k.put(M.steel, turned([[GLASS - .05, lid - .05], [GLASS + .04, lid - .05], [GLASS + .04, lid], [GLASS - .05, lid], [GLASS - .05, lid - .05]], 120, .006)); k.put(M.dark, turned([[GLASS - .06, lid + .001], [0, lid + .001]], 64, 0, true));
     k.put(M.dark, turned([[.7, lid + .235], [.69, lid + .245], [.2, lid + .25], [.196, CAP - .012], [.19, CAP - .006]], 120, .004)); for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * PI; k.copy(M.steel, screw(), [.63 * sin(a), lid + .243, .63 * cos(a)], [0, a, 0], .02); }
     for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * 2 * PI; k.put(M.black, rounded(.1, .008, .28, .004), [.42 * sin(a), lid + .25, .42 * cos(a)], [0, a, 0]); }
     k.at([0, 0, 0], [0, 0, 0], () => { for (let i = 0; i < 5; i++) { const a = 1.9 + i * .62, x = sin(a), z = cos(a); k.put(M.black, tube([[.52 * x, lid + .24, .52 * z], [.5 * x, CAP + .1, .5 * z], [.36 * x, CAP + .42, .36 * z], [.2 * x, CAP + .8, .2 * z], [.19 * x, CAP + 1.4, .19 * z], [.2 * x, TOP + .3, .2 * z]], .016 + .004 * (i % 3), 60, 12)); k.put(M.steel, turned([[.034, 0], [.034, .02], [.026, .026], [.026, .05], [.021, .05]], 24, .002), [.52 * x, lid + .24, .52 * z]); } });
@@ -276,7 +277,7 @@ window.PYMLAB = (() => {
 
   // The machine on the cap. This is the place seen from 15 mm: a plate with the tube's mouth in it, ringed by steel columns.
   function turret(k, M, small) {
-    const n = small ? 72 : 180, y = CAP, posts = [];
+    const n = small ? 72 : 180, y = 0, posts = [];
     // the collar plate, with a groove, a raised lip and the mouth of the tube
     k.put(M.plate, turned([[.19, y - .006], [.188, y - .0015], [.15, y - .0015], [.149, y - .003], [.146, y - .003], [.145, y], [.0585, y], [.0578, y - .0009], [.0562, y - .0009], [.0555, y], [BORE + .0032, y], [BORE + .0022, y + .0006], [BORE + .0006, y + .0006], [BORE, y - .0002]], n, .0004));
     k.put(M.steel, turned([[BORE, y - .0002], [BORE, y - DEPTH]], n, 0));                                                                       // (turned from the top down: its face looks inwards)
@@ -284,7 +285,7 @@ window.PYMLAB = (() => {
     for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 2 * PI; k.copy(M.dark, screw(), [.0665 * sin(a), y - .0004, .0665 * cos(a)], [0, a, 0], .0068); }
     // columns: two sizes, each with a flange and its screws at foot and head
     const H = .2, N = 9; for (let i = 0; i < N; i++) {
-      const a = (i + .5) / N * 2 * PI, big = i % 3 !== 1, r = big ? .0185 : .011, x = .112 * sin(a), z = .112 * cos(a); posts.push({ x, z, r, y });
+      const a = (i + .5) / N * 2 * PI, big = i % 3 !== 1, r = big ? .0185 : .011, x = .112 * sin(a), z = .112 * cos(a); posts.push({ x, z, r });
       k.put(big ? M.steel : M.polish, turned([[r * 1.5, 0], [r * 1.5, .006], [r * 1.42, .0072], [r * 1.12, .0072], [r * 1.1, .0088], [r, .0094], [r, H * .55], [r * .86, H * .56], [r * .86, H * .6], [r, H * .61], [r, H - .012], [r * 1.5, H - .01], [r * 1.5, H]], small ? 32 : 72, .0005), [x, y, z]);
       for (let j = 0; j < 6; j++) { const b = j / 6 * 2 * PI + a; k.copy(M.dark, screw(), [x + r * 1.3 * sin(b), y + .0071, z + r * 1.3 * cos(b)], [0, b, 0], big ? .0046 : .003); }
       if (!big) { k.put(M.black, turned([[r * 1.06, .06], [r * 1.12, .061], [r * 1.12, .074], [r * 1.06, .075]], 40, .0005), [x, y, z]); k.put(M.amber, turned([[r * 1.125, .066], [r * 1.125, .0675]], 40, 0), [x, y, z]); }
