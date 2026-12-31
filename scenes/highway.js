@@ -93,8 +93,8 @@
     W.skid([[-24, e[0]], [-10, e[0] + .2], [3, e[0] + .4]]); W.skid([[-20, e[1]], [-6, e[1] + .3], [4, e[1] + 1], [18, e[1] + .4]], { track: 1.9, w: .3 }); W.skid([[-16, e[2]], [-5, e[2] - .8], [10, e[2] - 1.6], [30, e[2] - .4]]);
     W.scorch({ x: 6.6, z: e[0] + 1, r: 3.2 }); W.stain({ x: -.2, z: e[1] + 1.2, r: 1.1 }); W.stain({ x: 18.5, z: e[1] + 1.7, r: 1.5 }); W.pit({ x: 26.5, z: e[2] - 1.2, r: .55 });
     W.debris({ x: 6, z: e[1], r: 7, n: 90 }); W.debris({ x: 3, z: e[1], r: 8, n: 700, kind: 'glass', dir: [6, 0] });
-    W.fire({ at: [6.9, y + .75, e[0] + 1.2], size: 1.3 }); W.smoke({ at: [6.9, y + 1.6, e[0] + 1.2], to: [17, 25, -9], size: 1.7, top: 10, n: 54, hot: .05 });
-    const R = K.rng(12), T1 = ['sedan', 'suv', 'compact', 'minivan', 'taxi', 'van', 'pickup'], C1 = ['#c9ccd1', '#22262b', '#7d8287', '#8c2620', '#27405e', '#e4e5e2', '#4d5a4c'], any = L => L[R() * L.length | 0], F = CARS.of(S);
+    W.fire({ at: [6.9, y + .75, e[0] + 1.2], size: 1.3 }); W.smoke({ at: [6.9, y + 1.1, e[0] + 1.2], to: [17, 25, -9], size: 1.7, top: 10, n: 54, hot: .05 });
+    const R = K.rng(12), T1 = ['sedan', 'suv', 'compact', 'minivan', 'sedan', 'van', 'pickup'], C1 = ['#c9ccd1', '#22262b', '#7d8287', '#8c2620', '#27405e', '#e4e5e2', '#4d5a4c'], any = L => L[R() * L.length | 0], F = CARS.of(S);
     for (const [i, z] of e.entries()) for (let x = -20 - i * 2.4; x > -150; x -= 7 + R() * 5) F.add(any(T1), { x, y, z: z + (R() - .5) * .3, ry: E, col: any(C1), brake: 1 });
     for (const z of w) for (let x = -140 + R() * 9; x < 150; x += 13 + R() * 16) F.add(any(T1), { x, y, z, ry: -E, col: any(C1) });
     F.add('bus', { x: 1.9, y: 0, z: 58, ry: PI }); for (const [x, z, ry] of [[-1.8, 43, 0], [1.8, 74, PI], [5.2, -46, PI], [-1.8, -58, 0], [-5.2, 4, 0]]) F.add(any(T1), { x, y: 0, z, ry, col: any(C1) });
