@@ -81,7 +81,7 @@ engine: {
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
-    world: ['core/incursion.js', 'core/crossings.js', 'core/world.js'],
+    world: ['core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
@@ -602,6 +602,7 @@ engine: {
   const hover = S => { const h = shot(S.cam, S); h.d = T.MathUtils.clamp(h.d * 2, 600, 1200); h.el = Math.max(h.el, .62); h.fov = 40; return h; };
   const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
   // The way to a world that is not this one, if it has one of its own. Two worlds on the same way are reached one from the other, not by the Earth.
+  NEED.world.unshift('core/crossings.js');   // the ways off the Earth start over the globe
   const via = key => SC[key]?.via, incurs = key => !!SC[key]?.beyond && !via(key), straight = (a, b) => a !== b && !!via(a) && via(a) === via(b);
   // Where such a way lets go of the camera: before the scene's own opening view, a little further off.
   const mouth = S => { const h = shot(S.cam, S); h.d *= 1.3; return h; };
