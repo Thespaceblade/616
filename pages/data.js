@@ -20,11 +20,13 @@ window.PLACES = {
   leipzig: { name: 'Germany', at: [51.42, 12.24] },
   monaco: { name: 'Monaco', at: [43.7356, 7.4227],
     credit: 'Streets, buildings and the circuit: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground levels: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">sources</a>).' },
+  miami: { name: 'Miami', at: [25.774, -80.17] },
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
   asgard: { name: 'Asgard', via: 'bifrost' },
+  svartalfheim: { name: 'Svartalfheim', via: 'bifrost' },
 };
 // The ways off the Earth (core/crossings.js), for places with `via`. Each has one gate, that stands for every place on it; it shows once
 // one of them has an event, under that place's name while there is only one. With `at` it hangs over that spot on the globe: the jump, over
@@ -33,6 +35,7 @@ window.GATES = {
   bifrost: { name: 'The Nine Realms' },
   jump: { name: 'Across the galaxy', at: [38.78, -90.48] },
 };
+PLACES.miami.credit = 'Coastline: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).';
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
 // One badge per film, drawn by ui.js. logo = its wordmark in film-logos.js (sources and terms: assets/films/SOURCES.md); a film
 // without one has its name in plain lettering: t, and sub on a second line. c = plate colour, k = colour of the lettering and the year tag.
@@ -91,6 +94,8 @@ window.EVENTS = [
     text: 'Thor pulls at his hammer with both hands and it does not move, while Clint Barton aims an arrow at him, inside a S.H.I.E.L.D. camp in the New Mexico desert.' },
   { id: 'puenteantiguo', where: 'newmexico', y: 2009.995, year: 'c. 2010', title: 'Thor faces the Destroyer', place: 'Main Street, Puente Antiguo', boro: 'New Mexico', film: 'Thor', rel: '2011',
     text: "Thor, without his powers, walks up to the Destroyer in the wrecked main street of Puente Antiguo. Sif, the Warriors Three and Jane Foster watch from up the street." },
+  { id: 'asgardBridge', where: 'asgard', y: 2009.997, year: 'c. 2010', title: 'Thor and Loki on the Rainbow Bridge', place: 'The Rainbow Bridge', boro: 'Asgard', film: 'Thor', rel: '2011',
+    text: "Thor raises his hammer to break the Rainbow Bridge while Loki runs at him with Odin's spear. The Bifrost fires from the Observatory at the edge of Asgard's sea." },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Iron Man and War Machine fight Whiplash and the Hammer drones, at the Stark Expo in Queens." },
   { id: 'culver', where: 'toronto', y: 2010.4, year: 'c. 2010', title: 'The Hulk at Culver University', place: 'King’s College Circle, University of Toronto', boro: 'Toronto', film: 'The Incredible Hulk', rel: '2008',
@@ -103,6 +108,14 @@ window.EVENTS = [
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
     text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
+  { id: 'airForceOne', where: 'miami', y: 2012.97, year: '2012', title: 'The Air Force One rescue', place: 'High over the sea, off Miami', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
+    text: 'Iron Man\'s Mark 42 armor holds a chain of thirteen people blown out of Air Force One. They fall hand in hand over the sea off Miami, below the smoking aircraft.' },
+  { id: 'houseParty', where: 'miami', y: 2012.98, year: '2012', title: 'House Party Protocol', place: 'The Norco, an oil tanker at a cargo port', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
+    text: "Tony Stark's armors surround him and James Rhodes at a port by night. Behind them President Ellis hangs from a crane, locked in the Iron Patriot armor." },
+  { id: 'asgardAttack', where: 'asgard', y: 2012.985, year: '2013', title: 'The Dark Elves attack Asgard', place: "Odin's palace and the Rainbow Bridge", boro: 'Asgard', film: 'Thor: The Dark World', rel: '2013',
+    text: "The Dark Elves fly their ships over Asgard and crash one into Odin's palace, while guards man the guns and Heimdall faces Malekith's great ship from the Rainbow Bridge." },
+  { id: 'svartalfheim', where: 'svartalfheim', y: 2012.99, year: '2013', title: 'Thor and Loki face Malekith', place: 'The black plain', boro: 'Svartalfheim', film: 'Thor: The Dark World', rel: '2013',
+    text: "Thor, Loki and Jane Foster face Malekith and Kurse on the black sand of Svartalfheim. A line of Dark Elf soldiers waits behind them, under their great ship." },
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor faces Malekith, who raises the Aether in both hands under the Dark Elves' ship, at the Old Royal Naval College in Greenwich." },
   // The Washington scenes all show their events.

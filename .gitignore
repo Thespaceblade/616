@@ -30,6 +30,8 @@ dev/*
 !dev/venice.html
 !dev/monaco.html
 !dev/culver.html
+!dev/houseparty.html
+!dev/airforceone.html
 !dev/army.html
 !dev/army.js
 !dev/ships.html
@@ -46,6 +48,7 @@ dev/*
 !dev/cliffhouse.html
 !dev/puenteantiguo.html
 !dev/asgard.html
+!dev/asgard-bridge.html
 !dev/asgard-crystal.js
 !dev/asgard-attack.html
 !dev/svartalfheim.html
