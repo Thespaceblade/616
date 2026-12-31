@@ -40,7 +40,19 @@ window.MYSTERIO = (() => {
 
   // Puffs of coloured light or smoke that face the eye: [point, size, alpha]
   let blot = null; const soft = () => blot || (blot = K.shared(K.tex(K.cv(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.4, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }))));
-  const puffs = (S, list, col, add) => { for (const [p, s, a] of list) { const q = new T.Sprite(K.fx.sprite(add ? 'magic' : 'smoke', { map: soft(), color: col, transparent: true, opacity: a, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending })); q.position.copy(p); q.scale.setScalar(s); q.renderOrder = 8; S.add(q); } };
+  // Vapour is one mesh of quads turned to the eye, so that a trail of sixty costs one draw (and one more in a canal that mirrors it). Light stays sprites: look.js lifts those.
+  function vapour(S, list, col) {
+    const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1), box = new T.Box3(), mid = V(); g.index = q.index; for (const k in q.attributes) g.setAttribute(k, q.attributes[k]);
+    for (const [p] of list) box.expandByPoint(p); box.getCenter(mid); g.instanceCount = list.length; g.boundingSphere = new T.Sphere(V(), Math.max(...list.map(([p, s]) => p.distanceTo(mid) + s))); g.boundingBox = box.clone().translate(mid.clone().negate()).expandByScalar(Math.max(...list.map(l => l[1])));
+    g.setAttribute('puff', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(([p, s]) => [p.x - mid.x, p.y - mid.y, p.z - mid.z, s])), 4)); g.setAttribute('thick', new T.InstancedBufferAttribute(new Float32Array(list.map(l => l[2])), 1));
+    const m = K.mat.basic({ map: soft(), color: col, transparent: true, depthWrite: false, side: T.DoubleSide }), prev = m.onBeforeCompile;
+    m.onBeforeCompile = function (sh, r) { prev && prev.call(this, sh, r);
+      sh.vertexShader = 'attribute vec4 puff; attribute float thick; varying float vThick;\n' + sh.vertexShader.replace('#include <project_vertex>', 'vThick = thick; vec4 mvPosition = modelViewMatrix * vec4(puff.xyz, 1.); mvPosition.xy += position.xy * puff.w; gl_Position = projectionMatrix * mvPosition;');
+      sh.fragmentShader = 'varying float vThick;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= vThick;'); };
+    m.customProgramCacheKey = () => 'vapour';
+    const o = new T.Mesh(g, m); o.position.copy(mid); o.renderOrder = 8; o.name = 'Vapour'; o.userData.keep = o.userData.noContact = true; S.add(o); return o;
+  }
+  const puffs = (S, list, col, add) => { if (!add) return vapour(S, list, col); for (const [p, s, a] of list) { const q = new T.Sprite(K.fx.sprite('magic', { map: soft(), color: col, transparent: true, opacity: a, depthWrite: false, blending: T.AdditiveBlending })); q.position.copy(p); q.scale.setScalar(s); q.renderOrder = 8; S.add(q); } };
   function bolt(S, a, b, seed) {     // a jet of green fire, a hot core in a wider glow, wavering on its way
     const R = rng(seed), pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8, w = sin(t * PI) * .35; pts.push(a.clone().lerp(b, t).add(V((R() - .5) * w, (R() - .5) * w, (R() - .5) * w))); } const c = new T.CatmullRomCurve3(pts);
     for (const [r, col, o] of [[.035, '#b8ffd6', .9], [.1, '#35f08c', .4], [.24, '#1fc970', .16]]) { const m = new T.Mesh(new T.TubeGeometry(c, 40, r, 8), K.mat.basic({ color: C(col).multiplyScalar(.8), transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false })); m.renderOrder = 8; m.userData.noContact = true; S.add(m); }

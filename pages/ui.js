@@ -188,6 +188,7 @@ window.UI = (() => {
       const b = art(sm ? 92 : 132, sm ? 22 : 40), cx = b.w / 2;
       b.plate(b.lin('p', [[0, '#2b3842'], [.55, '#131a20'], [1, '#06080a']])).add(`<rect width="${b.w}" height="${b.h}" fill="${b.rad('r', [[0, '#b3202a', .34], [1, '#b3202a', 0]], .5, 1.1, .6)}"/>`);
       const steel = b.lin('m', [[0, '#ffffff'], [.42, '#c3ccd2'], [.52, '#59646c'], [.66, '#98a4ac'], [1, '#e9eef1']]);
+      if (!f.sub) return b.t('THOR', { f: 'unb', cap: sm ? 9 : 18, x: cx, y: sm ? 15.6 : 29, w: sm ? 60 : 108, anchor: 'middle', fill: steel, stroke: '#05070a', sw: sm ? 1 : 1.4 }).out();
       if (sm) return b.t('THOR', { f: 'unb', cap: 7.4, x: 4, y: 14.8, w: 36, fill: steel, stroke: '#05070a', sw: 1 })
         .t('THE DARK', { f: 'cinzel', cap: 4.9, x: 66, y: 9.8, w: 42, sp: 1, anchor: 'middle', fill: '#dbe2e6' }).t('WORLD', { f: 'cinzel', cap: 4.9, x: 66, y: 17.4, w: 42, sp: 1, anchor: 'middle', fill: '#dbe2e6' }).out();
       return b.t('THOR', { f: 'unb', cap: 15, x: cx, y: 23, w: 92, anchor: 'middle', fill: steel, stroke: '#05070a', sw: 1.4 })

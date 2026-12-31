@@ -67,7 +67,7 @@
     site: 'bridge', ll: [51.50550, -.07540], year: 2024, fill: ['#8f8b85', .9], building: 'Building Tower Bridge', o: { at: [2, -2] },
     // on the roadway between the towers, under the walkways; inside a walkway; and the whole bridge from the shore
     cam: { p: [-6.6, 10.5, 12.6], t: [17.4, 22, -39], fov: 62 }, tall: { p: [-9.6, 10.6, 20], t: [17.4, 28, -39], fov: 70 },
-    also: { footway: 'On the roadway', river: 'The whole bridge' },
+    also: { footway: 'On the roadway' },
     spots: { walkway: { p: [-13.1, 42.2, 15.6], t: [3.5, 41.4, -23.6], fov: 66 }, footway: { p: [-20, 10.5, 44], t: [-9, 12.5, 28], fov: 64 }, river: { p: [98, 13, 118], t: [-8, 27, -14], fov: 56, eye: 0 } },
     labels: [['Tower Bridge', 2, 70, -2], ['Tower of London', 60, 45, -300]],
     async make(k, step) {
