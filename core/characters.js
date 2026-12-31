@@ -3530,6 +3530,6 @@ window.CH = (() => {
   // skull(angle, y) is the point of the skin there, angle 0 in front and + towards +x; skull.front(x, y) is how far forward the face is. The eyes are at y = 0, x = +-.034.
   const skull=fig=>fig.rig.skull;
   const api={skull,figure,settle,fit,express,get expressions(){return folk()?Object.keys(window.PEOPLE.EXPRESSIONS):[];},settleAll,shade,kinds,autoLod:24,colors:{denim:DENIM,trousers:'#161922'},layer:dressLayer,surface:surfacePoint,builds:Object.keys(builds),
-    wield,hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses)};
+    wield,hairStyles:Object.keys(hairStyles),handPoses:Object.keys(handPoses),handPose:n=>handPoses[n]||handPoses.relaxed};
   return api;
 })();
