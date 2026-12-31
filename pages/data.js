@@ -103,15 +103,14 @@ window.EVENTS = [
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
     text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
-  // The Greenwich scene shows the place only, as it stands: none of the film is in it, and the text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
-    text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
+    text: "Thor faces Malekith, who raises the Aether in both hands under the Dark Elves' ship, at the Old Royal Naval College in Greenwich." },
   // The Washington scenes all show their events.
   { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Steve Rogers's team turns Hydra's helicarriers on each other, and one of them runs into the Triskelion, on the Potomac." },
   { id: 'ultron', y: 2015, year: '2015', title: 'Ultron wakes up', place: 'Avengers Tower', boro: 'Manhattan', film: 'Avengers: Age of Ultron', rel: '2015',
     text: "Ultron walks in on the Avengers' party in a broken Iron Legion body, at the top of Avengers Tower." },
-  // The San Francisco scenes show the places only too.
+  // The San Francisco scenes show the places only, without the action.
   { id: 'sfBuenaVista', where: 'sf', y: 2015.5, year: '2015', title: 'A corner by the park', place: 'Buena Vista Avenue West at Java Street', boro: 'San Francisco', film: 'Ant-Man', rel: '2015',
     text: "Scott Lang breaks into Hank Pym's home in Ant-Man. The outside was filmed at a private house on this corner by Buena Vista Park, shown on a quiet morning." },
   { id: 'sanctum', y: 2016, year: 'c. 2016', title: 'The Sanctum holds', place: '177A Bleecker Street', boro: 'Manhattan', film: 'Doctor Strange', rel: '2016',

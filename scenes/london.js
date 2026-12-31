@@ -6,7 +6,8 @@
   // The light of each is look.js's: its place, date, hour and weather are in WHEN there.
   function view(key, v) {
     async function build(S) {
-      S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.start(S, key, { size: 520 }); S.near = .5; S.far = 9000;
+      S.year = v.year; S.anchors = S.anchors || {}; LONDON.before?.[key]?.(S);      // an event may bring its own weather (S.when)
+      const p = LOOK.start(S, key, { size: 520 }); S.near = .5; S.far = 9000;
       const k = await LONDON.site(S, v.site, { year: v.year, night: p.night, lit: p.lit, ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); };
       const tall = innerWidth < innerHeight * .8, spot = v.spots && v.spots[LONDON.spot]; S.cam = spot || tall && v.tall || v.cam; k.eye = S.cam.p;
       await v.make(k, step, S); await step(() => k.finish()); S.london = k.sum;
@@ -58,6 +59,7 @@
       await step(() => LONDON.river(k)); await step(() => LONDON.banks(k, { rail: 'black' })); await step(() => LONDON.lamps(k, { r: 420, step: 34 })); await step(() => LONDON.furniture(k)); await step(() => LONDON.edging(k));
       await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k));
       await step(() => LONDON.trees(k, { near: 170, cols: GREENWICH.leaf })); await step(() => LONDON.backdrop(k, GREENWICH));
+      if (LONDON.events?.greenwich) await LONDON.events.greenwich(k, step);      // the event (scenes/greenwich-event.js), where a page loads it
     },
   });
 
