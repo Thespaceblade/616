@@ -21,7 +21,7 @@
   //                 closes on something: rod or along, a line; on: [who, which arm, how far down the forearm, or with upper: the upper arm]; elbow: which way it points; fist: the hands' form
 //       feet      [right, left]: { at: [x, z], y, yaw, pitch, knee }, y: how high the sole is off the floor, pitch: toes down
 //   SC.elevatorFight.pose(f, slot, car)   puts one figure in its place      SC.elevatorFight.check(people, car)   what is wrong with them, as a list
-//   node tools/people/elevator.test.mjs   the same check without a browser, in half a minute
+//   node tools/people/elevator.test.mjs   the same check without a browser, in a few seconds
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, RAD = PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), E = window.ELEVATOR, { X, Z, H } = E.CAR, POST = E.POST;
@@ -129,7 +129,7 @@
   function props(S, car, who) {
     const black = K.surface('rubber', { color: '#1a1c1f' }), steel = K.surface('brushed', { color: '#aeb5ba' }), dark = K.surface('metal', { color: '#4a5056' }), live = K.mat({ color: '#0a1420', emissive: '#6fc0ff', emissiveIntensity: 5 }), red = K.mat({ color: '#200404', emissive: '#ff3a2a', emissiveIntensity: 3 }), R = K.rng(33), tips = [];
     // a rod: a ribbed grip, a steel stem, two live points; a and d: the middle of the fist and the way it points
-    const rod = (a, d, on = true) => { const D = V(...d).normalize(), at = u => V(...a).addScaledVector(D, u).toArray(); line(car, black, at(-.11), at(.09), .0155, 14); for (let i = 0; i < 4; i++) line(car, dark, at(-.095 + i * .055), at(-.089 + i * .055), .0175, 14); line(car, steel, at(.09), at(.3), .0105, 12); line(car, dark, at(.3), at(.36), .0145, 12); const s = V().crossVectors(D, Math.abs(D.y) > .9 ? V(1) : V(0, 1)).normalize(); for (const u of [-.008, .008]) { const p = V(...at(.36)).addScaledVector(s, u); line(car, on ? live : steel, p.toArray(), p.clone().addScaledVector(D, .022).toArray(), .003, 6); } if (on) { line(car, live, at(.305), at(.315), .0155, 12); tips.push([V(...at(.385)), D]); } };
+    const rod = (a, d, on = true) => { const D = V(...d).normalize(), at = u => V(...a).addScaledVector(D, u).toArray(); if (window.WINTER?.baton) { const g = WINTER.baton(); g.position.set(...a); g.quaternion.setFromUnitVectors(V(0, 1, 0), D); car.add(g); if (on) tips.push([V(...at(.345)), D]); return; } line(car, black, at(-.11), at(.09), .0155, 14); for (let i = 0; i < 4; i++) line(car, dark, at(-.095 + i * .055), at(-.089 + i * .055), .0175, 14); line(car, steel, at(.09), at(.3), .0105, 12); line(car, dark, at(.3), at(.36), .0145, 12); const s = V().crossVectors(D, Math.abs(D.y) > .9 ? V(1) : V(0, 1)).normalize(); for (const u of [-.008, .008]) { const p = V(...at(.36)).addScaledVector(s, u); line(car, on ? live : steel, p.toArray(), p.clone().addScaledVector(D, .022).toArray(), .003, 6); } if (on) { line(car, live, at(.305), at(.315), .0155, 12); tips.push([V(...at(.385)), D]); } };
     for (const s of slots) (s.hands || []).forEach((o, i) => { if (!o.rod || !who[s.id]) return; const a = who[s.id].rig.arms[i]; rod(car.worldToLocal(a.palm.localToWorld((a.grip || V(0, -.08, .03)).clone())).toArray(), o.rod); });
     rod([-.75, .018, -.28], [.8, 0, .6], false);
     // the arcs: short broken lines about the live points, a glow, and the light they throw
@@ -149,7 +149,7 @@
 
   // ------------------------------------------------------------------ the views, in the car's metres
   const VIEWS = {
-    main: { p: [-7.4, 3.0, 5.2], t: [.95, 1.3, -.1], fov: 40 }, tall: { p: [-4.3, 2.7, 6.2], t: [.1, 1.5, -.1], fov: 58 },
+    main: { p: [-5.46, 2.92, 5.43], t: [1.2, 1.25, -.1], fov: 40 }, tall: { p: [-6.2, 2.9, 5.45], t: [.45, 1.3, -.1], fov: 58 },
     inside: { p: [-1.52, 2.62, -.02], t: [.5, 1.3, .0], fov: 72 },
   };
   async function build(S) {
@@ -162,10 +162,10 @@
     { const v = VIEWS.inside; car.updateMatrixWorld(true); CH.settleAll({ cam: { p: E.world([-.9, 1.9, .1]), t: E.world(v.t), fov: v.fov } }, Object.values(who), null, true); }
     // light: the ceiling's panels, and the day thrown back by the floor
     for (const [x, z, i] of [[-.8, .3, .5], [.9, -.2, .6]]) { const l = K.lamp('lamp', '#eef4ff', i, 5, 1.6); l.position.set(x, H - .25, z); car.add(l); } { const l = K.lamp('fill', '#dfe8ee', .35, 6, 1.4); l.position.set(-.4, 1.2, 2.6); car.add(l); }
-    const at = v => ({ p: E.world(v.p), t: E.world(v.t), fov: v.fov }); S.far = 14000; S.cam = at(tall ? VIEWS.tall : VIEWS.main); S.camPlanned = true; S.swing = 0; S.still = 0; S.maxPolar = 1.66; S.camFloor = E.HOME.p[1] - .5; S.orbit = { az: [-.45, .75], dist: [.62, 1.7], polar: [1.2, 1.64] }; S.shadowSpan = 14;
+    const at = v => ({ p: E.world(v.p), t: E.world(v.t), fov: v.fov }); S.far = 14000; S.cam = at(tall ? VIEWS.tall : VIEWS.main); S.camPlanned = true; S.swing = 0; S.still = 0; S.maxPolar = 1.66; S.camFloor = E.HOME.p[1] - .5; S.orbit = { az: [-.5, .6], dist: [.72, 1.9], polar: [1.2, 1.64] }; S.shadowSpan = 14;
     const was = S.cull; S.cull = c => { was?.(c); if (S._fit && S._fit.min > 9) { S._fit.min = 9; S._fit.r = 0; } };
     const mark = (t, p) => S.label?.(t, ...E.world(p)); for (const id of ['steve', 'rumlow', 'rollins']) if (who[id]) { const p = car.worldToLocal(who[id].rig.head.getWorldPosition(V())); mark(who[id].name, [p.x, p.y + .32, p.z]); }
     S.dc = W; await pause(); SC._h?.batchScene?.(S);
   }
-  SC.elevatorFight.points = S => { const v = VIEWS.inside; return [{ id: 'inside', name: 'Inside the lift, from a corner of the ceiling', p: E.world(v.p), t: E.world(v.t), fov: innerWidth < innerHeight * .8 ? 88 : v.fov, near: .08, maxPolar: 2.2, camFloor: E.HOME.p[1] + 1, orbit: { az: [-.1, .1], dist: [.96, 1.0], polar: [1.0, 1.2] } }]; };
+  SC.elevatorFight.points = S => { const v = VIEWS.inside; return [{ id: 'inside', name: 'Inside the lift, from a corner of the ceiling', p: E.world(v.p), t: E.world(v.t), fov: innerWidth < innerHeight * .8 ? 88 : v.fov, near: .08, maxPolar: 2.2, camFloor: E.HOME.p[1] + 1, orbit: { az: [-.04, .1], dist: [.96, 1.0], polar: [.98, 1.1] } }]; };
 })();
