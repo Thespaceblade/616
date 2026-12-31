@@ -25,6 +25,7 @@ window.PLACES = {
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
   beyond: { name: 'Beyond Earth' },
   asgard: { name: 'Asgard', via: 'bifrost' },
+  svartalfheim: { name: 'Svartalfheim', via: 'bifrost' },
 };
 // The ways off the Earth (core/crossings.js), for places with `via`. Each has one gate, that stands for every place on it; it shows once
 // one of them has an event, under that place's name while there is only one. With `at` it hangs over that spot on the globe: the jump, over
@@ -103,6 +104,8 @@ window.EVENTS = [
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
     text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
+  { id: 'svartalfheim', where: 'svartalfheim', y: 2012.99, year: '2013', title: 'Thor and Loki face Malekith', place: 'The black plain', boro: 'Svartalfheim', film: 'Thor: The Dark World', rel: '2013',
+    text: "Thor, Loki and Jane Foster face Malekith and Kurse on the black sand of Svartalfheim. A line of Dark Elf soldiers waits behind them, under their great ship." },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },

@@ -1,7 +1,7 @@
 // 616 | Svartalfheim, the dead home world of the Dark Elves (Thor: The Dark World, 2013): a black volcanic plain under a broken storm sky, with lava
 // rock, a low ridge and three rows of mountains. Thor, Loki and Jane come down to it to meet Malekith and Algrim, who is Kurse by then.
 //
-// An environment, not an event: it has no entry in pages/data.js and is opened by dev/svartalfheim.html only.
+// The event `svartalfheim` in pages/data.js; dev/svartalfheim.html has more views of it. What differs from the film, and why: docs/svartalfheim.md.
 // Files: scenes/svartalfheim-land.js (heights, mountains, surfaces, the shape of a rock) and this one (what stands where, air, cameras).
 //
 // SEEN IN THE FILM'S STILLS, OR SAID BY ITS MAKERS
@@ -18,7 +18,7 @@
 //   deep they lie and the shape of the sand on them. There is no eclipse and no dust storm: no source for either was found.
 // WHO AND WHAT STANDS HERE
 //   Malekith, Kurse, ten soldiers and Jane Foster: core/cast-darkworld.js. The ship and the skiff: core/ships-darkworld.js. Thor and Loki: core/characters.js.
-//   The derelicts are the same ship, dark, half as large and sunk in the sand: no picture of a derelict was found, so their shape is judged too.
+//   The derelicts are the same ship, dark, half as large and sunk in the sand: no picture that is surely of a derelict was found, so their shape is judged too.
 //   Thor has his suit of The Avengers (2012), with a darker cape and leather. Loki is bare-headed in dark clothes, as a still of the flight here shows him, but
 //   they are the plain black suit he wears in Stuttgart in The Avengers: the long leather coat, its green and its plates are missing.
 // MISSING
@@ -270,7 +270,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     S.svartalfheim = { ground: land.H, slots, layout: L };
   }
   Object.assign(window.SVARTALFHEIM, { LAYOUT, views: Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [k, v.name])) });
-  SC.svartalfheim = { at: [63.98, -19.06], r: 1400, sky: 0, bare: true, away: true, beyond: true, building: 'Building Svartalfheim', still: 3, build };
+  SC.svartalfheim = { at: [0, 0], r: 1400, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost', building: 'Building Svartalfheim', still: 3, build };
   // each is built for where it is seen from: the ground is finest there
   SC.svartalfheim.points = () => [{ id: '', name: VIEWS.main.name }, ...Object.entries(VIEWS).filter(([, v]) => v.site).map(([id, v]) => ({ id, name: v.name, stand: k => { window.SVARTALFHEIM.view = k || 'main'; } }))];
 })();
