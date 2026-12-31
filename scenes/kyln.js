@@ -19,16 +19,16 @@ window.KYLN = window.KYLN || {};
   const LAYOUT = () => ({ moment: 'day', storeys: 30, drones: 7 });
   const VIEWS = {
     main: { name: 'The yard', p: [12.5, 5.2, 21.5], t: [-2, 13, -6], fov: 62, tall: { fov: 78, t: [-1, 16, -6] }, orbit: { az: [-1.2, 1.2], dist: [.25, 1.08], polar: [.9, 1.75] } },
-    tower: { name: 'The control room', p: [.9, Y.ROOM + 1.72, 2.4], t: [-1, Y.ROOM + .2, -14], fov: 66, tall: { fov: 80 }, orbit: { az: [-PI, PI], dist: [.7, 1.02], polar: [1.1, 1.75] }, near: .1, camFloor: Y.ROOM + .6 },
-    outside: { name: 'The station', p: [330, 150, 520], t: [-20, 30, -110], fov: 44, tall: { fov: 64 }, orbit: { az: [-PI, PI], dist: [.35, 2.4], polar: [.5, 2.3] }, camFloor: -9000 },
+    tower: { name: 'The control room', p: [.9, Y.ROOM + 1.72, 2.4], t: [-1, Y.ROOM + .2, -14], fov: 66, tall: { fov: 80 }, orbit: { dist: [.7, 1.02], polar: [1.1, 1.75] }, near: .1, camFloor: Y.ROOM + .6 },
+    outside: { name: 'The station', p: [330, 150, 520], t: [-20, 30, -110], fov: 44, tall: { fov: 64 }, orbit: { dist: [.35, 2.4], polar: [.5, 2.3] }, camFloor: -9000 },
   };
   // the light of each hour: overhead lamp, light from all round, ring lights, haze
-  const LIGHT = { day: { key: ['#dcecd6', 2.5], sky: '#b9cdbb', ground: '#4c4a3c', fill: .85, ring: ['#e6f2dc', 3.4], fog: '#5f6f64' }, lockdown: { key: ['#9db8c4', .7], sky: '#56707c', ground: '#20262a', fill: .5, ring: ['#a9c4d0', .7], fog: '#1c262b' }, alarm: { key: ['#ff6a4a', 1.15], sky: '#a8493a', ground: '#2c1a18', fill: .62, ring: ['#ff4a30', 2.6], fog: '#3a1915' } };
+  const LIGHT = { day: { key: ['#dcecd6', 2.9], sky: '#b9cdbb', ground: '#3a392f', fill: .58, ring: ['#e6f2dc', 3.4], fog: '#5f6f64' }, lockdown: { key: ['#9db8c4', .7], sky: '#56707c', ground: '#20262a', fill: .5, ring: ['#a9c4d0', .7], fog: '#1c262b' }, alarm: { key: ['#ff6a4a', 1.15], sky: '#a8493a', ground: '#2c1a18', fill: .62, ring: ['#ff4a30', 2.6], fog: '#3a1915' } };
   const lite = () => LOOK.state.tier !== 'full';
 
   async function build(S) {
     const pause = SC._h.pause, few = lite(), L = { ...LAYOUT(), ...window.KYLN.layout }; S.key = 'kyln'; S.year = 2014; S.anchors = S.anchors || {}; S.noBatch = true; S.still = S.still ?? 9; S.stillFrom = S.still; S.near = .3; S.far = 9000;
-    COSMOS.space(S, { seed: 14, light: false, sun: { at: [.7, .5, .6] }, nebula: [{ at: [-.7, .15, -1], size: 1.4, colour: '#d99a4a', colour2: '#5a2c18', density: 1, seed: 3 }, { at: [.8, -.3, -.7], size: 1.1, colour: '#6f8f9f', colour2: '#22384a', density: .8, seed: 8 }] }); const outEnv = S.scene.environment;
+    COSMOS.space(S, { seed: 14, light: false, sun: { at: [.7, .5, .6] }, nebula: [{ at: [-.7, .15, -1], size: 1.5, colour: '#e8b45c', colour2: '#8a6a34', density: 1, glow: 1.3, seed: 3 }, { at: [.8, -.3, -.7], size: 1.3, colour: '#7fb0b4', colour2: '#33606a', density: .9, glow: 1.2, seed: 8 }, { at: [.2, .5, 1], size: 1.4, colour: '#8fa8a0', colour2: '#3c5550', density: .8, seed: 5 }] }); const outEnv = S.scene.environment;
     S.lookOwn = S.skyOwn = true; S.exposure = 1; S._look = { name: 'kyln', soft: .06, blob: 0, glow: 0, env: 1, air: 0, ao: .95, bloom: [.34, 1.25], grade: { sat: 1.04, con: 1.06, gain: [1, 1, 1], lift: [.002, .004, .003] }, vig: .28 };
     const M = PRISON.materials({ paint: '#7f978c', trim: '#c9c6b2', lamp: '#f2e6b8', cool: '#9fe6c4' }); for (const m of [M.lamp, M.signal, M.cool]) m.userData.noShadow = true;
     const sun = K.lamp.far('fill', '#ffffff', 2.5); sun.castShadow = true; sun.shadow.mapSize.setScalar(few ? 1024 : 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .04; const all = K.lamp.round('fill', '#ffffff', '#444444', .8); S.add(sun, sun.target, all); S.sunLight = sun; S.hemiLight = all; S.sunSize = 90;
@@ -43,10 +43,11 @@ window.KYLN = window.KYLN || {};
 
     // ---------- the hovering guards, each with its beam of light; the first one carries a real lamp
     const spin = (r, y, n, o = 0) => Array.from({ length: n }, (_, i) => { const a = i / n * PI * 2 + o; return [sin(a) * r, y + 2.4 * sin(a * 2 + o), cos(a) * r]; }), fly = PRISON.drones(S, M, { n: few ? min(4, L.drones) : L.drones, speed: 3.2, spread: 3.4, seed: 3, path: spin(16.5, 14, 9) }); inside.push(...fly.list);
-    const cone = new T.ConeGeometry(2.1, 15, 20, 1, true).translate(0, -7.5, 0), beam = K.mat.basic({ color: '#dfeed0', transparent: true, opacity: .05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }); for (const [i, d] of fly.list.entries()) { const b = new T.Mesh(cone, beam); b.position.set(0, -.2, .2); b.rotation.x = -.35 - .1 * (i % 3); b.renderOrder = 5; b.userData.noShadow = true; d.add(b); }
+    const cone = new T.ConeGeometry(2.1, 15, 20, 1, true).translate(0, -7.5, 0), beam = K.mat.shader({ transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, vertexShader: 'varying vec3 n, e; varying float h; void main() { h = - position.y / 15.; vec4 p = modelViewMatrix * vec4( position, 1. ); n = normalMatrix * normal; e = - p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec3 n, e; varying float h; void main() { float s = abs( dot( normalize( n ), normalize( e ) ) ); gl_FragColor = vec4( vec3( .87, .95, .80 ) * .20 * s * s * pow( 1. - clamp( h, 0., 1. ), 1.6 ), 1. ); }' });   // brightest at the lamp and through its middle, gone before it ends for (const [i, d] of fly.list.entries()) { const b = new T.Mesh(cone, beam); b.position.set(0, -.2, .2); b.rotation.x = -.35 - .1 * (i % 3); b.renderOrder = 5; b.userData.noShadow = true; d.add(b); }
     const eye = K.lamp.spot('search', '#eaf6dc', 3.2, 40, .2, .5, 1.2), aim = V(0, 0, 0); S.add(eye, eye.target); S.up(t => { fly.update(t); fly.at(0, t, eye.position); aim.set(eye.position.x * .72 + 2 * sin(t * .4), 0, eye.position.z * .72 + 2 * cos(t * .3)); eye.target.position.copy(aim); });
     // haze under the ring lights: the air in there is used
     const puffs = []; for (let i = 0; i < (few ? 12 : 34); i++) { const a = R() * 6.28, r = 23 * Math.sqrt(R()), y = 16 + 62 * R(); puffs.push({ p: [sin(a) * r, y, cos(a) * r], s: 12 + 12 * R(), c: [.30, .36, .30], a: .035 + .03 * R(), heat: 0 }); } const haze = K.fx.billows(S, puffs, { name: 'Haze', relief: .1, order: 4 }); if (haze) inside.push(haze.isObject3D ? haze : haze.mesh || haze.group);
+    for (const z of [38, 52]) { const l = K.lamp('work', '#efe6c4', 1.5, 22, 1.4); l.position.set(0, 5.4, z); S.add(l); }   // the tunnel to the bridge
     const pool = K.lamp('fill', '#ffe2a8', 1.1, 16, 1.5); pool.position.set(0, Y.ROOM + 2.8, 0); S.add(pool); await pause();
 
     // ---------- what the steel mirrors inside: dim walls with rows of lamps, bright from above
@@ -60,7 +61,7 @@ window.KYLN = window.KYLN || {};
     S.cull = cam => { const p = cam.position, k = depth(p), near = k < 1 && p.z > 36 && p.z < 420 && abs(p.x) < 60 && p.y < 60; for (const o of inside) o.visible = k > 0 || near; for (const o of outer) o.visible = k < 1; eye.intensity = k > 0 || near ? 3.2 : 0; if (abs(k - was) > .004) paint(k); };
     const light = m => { hour = LIGHT[m] || LIGHT.day; yard.glow.color?.set(hour.ring[0]); yard.glow.emissive?.set(hour.ring[0]); yard.glow.emissiveIntensity = hour.ring[1]; paint(max(0, was)); };
 
-    const tall = innerWidth < innerHeight * .8, v = { ...VIEWS.main, ...(tall && VIEWS.main.tall) }; S.cam = { p: [...v.p], t: [...v.t], fov: v.fov }; S.camPlanned = true; S.swing = S.spin = 0; S.orbit = v.orbit; S.maxPolar = 1.75; S.camFloor = .5; S.shadowSpan = 34;
+    const tall = innerWidth < innerHeight * .8, v = { ...VIEWS.main, ...(tall && VIEWS.main.tall) }; S.cam = { p: [...v.p], t: [...v.t], fov: v.fov }; S.camPlanned = true; S.opening = false; S.swing = S.spin = 0; S.orbit = v.orbit; S.maxPolar = 1.75; S.camFloor = .5; S.shadowSpan = 34;
     const place = { tower: yard.tower, loose, light, layout: L }; light(L.moment === 'lockdown' ? 'lockdown' : 'day'); paint(1);
     const ev = window.KYLN_EVENT && window.KYLN.event !== false ? await KYLN_EVENT.lay(S, place, L.moment) : { slots: {}, field: null }; S.kyln = { ...place, ...ev };
     // from space, round the station, over the bridge and through its tunnel

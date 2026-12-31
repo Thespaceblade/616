@@ -12,14 +12,14 @@ window.KYLN_YARD = (() => {
     const sh = K.kit.shape, B = sh.cube, D8 = sh.drum(8), D = sh.drum(18), c = M.c, R = K.rng(616), group = new T.Group(); group.name = 'Yard'; S.add(group);
     const k = K.kit({ to: group, ...K.kit.baked }), u = K.kit({ to: group, ...K.kit.baked }), ring = (q, a, y, f) => q.at(0, y, 0, a, f), TOP = storeys * STEP;
     // ---------- the floor: plates, worn unevenly, a drain round it and a painted line that nobody is to cross
-    for (let x = -30; x <= 30; x += 2) for (let z = -30; z <= 30; z += 2) if (hypot(x, z) < 31.5) k.put(B, M.iron, tone(c.bare, .30 + .13 * R()), x, -.1 + .012 * R(), z, 1.975, .2, 1.975);
+    for (let x = -30; x <= 30; x += 2) for (let z = -30; z <= 30; z += 2) if (hypot(x, z) < 31.5) k.put(B, M.iron, tone(c.bare, (.13 + .09 * R()) * (hypot(x, z) < 9 ? 1.25 : 1)), x, -.1 + .012 * R(), z, 1.975, .2, 1.975);
     for (let i = 0; i < 96; i++) ring(k, i / 96 * TAU, 0, () => { k.put(B, M.iron, tone(c.dark, .7), 0, .012, 25.6, 1.72, .03, .5); if (i % 2) k.put(B, M.paint, tone(c.signal, .5), 0, .012, 7.4, .36, .024, .16); });
     await pause();
     // ---------- the cells. The three lowest storeys are whole ones, as the set was; above them only what can be seen from below
     for (let l = 0; l < storeys; l++) {
       const y = l * STEP, near = l < 3, q = near ? k : u, slats = l < 8 ? 6 : lite ? 0 : 4;
       for (let i = 0; i < N; i++) {
-        const a = i / N * TAU, p = tone(c.paint, .52 + .16 * R()), t = tone(c.trim, .46 + .18 * R());
+        const a = i / N * TAU, p = tone(c.paint, .34 + .16 * R()), t = tone(c.trim, (.30 + .16 * R()) * (1 - .25 * l / storeys));
         if (!gate(i, l)) {
           if (near) { const [x, z] = at(a, R0); k.at(x, y, z, a + PI, () => PRISON.cell(k, M, { w: W + .02, h: STEP - .3, seed: i + l * 97, open: R() < .12 ? .9 : 0 })); }
           else ring(u, a, y, () => {
@@ -29,7 +29,7 @@ window.KYLN_YARD = (() => {
           });
         }
         if (l && !(l === 1 && gate(i, 1))) ring(q, a, y, () => {
-          q.put(B, M.iron, tone(c.bare, .32 + .08 * R()), 0, -.13, (EDGE + R0) / 2, W + .02, .22, R0 - EDGE); q.put(B, M.paint, i % 12 < 2 ? tone(c.signal, .42) : t, 0, -.2, EDGE - .04, W * .93, .42, .1);
+          q.put(B, M.iron, tone(c.bare, .32 + .08 * R()), 0, -.13, (EDGE + R0) / 2, W + .02, .22, R0 - EDGE); q.put(B, M.paint, l === 2 && min(i % 12, 12 - i % 12) < 2 ? tone(c.signal, .36) : t, 0, -.2, EDGE - .04, W * .93, .42, .1);
           if (l < 7) PRISON.rail(q, M, [-W * .45, 0, EDGE + .12], [W * .45, 0, EDGE + .12]); else for (const h of [.55, 1.08]) u.put(B, M.metal, tone(c.trim, .5), 0, h, EDGE + .12, W * .92, .06, .06);
           if (l < 12) q.put(B, M.lamp, '#ffffff', 0, -.27, EDGE + 1.6, 1.1, .05, .12);
         });
@@ -39,12 +39,12 @@ window.KYLN_YARD = (() => {
     // the bridges of the first gallery over the mouths of the tunnels
     for (let g = 0; g < 4; g++) ring(k, g * PI / 2, STEP * 2, () => { for (const s of [-1, 1]) { k.put(B, M.paint, tone(c.trim, .62), s * 5.6, -STEP, EDGE + 2.4, .9, STEP * 2, 1.6); k.put(B, M.signal, '#ffffff', s * 5.12, -STEP, EDGE + 1.7, .06, 3.4, .1); } k.put(B, M.paint, tone(c.trim, .6), 0, -.62, EDGE + 1.7, 11.4, .8, 1.1); k.put(B, M.cool, '#ffffff', 0, -.62, EDGE + 1.12, 3.4, .12, .05); });
     // ---------- what carries it: twelve columns the whole height, with pipes up them, and stairs between the lowest galleries
-    for (let i = 0; i < 12; i++) ring(u, (i + .5) * PI / 6, 0, () => { for (let y = 0; y < TOP; y += 7) { u.put(B, M.paint, tone(c.paint, .50 + .1 * R()), 0, y + 3.5, EDGE - .5, 1.05, 6.92, 1.1); u.put(B, M.iron, tone(c.dark, 1.5), 0, y + .1, EDGE - .5, 1.35, .3, 1.4); } PRISON.pipes(u, M, { a: [.75, 0, EDGE - .3], b: [.75, TOP, EDGE - .3], n: 3, r: .11, gap: .05, up: [1, 0, 0], seed: i + 3 }); });
+    for (let i = 0; i < 12; i++) ring(u, (i + .5) * PI / 6, 0, () => { for (let y = 0; y < TOP; y += 7) { u.put(B, M.paint, tone(c.paint, .32 + .1 * R()), 0, y + 3.5, EDGE - .5, 1.05, 6.92, 1.1); u.put(B, M.iron, tone(c.dark, 1.5), 0, y + .1, EDGE - .5, 1.35, .3, 1.4); } PRISON.pipes(u, M, { a: [.75, 0, EDGE - .3], b: [.75, TOP, EDGE - .3], n: 3, r: .11, gap: .05, up: [1, 0, 0], seed: i + 3 }); });
     for (let g = 0; g < 4; g++) for (let l = 0; l < 2; l++) { const a0 = g * PI / 2 + (l ? .98 : .36); for (let s = 0; s < 18; s++) ring(k, a0 + s * .0128, l * STEP + (s + 1) * STEP / 18, () => { k.put(B, M.iron, tone(c.bare, .42), 0, -.03, EDGE - 1.75, .36, .06, 1.2); if (s % 3 === 0) k.put(B, M.metal, tone(c.trim, .6), 0, .5, EDGE - 2.32, .05, 1.05, .05); }); }
     await pause();
     // ---------- the tunnels, one on each side, lined with cells
     for (let g = 0; g < 4; g++) k.at(0, 0, 0, g * PI / 2, () => {
-      for (let z = R0 + 1; z < END; z += 2) for (const x of [-3, -1, 1, 3]) k.put(B, M.iron, tone(c.bare, .28 + .1 * R()), x * 1.25, -.1, z, 2.47, .2, 1.98);
+      for (let z = R0 + 1; z < END; z += 2) for (const x of [-3, -1, 1, 3]) k.put(B, M.iron, tone(c.bare, .13 + .07 * R()), x * 1.25, -.1, z, 2.47, .2, 1.98);
       for (let z = R0 + 4.6, n = 0; z < END - 1.6; z += 3.1, n++) for (const s of [-1, 1]) for (const l of [0, 1]) { k.at(s * 5, l * 3.2, z, -s * PI / 2, () => PRISON.cell(k, M, { w: 3.08, h: 3.1, d: 2.4, seed: n * 7 + g * 91 + s + l * 40, open: R() < .1 ? .8 : 0 })); }
       for (const s of [-1, 1]) { k.put(B, M.iron, tone(c.bare, .36), s * 4.4, 3.14, (R0 + 3 + END) / 2, 1.3, .14, END - R0 - 3); PRISON.rail(k, M, [s * 3.8, 3.2, R0 + 3.2], [s * 3.8, 3.2, END - 1]); k.put(B, M.paint, tone(c.paint, .5), s * 5.3, 3.3, R0 + 1.6, .5, 6.6, 3); }
       k.put(B, M.iron, tone(c.dark, 1), 0, 6.6, (R0 + END) / 2, 13, .3, END - R0); PRISON.pipes(k, M, { a: [-2.6, 6.2, R0 + 1], b: [-2.6, 6.2, END], n: 4, r: .13, up: [1, 0, 0], seed: g + 20 }); PRISON.pipes(k, M, { a: [1.4, 6.2, R0 + 1], b: [1.4, 6.2, END], n: 4, r: .13, up: [1, 0, 0], seed: g + 40 });
