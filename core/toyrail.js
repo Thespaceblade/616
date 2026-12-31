@@ -12,6 +12,7 @@
 //   const train = TOYRAIL.train(parent, lay, { cars: ['engine', 'open', 'van', 'flat'], at, speed, engine: () => Object3D })
 //     engine: any other model in the engine's place. It faces +z, stands with its wheels on y = 0, about .092 long and .036 wide
 //     train.at(s)            the front of the engine at s metres along the line; the wheels turn with it. train.s reads it
+//                            Every axle jumps half a millimetre at each joint of the track: nothing to a person, a jolt at 15 mm
 //     train.speed            metres a second (.25: a toy going fast); train.step(dt) moves it on
 //     train.derail(k, o)     any moment of a derailing from where the train stands, k 0 to 1 (0: on the rails). o: { side: 1 | -1, speed, floor, seed }
 //     train.tip(k, o)        falling over sideways where it stands, k 0 to 1. o: { side, floor, only: how many vehicles }
@@ -181,7 +182,9 @@ window.TOYRAIL = (() => {
     const g = new T.Group(), gap = .011, st = new Map(), HALF = .017; parent.add(g); let back = 0;
     const cars = (o.cars || ['engine', 'open', 'van', 'flat']).map(n => { const spec = CARS[n], c = new T.Group(); if (n === 'engine' && o.engine) c.add(o.engine()); else spec.make(c, st); c.userData.wheels ||= []; c.name = n; c.rotation.order = 'YXZ'; g.add(c); const off = back + spec.len / 2; back += spec.len + gap; return { name: n, group: c, off, len: spec.len, tall: spec.tall }; });
     const roll = s => { for (const c of cars) { for (const q of c.group.userData.wheels) q.rotation.x = s / q.position.y % (PI * 2); const r = c.group.userData.rods; if (r) r.forEach((q, i) => { const k = s / r.y + i * PI / 2; q.position.set(0, r.y + cos(k) * r.r, sin(k) * r.r); }); } };
-    const rest = () => cars.map(c => { const w = c.len * .32, a = lay.at(t.s - c.off + w).p, b = lay.at(t.s - c.off - w).p, d = a.clone().sub(b); return { p: a.add(b).multiplyScalar(.5).add(V(0, TOP, 0)), yaw: atan2(d.x, d.z), pitch: -atan2(d.y, hypot(d.x, d.z)) }; });
+    const jolt = s => { const u = lay.closed ? ((s % lay.length) + lay.length) % lay.length : s, p = lay.pieces.find(q => u >= q.s0 && u < q.s0 + .05); if (!p) return 0; const d = u - p.s0; return .00055 * Math.exp(-d / .012) * cos(d / .0045) - .00055 * Math.exp(-d / .002); };
+    const axle = s => { const p = lay.at(s).p; p.y += jolt(s); return p; };
+    const rest = () => cars.map(c => { const w = c.len * .32, a = axle(t.s - c.off + w), b = axle(t.s - c.off - w), d = a.clone().sub(b); return { p: a.add(b).multiplyScalar(.5).add(V(0, TOP, 0)), yaw: atan2(d.x, d.z), pitch: -atan2(d.y, hypot(d.x, d.z)) }; });
     let memo = null; const dt = 1 / 400;
     const t = { group: g, cars, s: 0, speed: o.speed ?? .25, length: back - gap, fallSecs: 1.2, car: n => cars.find(c => c.name === n),
       at(s) { t.s = s; rest().forEach((r, i) => { const q = cars[i].group; q.position.copy(r.p); q.rotation.set(r.pitch, r.yaw, 0); }); roll(s); return t; },
