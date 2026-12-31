@@ -132,6 +132,7 @@ window.LOOK = (() => {
     londonBridge: { at: 'london', date: '2024-07-06', hour: 15.5, weather: 'overcast', see: [220, 2600], light: { exposure: .65 } },   // the attack: a grey, heavy afternoon in the film (day and hour judged)
     londonCamden: { at: 'london', date: '2024-05-17', hour: 22.5, weather: 'clear', see: [260, 2200] },
     sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
+    antmanBath: { at: 'sf', date: '2015-07-16', hour: 10.5, weather: 'overcast' },   // Ant-Man, in a room: the film shows even grey daylight in its windows (day and hour judged)
     sfLombard: { at: 'sf', date: '2018-05-12', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
     triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)

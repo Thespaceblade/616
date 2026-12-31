@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+<title>The bathtub (development)</title>
+<!-- Ant-Man's first shrinking (scenes/antman-bath.js) in its bathroom (scenes/bathroom.js).
+     #<name> one of its cameras; #@x,y,z,x,y,z,degrees,size any camera and the height of its owner. ?event=0 the room alone. ?at=0..1 how far the water has come. ?still=0 it runs. -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0a0d12;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  details.dev{position:fixed;left:12px;top:12px;z-index:5;max-width:min(560px,calc(100vw - 24px))}
+  details.dev summary{display:inline-block;background:#000a;padding:7px 12px;border-radius:6px;cursor:pointer}
+  details.dev nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  details.dev a,details.dev button{color:#fff;background:#000a;padding:6px 11px;border-radius:6px;text-decoration:none;border:0;font:inherit;cursor:pointer}
+  details.dev a[aria-current]{background:#fff;color:#111}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Building the bathroom</p><div class="labels"></div></div>
+<details class="dev"><summary>Views</summary><nav id="spots" aria-label="Views"></nav><nav aria-label="Between them"><button id="go">Travel into the tub</button><button id="back">Travel out</button></nav></details>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  NYC.need('antmanBath').then(() => {
+    const D = SC.antmanBath, here = location.hash.slice(1); D.spot = here; const list = D.spots();
+    document.getElementById('spots').innerHTML = list.map(p => `<a href="dev/antman-bath.html${location.search}#${p.id}"${p.id === here ? ' aria-current="page"' : ''}>${p.name}</a>`).join('');
+    addEventListener('hashchange', () => location.reload());
+    window.VIEW = NYC.makeView(document.getElementById('stage'), 'antmanBath', { wheel: true });
+    const go = (a, b, via) => SCALE.travel(VIEW.S, a, b, { secs: 6, via });
+    document.getElementById('go').onclick = () => go(null, list[0], list[1].via); document.getElementById('back').onclick = () => go(null, list[1], list[1].via);
+  });
+</script>
+</body>
+</html>
