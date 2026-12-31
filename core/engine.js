@@ -88,6 +88,7 @@ engine: {
     asgardAttack: ['core/crossings.js', 'core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/crossings.js', 'core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
+    knowhere: ['core/effects.js', 'core/flight.js', 'core/cosmos.js', 'core/spacecraft.js', 'core/crystal.js', 'scenes/knowhere-head.js', 'scenes/knowhere-city.js', 'scenes/knowhere-street.js', 'scenes/knowhere.js', 'core/cosmic-cast.js', 'scenes/knowhere-event.js'],   // Guardians of the Galaxy (2014): on its page in dev/ only, for now
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
@@ -132,6 +133,7 @@ engine: {
     'svartalfheim',
     'hammercrater',
     'puenteantiguo',
+    'knowhere',
     'world',
   ];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
@@ -153,6 +155,7 @@ engine: {
     puenteantiguo: { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true },
     asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },
     asgardBridge: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },
+    knowhere: { at: [0, 0], r: 9000, sky: 0, bare: true, away: true, beyond: true, via: 'jump' },
     malibuAttack: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
     airForceOne: { at: [25.727, -80.093], r: 900, sky: 0, bare: true, away: true },
     hammercrater: { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true },

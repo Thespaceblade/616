@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Knowhere (development)</title>
+<!-- Knowhere (scenes/knowhere.js) and its cameras: dev/knowhere.html#main, #outside, #street, #eye, #pit. It is no event yet and is not on the site.
+     ?still=0 runs the loop      ?t=<seconds> the moment a still shows      ?ui=0 hides the controls
+     ?turn=<degrees>&up=<degrees> turns the camera of a view, to look all the way round
+     ?k=<0 to 1>  a moment of the way in, from space to the opening view
+     ?fill=1 puts a plain grey box in every slot; ?fill=<name>,<name> in those. They only test the slots and are nobody's likeness. -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#05070d;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  .dev{position:fixed;left:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px);box-sizing:border-box}
+  nav.dev{top:12px}
+  nav.dev a{color:#fff;background:#000a;padding:7px 12px;border-radius:6px;text-decoration:none}
+  nav.dev a[aria-current]{background:#fff;color:#111}
+  form.dev{bottom:12px;background:#000b;padding:8px 12px;border-radius:6px;gap:6px 16px}
+  form.dev label{display:flex;gap:7px;align-items:center}
+  form.dev input[type=range]{width:110px}
+  form.dev output{min-width:3.2em;font-variant-numeric:tabular-nums}
+  form.dev p{flex-basis:100%;margin:0}
+  .bare .dev{display:none}
+  @media (max-width:759px){nav.dev{flex-wrap:nowrap;overflow-x:auto} nav.dev a{white-space:nowrap} form.dev input[type=range]{width:84px}}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="dev" aria-label="Views"></nav>
+<form class="dev"><p id="about"></p>
+  <label><input type="checkbox" id="fill"> Test blocks in the slots</label>
+  <label><input type="checkbox" id="run"> Let it run</label>
+</form>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/effects.js"></script>
+<script src="core/flight.js"></script>
+<script src="core/cosmos.js"></script>
+<script src="core/spacecraft.js"></script>
+<script src="core/crystal.js"></script>
+<script src="scenes/knowhere-head.js"></script>
+<script src="scenes/knowhere-city.js"></script>
+<script src="scenes/knowhere-street.js"></script>
+<script src="scenes/knowhere.js"></script>
+<script src="core/cosmic-cast.js"></script>
+<script src="scenes/knowhere-event.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const T = THREE, q = new URLSearchParams(location.search), here = KNOWHERE.SHOTS[location.hash.slice(1)] ? location.hash.slice(1) : 'main', $ = id => document.getElementById(id);
+  document.querySelector('nav.dev').innerHTML = Object.entries(KNOWHERE.SHOTS).map(([n, v]) => `<a href="dev/knowhere.html${location.search}#${n}"${n === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('');
+  addEventListener('hashchange', () => location.reload()); KNOWHERE.shot = here; if (q.get('ui') === '0') document.body.classList.add('bare');
+  const names = q.get('fill'); if (names) window.KNOWHERE_FILL = (S, s) => names === '1' || names.split(',').includes(s.frame.name.slice(5)) ? COSMIC.marker(S, s) : new T.Group();
+  if (q.get('t')) SC.knowhere.still = +q.get('t');
+  // the way in, stopped at a moment
+  if (q.has('k')) { const build = SC.knowhere.build; SC.knowhere.build = async S => { await build(S); const c = new T.PerspectiveCamera(50, innerWidth / innerHeight, 1, 9000), d = new T.Vector3(); S.approach.test(+q.get('k'), c); c.getWorldDirection(d).multiplyScalar(400).add(c.position); S.cam = { p: c.position.toArray(), t: d.toArray(), fov: c.fov }; Object.assign(S, { orbit: null, maxPolar: 3, camFloor: -9000 }); }; }
+  const s = KNOWHERE.SHOTS[here], a = (+q.get('turn') || 0) * Math.PI / 180, e = (+q.get('up') || 0) * Math.PI / 180;
+  if (a || e) { const t = new T.Vector3(...s.t), o = new T.Spherical().setFromVector3(new T.Vector3(...s.p).sub(t)); o.theta += a; o.phi = Math.max(.1, Math.min(3, o.phi + e)); s.p = new T.Vector3().setFromSpherical(o).add(t).toArray(); delete s.tall; s.orbit = null; s.polar = [.05, 3.1]; }
+  $('about').textContent = 'Knowhere in 2014, with empty places for the characters and ships. Not an event yet, and not shown on the site.';
+  $('fill').checked = !!names; $('run').checked = q.get('still') === '0'; const go = (n, v) => { v == null ? q.delete(n) : q.set(n, v); location.search = q; };
+  $('fill').onchange = e => go('fill', e.target.checked ? '1' : null); $('run').onchange = e => go('still', e.target.checked ? '0' : null);
+  window.VIEW = NYC.makeView($('stage'), 'knowhere', { wheel: true });
+})();
+</script>
+</body>
+</html>

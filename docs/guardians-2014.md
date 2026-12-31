@@ -2,7 +2,7 @@
 
 For the scenes Morag, the Kyln, Knowhere and Xandar. Read on 30 December 2026. "Summary" marks what was read only as a summary of the page, not in its own words. What a scene judges for itself stands in that scene's file header.
 
-Sources: [FX] [fxguide](https://www.fxguide.com/?p=52127) · [AWN-M] [AWN on MPC](https://www.awn.com/print/news/mpc-details-contributions-marvel-s-guardians-galaxy) · [AWN-C] [AWN, Stephane Ceretti](https://www.awn.com/print/vfxworld/stephane-ceretti-talks-guardians-of-the-galaxy) · [ASC] [American Cinematographer](https://theasc.com/articles/space-cases-guardians-of-the-galaxy) · [CB] [ComicBook, James Gunn on the temple](https://comicbook.com/news/guardians-of-the-galaxy-director-james-gunn-goes-behind-the-scen) · [MPA] [The Credits](https://www.motionpictures.org/2014/07/space-creators-building-the-guardians-of-the-galaxy/) · [FM1] [Ceretti](https://www.flickeringmyth.com/?p=56090) and [FM2] [Framestore](https://www.flickeringmyth.com/?p=56101) at Flickering Myth · [W] [Wikipedia](https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_(film))
+Sources: [FX] [fxguide](https://www.fxguide.com/?p=52127) · [AWN-M] [AWN on MPC](https://www.awn.com/print/news/mpc-details-contributions-marvel-s-guardians-galaxy) · [AWN-C] [AWN, Stephane Ceretti](https://www.awn.com/print/vfxworld/stephane-ceretti-talks-guardians-of-the-galaxy) · [ASC] [American Cinematographer](https://theasc.com/articles/space-cases-guardians-of-the-galaxy) · [CB] [ComicBook, James Gunn on the temple](https://comicbook.com/news/guardians-of-the-galaxy-director-james-gunn-goes-behind-the-scen) · [MPA] [The Credits](https://www.motionpictures.org/2014/07/space-creators-building-the-guardians-of-the-galaxy/) · [FM1] [Ceretti](https://www.flickeringmyth.com/?p=56090) and [FM2] [Framestore](https://www.flickeringmyth.com/?p=56101) at Flickering Myth · [FS] [Framestore](https://www.framestore.com/work/guardians-galaxy-art-department) · [W] [Wikipedia](https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_(film))
 
 ## Fictional places
 
@@ -22,7 +22,10 @@ Sources: [FX] [fxguide](https://www.fxguide.com/?p=52127) · [AWN-M] [AWN on MPC
 - Not found: the number of cells, the yard's size, the floor.
 
 ### Knowhere
-- See the header of its scene.
+- The severed head of a Celestial, mined out from the inside [AWN-C], in the shadow of a black hole, "in endless night" [ASC]. About three miles wide [FS].
+- "A mixture of organic matter, and these big mechanical structures" [AWN-C]. Models: Brazilian favelas and real mines; red and yellow stand out [FX]. 250 models used 85,000 times: towers, pillars, turbines, huts; some 10,000 street lamps placed by hand; quarters with colours of their own [FS].
+- The street: a set carried on by CG [FM2], with "pools of yellow fluid", steel-green light from overhead and warm lamps in the shop fronts [ASC]. The mining pods are slow and sturdy [FM2].
+- Not found: which opening the ships use, the plan of the town, the fronts of the bar and of the museum, the size of a pod.
 
 ### Xandar
 - The capital's plan has the shape of the Nova Corps logo [FX, AWN-M]. "Xandar is a water planet" [FM1].
@@ -41,6 +44,7 @@ Sources: [FX] [fxguide](https://www.fxguide.com/?p=52127) · [AWN-M] [AWN on MPC
 |---|---|---|
 | Longcross, Surrey | Morag's set, 120 feet square, in front of green screens; it was rebuilt as the temple's interior | AWN-C, CB |
 | Longcross, Surrey, a 300-foot stage | The Kyln | ASC |
+| Longcross, Surrey, the back lot | A street of Knowhere | ASC |
 | Longcross or Shepperton (sources differ) | Part of the Xandar mall | AWN-C, FX |
 | Shepperton Studios | The production's other base | ASC |
 | Millennium Bridge, London | Stood in for Xandar | W, summary |
