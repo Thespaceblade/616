@@ -31,7 +31,16 @@ window.ANTMAN = (() => {
   const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
   const mesh = (pos, uv, idx) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
   // The height is a factor on the figure's own scale, kept so that it can be set again.
-  function resize(f, size) { const k = f.userData.k0 ??= f.scale.x; f.userData.size = size; f.scale.setScalar(k * size / FULL); return f; }
+  // three.js takes the height of a bump map in metres of the scene, so on a small man the leather would be 100 times too rough: his relief
+  // shrinks with him, on materials of his own (core/scale.js does the same for a figure that changes while it is watched).
+  function relief(f) {
+    const own = new Map(), twin = m => { if (!m?.bumpMap) return m; if (!own.has(m)) own.set(m, { w: K.twin(m), b: m.bumpScale }); return own.get(m).w; };
+    f.traverse(o => { if (o.isMesh && o.material) { o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); if (o.userData.kit?.bumpMap) o.userData.kit = twin(o.userData.kit); } });
+    return k => { for (const { w, b } of own.values()) w.bumpScale = b * k; };
+  }
+  function resize(f, size) { const k = f.userData.k0 ??= f.scale.x; f.userData.size = size; f.scale.setScalar(k * size / FULL); if (f.userData.relief || size !== FULL) (f.userData.relief ??= relief(f))(size / FULL); return f; }
+  // The kit takes nobody for nearer than 40 cm and would give a small man a coarse body: he gets the finest, unless o.lod says otherwise.
+  const fine = (o, size) => size < .4 && o.lod == null ? { ...o, lod: 0 } : o;
   const done = (f, name, o) => { f.name = name; return o.size ? resize(f, o.size) : f; };
 
   // ---------- what the suits are made of
@@ -141,7 +150,7 @@ window.ANTMAN = (() => {
 
   // ---------- Ant-Man
   function antman(S, x, z, { size, helmet: shut = true, ...o } = {}) {
-    const f = strip(CH.figure(S, 'bullseye', x, z, { scale: .99, ...o })), T0 = f.rig.trunk, parts = f.rig.parts = {};
+    const f = strip(CH.figure(S, 'bullseye', x, z, { scale: .99, ...fine(o, size) })), T0 = f.rig.trunk, parts = f.rig.parts = {};
     const body = hide('#23262b'), black = hide('#17181b', 0, .82), red = hide('#5e1416', 1, .66), pipe = metal('#aeb2b7', .42), steel = metal('#8d9196', .5), gun = metal('#3a3d42', .55);
     garment(f, { all: body });
     // The chest: two red halves from the collarbones to the belt, narrower at the waist, either side of the silver fastening
@@ -224,7 +233,7 @@ window.ANTMAN = (() => {
     for (const [x0, y0, x1, y1] of [[.16, .47, .5, .62], [.6, .63, 1, .78]]) on(g, geo(`rod${s}${x0}`, () => new T.TubeGeometry(new T.LineCurve3(V(s * x0, y0, bow(x0) + .03), V(s * x1, y1, bow(x1) + .03)), 4, .011, 8)), pale);
   }
   function falcon(S, x, z, { size, wings = true, ...o } = {}) {
-    const f = strip(CH.figure(S, 'falcon', x, z, { ...o, hood: false })), T0 = f.rig.trunk, char = hide('#24262a'), plate = metal('#3b3f45', .62, .45), red = metal('#5c1416', .55, .35), grey = metal('#7b8085', .55, .6), cloth = hide('#3b403a', 0, .9), black = hide('#151619', 0, .68);
+    const f = strip(CH.figure(S, 'falcon', x, z, { ...fine(o, size), hood: false })), T0 = f.rig.trunk, char = hide('#24262a'), plate = metal('#3b3f45', .62, .45), red = metal('#5c1416', .55, .35), grey = metal('#7b8085', .55, .6), cloth = hide('#3b403a', 0, .9), black = hide('#151619', 0, .68);
     const shield = []; f.traverse(g => { if (g.isGroup && g.children[0]?.geometry?.type === 'LatheGeometry') shield.push(g); }); shield.forEach(g => g.visible = false);
     garment(f, { all: char, seat: cloth, thigh: cloth, shin: cloth, seat0: cloth, thigh0: cloth, thigh1: cloth, shin0: cloth, shin1: cloth });
     for (const s of SIDES) {

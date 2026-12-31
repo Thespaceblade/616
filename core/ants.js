@@ -28,7 +28,8 @@ window.ANTS = (() => {
   const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, K.shared(f())); return cache.get(k); };
   const pits = () => once('pits', () => { const t = K.tex(K.cv(256, 256, g => { const R = K.rng(3); g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 1500; i++) { const v = R() < .6 ? 50 : 230; g.fillStyle = `rgba(${v},${v},${v},${.1 + .2 * R()})`; const x = R() * 256, y = R() * 256, r = .8 + R() * 2.6; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.ellipse(x + dx, y + dy, r, r * 2.4, 0, 0, 7); g.fill(); } } }), 1); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.LinearEncoding; return t; });
   // coat: the silvery bloom of fine hairs the film's ants have, 0 to 1 (bare hide to steel)
-  const shell = (g, coat = 0) => once('shell' + g + coat, () => { const m = K.mat({ color: new T.Color('#ffffff').lerp(new T.Color('#d8dde2'), coat).multiplyScalar(1 + coat * 2.2), vertexColors: true, roughness: g + coat * .06, metalness: coat * .72, roughnessMap: pits(), bumpMap: pits(), bumpScale: .0006 }); m.name = 'ant'; return m; });
+  // Its relief is in metres of the scene, whatever the ant's scale: so there is one finish for each size, to two figures.
+  const shell = (g, coat, size) => { const L = +size.toPrecision(2); return once(['shell', g, coat, L].join(), () => { const m = K.mat({ color: new T.Color('#ffffff').lerp(new T.Color('#d8dde2'), coat).multiplyScalar(1 + coat * 2.2), vertexColors: true, roughness: g + coat * .06, metalness: coat * .72, roughnessMap: pits(), bumpMap: pits(), bumpScale: .0006 * L }); m.name = 'ant'; return m; }); };
 
   // ---------- one body out of closed pieces, in one mesh with its colours in the corners
   function sculpt(R) {
@@ -47,7 +48,9 @@ window.ANTS = (() => {
     // A limb through points, a radius at each, closed at both ends.
     function limb(pts, rad, colour, na) {
       c.set(colour).convertSRGBToLinear?.(); const base = pos.length / 3, P = pts.map(p => V(...p)), n = P.length;
-      const rows = []; rows.push([P[0], 0, 0]); P.forEach((p, i) => rows.push([p, rad[i], i])); rows.push([P[n - 1], 0, n - 1]);
+      // a thick end is a dome, not a flat cut: every joint shows one
+      const cap = (i, o) => { const p = P[i], d = V().subVectors(p, P[i + o]).normalize(), r = rad[i], out = k => p.clone().addScaledVector(d, r * k); return r < .005 ? [[p, 0, i]] : [[out(.8), 0, i], [out(.68), r * .55, i], [out(.38), r * .88, i]]; };
+      const rows = [...cap(0, 1)]; P.forEach((p, i) => rows.push([p, rad[i], i])); rows.push(...cap(n - 1, -1).reverse());
       for (const [p, r, i] of rows) {
         const d = P[min(n - 1, i + 1)].clone().sub(P[max(0, i - 1)]).normalize(), s = V().crossVectors(d, abs(d.y) > .9 ? V(1) : V(0, 1)).normalize(), t = V().crossVectors(s, d);
         for (let k = 0; k <= na; k++) { const a = -k / na * 2 * PI; put(p.clone().addScaledVector(s, cos(a) * r).addScaledVector(t, sin(a) * r), 1, 1, k / na, i * .35); }
@@ -162,7 +165,7 @@ window.ANTS = (() => {
   const geom = (kind, pose, step, fine) => once(['body', kind, pose, pose === 'walk' ? Math.round((step || 0) * 8) % 8 : 0, !!fine].join(), () => body(kind, pose, Math.round((step || 0) * 8) % 8 / 8, fine));
   function ant(S, x = 0, z = 0, { kind = 'carpenter', winged = false, size, y = 0, ry = 0, pose = 'stand', phase = 0, fine = true, coat = 0, saddle: plate = false } = {}) {
     if (!KINDS[kind]) throw new Error('no such ant: ' + kind);
-    const g = new T.Group(), L = size || KINDS[kind].size, m = new T.Mesh(geom(kind, pose, phase, fine), shell(KINDS[kind].gloss, coat)); m.castShadow = m.receiveShadow = true;
+    const g = new T.Group(), L = size || KINDS[kind].size, m = new T.Mesh(geom(kind, pose, phase, fine), shell(KINDS[kind].gloss, coat, L)); m.castShadow = m.receiveShadow = true;
     g.add(m); if (plate) { const q = new T.Mesh(saddle(), PLATE()); q.castShadow = q.receiveShadow = true; g.add(q); } if (winged || pose === 'fly') g.add(wings(pose === 'fly')); g.scale.setScalar(L); g.position.set(x, y, z); g.rotation.y = ry; g.name = kind + ' ant'; g.userData.size = L; g.userData.saddle = [0, (H + .094) * L, .1 * L]; g.userData.keepSmall = m.userData.keepSmall = true;
     S?.add(g); return g;
   }
@@ -170,7 +173,7 @@ window.ANTS = (() => {
     const out = new T.Group(), L = size || KINDS[kind].size, R = K.rng(places.length + 5), sets = [[], [], [], []]; places.forEach((p, i) => sets[i % 4].push(p));
     const M = new T.Matrix4(), q = new T.Quaternion(), t = new T.Quaternion(), UP = V(0, 1);
     sets.forEach((set, k) => {
-      if (!set.length) return; const I = new T.InstancedMesh(geom(kind, 'walk', k / 4, fine), shell(KINDS[kind].gloss, coat), set.length); I.castShadow = I.receiveShadow = true; I.userData.keepSmall = true;
+      if (!set.length) return; const I = new T.InstancedMesh(geom(kind, 'walk', k / 4, fine), shell(KINDS[kind].gloss, coat, L), set.length); I.castShadow = I.receiveShadow = true; I.userData.keepSmall = true;
       set.forEach((p, i) => { q.setFromUnitVectors(UP, p.up ? V(...p.up).normalize() : UP); t.setFromAxisAngle(UP, p.ry || 0); const s = (p.size || L) * (p.size ? 1 : .92 + .16 * R()); I.setMatrixAt(i, M.compose(V(p.x, p.y || 0, p.z), q.multiply(t), V(s, s, s))); });
       I.instanceMatrix.needsUpdate = true; I.frustumCulled = false; out.add(I);
     });
