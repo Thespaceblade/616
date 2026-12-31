@@ -1,3 +1,48 @@
+// 616 | Knowhere, as in Guardians of the Galaxy (2014): a mining colony in the severed head of a Celestial, adrift in glowing gas. The head from outside, the
+// cavern dug out of it with the city in it, and one street of that city. A place, with empty slots for who comes there: no event is set in it yet.
+// It has no entry in pages/data.js, so visitors do not see it. It opens on dev/knowhere.html.
+//
+// Files: scenes/knowhere-head.js (the bone, inside and out, and the light), knowhere-city.js (the parts of the city), knowhere-street.js (the street, the Boot
+// of Jemiah, the museum's front) and this one: what stands where, the views, the slots. Space, traffic and the way in: core/cosmos.js, core/spacecraft.js.
+//
+// ONE SPACE, in metres, +y up. 0 is the middle of the head, its face to +z. Inside and outside are the two sides of one shape, so they agree. What one cannot
+// see from the other is not drawn: that follows from where the camera is, and KNOWHERE.show('in' | 'out' | 'both' | null) overrules it (null: by the camera).
+//
+// ---------- the place and the moment
+//   KNOWHERE.LAYOUT() gives a fresh copy of the default. Set KNOWHERE.layout, before the scene is built, to what should differ (or to a function of it):
+//     year, state   2014, 'mined'. Only this one is built. The two others are described here for whoever makes them:
+//                   2018, 'burnt' (Avengers: Infinity War): Thanos has been and gone, or seems not to have. The same head, cavern and street. It would take
+//                     most lamps out (city.lamps), blacken tints, break props and slabs (core/destruction.js), add fires (K.fire) and smoke, no traffic and no
+//                     people, and the museum in ruins inside, where Gamora, Quill, Drax and Mantis find Thanos: an interior that is not built.
+//                   2023, 'rebuilt' (Guardians of the Galaxy Vol. 3): the Guardians' home and headquarters. The same head and cavern; new streets that were built
+//                     as a set, brighter and lived in, with the Boot of Jemiah, an armoury and a stall for Orloni; other props, people of the town, and Cosmo about.
+//     props   [{ id, part, x, y, z, ry?, rx?, rz?, scale?, tint? }]   a part of KNOWHERE_CITY.parts. A known id changes it, a new one adds it, remove: true takes it out
+//     city    { seed, slabs, huts, hanging, pipes }     how much is filled in round the props          traffic  { pods }     mining pods about their work
+//     street  { x, y, z, ry, people }                   where the street stands and how many are in it
+//     slots   { name: { street: [along, across], turn, y?, height, pose, holds: [[what, hand]], scale, shape?, waits, figure } }     an empty place for a figure.
+//             Its feet are at [along, across] metres in the street's frame (knowhere-street.js); turn is the way it faces, from +z; height is floor to crown in
+//             metres; waits says what is missing. figure: null, or (scene, slot) => Object3D or a promise of one: metres, +y up, front to +z, feet at 0.
+//             shape: a body that is not a person's (Rocket, Groot, Cosmo, Howard). Nothing here asks for a person's joints
+//     craft   { name: { x, y, z, rx, ry, rz, length, attitude, scale, waits, model } }     a berth for a ship: model: scene => Object3D, nose to +z, middle at 0
+//   S.knowhere, once built: { layout, slots, craft, show, field, cavern }
+//
+// ---------- FROM SOURCES
+//   About three miles wide; 250 models used 85,000 times: towers, pillars, turbines, favela huts; quarters with colours and houses of their own; some 10,000 street
+//     lamps placed by hand; a coloured nebula round it          Framestore, framestore.com/work/guardians-galaxy-art-department and /guardiansofthegalaxy
+//   Brazilian favelas and real mines as models; varied colour, red and yellow above all; matte paintings for the still exteriors, simulated gas for the moving
+//     ones; pods chased through the city                         fxguide, "The VFX of Guardians of the Galaxy", fxguide.com/?p=52127
+//   "A mixture of organic matter, and these big mechanical structures", "mined out from the inside"        Stephane Ceretti, awn.com
+//   The street of the arrival was a set, carried on by Framestore; the Boot of Jemiah's inside was a set; pods "slow, sturdy"      Kyle McCulloch, flickeringmyth.com/?p=56101
+//   Seen in published stills and Framestore's art: see the tops of the other files. In the cavern: the ringed round window with the gas behind it, decks on
+//     trunks at the left, a domed lantern, a coffer that widens upwards, a turbine with a ring of lamps hanging in the middle, a ribbed tower hanging beyond it,
+//     bright fans in the wall, teal haze above and amber below. The pods: a round cabin, red lamps, two long arms raised in a V, a glow under them.
+// ---------- JUDGED
+//   The head's height and depth, the thickness of the bone, how deep the pit goes; where everything in the cavern stands, and all sizes; that ships come in by
+//   the eye (no text says which opening they use); the size of a pod; the street's plan, and the fronts of the Boot of Jemiah and of the museum; how many people.
+//
+// ---------- MISSING, with a slot each: Star-Lord, Gamora, Drax, Rocket, Groot, Carina, the Collector, Cosmo, Howard the Duck, Ronan, Nebula, Yondu; the Milano, the
+//   Necrocraft, the Ravagers' ships. Without a slot: the museum's inside and its exhibits; the Boot of Jemiah's inside, its F'saki and Orloni; the other ships of the
+//   still. The people in the street are the site's human civilians: the film's crowd is of many species (Krylorians among them), and none of those is in the repository.
 (() => {
   'use strict';
   const T = THREE, HD = KNOWHERE_HEAD, CT = KNOWHERE_CITY, { PI, sin, cos, abs, max, min, hypot, sqrt, floor } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = HD.clamp;
@@ -80,6 +125,14 @@
     pit: { name: 'The pit', p: ahead(260, 260, 420), t: ahead(1100, 120, -420), fov: 52, orbit: [-1, 1], polar: [.7, 2] },
   };
 
+  function pod() {
+    if (CRAFT.has('mining-pod')) return; const make = d => { const g = new T.Group(), m = (c, r, me) => K.mat({ color: c, roughness: r, metalness: me, fog: false }), hull = m('#6b4a22', .55, .35), dark = m('#24211e', .6, .5), arm = m('#4d443a', .6, .4), glass = m('#12201f', .12, .6), hot = K.mat({ color: '#000', emissive: '#ff5a26', emissiveIntensity: 5, fog: false }), n = d === 2 ? 22 : d ? 12 : 7;
+      const put = (geo, mat, x, y, z, a = 0, b = 0, c = 0) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(a, b, c); g.add(o); return o; };
+      put(new T.SphereGeometry(1.55, n, n * .7 | 0), hull, 0, 0, 0).scale.y = 1.08; put(new T.CylinderGeometry(.92, 1.05, .5, n), dark, 0, .1, 1.3, PI / 2); put(new T.SphereGeometry(.86, n, 6), glass, 0, .1, 1.35).scale.z = .45; put(new T.CylinderGeometry(.8, .5, .7, n), dark, 0, -1.6, -.2); for (const [x, y] of [[-.75, .85], [.75, .85], [-.38, -.72], [.38, -.72]]) put(new T.SphereGeometry(.12, 6, 5), hot, x, y, 1.4); put(new T.CylinderGeometry(.55, .4, .1, n), hot, 0, -1.98, -.2);
+      for (const s of [-1, 1]) { const a = new T.Vector3(s * 1.3, -.2, 0), b = new T.Vector3(s * 4.6, 5.2, .2), v = b.clone().sub(a), o = put(new T.CylinderGeometry(.13, .24, v.length(), d ? 6 : 4), arm, 0, 0, 0); o.position.copy(a).addScaledVector(v, .5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); if (d) { put(new T.SphereGeometry(.42, 8, 6), dark, a.x, a.y, a.z); put(new T.BoxGeometry(.4, .9, .5), dark, b.x, b.y, b.z, 0, 0, -s * .55); if (d > 1) put(new T.CylinderGeometry(.07, .07, 3, 5), dark, s * 2.5, 1.5, .28, 0, 0, -s * .55); } } return g; };
+    CRAFT.register('mining-pod', { make, length: 4.4, span: 10, engines: [{ at: [0, -2, -.2], size: .9, colour: '#ff8a3a', dir: [0, -1, 0] }], lights: [{ at: [0, 1.75, 0], colour: '#ff5a30', size: .5, every: 1.4 }], shadow: false });
+  }
+
   let show = null;   // 'in', 'out', 'both' or null: decided by where the camera is
 
   async function build(S) {
@@ -88,6 +141,10 @@
     S.year = 2014; S.key = 'knowhere'; S.exposure = 1; S.near = 1; S.far = 42000; S.lookOwn = S.skyOwn = true; S.lookAs = 'golden'; S.still ??= 6; S.stillFrom = S.still;
     S._look = { name: 'golden', soft: .05, blob: 0, glow: 0, env: 1, air: 0, ao: .9, bloom: [.42, 1.15], grade: { sat: 1.10, con: 1.08, gain: [1.0, 1, 1], lift: [.002, .005, .006] }, vig: .30 };
     S.scene.fog = null; S.scene.background = new T.Color('#0c1a1a');
+
+    // the gas it hangs in: teal and green, with a fire of orange low on one side
+    const space = COSMOS.space(S, { seed: L.sky.seed, stars: .7, band: false, light: false, gain: 1, sun: false, nebula: [{ at: [.12, .42, -1], size: 1.35, colour: '#43d6d0', colour2: '#0b4f49', density: 1.1, glow: 1.2, seed: 4 }, { at: [-.95, -.42, -.55], size: 1.2, colour: '#f0922e', colour2: '#5c1f07', density: 1, seed: 9 }, { at: [-.6, .15, -.9], size: 1.7, colour: '#4f9a4c', colour2: '#0f3a22', density: .9, seed: 2 }, { at: [.3, .05, 1], size: 1.6, colour: '#9fd6a0', colour2: '#1c6a5e', density: 1, seed: 6 }] });
+    S.exposure = 1; const fleets = [];
 
     HD.uniforms.cxT.value = CRYSTAL.noise(); HD.uniforms.knL.value = null; const head = HD.build(S); await pause();
     const eye = CT.eye(S), inn = CT.works(S, { inside: true }), ext = CT.works(S, { inside: false }), beams = []; await pause();
@@ -124,7 +181,7 @@
 
     // ---------- outside: the works on the face, behind the head and round the eye
     const onBone = (from, d, reach = 4000) => { let t = 0; for (let i = 0; i < 80 && t < reach; i++) { const x = from.x + d.x * t, y = from.y + d.y * t, z = from.z + d.z * t, f = HD.field(x, y, z); if (f < 6) return { p: V(x, y, z), n: HD.normal(x, y, z, 30) }; t += max(10, f * .8); } return null; };
-    for (let i = 0, n = 0; i < 6000 && n < (lite ? 260 : 620); i++) { const u = R() * 2 - 1, a = R() * 2 * PI, q = sqrt(1 - u * u), d = V(q * cos(a), u, q * sin(a)), h = onBone(d.clone().multiplyScalar(5200), d.negate(), 5200); if (!h) continue; const { p, n: m } = h, low = p.y < 100, D = HD.noise(p.x / 420 + 3, p.y / 420, p.z / 420); if (D < (low ? .47 : .70)) continue; n++; const k = R(), ry = Math.atan2(m.x, m.z), t = Math.acos(clamp(m.y, -1, 1)); inn.lamps; const part = k < .5 ? 'huts' + (1 + R() * 4 | 0) : k < .64 ? 'block' : k < .74 ? 'pipes' : k < .84 ? 'spines' : k < .92 ? 'tanks' : 'mast'; ext.put(part, p.x - m.x * 6, p.y - m.y * 6, p.z - m.z * 6, { ry, rx: t, scale: (part === 'pipes' ? .7 : 1.1) + 1.2 * R(), tint: pick([TINT.dark, TINT.grey, TINT.rust]) }); }
+    for (let i = 0, n = 0; i < 6000 && n < (lite ? 260 : 620); i++) { const u = R() * 2 - 1, a = R() * 2 * PI, q = sqrt(1 - u * u), d = V(q * cos(a), u, q * sin(a)), h = onBone(d.clone().multiplyScalar(5200), d.negate(), 5200); if (!h) continue; const { p, n: m } = h, low = p.y < 100, D = HD.noise(p.x / 420 + 3, p.y / 420, p.z / 420); if (D < (low ? .47 : .70)) continue; n++; const k = R(), ry = Math.atan2(m.x, m.z), t = Math.acos(clamp(m.y, -1, 1)); const part = k < .5 ? 'huts' + (1 + R() * 4 | 0) : k < .64 ? 'block' : k < .74 ? 'pipes' : k < .84 ? 'spines' : k < .92 ? 'tanks' : 'mast'; ext.put(part, p.x - m.x * 6, p.y - m.y * 6, p.z - m.z * 6, { ry, rx: t, scale: (part === 'pipes' ? .7 : 1.1) + 1.2 * R(), tint: pick([TINT.dark, TINT.grey, TINT.rust]) }); }
     for (const [x, y, z, ry, rx, s] of [[1500, 160, -1900, 2.2, 1.75, 2.6], [1750, -650, -1200, 2.0, 1.7, 1.9], [-1500, -500, -1700, -2.3, 1.8, 2.3], [200, 300, -2900, PI, 1.6, 2.8], [900, -1300, -1500, 2.6, 2.0, 1.8]]) ext.put('thruster', x, y, z, { ry, rx, scale: s });
     for (const [x, y, z, ry, s] of [[700, 2950, -900, .3, 2.2], [350, 3080, -700, 1, 1.6], [-650, 3020, -500, .2, 1.9]]) ext.put('spines', x, y, z, { ry, scale: s });
     ext.finish(); await pause();
@@ -148,11 +205,13 @@
     // ---------- the street, with its people
     let town = null; if (window.KNOWHERE_STREET && L.street) town = await KNOWHERE_STREET.build(S, L, { lite, bad, pause });
 
-    // ---------- the sky
-    if (window.COSMOS?.space) COSMOS.space(S, { seed: L.sky.seed });
+    // ---------- mining pods about their work: slow, sturdy things (Framestore's words for them), a round cabin between two long arms
+    if (window.CRAFT) { pod(); const run = (n, pts, speed, start, o = {}) => CRAFT.fleet(S, { hull: 'mining-pod', n, path: CRAFT.path(pts, { speed, loop: true }), start, formation: 'swarm', spacing: [7, 4, 9], wobble: 1, seed: n + start, trail: false, ...o });
+      const p = (f, r, y) => ahead(f, r, y), s = (al, ac, y) => strt(al, ac, y), k = L.traffic.pods / 26, m = v => max(1, Math.round(v * k * (lite ? .5 : 1)));
+      fleets.push(run(m(9), [p(420, 60, 210), p(760, 200, 160), p(1200, 260, 240), p(1300, -90, 330), p(800, -160, 260)], 22, 40), run(m(8), [p(700, 330, 60), p(1400, 300, -60), p(1700, 0, 60), p(1100, 20, -60)], 26, 10), run(m(5), [s(-10, 12, 46), s(60, 30, 62), s(130, -20, 80), s(40, -40, 70), s(-50, -14, 58)], 11, 6, { spacing: [4, 2.4, 5] }), run(m(4), [p(180, 90, 330), p(420, 200, 380), p(600, 20, 420), p(330, -110, 370)], 16, 22)); }
 
     // ---------- inside and outside: what one cannot see from the other is not drawn
-    const inside = [inn.group, inLamps, bm, sk, eye.inside, eye.veil, ...(town ? [town.group] : [])], outer = [ext.group, outLamps, eye.outside]; let was = '';
+    const pods = fleets.flatMap(f => [f.group || f.mesh]).filter(Boolean), inside = [...pods, inn.group, inLamps, bm, sk, eye.inside, eye.veil, ...(town ? [town.group] : [])], outer = [ext.group, outLamps, eye.outside]; let was = '';
     const state = cam => { if (show) return show; const p = cam.position; return HD.cavern(p.x, p.y, p.z) < 80 || hypot(p.x - L.eye.x, p.y - L.eye.y) < 520 && p.z > 700 && p.z < 2000 ? 'in' : hypot(p.x - L.eye.x, p.y - L.eye.y, p.z - L.eye.z) < 3600 ? 'both' : 'out'; };
     const put = w => { if (w === was) return; was = w; for (const o of inside) o.visible = w !== 'out'; for (const o of outer) o.visible = w !== 'in'; HD.uniforms.knIn.value = 1; };
     S.cull = cam => { put(state(cam)); inn.see(cam); ext.see(cam); if (town) { const near = V(cam.position.x - st.x, cam.position.y - st.y, cam.position.z - st.z).length() < 260; town.near(near && was !== 'out'); } };
@@ -163,7 +222,8 @@
     const tall = innerWidth < innerHeight * .8 && shot.tall, c = { ...shot, ...(tall || {}) };
     S.knowhere = { layout: L, slots: town?.slots || {}, craft, works: inn, outside: ext, show: w => { show = w; NYC.redraw?.(); }, field: HD.field, cavern: HD.cavern };
     S.cam = { p: c.p, t: c.t, fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .1; S.maxPolar = PI * .72; S.camFloor = -9000; S.orbit = { az: c.orbit || undefined, dist: c.dist || [.6, 1.4], polar: c.polar || [.6, 2.2] }; S.opening = false;
-    head.userData.keep = true;
+    // from space into the eye and through it. Which side is drawn follows from where the camera is, so it is right at any moment, either way round
+    COSMOS.approach(S, { ...window.KNOWHERE.approach, dur: 5.5, whole: true });
   }
 
   const view = (n, id) => { const s = SHOTS[n], tall = innerWidth < innerHeight * .8 && s.tall || {}; return { id, name: s.name, p: s.p, t: s.t, fov: s.fov, ...tall, eye: s.eye, orbit: { az: s.orbit || undefined, dist: s.dist, polar: s.polar }, maxPolar: PI * .8, camFloor: s.eye ? STREET.y + .4 : -9000, ...(s.eye ? { near: .12 } : {}) }; };
