@@ -4,7 +4,7 @@
 //   KNOWHERE_HEAD.field(x, y, z)       how far a point is from bone, in metres: below 0 inside the bone. +y up, the face to +z, 0 the middle of the head
 //   KNOWHERE_HEAD.cavern(x, y, z)      the same for the hollow alone: below 0 in the open space inside
 //   KNOWHERE_HEAD.wall(from, dir)      the first place a line from inside the cavern meets its wall: { p, n } or null
-//   KNOWHERE_HEAD.build(S, o)          the bone, one mesh. o.cell: metres between its points (45; 66 on phones)
+//   KNOWHERE_HEAD.build(S, o)          the bone, in 27 pieces. o.cell: metres between its points (45; 66 on phones)
 //   KNOWHERE_HEAD.EYE                  the round opening in the eye: { at, r, front, back }
 //   KNOWHERE_HEAD.LIGHTS               the lamps of the city as a block of light any surface or haze can read (add, finish)
 //   KNOWHERE_HEAD.GLSL, .uniforms      light and dust inside, and starlight outside, for every material of this scene
@@ -59,7 +59,7 @@ window.KNOWHERE_HEAD = (() => {
     if (y > 2.2) d = min(d, box(x, y, z, [.62, 3.02, -1.0], [.62, .26, .5], .2), box(x, y, z, [-.55, 3.16, -.35], [.13, .36, .16], -.1), box(x, y, z, [-1.1, 2.86, -1.2], [.42, .22, .3], -.32));
     if (d > .45) return d;
     // sockets, nose, mouth
-    d = sx(d, -ell(x, y, z, ex, ey, 2.28, .70, .56, .74), .12); d = sx(d, -ell(x, y, z, -ex, ey, 2.2, .64, .54, .98), .12);
+    d = sx(d, -ell(x, y, z, ex, ey, 2.28, .70, .56, .74), .12); d = sx(d, -ell(x, y, z, -ex, ey, 2.2, .64, .54, .62), .12);
     d = sx(d, -ell(x, y, z, 0, -.88, 2.42, .30, .42, .55), .08);
     d = sx(d, -ell(x, y, z, 0, -2.08, 1.5, .86, .44, 1.5), .16); d = sx(d, -ell(m, y, z, 1.5, -1.45, 1.35, .42, .55, .6), .14);
     d = sx(d, -ell(m, y, z, 2.35, .35, 1.0, .42, .6, .8), .3);                                           // temples
@@ -78,7 +78,8 @@ window.KNOWHERE_HEAD = (() => {
   function fieldK(x, y, z) {
     let d = solid(x, y, z); const c = cav(x, y, z); d = max(d, -c);
     // the throat behind the eye, bored through for ships
-    const t = max(hypot(x - ex, y - ey) - EYE.wide / 1000, 1.0 - z); return max(d, -t);
+    const t = max(hypot(x - ex, y - ey) - EYE.wide / 1000, 1.0 - z); d = max(d, -t);
+    return z > -.3 && z < 2 ? max(d, -cap(x, y, z, [ex, ey, 1.15], [ex - .3, ey, .2], .56, .72)) : d;   // and what lies behind it dug away, so that the city shows through
   }
   const field = (x, y, z) => 1000 * fieldK(x / 1000, y / 1000, z / 1000), cavern = (x, y, z) => 1000 * cav(x / 1000, y / 1000, z / 1000);
   const normal = (x, y, z, e = 14) => V(field(x + e, y, z) - field(x - e, y, z), field(x, y + e, z) - field(x, y - e, z), field(x, y, z + e) - field(x, y, z - e)).normalize();
@@ -103,13 +104,16 @@ window.KNOWHERE_HEAD = (() => {
       let u = f[1] - f[0] + f[3] - f[2] + f[5] - f[4] + f[7] - f[6], v = f[2] - f[0] + f[3] - f[1] + f[6] - f[4] + f[7] - f[5], w = f[4] - f[0] + f[5] - f[1] + f[6] - f[2] + f[7] - f[3]; const l = hypot(u, v, w) || 1; u /= l; v /= l; w /= l; Nn.push(u, v, w);
       let ao = 1; for (const [d, q] of [[.09, .5], [.26, .8], [.7, .9]]) ao *= 1 - q * (1 - clamp(coarse(x + u * d, y + v * d, z + w * d) / d, 0, 1));
       let sh = 1, t = .12; if (u * sun.x + v * sun.y + w * sun.z > -.15) for (let q = 0; q < 14 && t < 5; q++) { const d = coarse(x + sun.x * t + u * .05, y + sun.y * t + v * .05, z + sun.z * t + w * .05); sh = min(sh, .5 + 5 * d / t); if (sh < .02) break; t += max(.12, d); } else sh = 0;
-      const faces = u * x + v * (y - .3) + w * (z + .4), hol = cav(x, y, z);   // inside: what looks toward the middle of the head and bounds the hollow, or lies in the bore of the eye
-      A.push(ao, clamp(sh, 0, 1), faces < 0 && hol < .22 || abs(hol) < .06 || z > 1.1 && hypot(x - ex, y - ey) < .56 || faces < -.12 && z < 1.35 && hypot(x, y - .2) < 1.75 ? 1 : 0);
+      const faces = u * x + v * (y - .3) + w * (z + .4), hol = cav(x, y, z);   // what counts as inside to someone out in space: walls that look toward the middle of the head and bound the hollow, and the bore of the eye. To someone inside, all of it does (knCam)
+      A.push(ao, clamp(sh, 0, 1), faces < 0 && hol < .16 || z > 1.0 && abs(w) < .75 && hypot(x - ex, y - ey) < .55 || z > -.4 && z < 1.25 && hol < .3 && hypot(x - ex, y - ey) < .8 ? 1 : 0);
     }
     const quad = (a, b, c, d, r) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (r) I.push(a, b, c, a, c, d); else I.push(a, c, b, a, d, c); };
     for (const [a, b, c] of blocks) for (let k = max(1, c); k < c + 4; k++) for (let j = max(1, b); j < b + 4; j++) for (let i = max(1, a); i < a + 4; i++) {
       const n = at(i, j, k), o = F[n] < 0; if (o !== F[n + 1] < 0) quad(id[n - X - XY], id[n - XY], id[n], id[n - X], o); if (o !== F[n + X] < 0) quad(id[n - 1 - XY], id[n - 1], id[n], id[n - XY], o); if (o !== F[n + XY] < 0) quad(id[n - 1 - X], id[n - X], id[n], id[n - 1], o);
     }
+    // scraps that hang on nothing are left out
+    const up = new Int32Array(P.length / 3).map((_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, size = new Int32Array(up.length); for (let i = 0; i < I.length; i += 3) { const r = top(I[i]); up[top(I[i + 1])] = r; up[top(I[i + 2])] = r; } for (let i = 0; i < up.length; i++) size[top(i)]++;
+    let w = 0; for (let i = 0; i < I.length; i += 3) if (size[top(I[i])] > 700) { I[w++] = I[i]; I[w++] = I[i + 1]; I[w++] = I[i + 2]; } I.length = w;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('aS', new T.Float32BufferAttribute(A, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
   }
   const ED = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
@@ -126,9 +130,9 @@ window.KNOWHERE_HEAD = (() => {
     return { add, finish };
   }
   const blank = () => { const t = new T.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.format = T.RGBAFormat; t.needsUpdate = true; return t; };
-  const uniforms = { cxT: { value: null }, knL: { value: null }, knT: { value: 0 }, knSun: { value: SUN.clone().normalize() }, knEye: { value: EYE.at.clone() }, knLo: { value: LG.lo }, knSize: { value: LG.size }, knDust: { value: 1 }, knIn: { value: 1 } };
+  const uniforms = { cxT: { value: null }, knL: { value: null }, knT: { value: 0 }, knSun: { value: SUN.clone().normalize() }, knEye: { value: EYE.at.clone() }, knLo: { value: LG.lo }, knSize: { value: LG.size }, knDust: { value: 1 }, knIn: { value: 1 }, knCam: { value: 1 } };
   const GLSL = () => CRYSTAL.NOISE + `
-    precision highp sampler3D; uniform sampler3D knL; uniform vec3 knSun, knEye, knLo, knSize; uniform float knT, knDust, knIn;
+    precision highp sampler3D; uniform sampler3D knL; uniform vec3 knSun, knEye, knLo, knSize; uniform float knT, knDust, knIn, knCam;
     vec3 knLamp( vec3 p ) { vec3 c = texture( knL, ( p - knLo ) / knSize ).rgb; return c * c * 4.; }
     // the gas's light, through the eye and through the broken brow
     vec3 knDay( vec3 p, vec3 n ) { vec3 e = knEye + vec3( 0., 0., -250. ) - p; float d = length( e ); e /= d; float axis = max( 0., e.z ); vec3 c = vec3( .20, .62, .60 ) * ( .25 + .75 * max( 0., dot( n, e ) ) ) * ( .25 + axis ) / ( 1. + d * d / 9e5 ) * 2.2;
@@ -139,8 +143,10 @@ window.KNOWHERE_HEAD = (() => {
       vec3 amb = mix( vec3( .080, .052, .034 ), vec3( .040, .072, .078 ), smoothstep( -900., 1300., p.y ) ) * ( .7 + .3 * n.y ) + vec3( .012 );
       return ( amb + c ) * ao + knDay( p, n ) * mix( 1., ao, .7 ); }
     // dust between the eye and a place inside: how much is lost, and the lit air put in its stead
-    vec4 knAir( vec3 p ) { vec3 v = p - cameraPosition; float d = length( v ), k = exp( - d * knDust / 2300. ); vec3 s = vec3( 0. ); 
-      for ( int i = 0; i < 5; i ++ ) { float t = ( float( i ) + .5 ) / 5.; vec3 q = cameraPosition + v * t; vec3 l = knLamp( q ), e = knEye - vec3( 0., 0., 300. ) - q; float r = length( e ); 
+    // (from space only what lies in the hollow counts: knCam is 1 for an eye inside, 0 for one outside)
+    vec4 knAir( vec3 p ) { vec3 v = p - cameraPosition; float d = length( v ), t0 = 0., t1 = 1.; if ( knCam < 1. ) { vec3 R = vec3( 2050., 1950., 2150. ), a = ( cameraPosition - vec3( 0., 250., -400. ) ) / R, b = v / R; float A = dot( b, b ), B = dot( a, b ), D = B * B - A * ( dot( a, a ) - 1. ); D = sqrt( max( D, 0. ) ); t0 = clamp( ( - B - D ) / A, 0., 1. ) * ( 1. - knCam ); t1 = mix( clamp( ( - B + D ) / A, 0., 1. ), 1., knCam ); t1 = max( t0, t1 ); }
+      float k = exp( - d * ( t1 - t0 ) * knDust / 2300. ); vec3 s = vec3( 0. ); 
+      for ( int i = 0; i < 5; i ++ ) { float t = mix( t0, t1, ( float( i ) + .5 ) / 5. ); vec3 q = cameraPosition + v * t; vec3 l = knLamp( q ), e = knEye - vec3( 0., 0., 300. ) - q; float r = length( e ); 
         s += min( l * .30, vec3( .4 ) ) + mix( vec3( .068, .040, .025 ), vec3( .026, .076, .080 ), smoothstep( -1000., 900., q.y ) ) + vec3( .10, .34, .33 ) * ( .3 + .7 * max( 0., e.z / r ) ) / ( 1. + r * r / 8e5 ); }
       float w = .72 + .5 * cxF( p * .0009 + vec3( knT * .004, 0., 0. ), 2 ); return vec4( s / 5. * ( 1. - k ) * w, k ); }
     // starlight outside
@@ -150,7 +156,7 @@ window.KNOWHERE_HEAD = (() => {
     const m = K.mat.shader({ uniforms, vertexShader: 'attribute vec3 aS; varying vec3 vS, vP, vN; void main() { vS = aS; vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
       fragmentShader: `varying vec3 vS, vP, vN; ${GLSL()}
       void main() {
-        vec3 n = normalize( vN ), p = vP; float d = distance( p, cameraPosition ), px = d * .0011, in_ = smoothstep( .35, .65, vS.z ), low = smoothstep( 350., -700., p.y ) * ( 1. - in_ );
+        vec3 n = normalize( vN ), p = vP; float d = distance( p, cameraPosition ), px = d * .0011, in_ = max( smoothstep( .35, .65, vS.z ), knCam ), low = smoothstep( 350., -700., p.y ) * ( 1. - in_ );
         // relief at four sizes, each only while it is larger than a dot of the picture
         // (each turned against the last, so that the grid of the noise does not show)
         const mat3 TR = mat3( 0., .8, .6, -.8, .36, -.48, -.6, -.48, .64 ); mat3 A = mat3( .36, .48, -.8, -.8, .6, 0., .48, .64, .6 ); vec3 g = vec3( 0. ); float cav = 0., big = cxF( p * .0021 + 3., 4 );
@@ -164,7 +170,7 @@ window.KNOWHERE_HEAD = (() => {
         vec3 flesh = mix( vec3( .060, .046, .034 ), vec3( .25, .195, .125 ), smoothstep( .12, .7, sinew + cav * .4 ) );
         vec3 dug = mix( vec3( .115, .080, .058 ), vec3( .34, .265, .20 ), smoothstep( .28, .75, big + cav * .5 ) );
         // cut in terraces, as an open pit is: a dark undercut below each edge, a pale worn lip on it
-        float te = fract( p.y / 37. + big * 2.6 ), ter = in_ * ( 1. - smoothstep( 8., 30., px ) ) * smoothstep( .35, .5, cxF( p * .0017 + 31., 2 ) ); dug *= 1. + ter * ( .8 * smoothstep( .80, .93, te ) * smoothstep( 1., .97, te ) - .62 * smoothstep( .32, .0, te ) );
+        float te = fract( p.y / 41. + big * 4.2 + 5. * cxF( p * .0009 + 5., 2 ) ), ter = in_ * ( 1. - smoothstep( 8., 30., px ) ) * smoothstep( .42, .62, cxF( p * .0017 + 31., 2 ) ); dug *= 1. + ter * ( .8 * smoothstep( .80, .93, te ) * smoothstep( 1., .97, te ) - .62 * smoothstep( .32, .0, te ) );
         vec3 c = mix( mix( bone, flesh, low ), dug, in_ ); c *= ( 1. - .7 * crack ) * clamp( .82 + cav * .9, .25, 1.4 );
         vec3 o = vec3( 0. );
         if ( in_ < .99 ) o += c * knOutside( n, vS.x * clamp( .75 + cav, .3, 1.2 ), vS.y ) * ( 1. - in_ );
@@ -180,7 +186,11 @@ window.KNOWHERE_HEAD = (() => {
     return m;
   }
   function build(S, o = {}) {
-    uniforms.cxT.value = CRYSTAL.noise(); uniforms.knL.value ||= blank(); const t0 = performance.now(), m = new T.Mesh(mesh(o.cell || (lite() ? 66 : 50)), material()); m.name = 'The head'; m.frustumCulled = false; m.userData.keep = true; m.userData.took = performance.now() - t0; S.up(t => { uniforms.knT.value = t; }); return S.add(m);
+    uniforms.cxT.value = CRYSTAL.noise(); uniforms.knL.value ||= blank(); const t0 = performance.now(), g = mesh(o.cell || (lite() ? 66 : 50)), mat = material(), head = new T.Group(); head.name = 'The head'; head.userData.keep = true;
+    // in pieces of one set of points, so that what is behind the camera is not drawn
+    const P = g.attributes.position.array, I = g.index.array, part = new Map(), bin = v => clamp(floor((v + 2400) / 1600), 0, 2); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, k = bin(P[a]) + 3 * bin(P[a + 1]) + 9 * bin(P[a + 2]); if (!part.has(k)) part.set(k, []); part.get(k).push(I[i], I[i + 1], I[i + 2]); }
+    for (const list of part.values()) { const q = new T.BufferGeometry(), b = new T.Box3(), v = V(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(list); for (const i of list) b.expandByPoint(v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); q.boundingBox = b; q.boundingSphere = b.getBoundingSphere(new T.Sphere()); const m = new T.Mesh(q, mat); m.name = 'The head, a piece'; m.userData.keep = true; head.add(m); }
+    head.userData.took = performance.now() - t0; S.up(t => { uniforms.knT.value = t; }); return S.add(head);
   }
   return { field, cavern, normal, wall, mesh, build, material, lights, uniforms, GLSL, EYE, SUN, LG, noise, fbm, lite, clamp };
 })();

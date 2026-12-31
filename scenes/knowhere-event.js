@@ -24,7 +24,7 @@ window.KNOWHERE_EVENT = (() => {
       drax: on('drax', 6.6, -1.9, PI, { height: 1.93, pose: 'walks', waits: 'Drax' }),
       rocket: on('rocket', 6.2, .2, PI, { height: .9, pose: 'walks upright', waits: 'Rocket, on a rig of his own' }),
       groot: on('groot', 8.2, .8, PI, { height: 2.6, pose: 'walks', waits: 'Groot, on a rig of his own' }),
-      draxCalling: on('drax', -24, 1.2, .06, { height: 1.93, pose: 'arms out and raised, head back; for the later moment when he calls Ronan', holds: { left: 'dagger', right: 'dagger' }, waits: 'Drax and his two daggers' }),
+      draxCalling: on('drax', -17, 1.9, .06, { height: 1.93, pose: 'arms out and raised, head back; for the later moment when he calls Ronan', holds: { left: 'dagger', right: 'dagger' }, waits: 'Drax and his two daggers' }),
       carina: on('carina', 24, 3.4, -PI / 2, { height: 1.68, pose: 'waits, one arm toward the way', waits: 'Carina, pink skin, white dress' }),
       collector: on('collector', 41, -4.3, PI / 2, { height: 1.88, pose: 'stands at his door', waits: 'the Collector, white hair, fur collar, eyepiece' }),
       cosmo: on('cosmo', 38.6, -4, PI / 2, { height: .6, pose: 'stands on four legs', waits: 'Cosmo in his space suit, on a rig of his own' }),
