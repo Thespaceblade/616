@@ -52,3 +52,5 @@ dev/*
 !dev/hammercrater.html
 notes/
 !dev/malibu-attack.html
+!dev/scale.html
+!dev/scale.js

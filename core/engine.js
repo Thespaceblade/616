@@ -92,6 +92,7 @@ engine: {
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
+    scale: ['core/scale.js', 'core/stillkit.js', 'core/cast-antman.js', 'dev/scale.js'],   // the test scene of core/scale.js (dev/scale.html)
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
   const OWN = [
@@ -425,6 +426,7 @@ engine: {
     // The look first: it puts up the sky that the reflections below are made from.
     window.LOOK?.finish(S, S.key);
     // A sky of sky.js has made its own, clouds and street included. Otherwise reuse one reflection map per sky preset across all event files.
+    if (S.roomEnv) { S.scene.environment = S.roomEnv; steady(S); return; }   // a closed room's own reflections, made in its build with a PMREMGenerator: the open sky is not what its metal sees
     if (S._sky && S.scene.environment) { steady(S); return; }
     if (!environments.has(S.skyKey)) {
       const env = new T.Scene(), sk = S.skyMesh.clone();
@@ -1716,7 +1718,7 @@ engine: {
   // comes from the near plane instead: as far out as the view allows, by the camera's distance and height.
   function clip(S, cam, target) {
     const d = cam.position.distanceTo(target), h = Math.abs(cam.position.y);
-    cam.near = S.flys ? T.MathUtils.clamp(Math.min(.05 * d, .35 * h), 1, 3000) : T.MathUtils.clamp(.012 * d, S.nearest || .5, 12);   // S.nearest: metres, for a view that stands closer than half a metre to something (it costs precision far off; S.near is only the first guess)
+    cam.near = S.flys ? T.MathUtils.clamp(Math.min(.05 * d, .35 * h), 1, 3000) : T.MathUtils.clamp(.012 * d, S.nearest || .5 * (S.unit || 1), 12);   // S.nearest: metres, for a view that stands closer than half a metre to something (it costs precision far off; S.near is only the first guess)
     cam.far = S.far || 9000;
   }
   function lens(v, r, cam) {
@@ -1737,9 +1739,9 @@ engine: {
   // A still's hero camera stands in the street: an orbit or a zoom out would carry it into the houses. Pull it
   // back toward what it looks at until it is outside every building (and whatever else the scene says is solid).
   function keepOut(v, S) {
-    const at = S.solid, p = v.cam.position, t = v.controls.target; if (!at && !S.blocked) return;
-    const in1 = (x, z) => at(x, z) + .5 > p.y;
-    const hit = () => (at && (in1(p.x, p.z) || in1(p.x + 1, p.z) || in1(p.x - 1, p.z) || in1(p.x, p.z + 1) || in1(p.x, p.z - 1))) || (S.blocked && S.blocked(p.x, p.y, p.z));
+    const at = S.solid, p = v.cam.position, t = v.controls.target, u = S.unit || 1; if (!at && !S.blocked) return;
+    const in1 = (x, z) => at(x, z) + .5 * u > p.y;
+    const hit = () => (at && (in1(p.x, p.z) || in1(p.x + u, p.z) || in1(p.x - u, p.z) || in1(p.x, p.z + u) || in1(p.x, p.z - u))) || (S.blocked && S.blocked(p.x, p.y, p.z));
     let n = 0; while (n++ < 60 && hit()) p.lerp(t, .04);
     if (n > 1) v.cam.lookAt(t);
   }
@@ -1784,10 +1786,10 @@ engine: {
   }
   let sid = 0, drewLast = false, govT = 0, govOK = false;
   function sigOf(v, r, top, out) {
-    const c = v.cam, p = c.position, q = c.quaternion, t = v.controls.target, o = v.ofs, S = v.S;
-    out[0] = p.x; out[1] = p.y; out[2] = p.z; out[3] = q.x; out[4] = q.y; out[5] = q.z; out[6] = q.w; out[7] = t.x; out[8] = t.y; out[9] = t.z;
+    const c = v.cam, p = c.position, q = c.quaternion, t = v.controls.target, o = v.ofs, S = v.S, n = 1 / (S.unit || 1);   // n: lengths as the eye that sees them measures (core/scale.js), so that a tenth of a millimetre counts for a small one
+    out[0] = p.x * n; out[1] = p.y * n; out[2] = p.z * n; out[3] = q.x; out[4] = q.y; out[5] = q.z; out[6] = q.w; out[7] = t.x * n; out[8] = t.y * n; out[9] = t.z * n;
     out[10] = c.fov; out[11] = r.left; out[12] = r.top; out[13] = r.width; out[14] = r.height; out[15] = Math.round(o.x * 4) / 4; out[16] = Math.round(o.y * 4) / 4;
-    out[17] = top; out[18] = S._sid || (S._sid = ++sid); out[19] = window.LOOK ? LOOK.level : 0; out[20] = v.labelEls.length; out[21] = c.near;
+    out[17] = top; out[18] = S._sid || (S._sid = ++sid); out[19] = window.LOOK ? LOOK.level : 0; out[20] = v.labelEls.length; out[21] = c.near * n;
     out[22] = S.exposure; out[23] = S.scene.children.length;
   }
   const TOL = [1e-4, 1e-4, 1e-4, 2e-6, 2e-6, 2e-6, 2e-6, 1e-4, 1e-4, 1e-4, 1e-4, .01, .01, .01, .01, .01, .01, .01, 0, 0, 0, 1e-4, 0, 0];
@@ -1836,12 +1838,12 @@ engine: {
         else { S.t += reduce ? 0 : dt; for (const f of S.ups) f(S.t, reduce ? 0 : dt); live = true; }
       }
       if (v.fly) {
-        const f = v.fly, k = reduce ? 1 : f.quiet ? f.u = Math.min(1, (f.u || 0) + Math.min(dt, .034) / 1.8) : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);   // quiet: from one viewpoint to another (core/viewpoints.js). Nothing is built meanwhile, and a slow frame slows it down
+        const f = v.fly, k = reduce ? 1 : f.quiet ? f.u = Math.min(1, (f.u || 0) + Math.min(dt, .034) / (f.secs || 1.8)) : T.MathUtils.clamp((now - f.t0) / 1800, 0, 1);   // quiet: from one viewpoint to another (core/viewpoints.js). Nothing is built meanwhile, and a slow frame slows it down
         const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
-        v.cam.position.lerpVectors(f.p0, f.p1, e);
-        v.controls.target.lerpVectors(f.q0, f.q1, e);
+        if (f.path) f.path(e, v.cam, v.controls.target);   // from one scale to another (core/scale.js)
+        else { v.cam.position.lerpVectors(f.p0, f.p1, e); v.controls.target.lerpVectors(f.q0, f.q1, e); }
         if (f.lift) v.cam.position.y += f.lift * Math.sin(Math.PI * e);   // over what stands between (core/viewpoints.js)
-        v.cam.fov = T.MathUtils.lerp(f.f0, f.f1, e);
+        if (!f.path) v.cam.fov = T.MathUtils.lerp(f.f0, f.f1, e);
         if (k === 1) v.fly = null;
       }
       if (v.swing && !reduce) {
