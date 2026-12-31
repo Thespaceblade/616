@@ -1,24 +1,15 @@
-# Badge fonts
+# Badge and sign fonts
 
-The film badges (ui.js) set their lettering in these fonts, all under the SIL Open Font License 1.1
-(https://openfontlicense.org). The files are in `vendor/fonts/`, with the licence and each font's copyright line in
-`OFL.txt` there. `tools/fonts.mjs` downloads them from Google Fonts; the badge faces carry basic Latin only (Caveat just
-the letters the badges use), about 92 KB for all of them.
+These fonts are all under the SIL Open Font License 1.1 (https://openfontlicense.org). The files are in `vendor/fonts/`, with the licence
+and each font's copyright line in `OFL.txt` there. `tools/fonts.mjs` downloads them from Google Fonts, with basic Latin only (Caveat just
+a few letters).
 
 | Font | Designer | Licence | Used for |
 | --- | --- | --- | --- |
-| Saira Condensed 700, 900 | Omnibus-Type | OFL 1.1 | Captain America; the Avengers wordmark, Age of Ultron |
-| Teko 600 | Indian Type Foundry | OFL 1.1 | Iron Man 2 |
-| Archivo Expanded 900 | Omnibus-Type | OFL 1.1 | Hulk |
-| Cinzel 700 | Natanael Gama | OFL 1.1 | Doctor Strange, Infinity War, Endgame |
-| Krona One | Yvonne Schüttler | OFL 1.1 | Spider-Man wordmark, Brand New Day |
-| Caveat 600 | Impallari Type | OFL 1.1 | Spider-Man handwritten subtitles |
-| Unbounded 900 | NaN.xyz | OFL 1.1 | Thor: Ragnarok |
-| Bangers | Vernon Adams | OFL 1.1 | Spider-Man: Brand New Day |
-| Jost 400, 500 | indestructible type | OFL 1.1 | Hawkeye, Born Again |
-| League Gothic | The League of Moveable Type | OFL 1.1 | Daredevil, Multiverse of Madness |
-| Michroma | Vernon Adams | OFL 1.1 | Doomsday |
-| Anton | Vernon Adams | OFL 1.1 | Thunderbolts*, The Falcon and the Winter Soldier (already loaded by the pages) |
-| Roboto Condensed 700 | Christian Robertson | OFL 1.1 | Small subtitle lines and the year tag (already loaded by the pages) |
+| Jost 400, 500 | indestructible type | OFL 1.1 | Film badges without a wordmark (`pages/ui.js`) |
+| Roboto Condensed 700 | Christian Robertson | OFL 1.1 | The year tag on every badge (already loaded by the pages) |
+| Archivo Expanded 900 | Omnibus-Type | OFL 1.1 | Shop signs in Inglewood (`districts/inglewood.js`) |
+| Bangers | Vernon Adams | OFL 1.1 | Shop signs in Inglewood |
+| Caveat 600 | Impallari Type | OFL 1.1 | Shop signs in Inglewood |
 
-The badges are drawn from type, circles and gradients. They copy no logo files, images or traced artwork.
+The film wordmarks are not type but outlines, with their own sources and terms: [`assets/films/SOURCES.md`](../films/SOURCES.md).
