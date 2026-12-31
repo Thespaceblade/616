@@ -200,12 +200,12 @@ window.PEOPLE = (() => {
   const balls = s => keep('ball' + s, () => [...new Set([...D.faces[s]].map(c => D.corner[c]))]);
   // Which of the file's coarser bodies a level is cut from: .5 is between the whole mesh and the middle distance.
   const step = lod => lod > 1 ? 700 : lod >= 1 ? 2200 : 7200;
-  function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, browTint = 1, lip, flush, neck = true, scalp, beard, collar = 0 }) {
-    const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, browTint, lip, flush, neck, scalp && [scalp.line, scalp.tint], beard && [beard.style, beard.tint], collar].join('|');
+  function head({ recipe, face, lod = 0, scale = [.8, .73, .76], trunk = null, wide = [1, 1], big = 1, stubble = 0, brow = 0, browTint = 1, lip, flush, neck = true, scalp, beard, collar = 0, tuck = 0 }) {
+    const R = recipe, F = faceOf(face), key = ['head', stamp(R), F ? JSON.stringify(F) : '', lod, scale.map(v => v.toFixed(4)), trunk ? trunk.map(v => v.toFixed(4)) : '', wide, big, stubble, brow, browTint, lip, flush, neck, scalp && [scalp.line, scalp.tint], beard && [beard.style, beard.tint], collar, tuck].join('|');
     return keep(key, () => {
       const P0 = bust(R, F), P = new Float32Array(P0), k = UNIT * big, M = middle(shape(R)), E = M[1], BACK = M[2], nk = jointAt(shape(R), 'neck01/head'), sx = k / scale[0] / wide[0], sy = k / scale[1], sz = k / scale[2] / wide[1];
       // trunk: the 12 numbers that take a point of the trunk's frame into the head's; the neck runs from one to the other
-      const low = trunk && ((x, y, z) => { const thin = 1 - collar * smooth(nk[1] + 1, nk[1] + .3, y), X = x * k * thin / wide[0], Y = .618 + (y - nk[1]) * k * 1.15, Z = ((z - nk[2]) * k * thin - .018) / wide[1]; return [trunk[0] * X + trunk[3] * Y + trunk[6] * Z + trunk[9], trunk[1] * X + trunk[4] * Y + trunk[7] * Z + trunk[10], trunk[2] * X + trunk[5] * Y + trunk[8] * Z + trunk[11]]; });
+      const low = trunk && ((x, y, z) => { const thin = 1 - collar * smooth(nk[1] + 1, nk[1] + .3, y) - tuck * smooth(nk[1] + .1, nk[1] - .16, y), X = x * k * thin / wide[0], Y = .618 + (y - nk[1]) * k * 1.15, Z = ((z - nk[2]) * k * thin - .018) / wide[1]; return [trunk[0] * X + trunk[3] * Y + trunk[6] * Z + trunk[9], trunk[1] * X + trunk[4] * Y + trunk[7] * Z + trunk[10], trunk[2] * X + trunk[5] * Y + trunk[8] * Z + trunk[11]]; });
       const own = w => { for (let i = 0; i < D.all; i++) { const o = i * 3, x = P0[o], y = P0[o + 1], z = P0[o + 2], hx = x * sx, hy = (y - E) * sy, hz = (z - BACK) * sz, t = low ? w(i) : 1; if (t > .999) { P[o] = hx; P[o + 1] = hy; P[o + 2] = hz; } else { const q = low(x, y, z); P[o] = mix(q[0], hx, t); P[o + 1] = mix(q[1], hy, t); P[o + 2] = mix(q[2], hz, t); } } };
       const N = ['neck01', 'neck02', 'neck03'].map(b => D.bones.indexOf(b)), H = D.bones.indexOf('head'), J = D.bones.indexOf('jaw');
       own(i => { if (i >= D.n) return D.P[i * 3 + 1] > 6 ? 1 : 0; let t = 0; for (let j = 0; j < 4; j++) { const b = D.bone[i * 4 + j], w = D.weight[i * 4 + j] / 255; t += w * (b === H || b === J ? 1 : b === N[2] ? .78 : b === N[1] ? .5 : b === N[0] ? .2 : 0); } return t; });
@@ -214,6 +214,14 @@ window.PEOPLE = (() => {
       const open = F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15; if (lod < 1) out.brow = brows(P, lod < 0 ? 300 : 90, brow || .4, R, browTint); if (open && lod < 2) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true);
       return out;
     });
+  }
+  // How far the skin of a neck stands out: (angle, y) -> metres from the upright line at z = mid. P: the points of a head (head().P); M: the 16 numbers from its frame into the trunk's.
+  function neckline(P, M, mid = -.015) {
+    const A = 48, Y = 14, Y0 = .57, DY = .01, G = new Float32Array(A * Y), q = region('head').quads, at = v => { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; return [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14] - mid]; };
+    for (let n = 0; n < q.length; n += 4) { const C = [0, 1, 2, 3].map(i => at(D.corner[q[n + i]])); if (Math.min(...C.map(p => p[1])) > .72 || Math.max(...C.map(p => p[1])) < .56) continue;
+      for (let i = 0; i <= 5; i++) for (let j = 0; j <= 5; j++) { const s = i / 5, t = j / 5, p = [0, 1, 2].map(k => mix(mix(C[0][k], C[1][k], s), mix(C[3][k], C[2][k], s), t)), b = Math.round((p[1] - Y0) / DY); if (b < 0 || b >= Y) continue; const a = (Math.round(Math.atan2(p[0], p[2]) / (2 * PI) * A) + A) % A, o = b * A + a; G[o] = Math.max(G[o], Math.hypot(p[0], p[2])); } }
+    const W = G.map((r, o) => { const b = o - o % A; return Math.max(r, G[b + (o + 1) % A], G[b + (o + A - 1) % A]); });   // the widest within a step either way, since a collar is drawn with straight pieces
+    return (a, y) => { const u = ((a / (2 * PI) * A) % A + A) % A, v = Math.min(Y - 1.001, Math.max(0, (y - Y0) / DY)), i = u | 0, j = v | 0, g = (m, n) => W[n * A + m % A]; return mix(mix(g(i, j), g(i + 1, j), u - i), mix(g(i, j + 1), g(i + 1, j + 1), u - i), v - j); };
   }
   // Something worn on the head, cut from the head itself: the surface where field(x, y, z) > 0 (places on the undistorted mesh, x to the figure's left), a little way out, with a turned edge.
   function shell({ recipe, field, off = .004, rim = .003, lod = 0, scale = [.8, .73, .76], wide = [1, 1], big = 1, name, part = 'face', soft = 0, puff }) {
@@ -429,6 +437,6 @@ window.PEOPLE = (() => {
     out.eyes = eyes(P, lod); const F = faceOf(o.face); if (lod < 1) out.lash = lashes(P); if (F && (F['mouth-open'] || 0) + (F['mouth-parling'] || 0) + (F['mouth-upward-retraction'] || 0) * .4 > .15) out.teeth = strips(P, ['teethU', 'teethL', 'tongue'], true); return out;
   }
 
-  Object.assign(API, { shape, pose, body, arm, head, shell, hand, radial, middle, lips: LIPS, region, spot: on, build, relax, whole, jointAt, tone, keep, drop: () => { for (const k of [...kept.keys()]) if (/^(head|hand|shape|hair|beard|shell|eyesof)/.test(k)) kept.delete(k); } });
+  Object.assign(API, { shape, pose, body, arm, head, neckline, shell, hand, radial, middle, lips: LIPS, region, spot: on, build, relax, whole, jointAt, tone, keep, drop: () => { for (const k of [...kept.keys()]) if (/^(head|hand|shape|hair|beard|shell|eyesof)/.test(k)) kept.delete(k); } });
   return API;
 })();
