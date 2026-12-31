@@ -21,23 +21,29 @@
   // Where the main camera stands, the way it looks, and what lies to its right: everything in the fight is set out from these
   const EYE = [-8, -20], F = [.819, .574], R = [-.574, .819], at = (f, r, y = 0) => [EYE[0] + F[0] * f + R[0] * r, y, EYE[1] + F[1] * f + R[1] * r];
   const [FX, , FZ] = at(6.5, .95), [SX, , SZ] = at(5.4, -1.0), HIGH = [118, 92, 318];
-  const POINTS = [{ id: '', name: 'The fight' }, { id: 'wide', name: 'The compound', p: HIGH, t: [28, 0, 18], fov: 46, tall: { p: [96, 104, 372], t: [40, 0, 50], fov: 56 } }];
+  const POINTS = [{ id: '', name: 'The fight' }, { id: 'wide', name: 'The compound', p: HIGH, t: [28, 0, 18], fov: 46, tall: { p: [96, 104, 372], t: [40, 0, 50], fov: 56 } },
+    { id: 'grass', name: 'From the grass' }];
+  // The third view stands where he sprang from, 15 mm tall: the outlines climb out of the grass over it. Hidden from both others. Heights are set in build
+  const NEST = at(4.35, -2.3), nest = at(4.0, -2.62);
 
   async function build(S) {
     const D = SC.antmanCompound; S.year = 2015; S.anchors = S.anchors || {}; LOOK.start(S, 'antmanCompound', { size: 160, at: [40, 0, 30] }); S.near = .06; S.far = 12000;
     const step = async f => { const r = await f(); if (K.slice) await K.slice(); return r; }, tall = innerWidth < innerHeight * .8, lo = LOOK.state.tier !== 'full';
     const k = await COMPOUND.site(S, { film: 'antman', eyes: [EYE, [32, 8]], high: [HIGH] }); await COMPOUND.all(k);
-    const g0 = k.H(...EYE), gs = k.H(SX, SZ), gf = k.H(FX, FZ), y = v => g0 + v;
+    const g0 = k.H(...EYE), gn = k.H(nest[0], nest[2]), gs = k.H(SX, SZ), gf = k.H(FX, FZ), y = v => g0 + v;
     const CAMS = { main: cam([EYE[0], y(.5), EYE[1]], at(6, .12, y(1.72)), 50), tall: cam(at(-1.6, 0, y(.5)), at(6, -.05, y(1.75)), 60) };
-    const m = /^@(.+)/.exec(D.spot || ''), q = m && m[1].split(',').map(Number), spot = D.spot && POINTS.find(p => p.id === D.spot && p.p), c = q ? cam(q.slice(0, 3), q.slice(3, 6), q[6] || 45) : spot ? (tall && spot.tall) || spot : tall ? CAMS.tall : CAMS.main;
+    Object.assign(POINTS[2], { p: [nest[0], gn + .03, nest[2]], t: at(4.32, -2.31, gn + .19), fov: 62, scale: { size: .015, aperture: 22, floor: .008, room: 60 } });
+    if (window.SCALE) SCALE.use(S, { size: 1.7, floor: .25, near: .05, aperture: 0, room: 160 });
+    const m = /^@(.+)/.exec(D.spot || ''), q = m && m[1].split(',').map(Number), spot = D.spot && POINTS.find(p => p.id === D.spot && p.p), c = q ? { ...cam(q.slice(0, 3), q.slice(3, 6), q[6] || 45) } : spot ? (tall && spot.tall) || spot : tall ? CAMS.tall : CAMS.main;
     // the wash of his jets presses the grass flat under him
     const flat = (x, z) => { const d = hypot(x - FX, z - FZ); return .85 * exp(-d * d / 1.7); };
-    await step(() => COMPOUND.grass(k, { eye: EYE, look: at(6, 0).filter((_, i) => i !== 1), flat }));
+    COMPOUND.turf?.spot(NEST[0], NEST[2]); await step(() => COMPOUND.grass(k, { eye: EYE, look: at(6, 0).filter((_, i) => i !== 1), flat, clear: COMPOUND.turf ? COMPOUND.turf.bare : undefined }));
+    if (window.SCALE && COMPOUND.turf) SCALE.detail(S, [NEST[0], gn, NEST[2]], { near: 1.2, size: .3, build: () => S.add(COMPOUND.turf(k, { x: NEST[0], z: NEST[2] })) });
     await step(() => fight(S, k, { gs, gf, lo })); await step(() => straw(S, k, gf, lo)); await step(() => staff(S, k, lo));
     // the long grass is for the eye that stands in it: from the air it would be a pale patch on the field
     const grass = S.scene.children.filter(o => /^(Field grass|Seed heads)/.test(o.name)), prev = S.cull; S.cull = cm => { if (prev) prev(cm); const on = cm.position.y < 30; for (const g of grass) g.visible = on; };
     S.label('Falcon', FX, gf + 4.3, FZ); S.label('Ant-Man', SX, gs + 3.4, SZ); S.label('Howard Stark’s stores', 87, 17, 26); S.label('Avengers Compound', ...k.xz(20, 0).flatMap((v, i) => i ? [15, v] : [v]));
-    S.cam = c; S.camPlanned = true; S.still = 3; S.swing = .12; S.solid = k.solid; S.camFloor = .25; S.maxPolar = 1.75; S.orbit = { az: [-.8, .8], dist: [.5, 2.2], polar: [.7, 1.72] }; LONDON.keepShadow(S); LONDON.sunReach(S, 26); if (window.STK) STK.hold(S); SC._h.batchScene(S);
+    S.cam = { p: c.p, t: c.t, fov: c.fov }; if (c.scale) SCALE.use(S, c.scale); S.camPlanned = true; if (!window.SCALE) S.camFloor = .25; S.still = 3; S.swing = .12; S.solid = k.solid; S.maxPolar = 1.75; S.orbit = { az: [-.8, .8], dist: [.5, 2.2], polar: [.7, 1.72] }; LONDON.keepShadow(S); LONDON.sunReach(S, 26); if (window.STK) STK.hold(S); SC._h.batchScene(S);
   }
 
   // ---------------------------------------------------------------- the two of them
