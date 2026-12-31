@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Scales test scene · development</title>
+<!-- core/scale.js on its own page: one workbench seen by a person, by Ant-Man and by an eye below a millimetre.
+     ?view=bench|small|drop (the one it opens on)  ?hour= ?weather= ?pose=  ?dof=0  ?ui=0 (the picture alone) -->
+<base href="../">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  body{margin:0;overflow:hidden;background:#0e1114;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%}
+  .stage{position:fixed;inset:0;width:100%;height:100%}
+  .load{position:absolute;left:0;right:0;top:46%;text-align:center}
+  .stage .ctl{position:absolute;right:12px;top:12px;display:flex}
+  .dev{position:fixed;left:12px;bottom:12px;z-index:5;display:grid;gap:8px;background:#000b;padding:12px 14px;border-radius:8px;width:min(430px,calc(100vw - 24px));box-sizing:border-box}
+  .dev label{display:grid;grid-template-columns:92px 1fr 84px;gap:10px;align-items:center}
+  .dev output{text-align:right;font-variant-numeric:tabular-nums}
+  .dev .row{display:flex;flex-wrap:wrap;gap:6px 14px}
+  .dev .row label{display:flex;gap:6px}
+  .dev button{font:inherit;color:#fff;background:#ffffff22;border:0;border-radius:5px;padding:6px 10px}
+  .dev p{margin:0;opacity:.8;font-variant-numeric:tabular-nums}
+  .bare .dev,.bare .ctl{display:none}
+</style>
+</head>
+<body data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage" id="stage"><p class="load">Loading</p><div class="labels"></div><div class="ctl"></div></div>
+<form class="dev">
+  <label>Scale <input type="range" id="travel" min="0" max="2" step="0.001" value="0"><output id="eye"></output></label>
+  <label>Ant-Man <input type="range" id="man" min="0" max="1" step="0.001" value="1"><output id="tall"></output></label>
+  <div class="row"><button type="button" id="shrink">Shrink</button><button type="button" id="grow">Grow</button>
+    <label><input type="checkbox" id="dof" checked> Depth of field</label>
+    <label>Aperture <select id="stop"><option value="">own</option><option>5.6</option><option>11</option><option>22</option><option>45</option></select></label></div>
+  <p id="note"></p>
+</form>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script src="core/viewpoints.js"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), len = m => m >= 1 ? m.toFixed(2) + ' m' : m >= .01 ? (m * 100).toFixed(1) + ' cm' : m >= .001 ? (m * 1e3).toFixed(1) + ' mm' : (m * 1e6).toFixed(m < 1e-5 ? 2 : 0) + ' µm';
+  if (q.get('ui') === '0') document.body.classList.add('bare');
+  let points, ways;
+  const v = window.VIEW = NYC.makeView($('stage'), 'scale', { wheel: true, onReady: () => { points.arrive(); ready(); } });
+  points = VIEWPOINTS.row(v, document.querySelector('.ctl'));
+  // The slider: 0 to 1 from the person's place to Ant-Man's, 1 to 2 on to the drop.
+  window.travel = x => { const S = v.S, W = S.views; ways ||= [[W.bench, W.small], [W.small, W.drop]].map(([a, b]) => SCALE.travel(S, a, b, { hold: true })); const i = x < 1 ? 0 : 1; ways[i].set(x - i); lens(); say(); };
+  function lens() { const S = v.S; if (!$('dof').checked) S.dof = null; else if ($('stop').value) S.dof = { ...(S.dof || { focus: null, lens: 0, at: null }), aperture: +$('stop').value }; NYC.redraw(3); }
+  function say() { const S = v.S; if (!S?.scaling) return; $('eye').textContent = len(S.unit * SCALE.MAN); $('tall').textContent = len(S.shrink.now); const f = S._fit, d = v.cam.position.distanceTo(v.controls.target); $('note').textContent = `near plane ${len(v.cam.near)}, shadow texel ${f ? len(2 * f.r / S._sun.shadow.mapSize.x) : '-'}, depth step at the subject ${len(d * d / v.cam.near / 16777216)}`; }
+  function ready() {
+    say(); $('travel').oninput = e => window.travel(+e.target.value); $('man').oninput = e => { v.S.shrink.set(+e.target.value); say(); };
+    $('dof').onchange = $('stop').onchange = () => { SCALE.put(v.S, v.S.scaling); lens(); };
+    $('shrink').onclick = () => v.S.shrink.play().then(say); $('grow').onclick = () => v.S.shrink.play(true).then(say); setInterval(say, 500);
+  }
+})();
+</script>
+</body>
+</html>
