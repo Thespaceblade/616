@@ -53,7 +53,7 @@
 //   Cost: 1 draw, 2 * steps triangles a nozzle.
 window.CRAFT = (() => {
   'use strict';
-  const T = THREE, { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, NOISE, noise, OUT, before, handle } = COSMOS.kit, { PI, sin, cos, min, max, abs, sqrt, exp, hypot, floor, atan2 } = Math, HULLS = new Map(), lin = c => C(c).convertSRGBToLinear();
+  const T = THREE, { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, NOISE, noise, OUT, fogOf, before, handle } = COSMOS.kit, { PI, sin, cos, min, max, abs, sqrt, exp, hypot, floor, atan2 } = Math, HULLS = new Map(), lin = c => C(c).convertSRGBToLinear();
   const register = (name, o) => { if (typeof o?.make !== 'function') throw new Error(`CRAFT.register("${name}"): make(detail) is missing`); const h = { length: 20, engines: [], lights: [], levels: [.16, .045], shadow: true, ...o, name }; h.span ??= h.length; HULLS.set(name, h); return h; };
   // A ship that has no model yet, or whose file is not there: named once in the console; a slot or a fleet of it is empty and does no harm
   const LOST = new Map(), missing = (name, why = 'no model yet', o = {}) => { if (HULLS.has(name) || LOST.has(name)) return; console.warn(`CRAFT: no hull "${name}" (${why}). What asks for it stays empty`); LOST.set(name, { name, why, missing: true, make: () => new T.Group(), length: o.length || 20, span: o.span || o.length || 20, engines: [], lights: [], levels: [.16, .045], shadow: false }); };
@@ -114,7 +114,7 @@ window.CRAFT = (() => {
       float f = smoothstep( fogR.x, fogR.y, vR.w ); if ( smoke > .5 ) { float al = smoothstep( 0., .8, e ) * k * pow( 1. - a, 1.3 ) * .8; gl_FragColor = vec4( mix( vC, fogC, f ) * al, al ); }
       else { float body = e * e * ( 3. - 2. * e ), core = pow( e, 7. ) * exp( - a * 7. ); vec3 c = ( vC * body * pow( 1. - a, 1.6 ) * .9 + hot * core * 2.6 ) * k * ( 1. - f ); gl_FragColor = vec4( c, clamp( core * k + body * .22 * ( 1. - a ) * k, 0., 1. ) * ( 1. - f ) ); }
       vec4 keep = gl_FragColor; gl_FragColor = vec4( keep.rgb / max( keep.a, 1e-4 ), 1. ); ${OUT} gl_FragColor = vec4( gl_FragColor.rgb * keep.a, keep.a ); }`;
-  const FOG = S => ({ fogC: u(C()), fogR: u(V(1e8, 2e8, 0)) }), fogIn = (S, U) => { const f = S.scene.fog; if (!f) { U.fogR.value.set(1e8, 2e8, 0); return; } U.fogC.value.copy(f.color); if (lite()) U.fogC.value.convertSRGBToLinear(); U.fogR.value.set(f.near, f.far, 0); };
+  const FOG = S => ({ fogC: u(C()), fogR: u(V(1e8, 2e8, 0)) }), fogIn = (S, U) => { const f = S.scene.fog; if (!f) { U.fogR.value.set(1e8, 2e8, 0); return; } fogOf(S, U.fogC.value); U.fogR.value.set(f.near, f.far, 0); };
   const OVER = { transparent: true, depthWrite: false, fog: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
   const pixel = (cam, r, size) => 2 / (cam.projectionMatrix.elements[5] * max(1, r.getDrawingBufferSize(size).y));
   function trail(S, opts = {}) {

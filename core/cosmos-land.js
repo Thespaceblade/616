@@ -54,10 +54,7 @@
 //   Handle: .on(i, t) -> 0 to 1, how strong spot i blows.      Cost: 1 draw, 2 triangles a puff, 90 puffs a spot (60 on phones).
 (() => {
   'use strict';
-  const T = THREE, { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, NOISE, noise, OUT, before, asSky, handle } = COSMOS.kit, { PI, sin, cos, min, max, abs, sqrt, exp, hypot, floor, atan2, pow } = Math, TAU = PI * 2, lin = c => C(c).convertSRGBToLinear();
-
-  // The haze as light: look.js hands it over so for its own pass, else it is a swatch.
-  const fogOf = (S, out) => { const f = S.scene.fog; if (!f) return out; out.copy(f.color); return lite() ? out.convertSRGBToLinear() : out; };
+  const T = THREE, { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, NOISE, noise, OUT, fogOf, before, asSky, handle } = COSMOS.kit, { PI, sin, cos, min, max, abs, sqrt, exp, hypot, floor, atan2, pow } = Math, TAU = PI * 2, lin = c => C(c).convertSRGBToLinear();
 
   // ------------------------------------------------------------------ air
   function air(S, opts = {}) {
@@ -82,19 +79,20 @@
     float holes( vec3 v ) { float o = 0.; for ( int i = 0; i < 4; i ++ ) { if ( brk[ i ].w <= 0. ) continue; float w = brk[ i ].w; vec3 q = v * .30 / w + float( i ) * 3.1; q.y *= 1.5; q.z += time * .0016; vec4 n = n4( q ), m = n4( q * 3.1 + .7 ); float a = acos( clamp( dot( v, brk[ i ].xyz ), -1., 1. ) ) + ( n.r * .60 + m.r * .40 - .5 ) * brq[ i ].y * w * 2.6; o = max( o, 1. - smoothstep( w * ( 1. - brq[ i ].x * 1.1 ), w * ( 1. + brq[ i ].x * .7 ), a ) ); } return o; }
     vec4 mass( vec3 p, float fine ) { vec3 q = vec3( p.x - blown.x, p.y * 1.5, p.z - blown.y ) * lay.w + time * vec3( 0., .0012, 0. ); vec4 a = n4( q * .40 ), b = n4( q * 1.05 + ( a.rga - .5 ) * .5 + 3. ); float c = fine > .02 ? n4( q * 2.9 + ( b.rga - .5 ) * .4 ).r - .5 : 0.; return vec4( a.r * .50 + b.r * .36 + .14 * b.b + c * .16 * fine, a.g * .65 + b.g * .35, 0., 0. ); }
     void main() {
-      vec3 v = normalize( vDir ); if ( v.y < .004 ) discard; float t0 = ( lay.x - eye.y ) / v.y; if ( t0 < 0. ) discard; float len = min( lay.y / v.y, 2.2 / lay.w ), fade = exp( - pow( t0 / far, 1.4 ) * 1.6 ), j = cxIgn( gl_FragCoord.xy ), open = holes( v ), fine = exp( - t0 * lay.w * .55 ), dt = len / float( NS ), Tr = 1., got = 0.; vec3 at = vec3( 0. );
+      vec3 v = normalize( vDir ); if ( v.y < .0005 ) discard; float t0 = ( lay.x - eye.y ) / v.y; if ( t0 < 0. ) discard; float len = min( lay.y / v.y, 2.2 / lay.w ), fade = exp( - pow( t0 / far, 1.4 ) * 1.6 ), j = cxIgn( gl_FragCoord.xy ), open = holes( v ), fine = exp( - t0 * lay.w * .55 ), dt = len / float( NS ), Tr = 1., got = 0.; vec3 at = vec3( 0. );
       for ( int i = 0; i < NS; i ++ ) {
         vec3 p = eye + v * ( t0 + dt * ( float( i ) + .2 + .6 * j ) ); float h = ( p.y - lay.x ) / lay.y; vec4 m = mass( p, fine ); float body = m.x + .5 * ( m.x - .5 );
         float dn = smoothstep( 0., .42, h + ( body - .5 ) * 1.5 * deep + .06 ), cov = lay.z >= 1. ? 1. : smoothstep( 1. - lay.z - .16, 1. - lay.z + .14, m.y * .7 + body * .3 + .02 ); dn *= cov * smoothstep( .95, .25, open + ( .5 - body ) * 2.8 * open * ( 1. - open ) );
         float w = Tr * ( 1. - exp( - dn * 9. * dt / lay.y * mix( v.y, 1., .35 ) ) ); at += p * w; got += w; Tr -= w; if ( Tr < .02 ) break;
       }
-      if ( got < .004 ) discard; vec3 p = at / got; float al = got / ( got + Tr );
+      // far off the gaps are filled with haze as well as the cloud: the sky behind them, brighter than the haze, would stand as a band over the horizon
+      float veil = smoothstep( .5, .97, 1. - fade ) * ( 1. - open ); if ( got < .004 && veil < .004 ) discard; vec3 p = got < .004 ? eye + v * t0 : at / got; float al = got / ( got + Tr );
       // light at the place the eye comes to rest on: open toward the sun or shut off from it, thin or thick
       vec2 to = normalize( sd.xz + 1e-4 ) * .11 / lay.w; vec4 m = mass( p, fine ), e = mass( p + vec3( to.x, .04 / lay.w, to.y ), 0. ), e2 = mass( p + vec3( to.x, .06 / lay.w, to.y ) * 2.6, 0. ); float s = max( dot( v, sd ), 0. ), slope = clamp( ( m.x - e.x ) * 2.2 + ( m.x - e2.x ) * 1.3, -1., 1. ), under = clamp( ( m.x - .5 ) * 2.4 + .5, 0., 1. );
       vec3 col = mix( cB, cA, clamp( .46 - .52 * under + slope * .55 + .30 * ( 1. - al ), 0., 1. ) ); float thin = 1. - al, near = smoothstep( .02, .55, open );
       col += cL * power * ( thin * ( .05 + .20 * pow( s, 3. ) + .95 * pow( s, 9. ) ) + max( slope, 0. ) * ( .010 + .26 * pow( s, 14. ) ) + near * al * .10 * ( .4 + max( slope, 0. ) * 1.6 ) * pow( s, 3. ) );
       if ( flash > 0. ) { float cell = floor( time / 5.2 ), f = fract( time / 5.2 ), sw = sin( min( f * 3.2, 1. ) * 3.14159 ); vec2 a = ( fract( sin( vec2( cell * 12.9, cell * 78.2 ) ) * 43758.5 ) - .5 ) * far * .9; col += vec3( .55, .66, .95 ) * flash * sw * sw * exp( - length( p.xz - a ) / ( far * .12 ) ) * ( .9 - .6 * under ) * 1.1; }
-      gl_FragColor = vec4( mix( hz, col, fade ), al * smoothstep( .004, .045, v.y ) );
+      gl_FragColor = vec4( mix( hz, col, fade ), mix( al, 1., veil ) * smoothstep( .0005, .003, v.y ) );
       ${OUT}
     }`;
   const SCUD_V = `attribute vec4 aP; attribute vec4 aQ; varying vec2 vUv; varying vec4 vQ; varying float vD; uniform float time, box; uniform vec2 wind; uniform vec3 eye;
