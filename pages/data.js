@@ -91,7 +91,7 @@ window.EVENTS = [
   { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
     text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
   { id: 'houseParty', where: 'miami', y: 2012.98, year: '2012', title: 'House Party Protocol', place: 'The Norco, an oil tanker at a cargo port', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
-    text: "J.A.R.V.I.S. flies Tony Stark's armors in over an oil tanker at a port by night. President Ellis hangs from a crane, locked in the Iron Patriot armor." },
+    text: "Tony Stark's armors surround him and James Rhodes at a port by night. Behind them President Ellis hangs from a crane, locked in the Iron Patriot armor." },
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
