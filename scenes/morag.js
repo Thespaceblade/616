@@ -106,6 +106,6 @@ window.MORAG = window.MORAG || {};
     S.morag = { ground, slots, layout: L, view: spot };
   }
   Object.assign(window.MORAG, { LAYOUT, views: Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [k, v.name])) });
-  SC.morag = { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, building: 'Building Morag', still: 6, build };
+  SC.morag = { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'jump', building: 'Building Morag', still: 6, build };
   SC.morag.points = () => [{ id: '', name: VIEWS.main.name }, { id: 'vault', name: VIEWS.vault.name, stand: k => { window.MORAG.view = k || 'main'; } }];
 })();
