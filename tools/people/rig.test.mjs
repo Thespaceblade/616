@@ -29,5 +29,9 @@ test('Mjolnir is in his fist in every pose, and no further from his forearm than
     if (!thrown) { assert.ok(off < .004, `${pose} at ${time}: the handle is ${(off * 100).toFixed(1)} cm from his fist`); assert.ok(turn > 35 && turn < 100, `${pose} at ${time}: ${turn.toFixed(0)} degrees to the forearm`); }
   }
 });
+test('Mjolnir is the size of the full-size replicas, about 46 cm by 22 cm', () => {
+  const T = globalThis.THREE, f = CH.figure(stage(), 'thor', 0, 0, {}), o = f.rig.arms[0].wrist.tool.o, box = new T.Box3(); o.traverse(m => { if (!m.isMesh) return; m.updateMatrix(); m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix)); });
+  const s = box.getSize(new T.Vector3()); assert.ok(s.y > .43 && s.y < .49, `${s.y.toFixed(3)} m in all`); assert.ok(s.x > .2 && s.x < .235, `a head ${s.x.toFixed(3)} m long`); assert.ok(s.z > .13 && s.z < .15, `and ${s.z.toFixed(3)} m deep`);
+});
 test('the flight poses drive the figures', () => { vm.runInThisContext(readFileSync(new URL('../../core/flight.js', import.meta.url), 'utf8')); const F = globalThis.FLIGHT; for (const k of ['ironman', 'thor']) for (const n of Object.keys(F.POSES)) { const f = CH.figure(stage(), k, 0, 0, {}); F.wear(f, F.POSES[n]); f.updateMatrixWorld(true); for (const o of [...f.rig.arms.map(a => a.hand), ...f.rig.feet, f.rig.head]) assert.ok(o.getWorldPosition(V()).toArray().every(Number.isFinite), k + ' ' + n); } });
 test('what was made for one scene is let go, and the next can be made', () => { const skin = () => { const f = CH.figure(stage(), 'thor', 0, 0, {}); CH.settle(f, 0); return new Set(f.rig.head.children.filter(o => o.isMesh).map(o => o.geometry).filter(g => g.attributes.position?.count > 3000)); }, a = skin(); PEOPLE.drop(); const b = skin(); assert.ok(a.size > 1 && b.size === a.size); for (const g of b) assert.ok(!a.has(g)); });

@@ -102,5 +102,5 @@
     const hd = w.joint('head'); S.label('Hydro-Man', hd.x, hd.y + 4, hd.z); S.label('Mysterio', M.x, M.y + 2.5, M.z); S.label('Peter Parker', feet.x, feet.y + 2.3, feet.z); S.label('Rialto Bridge', ...A(W(-8, 13, 0)));
   }
   SC.veniceRialto = { at: [45.438, 12.3359], r: 600, sky: 0, build, bare: true, away: true, building: 'Building the Grand Canal', spots: ['mysterio', 'peter', 'bridge', 'quay', 'air'] };
-  SC.veniceRialto.points = () => [['mysterio', 'Behind Mysterio'], ['air', 'From above']].map(([id, name]) => ({ id, name, glide: true, ...CAMS[id] }));      // the views of it on the site (core/viewpoints.js); the other cameras are for dev/venice.html
+  SC.veniceRialto.points = () => [['mysterio', 'Behind Mysterio']].map(([id, name]) => ({ id, name, glide: true, ...CAMS[id] }));      // the views of it on the site (core/viewpoints.js); the other cameras are for dev/venice.html
 })();
