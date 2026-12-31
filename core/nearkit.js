@@ -63,15 +63,15 @@ vec2 nTip( vec3 p ) { // x: how greasy, y: the ridges
     wood: `float wav = nL( p * vec3( 5., 24., 24. ) ), rg = p.y * 150. + p.z * 95. + wav * 5.;
       float ring = mix( .5, .5 + .5 * sin( rg * 6.283 ), 1. - smoothstep( .15, .5, fwidth( rg ) ) );
       float fib = nL( p * vec3( 60., 1900., 1900. ) ), pq = nN( p * vec3( 260., 3600., 3600. ) ), pore = smoothstep( .74, .84, pq ) * nK( p * vec3( 260., 3600., 3600. ) );
-      float blotch = nL( p * vec3( 3., 14., 14. ) );
+      float blotch = nL( p * vec3( 3., 14., 14. ) ), far = smoothstep( .00025, .0022, max( length( dFdx( p ) ), length( dFdy( p ) ) ) ); ring = mix( ring, .62, far * .72 ); fib = mix( fib, .5, far * .6 );
       c *= .80 + .22 * ring + .18 * ( blotch - .5 ) + .20 * ( fib - .5 ); c *= mix( vec3( 1. ), vec3( .93, .84, .72 ), ( 1. - ring ) * .6 ); c *= 1. - .5 * pore;
-      float sc = nScr( p, 3200., .80 ); c *= 1. + .10 * sc;
-      h = ring * 1.2e-5 + fib * 2.2e-5 - pore * 5.e-5 - sc * 1.2e-5; ro += .16 * ( fib - .5 ) + .2 * pore + .15 * sc;`,
-    painted: `float br = nL( p * vec3( 40., 900., 900. ) ), soft = nL( p * 60. ), sc = nScr( p, 3600., .79 );
+      float sc = nScr( p, 3200., .80 ); c *= 1. + .05 * sc;
+      h = ring * 1.2e-5 + fib * 2.2e-5 - pore * 5.e-5 - sc * 5.e-6; ro += .16 * ( fib - .5 ) + .2 * pore + .15 * sc;`,
+    painted: `float br = nL( p * vec3( 40., 900., 900. ) ), soft = nL( p * 60. ), sc = nScr( p, 7000., .80 );
       float worn = smoothstep( .80, .86, nL( p * 210. ) * .55 + nL( p * 900. ) * .25 + nL( p * 45. ) * .28 ) * NWEAR;
-      worn = max( worn, smoothstep( .60, .66, vNe * .42 + nL( p * 260. ) * .34 + nL( p * 1300. ) * .16 ) * NWEAR ); vec2 tip = nTip( p );
+      worn = max( worn, smoothstep( .60, .66, vNe * .42 + nL( p * 260. ) * .34 + nL( p * 1300. ) * .16 ) * NWEAR );
       c *= .95 + .1 * soft + .07 * ( br - .5 ); c = mix( c, vec3( .50, .33, .18 ) * ( .8 + .4 * br ), worn );
-      h = br * 1.6e-5 - sc * 8.e-6 - worn * 6.e-5; ro += .10 * ( br - .5 ) + .28 * worn + .15 * sc - .10 * tip.x + .10 * tip.y;`,
+      h = br * 1.6e-5 - sc * 2.e-6 - worn * 6.e-5; ro += .10 * ( br - .5 ) + .28 * worn + .10 * sc;`,
     plastic: `float peel = nL( p * 1100. ), soft = nL( p * 35. ), sc = nScr( p, 4200., .765 ), sc2 = nScr( p.zxy + 3., 9000., .74 ); vec2 tip = nTip( p );
       float chip = smoothstep( .60, .65, vNe * .40 + nL( p * 420. ) * .34 + nL( p * 1900. ) * .16 );
       float up = smoothstep( .25, .9, vNu ), dust = up * ( .35 * nL( p * 150. ) + .65 * smoothstep( .66, .82, nL( p * 15000. ) ) );
@@ -86,7 +86,7 @@ vec2 nTip( vec3 p ) { // x: how greasy, y: the ridges
       float ply = nL( p * vec3( 9000., 9000., 3000. ) ), slub = nL( p * vec3( 40., 700., 700. ) ), soft = nL( p * 18. );
       c *= .60 + .40 * th + .12 * ( ply - .5 ) + .12 * ( slub - .5 ) + .08 * ( soft - .5 ); h = th * 1.0e-4 + ply * 2.e-5;`,
     wool: `float f1 = nL( p * 700. ), f2 = nL( p * vec3( 5200., 1500., 5200. ) ), f3 = nL( p * 90. ), tw = p.y * 1150. + ( p.x + p.z ) * 800.;
-      float ply = mix( .5, .5 + .5 * sin( tw * 6.283 ), 1. - smoothstep( .15, .5, fwidth( tw ) ) );
+      float ply = mix( .5, .5 + .5 * sin( tw * 6.283 ), ( 1. - smoothstep( .15, .5, fwidth( tw ) ) ) * ( 1. - NPILE ) );
       float rim = 1. - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); c *= .60 + .32 * ply + .30 * f2 + .16 * ( f1 - .5 ) + .14 * ( f3 - .5 ); c = mix( c, c * 1.35 + .03, rim * rim * .7 ); h = ply * 1.3e-4 + f2 * 5.e-5 + f1 * 1.2e-4 * NPILE;`,
     paper: `float f1 = nL( p * vec3( 900., 2600., 2600. ) ), f2 = nL( p * vec3( 2400., 800., 800. ) ), s = nL( p * 30. );
       c *= .95 + .06 * ( f1 + f2 - 1. ) + .05 * ( s - .5 ); h = ( f1 + f2 ) * 1.4e-5;`,

@@ -8,7 +8,7 @@
 //   const lay = TOYRAIL.layout([['straight', .2], ['curve', .3, 90, 'L'], ['bridge', .2], ...], { x, y, z, yaw })
 //       straight len | curve radius degrees side | up len rise | down len rise | bridge len | tunnel len | station len side | road len | switch len side
 //     lay.length, lay.closed, lay.gap (metres between its end and its start), lay.pieces, lay.at(s) -> { p, yaw, pitch }
-//   TOYRAIL.build(parent, lay)                               the track and what belongs to its pieces
+//   TOYRAIL.build(parent, lay, { floor, into })              the track and what belongs to its pieces; into: a NEAR.parts() to be drawn with
 //   const train = TOYRAIL.train(parent, lay, { cars: ['engine', 'open', 'van', 'flat'], at, speed, engine: () => Object3D })
 //     engine: any other model in the engine's place. It faces +z, stands with its wheels on y = 0, about .092 long and .036 wide
 //     train.at(s)            the front of the engine at s metres along the line; the wheels turn with it. train.s reads it
@@ -72,7 +72,7 @@ window.TOYRAIL = (() => {
     for (let i = 0; i < n; i++) { const f = at(s0 + (i + .5) * (s1 - s0) / n); b.in(f.p.x, f.p.y, f.p.z, f.yaw, () => b.add('wood', box(SLEEPER.w, SLEEPER.h + .0004, SLEEPER.l, .0005, 1), { at: [(R() - .5) * .0006, BED.h + SLEEPER.h / 2, (R() - .5) * .0005], turn: [0, (R() - .5) * .03, 0], color: ['#8a6039', '#7c5532', '#946a42'][R() * 3 | 0] }), -f.pitch); }
   }
   function build(parent, lay, o = {}) {
-    const g = new T.Group(), b = parts(), R = K.rng(o.seed || 9), base = o.floor ?? min(...lay.pieces.map(p => p.y)); parent.add(g); lay.group = g;
+    const g = new T.Group(), b = o.into || parts(), R = K.rng(o.seed || 9), base = o.floor ?? min(...lay.pieces.map(p => p.y)); parent.add(g); lay.group = g;
     const paint = (geo, color, at, more) => b.add('painted', geo, { at, color, ...more });
     for (const p of lay.pieces) {
       strip(b, p.at, 0, p.len, R);
@@ -108,17 +108,17 @@ window.TOYRAIL = (() => {
         const f = br(L - .008); lay.siding = { at: br, length: L }; b.in(f.p.x, f.p.y, f.p.z, f.yaw, () => { for (const x of [-1, 1]) paint(box(.006, .026, .008, .001), PLUM, [x * RAIL.gauge / 2, .017, 0], { grain: 'y' }); paint(box(.036, .008, .006, .001), BRICK, [0, .026, -.005]); });
       }
     }
-    b.mesh(g); return g;
+    if (!o.into) b.mesh(g); return g;
   }
 
   // ---------- the vehicles: each a group on the rail tops, facing +z; its wheels turn
   function wheels(car, zs, r, color, store) {
     car.userData.wheels = zs.map(z => { const w = new T.Group(), b = parts(store); w.position.set(0, r, z); car.add(w);
-      b.add('metal', turned([[0, -.0165], [.0011, -.0165], [.0011, .0165], [0, .0165]], 10), { turn: [0, 0, PI / 2], color: '#8d9094', grain: 'y' });
+      b.add('plastic', turned([[0, -.0165], [.0011, -.0165], [.0011, .0165], [0, .0165]], 10), { turn: [0, 0, PI / 2], color: '#8d9094', grain: 'y' });
       for (const x of [-1, 1]) b.in(x * RAIL.gauge / 2, 0, 0, 0, () => {
         b.add('plastic', turned([[0, -.0016], [.0030, -.0016], [.0034, -.0008], [r * .70, -.0004], [r * .74, -.0018], [r * .95, -.0020], [r, -.0014], [r, .0012], [r * 1.10, .0016], [r * 1.10, .0024], [0, .0024]], 32), { turn: [0, 0, x * PI / 2], color });
         for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; b.add('plastic', box(.0021, r * .52, .0012, .0004, 1), { at: [x * .0008, cos(a) * r * .46, sin(a) * r * .46], turn: [a, 0, 0], color }); }
-        b.add('metal', turned([[0, 0], [.0016, 0], [.0014, .0008], [0, .0011]], 14), { at: [x * .0016, 0, 0], turn: [0, 0, -x * PI / 2], color: '#b9bcc0' }); });
+        b.add('plastic', turned([[0, 0], [.0016, 0], [.0014, .0008], [0, .0011]], 14), { at: [x * .0016, 0, 0], turn: [0, 0, -x * PI / 2], color: '#b9bcc0' }); });
       b.mesh(w); return w; });
   }
   const screw = (b, at, turn) => b.add('metal', turned([[0, 0], [.0016, 0], [.0014, .0005], [0, .0007]], 14), { at, turn, color: '#8a8d92' });
@@ -227,7 +227,7 @@ window.TOYRAIL = (() => {
           if (!goal) { const j = c.map(abs).indexOf(max(...c.map(abs))), up = V(E[j * 4], E[j * 4 + 1], E[j * 4 + 2]).multiplyScalar(Math.sign(c[j])); goal = new T.Quaternion().setFromUnitVectors(up, V(0, 1, 0)).multiply(u); } } }      // lies down on the side it is nearest to
         frames.push([x.clone(), u.clone()]); }
       return { m, first, frames }; });
-    const put = (r, f) => { r.m.position.copy(f[0]); r.m.quaternion.copy(f[1]); };
+    const put = (r, f) => { r.m.position.copy(f[0]); r.m.quaternion.copy(f[1]); r.m.userData.sync?.(); };      // sync: an object drawn as an instance
     const api = { secs, at(sec) { for (const r of runs) put(r, sec <= 0 ? r.first : r.frames[min(round(sec / dt), r.frames.length - 1)]); return api; }, reset: () => api.at(0) }; return api;
   }
   function splinters(parent, o = {}) {
