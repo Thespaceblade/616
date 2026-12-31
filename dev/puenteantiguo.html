@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Puente Antiguo environment (development)</title>
+<!-- scenes/puenteantiguo.js on its own page: dev/puenteantiguo.html?view=main|lab|south|sign|diner|crossing|entrance|roofs|street|phone&preset=intact|partial|heavy|storm
+     ?still=0 runs the loop.  ?slots=test puts a plain labelled block in every slot, to check them.
+     ?damage=0..1 sets one damage level on every building in Main Street.  ?bad=1 adds broken entries, to check that they are reported and skipped. -->
+<base href="../">
+<link rel="icon" href="assets/favicon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .tbar { position: fixed; z-index: 5; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 14px Roboto, system-ui, sans-serif; }
+  #views { top: 12px; } #presets { bottom: 12px; }
+  .tbar a { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .tbar a[aria-current] { background: #16202a; color: #fff; }
+  .bare .tbar { display: none; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="stage"><p class="load">Building the town</p><div class="labels"></div></div>
+<nav class="tbar" id="views" aria-label="Views"></nav>
+<nav class="tbar" id="presets" aria-label="Damage"></nav>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="core/engine.js"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), VIEWS = { main: 'Main Street', lab: 'Smith Motors', south: 'Looking south', sign: 'Past the star', diner: 'Diner', crossing: 'Traffic light', entrance: 'Edge of town', roofs: 'Over the roofs', street: 'Down the block', phone: 'Phone' }, PRESETS = { intact: 'Intact', partial: 'Partly damaged', heavy: 'Heavily damaged', storm: 'The storm' };
+  const now = { view: VIEWS[q.get('view')] ? q.get('view') : q.get('cast') === 'stand' ? 'stand' : 'main', preset: PRESETS[q.get('preset')] ? q.get('preset') : 'intact', still: q.get('still'), slots: q.get('slots'), damage: q.get('damage'), cast: q.get('cast') };
+  const link = o => location.pathname + '?' + new URLSearchParams(Object.entries({ ...now, ...o }).filter(([, v]) => v != null && v !== ''));
+  const row = (id, key, L) => Object.entries(L).map(([k, n]) => `<a href="${link({ [key]: k })}"${k === now[key] ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  views.innerHTML = row('views', 'view', VIEWS); presets.innerHTML = row('presets', 'preset', PRESETS) + `<a href="${link({ still: now.still === '0' ? '' : '0' })}">${now.still === '0' ? 'Hold still' : 'Run'}</a><a href="${link({ slots: now.slots ? '' : 'test' })}">${now.slots ? 'Empty the slots' : 'Test blocks in the slots'}</a><a href="${link(now.cast ? { cast: '' } : { cast: 'stand', preset: 'heavy' })}">${now.cast ? 'Without people' : 'Thor and the others'}</a>`;
+  document.body.classList.toggle('bare', q.has('bare') || q.has('bench'));
+
+  const T = THREE, D = window.PUENTE_LAYOUT = { preset: now.preset, props: [], slots: {}, ...(now.cast ? { cast: now.cast } : {}) };
+  // A technical block, 1.8 m tall, with an arrow for its front. It stands for nobody.
+  const block = name => { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(.5, 1.8, .3), K.std('#4f8fd0', .7)); m.position.y = .9; const a = new T.Mesh(new T.ConeGeometry(.12, .35, 12), K.std('#f0f0f0', .7)); a.rotation.x = Math.PI / 2; a.position.set(0, 1.2, .32); const t = K.sign(name, { w: 1024, h: 128, bg: '#ffffff', col: '#16202a', font: 'Arial, sans-serif', size: 74 }), s = new T.Mesh(new T.PlaneGeometry(2.4, .3), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, toneMapped: false })); s.position.y = 2.15; g.add(m, a, s); return g; };
+  if (now.slots) for (const n of ['street-centre', 'street-south', 'crossing', 'plaza', 'plaza-east', 'town-edge', 'lab-door', 'lab-hall', 'lab-roof', 'trailer-door', 'diner-door', 'diner-window', 'pet-shop-door', 'newsstand', 'furniture-corner', 'roof-northwest', 'station-forecourt', 'first-street-west', 'cocktails-door']) D.slots[n] = { figure: () => block(n) };
+  if (now.damage != null) for (const id of ['diner', 'diner-upper', 'laundromat', 'petpalace', 'insurance', 'barn', 'liquor', 'newsstand', 'northwest', 'video', 'whiteshop', 'redshop', 'okfurniture', 'mayer', 'cornershop', 'foodmart', 'busdepot']) D.props.push({ id, options: { damage: +now.damage, hit: { side: 'front', at: .6, up: .55 } } });
+  if (q.get('bad')) D.props.push({ id: 'x1', type: 'spaceship', x: 0, z: 0 }, { id: 'x2', type: 'bench' }, { type: 'bin', x: 0, z: 0 }, { id: 'x3', type: 'vehicle', x: 0, z: 0, options: { kind: 'boat' } });
+  window.townView = NYC.makeView(document.getElementById('stage'), 'puenteantiguo', { wheel: true });
+  NYC.redraw();
+})();
+</script>
+</body>
+</html>

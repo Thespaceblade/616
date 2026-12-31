@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-46-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 46">
+  <img src="https://img.shields.io/badge/events-48-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 48">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/places-13-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 13">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 46 events, in order: 23 in New York, 22 elsewhere on Earth, and one beyond it. Click one to fly there.
+All 48 events, in order: 23 in New York, 24 elsewhere on Earth, and one beyond it. Click one to fly there.
 
 <table>
   <tr>
@@ -101,9 +101,9 @@ All 46 events, in order: 23 in New York, 22 elsewhere on Earth, and one beyond i
   </tr>
 </table>
 
-Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
+Three of them show the place as it stands, without the action: the ones in San Francisco.
 
-Two more events are on the map but not in the table yet. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. The other is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+Four more events are on the map but not in the table yet. [The attack on Tony Stark's house](https://616.jasonindata.com/map.html#malibuAttack), from *Iron Man 3*, is at Point Dume in Malibu. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. [Thor faces the Destroyer](https://616.jasonindata.com/map.html#puenteantiguo), from the same film, is in the town of Puente Antiguo, which was a set near Galisteo. The fourth is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
 
 ## How it works
 
@@ -128,15 +128,15 @@ Then open http://localhost:8616.
 | Path | What it is |
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there. Both sort the events by MCU phase (`phase` on each film in `pages/data.js`) |
-| `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
+| `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`), the film wordmarks on the badges (`film-logos.js`, written by `tools/film-logos.mjs`) |
 | `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), the clothes of 1943 and 2011 for them (`streetwear.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), Hydra's flying wing, inside and out (`valkyrie.js`, scene `scenes/valkyrie.js`, page `dev/valkyrie.html`), a mountain railway with its trains, Hydra's among them (`railway.js`, `schnellzug.js`, scene `scenes/hydra-train.js`, test page `dev/hydra-train.html`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), lawns and open ground (`ground.js`), the Earth from space and the flights between places (`world.js`), the way to Battleworld (`incursion.js`), open water pushed out of level (`waterbody.js`), people of 1943 to 1945 (`cast1943.js`), explosions and buildings that break (`destruction.js`), groups who run and doors that open (`escape.js`, test page of both `dev/hydra-factory.html`), effects any scene can place: lightning, impacts, whirlwinds, plasma beams, glowing plated metal, large energy (`effects.js` and `effects-*.js`, test page `dev/effects.html`), a mountain forest at night with damage, fog, effects and placed figures (`forest.js`, `forest-trees.js`, test page `dev/forest.html`), creatures of molten rock (`molten.js`, test page `dev/molten.html`), the Iron Man suits of 2008 (`armor.js`), and the figures of single films (`brave.js`, `civilwar.js`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`), crystal with light moving inside it, and spans of it that break and fall (`crystal.js`, scene `scenes/asgard.js`, test page `dev/asgard.html`), a flying carrier with engine damage and places to stand (`carrier.js`, test page `dev/carrier.html`), the ships of *Thor: The Dark World* (`ships-darkworld.js`, test page `dev/ships.html`), smoke, fire and falling pieces (`smoke.js`), a sea of cloud (`cloudsea.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
-| `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers. `towerbridge-event.js` is laid over the Tower Bridge of `london.js` |
+| `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers. `towerbridge-event.js`, `camden-event.js` and `greenwich-event.js` are laid over the Tower Bridge, Camden Lock and Greenwich of `london.js` |
 | `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings. Places outside New York have folders of their own (`london/`, `sf/`, `venice/`, `monaco/`, `inglewood/`), each with a README on its sources |
 | `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `look/` photographs scenes for a visual check; `stamp.mjs` stamps the pages on deploy |
-| `assets/` | Logo, icons and share card |
+| `assets/` | Logo, icons and share card; `films/` holds the film wordmarks, with their sources and terms in `SOURCES.md` |
 
 </details>
 
@@ -283,5 +283,7 @@ The glass Earth's coastlines are from Natural Earth and its colours from NASA Ea
 New York: from NYC Open Data, building footprints, the NYC DCP 3D building model, planimetric roadbed and sidewalks, and street trees.
 
 Washington, D.C.: adapted from [D.C. open data](https://opendata.dc.gov/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL) and the USGS 3D Elevation Program. `data/s/dc.bin` holds data from OpenStreetMap and is available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Rebuilt with `tools/dc/`.
+
+Film titles on the badges: outlines from files Wikimedia Commons lists as public-domain text logos. They are trademarks of their owners and are used only to name the films. [`assets/films/SOURCES.md`](assets/films/SOURCES.md) has each source.
 
 An unofficial fan project. Not affiliated with Marvel or Disney.
