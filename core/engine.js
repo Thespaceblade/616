@@ -91,7 +91,7 @@ engine: {
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
-    scale: ['core/scale.js', 'core/civilwar.js', 'dev/scale.js'],   // the test scene of core/scale.js (dev/scale.html)
+    scale: ['core/scale.js', 'core/stillkit.js', 'core/cast-antman.js', 'dev/scale.js'],   // the test scene of core/scale.js (dev/scale.html)
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
   const OWN = [
