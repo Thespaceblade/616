@@ -87,6 +87,7 @@ engine: {
     asgardBridge: ['core/crossings.js', 'core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'scenes/asgard-bridge.js'],
     asgardAttack: ['core/crossings.js', 'core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/crossings.js', 'core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],
+    morag: ['core/effects.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/cosmos-rocks.js', 'scenes/morag-land.js', 'scenes/morag-ruins.js', 'core/cosmic-cast.js', 'scenes/morag-event.js', 'scenes/morag.js'],   // it opens on its page in dev/ only
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
@@ -132,6 +133,7 @@ engine: {
     'svartalfheim',
     'hammercrater',
     'puenteantiguo',
+    'morag',
     'world',
   ];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
@@ -160,6 +162,7 @@ engine: {
     houseParty: { at: [25.774, -80.17], r: 900, sky: 0, bare: true, away: true },
     hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it
     svartalfheim: { at: [0, 0], r: 1400, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },   // one of the Nine Realms, by the way they share
+    morag: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'jump' },
     world: { at: [0, 0], r: 1000, bare: true } };
   if (window.SC) for (const k of OWN) if (!SC[k]) SC[k] = { lazy: true, ...STUB[k], build() { throw new Error(k + ' is not loaded'); } };
   // Deploys stamp each file's content hash into V616 (tools/stamp.mjs), so cached copies are never stale.
