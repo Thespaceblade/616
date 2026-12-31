@@ -7,7 +7,7 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-52-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 52">
+  <img src="https://img.shields.io/badge/events-56-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 56">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
   <img src="https://img.shields.io/badge/places-19-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 19">
