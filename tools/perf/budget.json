@@ -43,7 +43,7 @@
   "roosevelt": { "local": { "tris": 3269950, "calls": 397, "secs": 7.4 }, "ci": { "tris": 2158600, "calls": 314, "secs": 785.2 } },
   "incursion": { "local": { "tris": 871994, "calls": 175, "secs": 6.2 }, "ci": { "tris": 913132, "calls": 180, "secs": 159.1 } },
   "battleworld": { "local": { "tris": 369392, "calls": 19, "secs": 7 }, "ci": { "tris": 387324, "calls": 20, "secs": 553.6 } },
-  "triskelion": { "ci": { "tris": 1826769, "calls": 420, "secs": 241.9, "views": { "bay": { "tris": 530386, "calls": 177 }, "glass": { "tris": 578623, "calls": 212 }, "sam": { "tris": 1627468, "calls": 367 }, "window": { "tris": 519659, "calls": 156 } } } },
+  "triskelion": { "ci": { "tris": 957497, "calls": 195, "secs": 241.9, "views": { "bay": { "tris": 516108, "calls": 166 }, "glass": { "tris": 578623, "calls": 212 }, "sam": { "tris": 1000398, "calls": 180 }, "window": { "tris": 519659, "calls": 156 } } } },
   "veniceRialto": { "ci": { "tris": 2683122, "calls": 328, "secs": 474.4 } },
   "puenteantiguo": { "ci": { "tris": 1294914, "calls": 96, "secs": 133.9, "views": { "shoulder": { "tris": 1330131, "calls": 110 }, "friends": { "tris": 1234276, "calls": 100 } } } },
   "asgard": { "ci": { "tris": 750450, "calls": 36, "secs": 55.9 } },
