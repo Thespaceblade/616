@@ -52,7 +52,7 @@ window.XANDAR = window.XANDAR || {};
       else { const f = R(); if (T0 < 2) { tight('block', -36, 26, 0, .62, pick(PAINT.pale), 1 + R()); tight('row', 38, -30, 0, 1.1, pick(PAINT.pale), 1.4 + R()); } if (f < .3) tight('shard', 0, 0, R() * 6, .55 + .5 * R(), pick(PAINT.pale)); else if (f < .62) tight('stack', 0, 0, R() * 6, .9 + .5 * R(), pick([...PAINT.pale, ...PAINT.bright]), .7 + .9 * R()); else tight('steps', 0, 0, R() * 6, 1.1, pick(PAINT.pale), 1 + 1 * R()); }
     }
     // spires that stand in the sea, near the horizon, and rows of palms along the quays
-    for (let i = 0; i < 46; i++) { const a = R() * TAU, r = 6300 + 6500 * R(), x = sin(a) * r, z = cos(a) * r; if (P.land(x, z) < -60) add('spire', x, z, a, 1 + 1.7 * R(), '#dfe6ea'); } for (let i = 0; i < 12; i++) { const a = PI * .62 + i * .2 + .1 * R(), r = 8800 + 3000 * R(); add('platforms', sin(a) * r, cos(a) * r, R() * 6, 3 + 2 * R(), '#cfdbe2'); }
+    for (let i = 0; i < 46; i++) { const a = R() * TAU, r = 6300 + 6500 * R(), x = sin(a) * r, z = cos(a) * r; if (P.land(x, z) < -60) add('spire', x, z, a, 1 + 1.7 * R(), '#dfe6ea'); } for (let i = 0; i < 12; i++) { const a = PI * .62 + i * .2 + .1 * R(), r = 5700 + 1300 * R(); add('platforms', sin(a) * r, cos(a) * r, R() * 6, 1.9 + 1.1 * R(), '#cfdbe2'); }
     const palms = []; for (let z = -2600; z < 2600; z += few ? 34 : 17) for (const s of [-1, 1]) { const x = s * (166 + 1.5 * R()), Z = z + 4 * R(); if (s < 0 && Z > 338 && Z < 384) continue; palms.push([x, Z, 9 + 5 * R()]); } for (const [x, z, h] of [[-232, 332, 12], [-247, 352, 10], [-222, 302, 13], [-262, 322, 11], [-196, 316, 9], [-244, 300, 14]]) palms.push([x, z, h]);
     await pause();
 
@@ -87,7 +87,7 @@ window.XANDAR = window.XANDAR || {};
     h.drum('#d5cfc2', -226, -.1, 282, 9, .8, { n: 28 }); h.drum('#2f7f7c', -226, .55, 282, 8.4, .2, { n: 28 }); solid(h.geometry(), mat, S.scene).name = 'Walls, quays and bridges'; const mark = solid(F.star(6.4), steel, S.scene); mark.position.set(-226, 9, 282); mark.rotation.y = .5; await pause();
 
     S.far = 30000; S.near = 1; S.shadowSpan = 420; S.swing = S.spin = 0; S.opening = false; const tall = innerWidth < innerHeight * .8, v = { ...VIEWS.main, ...(tall && VIEWS.main.tall) }; S.cam = { p: [...v.p], t: [...v.t], fov: v.fov }; S.camPlanned = true; S.orbit = v.orbit; S.maxPolar = 1.6; S.camFloor = 60;
-    COSMOS.approach(S, { mid: .5, veil: .08, planet: { surface: { like: 'ocean', seaLevel: .78, sea: '#0f4a5c', low: '#6f8a4a', mid: '#a4966a', high: '#cfc2a0' }, seed: 4, clouds: { cover: .38, storms: 3, swirl: .7, colour: '#ffffff' }, air: { colour: '#5f9fd0', thick: .7, haze: .12 }, power: .6, sun }, space: { nebula: 'gold' }, cloud: '#e2eaee' });
+    COSMOS.approach(S, { mid: .5, veil: .08, planet: { surface: { like: 'ocean', seaLevel: .78, sea: '#0f4a5c', low: '#6f8a4a', mid: '#a4966a', high: '#cfc2a0' }, seed: 7, clouds: { cover: .28, storms: 3, swirl: .7, colour: '#ffffff' }, air: { colour: '#5f9fd0', thick: .7, haze: .12 }, power: .6, sun }, space: { nebula: 'gold' }, cloud: '#e2eaee' });
     const slots = window.XANDAR_EVENT && window.XANDAR.event !== false ? await XANDAR_EVENT.lay(S) : {}; S.xandar = { slots, cells: blocks.length, layout: L };
   }
   const view = id => { const v = VIEWS[id], tall = innerWidth < innerHeight * .8 && v.tall || {}; return { id, name: v.name, p: v.p, t: v.t, fov: v.fov, ...tall, orbit: v.orbit, maxPolar: v.orbit.polar[1], camFloor: v.camFloor, ...(v.near ? { near: v.near } : {}) }; };
