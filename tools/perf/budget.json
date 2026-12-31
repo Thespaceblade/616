@@ -1,6 +1,6 @@
 {
  "scenes": {
-  "world": { "local": { "tris": 45033, "calls": 9, "secs": 5.8 }, "ci": { "tris": 51336, "calls": 9, "secs": 60.1 } },
+  "world": { "local": { "tris": 58565, "calls": 12, "secs": 5.8 }, "ci": { "tris": 61408, "calls": 12, "secs": 60.1 } },
   "rebirth": { "local": { "tris": 2930360, "calls": 377, "secs": 5.4 }, "ci": { "tris": 1872762, "calls": 380, "secs": 320.8 } },
   "caveescape": { "local": { "tris": 834767, "calls": 76, "secs": 11.8 }, "ci": { "tris": 875290, "calls": 79, "secs": 113.2 } },
   "monaco": { "ci": { "tris": 1413496, "calls": 294, "secs": 287.8, "views": { "car": { "tris": 1336853, "calls": 169 }, "air": { "tris": 1413496, "calls": 294 } } } },
@@ -50,7 +50,8 @@
   "asgardAttack": { "ci": { "tris": 1504803, "calls": 87, "secs": 121.6 } },
   "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } },
   "svartalfheim": { "ci": { "tris": 1592537, "calls": 164, "secs": 150.4 } },
-  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } }
+  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } },
+  "asgardBridge": { "ci": { "tris": 861730, "calls": 196, "secs": 80.2, "views": { "fight": { "tris": 796809, "calls": 192 } } } }
  },
  "environments": {
   "local": { "renderer": "a Mac's GPU (Metal)" },
@@ -109,6 +110,7 @@
   "asgardAttack": 67,
   "malibuAttack": 116,
   "svartalfheim": 145,
-  "hammercrater": 121
+  "hammercrater": 121,
+  "asgardBridge": 59
  }
 }

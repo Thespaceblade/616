@@ -103,7 +103,7 @@ All 46 events, in order: 23 in New York, 22 elsewhere on Earth, and one beyond i
 
 Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
 
-Two more events are on the map but not in the table yet. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. The other is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+Three more events are on the map but not in the table yet. [Thor and Loki on the Rainbow Bridge](https://616.jasonindata.com/map.html#asgardBridge), from *Thor*, is in Asgard, a small island far off in the sky on the globe. [Thor and the hammer](https://616.jasonindata.com/map.html#hammercrater), from *Thor*, is in the New Mexico desert; the film gives no exact spot, so its pin is judged. The third is [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
 
 ## How it works
 

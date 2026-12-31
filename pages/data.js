@@ -89,6 +89,8 @@ window.EVENTS = [
     text: "Tony Stark eats donuts in his armor until Nick Fury tells him to get out, in the giant donut on the roof of Randy's Donuts, the morning after his fight with Rhodes." },
   { id: 'hammercrater', where: 'newmexico', y: 2009.99, year: 'c. 2010', title: 'Thor and the hammer', place: 'The desert outside Puente Antiguo', boro: 'New Mexico', film: 'Thor', rel: '2011',
     text: 'Thor pulls at his hammer with both hands and it does not move, while Clint Barton aims an arrow at him, inside a S.H.I.E.L.D. camp in the New Mexico desert.' },
+  { id: 'asgardBridge', where: 'asgard', y: 2009.997, year: 'c. 2010', title: 'Thor and Loki on the Rainbow Bridge', place: 'The Rainbow Bridge', boro: 'Asgard', film: 'Thor', rel: '2011',
+    text: "Thor raises his hammer to break the Rainbow Bridge while Loki runs at him with Odin's spear. The Bifrost fires from the Observatory at the edge of Asgard's sea." },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Iron Man and War Machine fight Whiplash and the Hammer drones, at the Stark Expo in Queens." },
   { id: 'culver', where: 'toronto', y: 2010.4, year: 'c. 2010', title: 'The Hulk at Culver University', place: 'King’s College Circle, University of Toronto', boro: 'Toronto', film: 'The Incredible Hulk', rel: '2008',

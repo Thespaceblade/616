@@ -40,6 +40,7 @@ dev/*
 !dev/whitehouse.html
 !dev/cliffhouse.html
 !dev/asgard.html
+!dev/asgard-bridge.html
 !dev/asgard-crystal.js
 !dev/asgard-attack.html
 !dev/svartalfheim.html
