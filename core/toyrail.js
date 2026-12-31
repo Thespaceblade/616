@@ -234,5 +234,5 @@ window.TOYRAIL = (() => {
       q.setFromEuler(E.set(lie ? PI / 2 : s.r[0] + s.w * sec, s.r[1], lie ? s.r[2] : s.r[2] + s.w * sec * .4)); m4.compose(p, q, sc.setScalar(s.k)); chip ? a.setMatrixAt(i, m4) : d.setMatrixAt(i - n, m4); }); a.instanceMatrix.needsUpdate = d.instanceMatrix.needsUpdate = true; return api; } };
     return api.at(0);
   }
-  return { layout, build, train, knock, splinters, TOP, BED, RAIL, CARS };
+  return { layout, build, train, knock, splinters, TOP, BED, SLEEPER, RAIL, CARS };
 })();
