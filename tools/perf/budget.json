@@ -1,6 +1,6 @@
 {
  "scenes": {
-  "world": { "local": { "tris": 45033, "calls": 9, "secs": 5.8 }, "ci": { "tris": 51336, "calls": 9, "secs": 60.1 } },
+  "world": { "local": { "tris": 58565, "calls": 12, "secs": 5.8 }, "ci": { "tris": 61408, "calls": 12, "secs": 60.1 } },
   "rebirth": { "local": { "tris": 2930360, "calls": 377, "secs": 5.4 }, "ci": { "tris": 1872762, "calls": 380, "secs": 320.8 } },
   "caveescape": { "local": { "tris": 834767, "calls": 76, "secs": 11.8 }, "ci": { "tris": 875290, "calls": 79, "secs": 113.2 } },
   "monaco": { "ci": { "tris": 1413496, "calls": 294, "secs": 287.8, "views": { "car": { "tris": 1336853, "calls": 169 }, "air": { "tris": 1413496, "calls": 294 } } } },
@@ -47,10 +47,12 @@
   "veniceRialto": { "ci": { "tris": 2683122, "calls": 328, "secs": 474.4 } },
   "puenteantiguo": { "ci": { "tris": 1294914, "calls": 96, "secs": 133.9, "views": { "shoulder": { "tris": 1330131, "calls": 110 }, "friends": { "tris": 1234276, "calls": 100 } } } },
   "asgard": { "ci": { "tris": 750450, "calls": 36, "secs": 55.9 } },
+  "asgardBridge": { "ci": { "tris": 861730, "calls": 196, "secs": 80.2, "views": { "fight": { "tris": 796809, "calls": 192 } } } },
   "culver": { "ci": { "tris": 1470844, "calls": 117, "secs": 292.9, "views": { "quad": { "tris": 1162593, "calls": 79 }, "air": { "tris": 1500000, "calls": 147 } } } },
   "asgardAttack": { "ci": { "tris": 1504803, "calls": 87, "secs": 121.6 } },
   "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } },
-  "svartalfheim": { "ci": { "tris": 1523283, "calls": 300, "secs": 150.4 } },
+  "airForceOne": { "ci": { "tris": 187445, "calls": 89, "secs": 80.5, "views": { "hole": { "tris": 46863, "calls": 35 } } } },
+  "svartalfheim": { "ci": { "tris": 1539401, "calls": 300, "secs": 150.4, "views": { "ship": { "tris": 1139196, "calls": 111 }, "air": { "tris": 1441869, "calls": 318 } } } },
   "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } }
  },
  "environments": {
@@ -107,9 +109,11 @@
   "malibuFlight": 72,
   "puenteantiguo": 120,
   "asgard": 40,
+  "asgardBridge": 59,
   "culver": 427,
   "asgardAttack": 67,
   "malibuAttack": 116,
+  "airForceOne": 44,
   "svartalfheim": 145,
   "hammercrater": 121
  }

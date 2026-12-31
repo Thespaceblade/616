@@ -10,6 +10,7 @@
 //   light    [x, y, z] toward the light, or null for the scene's    about    [x, z] the middle of what the sea lies round
 //   wind     [x, z] metres a second it drifts                       floor    colour of what shows through the holes
 //   shade    { m: Matrix4 of a ship, boxes: [[x, z, half length, half width], ...] }: the shadow it lays on the cloud
+//   open     true leaves the holes see-through, for a scene that draws its own ground or sea before the cloud; false fills them with floor
 //
 // How it is made: the same field of heaps as the sky's own clouds (sky.js FIELD), marched for every view into a small picture
 // that is drawn right after the sky and before everything else. So it costs the same whatever stands before it, and it is always
@@ -53,16 +54,18 @@ window.CLOUDSEA = (() => {
           t += over > 0. ? max( dt, over * .8 ) : dt * ( dn > .002 ? 1. : 1.3 );
         }
         // the ground far below, in the holes
+        #ifndef OPEN
         if ( d.y < 0. ) { float g = 1. - exp( - pow( t1 / reach * 5., 1.3 ) ); acc.rgb += tr * mix( floorC, mist, max( g, .25 ) ); tr = 0.; }
+        #endif
         acc.a = 1. - tr;
       }
       gl_FragColor = acc;
     }`;
   function make(S, opts = {}) {
-    const o = { top: -420, depth: 260, density: .72, scale: 560, banks: .5, clear: 900, light: null, about: [0, 0], wind: [-14, 3], floor: '#5f7d92', shade: null, reach: 30000, ...opts };
+    const o = { top: -420, depth: 260, density: .72, scale: 560, banks: .5, clear: 900, light: null, about: [0, 0], wind: [-14, 3], floor: '#5f7d92', shade: null, reach: 30000, open: false, ...opts };
     const u = { nz: U(K.sky.field.noise()), ld: U(new T.Vector3(0, 1, 0)), cA: U(new T.Vector4()), cB: U(new T.Vector4()), cC: U(new T.Vector4()), ragged: U(0), eye: U(new T.Vector3()), lc: U(C('#fff3dc')), ambTop: U(C('#d5dbe6')), ambBot: U(C('#9aa3b4')), floorC: U(C(o.floor)), mist: U(C('#c3ccd3')), lay: U(new T.Vector4()), bank: U(new T.Vector4()), about: U(new T.Vector2()), blown: U(new T.Vector2()), silver: U(.7), reach: U(o.reach), opac: U(1), back: U(new T.Matrix4()), ship: U(new T.Matrix4()), box: U(Array.from({ length: 5 }, () => new T.Vector4(1e6, 1e6, 0, 0))), shipY: U(0), shadeK: U(0) };
     const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 1., 1. ); }', quad = new T.PlaneGeometry(2, 2), STEPS = SHARE() < .4 ? 76 : 128;
-    const m = K.mat.shader({ uniforms: u, defines: { STEPS, GROW: STEPS > 100 ? .028 : .04 }, vertexShader: vs, fragmentShader: K.sky.field.glsl + MARCH, depthTest: false, depthWrite: false, toneMapped: false }), sc = new T.Scene(), cam0 = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q);
+    const m = K.mat.shader({ uniforms: u, defines: { STEPS, GROW: STEPS > 100 ? .028 : .04, ...(o.open ? { OPEN: 1 } : {}) }, vertexShader: vs, fragmentShader: K.sky.field.glsl + MARCH, depthTest: false, depthWrite: false, toneMapped: false }), sc = new T.Scene(), cam0 = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q);
     const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false });
     // Not marked transparent: it goes with the sky, before what is solid.
     const show = K.mat.shader({ uniforms: { t: U(rt.texture), px: U(new T.Vector2()) }, vertexShader: vs, depthTest: false, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
