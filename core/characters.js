@@ -1981,7 +1981,7 @@ window.CH = (() => {
   }
   // Lay a figure's skin and clothes on the pose it stands in. For stills: call it once the pose is final.
   // `close`: large on the screen, so its face and hands are drawn finer still.
-  const LEVEL=new WeakMap();
+  const LEVEL=new WeakMap(),NECK=new WeakMap();   // NECK: the skin of a head of core/people.js => what a collar needs of its neck
   function settle(fig,lod,live,close){
     const rig=fig.rig;if(!rig||!rig.levels||rig.settled)return fig;
     // A head or a hand that a scene has taken over from another figure is drawn as finely as the rest of this one.
@@ -2679,7 +2679,8 @@ window.CH = (() => {
       }),m);
     };
     // The knitted band round the neck of a pullover.
-    // Round the neck of the figure's own head it keeps clear of the skin, and is made again when the head turns.
+    // Round the neck of the head the figure wears, which a scene may have taken from another figure, it keeps clear of the skin, and is made
+    // again when the head turns. Without such a head it is the plain collar.
     let neckOf=null,tucked=0;
     const round=(m,make)=>{tucked=.22;const o=at(trunk,()=>make(neckOf&&neckOf()),m);if(neckOf)levels[levels.length-1].turns=true;return o;};
     const rib=(m,h=.012,off=.004)=>round(m,N=>grid(LOD?12:28,4,(u,v)=>{
@@ -2750,7 +2751,11 @@ window.CH = (() => {
       let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),browTint:browTint(),lip:face.lip,collar:necked&&civ?0:.2,tuck:tucked,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
       const part=(name,m,fit)=>{const o=at(head,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
       const o=first=part('skin',faceSkin);
-      neckOf=()=>{const P=get().P,h=first.parent;h.updateMatrix();const e=h.matrix.elements;return f.keep('neckline'+first.geometry.uuid+[...e].map(v=>v.toFixed(4)),()=>f.neckline(P,e,TZ));};
+      NECK.set(first,()=>{const q=get();return [q.P,q.skin.uuid];});
+      neckOf=()=>{
+        let own=null;head.traverse(m=>{if(!own&&NECK.has(m))own=m;});if(!own)return null;
+        const M=new T.Matrix4();for(let h=own.parent;h&&h!==trunk;h=h.parent){h.updateMatrix();M.premultiply(h.matrix);}
+        const [P,id]=NECK.get(own)(),e=M.elements;return f.keep('neckline'+id+[...e].map(v=>v.toFixed(4)),()=>f.neckline(P,e,TZ));};
       const eye=part('eyes',realEyes(),eyesOf);eye.castShadow=false;const lash=part('lash',darkLash());lash.castShadow=false;part('teeth',ivory());
       if(!cowl)part('brow',lockMat(hairColor));
       return o;

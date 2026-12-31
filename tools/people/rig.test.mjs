@@ -7,18 +7,30 @@ test('the rig has the parts scenes use, the first of a pair on -x', () => { for 
 test('a reach puts the wrist where it is asked', () => { for (const k of WHO) { const r = CH.figure(stage(), k, 0, 0, {}).rig; r.arms.forEach((a, i) => { const p = [(i ? 1 : -1) * .3, .4, .34]; a.reach(...p); assert.ok(a.hand.position.distanceTo(V().set(...p)) < 1e-5, k); }); } });
 for (const pose of ['stand', 'walk', 'run', 'crouch', 'punch']) test('a foot is on the ground: ' + pose, () => { for (const k of ['civilian', 'cap', 'hulk']) for (const phase of pose === 'walk' ? [0, .15, .3, .45, .6, .75, .9, 1.05] : [0]) { const S = stage(), f = CH.figure(S, k, 0, 0, { pose, phase }); CH.settle(f, 0); const y = low(f); assert.ok(Math.abs(y) < (pose === 'run' ? .16 : .045), `${k} ${pose} ${phase}: ${y.toFixed(3)}`); } });
 // Looks in at the neck from the sides and behind, from above a collar down to the shoulders: below the top of the collar there is cloth, not skin.
-test('no neck comes through a collar', () => {
+const throughCollar = f => {
   const T = globalThis.THREE, ray = new T.Raycaster(); ray.far = .3;
+  f.updateMatrixWorld(true);
+  const skin = [], cloth = [], under = (o, p) => { for (; o; o = o.parent) if (o === p) return true; return false; };
+  f.traverse(m => { if (!m.isMesh || !m.visible || !m.geometry.attributes.position?.count) return; for (const q of [].concat(m.material)) q.side = T.DoubleSide; if (m === f.rig.head.children.find(c => c.isMesh)) skin.push(m); else if (!under(m, f.rig.head) && !f.rig.arms.some(a => under(m, a.hand))) cloth.push(m); });
+  const at = (x, y, z) => f.rig.trunk.localToWorld(new T.Vector3(x, y, z)), bad = [];
+  for (let d = 48; d <= 312; d += 6) { const a = d * Math.PI / 180; let top = 0; for (let y = .67; y > .58; y -= .004) {
+    const from = at(Math.sin(a) * .3, y + .02, -.015 + Math.cos(a) * .3); ray.set(from, at(0, y, -.015).sub(from).normalize());
+    const c = ray.intersectObjects(cloth, false)[0], s = ray.intersectObjects(skin, false)[0]; if (c && (!s || c.distance <= s.distance)) top = top || y; else if (s && top) bad.push(`${d} degrees at ${y.toFixed(3)}`);
+  } }
+  return bad;
+};
+const wearer = (outfit, head) => CH.figure(stage(), 'civilian', 0, 0, { outfit, head, build: 'average', beard: '' });
+test('no neck comes through a collar', () => {
   for (const [outfit, head] of [['plain', 'tony'], ['plain', 'thor'], ['casual', 'm0'], ['student', 'thor'], ['tailored', 'thor']]) {
-    const f = CH.figure(stage(), 'civilian', 0, 0, { outfit, head, build: 'average', beard: '' }); CH.settle(f, 0); f.updateMatrixWorld(true);
-    const skin = [], cloth = [], under = (o, p) => { for (; o; o = o.parent) if (o === p) return true; return false; };
-    f.traverse(m => { if (!m.isMesh || !m.visible || !m.geometry.attributes.position?.count) return; for (const q of [].concat(m.material)) q.side = T.DoubleSide; if (m === f.rig.head.children.find(c => c.isMesh)) skin.push(m); else if (!under(m, f.rig.head) && !f.rig.arms.some(a => under(m, a.hand))) cloth.push(m); });
-    const at = (x, y, z) => f.rig.trunk.localToWorld(new T.Vector3(x, y, z)), bad = [];
-    for (let d = 48; d <= 312; d += 6) { const a = d * Math.PI / 180; let top = 0; for (let y = .67; y > .58; y -= .004) {
-      const from = at(Math.sin(a) * .3, y + .02, -.015 + Math.cos(a) * .3); ray.set(from, at(0, y, -.015).sub(from).normalize());
-      const c = ray.intersectObjects(cloth, false)[0], s = ray.intersectObjects(skin, false)[0]; if (c && (!s || c.distance <= s.distance)) top = top || y; else if (s && top) bad.push(`${d} degrees at ${y.toFixed(3)}`);
-    } }
-    assert.ok(!bad.length, `${outfit}, ${head}: skin at ${bad.slice(0, 4).join(', ')}`);
+    const f = wearer(outfit, head); CH.settle(f, 0); const bad = throughCollar(f); assert.ok(!bad.length, `${outfit}, ${head}: skin at ${bad.slice(0, 4).join(', ')}`);
+  }
+});
+test('a collar fits the head a scene has put on the figure, and a figure without one still has its collar', () => {
+  const empty = H => { for (const c of [...H.children]) H.remove(c); };
+  for (const outfit of ['plain', 'casual', 'student', 'tailored']) for (const how of ['swapped', 'in a group', 'removed']) for (const lod of [0, 2]) {
+    const f = wearer(outfit, 'm0'), d = wearer('plain', 'thor'), H = f.rig.head; empty(H); if (how !== 'removed') { const to = how === 'swapped' ? H : new globalThis.THREE.Group(); for (const c of [...d.rig.head.children]) to.add(c); if (to !== H) H.add(to); }
+    H.rotation.set(-.1, -.1, 0); CH.settle(f, lod); assert.ok(f.rig.settled, `${outfit}, head ${how}: not settled`);
+    if (how === 'swapped' && !lod) { H.rotation.set(0, 0, 0); const g = wearer(outfit, 'm0'); empty(g.rig.head); for (const c of [...wearer('plain', 'thor').rig.head.children]) g.rig.head.add(c); CH.settle(g, 0); const bad = throughCollar(g); assert.ok(!bad.length, `${outfit}: skin at ${bad.slice(0, 4).join(', ')}`); }
   }
 });
 test('Mjolnir is in his fist in every pose, and no further from his forearm than a wrist can turn', () => {
