@@ -1,6 +1,6 @@
 # Cosmic assets
 
-The register of spacecraft and characters for Guardians of the Galaxy (2014) and the later films that reuse them: what exists, what could be brought in, and under which terms. First survey: 30 December 2026. **No model file has been downloaded or added.** Each download waits for the project owner's yes.
+The register of spacecraft and characters for Guardians of the Galaxy (2014) and the later films that reuse them: what exists, what could be brought in, and under which terms. First survey: 30 December 2026. **No model file has been downloaded or added.** The Star Blaster, the Milano and Ronan's weapon are approved and wait for the files.
 
 States: **missing** (no usable file found), **candidate** (found, not approved), **approved**, **in the repo**.
 
@@ -144,7 +144,7 @@ For **original** surroundings, free of any such question: [Poly Haven](https://p
 
 Look at the material list first: 23 to 54 materials on one ship means as many draws. Merge them into one to three, with plain colours moved to vertex colour. `.blend` and `.fbx` need Blender first.
 
-**3a. A ship** goes through `CRAFT.register(name, { make(detail), length, engines })`, up to three levels of detail. On 30 December 2026 the branch `change/cosmic-kit` had no commit of its own yet, so this is the call as the shared brief plans it; the header of `core/spacecraft.js` decides once it exists. Give the real length in metres, +y up, and check which way the nose points. Moving parts stay separate nodes.
+**3a. A ship** goes through `CRAFT.register(name, { make(detail), length, engines })`, up to three levels of detail. A ship from a file goes through `CRAFT.file` (`core/spacecraft-file.js`), which does the joining and the levels; enter it in `COSMIC.ASSETS`. Give the real length in metres, +y up, and check which way the nose points. Moving parts stay separate nodes.
 
 **3b. A figure** has two ways:
 
@@ -194,7 +194,7 @@ Judged from previews and page data only. Whether each file loads, its bones, UVs
 
 ## In work: patterned and raised skin
 
-Our own code and drawing, with no outside asset or licence. Branch `claude/skin-marks`, commit `c6ec8a9`, not on GitHub yet (30 December 2026). `docs/characters.md` on that branch has the details.
+Our own code and drawing, with no outside asset or licence. Branch `claude/skin-marks`, commit `89cf639`, contained in `claude/creature-rig`; not on GitHub yet (30 December 2026), held until the event queue there is through. `docs/characters.md` on that branch has the details.
 
 - A figure asks for it with `skin` (any colour) and `marks` (a name in `PEOPLE.MARKS`, or a list of lines), as in `CH.figure(S, 'civilian', x, z, { outfit: 'bare', build: 'heroic', hair: 'bald', brows: false, skin: '#6f7f74', marks: 'drax' })`. It can serve Drax, Gamora (green), Nebula (blue, with grooves for the seams between her plates) and later films.
 - The `drax` pattern is not traced from the film and must not be described as accurate to it.
@@ -223,6 +223,18 @@ Checked on 30 December 2026 against Sketchfab's public data for each model, the 
 
 **State: approved on these terms, waiting for the files.** Sketchfab gives downloads only to a signed-in account, so the project owner has to fetch them. After that: read the licence note that comes with each file, compare it with this table, and only then add it to the repository.
 
+## Files to fetch
+
+Sketchfab gives files only to a signed-in account. On each page: Download 3D Model, then the **glTF Binary (.glb)** row. Licences read again on 30 December 2026 through Sketchfab's public data: all five still say CC BY 4.0, and all five are offered for download.
+
+| Order | File | For | Page |
+|---|---|---|---|
+| 1 | Star Blaster | the net over Xandar, patrols | S1 above |
+| 2 | Milano | Morag, Knowhere, Xandar, Vol. 2 | S2 above |
+| 3 | Ronan's weapon | Xandar | C3 above; reduce to 2048 px |
+| later | Benatar | Infinity War, Endgame | S3 above; not yet approved by the project owner |
+| later | Baby Groot | the end of the first film, Vol. 2 | C1 above; not yet approved; reduce to 2048 px |
+
 ## Systems the missing characters wait for
 
 Agreed with the Character Redesign work on 30 December 2026.
@@ -233,6 +245,8 @@ Agreed with the Character Redesign work on 30 December 2026.
 | Figures that are not human in shape: any skeleton (hocks, fingers, jaw, ears, tail), eight poses, parts swapped by name | `core/creature.js` (`CREATURE`), branch `claude/creature-rig`, commit e39784f; `docs/characters.md` | works on grey test figures, which are nobody: not Rocket or Groot, nor bases for them. Not covered: fur, faces, hanging cloth, lying down |
 | Supplied rigged files, posed by their own bones | `CREATURE.load(file, { tall, facing, legs })`, the same branch | tested with one file written for the test, with no downloaded model yet. A file needs one skeleton, at most four weights to a point, textures inside the .glb, and no Draco, meshopt or KTX2 |
 | Held things on a human figure | `rig.arms[i].grip`, see `docs/characters.md` | exists |
-| Ship hulls from licensed files | `core/spacecraft.js` (`CRAFT.file`), the cosmic kit's | being built |
+| Ship hulls from licensed files | `core/spacecraft.js` (`CRAFT.file`), the cosmic kit's | works; tested with a file of the repository, not with the three ships yet |
+
+| One list and one way to place all of them | `core/cosmic-cast.js` (`COSMIC.ASSETS`, `COSMIC.lay`), branch `change/cosmic-assets` | works: a slot names an asset and stays empty until that asset has a file; the file is entered once and fills every scene's slots, as one, a formation or a net of ships. Tested without a browser, with no real model yet |
 
 The characters themselves stay missing until there is a licensed model or the project owner decides otherwise.
