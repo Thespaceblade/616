@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The fight in the lift (development)</title>
+<!-- The fight in the Triskelion's lift (scenes/elevator.js, scenes/elevator-fight.js) and its cameras: dev/elevator.html, #inside, #high, #steve, #doors, #glass.
+     SC.elevatorFight.check(S.who, S.car) in the console lists what is wrong with the figures; ?figures=0 leaves them out. -->
+<base href="../">
+<link rel="icon" href="assets/icon-32.png">
+<link rel="stylesheet" href="pages/site.css">
+<style>
+  .cbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px Roboto, system-ui, sans-serif; }
+  .cbar a, .cbar label { padding: 7px 11px; background: #fffffff0; color: #16202a; text-decoration: none; border-radius: 3px; } .cbar a[aria-current] { background: #16202a; color: #fff; }
+  .cbar input { vertical-align: middle; }
+</style>
+</head>
+<body class="mapp" data-overlay>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="stage map-stage" id="m-stage"><p class="load">Loading</p><div class="labels"></div></div>
+<nav class="cbar" id="cbar" aria-label="Views"></nav>
+<script src="vendor/three-0.147.0/three.min.js"></script>
+<script src="vendor/three-0.147.0/OrbitControls.js"></script>
+<script>window.V616 = {};</script>
+<script src="pages/data.js"></script>
+<script src="core/look.js"></script>
+<script src="core/lib.js"></script>
+<script src="core/nature.js"></script>
+<script src="core/surfaces.js"></script>
+<script src="core/kit.js"></script>
+<script src="core/fx.js"></script>
+<script src="core/water.js"></script>
+<script src="core/ground.js"></script>
+<script src="core/cars.js"></script>
+<script src="core/sky.js"></script>
+<script src="city/facades.js"></script>
+<script src="city/city-detail.js"></script>
+<script src="city/city.js"></script>
+<script src="city/landmarks.js"></script>
+<script src="city/districts.js"></script>
+<script src="core/characters.js"></script>
+<script src="scenes/scenes.js"></script>
+<script src="districts/dc.js"></script>
+<script src="districts/dc-landmarks.js"></script>
+<script src="scenes/dc.js"></script>
+<script src="core/civilwar.js"></script>
+<script src="core/pile.js"></script>
+<script src="core/cast-wintersoldier.js"></script>
+<script src="scenes/elevator.js"></script>
+<script src="scenes/elevator-fight.js"></script>
+<script src="core/engine.js"></script>
+<script>
+  // in the car's own metres: +z the river, -z the doors
+  const D = SC.elevatorFight, here = location.hash.slice(1), CAMS = { inside: ['Inside', D.points()[0]], high: ['From above the river', [-9, 5, 16], [0, 0, 0], 50], steve: ['Steve', [-.6, 1.7, .9], [1, 1.35, 0], 50], cuff: ['The cuff', [.95, 1.95, .35], [1.5, 1.42, .4], 60], grab: ['His right arm', [.2, 1.75, .35], [.75, 1.15, -.3], 50], doors: ['Doors', [.6, 1.7, 1.25], [-.2, 1.5, -1.4], 70], glass: ['The cracked glass', [-3.6, 1.8, .4], [-1.4, 1.35, -.6], 45], city: ['Out over the river', [-.9, 1.75, -.9], [.6, 1.5, 1.4], 70] }, bar = document.getElementById('cbar');
+  bar.innerHTML = [['', 'Main view'], ...Object.entries(CAMS).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<a href="dev/elevator.html${location.search}#${k}"${k === here ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  if (/figures=0/.test(location.search)) D.slots.length = 0;
+  const v = CAMS[here]; if (v) { const w = ELEVATOR.world, build = D.build; D.build = async S => { await build(S); const o = v[1].p ? v[1] : { p: w(v[1]), t: w(v[2]), fov: v[3] }; Object.assign(S, { cam: { p: o.p, t: o.t, fov: o.fov }, nearest: .06, maxPolar: 2.6, camFloor: 1, orbit: o.orbit || { dist: [.3, 2], polar: [.3, 2.6] } }); }; }
+  addEventListener('hashchange', () => location.reload());
+  window.VIEW = NYC.makeView(document.querySelector('.stage'), 'elevatorFight', { wheel: true });
+</script>
+</body>
+</html>

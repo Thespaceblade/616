@@ -48,20 +48,9 @@
       for (const o of f.rig.trunk.children) if (o.geometry?.type === 'TubeGeometry') o.visible = false;   // the ends of the shield's harness
       CIVILWAR.dye(f, { '#211e22': '#8a6238', '#1a3351': '#152940' }); f.name = 'Steve Rogers'; return f;
     },
-    // The Winter Soldier. From: Bucky's head, long hair and steel arm of CIVILWAR.wintersoldier (Captain America: Civil War, 2016), on
-    // the kit's body in a plate carrier, for the vest, belt, knee pads and laced boots of this film.
-    // Changed: the 2016 jacket and dark red shirt are gone, everything he wears is black, three straps cross the vest.
-    // Still differs: the film's vest is one piece of ribbed leather with a buckled strap harness; no cut on the brow; the face is the kit's.
-    winterSoldier2014({ lod = 0 } = {}) {
-      const f = CH.figure(aside(), 'civilian', 3, 7, { lod, scale: .99, build: 'heroic', outfit: 'tactical' }), b = CIVILWAR.wintersoldier(aside(), 3, 7, { lod }), r = f.rig, q = b.rig, arm = new Set(q.parts.arm);
-      each(f, (o, c) => { const to = { '#22252a': '#15161a', '#2b2e33': '#17171b', '#1a1c20': '#0f1013', '#323541': '#15161a' }[c]; if (to) CIVILWAR.dye(o, { [c]: to }); });
-      for (const part of ['upper', 'fore']) for (const o of r.arms[1][part].children) o.visible = false;   // no sleeve on the left
-      swap(r.head, q.head); swap(r.hands[1], q.hands[1]); swap(r.hands[0], q.hands[0]);
-      for (const part of ['upper', 'fore']) for (const o of [...q.arms[1][part].children]) if (arm.has(o)) r.arms[1][part].add(o);
-      const strap = cloth('strap', '#0b0b0d', .5), buckle = cloth('buckle', '#5b6066', .4, .8), at = (a, y, off = .05) => CH.surface(f, a, y, off);
-      for (const y of [.24, .34, .44]) { tube(r.trunk, strap, .0095, [at(-.72, y + .035), at(-.3, y), at(.3, y), at(.72, y + .035)]); bit(r.trunk, buckle, at(.16, y, .06), [.032, .03, .01]); }
-      f.name = 'Winter Soldier'; return f;
-    },
+    // The Winter Soldier: this film's own (core/cast-wintersoldier.js says what he starts from and what still differs), without the mask,
+    // the same man as under the freeway.
+    winterSoldier2014({ lod = 0 } = {}) { const f = WINTER.bucky(aside(), 3, 7, { lod, hands: 'grip' }); f.name = 'Winter Soldier'; return f; },
     // Sam. From: his own head and skin of 'falcon' (core/characters.js, his suit as Captain America, 2021), without the hood and the
     // goggles, on the kit's body in a T-shirt. Neither that suit nor its wings are in this moment.
     // Changed: grey T-shirt with short sleeves, bare arms, dark trousers and boots, a small beard.
