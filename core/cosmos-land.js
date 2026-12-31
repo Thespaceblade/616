@@ -39,6 +39,7 @@
 //   eye, look  [0, 0], 0     where the ground is finest, and the bearing (degrees) it is mostly seen toward: columns stand closer there
 //   rough      1             small forms laid over the eroded shape: ledges, blocks, gullies                  seed  1
 //   water      null          y of standing water: the rock is dark and smooth below and at its edge
+//   stones     1             loose stone within 300 metres of eye: 2,600 pieces (600 on phones), 6 draws, at most 330,000 triangles; needs core/cosmos-rocks.js. 0: none
 //   shade      true          the hills' own shadows far off, beyond the reach of the sun's shadow map (a function of the sun when it is built)
 //   -> { heightAt(x, z), normalAt(x, z), mesh (a Group), material, flowAt(x, z) (0 to 1: where water runs), set({ wet, rock }) }
 //   Cost: 13 to 25 draws of which about half are in view, 330,000 triangles, 0.6 to 1.5 s to build, given out in slices.
@@ -76,23 +77,23 @@
   // A slab between two heights, walked through from below. It is part of the sky: drawn after it, before the land.
   const DECK_V = 'varying vec3 vDir; void main() { vDir = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; }';
   const DECK_F = `varying vec3 vDir; uniform vec3 eye, sd, cA, cB, cL, hz; uniform vec4 lay, brk[ 4 ], brq[ 4 ]; uniform vec2 blown; uniform float deep, far, time, flash, power;   // lay: base, thick, cover, 1 / scale
-    float holes( vec3 v, vec3 p ) { float o = 0.; for ( int i = 0; i < 4; i ++ ) { if ( brk[ i ].w <= 0. ) continue; vec4 n = n4( p * lay.w * 1.9 + float( i ) * 3.1 ); float a = acos( clamp( dot( v, brk[ i ].xyz ), -1., 1. ) ) + ( n.r * .6 + n.b * .4 - .5 ) * brq[ i ].y * brk[ i ].w * 1.6; o = max( o, 1. - smoothstep( brk[ i ].w * ( 1. - brq[ i ].x ), brk[ i ].w * ( 1. + brq[ i ].x * .4 ), a ) ); } return o; }
-    // how low the deck hangs over a place, 0 to 1 of its depth, and how thick it is there
-    vec2 deck( vec3 p, int fine ) { vec3 q = vec3( p.x - blown.x, p.z - blown.y, time * 9. ) * lay.w; vec4 a = n4( q * .42 ), b = n4( q * 1.15 + ( a.rga - .5 ) * .35 + 3. ); float h = a.r * .52 + b.g * .33 + .15 * b.b, w = a.g * .6 + b.r * .4; if ( fine > 0 ) { vec4 c = n4( q * 3.6 + ( b.rga - .5 ) * .3 ); h += .15 * ( c.r - .5 ) + .07 * ( c.b - .5 ); w += .16 * ( c.g - .5 ); } return vec2( clamp( ( h - .5 ) * 2.1 + .5, 0., 1. ), w ); }
+    // The breaks are cut as seen from below, their edge torn in all directions alike, so that it does not smear out toward the horizon
+    float holes( vec3 v ) { float o = 0.; for ( int i = 0; i < 4; i ++ ) { if ( brk[ i ].w <= 0. ) continue; float w = brk[ i ].w; vec3 q = v * .30 / w + float( i ) * 3.1; q.y *= 1.5; q.z += time * .0016; vec4 n = n4( q ), m = n4( q * 3.1 + .7 ); float a = acos( clamp( dot( v, brk[ i ].xyz ), -1., 1. ) ) + ( n.r * .55 + n.b * .20 + m.r * .25 - .5 ) * brq[ i ].y * w * 2.6; o = max( o, 1. - smoothstep( w * ( 1. - brq[ i ].x * 1.1 ), w * ( 1. + brq[ i ].x * .7 ), a ) ); } return o; }
+    vec4 mass( vec3 p, float fine ) { vec3 q = vec3( p.x - blown.x, p.y * 1.5, p.z - blown.y ) * lay.w + time * vec3( 0., .0012, 0. ); vec4 a = n4( q * .40 ), b = n4( q * 1.05 + ( a.rga - .5 ) * .5 + 3. ); float c = fine > .02 ? n4( q * 2.9 + ( b.rga - .5 ) * .4 ).r - .5 : 0.; return vec4( a.r * .50 + b.r * .36 + .14 * b.b + c * .16 * fine, a.g * .65 + b.g * .35, 0., 0. ); }
     void main() {
-      vec3 v = normalize( vDir ); if ( v.y < .004 ) discard; float t0 = ( lay.x - eye.y ) / v.y, t1 = ( lay.x + lay.y - eye.y ) / v.y; if ( t0 < 0. ) discard;
-      float fade = exp( - pow( t0 / far, 1.6 ) * 1.3 ), hole = holes( v, eye + v * t0 ); vec3 col = cB; float al = 0.;
-      // down from the top of the slab's underside: the first height at which the cloud reaches lower than the ray
-      float dt = ( t1 - t0 ) * deep / float( NS ), hit = 0., gap = 0., was = 0.; vec2 d = vec2( 0. ); vec3 p; int fine = t0 < far * .5 ? 1 : 0;
-      for ( int i = 0; i < NS; i ++ ) { hit = float( i ) / float( NS ); p = eye + v * ( t0 + dt * float( i ) ); d = deck( p, fine ); gap = 1. - d.x - hit; if ( gap < 0. ) { if ( i > 0 ) { float b = was / max( was - gap, 1e-4 ); p = eye + v * ( t0 + dt * ( float( i ) - 1. + b ) ); d = deck( p, fine ); } break; } was = gap; }
-      // its slope there, for the light: low hanging bellies are dark, the hollows between them lighter, and the side toward the sun is lit
-      vec2 to = normalize( sd.xz + 1e-4 ) * .055 / lay.w; vec2 e = deck( p + vec3( to.x, 0., to.y ), fine ), e2 = deck( p + vec3( to.x, 0., to.y ) * 3.2, 0 ); float slope = clamp( ( d.x - e.x ) * 2.6 + ( d.x - e2.x ) * .9, -1., 1. );
-      float thin = smoothstep( .62, .34, d.y ), lift = 1. - d.x, s = max( dot( v, sd ), 0. );
-      col = mix( cB, cA, clamp( lift * .62 + .22 + slope * .38 + thin * .25, 0., 1. ) );
-      float open = clamp( hole, 0., 1. ), cov = lay.z >= 1. ? 1. : smoothstep( 1. - lay.z - .10, 1. - lay.z + .14, d.y * .75 + d.x * .25 ); al = cov * smoothstep( .74, .30, open - ( d.x - .5 ) * .30 ); float rim = al * ( 1. - al ) * 4., nearHole = smoothstep( 0., .6, open );
-      col += cL * power * ( rim * ( .25 + 1.1 * pow( s, 3. ) ) + max( slope, 0. ) * ( .025 + .42 * pow( s, 5. ) ) + nearHole * .16 * ( .3 + max( slope, 0. ) ) + pow( s, 24. ) * .35 * thin );
-      if ( flash > 0. ) { float cell = floor( time / 5.2 ), f = fract( time / 5.2 ), sw = sin( min( f * 3.2, 1. ) * 3.14159 ); vec2 a = ( fract( sin( vec2( cell * 12.9, cell * 78.2 ) ) * 43758.5 ) - .5 ) * far * .9; col += vec3( .55, .66, .95 ) * flash * sw * sw * exp( - length( p.xz - a ) / ( far * .12 ) ) * ( .3 + lift ) * 1.1; }
-      gl_FragColor = vec4( mix( hz, col, fade ), al * mix( 1., smoothstep( .004, .05, v.y ), .85 ) );
+      vec3 v = normalize( vDir ); if ( v.y < .004 ) discard; float t0 = ( lay.x - eye.y ) / v.y; if ( t0 < 0. ) discard; float len = min( lay.y / v.y, 2.2 / lay.w ), fade = exp( - pow( t0 / far, 1.4 ) * 1.6 ), j = cxIgn( gl_FragCoord.xy ), open = holes( v ), fine = exp( - t0 * lay.w * .55 ), dt = len / float( NS ), Tr = 1., got = 0.; vec3 at = vec3( 0. );
+      for ( int i = 0; i < NS; i ++ ) {
+        vec3 p = eye + v * ( t0 + dt * ( float( i ) + j ) ); float h = ( p.y - lay.x ) / lay.y; vec4 m = mass( p, fine ); float body = m.x + .5 * ( m.x - .5 );
+        float dn = smoothstep( 0., .42, h + ( body - .5 ) * 1.5 * deep + .06 ), cov = lay.z >= 1. ? 1. : smoothstep( 1. - lay.z - .16, 1. - lay.z + .14, m.y * .7 + body * .3 + .02 ); dn *= cov * smoothstep( .95, .25, open + ( .5 - body ) * .5 * smoothstep( 0., .25, open ) );
+        float w = Tr * ( 1. - exp( - dn * 9. * dt / lay.y * mix( v.y, 1., .35 ) ) ); at += p * w; got += w; Tr -= w; if ( Tr < .02 ) break;
+      }
+      if ( got < .004 ) discard; vec3 p = at / got; float al = got / ( got + Tr );
+      // light at the place the eye comes to rest on: open toward the sun or shut off from it, thin or thick
+      vec2 to = normalize( sd.xz + 1e-4 ) * .11 / lay.w; vec4 m = mass( p, fine ), e = mass( p + vec3( to.x, .04 / lay.w, to.y ), 0. ), e2 = mass( p + vec3( to.x, .06 / lay.w, to.y ) * 2.6, 0. ); float s = max( dot( v, sd ), 0. ), slope = clamp( ( m.x - e.x ) * 2.2 + ( m.x - e2.x ) * 1.3, -1., 1. ), under = clamp( ( m.x - .5 ) * 2.4 + .5, 0., 1. );
+      vec3 col = mix( cB, cA, clamp( .46 - .52 * under + slope * .55 + .30 * ( 1. - al ), 0., 1. ) ); float thin = 1. - al, near = smoothstep( .02, .55, open );
+      col += cL * power * ( thin * ( .06 + .62 * pow( s, 7. ) ) + max( slope, 0. ) * ( .010 + .26 * pow( s, 14. ) ) + near * al * .10 * ( .4 + max( slope, 0. ) * 1.6 ) * pow( s, 3. ) );
+      if ( flash > 0. ) { float cell = floor( time / 5.2 ), f = fract( time / 5.2 ), sw = sin( min( f * 3.2, 1. ) * 3.14159 ); vec2 a = ( fract( sin( vec2( cell * 12.9, cell * 78.2 ) ) * 43758.5 ) - .5 ) * far * .9; col += vec3( .55, .66, .95 ) * flash * sw * sw * exp( - length( p.xz - a ) / ( far * .12 ) ) * ( .9 - .6 * under ) * 1.1; }
+      gl_FragColor = vec4( mix( hz, col, fade ), al * smoothstep( .004, .045, v.y ) );
       ${OUT}
     }`;
   const SCUD_V = `attribute vec4 aP; attribute vec4 aQ; varying vec2 vUv; varying vec4 vQ; varying float vD; uniform float time, box; uniform vec2 wind; uniform vec3 eye;
@@ -104,7 +105,7 @@
     if (opts.sea) { if (!window.CLOUDSEA) throw new Error('COSMOS.clouds: sea needs core/cloudsea.js'); const c = CLOUDSEA.make(S, opts.sea === true ? {} : opts.sea), h = handle(S, { ...opts }, { mesh: c.mesh, light: () => 1, set(p) { if (p.sea) c.set(p.sea); }, update: t => c.update(t), dispose: () => c.dispose() }); return h; }
     const o = { base: 700, thick: 500, cover: 1, scale: 1500, breaks: [], colour: '#5d666d', dark: '#1c2126', lit: '#ffd0a0', sun: 1, wind: [6, 2], depth: .7, far: 9000, haze: null, flashes: 0, scud: 0, shadow: 0, ...opts }, few = lite(), v4 = () => u(Array.from({ length: 4 }, () => new T.Vector4()));
     const U = { ...noise(), eye: u(V()), sd: u(V(0, 1, 0)), cA: u(C()), cB: u(C()), cL: u(C()), hz: u(C()), lay: u(new T.Vector4()), brk: v4(), brq: v4(), blown: u(new T.Vector2()), deep: u(.7), far: u(9000), time: u(0), flash: u(0), power: u(1) };
-    const m = K.mat.shader({ uniforms: U, defines: { NS: few ? 7 : 14 }, vertexShader: DECK_V, fragmentShader: NOISE + DECK_F, side: T.BackSide, depthTest: false, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor });
+    const m = K.mat.shader({ uniforms: U, defines: { NS: few ? 8 : 16 }, vertexShader: DECK_V, fragmentShader: NOISE + DECK_F, side: T.BackSide, depthTest: false, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor });
     const mesh = asSky(new T.Mesh(new T.BoxGeometry(200, 200, 200), m), -970); mesh.name = 'Cloud deck'; let rag = null, ru = null; S.add(mesh);
     function apply() {
       U.lay.value.set(o.base, o.thick, o.cover, 1 / o.scale); U.deep.value = clamp(o.depth, .02, 1); U.far.value = o.far; U.flash.value = o.flashes; U.power.value = o.sun; for (const [k, n] of [['cA', 'colour'], ['cB', 'dark'], ['cL', 'lit']]) U[k].value.copy(lin(o[n]));
@@ -177,24 +178,26 @@
           // beds of rock, tilted, of uneven thickness, broken and shifted by faults: ledges stand out where it is steep
           float bed = ( p.y + dot( p.xz, rA.yz ) + ( A.r - .5 ) * 34. + ( B.r - .5 ) * 7. ) / rA.w, lay = n4( vec3( bed * .19, .4, A.g * .3 ) ).r, fineBed = n4( vec3( bed * .83, .2, 5. ) ).a; float steep = smoothstep( .93, .62, up ), kB = ( 1. - smoothstep( .15, .6, px / rA.w * 5. ) );
           // four sizes of relief, each only while it is larger than a point of the picture
-          vec3 g = vec3( 0. ); float cav = 0.; for ( int i = 0; i < NREL; i ++ ) { float L = i == 0 ? 21. : i == 1 ? 6.4 : i == 2 ? 1.9 : .52, k = 1. - smoothstep( .05, .22, px / L * 3.2 ); if ( k < .03 ) continue; vec3 q = p / ( L * 4. ) + float( i ) * 2.3; float e = .018; vec4 a = n4( q ), x = n4( q + vec3( e, 0., 0. ) ), y = n4( q + vec3( 0., e, 0. ) ), z = n4( q + vec3( 0., 0., e ) ); vec4 mixr = vec4( .45, 0., .55, .25 ); float ha = dot( a, mixr ); g += k * ( i == 3 ? .55 : 1. ) * ( vec3( dot( x, mixr ), dot( y, mixr ), dot( z, mixr ) ) - ha ) / e * .05; cav += k * ( ha - .62 ); }
-          float lg = ledge( bed ) - ledge( bed + .10 ); g.y += lg * steep * rA.x * kB * 1.1; g -= n * dot( g, n ); rkG = g * mix( 1., .42, loose );
+          vec3 g = vec3( 0. ); float cav = 0.; for ( int i = 0; i < NREL; i ++ ) { float L = i == 0 ? 21. : i == 1 ? 6.4 : i == 2 ? 1.9 : i == 3 ? .52 : .15, k = 1. - smoothstep( .05, .22, px / L * 3.2 ); if ( k < .03 ) continue; vec3 q = p / ( L * 4. ) + float( i ) * 2.3; float e = .018; vec4 a = n4( q ), x = n4( q + vec3( e, 0., 0. ) ), y = n4( q + vec3( 0., e, 0. ) ), z = n4( q + vec3( 0., 0., e ) ); vec4 mixr = i < 2 ? vec4( .18, 0., .62, .30 ) : vec4( .30, 0., .45, .45 ); float ha = dot( a, mixr ); g += k * ( i == 0 ? .30 : i == 1 ? .62 * ( 1. - .7 * loose ) : i == 2 ? .9 * ( 1. - .45 * loose ) : i == 3 ? .7 + .5 * loose : 1.0 * loose + .4 ) * ( vec3( dot( x, mixr ), dot( y, mixr ), dot( z, mixr ) ) - ha ) / e * .05; cav += k * ( ha - .62 ); }
+          float lg = ledge( bed ) - ledge( bed + .10 ); g.y += lg * steep * rA.x * kB * 1.1; g -= n * dot( g, n ); rkG = g * mix( 1., .62, loose );
           vec3 rock = mix( rD, rM, smoothstep( .25, .62, lay * .6 + B.g * .4 ) ); rock = mix( rock, rL, smoothstep( .54, .74, lay * .55 + fineBed * .30 + D.r * .15 ) * ( .35 + .65 * rA.x ) ); rock *= mix( 1., .72 + .5 * fineBed, rA.x * steep * kB ); rock *= .80 + .40 * D.b;
-          vec3 drift = mix( rG, rS, smoothstep( .42, .60, B.g * .5 + D.g * .5 ) ) * ( .78 + .44 * D.a ); vec3 c = mix( rock, drift, loose * ( 1. - .55 * smoothstep( .55, .75, D.b ) ) );
+          vec3 drift = mix( rG, rS, smoothstep( .42, .60, B.g * .5 + D.g * .5 ) ) * ( .78 + .44 * D.a ); // loose ground: stones of a hand's size among finer stuff, each its own shade
+          float near = 1. - smoothstep( .05, .22, px / .3 ); if ( near > .02 && loose > .05 ) { vec2 q = p.xz / .16 + ( D.rg - .5 ) * 2., cell = floor( q ), bestId = vec2( 0. ); float best = 9.; vec2 dir = vec2( 0. ); for ( int a = -1; a < 2; a ++ ) for ( int b = -1; b < 2; b ++ ) { vec2 w = cell + vec2( a, b ), r = fract( sin( vec2( dot( w, vec2( 127.1, 311.7 ) ), dot( w, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ), o = w + .15 + .7 * r - q; float e = length( o ) / ( .28 + .42 * r.x * r.y * 2. ); if ( e < best ) { best = e; bestId = r; dir = o; } } float st1 = smoothstep( 1., .8, best ) * step( .35, bestId.y + B.r - .4 ) * near * loose; drift *= mix( 1., .62 + .85 * bestId.x, st1 ); drift *= 1. - .35 * near * smoothstep( .8, 1.05, best ) * smoothstep( 1.4, 1.05, best ); rkG.xz += dir * st1 * 1.5 * smoothstep( .1, 1., best ); }
+          vec3 c = mix( rock, drift, loose * ( 1. - .55 * smoothstep( .55, .75, D.b ) ) );
           c *= clamp( 1. + cav * 1.7, .38, 1.5 ) * mix( .42, 1., ao );
           float edge = rB.y > -1e5 ? smoothstep( 1.6 + 2.2 * ( D.r - .3 ), -.4, rkP.y - rB.y ) : 0., wet = clamp( max( rB.x * ( .35 + .65 * smoothstep( .40, .62, B.r * .6 + D.g * .4 + flow * .3 ) ), max( edge, flow * rB.x * 1.4 ) ), 0., 1. );
-          c *= mix( 1., .46, wet ); rkRough = mix( .96 - .1 * fineBed, mix( .52, .20, up * up ), wet ); diffuseColor.rgb = c; }`)
+          c *= mix( 1., .46, wet ); rkRough = mix( .96 - .1 * fineBed, mix( .70, .50, up * up ) + .22 * ( D.a - .5 ), wet ); diffuseColor.rgb = c; }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rkRough;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize( normal - ( viewMatrix * vec4( rkG, 0. ) ).xyz );')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= rkSun; reflectedLight.directSpecular *= rkSun;');
     };
-    m.defines = { ...(m.defines || {}), NREL: few ? 2 : 4 }; m.customProgramCacheKey = () => 'cosmos rock ' + land;
+    m.defines = { ...(m.defines || {}), NREL: few ? 3 : 5 }; m.customProgramCacheKey = () => 'cosmos rock ' + land;
     m.setRock = p => { Object.assign(o, p); for (const [k, n] of [['rD', 'dark'], ['rM', 'mid'], ['rL', 'light'], ['rS', 'scree'], ['rG', 'soil']]) cu[k].value.copy(lin(o[n])); cu.rA.value.set(o.strata, o.dip[0], o.dip[1], o.band); cu.rB.value.set(o.wet, o.water ?? -1e6, o.size, 0); return m; }; return m.setRock({});
   }
 
   // ------------------------------------------------------------------ the land
   async function terrain(S, opts = {}) {
-    tab(); const o = { size: 4000, height: null, erode: {}, rock: {}, detail: 1, eye: [0, 0], look: 0, rough: 1, seed: 1, water: null, shade: true, ...opts }, few = lite(), [ox, oz] = o.eye, sd = o.seed * 31, rest = () => window.K?.slice?.();
+    tab(); const o = { size: 4000, height: null, erode: {}, rock: {}, detail: 1, eye: [0, 0], look: 0, rough: 1, seed: 1, water: null, shade: true, stones: 1, ...opts }, few = lite(), [ox, oz] = o.eye, sd = o.seed * 31, rest = () => window.K?.slice?.();
     const first = o.height || ((x, z) => o.size * .05 * (fbm(x / o.size * 2.6, z / o.size * 2.6, sd, 4) - .45) * ss(60, 700, hypot(x - ox, z - oz)));
     const e = { strength: 1, slope: 1.1, steps: few ? 26 : 40, ...o.erode, ...(o.erode === false ? { steps: 0 } : {}) }, dry = !e.steps, n = min(few ? 256 : 560, Math.ceil(2 * o.size / (e.cell || o.size / 260)) + 8), worn = await sliced(carving({ ...e, n, cell: (2 * o.size + 200) / n, at: [ox, oz], height: first, seed: sd })), flow = dry ? () => 0 : worn.flow;
     const keep = e.keep || (() => 0), cellR = 2 * o.size / n;
@@ -219,8 +222,15 @@
       for (let j = 0; j < m0; j++) for (let i = 0; i < w2; i++) { const c = (s * per + i) % W, q = (j + j0) * W + c, d = j * w2 + i; P[d * 3] = ox + cs[c] * rs[j + j0]; P[d * 3 + 1] = hs[q]; P[d * 3 + 2] = oz + sn[c] * rs[j + j0]; for (let v = 0; v < 3; v++) Q[d * 3 + v] = nor[q * 3 + v]; for (let v = 0; v < 4; v++) A[d * 4 + v] = st[q * 4 + v]; }
       for (let j = 0; j < m0 - 1; j++) for (let i = 0; i < per; i++) { const a = j * w2 + i, b = a + 1, c = a + w2, d = c + 1; I[k++] = a; I[k++] = b; I[k++] = c; I[k++] = b; I[k++] = d; I[k++] = c; }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Q, 3)); g.setAttribute('aSt', new T.BufferAttribute(A, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); const x = new T.Mesh(g, mat); x.name = 'Land'; x.receiveShadow = true; x.castShadow = rb <= 1500; x.userData.keep = x.userData.noContact = true; group.add(x); } await rest(); }
+    // loose stone round the eye: many small, few large, half in the ground, thicker where it lies at the foot of something steep. Two shapes a form: near and large, or not
+    const stoneMat = o.stones > 0 && COSMOS.rock ? rockMaterial({ ...o.rock, strata: (o.rock.strata ?? .6) * .4, water: o.water }) : null; if (stoneMat) {
+      const R = K.rng(o.seed * 313 + 5), want = Math.round((few ? 600 : 2600) * o.stones), piles = Array.from({ length: 6 }, () => []), q = new T.Quaternion(), e3 = new T.Euler(), M4 = new T.Matrix4(), s3 = V(); let made = 0;
+      for (let i = 0; i < want * 3 && made < want; i++) { const r = 3 + 300 * pow(R(), 1.7), a = o.look * PI / 180 - PI / 2 + (R() < .7 ? (R() - .5) * 2.4 : R() * TAU), x = ox + cos(a) * r, z = oz + sin(a) * r, y = H(x, z), big = min(3.4, .13 * pow(R() + 1e-4, -.62)) * (.7 + r / 160); if (keep(x, z) > .3 || (o.water != null && y < o.water - big)) continue; const sl = hypot(H(x + 6, z) - H(x - 6, z), H(x, z + 6) - H(x, z - 6)) / 12; if (sl > .75 || R() > .28 + 1.6 * sl) continue;
+        q.setFromEuler(e3.set(R() * TAU, R() * TAU, R() * TAU)); piles[(made % 3) + (big / r > .018 ? 0 : 3)].push(M4.compose(V(x, y + big * .12, z), q, s3.set(big, big * (.6 + .5 * R()), big)).clone()); made++; if (made % 120 === 0) await rest(); }
+      piles.forEach((L, i) => { if (!L.length) return; const m = new T.InstancedMesh(COSMOS.rock(11 + i % 3, i < 3 ? (few ? 0 : 1) : 0), stoneMat, L.length); L.forEach((x, k) => m.setMatrixAt(k, x)); m.name = 'Stones'; m.frustumCulled = false; m.castShadow = i < 3; m.receiveShadow = true; m.userData.keep = true; group.add(m); });
+    }
     S.add(group);
-    return { mesh: group, material: mat, options: o, heightAt: H, flowAt: flow, low: lo, high: hi, normalAt(x, z, e = .6) { return V(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(); }, set(p) { mat.setRock({ ...(p.rock || {}), ...(p.wet != null ? { wet: p.wet } : {}) }); redraw(); return this; }, dispose() { group.removeFromParent(); for (const x of group.children) x.geometry.dispose(); mat.dispose(); redraw(); } };
+    return { mesh: group, material: mat, options: o, heightAt: H, flowAt: flow, low: lo, high: hi, normalAt(x, z, e = .6) { return V(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(); }, set(p) { for (const m of [mat, stoneMat]) m?.setRock({ ...(p.rock || {}), ...(p.wet != null ? { wet: p.wet } : {}) }); redraw(); return this; }, dispose() { group.removeFromParent(); for (const x of group.children) { if (x.isInstancedMesh) x.dispose(); else x.geometry.dispose(); } mat.dispose(); stoneMat?.dispose(); redraw(); } };
   }
 
   // ------------------------------------------------------------------ geysers
