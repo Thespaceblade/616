@@ -110,6 +110,8 @@ window.EVENTS = [
     text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
   { id: 'airForceOne', where: 'miami', y: 2012.97, year: '2012', title: 'The Air Force One rescue', place: 'High over the sea, off Miami', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
     text: 'Iron Man\'s Mark 42 armor holds a chain of thirteen people blown out of Air Force One. They fall hand in hand over the sea off Miami, below the smoking aircraft.' },
+  { id: 'houseParty', where: 'miami', y: 2012.98, year: '2012', title: 'House Party Protocol', place: 'The Norco, an oil tanker at a cargo port', boro: 'Miami', film: 'Iron Man 3', rel: '2013',
+    text: "Tony Stark's armors surround him and James Rhodes at a port by night. Behind them President Ellis hangs from a crane, locked in the Iron Patriot armor." },
   { id: 'svartalfheim', where: 'svartalfheim', y: 2012.99, year: '2013', title: 'Thor and Loki face Malekith', place: 'The black plain', boro: 'Svartalfheim', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor, Loki and Jane Foster face Malekith and Kurse on the black sand of Svartalfheim. A line of Dark Elf soldiers waits behind them, under their great ship." },
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',

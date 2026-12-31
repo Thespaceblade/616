@@ -80,6 +80,7 @@ engine: {
     malibuAttack: ['core/destruction.js', 'core/flight.js', 'core/glb.js', 'core/bell407.js', 'core/armor.js', 'core/armor-expo.js', 'core/armor-mark42.js', 'scenes/malibu-armor.js', 'scenes/malibu.js', 'scenes/cliffhouse.js', 'scenes/malibu-attack.js'],
     airForceOne: ['core/cloudsea.js', 'core/flight.js', 'core/glb.js', 'core/airforceone.js', 'core/armor.js', 'core/armor-expo.js', 'core/armor-mark42.js', 'scenes/malibu-armor.js', 'scenes/air-force-one-armor.js', 'scenes/air-force-one.js'],
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
+    houseParty: ['core/flight.js', 'core/glb.js', 'core/armor.js', 'core/armor-expo.js', 'core/armor-patriot.js', 'core/armor-party.js', 'core/destruction.js', 'core/port.js', 'core/armada.js', 'scenes/malibu-armor.js', 'scenes/house-party-suits.js', 'scenes/house-party.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'core/army.js', 'core/cast2011.js', 'core/cast-asgard.js', 'core/destroyer.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo-cast.js', 'scenes/puenteantiguo.js'],
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
@@ -104,6 +105,7 @@ engine: {
     'hydraTrain',
     'malibuFlight',
     'airForceOne',
+    'houseParty',
     'starkroof',
     'londonGreenwich',
     'londonBridge',
@@ -152,6 +154,7 @@ engine: {
     airForceOne: { at: [25.727, -80.093], r: 900, sky: 0, bare: true, away: true },
     hammercrater: { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true },
     starkroof: { at: [33.77, -118.19], r: 900, sky: 0, bare: true, away: true },
+    houseParty: { at: [25.774, -80.17], r: 900, sky: 0, bare: true, away: true },
     hydraFactory: { at: [47.2, 12.6], r: 900, sky: 0, bare: true, away: true },   // Krausberg is made up: a spot in the Austrian Alps stands for it
     svartalfheim: { at: [0, 0], r: 1400, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },   // one of the Nine Realms, by the way they share
     world: { at: [0, 0], r: 1000, bare: true } };
