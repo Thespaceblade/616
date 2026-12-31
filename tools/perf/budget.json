@@ -47,7 +47,10 @@
   "veniceRialto": { "ci": { "tris": 2683122, "calls": 328, "secs": 474.4 } },
   "asgard": { "ci": { "tris": 750450, "calls": 36, "secs": 55.9 } },
   "culver": { "ci": { "tris": 1470844, "calls": 117, "secs": 292.9, "views": { "quad": { "tris": 1162593, "calls": 79 }, "air": { "tris": 1500000, "calls": 147 } } } },
-  "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } }
+  "asgardAttack": { "ci": { "tris": 1504803, "calls": 87, "secs": 121.6 } },
+  "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } },
+  "svartalfheim": { "ci": { "tris": 1592537, "calls": 164, "secs": 150.4 } },
+  "hammercrater": { "ci": { "tris": 1429943, "calls": 330, "secs": 97.3, "views": { "crane": { "tris": 1469554, "calls": 267 }, "wide": { "tris": 1597320, "calls": 416 } } } }
  },
  "environments": {
   "local": { "renderer": "a Mac's GPU (Metal)" },
@@ -103,6 +106,9 @@
   "malibuFlight": 72,
   "asgard": 40,
   "culver": 427,
-  "malibuAttack": 116
+  "asgardAttack": 67,
+  "malibuAttack": 116,
+  "svartalfheim": 145,
+  "hammercrater": 121
  }
 }
