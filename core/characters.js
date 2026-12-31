@@ -2346,7 +2346,8 @@ window.CH = (() => {
   const STATURE={cap:1.86,'cap-ww2':1.86,ironman:1.93,'ironman-mk50':1.87,thor:1.93,'thor-street':1.93,loki:1.88,'loki-muzzled':1.88,'loki-suit':1.88,blackwidow:1.65,katebishop:1.68,
     hawkeye:1.76,'hawkeye-2021':1.76,strange:1.84,wong:1.76,docock:1.76,falcon:1.79,daredevil:1.79,bullseye:1.79,sentry:1.86,kingpin:1.97,'spiderman-tasm':1.79};
   function figure(S,kind,x,z,{ry=0,y=0,scale=1,pose='stand',phase=0,carry=false,armor='',outfit='',
-    externalArms=false,spiderLegs=false,targets=[],build:buildOpt='',hair:hairOpt='',beard:beardOpt,hands:handOpt='',hood=true,hatted=false,sleeves='',coat=null,skirt:gown=null,lod}={}){
+    externalArms=false,spiderLegs=false,targets=[],build:buildOpt='',hair:hairOpt='',beard:beardOpt,hands:handOpt='',hood=true,hatted=false,hairTone='',sleeves='',coat=null,skirt:gown=null,lod}={}){
+    // hairTone: the colour of the hair, the brows and the scalp under it, instead of the figure's own.
     // Clothes a scene may ask for on a civilian: sleeves:'short' (bare arms below a T-shirt's sleeve), coat:{len,open,flare} (a
     // suit's jacket goes on down as an overcoat; outfit 'longcoat' is one in leather over a roll-neck), skirt:{len,color,hose} (on a female build).
     // hatted: true grows no hair where a hat will sit (WEAR.hat).
@@ -2764,7 +2765,7 @@ window.CH = (() => {
     const hairTint=()=>{const a=new T.Color(hairColor),b=new T.Color(skin);return ['r','g','b'].map((k,i)=>+Math.min(1.1,Math.max(.05,a[k]*(shade?shade[i]:1)*.8/Math.max(.02,b[k]))).toFixed(3));};
     // Brows under black hair are browner than it is, under fair hair darker.
     const browTint=()=>{const c=new T.Color(hairColor),l=.21*c.r+.72*c.g+.07*c.b;return +Math.min(2,Math.max(.55,Math.sqrt(.05/Math.max(.002,l)))).toFixed(2);};
-    const hairColor=voided?skin:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('docock')?'#4a3324':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
+    const hairColor=voided?skin:hairTone?hairTone:is('blackwidow')?'#863824':is('sentry','thor','thor-street')?'#d0a560':outfit==='mj'?'#301c19':outfit==='casual'?'#af8049':is('docock')?'#4a3324':is('civilian','hawkeye','hawkeye-2021')?brown:'#211e22';
     if(mk50)helmet50(head,shell,gilt,material('#17131a',.45),nanoPlain('#5a606a'));else if(iron)helmet(head,plated,gilt,gun);
     else if(voided)ball(head,skin,0,0,0,.127,.159,.136);
     else if(spidey||is('bullseye'))at(head,maskGeo,fabric);
