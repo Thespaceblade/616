@@ -85,7 +85,7 @@ engine: {
     puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'core/army.js', 'core/cast2011.js', 'core/cast-asgard.js', 'core/destroyer.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo-cast.js', 'scenes/puenteantiguo.js'],
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
     asgardBridge: ['core/crossings.js', 'core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'scenes/asgard-bridge.js'],
-    asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
+    asgardAttack: ['core/crossings.js', 'core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/crossings.js', 'core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
@@ -148,7 +148,7 @@ engine: {
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
     malibuFlight: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
     puenteantiguo: { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true },
-    asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true },
+    asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },
     asgardBridge: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true, via: 'bifrost' },
     malibuAttack: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
     airForceOne: { at: [25.727, -80.093], r: 900, sky: 0, bare: true, away: true },
