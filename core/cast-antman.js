@@ -31,7 +31,14 @@ window.ANTMAN = (() => {
   const on = (parent, g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
   const mesh = (pos, uv, idx) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
   // The height is a factor on the figure's own scale, kept so that it can be set again.
-  function resize(f, size) { const k = f.userData.k0 ??= f.scale.x; f.userData.size = size; f.scale.setScalar(k * size / FULL); return f; }
+  // three.js takes the height of a bump map in metres of the scene, so on a small man the leather would be 100 times too rough: his relief
+  // shrinks with him, on materials of his own (core/scale.js does the same for a figure that changes while it is watched).
+  function relief(f) {
+    const own = new Map(), twin = m => { if (!m?.bumpMap) return m; if (!own.has(m)) own.set(m, { w: K.twin(m), b: m.bumpScale }); return own.get(m).w; };
+    f.traverse(o => { if (o.isMesh && o.material) { o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); if (o.userData.kit?.bumpMap) o.userData.kit = twin(o.userData.kit); } });
+    return k => { for (const { w, b } of own.values()) w.bumpScale = b * k; };
+  }
+  function resize(f, size) { const k = f.userData.k0 ??= f.scale.x; f.userData.size = size; f.scale.setScalar(k * size / FULL); if (f.userData.relief || size !== FULL) (f.userData.relief ??= relief(f))(size / FULL); return f; }
   const done = (f, name, o) => { f.name = name; return o.size ? resize(f, o.size) : f; };
 
   // ---------- what the suits are made of
