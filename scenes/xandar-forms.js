@@ -51,12 +51,12 @@ window.XANDAR_FORMS = (() => {
   };
   function make({ lite = false } = {}) { const out = {}; for (const [k, f] of Object.entries(FORMS)) { const h = heap(); f(h); out[k] = h.geometry(); }
     // trees: a crown of broad leaf masses, one of a single mass for far ones, and a round-headed palm
-    const crown = (d, n, rough) => { const h = heap(); h.rod('#5d4a36', [0, 0, 0], [0, .5, 0], .05, .035, 4); for (let i = 0; i < n; i++) { const a = i * 2.4, r = n > 1 ? .26 : 0, g = new T.IcosahedronGeometry(1, d), P = g.attributes.position; for (let j = 0; j < P.count; j++) { const x = P.getX(j), y = P.getY(j), z = P.getZ(j), k = 1 + rough * sin(x * 9 + i) * sin(y * 8 + 2) * sin(z * 9 + 4); P.setXYZ(j, x * k, y * k, z * k); } h.add(g, i % 2 ? '#dcdcd0' : '#ffffff', { x: cos(a) * r, y: .62 + .13 * sin(i * 2.1), z: sin(a) * r, s: n > 1 ? [.31, .27, .31] : [.5, .4, .5] }); } return h.geometry(); };
-    out.tree = crown(1, lite ? 2 : 4, .16); out.bush = crown(0, 1, 0);
+    const crown = (d, n, rough) => { const h = heap(); if (n > 1) h.rod('#5d4a36', [0, 0, 0], [0, .5, 0], .05, .035, 4); for (let i = 0; i < n; i++) { const a = i * 2.4, r = n > 1 ? .26 : 0, g = new T.IcosahedronGeometry(1, d), P = g.attributes.position; for (let j = 0; j < P.count; j++) { const x = P.getX(j), y = P.getY(j), z = P.getZ(j), k = 1 + rough * sin(x * 9 + i) * sin(y * 8 + 2) * sin(z * 9 + 4); P.setXYZ(j, x * k, y * k, z * k); } h.add(g, i % 2 ? '#dcdcd0' : '#ffffff', { x: cos(a) * r, y: n > 1 ? .62 + .13 * sin(i * 2.1) : .42, z: sin(a) * r, s: n > 1 ? [.31, .27, .31] : [.5, .4, .5], smooth: true }); } return h.geometry(); };
+    out.tree = crown(1, lite ? 2 : 3, .22); out.bush = crown(0, 1, 0);
     { const h = heap(); h.rod('#8c7455', [0, 0, 0], [.03, .5, .02], .034, .024, 6); h.rod('#8c7455', [.03, .5, .02], [.02, .92, .05], .024, .02, 6); for (let i = 0; i < 26; i++) { const a = i * 2.39996, e = 1.25 - i / 26 * 2.1, L = .36, P = [0, .5, 1].map(u => { const d = L * u, y = .94 + sin(e) * d - .16 * u * u; return [.02 + cos(a) * cos(e) * d, y, .05 + sin(a) * cos(e) * d]; }), w = .036, sx = -sin(a) * w, sz = cos(a) * w, q = (p, k, dy = 0) => [p[0] + sx * k, p[1] + dy, p[2] + sz * k], c = i % 2 ? '#ffffff' : '#d6dcc6'; for (const s of [-1, 1]) { const A = P[0], B = q(P[1], s, -.02), C = P[1], D = P[2]; h.tri(A, s > 0 ? B : C, s > 0 ? C : B, c); h.tri(A, s > 0 ? C : B, s > 0 ? B : C, c); h.tri(C, s > 0 ? B : D, s > 0 ? D : B, c); h.tri(C, s > 0 ? D : B, s > 0 ? B : D, c); } } out.palm = h.geometry(); }
     return out; }
 
-  function material(o = {}) {
+  function material(o = {}, leaf = false) {
     const m = K.mat({ color: '#ffffff', vertexColors: true, roughness: .62, metalness: 0, ...o }), { NOISE, noise } = COSMOS.kit;
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, noise()); sh.vertexShader = 'attribute float aW; varying float vW; varying vec3 fP, fN;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec4 q = vec4( transformed, 1. ); vec3 n = objectNormal;
@@ -68,8 +68,9 @@ window.XANDAR_FORMS = (() => {
         { float d = length( vViewPosition ), k = 1. - smoothstep( 500., 2600., d ), side = smoothstep( .75, .4, abs( fN.y ) ), y = fP.y / 3.7, f = fract( y ), a = dot( fP.xz, vec2( - fN.z, fN.x ) ) / 2.9, w = fwidth( y ) * 1.2, b = smoothstep( .28 - w, .28 + w, f ) * smoothstep( .86 + w, .86 - w, f ), wa = fwidth( a ) * 1.2, mull = smoothstep( .06 - wa, .06 + wa, abs( fract( a ) - .5 ) * -1. + .5 ); vec4 n = n4( fP / 23. );
           float glass = vW * side * mix( .42, b * mix( .8, mull, 1. - smoothstep( .3, 1., wa ) ), k * ( 1. - smoothstep( .5, 1.4, w ) ) ); fG = glass; vec2 id = floor( vec2( a, y ) ); float r = fract( sin( dot( id, vec2( 12.99, 78.23 ) ) ) * 43758.5 );
           diffuseColor.rgb *= .86 + .24 * n.r; diffuseColor.rgb *= 1. - .16 * smoothstep( .4, .7, n.g ) * side; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .055, .085, .10 ) * ( .6 + .9 * r ), glass * .92 ); }`)
+        .replace('#include <normal_fragment_maps>', leaf ? '#include <normal_fragment_maps>\n { float k = 1. - smoothstep( 60., 420., length( vViewPosition ) ); vec4 a = n4( fP / 2.1 ), b = n4( fP / .7 + 3. ); float hole = smoothstep( .38, .60, a.r * .6 + b.g * .4 ); diffuseColor.rgb *= mix( 1., .35 + .95 * hole, k ); normal = normalize( normal + ( viewMatrix * vec4( ( a.rgb - .5 ) * 2.2 * k + ( b.rgb - .5 ) * 2.6 * k * k, 0. ) ).xyz ); }' : '#include <normal_fragment_maps>')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, .14, fG );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix( metalnessFactor, .25, fG );'); };
-    m.customProgramCacheKey = () => 'xandar forms'; return m;
+    m.customProgramCacheKey = () => 'xandar forms' + leaf; return m;
   }
 
   // ---------- the headquarters: a block of 150 by 130 and 250 m high, each face split by slanting cracks into slabs; behind the cracks, floors of lit windows
@@ -90,7 +91,7 @@ window.XANDAR_FORMS = (() => {
         for (let i = 1; i + 1 < P.length; i++) stone.tri(at(P[0], e), at(P[i], e), at(P[i + 1], e), k); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; stone.quad(at(a, -6), at(b, -6), at(b, e), at(a, e), k); }
       }
     }
-    for (let i = 0; i < 9; i++) stone.box('#a89a86', (R() - .5) * 104, H - 27, (R() - .5) * 84, 16 + 20 * R(), 5 + 12 * R(), 14 + 16 * R(), { ry: R() });
+    stone.box('#8f8270', 0, H - 26, 0, WX - 10, 5, WZ - 10); for (let i = 0; i < 34; i++) stone.box(['#a89a86', '#9f917e', '#b3a48e'][i % 3], (R() - .5) * 112, H - 23, (R() - .5) * 90, 14 + 24 * R(), 4 + 17 * R(), 12 + 20 * R(), { ry: (R() - .5) * .5, rz: (R() - .5) * .08 });
     // its foot: courses of stone on the rock, and a stair up to the front
     for (let i = 0; i < 4; i++) stone.box('#a4947c', 0, -14 + i * 4, 0, WX + 40 - i * 9, 4, WZ + 40 - i * 9); for (let i = 0; i < 12; i++) stone.box('#c2b299', 0, -12 + i * 1.1, WZ / 2 + 34 - i * 2, 44, 1.1, 2.4);
     metal.push({ x: 34, y: 118, z: WZ / 2 + 13, ry: .0, r: 66 }, { x: -WX / 2 - 9, y: 132, z: WZ / 2 - 6, ry: -.9, r: 56 }, { x: WX / 2 + 10, y: 112, z: -8, ry: PI / 2 - .1, r: 52 }, { x: -20, y: 124, z: -WZ / 2 - 12, ry: PI, r: 60 });
