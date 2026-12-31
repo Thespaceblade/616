@@ -21,14 +21,14 @@ window.MORAG = window.MORAG || {};
   const LAYOUT = () => ({
     set: { seed: 1, rain: 1, steam: 1, ruins: true, rocks: 1 },
     arches: [
-      { x: 44, z: -196, ry: .22, span: 128, rise: 84, thick: 21, deep: 30, seed: 2 }, { x: -92, z: -318, ry: -.5, span: 84, rise: 66, thick: 15, deep: 20, seed: 5 },
+      { x: 14, z: -205, ry: .12, span: 142, rise: 92, thick: 21, deep: 30, seed: 2 }, { x: -92, z: -318, ry: -.5, span: 84, rise: 66, thick: 15, deep: 20, seed: 5 },
       { x: 210, z: -760, ry: .4, span: 300, rise: 230, thick: 52, deep: 70, seed: 7, y: 40 }, { x: -120, z: 250, ry: .3, span: 150, rise: 104, thick: 25, deep: 34, seed: 11 },
     ],
     geysers: [{ x: -52, z: -66, height: 46, width: 4, every: 17, last: 8, start: 3 }, { x: 60, z: -128, height: 62, width: 5, every: 23, last: 9, start: 9 }, { x: -34, z: -232, height: 54, width: 4.5, every: 19, last: 8, start: 0 },
       { x: 46, z: -330, height: 70, width: 5, every: 29, last: 11, start: 5 }, { x: 52, z: 120, height: 58, width: 5, every: 21, last: 9, start: 6 }, { x: -190, z: -420, height: 96, width: 8, every: 31, last: 12, start: 2 }],
   });
   const VIEWS = {
-    main: { name: 'The dead sea', p: [8, 7.5, 62], t: [-4, 17, -80], fov: 50, tall: { fov: 66, t: [0, 19, -80] } },
+    main: { name: 'The dead sea', p: [8, 7.5, 62], t: [-40, 15, -72], fov: 48, tall: { fov: 64, t: [-6, 19, -80] } },
     vault: { name: 'Inside the temple', p: [1.6, 2.6, 1.5], t: [-.3, 4.4, -26], fov: 56, tall: { fov: 74 } },
   };
   const lite = () => LOOK.state.tier !== 'full', ROCK = { dark: '#2a2623', mid: '#5b5046', light: '#93826e', soil: '#453c33', scree: '#6a5d50', strata: .85, dip: [.07, .03], band: 11, wet: .46 }, rock = o => COSMOS.rockMaterial({ ...ROCK, ...o });   // one rock for the land and all that stands on it, so its beds run through
@@ -38,7 +38,7 @@ window.MORAG = window.MORAG || {};
   async function valley(S, L, v, pause) {
     const few = lite(), set = L.set, land = LAND.make({ seed: set.seed }), sun = { bearing: 318, height: 17 };
     COSMOS.air(S, { sun: { at: sun, colour: '#ffdcae', key: 2.5 }, fill: { sky: '#8fb6c4', ground: '#4a4037', k: 1.2 }, top: '#1f5f7c', mid: '#8fc0b4', haze: { color: '#87a6a4', near: 260, far: 5200, haze: .00022, height: 260 }, weather: set.rain ? 'rain' : 'none', look: 'golden', size: 420, at: [0, 0, -60] });
-    COSMOS.clouds(S, { base: 620, cover: .72, scale: 1300, breaks: [{ at: sun, size: 34, soft: .6 }, { at: { bearing: 20, height: 24 }, size: 26, soft: .5 }, { at: { bearing: 170, height: 20 }, size: 30, soft: .5 }], colour: '#7f9793', dark: '#23323a', lit: '#ffd59a', wind: [9, 3], scud: few ? 0 : .6, shadow: .35 });
+    COSMOS.clouds(S, { base: 620, cover: .9, scale: 1300, breaks: [{ at: sun, size: 20, soft: .8 }, { at: { bearing: 24, height: 13 }, size: 15, soft: .8 }, { at: { bearing: 170, height: 14 }, size: 16, soft: .8 }], colour: '#7f9793', dark: '#23323a', lit: '#ffd59a', wind: [9, 3], scud: few ? 0 : .6, shadow: .35 });
     await pause();
     const site = (x, z) => max(land.way(x, z), hypot(x - TX, z - TZ - 14) < 46 ? 1 : 0);
     const ground = await COSMOS.terrain(S, { size: 5200, height: land.H, erode: { strength: .55, slope: 1.7, keep: site }, rock: ROCK, rough: 1.25, eye: [v.p[0], v.p[2]], look: 0, water: 0, seed: set.seed });
@@ -49,7 +49,7 @@ window.MORAG = window.MORAG || {};
     // ---------- rocks: a few shapes, many places
     const R = K.rng(set.seed * 77 + 9), kinds = [[1, { tall: 2.6, fine: 9 }], [2, { tall: 1.7, fine: 9, lean: .4 }], [3, { tall: 3.4, planes: 9, fine: 9 }], [4, { tall: 1.1, planes: 12, fine: 7 }], [5, { tall: 2.1, planes: 8, fine: 8, lean: .5 }]].map(([s, o]) => ({ g: LAND.fang(s, { ...o, size: 5 }), at: [] })), mat = rock({ water: 0 }), hewn = rock({ strata: .3, wet: .45, water: 0 });
     for (const s of [6, 7, 8]) kinds.push({ g: LAND.fang(s, { tall: .7 + .3 * (s % 3), planes: 9, fine: 4, size: 5 }), at: [] });   // small stones, few faces
-    const put = (k, x, z, s, sink = .2) => { if (site(x, z) > .02 && s > .25 || s > .5 && hypot(x - v.p[0], z - v.p[2]) < 14 + 11 * s) return; if (s > 1.2 && z < v.p[2] && abs(x - v.p[0] - (v.t[0] - v.p[0]) * (v.p[2] - z) / (v.p[2] - v.t[2])) < 9 + s * 2 + (v.p[2] - z) * .10) return; /* the opening view stays open */ kinds[k].at.push([x, H(x, z) - s * sink, z, s]); };
+    const put = (k, x, z, s, sink = .2) => { if (site(x, z) > .02 && s > .25 || s > .5 && hypot(x - v.p[0], z - v.p[2]) < 14 + 11 * s) return; if (s > 1.2 && z < v.p[2] && z > TZ && abs(x - v.p[0] - (TX - v.p[0]) * (v.p[2] - z) / (v.p[2] - TZ)) < 9 + s * 3 + (v.p[2] - z) * .05) return; /* the sight of the temple stays open */ kinds[k].at.push([x, H(x, z) - s * sink, z, s]); };
     const n = (few ? .45 : 1) * set.rocks;
     for (let i = 0; i < 260 * n; i++) { const z = 200 - R() * 700, side = R() < .5 ? -1 : 1, x = land.mid(z) + side * land.half(z) * (.55 + .75 * R()), s = 1.5 + 8.5 * R() ** 3; put(R() * 5 | 0, x, z, s); for (let q = 0; q < 3; q++) put(R() * 5 | 0, x + (R() - .5) * s * 4, z + (R() - .5) * s * 4, s * (.2 + .35 * R())); }
     for (let i = 0; i < 1500 * n; i++) { const r = 5 + 130 * R() ** 1.5, a = R() * TAU, x = v.p[0] + cos(a) * r, z = v.p[2] - 20 + sin(a) * r; put(5 + (R() * 3 | 0), x, z, .08 + .7 * R() ** 5, .3); }
@@ -73,7 +73,7 @@ window.MORAG = window.MORAG || {};
     COSMOS.geysers(S, { spots: L.geysers.map(g => ({ at: [g.x, max(0, H(g.x, g.z)), g.z], ...g, lean: [.08, .02] })), wind: [5, 1.5], steam: set.steam, colour: '#e3ebe6' });
     // steam and spray that hang in the hollows
     const puffs = []; for (let i = 0; i < (few ? 24 : 64) * set.steam; i++) { const z = 60 - R() * 620, x = land.mid(z) + (R() - .5) * 2.2 * land.half(z), s = 22 + 46 * R(); if (hypot(x - v.p[0], z - v.p[2]) < 55) continue; puffs.push({ p: [x, max(0, H(x, z)) + s * .12, z], s, c: [.50, .56, .55], a: .05 + .07 * R(), heat: 0 }); } if (puffs.length) K.fx.billows(S, puffs, { name: 'Steam', relief: .3, order: 4 });
-    COSMOS.approach(S, { planet: { surface: { like: 'rock', seaLevel: .12, sea: '#26393a', low: '#3a3129', mid: '#66553f', high: '#9a8061', relief: 1.6 }, clouds: { cover: .5, storms: 6, swirl: 1.4, colour: '#b9c0b6' }, air: { colour: '#47767e', thick: .5, haze: .06 }, power: .42, sun }, space: { nebula: 'teal' }, cloud: '#a9bcb6' });
+    COSMOS.approach(S, { mid: .5, veil: .07, planet: { surface: { like: 'rock', seaLevel: .12, sea: '#26393a', low: '#3a3129', mid: '#66553f', high: '#9a8061', relief: 1.6 }, clouds: { cover: .5, storms: 6, swirl: 1.4, colour: '#b9c0b6' }, air: { colour: '#47767e', thick: .5, haze: .06 }, power: .42, sun }, space: { nebula: 'teal' }, cloud: '#a9bcb6' });
     S.far = 9000; S.orbit = { dist: [.3, 1.5], polar: [.9, 1.66] }; S.maxPolar = 1.66; S.solid = (x, z) => max(0, H(x, z)) + .5; S.shadowSpan = 90;
     return H;
   }

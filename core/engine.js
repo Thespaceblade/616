@@ -81,7 +81,7 @@ engine: {
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
-    morag: ['core/effects.js', 'core/cosmos.js', 'core/cosmos-land.js', 'scenes/morag-land.js', 'scenes/morag-ruins.js', 'scenes/morag-event.js', 'scenes/morag.js'],   // it opens on its page in dev/ only
+    morag: ['core/effects.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/cosmos-rocks.js', 'scenes/morag-land.js', 'scenes/morag-ruins.js', 'scenes/morag-event.js', 'scenes/morag.js'],   // it opens on its page in dev/ only
     asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
