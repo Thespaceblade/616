@@ -8,8 +8,8 @@
   // Where to stand. The first is the main view; the arrows on the page go through the three.
   const VIEWS = {
     bench: { name: 'The workbench, as a person sees it', p: [.34, .58, .92], t: [.03, .02, -.05], fov: 42, scale: { size: 1.7, room: 4, aperture: 0, floor: -.2 } },
-    small: { name: 'As Ant-Man sees it', p: [.0255, .0115, .0505], t: [-.0015, .0088, -.004], fov: 44, scale: { size: .015, room: 4, aperture: 22, floor: .0035 } },
-    drop: { name: 'Smaller than a millimetre, at the foot of a drop of water', p: [.0142, .00062, .0121], t: [.0122, .00052, .0098], fov: 46, scale: { size: .0005, room: 4, aperture: 40, floor: .00012 } },
+    small: { name: 'As Ant-Man sees it', p: [.0255, .0115, .0505], t: [-.0008, .0088, 0], fov: 44, scale: { size: .015, room: 4, aperture: 22, floor: .0035 } },
+    drop: { name: 'Smaller than a millimetre, at the foot of a drop of water', p: [.0142, .00062, .0121], t: [.0122, .00052, .0098], fov: 46, scale: { size: .0005, room: 4, floor: .00012 } },
   };
 
   const shade = m => { m.castShadow = m.receiveShadow = true; return m; };
@@ -76,7 +76,7 @@
       const main = VIEWS[Q.get('view')] || VIEWS.bench;
       SCALE.use(S, main.scale); S.views = VIEWS; S.maxPolar = PI * .62;
       room(S); await SC._h.pause(); bench(S); await SC._h.pause();
-      const o = { pose: Q.get('pose') || 'stand', ry: .35 }, f = S.man = window.ANTMAN ? ANTMAN.antman(S, 0, 0, o) : CIVILWAR.antman(S, 0, 0, o);
+      const o = { pose: Q.get('pose') || 'stand', ry: .35 }, f = S.man = ANTMAN.antman(S, 0, 0, o);
       S.shrink = SCALE.resize(S, f, { from: 1.79, to: .015, at: [0, 0, 0] }); S.shrink.set(1);
       S.cam = { p: main.p, t: main.t, fov: main.fov }; S.camPlanned = true; S.swing = 0; S.near = .01; S.far = 9000; S.still = .1; S.opening = false;
       S.orbit = { dist: [.25, 3], polar: [.2, PI * .6] };

@@ -12,7 +12,7 @@ window.LOOK = (() => {
   const L = {
     tier: pinned === 'lite' || pinned === 'full' ? pinned
       : (innerWidth < 760 || (coarse && Math.min(screen.width, screen.height) < 820)) ? 'lite' : 'full',
-    cine: q.get('cine') !== '0', ao: q.get('ao') !== '0', bloom: q.get('bloom') !== '0', ssr: q.get('ssr') !== '0', wide: q.get('wide') !== '0', blobs: q.get('blobs') !== '0',
+    cine: q.get('cine') !== '0', ao: q.get('ao') !== '0', bloom: q.get('bloom') !== '0', ssr: q.get('ssr') !== '0', dof: q.get('dof') !== '0', wide: q.get('wide') !== '0', blobs: q.get('blobs') !== '0',
     stats: { ms: 0, fps: 0, level: 0 }, scale: 1,
   };
 
@@ -1207,7 +1207,64 @@ window.LOOK = (() => {
       + texture2D( tSrc, min( p + texel * vec2( -1.5, .5 ), uvMax ) ) + texture2D( tSrc, min( p + texel * vec2( .5, .5 ), uvMax ) ); }
     void main() { vec2 p = vUv * scale; gl_FragColor = ( block( p ) * 2. + block( p + vec2( 0., 4. * texel.y ) ) + block( p - vec2( 0., 4. * texel.y ) ) ) / 16.; }`,
     { tSrc: U(null), scale: U(v2()), texel: U(v2()), uvMax: U(v2()) });
+  // ---------- depth of field, for scenes that ask for it (S.dof, from core/scale.js): what a lens with that f-number would leave
+  // sharp. Half the size of the picture, in three steps: the picture with its shading laid in and how far each pixel is out of focus;
+  // the largest blur near each spot, so that a sharp place knows of a blurred thing in front of it; and the blur itself, for what lies
+  // behind the focus and what lies before it apart. A thing in focus never gives its colour to the blur behind it, so it has no halo.
+  // soft( z ): radius of the disc a point spreads to, in pixels of the half-size picture; less than nothing in front of the focus.
+  // disc: how much it blurs far off, the focus, the most there may be, and how far each side of the focus all stays sharp.
+  const SOFT = 'uniform vec4 disc; float soft( float z ) { float e = z - disc.y; e = sign( e ) * max( abs( e ) - disc.w, 0. ); return clamp( disc.x * e / z, - disc.z, disc.z ); }';
+  const mLens = pass(`${DEPTH} ${SOFT} uniform sampler2D tColor, tAO, tSSR; uniform vec2 sAO, mAO, eAO; uniform vec3 aoTint, upV; uniform float aoK, cap; varying vec2 vUv;
+    void main() {
+      vec2 px = .5 / ( vec2( textureSize( tDepth, 0 ) ) * sDepth ), uv[ 4 ]; uv[ 0 ] = vUv - px; uv[ 1 ] = vUv + px * vec2( 1., -1. ); uv[ 2 ] = vUv + px * vec2( -1., 1. ); uv[ 3 ] = vUv + px;
+      vec4 r; for ( int i = 0; i < 4; i ++ ) r[ i ] = soft( zOf( rawDepth( uv[ i ] ) ) );
+      float lo = min( min( r.x, r.y ), min( r.z, r.w ) ), hi = max( max( r.x, r.y ), max( r.z, r.w ) ), c = lo < - .5 ? lo : hi, sum = 0.; vec3 col = vec3( 0. ); float gloss = 0.;
+      for ( int i = 0; i < 4; i ++ ) {
+        vec4 p = textureLod( tColor, min( uv[ i ] * sDepth, mDepth ), 0. ); vec3 k = p.rgb == p.rgb ? min( p.rgb, vec3( cap ) ) : vec3( 0. );
+        float w = 1. / ( .3 + abs( r[ i ] - c ) ) / ( 1. + max( k.r, max( k.g, k.b ) ) * 4. / cap ); col += k * w; gloss += ( 1. - p.a ) * w; sum += w;
+      }
+      col /= sum; gloss /= sum;
+      vec2 a = vUv * sAO;
+      #ifdef USE_AO
+        float ao = .25 * ( texture2D( tAO, min( a - eAO, mAO ) ).x + texture2D( tAO, min( a + eAO * vec2( 1., -1. ), mAO ) ).x + texture2D( tAO, min( a + eAO * vec2( -1., 1. ), mAO ) ).x + texture2D( tAO, min( a + eAO, mAO ) ).x );
+        col *= mix( vec3( 1. ), vec3( pow( ao, 1.5 * aoK ) ), aoTint );
+      #endif
+      #ifdef USE_SSR
+        if ( gloss > .04 ) { vec4 rf = texture2D( tSSR, min( a, mAO ) ); float t = clamp( - dot( normalize( posAt( vUv, 1. ) ), upV ), 0., 1. ); rf *= gloss * mix( .1, .92, pow( 1. - t, 3. ) ); col = col * ( 1. - rf.a ) + rf.rgb; }
+      #endif
+      gl_FragColor = vec4( col, c );
+    }`, { tDepth: U(null), sDepth: U(v2()), mDepth: U(v2()), logFar: U(1), zLin: U(v2()), proj: U(new T.Vector4()), disc: U(new T.Vector4()), tColor: U(null), tAO: U(null), tSSR: U(null), sAO: U(v2()), mAO: U(v2()), eAO: U(v2()), aoTint: U(new T.Vector3(1, 1, 1)), upV: U(new T.Vector3(0, 1, 0)), aoK: U(1), cap: U(8) });
+  // The nearest thing's blur within a tile of 16 pixels, then among the tiles round it: x, how far it spreads.
+  const mTile = pass(`uniform sampler2D tSrc; uniform vec2 scale, texel, uvMax; varying vec2 vUv;
+    void main() { float m = 0.; for ( int y = 0; y < 8; y ++ ) for ( int x = 0; x < 8; x ++ ) { vec2 o = ( vec2( float( x ), float( y ) ) * 2. - 7. );
+      vec4 q = vec4( textureLod( tSrc, min( vUv * scale + ( o + vec2( -.5, -.5 ) ) * texel, uvMax ), 0. ).a, textureLod( tSrc, min( vUv * scale + ( o + vec2( .5, -.5 ) ) * texel, uvMax ), 0. ).a, textureLod( tSrc, min( vUv * scale + ( o + vec2( -.5, .5 ) ) * texel, uvMax ), 0. ).a, textureLod( tSrc, min( vUv * scale + ( o + vec2( .5, .5 ) ) * texel, uvMax ), 0. ).a );
+      m = max( m, - min( min( q.x, q.y ), min( q.z, q.w ) ) ); } gl_FragColor = vec4( m, 0., 0., 1. ); }`, { tSrc: U(null), scale: U(v2()), texel: U(v2()), uvMax: U(v2()) });
+  const mWide = pass(`uniform sampler2D tSrc; uniform vec2 scale, texel, uvMax; varying vec2 vUv;
+    void main() { float m = 0.; for ( int y = -2; y < 3; y ++ ) for ( int x = -2; x < 3; x ++ ) { float r = textureLod( tSrc, min( vUv * scale + vec2( float( x ), float( y ) ) * texel, uvMax ), 0. ).x; if ( r > ( length( max( vec2( abs( float( x ) ), abs( float( y ) ) ) - 1., 0. ) ) ) * 16. ) m = max( m, r ); } gl_FragColor = vec4( m, 0., 0., 1. ); }`,
+    { tSrc: U(null), scale: U(v2()), texel: U(v2()), uvMax: U(v2()) });
+  // Taps on a spiral, turned from pixel to pixel in blocks of 4 x 4, which mOut takes together again.
+  const mBlur = pass(`uniform sampler2D tSrc, tNear; uniform vec2 scale, texel, uvMax, sNear, mNear; varying vec2 vUv;
+    vec4 at( vec2 o ) { return textureLod( tSrc, clamp( vUv * scale + o * texel, texel * .5, uvMax ), 0. ); }
+    void main() {
+      vec4 me = at( vec2( 0. ) ); float th = 6.2831853 * fract( 52.9829189 * fract( dot( floor( mod( gl_FragCoord.xy, 4. ) ), vec2( .06711056, .00583715 ) ) ) ), n = float( TAPS );
+      #ifdef NEAR
+        float R = textureLod( tNear, min( vUv * sNear, mNear ), 0. ).x; if ( R < .75 ) { gl_FragColor = vec4( 0. ); return; }
+        // Each point in front of the focus spreads over its own disc, and counts for less the wider it spreads.
+        vec3 sum = vec3( 0. ); float all = 0., part = R * R / n;
+        for ( int i = 0; i < TAPS; i ++ ) { float d = sqrt( ( float( i ) + .5 ) / n ) * R, a = th + float( i ) * 2.39996323; vec4 s = at( vec2( cos( a ), sin( a ) ) * d ); float r = - s.a, w = smoothstep( .6, 2., r ) * clamp( r - d + 1., 0., 1. ) * part / max( r * r, 1. ); sum += s.rgb * w; all += w; }
+        float k = clamp( all * 1.05, 0., 1. ); gl_FragColor = vec4( sum / max( all, 1e-5 ) * k, k );
+      #else
+        float R = abs( me.a ); if ( R < .4 ) { gl_FragColor = me; return; }
+        vec3 sum = me.rgb * .5; float all = .5;
+        for ( int i = 0; i < TAPS; i ++ ) { float d = sqrt( ( float( i ) + .5 ) / n ) * R, a = th + float( i ) * 2.39996323; vec4 s = at( vec2( cos( a ), sin( a ) ) * d ); float w = me.a < 0. ? 1. : clamp( min( s.a, R ) - d + 1., 0., 1. ); sum += s.rgb * w; all += w; }
+        gl_FragColor = vec4( sum / all, me.a );
+      #endif
+    }`, { tSrc: U(null), tNear: U(null), scale: U(v2()), texel: U(v2()), uvMax: U(v2()), sNear: U(v2()), mNear: U(v2()) }, { TAPS: 32 });
+  const mClose = pass(mBlur.fragmentShader, mBlur.uniforms, { TAPS: 32, NEAR: 1 });
   const mOut = pass(`${DEPTH}
+    #ifdef USE_DOF
+      ${SOFT} uniform sampler2D tFar, tFront;
+    #endif
     uniform sampler2D tColor, tAO, tBloom, tSSR; uniform vec2 sAO, mAO, eAO, sBloom, mBloom;
     uniform float exposure, bloomK, aoK, sat, con, vig, glowK, fogNear, fogFar, aspect, air; uniform vec3 hazeCol, aoTint;
     uniform vec3 gain, lift, sunV, sunCol, upV;
@@ -1262,6 +1319,15 @@ window.LOOK = (() => {
           col = col * ( 1. - rf.a ) + rf.rgb;
         } }
       #endif
+      #ifdef USE_DOF
+      { vec2 b = vUv * sAO, e = eAO * clamp( abs( soft( z ) ) * .25, .25, 1. ), o = 1. / ( vec2( textureSize( tDepth, 0 ) ) * sDepth );
+        // How much of the blurred picture: from the neighbours too, since the depth knows no half pixels and the edge of a sharp thing would come out in steps.
+        float k = .4 * smoothstep( .25, 1., abs( soft( z ) ) ); vec4 r = vec4( soft( zOf( rawDepth( vUv - vec2( o.x, 0. ) ) ) ), soft( zOf( rawDepth( vUv + vec2( o.x, 0. ) ) ) ), soft( zOf( rawDepth( vUv - vec2( 0., o.y ) ) ) ), soft( zOf( rawDepth( vUv + vec2( 0., o.y ) ) ) ) );
+        k += dot( smoothstep( .25, 1., abs( r ) ), vec4( .15 ) );
+        vec4 f = .25 * ( texture2D( tFront, min( b - eAO, mAO ) ) + texture2D( tFront, min( b + eAO * vec2( 1., -1. ), mAO ) ) + texture2D( tFront, min( b + eAO * vec2( -1., 1. ), mAO ) ) + texture2D( tFront, min( b + eAO, mAO ) ) );
+        vec4 g = .25 * ( texture2D( tFar, min( b - e, mAO ) ) + texture2D( tFar, min( b + e * vec2( 1., -1. ), mAO ) ) + texture2D( tFar, min( b + e * vec2( -1., 1. ), mAO ) ) + texture2D( tFar, min( b + e, mAO ) ) );
+        col = mix( col, g.rgb, k ); col = col * ( 1. - f.a ) + f.rgb; }
+      #endif
       // Air: with distance the colour drains and leans to the sky's, well before the fog proper takes over.
       { float t = air * ( 1. - sky ) * smoothstep( fogNear, fogFar, z );
         float lum = dot( col, vec3( .2126, .7152, .0722 ) );
@@ -1292,7 +1358,7 @@ window.LOOK = (() => {
     tColor: U(null), tAO: U(null), tBloom: U(null), tSSR: U(null), sAO: U(v2()), mAO: U(v2()), eAO: U(v2()), sBloom: U(v2()), mBloom: U(v2()),
     air: U(0), hazeCol: U(new T.Color(0)), aoTint: U(new T.Vector3(1, 1, 1)), exposure: U(1), bloomK: U(0), aoK: U(0), sat: U(1), con: U(1), vig: U(0), glowK: U(0), fogNear: U(1), fogFar: U(2), aspect: U(1),
     gain: U(new T.Vector3(1, 1, 1)), lift: U(new T.Vector3()), sunV: U(new T.Vector3(0, 1, 0)), sunCol: U(new T.Color(0)), upV: U(new T.Vector3(0, 1, 0)),
-    tWarp: U(null), sWarp: U(v2()), mWarp: U(v2()),
+    tWarp: U(null), sWarp: U(v2()), mWarp: U(v2()), disc: U(new T.Vector4()), tFar: U(null), tFront: U(null),
   }, {});
   // Air that bends the picture behind it (the heat of core/molten.js). LOOK.warp(S, mesh) puts a mesh in a scene of its own,
   // drawn after the picture into a half-size target as offsets, in shares of the picture (red across, green up; they add
@@ -1307,6 +1373,31 @@ window.LOOK = (() => {
     rdr.setRenderTarget(t); rdr.clear(true, false, false); rdr.render(S._warp, cam);
     const u = mOut.uniforms; u.tWarp.value = t.texture; setSrc(u, dst, u.sWarp, u.mWarp);
   }
+
+  // The lens of S.dof: a full-frame camera's (a sensor 24 mm high), with the f-number asked for, focused at what is looked at or at
+  // S.dof.focus. It cannot focus nearer than twice its focal length, so a macro lens is a shorter one with the same f-number.
+  const lensed = (S, screen) => !!(S && S.dof && S.dof.aperture > 0) && L.dof && level < 2 && !screen;
+  function disc(out, S, cam, target, h) {
+    const D = S.dof, dist = target ? cam.position.distanceTo(target) : 1; if (D.focus && !D.at) D.at = dist;
+    const s = D.focus ? D.focus * dist / D.at : dist, f = Math.min(D.lens || .012 / Math.tan(cam.fov * Math.PI / 360), s * .5);
+    return out.set(f * f / (D.aperture * (s - f)) / .024 * .25 * h, s, Math.min(.022 * h * .5, 30), D.deep || 0);   // half the disc's width, in pixels of half size
+  }
+  function drawLens(S, cam, target, full, w, h, useAO, useSSR, aoK) {
+    if (!R.lens) { for (const k of ['lens', 'far', 'front']) R[k] = R.mk(1, T.HalfFloatType); R.tile = R.mk(5, T.HalfFloatType); R.tile2 = R.mk(5, T.HalfFloatType); for (const t of [R.tile, R.tile2]) t.texture.minFilter = t.texture.magFilter = T.NearestFilter; }
+    const o = mOut.uniforms, half = used(R.lens, w, h, 1), t1 = used(R.tile, w, h, 5), t2 = used(R.tile2, w, h, 5), u = mLens.uniforms, ao = used(R.ao, w, h, 1);
+    if ((mLens.defines.USE_AO != null) !== useAO || (mLens.defines.USE_SSR != null) !== useSSR) { mLens.defines = lensDefines(useAO, useSSR); mLens.needsUpdate = true; }
+    disc(u.disc.value, S, cam, target, h); o.disc.value.copy(u.disc.value);
+    u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth); u.logFar.value = o.logFar.value; u.zLin.value.copy(o.zLin.value); u.proj.value.copy(o.proj.value); u.upV.value.copy(o.upV.value);
+    u.tAO.value = R.ao.texture; u.tSSR.value = useSSR ? R.soft.texture : null; setSrc(u, ao, u.sAO, u.mAO, u.eAO); u.aoK.value = aoK; u.aoTint.value.copy(o.aoTint.value); u.cap.value = 14 / S.exposure;
+    draw(mLens, half);
+    const tile = mTile.uniforms, wide = mWide.uniforms, b = mBlur.uniforms;
+    tile.tSrc.value = R.lens.texture; setSrc(tile, half, tile.scale, tile.uvMax, tile.texel); draw(mTile, t1);
+    wide.tSrc.value = R.tile.texture; setSrc(wide, t1, wide.scale, wide.uvMax, wide.texel); draw(mWide, t2);
+    b.tSrc.value = R.lens.texture; setSrc(b, half, b.scale, b.uvMax, b.texel); b.tNear.value = R.tile2.texture; setSrc(b, t2, b.sNear, b.mNear);
+    draw(mBlur, used(R.far, w, h, 1)); draw(mClose, used(R.front, w, h, 1));
+    o.tFar.value = R.far.texture; o.tFront.value = R.front.texture;
+  }
+  const lensDefines = (useAO, useSSR) => { const d = {}; if (useAO) d.USE_AO = 1; if (useSSR) d.USE_SSR = 1; return d; };
 
   // Render targets cover the whole canvas; each view uses the corner it needs.
   const LEVELS = 5, R = { w: 0, h: 0 };
@@ -1338,7 +1429,7 @@ window.LOOK = (() => {
   }
   function dispose() {
     if (!R.scene) return;
-    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...(R.ssr ? [R.ssr, R.soft] : []), ...R.down, ...R.up].forEach(t => t.dispose()); R.warp?.dispose();
+    R.scene.depthTexture.dispose(); [R.scene, R.ao, ...(R.ssr ? [R.ssr, R.soft] : []), ...R.down, ...R.up].forEach(t => t.dispose()); R.warp?.dispose(); for (const k of ['lens', 'far', 'front', 'tile', 'tile2']) { R[k]?.dispose(); R[k] = null; }
     R.scene = R.warp = null;
   }
   // The used corner of a target at level i (0 = full size) for a view w x h.
@@ -1395,7 +1486,8 @@ window.LOOK = (() => {
     const look = S && (S._look || lookOf(S)), screen = !!(S && (look.screen || S.lookScreen));
     const useAO = L.ao && level < 1 && !screen && (!look || look.ao > 0), useBloom = L.bloom && level < 2 && (!look || look.bloom[0] > 0);
     const useSSR = L.ssr && level < 1 && !screen && !!(S && S._mirror);
-    const list = [[mOut, outDefines(useAO, useBloom, screen, useSSR, warps(S)), true]];
+    const list = [[mOut, outDefines(useAO, useBloom, screen, useSSR, warps(S), lensed(S, screen)), true]];
+    if (lensed(S, screen)) list.push([mLens, lensDefines(useAO, useSSR)], [mTile, {}], [mWide, {}], [mBlur, mBlur.defines], [mClose, mClose.defines]);
     if (useSSR) list.push([mSSR, mSSR.defines], [mSoft, mSoft.defines]);
     if (useAO) list.push([mAO, mAO.defines]);
     if (useBloom) list.push([mBright, screen ? { NYC_SCREEN: 1 } : {}], [mDown, mDown.defines], [mUp, mUp.defines]);
@@ -1406,8 +1498,8 @@ window.LOOK = (() => {
       compile(sc, pCam, !!canvas);
     }
   }
-  function outDefines(useAO, useBloom, screen, useSSR, bent) {
-    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useSSR) d.USE_SSR = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; if (bent) d.USE_WARP = 1; return d;
+  function outDefines(useAO, useBloom, screen, useSSR, bent, lens) {
+    const d = q.get('raw') ? { NYC_RAW: 1 } : {}; if (useAO) d.USE_AO = 1; if (useSSR) d.USE_SSR = 1; if (useBloom) d.USE_BLOOM = 1; if (screen) d.NYC_SCREEN = 1; if (bent) d.USE_WARP = 1; if (lens) d.USE_DOF = 1; return d;
   }
 
   function render(rdr, S, cam, target, rect) {
@@ -1475,10 +1567,10 @@ window.LOOK = (() => {
       }
     }
     // To the canvas: the engine has already set this view's viewport and scissor.
-    const u = mOut.uniforms, bent = warps(S);
-    if ((mOut.defines.USE_WARP != null) !== bent || (mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || (mOut.defines.USE_SSR != null) !== useSSR || !mOut.userData.set) {
+    const u = mOut.uniforms, bent = warps(S), lens = lensed(S, screen);
+    if ((mOut.defines.USE_DOF != null) !== lens || (mOut.defines.USE_WARP != null) !== bent || (mOut.defines.USE_AO != null) !== useAO || (mOut.defines.USE_BLOOM != null) !== useBloom || (mOut.defines.NYC_SCREEN != null) !== screen || (mOut.defines.USE_SSR != null) !== useSSR || !mOut.userData.set) {
       mOut.userData.set = true;
-      mOut.defines = outDefines(useAO, useBloom, screen, useSSR, bent); mOut.needsUpdate = true;
+      mOut.defines = outDefines(useAO, useBloom, screen, useSSR, bent, lens); mOut.needsUpdate = true;
     }
     u.tColor.value = R.scene.texture; u.tDepth.value = R.scene.depthTexture; setSrc(u, full, u.sDepth, u.mDepth);
     u.logFar.value = logFar; u.zLin.value.set(zn * zf / (zf - zn), zf / (zf - zn));
@@ -1494,6 +1586,7 @@ window.LOOK = (() => {
     if (sky && sky.sd && look.glow) { u.sunV.value.copy(sky.sd.value).applyMatrix3(m3).normalize(); u.sunCol.value.copy(sky.sc.value); u.glowK.value = look.glow; }
     else u.glowK.value = 0;
     if (bent) drawWarp(rdr, S, cam, full, w, h);
+    if (lens) drawLens(S, cam, target, full, w, h, useAO, useSSR, look.ao);
     draw(mOut, null);
     rdr.autoClear = auto;
   }
