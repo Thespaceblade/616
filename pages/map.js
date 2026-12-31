@@ -22,10 +22,10 @@
   const space = on => document.body.classList.toggle('space', on);
   const view = N.makeView(document.getElementById('map-stage'), 'world', {
     wheel: true,
-    // A pin on the globe stands for a place ('@nyc'): down to the city, or to that place's first event in the phase.
+    // A pin on the globe stands for a place ('@nyc'): down to the city, or to that place's first event in the phase. A gate ('@bifrost') is the same for every place on its way.
     onPick: id => {
       if (id[0] !== '@') { location.hash = id; return; }
-      const e = shown().find(e => UI.whereOf(e) === id.slice(1));
+      const e = shown().find(e => [UI.whereOf(e), window.PLACES[UI.whereOf(e)]?.via].includes(id.slice(1)));
       if (id === '@nyc') toCity(); else if (e) location.hash = e.id;
     },
     // Zoomed out past the whole city: up to the globe. Zoomed in past the globe: down to the city, when it is below.
