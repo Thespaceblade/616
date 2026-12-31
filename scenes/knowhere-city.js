@@ -101,14 +101,14 @@ window.KNOWHERE_CITY = (() => {
         vec3 c = min( vC, vec3( 1. ) ), lit = max( vC - 1., 0. ), sd = vec3( floor( vI.xyz * 61. ) );
         // plates, seams, soot running down, bare and rusted patches
         float near = 1. - smoothstep( .25, 1.6, px ), stain = cxF( vec3( q * .045, 1. ) + sd, 4 ), run = a.y > .75 ? cxF( vec3( q * .11, 7. ) + sd, 3 ) : cxF( vec3( q.x * .21, q.y * .035, 7. ) + sd, 3 ), fine = near > 0. ? cxF( vec3( q * .9, 3. ) + sd, 3 ) : .5;
-        vec2 pl = q / vec2( 5.6, 3.9 ); pl.x += .5 * mod( floor( pl.y ), 2. ); vec2 pf = abs( fract( pl ) - .5 ); float pr = cxN( vec3( floor( pl ) * 3.7 + .5, 2.5 ) ), seam = max( smoothstep( .47, .495, pf.x ), smoothstep( .455, .495, pf.y ) ) * near;
-        c *= mix( 1., .74 + .5 * pr, vM.z * ( .35 + .65 * near ) ); c *= .42 + .80 * stain; c = mix( c, c * vec3( .50, .43, .38 ), smoothstep( .46, .76, run ) * .8 ); c = mix( c, vec3( .20, .085, .035 ) * ( .6 + .8 * fine ), smoothstep( .56, .72, stain * .6 + fine * .45 ) * .55 * vM.z ); c *= 1. - .6 * seam * vM.z;
+        vec2 pl = q / vec2( 8.7, 6.1 ); pl.x += 3.7 * cxN( vec3( floor( pl.y ) * 5.3 + .5, sd.x + .5, 8.5 ) ); vec2 pf = abs( fract( pl ) - .5 ); float pr = cxN( vec3( floor( pl ) * 3.7 + .5, 2.5 ) ), seam = max( smoothstep( .47, .495, pf.x ), smoothstep( .455, .495, pf.y ) ) * near;
+        c *= mix( 1., .74 + .5 * pr, vM.z * ( .35 + .65 * near ) ); c *= .42 + .80 * stain; c = mix( c, c * vec3( .50, .43, .38 ), smoothstep( .46, .76, run ) * .8 ); c = mix( c, vec3( .20, .085, .035 ) * ( .6 + .8 * fine ), smoothstep( .56, .72, stain * .6 + fine * .45 ) * .55 * vM.z ); c *= 1. - .38 * seam * vM.z;
         c *= mix( 1., .72 + .56 * fine, near );
         vec3 bump = vec3( cxN( vec3( q * .8, 1.5 ) ), cxN( vec3( q * .8, 9.5 ) ), pr ) - .5; n = normalize( n + bump * .22 * near );
         // windows in rows, lit or dark, behind sills
         if ( vM.x > .01 && a.y < .6 ) { vec2 g = vec2( 3.4, 4.6 ), w = q / g, wi = floor( w ), wf = fract( w ) - .5; float r1 = cxN( vec3( wi * 2.31 + .5, 5.5 ) + sd ), r2 = cxN( vec3( wi * 1.77 + .5, 15.5 ) + sd ), row = step( .42, cxN( vec3( wi.y * 1.3 + .5, floor( q.x / 27. ) + .5, 1.5 ) + sd ) );
           float is = step( .66 - vM.x * .22, r1 ) * row, on = is * step( .47, r2 ), k = smoothstep( .30 + fw.x * .3, .26 - fw.x * .1, abs( wf.x ) ) * smoothstep( .28 + fw.y * .3, .24 - fw.y * .1, abs( wf.y ) ), far = smoothstep( .35, 1.4, max( fw.x / g.x, fw.y / g.y ) * 2. ); k = mix( k, .28, far );
-          vec3 wc = r2 < .60 ? vec3( 1., .52, .18 ) : r2 < .74 ? vec3( 1., .80, .50 ) : r2 < .8 ? vec3( .5, .95, 1. ) : vec3( 1., .36, .14 ); c *= 1. - .8 * is * k; lit += wc * on * k * mix( 1.7, 2.8, far ) * ( .6 + .8 * fract( r1 * 17. ) ); }
+          vec3 wc = r2 < .60 ? vec3( 1., .52, .18 ) : r2 < .74 ? vec3( 1., .80, .50 ) : r2 < .8 ? vec3( .5, .95, 1. ) : vec3( 1., .36, .14 ); c *= 1. - .8 * is * k; lit += wc * on * k * mix( 1.7, .95, far ) * ( .6 + .8 * fract( r1 * 17. ) ); }
         #ifdef KN_IN
           vec3 l = c * knInside( p, n, .55 + .45 * smoothstep( -10., 40., vQ.y ) ) + lit; vec3 vd = normalize( cameraPosition - p ), ed = normalize( knEye - p ); float sp = pow( max( 0., dot( n, normalize( vd + ed ) ) ), 24. ) * vM.z; l += vec3( .22, .60, .58 ) * sp * .35 / ( 1. + dot( knEye - p, knEye - p ) / 4e6 );
           vec4 h = knAir( p ); l = l * h.a + h.rgb;

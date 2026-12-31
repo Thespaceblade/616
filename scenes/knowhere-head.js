@@ -103,7 +103,8 @@ window.KNOWHERE_HEAD = (() => {
       let u = f[1] - f[0] + f[3] - f[2] + f[5] - f[4] + f[7] - f[6], v = f[2] - f[0] + f[3] - f[1] + f[6] - f[4] + f[7] - f[5], w = f[4] - f[0] + f[5] - f[1] + f[6] - f[2] + f[7] - f[3]; const l = hypot(u, v, w) || 1; u /= l; v /= l; w /= l; Nn.push(u, v, w);
       let ao = 1; for (const [d, q] of [[.09, .5], [.26, .8], [.7, .9]]) ao *= 1 - q * (1 - clamp(coarse(x + u * d, y + v * d, z + w * d) / d, 0, 1));
       let sh = 1, t = .12; if (u * sun.x + v * sun.y + w * sun.z > -.15) for (let q = 0; q < 14 && t < 5; q++) { const d = coarse(x + sun.x * t + u * .05, y + sun.y * t + v * .05, z + sun.z * t + w * .05); sh = min(sh, .5 + 5 * d / t); if (sh < .02) break; t += max(.12, d); } else sh = 0;
-      A.push(ao, clamp(sh, 0, 1), clamp(.5 - cav(x - u * .02, y - v * .02, z - w * .02) * 5 + (z > 1.1 && hypot(x - ex, y - ey) < .56 ? 1 : 0), 0, 1));
+      const faces = u * x + v * (y - .3) + w * (z + .4), hol = cav(x, y, z);   // inside: what looks toward the middle of the head and bounds the hollow, or lies in the bore of the eye
+      A.push(ao, clamp(sh, 0, 1), faces < 0 && hol < .22 || abs(hol) < .06 || z > 1.1 && hypot(x - ex, y - ey) < .56 || faces < -.12 && z < 1.35 && hypot(x, y - .2) < 1.75 ? 1 : 0);
     }
     const quad = (a, b, c, d, r) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (r) I.push(a, b, c, a, c, d); else I.push(a, c, b, a, d, c); };
     for (const [a, b, c] of blocks) for (let k = max(1, c); k < c + 4; k++) for (let j = max(1, b); j < b + 4; j++) for (let i = max(1, a); i < a + 4; i++) {
@@ -134,16 +135,16 @@ window.KNOWHERE_HEAD = (() => {
       vec3 b = vec3( 900., 1650., 1450. ) - p; d = length( b ); b /= d; vec3 u = normalize( vec3( .45, .62, .75 ) ); float cone = smoothstep( .80, .97, dot( b, u ) ); return c + vec3( .42, .74, .74 ) * ( .2 + .8 * max( 0., dot( n, b ) ) ) * ( .10 + cone * 1.2 ) / ( 1. + d * d / 4e6 ); }
     // light on a surface inside: day, lamps (lit from the side they are brighter on) and what the whole city throws about
     vec3 knInside( vec3 p, vec3 n, float ao ) {
-      vec3 q = p + n * 34., a = knLamp( q ), w = knLamp( p - n * 30. + vec3( 0., 26., 0. ) ); vec3 c = a * .62 + w * .16;
+      vec3 q = p + n * 34., a = knLamp( q ), w = knLamp( p - n * 30. + vec3( 0., 26., 0. ) ); vec3 c = a * .44 + w * .13;
       vec3 amb = mix( vec3( .080, .052, .034 ), vec3( .040, .072, .078 ), smoothstep( -900., 1300., p.y ) ) * ( .7 + .3 * n.y ) + vec3( .012 );
       return ( amb + c ) * ao + knDay( p, n ) * mix( 1., ao, .7 ); }
     // dust between the eye and a place inside: how much is lost, and the lit air put in its stead
     vec4 knAir( vec3 p ) { vec3 v = p - cameraPosition; float d = length( v ), k = exp( - d * knDust / 2300. ); vec3 s = vec3( 0. ); 
       for ( int i = 0; i < 5; i ++ ) { float t = ( float( i ) + .5 ) / 5.; vec3 q = cameraPosition + v * t; vec3 l = knLamp( q ), e = knEye - vec3( 0., 0., 300. ) - q; float r = length( e ); 
-        s += min( l * .42, vec3( .5 ) ) + mix( vec3( .105, .064, .042 ), vec3( .046, .118, .122 ), smoothstep( -1000., 900., q.y ) ) + vec3( .10, .34, .33 ) * ( .3 + .7 * max( 0., e.z / r ) ) / ( 1. + r * r / 8e5 ); }
+        s += min( l * .30, vec3( .4 ) ) + mix( vec3( .068, .040, .025 ), vec3( .026, .076, .080 ), smoothstep( -1000., 900., q.y ) ) + vec3( .10, .34, .33 ) * ( .3 + .7 * max( 0., e.z / r ) ) / ( 1. + r * r / 8e5 ); }
       float w = .72 + .5 * cxF( p * .0009 + vec3( knT * .004, 0., 0. ), 2 ); return vec4( s / 5. * ( 1. - k ) * w, k ); }
     // starlight outside
-    vec3 knOutside( vec3 n, float ao, float sh ) { return vec3( .92, 1.06, 1.0 ) * 1.45 * max( 0., dot( n, knSun ) ) * sh + ao * 1.7 * ( vec3( .030, .085, .078 ) * ( .6 + .4 * n.y ) + vec3( .15, .075, .025 ) * max( 0., dot( n, normalize( vec3( -.7, -.65, .25 ) ) ) ) + vec3( .02, .10, .10 ) * max( 0., dot( n, normalize( vec3( .8, .1, -.5 ) ) ) ) ); }`;
+    vec3 knOutside( vec3 n, float ao, float sh ) { return vec3( .92, 1.06, 1.0 ) * 1.45 * max( 0., dot( n, knSun ) ) * sh + max( ao, .16 ) * 1.7 * ( vec3( .030, .085, .078 ) * ( .6 + .4 * n.y ) + vec3( .15, .075, .025 ) * max( 0., dot( n, normalize( vec3( -.7, -.65, .25 ) ) ) ) + vec3( .02, .10, .10 ) * max( 0., dot( n, normalize( vec3( .8, .1, -.5 ) ) ) ) ); }`;
 
   function material() {
     const m = K.mat.shader({ uniforms, vertexShader: 'attribute vec3 aS; varying vec3 vS, vP, vN; void main() { vS = aS; vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
@@ -153,7 +154,7 @@ window.KNOWHERE_HEAD = (() => {
         // relief at four sizes, each only while it is larger than a dot of the picture
         // (each turned against the last, so that the grid of the noise does not show)
         const mat3 TR = mat3( 0., .8, .6, -.8, .36, -.48, -.6, -.48, .64 ); mat3 A = mat3( .36, .48, -.8, -.8, .6, 0., .48, .64, .6 ); vec3 g = vec3( 0. ); float cav = 0., big = cxF( p * .0021 + 3., 4 );
-        for ( int i = 0; i < 4; i ++ ) { float s = i == 0 ? 210. : i == 1 ? 62. : i == 2 ? 17. : 4.6, k = 1. - smoothstep( .05, .17, px / s ); if ( k <= 0. ) break; A = TR * A; vec3 q = A * p / s + float( i ) * 7.; float e = .22; float a = cxN( q );
+        for ( int i = 0; i < 4; i ++ ) { float s = i == 0 ? 210. : i == 1 ? 62. : i == 2 ? 17. : 4.6, k = 1. - smoothstep( .07, .24, px / s ); if ( k <= 0. ) break; A = TR * A; vec3 q = A * p / s + float( i ) * 7.; float e = .22; float a = cxN( q );
           vec3 h = vec3( cxN( q + A[0] * e ), cxN( q + A[1] * e ), cxN( q + A[2] * e ) ) - a; g += h * k * ( i == 0 ? .8 : 1.15 ); cav += ( a - .5 ) * k * .5; }
         vec3 cr = p * .0034 + cxF( p * .0052, 3 ) * 1.7; float crack = smoothstep( .055, .0, abs( cxN( cr ) - .5 ) ) * smoothstep( .42, .6, big );
         vec3 fib = p * vec3( .021, .0042, .021 ) + big * 3.; float sinew = abs( cxF( fib, 3 ) - .5 ) * 2.;
@@ -162,13 +163,15 @@ window.KNOWHERE_HEAD = (() => {
         vec3 bone = mix( vec3( .22, .235, .215 ), vec3( .46, .47, .42 ), smoothstep( .3, .72, big + cav * .35 ) ); bone = mix( bone, vec3( .15, .12, .085 ), smoothstep( .5, .78, cxF( p * .0043 + 11., 4 ) ) * .75 );
         vec3 flesh = mix( vec3( .060, .046, .034 ), vec3( .25, .195, .125 ), smoothstep( .12, .7, sinew + cav * .4 ) );
         vec3 dug = mix( vec3( .115, .080, .058 ), vec3( .34, .265, .20 ), smoothstep( .28, .75, big + cav * .5 ) );
+        // cut in terraces, as an open pit is: a dark undercut below each edge, a pale worn lip on it
+        float te = fract( p.y / 37. + big * 2.6 ), ter = in_ * ( 1. - smoothstep( 8., 30., px ) ) * smoothstep( .35, .5, cxF( p * .0017 + 31., 2 ) ); dug *= 1. + ter * ( .8 * smoothstep( .80, .93, te ) * smoothstep( 1., .97, te ) - .62 * smoothstep( .32, .0, te ) );
         vec3 c = mix( mix( bone, flesh, low ), dug, in_ ); c *= ( 1. - .7 * crack ) * clamp( .82 + cav * .9, .25, 1.4 );
         vec3 o = vec3( 0. );
         if ( in_ < .99 ) o += c * knOutside( n, vS.x * clamp( .75 + cav, .3, 1.2 ), vS.y ) * ( 1. - in_ );
         // lamps too far off to be built: in seams across the works in the face, and all over the cavern's walls
         float cl = cxF( p * .0031 + 21., 3 ), siz = 26.; vec3 q = p / siz, id = floor( q ), f = fract( q ) - .5; float r = cxN( id * 3.71 + .5 ), r2 = cxN( id * 2.13 + 9.5 ), on = step( mix( .74, .60, smoothstep( .45, .65, cl ) ), r ) * mix( smoothstep( .54, .66, cl ) * low, smoothstep( .40, .56, cl ), in_ );
-        float s = max( .16, px / siz * .9 ), dot_ = smoothstep( s, s * .4, length( f.xy + ( r2 - .5 ) * .5 ) ) * min( 1., .05 / ( s * s ) + .12 ); vec3 lc = r2 < .42 ? vec3( 1., .56, .20 ) : r2 < .6 ? vec3( 1., .82, .52 ) : r2 < .7 ? vec3( .55, .95, 1. ) : vec3( 1., .32, .14 );
-        vec3 lamp = lc * on * dot_ * mix( 3.4, 2.6, in_ ) * smoothstep( 40., 260., d );
+        float s = max( .055, px / siz * .85 ), dot_ = smoothstep( s, s * .4, length( f.xy + ( r2 - .5 ) * .5 ) ) * min( 1., .05 / ( s * s ) + .12 ); vec3 lc = r2 < .42 ? vec3( 1., .56, .20 ) : r2 < .6 ? vec3( 1., .82, .52 ) : r2 < .7 ? vec3( .55, .95, 1. ) : vec3( 1., .32, .14 );
+        vec3 lamp = lc * on * dot_ * mix( 3.4, .5 + 1.5 * fract( r * 31. ), in_ ) * smoothstep( 40., 260., d );
         if ( in_ > .01 ) { vec3 l = c * knInside( p, n, vS.x * clamp( .8 + cav, .3, 1.2 ) ) + lamp; vec4 a = knAir( p ); a = mix( vec4( 0., 0., 0., 1. ), a, knIn ); o += ( l * a.a + a.rgb ) * in_; } else o += lamp;
         gl_FragColor = vec4( o, 1. );
         #include <tonemapping_fragment>

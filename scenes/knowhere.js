@@ -123,18 +123,18 @@
   const out = (x, y, z) => [x, y, z], strt = (along, across, y) => { const s = sin(STREET.ry), c = cos(STREET.ry); return [STREET.x + across * c + along * s, STREET.y + y, STREET.z - across * s + along * c]; };
   const SHOTS = {
     main: { name: 'Inside the skull', p: STAND.toArray(), t: ahead(330, 0, 292), fov: 54, tall: { t: ahead(330, 60, 292), fov: 72 }, orbit: null, polar: [.75, 2.1], dist: [.45, 1.15] },
-    outside: { name: 'The head from space', p: out(3700, -1000, 8000), t: out(-250, 60, 0), fov: 44, tall: { p: out(5200, -900, 11400), fov: 50 }, orbit: null, polar: [.5, 2.5], dist: [.5, 1.5] },
+    outside: { name: 'The head from space', p: out(3900, -1000, 8600), t: out(-200, -150, 0), fov: 44, tall: { p: out(5200, -900, 11400), fov: 50 }, orbit: null, polar: [.5, 2.5], dist: [.5, 1.5] },
     street: { name: 'In the street', p: strt(-30, .9, 1.72), t: strt(-27.6, .84, 1.86), fov: 58, eye: true, orbit: null, polar: [.7, 2.2], dist: [.6, 1.6] },
     eye: { name: 'Into the eye', p: out(1500, 60, 4300), t: out(880, -120, 1700), fov: 46, orbit: [-1, 1], polar: [.9, 2.2] },
     pit: { name: 'The pit', p: ahead(260, 260, 420), t: ahead(1100, 120, -420), fov: 52, orbit: [-1, 1], polar: [.7, 2] },
   };
 
   function pod() {
-    if (CRAFT.has('mining-pod')) return; const make = d => { const g = new T.Group(), m = (c, r, me) => K.mat({ color: c, roughness: r, metalness: me, fog: false }), hull = m('#6b4a22', .55, .35), dark = m('#24211e', .6, .5), arm = m('#4d443a', .6, .4), glass = m('#12201f', .12, .6), hot = K.mat({ color: '#000', emissive: '#ff5a26', emissiveIntensity: 5, fog: false }), n = d === 2 ? 22 : d ? 12 : 7;
+    if (CRAFT.has('mining-pod')) return; const make = d => { const g = new T.Group(), m = (c, r, me) => K.mat({ color: c, roughness: r, metalness: me, fog: false }), hull = K.mat({ color: '#7a5526', roughness: .55, metalness: .3, fog: false, emissive: '#3a2208', emissiveIntensity: .7 }), dark = m('#24211e', .6, .5), arm = m('#4d443a', .6, .4), glass = m('#12201f', .12, .6), hot = K.mat({ color: '#000', emissive: '#ff5a26', emissiveIntensity: 5, fog: false }), n = d === 2 ? 22 : d ? 12 : 7;
       const put = (geo, mat, x, y, z, a = 0, b = 0, c = 0) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(a, b, c); g.add(o); return o; };
       put(new T.SphereGeometry(1.55, n, n * .7 | 0), hull, 0, 0, 0).scale.y = 1.08; put(new T.CylinderGeometry(.92, 1.05, .5, n), dark, 0, .1, 1.3, PI / 2); put(new T.SphereGeometry(.86, n, 6), glass, 0, .1, 1.35).scale.z = .45; put(new T.CylinderGeometry(.8, .5, .7, n), dark, 0, -1.6, -.2); for (const [x, y] of [[-.75, .85], [.75, .85], [-.38, -.72], [.38, -.72]]) put(new T.SphereGeometry(.12, 6, 5), hot, x, y, 1.4); put(new T.CylinderGeometry(.55, .4, .1, n), hot, 0, -1.98, -.2);
       for (const s of [-1, 1]) { const a = new T.Vector3(s * 1.3, -.2, 0), b = new T.Vector3(s * 4.6, 5.2, .2), v = b.clone().sub(a), o = put(new T.CylinderGeometry(.13, .24, v.length(), d ? 6 : 4), arm, 0, 0, 0); o.position.copy(a).addScaledVector(v, .5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); if (d) { put(new T.SphereGeometry(.42, 8, 6), dark, a.x, a.y, a.z); put(new T.BoxGeometry(.4, .9, .5), dark, b.x, b.y, b.z, 0, 0, -s * .55); if (d > 1) put(new T.CylinderGeometry(.07, .07, 3, 5), dark, s * 2.5, 1.5, .28, 0, 0, -s * .55); } } return g; };
-    CRAFT.register('mining-pod', { make, length: 4.4, span: 10, engines: [{ at: [0, -2, -.2], size: .9, colour: '#ff8a3a', dir: [0, -1, 0] }], lights: [{ at: [0, 1.75, 0], colour: '#ff5a30', size: .5, every: 1.4 }], shadow: false });
+    CRAFT.register('mining-pod', { make, length: 4.4, span: 10, engines: [{ at: [0, -2, -.2], size: .9, colour: '#ff8a3a', dir: [0, -1, 0] }], lights: [{ at: [0, 1.75, 0], colour: '#ff5a30', size: .5, every: 1.4 }, { at: [0, .1, 1.9], colour: '#ffd9a0', size: 1.6 }], shadow: false });
   }
 
   let show = null;   // 'in', 'out', 'both' or null: decided by where the camera is
@@ -143,11 +143,11 @@
     const pause = SC._h?.pause || (async () => {}), over = window.KNOWHERE.layout, L = layoutOf(over), lite = HD.lite(), name = SHOTS[window.KNOWHERE.shot] ? window.KNOWHERE.shot : 'main', shot = SHOTS[name], R = K.rng(L.city.seed);
     if (L.year !== 2014 || L.state !== 'mined') bad(`year ${L.year}, state "${L.state}"`, 'is not built yet (see the top of this file); 2014 is shown');
     S.year = 2014; S.key = 'knowhere'; S.exposure = 1; S.near = 1; S.far = 42000; S.lookOwn = S.skyOwn = true; S.lookAs = 'golden'; S.still ??= 6; S.stillFrom = S.still;
-    S._look = { name: 'golden', soft: .05, blob: 0, glow: 0, env: 1, air: 0, ao: .9, bloom: [.42, 1.15], grade: { sat: 1.10, con: 1.08, gain: [1.0, 1, 1], lift: [.002, .005, .006] }, vig: .30 };
+    S._look = { name: 'golden', soft: .05, blob: 0, glow: 0, env: 1, air: 0, ao: .9, bloom: [.42, 1.15], grade: { sat: 1.10, con: 1.15, gain: [1.0, 1, 1], lift: [.002, .005, .006] }, vig: .30 };
     S.scene.fog = null; S.scene.background = new T.Color('#0c1a1a');
 
     // the gas it hangs in: teal and green, with a fire of orange low on one side
-    const space = COSMOS.space(S, { seed: L.sky.seed, stars: .7, band: false, light: false, gain: 1.9, sun: false, nebula: [{ at: [-.12, .30, -1], size: 2.2, colour: '#5fd8cf', colour2: '#12695f', density: 1.5, glow: 1.6, seed: 4 }, { at: [-.95, -.40, -.60], size: 1.7, colour: '#f2a040', colour2: '#8a3a10', density: 1.4, glow: 1.5, seed: 9 }, { at: [.75, -.1, -.75], size: 1.7, colour: '#8cc46a', colour2: '#1d5a3a', density: 1.3, glow: 1.3, seed: 2 }, { at: [.3, .05, 1], size: 2.2, colour: '#9fd6a0', colour2: '#1c6a5e', density: 1.4, glow: 1.4, seed: 6 }] });
+    const space = COSMOS.space(S, { seed: L.sky.seed, stars: .7, band: false, light: false, gain: .95, sun: false, nebula: [{ at: [-.12, .30, -1], size: 2.2, colour: '#a4d6cb', colour2: '#3d8078', density: 1.4, dust: .45, glow: 1.5, seed: 4 }, { at: [-.95, -.40, -.60], size: 1.7, colour: '#ffc985', colour2: '#a8683a', density: 1.3, dust: .45, glow: 1.3, seed: 9 }, { at: [.75, -.1, -.75], size: 1.7, colour: '#c3d3a0', colour2: '#4d7a62', density: 1.2, dust: .45, glow: 1.2, seed: 2 }, { at: [.3, .05, 1], size: 2.2, colour: '#c2dcae', colour2: '#4a857a', density: 1.4, dust: .45, glow: 1.4, seed: 6 }] });
     S.exposure = 1; const fleets = [], outer = [];
 
     HD.uniforms.cxT.value = CRYSTAL.noise(); HD.uniforms.knL.value = null; const head = HD.build(S); await pause();
@@ -228,6 +228,8 @@
     S.cam = { p: c.p, t: c.t, fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .1; S.maxPolar = PI * .72; S.camFloor = -9000; S.orbit = { az: c.orbit || undefined, dist: c.dist || [.6, 1.4], polar: c.polar || [.6, 2.2] }; S.opening = false;
     // from space into the eye and through it. Which side is drawn follows from where the camera is, so it is right at any moment, either way round
     COSMOS.approach(S, { ...window.KNOWHERE.approach, dur: 5.5, whole: true });
+    // the people are joined as the picture stands still, each as finely as the street's view shows it (the opening view is half a mile off)
+    if (town && window.STK) { STK.hold(S); const join = S.onStill, v = SHOTS.street; S.onStill = t => { const cam = S.cam; S.cam = { p: v.p, t: v.t, fov: v.fov }; try { join(t); } finally { S.cam = cam; } town.joined(S); }; }
   }
 
   const view = (n, id) => { const s = SHOTS[n], tall = innerWidth < innerHeight * .8 && s.tall || {}; return { id, name: s.name, p: s.p, t: s.t, fov: s.fov, ...tall, eye: s.eye, orbit: { az: s.orbit || undefined, dist: s.dist, polar: s.polar }, maxPolar: PI * .8, camFloor: s.eye ? STREET.y + .4 : -9000, ...(s.eye ? { near: .12 } : {}) }; };
