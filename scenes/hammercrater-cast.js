@@ -12,11 +12,11 @@
 (() => {
   'use strict';
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), into = ({ S, into }) => Object.assign(into, { scene: S.scene });
-  // both hands, or one, on the handle of the hammer
-  const hold = (f, { anchors: A }, both) => { const a = A['hammer.low'], b = A['hammer.high']; if (a && b) { const up = b.p.clone().sub(a.p).normalize(); CAST11.grab(f, 0, b.p, up); if (both) CAST11.grab(f, 1, a.p, up); } return f; };
+  // both hands, or one, on the handle of the hammer; `top` is the upper one (0 is the right). Thor's left is on top: with the right there, his left arm went through the end of the handle
+  const hold = (f, { anchors: A }, both, top = 0) => { const a = A['hammer.low'], b = A['hammer.high']; if (a && b) { const up = b.p.clone().sub(a.p).normalize(); CAST11.grab(f, top, b.p, up); if (both) CAST11.grab(f, 1 - top, a.p, up); } return f; };
   const POSES = {
     // Thor, squatting over the hammer and pulling
-    thor(c, o) { const f = CAST11.thor(into(c), 0, 0, { wet: 1, pose: 'crouch', hands: 'grip', face: 'determined', ...o }); f.rig.trunk.rotation.set(1.07, 0, 0); f.rig.head.rotation.set(-.8, .08, 0); return hold(f, c, true); },
+    thor(c, o) { const f = CAST11.thor(into(c), 0, 0, { wet: 1, pose: 'crouch', hands: 'grip', face: 'determined', ...o }); f.rig.trunk.rotation.set(1.07, 0, 0); f.rig.head.rotation.set(-.8, .08, 0); return hold(f, c, true, 1); },
     // Barton with the arrow drawn, on whatever is at `target`, `lift` metres over it
     barton(c, { target = 'hammer.top', lift = .5, ...o } = {}) {
       const f = CAST11.barton(into(c), 0, 0, { wet: .6, pose: 'shoot-bow', ...o }), t = c.anchors[target], r = f.rig;
