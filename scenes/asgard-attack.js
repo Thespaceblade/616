@@ -52,7 +52,7 @@
     breach: { name: 'The breach', p: [-168, 176, -392], t: [-42, 132, -556], fov: 46, orbit: [-.7, .9] },
     street: { name: 'From the terrace', p: [-15, D + 1.8, 3], t: [2, D + 42, -160], fov: 64, near: .2, orbit: [-.6, .6] },
     air: { name: 'Over the bay', p: [-404, 236, 214], t: [30, 62, -330], fov: 46, orbit: [-.9, .9] },
-    ark: { name: 'Heimdall and the Ark', p: [2.6, D + 2.2, 1308], t: [-17, D + 27, 1450], fov: 56, near: .2, orbit: [-.6, .6] },
+    ark: { name: 'Heimdall and the Ark', p: [2.6, D + 2.2, 1308], t: [-17, D + 27, 1450], fov: 60, near: .2, orbit: [-.6, .6], tall: { t: [-55.6, D + 22, 1439], fov: 78 } },   // (upright: turned until the Ark is in it)
   };
   // The people, from core/cast-asgard.js: Heimdall looks up at the Ark from the end of the bridge, and a guard stands at the gate and by each gun that still works.
   // The guards, and the men at the helms of the skiffs, are drawn as one crowd (ASGARDIANS.crowd) wherever a guard's place is still empty once the rest is built:
@@ -66,12 +66,14 @@
   const API = window.ASGARD_ATTACK = { set: { damage: 1, smoke: 1, fire: 1, guns: 1, shield: 0 }, shot: 'main', SHOTS, GUNS, DAMAGE, change: null,
     options() {
       const s = API.set, guns = GUNS.slice(0, Math.round(GUNS.length * s.guns)), has = new Set(guns.map(g => 'gun:' + g.id)), slots = {}; for (const n of Object.keys(ASGARD.LAYOUT().slots)) slots[n] = null;
-      slots.heimdall = { along: 1310, across: -1.4, ry: 0, figure: null }; slots['guard-post-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-post-right'] = { x: 9, z: -12, ry: 0, figure: null };
+      slots.heimdall = { along: 1313.5, across: -.2, ry: 0, figure: null }; slots['guard-post-left'] = { x: -9, z: -12, ry: 0, figure: null }; slots['guard-post-right'] = { x: 9, z: -12, ry: 0, figure: null };
       for (const g of guns) { const k = g.scale || 1, a = 3.4 * k * Math.sign(g.x), b = -4.2 * k, d = DAMAGE.find(q => q.target === 'gun:' + g.id); if (d) continue; slots['guard-' + g.id.slice(4)] = { x: g.x + Math.cos(g.ry) * a + Math.sin(g.ry) * b, z: g.z - Math.sin(g.ry) * a + Math.cos(g.ry) * b, ry: g.ry, figure: null }; }
-      if (window.ASGARDIANS) slots.heimdall.figure = person('heimdall', [-1.4, D + 1.9, 1316], { up: .25 });
+      if (window.ASGARDIANS) slots.heimdall.figure = person('heimdall', [-.2, D + 1.9, 1319.5], { up: .25 });
       const o = { light: { day: 1 }, guns, damage: DAMAGE.filter(q => !q.target?.startsWith('gun:') || has.has(q.target)).map(q => ({ ...q, severity: q.severity * s.damage })), smoke: { amount: s.smoke, drift: [.62, .14] }, fire: s.fire, shield: { strength: s.shield }, air: AIR(), slots, after: people, props: [{ id: 'pylon-2', remove: true }] };
       return API.change ? API.change(o) || o : o;
     } };
   SC.asgardAttack = { at: [0, 0], r: 2600, sky: 0, build: S => ASGARD.build(S, { key: 'asgardAttack', year: 2013, layout: ASGARD_WAR.layout(API.options()), shots: SHOTS, shot: API.shot }), noClear: true, bare: true, away: true, beyond: true, via: 'bifrost', building: 'Building Asgard',
-    points: () => ['ark', 'gun'].map(id => { const c = SHOTS[id]; return { id, name: c.name, p: c.p, t: c.t, fov: c.fov, near: c.near, glide: false, orbit: { az: c.orbit, dist: [.45, 1.3], polar: [.6, 1.8] } }; }) };
+    // Heimdall and the floor inside the Observatory, 1.4 km from the gate, are drawn only in the view from the bridge.
+    points: S => ['ark', 'gun'].map(id => { const c = { ...SHOTS[id], ...(innerWidth < innerHeight * .8 && SHOTS[id].tall) }, only = id === 'ark' ? ['slot heimdall', 'Observatory floor', 'Observatory inside'].map(n => S.scene.getObjectByName(n)).filter(Boolean) : [];
+      return { id, name: c.name, p: c.p, t: c.t, fov: c.fov, near: c.near, glide: false, only, orbit: { az: c.orbit, dist: [.45, 1.3], polar: [.6, 1.8] } }; }) };
 })();
