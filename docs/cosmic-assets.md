@@ -230,7 +230,8 @@ Agreed with the Character Redesign work on 30 December 2026.
 | System | Where | State |
 |---|---|---|
 | Human figures with other skins: `skin`, `marks`, `brows`, `outfit: 'bare'` | branch `claude/skin-marks` | names and meaning are final; no faces or costumes of the Guardians yet |
-| Figures that are not human in shape: any skeleton, poses, detail levels, swappable parts, supplied rigged files | `core/creature.js` (`CREATURE`), Character Redesign's | being built. Its grey test figures are nobody: they are not Rocket or Groot, nor bases for them |
+| Figures that are not human in shape: any skeleton (hocks, fingers, jaw, ears, tail), eight poses, parts swapped by name | `core/creature.js` (`CREATURE`), branch `claude/creature-rig`, commit e39784f; `docs/characters.md` | works on grey test figures, which are nobody: not Rocket or Groot, nor bases for them. Not covered: fur, faces, hanging cloth, lying down |
+| Supplied rigged files, posed by their own bones | `CREATURE.load(file, { tall, facing, legs })`, the same branch | tested with one file written for the test, with no downloaded model yet. A file needs one skeleton, at most four weights to a point, textures inside the .glb, and no Draco, meshopt or KTX2 |
 | Held things on a human figure | `rig.arms[i].grip`, see `docs/characters.md` | exists |
 | Ship hulls from licensed files | `core/spacecraft.js` (`CRAFT.file`), the cosmic kit's | being built |
 
