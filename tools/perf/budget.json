@@ -49,7 +49,7 @@
   "asgard": { "ci": { "tris": 750450, "calls": 36, "secs": 55.9 } },
   "asgardBridge": { "ci": { "tris": 861730, "calls": 196, "secs": 80.2, "views": { "fight": { "tris": 796809, "calls": 192 } } } },
   "culver": { "ci": { "tris": 1470844, "calls": 117, "secs": 292.9, "views": { "quad": { "tris": 1162593, "calls": 79 }, "air": { "tris": 1500000, "calls": 147 } } } },
-  "asgardAttack": { "ci": { "tris": 1504803, "calls": 87, "secs": 121.6 } },
+  "asgardAttack": { "ci": { "tris": 1504803, "calls": 87, "secs": 121.6, "views": { "ark": { "tris": 774938, "calls": 110 }, "gun": { "tris": 1500000, "calls": 83 } } } },
   "malibuAttack": { "ci": { "tris": 678134, "calls": 173, "secs": 135.7, "views": { "rooms": { "tris": 668593, "calls": 151 }, "under": { "tris": 630386, "calls": 121 } } } },
   "airForceOne": { "ci": { "tris": 187445, "calls": 89, "secs": 80.5, "views": { "hole": { "tris": 46863, "calls": 35 } } } },
   "houseParty": { "ci": { "tris": 681875, "calls": 238, "secs": 99.1, "views": { "ellis": { "tris": 266941, "calls": 132 } } } },
