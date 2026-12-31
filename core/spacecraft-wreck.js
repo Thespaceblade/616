@@ -28,7 +28,9 @@
 
   function wreck(S, opts = {}) {
     const o = { hull: null, object: null, way: null, at: [0, 0, 0], turn: [0, 0, 0], v: [0, 0, 0], time: 0, pieces: 14, seed: 1, burst: null, gravity: 0, ground: null, stage: null, fall: null, fire: 1, smoke: 1, dark: '#17130f', hot: '#ff7a2a', puffs: 240, blast: true, ...opts }, few = lite(), group = new T.Group(); group.name = 'Wreck'; group.userData.keep = group.userData.dynamic = true;
-    const h0 = o.hull ? CRAFT.hull(o.hull) : null, src = o.object ? flatten(o.object) : parts(S, h0, few ? 1 : 2), box = new T.Box3(); for (const p of src) box.union(p.geometry.boundingBox); const dim = box.getSize(V()), size = dim.length(), mid = box.getCenter(V()), n = clamp(Math.round(few ? min(o.pieces, 10) : o.pieces), 2, MAXP);
+    const h0 = o.hull ? CRAFT.hull(o.hull) : null;
+    if (h0?.missing) return handle(S, o, { group, poseOf: (i, t, out = blank()) => { out.c = out.p.clone(); return out; }, down: () => 0, size: 0, count: 0, update() {}, set() {}, dispose() {} });
+    const  src = o.object ? flatten(o.object) : parts(S, h0, few ? 1 : 2), box = new T.Box3(); for (const p of src) box.union(p.geometry.boundingBox); const dim = box.getSize(V()), size = dim.length(), mid = box.getCenter(V()), n = clamp(Math.round(few ? min(o.pieces, 10) : o.pieces), 2, MAXP);
     // Broken along the ship: the seeds of the pieces lie along its longest side first, so it comes apart in lengths, and wings come off whole.
     const R = K.rng(o.seed * 421 + 17), seeds = Array.from({ length: n }, (_, i) => { const best = { p: null, d: -1 }; for (let q = 0; q < 12; q++) { const p = V(lerp(box.min.x, box.max.x, R()), lerp(box.min.y, box.max.y, R()), lerp(box.min.z, box.max.z, R())); let d = 1e9; for (const s of made_) d = min(d, s.distanceTo(p)); if (d > best.d) { best.d = d; best.p = p; } } made_.push(best.p); return best.p; });
     const U = { mats: u(Array.from({ length: MAXP }, () => new T.Matrix4())), heat: u(new Float32Array(MAXP)), dk: u(lin(o.dark)), ht: u(lin(o.hot)), ...noise(), sz: u(4 / size) }, cen = Array.from({ length: n }, () => V()), cnt = new Float32Array(n), meshes = [];

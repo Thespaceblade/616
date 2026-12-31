@@ -6,6 +6,7 @@
 //   spacecraft.js          CRAFT.register  CRAFT.path  CRAFT.fleet  CRAFT.ship  CRAFT.trail
 //   spacecraft-shield.js   CRAFT.shield  CRAFT.wall
 //   spacecraft-wreck.js    CRAFT.wreck
+//   spacecraft-file.js     CRAFT.file  CRAFT.model  CRAFT.credits     hulls from model files
 //
 // Metres. A hull's 0, 0, 0 is its middle, +z the way it flies, +y up. Every handle: update(t), set({ any option }), dispose(). All motion is a
 // function of the scene's clock and nothing is remembered from frame to frame, so any moment can be shown at once.
@@ -20,6 +21,7 @@
 //   lights     [{ at, colour, size, every: 0 (always on) or seconds, phase }]     running lights
 //   shadow     true          level 2 and 1 throw and take the sun's shadow
 //   Registering a name again replaces it for scenes built afterwards. CRAFT.has(name), CRAFT.hulls().
+//   CRAFT.missing(name, why, { length })     a ship that has no model yet: said once in the console, and every slot, fleet or wall of it stays empty
 //     CRAFT.register('milano', { make: d => MILANO.make(d), length: 24, engines: [{ at: [-3, 0, -9], size: 1.6 }, { at: [3, 0, -9], size: 1.6 }] });
 //
 // ------------------------------------------------------------------ CRAFT.path(points, o)       a way through space -> { dur, loop, at(t, out), vel(t, out), acc(t, out) }
@@ -53,7 +55,9 @@ window.CRAFT = (() => {
   'use strict';
   const T = THREE, { V, u, C, clamp, lerp, ss, lite, dirOf, redraw, NOISE, noise, OUT, before, handle } = COSMOS.kit, { PI, sin, cos, min, max, abs, sqrt, exp, hypot, floor, atan2 } = Math, HULLS = new Map(), lin = c => C(c).convertSRGBToLinear();
   const register = (name, o) => { if (typeof o?.make !== 'function') throw new Error(`CRAFT.register("${name}"): make(detail) is missing`); const h = { length: 20, engines: [], lights: [], levels: [.16, .045], shadow: true, ...o, name }; h.span ??= h.length; HULLS.set(name, h); return h; };
-  const hull = name => { const h = typeof name === 'object' ? name : HULLS.get(name); if (!h) throw new Error(`No hull "${name}". Registered: ${[...HULLS.keys()].join(', ') || 'none'}`); return h; };
+  // A ship that has no model yet, or whose file is not there: named once in the console; a slot or a fleet of it is empty and does no harm
+  const LOST = new Map(), missing = (name, why = 'no model yet', o = {}) => { if (HULLS.has(name) || LOST.has(name)) return; console.warn(`CRAFT: no hull "${name}" (${why}). What asks for it stays empty`); LOST.set(name, { name, why, missing: true, make: () => new T.Group(), length: o.length || 20, span: o.span || o.length || 20, engines: [], lights: [], levels: [.16, .045], shadow: false }); };
+  const hull = name => { const h = typeof name === 'object' ? name : HULLS.get(name) || LOST.get(name); if (!h) throw new Error(`No hull "${name}". Registered: ${[...HULLS.keys()].join(', ') || 'none'}`); return h; };
 
   // ------------------------------------------------------------------ a hull as parts: one geometry a material, in the hull's own frame
   function flatten(root) {
@@ -106,7 +110,7 @@ window.CRAFT = (() => {
   const TR_V = `attribute vec3 aDir; attribute vec4 aR; attribute vec3 aC; varying vec4 vR; varying vec3 vC; uniform float px;
     void main() { vec4 mv = modelViewMatrix * vec4( position, 1. ); vec3 d = ( modelViewMatrix * vec4( aDir, 0. ) ).xyz, s = cross( d, mv.xyz ); float l = length( s ); s = l > 1e-5 ? s / l : vec3( 1., 0., 0. ); float w = max( aR.y, - mv.z * px * 1.1 ); vR = vec4( aR.x, aR.z, aR.w * min( 1., aR.y / max( w, 1e-6 ) ), - mv.z ); vC = aC; mv.xyz += s * aR.x * w; gl_Position = projectionMatrix * mv; }`;
   const TR_F = `varying vec4 vR; varying vec3 vC; uniform vec3 hot; uniform float smoke, wave, t; uniform vec3 fogC, fogR;
-    void main() { float e = 1. - abs( vR.x ), a = vR.y, k = vR.z; if ( wave > 0. ) { vec4 n = n4( vec3( a * 3. - t * .9, vR.x * .3, vC.r * 9. ) ); k *= mix( 1., smoothstep( .30, .75, n.r * .6 + n.b * .4 ) * 1.5, wave * smoothstep( 0., .25, a ) ); }
+    void main() { float e = clamp( 1. - abs( vR.x ), 1e-4, 1. ), a = clamp( vR.y, 0., .9999 ), k = vR.z; if ( wave > 0. ) { vec4 n = n4( vec3( a * 3. - t * .9, vR.x * .3, vC.r * 9. ) ); k *= mix( 1., smoothstep( .30, .75, n.r * .6 + n.b * .4 ) * 1.5, wave * smoothstep( 0., .25, a ) ); }
       float f = smoothstep( fogR.x, fogR.y, vR.w ); if ( smoke > .5 ) { float al = smoothstep( 0., .8, e ) * k * pow( 1. - a, 1.3 ) * .8; gl_FragColor = vec4( mix( vC, fogC, f ) * al, al ); }
       else { float body = e * e * ( 3. - 2. * e ), core = pow( e, 7. ) * exp( - a * 7. ); vec3 c = ( vC * body * pow( 1. - a, 1.6 ) * .9 + hot * core * 2.6 ) * k * ( 1. - f ); gl_FragColor = vec4( c, clamp( core * k + body * .22 * ( 1. - a ) * k, 0., 1. ) * ( 1. - f ) ); }
       vec4 keep = gl_FragColor; gl_FragColor = vec4( keep.rgb / max( keep.a, 1e-4 ), 1. ); ${OUT} gl_FragColor = vec4( gl_FragColor.rgb * keep.a, keep.a ); }`;
@@ -184,5 +188,5 @@ window.CRAFT = (() => {
     const h = handle(S, o, { object, group, poseAt, trail: tail, set() { tr = track(o); }, update(t) { now.show = true; poseAt(t, now); group.position.copy(now.p); group.quaternion.copy(now.q); group.scale.setScalar(now.scale); group.visible = now.show; if (glow) { glow.begin(); if (now.show) eng.forEach((e, k) => glow.put(pp.set(...e.at).multiplyScalar(now.scale).applyQuaternion(now.q).add(now.p), (e.size || 1) * 1.9 * now.scale, cE[k], o.glow)); glow.end(); } }, dispose() { group.removeFromParent(); glow?.dispose(); tail?.dispose(); } }); h.update(S.t || 0); return h;
   }
 
-  return { register, has: n => HULLS.has(n), hulls: () => [...HULLS.keys()], hull, path, fleet, ship, trail, formations: FORM, kit: { V, u, lin, flatten, parts, track, copies, lamps, blank, OVER, FOG, fogIn, pixel } };
+  return { register, missing, has: n => HULLS.has(n), hulls: () => [...HULLS.keys()], hull, path, fleet, ship, trail, formations: FORM, kit: { V, u, lin, flatten, parts, track, copies, lamps, blank, OVER, FOG, fogIn, pixel } };
 })();

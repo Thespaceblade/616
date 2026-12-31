@@ -83,14 +83,14 @@ engine: {
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
     morag: ['core/effects.js', 'core/cosmos.js', 'core/cosmos-land.js', 'scenes/morag-land.js', 'scenes/morag-ruins.js', 'scenes/morag-event.js', 'scenes/morag.js'],   // it opens on its page in dev/ only
     asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
-    svartalfheim: ['scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
+    svartalfheim: ['core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
     // The cosmos and craft kits (Guardians of the Galaxy and after): a scene lists the files it uses before its own.
     cosmos: ['core/effects.js', 'core/cloudsea.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/cosmos-rocks.js', 'dev/cosmos.js'],
-    spacecraft: ['core/effects.js', 'core/flight.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/spacecraft.js', 'core/spacecraft-shield.js', 'core/spacecraft-wreck.js', 'dev/spacecraft.js'],
+    spacecraft: ['core/effects.js', 'core/flight.js', 'core/glb.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/spacecraft.js', 'core/spacecraft-shield.js', 'core/spacecraft-wreck.js', 'core/spacecraft-file.js', 'dev/spacecraft.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
   const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'morag', 'world'];
