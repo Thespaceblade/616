@@ -16,8 +16,11 @@
 //   eye: true     a person's eye: the camera turns about a point 2.4 m ahead of it, so a drag looks round and does not circle t
 //   orbit, maxPolar, camFloor     how far it may be turned and how low it may go, as S.orbit, S.maxPolar and S.camFloor say
 //                                 for the main view; those are used where a point leaves them out
-//   near                          how close to the eye things are still drawn, in metres; left out, as in the main view. It is put on S.nearest,
-//                                 which engine.js does not read yet: until it does, nothing nearer than .5 m is drawn, whatever near says
+//   near                          how close to the eye things are still drawn, in metres; left out, as in the main view (.5, unless the scene set
+//                                 S.nearest, where this is put)
+//   scale: { size, ... }          seen by an eye of another size than the main view's: Ant-Man's, .015 (core/scale.js, docs/scale.md, which the
+//                                 scene has to load). It brings its own near and camFloor. With glide the camera shrinks or grows on the way,
+//                                 in secs seconds (4), past the places in via: [{ p, t }, ...] if a straight way would cut through something
 //   or, for a scene that has to be built for where it is seen from (finer figures and rubble close by):
 //   stand: id => { ... }          tells the scene's own code which viewpoint to build for, '' for the main view. The scene is
 //                                 then built once more for it, behind the cloud, with the camera and limits that build sets
@@ -59,16 +62,19 @@
   // The camera at a viewpoint, with the limits engine.js would have set had the scene opened there.
   function shot(v, c, main) {
     const S = v.S, p = new T.Vector3(...c.p), t = new T.Vector3(...c.t), orbit = c.orbit || S.orbit0 || S.orbit;   // (orbit0: the scene's own, before openings.js widened it for the opening)
-    if (c.eye) t.sub(p).setLength(AHEAD).add(p);
+    const own = c.scale && window.SCALE ? SCALE.full(c.scale) : null, scale = own || main.scale;
+    if (c.eye) t.sub(p).setLength(AHEAD * (scale ? scale.unit : 1)).add(p);
     const d = p.distanceTo(t), az = Math.atan2(p.x - t.x, p.z - t.z), lim = { minDistance: d * .25, maxDistance: d * 2.4, minPolarAngle: 0, maxPolarAngle: c.maxPolar || S.maxPolar || Math.PI * .49, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity };
     if (S.frozen && orbit) {
       if (orbit.az) [lim.minAzimuthAngle, lim.maxAzimuthAngle] = orbit.az.map(a => az + a);
       if (orbit.dist) [lim.minDistance, lim.maxDistance] = orbit.dist.map(k => d * k);
       if (orbit.polar) [lim.minPolarAngle, lim.maxPolarAngle] = orbit.polar;
     }
-    return { p, t, fov: c.fov, lim, floor: c.camFloor ?? main.floor, near: c.near ?? main.near };
+    return { p, t, fov: c.fov, lim, floor: c.camFloor ?? (own || main).floor, near: c.near ?? (own || main).near, scale, secs: c.secs, via: c.via };
   }
-  function set(v, { p, t, fov, lim, floor, near }) {
+  const sized = (S, scale) => { if (window.SCALE) SCALE.put(S, scale); };
+  function set(v, { p, t, fov, lim, floor, near, scale }) {
+    sized(v.S, scale);
     v.controls.enabled = true; Object.assign(v.controls, lim); v.home = { p: p.clone(), t: t.clone(), fov }; v.S.camFloor = floor; v.S.nearest = near; v.azimuth = Math.atan2(p.x - t.x, p.z - t.z); v.hot = -1;
     NYC.resetView(v); NYC.redraw(3);
   }
@@ -80,10 +86,16 @@
     const q = new T.Vector3().setFromSpherical(s).add(t); if (v.S.maxPolar) q.y = Math.max(q.y, floor ?? .8); return q;
   }
   // The way there in the open: engine.js carries the camera (v.fly), free of the limits of both ends, and nobody turns it meanwhile.
-  function glide(v, to, look, lift) {
+  function glide(v, to, look, lift, by) {
     const c = v.controls; c.enableDamping = false; c.update(); c.enableDamping = true;   // what is left of the last drag would push it off its way
     Object.assign(c, { enabled: false, autoRotate: false, minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity });
     v.S.camFloor = Math.min(v.S.camFloor ?? .8, to.floor ?? .8); v.home = { p: to.p.clone(), t: to.t.clone(), fov: to.fov }; v.swing = 0; v.hot = -1;
+    // To an eye of another size: distance, near plane, focus and shadow change together, in ratio (core/scale.js between).
+    if ((to.scale || v.S.scaling) && window.SCALE) {
+      v.S.camFloor = -1e9;
+      v.fly = { quiet: true, secs: by?.secs || 4, path: SCALE.between(v.S, { p: v.cam.position.clone(), t: c.target.clone(), fov: v.cam.fov, scale: v.S.scaling }, { p: rest(v, to), t: look, fov: to.fov, scale: to.scale }, { via: by?.via && (to.via ? by.via : [...by.via].reverse()) }) };
+      return;
+    }
     v.fly = { quiet: true, f0: v.cam.fov, f1: to.fov, p0: v.cam.position.clone(), q0: c.target.clone(), p1: rest(v, to), q1: look, lift };
   }
 
@@ -113,7 +125,7 @@
       if (v.state !== 'ready') return;                                    // the scene is on its way already, and arrive() puts the camera there
       moving = true;
       if (clear && !reduce() && !v.mist && main?.S === v.S) {
-        const c = find(id); show(id); glide(v, c ? shot(v, c, main) : main, c ? new T.Vector3(...c.t) : main.t.clone(), (c || find(from))?.lift || 0);
+        const c = find(id); show(id); glide(v, c ? shot(v, c, main) : main, c ? new T.Vector3(...c.t) : main.t.clone(), (c || find(from))?.lift || 0, c || find(from));
         if (!await until(() => !v.fly, mine)) return;
         moving = false; place(); return;
       }
@@ -134,14 +146,14 @@
     }
     function leave() {
       turn++; clearTimeout(lean); show(null); if (v.controls) v.controls.enabled = true;
-      if (main && !main.S.dropped) { main.S.camFloor = main.floor; main.S.nearest = main.near; }
+      if (main && !main.S.dropped) { main.S.camFloor = main.floor; main.S.nearest = main.near; sized(main.S, main.scale); }
       if (main && main.S === v.S && v.controls) {   // shown again without a flight, it is at its main view
         v.home = { p: main.p, t: main.t, fov: main.fov }; Object.assign(v.controls, main.lim); if (moving && v.mist && !v.mist.open) v.part();
       }
       v.points = null; v.ctlW = 0; key = main = null; list = []; now = ''; moving = false; el.hidden = true; at.textContent = said.textContent = ''; for (const b of [prev, next]) delete b.dataset.point;
     }
     function arrive() {
-      const S = v.S, own = S.point ? null : { S, p: v.home.p.clone(), t: v.home.t.clone(), fov: v.home.fov, lim: Object.fromEntries(LIMITS.map(k => [k, v.controls[k]])), floor: S.camFloor, near: S.nearest };
+      const S = v.S, own = S.point ? null : { S, p: v.home.p.clone(), t: v.home.t.clone(), fov: v.home.fov, lim: Object.fromEntries(LIMITS.map(k => [k, v.controls[k]])), floor: S.camFloor, near: S.nearest, scale: S.scaling };
       if (key && S.key === key) {   // from one of its viewpoints to another, by way of another build
         read(S); if (own) { main = main?.S === S ? main : own; } moving = false; place(); return;
       }
