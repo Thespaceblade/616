@@ -17,8 +17,8 @@
 //   SC.elevatorFight.slots    who is there. { id, name, figure(S, x, z, o), hip, ry, lean, look, hands, feet, face }. Swap `figure` for a better model: poses are
 //                             asked for in the car's metres (ELEVATOR.car), and solved on whatever rig comes
 //       hip       [x, y, z] of the hips; ry: the way he faces, 0 = +z; tilt [rx, rz]: the whole body, for a man who lies; lean [rx, ry, rz]: the trunk
-//       look      a point; hands [right, left]: { at, elbow, on, rod, along, palm }, at: the wrist, or the middle of the fist when it
-  //                 closes on something: rod or along, a line; on: [who, which arm, how far down the forearm, or with upper: the upper arm]; elbow: which way it points; fist: the hands' form
+//       look      a point; hands [right, left]: { at, elbow, on, rod, palm, floor }, at: the wrist, or the middle of the fist when it
+//                 closes on something: rod, a line; floor: a palm laid down, fingers along [x, z]; on: [who, which arm, how far down the forearm, or with upper: the upper arm]; elbow: which way it points; fist: the hands' form
 //       feet      [right, left]: { at: [x, z], y, yaw, pitch, knee }, y: how high the sole is off the floor, pitch: toes down
 //   SC.elevatorFight.pose(f, slot, car)   puts one figure in its place      SC.elevatorFight.check(people, car)   what is wrong with them, as a list
 //   node tools/people/elevator.test.mjs   the same check without a browser, in a few seconds
@@ -60,9 +60,9 @@
     // thrown back against the glass at the south end, clear of the floor
     { id: 'thrown', fist: 'open', name: 'S.T.R.I.K.E.', figure: figures.strike(3), face: 'pain', hip: [-1.32, 1.04, -.62], ry: 84 * RAD, tilt: [-.05, .12], lean: [-.12, .1, .1], look: [-.2, 2.1, -.3], hands: [h([-1.1, 1.38, .06], [-.2, -1, .6]), h([-1.22, 1.52, -1.16], [-.2, -1, -.6])], feet: [f(-.94, -.72, 80, { y: .2, pitch: .7 }), f(-.8, -.4, 95, { y: .36, pitch: .5 })] },
     // down: one flat on his back along the river side, one sitting against the glass, one trying to get up
-    { id: 'flat', fist: 'relaxed', name: 'S.T.R.I.K.E.', figure: figures.strike(4), face: 'closed', hip: [-.42, .13, .98], ry: 92 * RAD, tilt: [-PI / 2, 0], lean: [.03, 0, .06], look: [-1.3, 1.2, .5], hands: [h([-.62, .3, 1.02], [0, 1, .5]), h([-.46, .08, .66], [-.2, .3, -1])], feet: [f(.36, .88, 80, { lie: true }), f(.3, 1.14, 100, { lie: true })] },
-    { id: 'sits', fist: 'relaxed', name: 'S.H.I.E.L.D. agent', figure: figures.agent(2), face: 'closed', hip: [.66, .12, 1.08], ry: 188 * RAD, tilt: [-.2, .06], lean: [.12, 0, .16], look: [.5, .2, .3], hands: [h([.94, .08, .8], [1, .2, .3]), h([.5, .3, .8], [-1, -.1, .2])], feet: [f(.86, .42, 176), f(.46, .46, 200)] },
-    { id: 'rises', fist: 'flat', name: 'S.T.R.I.K.E.', figure: figures.strike(5), face: 'pain', hip: [-.92, .46, .34], ry: 78 * RAD, tilt: [0, 0], lean: [1.18, 0, 0], look: [.5, .5, .3], hands: [h([-.38, .1, .56], [0, -.3, 1]), h([-.4, .1, .16], [0, -.3, -1])], feet: [f(-1.4, .16, 80, { y: .1, pitch: 1.2 }), f(-1.1, .62, 80)] },
+    { id: 'flat', fist: 'relaxed', name: 'S.T.R.I.K.E.', figure: figures.strike(4), face: 'closed', hip: [-.42, .13, .98], ry: 92 * RAD, tilt: [-PI / 2, 0], lean: [.03, 0, .06], look: [-1.3, 1.2, .5], hands: [h([-.62, .3, 1.02], [0, 1, .5]), h([-.42, 0, .7], [-.2, .3, -.6], { floor: [.9, -.4] })], feet: [f(.36, .88, 80, { lie: true }), f(.3, 1.14, 100, { lie: true })] },
+    { id: 'sits', fist: 'relaxed', name: 'S.H.I.E.L.D. agent', figure: figures.agent(2), face: 'closed', hip: [.66, .12, 1.08], ry: 188 * RAD, tilt: [-.2, .06], lean: [.12, 0, .16], look: [.5, .2, .3], hands: [h([.98, 0, .82], [1, .2, .3], { floor: [.3, -1] }), h([.5, .3, .8], [-1, -.1, .2])], feet: [f(.86, .42, 176), f(.46, .46, 200)] },
+    { id: 'rises', fist: 'flat', name: 'S.T.R.I.K.E.', figure: figures.strike(5), face: 'pain', hip: [-.92, .46, .34], ry: 78 * RAD, tilt: [0, 0], lean: [1.18, 0, 0], look: [.5, .5, .3], hands: [h([-.4, 0, .54], [0, -.3, 1], { floor: [1, .25] }), h([-.42, 0, .16], [0, -.3, -1], { floor: [1, -.2] })], feet: [f(-1.4, .16, 80, { y: .1, pitch: 1.2 }), f(-1.1, .59, 80)] },
   ];
   // Who is meant to touch whom: hands and arms that hold, bodies that lean on each other
   const TOUCH = [['steve', 'rumlow'], ['steve', 'grab'], ['steve', 'cuff'], ['steve', 'suit'], ['rumlow', 'suit']];
@@ -92,7 +92,10 @@
     s.feet.forEach((o, i) => { const k = fig.scale.y, turn = qc.clone().multiply(q0.clone().setFromEuler(new T.Euler(o.lie ? -1.15 : o.pitch || 0, o.yaw, 0, 'YXZ'))), up = V(0, .098, -.02).multiplyScalar(k); if (o.pitch) up.set(0, .098 * Math.cos(o.pitch) + .13 * Math.sin(o.pitch), -.02).multiplyScalar(k); if (o.lie) up.set(0, .1, 0).multiplyScalar(k); const ankle = world([o.at[0], (o.y || 0), o.at[1]]).add(up); miss['foot' + i] = leg(fig, i, ankle, o.knee ? dir(o.knee) : dir(o.lie ? [0, 1, 0] : [Math.sin(o.yaw), .15, Math.cos(o.yaw)]), turn); });
     fig.updateMatrixWorld(true); const inv = new T.Matrix4().copy(r.trunk.matrixWorld).invert(), local = d => V(...d).transformDirection(car.matrixWorld).transformDirection(inv).toArray();
     s.hands.forEach((o, i) => { const a = r.arms[i], t = r.trunk.worldToLocal(world(o.at)), pole = local(o.elbow); a.wrist.axis = null; if (o.palm) a.wrist.hint = local(o.palm);
-      if (o.round || o.rod) miss['hand' + i] = clasp(a, i, t, V(...local(o.rod || o.round.b.clone().sub(o.round.a).toArray())), o.round && { a: r.trunk.worldToLocal(world(o.round.a.toArray())), b: r.trunk.worldToLocal(world(o.round.b.toArray())), r: o.round.r / fig.scale.y }, pole) * fig.scale.y;
+      if (o.floor) { // a palm on the floor, its fingers along o.floor [x, z]: the wrist bends back as far as that takes
+        const n = V(...local([0, -1, 0])), y = V(...local([-o.floor[0], 0, -o.floor[1]])), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(y, n), y, n)), k = a.palm.scale.x, w = r.trunk.worldToLocal(world([o.at[0], .03, o.at[2]])), cuff = w.clone().addScaledVector(n, -.022 * k).addScaledVector(y, .012 * k);
+        a.reach(...cuff.toArray(), ...pole); a.palm.quaternion.copy(q); a.palm.position.copy(w).sub(cuff); a.bend = 0; miss['hand' + i] = cuff.distanceTo(a.hand.position) * fig.scale.y; }
+      else if (o.round || o.rod) miss['hand' + i] = clasp(a, i, t, V(...local(o.rod || o.round.b.clone().sub(o.round.a).toArray())), o.round && { a: r.trunk.worldToLocal(world(o.round.a.toArray())), b: r.trunk.worldToLocal(world(o.round.b.toArray())), r: o.round.r / fig.scale.y }, pole) * fig.scale.y;
       else { a.reach(...t.toArray(), ...pole); miss['hand' + i] = t.distanceTo(a.hand.position) * fig.scale.y; } });
     if (s.look) { const p = r.trunk.worldToLocal(world(s.look)).sub(r.head.position), c = (v, m) => Math.max(-m, Math.min(m, v)); r.head.rotation.order = 'YXZ'; r.head.rotation.set(c(-Math.atan2(p.y - .1, Math.hypot(p.x, p.z)), .6), c(Math.atan2(p.x, p.z), 1.15), 0); }
     fig.updateMatrixWorld(true); fig.userData.miss = miss; return fig;
@@ -114,6 +117,7 @@
       for (const [n, a, b, r] of L) for (const p of [a, b]) { const far = Math.max(Math.abs(p.x) + r - X, Math.abs(p.z) + r - Z, p.y + r - (H - .1), r * .6 - p.y); if (far > .02) out.push({ who: id, what: n + ' through the car', cm: cm(far) }); }
       for (const [k, v] of Object.entries(g.userData.miss || {})) if (v > .03) out.push({ who: id, what: k + ' falls short', cm: cm(v) });
       g.rig.arms.forEach((a, i) => { if (a.bend > 1) out.push({ who: id, what: `wrist ${i} bent ${Math.round(a.bend / RAD)} degrees`, cm: 5 }); });
+      g.rig.arms.forEach((a, i) => { const y = Math.min(...[-.09, -.16].map(v => car.worldToLocal(a.palm.localToWorld(V(0, v, 0))).y)); if (y < 0) out.push({ who: id, what: `fingers ${i} in the floor`, cm: cm(-y) }); });
       const own = [[0, 'trunk']]; for (const [n, a, b, r] of L) if (/forearm|hand/.test(n)) for (const [i] of own) { const d = L[i][3] + r - gap(a, b, L[i][1], L[i][2]); if (d > .05) out.push({ who: id, what: n + ' in his own body', cm: cm(d) }); }
     }
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const [a, , P] = all[i], [b, , Q] = all[j]; for (const [m, p0, p1, r] of P) for (const [n, q0, q1, s] of Q) { const deep = r + s - gap(p0, p1, q0, q1), may = held(a, b) ? (arm(m) || arm(n) ? .07 : .03) : .015; if (deep > may) out.push({ who: a + ' and ' + b, what: m + ' in ' + n, cm: cm(deep) }); } }
@@ -121,7 +125,6 @@
   }
 
   SC.elevatorFight = { at: E.AT, r: 900, sky: 0, bare: true, away: true, building: 'Building the Triskelion', slots, pose, check, CUFF, build: S => build(S) };
-  const WHEN = { at: 'dc', date: '2014-07-09', hour: 10.2, weather: 'fair', see: [900, 8200] }; if (window.LOOK?.WHEN) LOOK.WHEN.elevatorFight ||= WHEN;
 
   // ------------------------------------------------------------------ what they hold and what lies about
   const line = (parent, m, a, b, r, n = 12, r2 = r) => { const A = V(...a), B = V(...b), d = B.clone().sub(A), o = new T.Mesh(new T.CylinderGeometry(r2, r, d.length(), n), m); o.position.copy(A).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
@@ -149,7 +152,7 @@
 
   // ------------------------------------------------------------------ the views, in the car's metres
   const VIEWS = {
-    main: { p: [-5.46, 2.92, 5.43], t: [1.2, 1.25, -.1], fov: 40 }, tall: { p: [-6.2, 2.9, 5.45], t: [.45, 1.3, -.1], fov: 58 },
+    main: { p: [-6.2, 3.05, 5.6], t: [1.75, 1.25, -.1], fov: 42 }, tall: { p: [-6.2, 2.9, 5.45], t: [.45, 1.3, -.1], fov: 58 },
     inside: { p: [-1.52, 2.62, -.02], t: [.5, 1.3, .0], fov: 72 },
   };
   async function build(S) {
@@ -162,7 +165,7 @@
     { const v = VIEWS.inside; car.updateMatrixWorld(true); CH.settleAll({ cam: { p: E.world([-.9, 1.9, .1]), t: E.world(v.t), fov: v.fov } }, Object.values(who), null, true); }
     // light: the ceiling's panels, and the day thrown back by the floor
     for (const [x, z, i] of [[-.8, .3, .5], [.9, -.2, .6]]) { const l = K.lamp('lamp', '#eef4ff', i, 5, 1.6); l.position.set(x, H - .25, z); car.add(l); } { const l = K.lamp('fill', '#dfe8ee', .35, 6, 1.4); l.position.set(-.4, 1.2, 2.6); car.add(l); }
-    const at = v => ({ p: E.world(v.p), t: E.world(v.t), fov: v.fov }); S.far = 14000; S.cam = at(tall ? VIEWS.tall : VIEWS.main); S.camPlanned = true; S.swing = 0; S.still = 0; S.maxPolar = 1.66; S.camFloor = E.HOME.p[1] - .5; S.orbit = { az: [-.5, .6], dist: [.72, 1.9], polar: [1.2, 1.64] }; S.shadowSpan = 14;
+    const at = v => ({ p: E.world(v.p), t: E.world(v.t), fov: v.fov }); S.far = 14000; S.cam = at(tall ? VIEWS.tall : VIEWS.main); S.camPlanned = true; S.swing = 0; S.still = 0; S.maxPolar = 1.66; S.camFloor = E.HOME.p[1] - .5; S.orbit = { az: [-.5, .6], dist: [.68, 1.75], polar: [1.2, 1.64] }; S.shadowSpan = 14;
     const was = S.cull; S.cull = c => { was?.(c); if (S._fit && S._fit.min > 9) { S._fit.min = 9; S._fit.r = 0; } };
     const mark = (t, p) => S.label?.(t, ...E.world(p)); for (const id of ['steve', 'rumlow', 'rollins']) if (who[id]) { const p = car.worldToLocal(who[id].rig.head.getWorldPosition(V())); mark(who[id].name, [p.x, p.y + .32, p.z]); }
     S.dc = W; await pause(); SC._h?.batchScene?.(S);
