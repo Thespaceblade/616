@@ -42,6 +42,9 @@ window.PYMLAB = (() => {
   // World-scale wear, in the shader: v is noise, w how much of a step is still wide enough to see.
   const NOISE = `
   float pyH( vec3 p ) { p = fract( p * vec3( .1031, .1030, .0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
+  // one grain to a cell, in some of them, each with its own place and size
+  float pySpeck( vec2 p, float some ) { vec2 c = floor( p ), f = p - c; vec3 h = vec3( pyH( vec3( c, 1. ) ), pyH( vec3( c, 2. ) ), pyH( vec3( c, 3. ) ) );
+    if ( h.z > some ) return 0.; float r = .06 + .2 * fract( h.z * 37. ); return 1. - smoothstep( r * .6, r, length( f - .3 - .4 * h.xy ) ); }
   float pyN( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f );
     return mix( mix( mix( pyH( i ), pyH( i + vec3( 1., 0., 0. ) ), f.x ), mix( pyH( i + vec3( 0., 1., 0. ) ), pyH( i + vec3( 1., 1., 0. ) ), f.x ), f.y ),
       mix( mix( pyH( i + vec3( 0., 0., 1. ) ), pyH( i + vec3( 1., 0., 1. ) ), f.x ), mix( pyH( i + vec3( 0., 1., 1. ) ), pyH( i + 1. ), f.x ), f.y ), f.z ); }`;
@@ -63,9 +66,10 @@ window.PYMLAB = (() => {
           { float px = max( length( dFdx( pyP ) ), length( dFdy( pyP ) ) ), f = 8., s = 0., g = 0., d = 0.;
             for ( int i = 0; i < 4; i ++ ) { float w = 1. - smoothstep( .2, .7, px * f ); if ( w > 0. ) { s += w * ( pyN( pyP * f + float( i ) * 7.3 ) - .5 ); g += w; } f *= 5.; }
             pyS = s / max( g, 1. ) * 2.;
-            float up = smoothstep( .55, .95, normalize( pyU ).y ), wd = 1. - smoothstep( .3, 1.4, px * 2400. );
-            float fine = pyN( pyP * 2400. ), lay = pyN( pyP * 90. ) * .6 + pyN( pyP * 14. ) * .4;
-            pyD = ${dust.toFixed(3)} * up * mix( .45 * lay, smoothstep( .8 - .35 * lay, .97, fine ), wd );
+            float up = smoothstep( .55, .95, normalize( pyU ).y ), wd = 1. - smoothstep( .2, .8, px * 1500. );
+            float lay = pyN( pyP * 60. ) * .6 + pyN( pyP * 11. ) * .4, specks = 0.;
+            if ( wd > 0. && up > 0. ) { specks = max( pySpeck( pyP.xz * 1500., .5 * lay ), .8 * pySpeck( pyP.xz * 4100. + 7., .7 * lay ) ); }
+            pyD = ${dust.toFixed(3)} * up * mix( .1 + .12 * lay, .06 + .06 * lay + 2.6 * specks, wd );
             pyB = ${pit.toFixed(3)} * ( 1. - smoothstep( .15, .6, px * 1600. ) );
             roughnessFactor = clamp( roughnessFactor + ${smear.toFixed(3)} * pyS + pyD * .8, .04, 1. );
             diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .52, .5, .47 ), min( pyD, .8 ) ); }`)
@@ -108,11 +112,17 @@ window.PYMLAB = (() => {
     const t = new T.DataTexture(d, W, H, T.RGBAFormat, T.HalfFloatType); t.mapping = T.EquirectangularReflectionMapping; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; return t;
   }
 
+  // Blurred by roughness here, once, and not while a picture is being drawn (three.js would do it then, in the middle of a draw).
+  function reflect(S) {
+    const pic = mirror(.5), rd = window.NYC?.renderer; if (!rd) { S.own?.(pic); return pic; }
+    const gen = new T.PMREMGenerator(rd), rt = gen.fromEquirectangular(pic); gen.dispose(); pic.dispose(); S.onDrop?.(() => rt.dispose()); return rt.texture;
+  }
+
   let env = null, lines = null, cells = null;   // one set to a build
   const own = (o, w) => worn(K.mat({ envMap: env, vertexColors: false, ...o }), w);
-  const steel = (o = {}) => own({ color: '#b9bec2', metalness: 1, roughness: .34, map: lines, bumpMap: lite() ? null : lines, bumpScale: .00004, ...o }, { smear: .22, dust: .3 });
-  const dark = (o = {}) => own({ color: '#3a4048', metalness: .85, roughness: .42, ...o }, { smear: .2, dust: .35 });
-  const shell = (o = {}) => own({ color: '#c9ced2', metalness: 0, roughness: .42, envMapIntensity: .9, ...o }, { smear: .14, dust: .3, pit: .5 });
+  const steel = (o = {}) => own({ color: '#b9bec2', metalness: 1, roughness: .34, map: lines, bumpMap: lite() ? null : lines, bumpScale: .00004, ...o }, { smear: .07, dust: .22 });
+  const dark = (o = {}) => own({ color: '#30353c', metalness: .85, roughness: .42, ...o }, { smear: .1, dust: .3 });
+  const shell = (o = {}) => own({ color: '#c9ced2', metalness: 0, roughness: .42, envMapIntensity: .9, ...o }, { smear: .06, dust: .25, pit: .4 });
   const rubber = (o = {}) => own({ color: '#14161a', metalness: 0, roughness: .72, envMapIntensity: .8, ...o }, { smear: .15, dust: .5, pit: .8 });
 
   // ---------------------------------------------------------------- shapes
@@ -165,11 +175,11 @@ window.PYMLAB = (() => {
   // ---------------------------------------------------------------- the vault
   function build(S, o = {}) {
     const small = o.lite ?? lite(), G = new T.Group(); G.name = 'Pym Technologies vault'; G.position.set(...(o.at || [0, 0, 0]));
-    env = mirror(); lines = grain(); cells = comb(); S.own?.(env); const tile = 1 / .012;
+    env = S.roomEnv = reflect(S); lines = grain(); cells = comb(); const tile = 1 / .012;
     lines.repeat.set(1 / .02, tile);
-    const M = { steel: steel(), polish: steel({ roughness: .2, color: '#c6cace' }), plate: steel({ roughness: .44, color: '#8d9297' }), dark: dark(), black: rubber(), shell: shell(), blue: dark({ color: '#22364f', roughness: .5, metalness: .4 }),
-      floor: own({ color: '#5b646e', roughness: .3, metalness: 0, envMapIntensity: .7 }, { smear: .2, dust: .12 }), well: own({ color: '#262c33', roughness: .46, metalness: .5 }, { smear: .2, dust: .25 }),
-      comb: K.mat({ color: '#0a0d10', roughness: .5, metalness: .6, emissive: '#ffffff', emissiveMap: cells, emissiveIntensity: 2.1, envMap: env }), strip: K.emis('#cfe4ff', 5), ring: K.emis('#eaf4ff', 7), cyan: K.emis('#4fa8ff', 4), amber: K.emis('#ffb52a', 3), red: K.emis('#ff2b1c', 2.4) };
+    const M = { steel: steel(), polish: steel({ roughness: .2, color: '#c6cace' }), plate: steel({ roughness: .44, color: '#8d9297' }), dark: dark(), black: rubber(), shell: shell(), blue: dark({ color: '#27303c', roughness: .5, metalness: .3 }),
+      floor: own({ color: '#4a525b', roughness: .26, metalness: 0, envMapIntensity: .8 }, { smear: .06, dust: .1 }), well: own({ color: '#20252b', roughness: .46, metalness: .5 }, { smear: .1, dust: .2 }),
+      comb: K.mat({ color: '#0a0d10', roughness: .5, metalness: .6, emissive: '#ffffff', emissiveMap: cells, emissiveIntensity: 1.5, envMap: env }), strip: K.emis('#cfe4ff', 5), ring: K.emis('#eaf4ff', 7), cyan: K.emis('#4fa8ff', 4), amber: K.emis('#ffb52a', 3), red: K.emis('#ff2b1c', 2.4) };
     for (const k in M) { M[k].name = 'vault ' + k; if (['comb', 'strip', 'ring', 'cyan', 'amber', 'red'].includes(k)) M[k].userData.noShadow = true; }
     const k = gather(G), ang = i => i * BAY, on = (i, r, y) => [r * sin(ang(i)), y, r * cos(ang(i))], face = i => [0, ang(i) + PI, 0];   // turned to the middle: local +z looks at the pod
 
@@ -185,9 +195,10 @@ window.PYMLAB = (() => {
     // railing: posts, two rails, glass between, open at the steps
     { const n = 40, gap = .32, a0 = gap, a1 = 2 * PI - gap, P = [], Q = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([WELL * 1.02 * sin(a), UP + 1.02, WELL * 1.02 * cos(a)]); Q.push([WELL * 1.02 * sin(a), UP + .1, WELL * 1.02 * cos(a)]); if (i % 2 === 0) { k.put(M.steel, turned([[.034, 0], [.034, .01], [.016, .014], [.016, 1.0], [0, 1.0]], 20, .003), [WELL * 1.02 * sin(a), UP, WELL * 1.02 * cos(a)]); } }
       k.put(M.polish, tube(P, .021, 160, 12)); k.put(M.steel, tube(Q, .01, 160, 8));
-      const g = new T.CylinderGeometry(WELL * 1.02, WELL * 1.02, .8, 120, 1, true, a0, a1 - a0); const pane = new T.Mesh(g, glass({ edge: .55, opacity: .05 })); pane.position.y = UP + .56; pane.renderOrder = 3; pane.userData.noContact = true; G.add(pane); }
+      const g = new T.CylinderGeometry(WELL * 1.02, WELL * 1.02, .8, 120, 1, true, a0, a1 - a0); const pane = new T.Mesh(g, glass({ edge: .3, opacity: .02 })); pane.position.y = UP + .56; pane.renderOrder = 3; pane.userData.noContact = true; G.add(pane); }
 
-    // walls, bay by bay
+    // walls, bay by bay. They and the ceiling throw no shadow: the lamps are inside them
+    const all = k; { const k = gather(G);
     for (let i = 0; i < BAYS; i++) {
       // the rib between this bay and the next, with a slit of light
       const p = on(i + .5, R - .1, 0), r = [0, ang(i + .5) + PI, 0];
@@ -198,7 +209,7 @@ window.PYMLAB = (() => {
         k.put(M.dark, rounded(1.72, .34, .16, .01), [0, UP + .2, .02]); for (let j = 0; j < 11; j++) k.put(M.black, rounded(.1, .2, .02, .004), [-.7 + j * .14, UP + .2, .1]);   // the vents at the foot
         k.put(M.shell, rounded(1.72, .44, .12, .012), [0, 4.55, .02]); k.put(M.dark, rounded(1.5, .03, .02, .004), [0, 4.42, .09]);
         if (i === 0) return door(k, M);
-        if (LIT.has(i)) { const g = rounded(1.24, 2.7, .03, .004), u = g.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, u.getX(j) / .16, u.getY(j) / .16); k.put(M.comb, g, [0, 2.72, 0]); for (const x of [-.68, .68]) k.put(M.steel, rounded(.07, 2.84, .09, .01), [x, 2.72, .01]); for (const y of [1.32, 4.12]) k.put(M.steel, rounded(1.43, .06, .09, .01), [0, y, .01]); }
+        if (LIT.has(i)) { const g = rounded(1.24, 2.7, .03, .004), u = g.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, u.getX(j) / .24, u.getY(j) / .24); k.put(M.comb, g, [0, 2.72, 0]); for (const x of [-.68, .68]) k.put(M.steel, rounded(.07, 2.84, .09, .01), [x, 2.72, .01]); for (const y of [1.32, 4.12]) k.put(M.steel, rounded(1.43, .06, .09, .01), [0, y, .01]); }
         else plant(k, M, i);
       });
     }
@@ -210,8 +221,9 @@ window.PYMLAB = (() => {
     for (let j = 0; j < 7; j++) { const r = 4.92 + j * .035, P = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * 2 * PI; P.push([r * sin(a), TOP - .06 - .012 * sin(a * 9 + j * 2) + (j & 1) * .03, r * cos(a)]); } k.put(j % 3 === 1 ? M.blue : M.black, tube(P, .013, 180, 7)); }
     k.put(M.steel, turned([[4.85, TOP - .1], [5.2, TOP - .1], [5.2, TOP - .02], [5.19, TOP - .02], [5.19, TOP - .09], [4.86, TOP - .09], [4.86, TOP - .02], [4.85, TOP - .02], [4.85, TOP - .1]], 96, .002));
 
+    laboratory(k, M, G); k.done(() => false); } void all;
     pod(k, M, G, small); const head = new T.Group(); head.name = 'The tube and its machine'; head.position.y = CAP; G.add(head); const k2 = gather(head), posts = turret(k2, M, small); k2.done();   // about its own origin: numbers of a tenth of a millimetre stay exact
-     consoles(k, M, G); laboratory(k, M, G);
+     consoles(k, M, G);
     k.done(); S.add(G);
     const at = p => p.map((v, i) => v + (o.at || [0, 0, 0])[i]), glow = [M.cyan, G.userData.core].filter(Boolean), base = glow.map(m => m.emissiveIntensity);
     return { group: G, mat: M, env, bore: { r: BORE, depth: DEPTH }, posts, size: { R, WELL, UP, TOP, CAP, GLASS },
@@ -221,9 +233,9 @@ window.PYMLAB = (() => {
 
   // Glass with a body: clear when looked through straight, bright and faintly green towards its edge.
   function glass({ edge = .8, opacity = .06, tint = '#bfe3dd', side = T.DoubleSide } = {}) {
-    const m = K.mat({ color: tint, roughness: .03, metalness: 0, transparent: true, opacity, depthWrite: false, side, envMap: env, envMapIntensity: 1.5 }); m.name = 'vault glass'; m.userData.keepEnv = true;
+    const m = K.mat({ color: tint, roughness: .03, metalness: 0, transparent: true, opacity, depthWrite: false, side, envMap: env, envMapIntensity: 1.1 }); m.name = 'vault glass'; m.userData.keepEnv = true;
     m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>', `
-      { float fr = pow( 1. - abs( dot( normalize( vViewPosition ), normal ) ), 3. ); diffuseColor.a = clamp( opacity + ${edge.toFixed(2)} * fr + .35 * max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ), 0., .92 ); }
+      { float fr = pow( 1. - abs( dot( normalize( vViewPosition ), normal ) ), 3. ); diffuseColor.a = clamp( opacity + ${edge.toFixed(2)} * fr + .16 * max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ), 0., .92 ); }
       #include <output_fragment>`); };
     m.customProgramCacheKey = () => 'pymglass' + edge; return m;
   }
@@ -255,7 +267,7 @@ window.PYMLAB = (() => {
     for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; k.copy(M.dark, screw(), [.72 * sin(a), .44, .72 * cos(a)], [0, a, 0], .026); }
     for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 2 * PI; k.put(M.dark, rounded(.18, .05, .012, .005), [1.022 * sin(a), .235, 1.022 * cos(a)], [0, a, 0]); if (i % 3 === 1) k.put(M.amber, rounded(.05, .008, .006, .002), [1.03 * sin(a), .28, 1.03 * cos(a)], [0, a, 0]); }
     // the glass: outer and inner face, and the cut rims, which hold the light
-    const lid = CAP - .27, n = small ? 64 : 128; for (const [r, side] of [[GLASS, T.FrontSide], [GLASS - .022, T.BackSide]]) { const w = new T.Mesh(new T.CylinderGeometry(r, r, lid - .5, n, 1, true), glass({ side, opacity: .035, edge: .5 })); w.position.y = (lid + .5) / 2; w.renderOrder = side === T.BackSide ? 1 : 2; w.userData.noContact = true; G.add(w); const back = new T.Mesh(w.geometry, glass({ side: side === T.FrontSide ? T.BackSide : T.FrontSide, opacity: .03, edge: .4 })); back.position.copy(w.position); back.renderOrder = 0; back.userData.noContact = true; G.add(back); }
+    const lid = CAP - .27, n = small ? 64 : 128; for (const [r, side] of [[GLASS, T.FrontSide], [GLASS - .022, T.BackSide]]) { const w = new T.Mesh(new T.CylinderGeometry(r, r, lid - .5, n, 1, true), glass({ side, opacity: .012, edge: .42 })); w.position.y = (lid + .5) / 2; w.renderOrder = side === T.BackSide ? 1 : 2; w.userData.noContact = true; G.add(w); const back = new T.Mesh(w.geometry, glass({ side: side === T.FrontSide ? T.BackSide : T.FrontSide, opacity: .01, edge: .25 })); back.position.copy(w.position); back.renderOrder = 0; back.userData.noContact = true; G.add(back); }
     // three ribs that carry the cap, and its underside lamp
     for (const a of [PI / 3 + PI, -PI / 3 + PI, PI + PI]) { const x = (GLASS + .075) * sin(a), z = (GLASS + .075) * cos(a); if (cos(a) > .9) continue; k.put(M.steel, rounded(.06, lid - .4, .045, .008), [x, (lid + .5) / 2, z], [0, a, 0]); k.put(M.cyan, rounded(.006, lid - .8, .004, .001), [x + .024 * sin(a), (lid + .5) / 2, z + .024 * cos(a)], [0, a, 0]); }
     k.put(M.ring, new T.TorusGeometry(GLASS - .13, .014, 8, 90), [0, lid - .012, 0], [PI / 2, 0, 0]); k.put(M.ring, new T.TorusGeometry(GLASS - .12, .008, 6, 90), [0, .466, 0], [PI / 2, 0, 0]);
@@ -280,7 +292,7 @@ window.PYMLAB = (() => {
     const n = small ? 72 : 180, y = 0, posts = [];
     // the collar plate, with a groove, a raised lip and the mouth of the tube
     k.put(M.plate, turned([[.19, y - .006], [.188, y - .0015], [.15, y - .0015], [.149, y - .003], [.146, y - .003], [.145, y], [.0585, y], [.0578, y - .0009], [.0562, y - .0009], [.0555, y], [BORE + .0032, y], [BORE + .0022, y + .0006], [BORE + .0006, y + .0006], [BORE, y - .0002]], n, .0004));
-    k.put(M.steel, turned([[BORE, y - .0002], [BORE, y - DEPTH]], n, 0));                                                                       // (turned from the top down: its face looks inwards)
+    { const g = turned([[BORE, y - .0002], [BORE, y - DEPTH]], n, 0), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i)); k.put(M.steel, g); }                                                                       // (turned from the top down: its face looks inwards)
     k.put(M.cyan, turned([[BORE - .0002, y - .046], [BORE - .0002, y - .049]], n, 0)); k.put(M.cyan, turned([[BORE - .0002, y - .11], [BORE - .0002, y - .116]], n, 0)); k.put(M.cyan, new T.CircleGeometry(BORE * 1.2, 40), [0, y - DEPTH, 0], [-PI / 2, 0, 0]);
     for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 2 * PI; k.copy(M.dark, screw(), [.0665 * sin(a), y - .0004, .0665 * cos(a)], [0, a, 0], .0068); }
     // columns: two sizes, each with a flange and its screws at foot and head
@@ -331,7 +343,7 @@ window.PYMLAB = (() => {
         for (let j = 0; j < 6; j++) { const q = x - 1 + j * .4 + .1 * r(), t = r(); if (t < .4) { k.put(M.shell, rounded(.26, .22 + .2 * r(), .3, .02), [q, UP + 1.08, z - .1]); k.put(M.cyan, rounded(.1, .05, .01, .004), [q, UP + 1.14, z - .26]); } else if (t < .75) { const h = .14 + .16 * r(); k.put(M.polish, turned([[.05, 0], [.05, .02], [.02, .03], [.02, h], [.045, h + .02], [.045, h + .07], [0, h + .08]], 24, .004), [q, UP + .945, z - .08]); } else k.put(M.dark, rounded(.2, .16, .24, .01), [q, UP + 1.03, z - .06]); } }
       for (let i = 0; i < 6; i++) { const x = -3.6 + i * .72 + (i > 2 ? 3 : 0); k.put(M.dark, rounded(.62, 2.3, .8, .012), [x, UP + 1.15, z1 + d - .6]); for (let j = 0; j < 20; j++) for (let q = 0; q < 3; q++) if (r() < .5) k.put(r() < .8 ? M.cyan : M.amber, rounded(.05, .008, .006, .002), [x - .2 + q * .16, UP + .25 + j * .1, z1 + d - 1.005]); }
       const core = K.emis('#ff3322', 3.2); core.name = 'particles'; core.userData.noShadow = true; for (const x of [-.75, 0, .75]) { k.put(core, new T.CylinderGeometry(.13, .13, 1.5, 24), [x, UP + 1.45, z1 + d - 1.3]); for (const y of [.5, 2.24]) k.put(M.steel, turned([[.2, 0], [.2, .16], [.16, .2], [0, .2]], 32, .01), [x, UP + y - .02, z1 + d - 1.3]); }
-      const pane = new T.Mesh(new T.PlaneGeometry(W - .2, 2.14), glass({ opacity: .07, edge: .5 })); pane.applyMatrix4(new T.Matrix4().makeRotationY(a).setPosition((R - .1) * sin(a) + z0 * sin(a), 2.85, (R - .1) * cos(a) + z0 * cos(a))); pane.renderOrder = -1; pane.userData.noContact = true; G.add(pane);
+      const pane = new T.Mesh(new T.PlaneGeometry(W - .2, 2.14), glass({ opacity: .03, edge: .4 })); pane.applyMatrix4(new T.Matrix4().makeRotationY(a).setPosition((R - .1) * sin(a) + z0 * sin(a), 2.85, (R - .1) * cos(a) + z0 * cos(a))); pane.renderOrder = -1; pane.userData.noContact = true; G.add(pane);
     });
   }
 

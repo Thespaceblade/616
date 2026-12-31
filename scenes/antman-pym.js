@@ -51,14 +51,14 @@
     const tall = innerWidth < innerHeight * .8;
     S.year = 2015; S.lookOwn = S.skyOwn = true; S.lookAs = 'night'; S.noBatch = true; S.near = .05; S.far = 60; S.shadowSpan = 4.2; S.shadowSoft = .05; S.opening = false;
     // a room without windows: its own lamps are all there is, so it has no sky and its light is given here. The row in look.js is for the view from outside
-    LOOK.start(S, 'antmanPym', { size: 7, at: [0, DOWN + 1, 0], own: { sky: { top: '#05080c', mid: '#0a1016', bot: '#05080c', fog: '#0c141c', near: 9, far: 60 }, li: { sky: '#a9c4de', ground: '#26303a', hemi: .32, sunCol: '#dcebff', sun: 1.5, dir: [.34, 1, .3] }, exp: .92, lit: 1 } });
+    LOOK.start(S, 'antmanPym', { size: 7, at: [0, DOWN + 1, 0], own: { sky: { top: '#05080c', mid: '#0a1016', bot: '#05080c', fog: '#0c141c', near: 9, far: 60 }, li: { sky: '#a9c4de', ground: '#26303a', hemi: .1, sunCol: '#dcebff', sun: .9, dir: [.34, 1, .3] }, exp: .8, lit: 1 } });
     const L = S.lab = PYMLAB.build(S, { at: [0, DOWN, 0] }), A = L.anchors, U = DOWN + L.size.UP, E = U + 1.65, lip = A.lip;
     const lines = SECFX.grid.tube({ r: L.bore.r, depth: .16, rows: 9, per: 4, turn: .7, tilt: .05 }), core = K.lamp('tech', '#5fb0ff', .5, .5, 2); core.position.set(0, -.03, 0); S.add(core);
     const guard = new T.Group(); guard.name = 'What guards the tube'; S.add(guard); S.lasers = SECFX.lasers(guard, lines, { width: .00035, halo: 9, colour: '#4aa8ff', power: .9 }); SECFX.sockets(guard, lines, { r: .0011, material: L.mat.dark });
     S.antman = scott(S, L); S.ants = ants(S, L);
     for (const s of SLOTS) if (s.figure) { const p = s.at === 'stand' ? A.stand : s.at, f = await s.figure(S, p[0], p[2], { y: p[1], ry: s.ry, size: s.size }); if (f && !f.parent) S.add(f); }
     S.spots = [
-      { id: '', name: 'The vault of the Yellowjacket', p: [1.55, E, 4.55], t: [-.1, DOWN + 1.62, 0], fov: 50, orbit: { az: [-.45, .45], dist: [.45, 1.08], polar: [1.15, 1.62] }, scale: { size: 1.7, floor: DOWN + 1.1 }, tall: { p: [1.2, E + .1, 4.9], t: [0, DOWN + 1.75, 0], fov: 70 } },
+      { id: '', name: 'The vault of the Yellowjacket', p: [.62, E, 5.0], t: [-.05, DOWN + 1.66, 0], fov: 50, orbit: { az: [-.45, .45], dist: [.45, 1.08], polar: [1.15, 1.62] }, scale: { size: 1.7, floor: DOWN + 1.1 }, tall: { p: [1.2, E + .1, 4.9], t: [0, DOWN + 1.75, 0], fov: 70 } },
       { id: 'small', name: 'Ant-Man at the mouth of the tube', p: [.012, .019, .075], t: [-.001, lip[1] + .0085, lip[2] + .004], fov: 33, orbit: { az: [-.5, .5], dist: [.55, 1.35], polar: [1.0, 1.52] }, scale: { size: SMALL, aperture: 22, floor: .003 }, tall: { p: [.008, .022, .085], t: [0, lip[1] + .009, lip[2]], fov: 46 } },
       { id: 'above', name: 'Down the tube', p: [.05, .11, .09], t: [0, 0, -.01], fov: 40, scale: { size: .03 } }, { id: 'window', name: 'The laboratory', p: [2.2, E, 1.8], t: [-3.4, DOWN + 2.3, -3.2], fov: 50, scale: { size: 1.7, floor: DOWN + 1 } }, { id: 'side', name: 'The pod, close', p: [1.5, DOWN + 1.6, 1.9], t: [0, DOWN + 1.35, 0], fov: 46, scale: { size: 1.7, floor: DOWN + .2 } },
     ].map(s => (tall && s.tall ? { ...s, ...s.tall } : s));
