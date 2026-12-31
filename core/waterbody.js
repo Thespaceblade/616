@@ -78,9 +78,13 @@ window.WATERBODY = (() => {
       sh.vertexShader = 'attribute float foam; varying float frF; varying vec3 frN3, frW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfrF = foam; frN3 = normal; frW = position;');
       sh.fragmentShader = 'varying float frF; varying vec3 frN3, frW; uniform sampler2D frN;\n' + sh.fragmentShader.replace('vec2 s0 = slope(vGW.xz);', 'vec2 s0 = slope(vGW.xz) + frN3.xz / max(.2, frN3.y) * .9;')
         .replace('#include <output_fragment>', `{ vec2 a = texture2D(frN, frW.xz * .19).xy, b = texture2D(frN, frW.zx * .53 + a * .2).xy, c = texture2D(frN, frW.xz * 1.7).xy; float net = 1. - abs(a.x + b.y - 1.) * 5., bub = .5 + .5 * (c.x - .5) * 2.;
-          float w = clamp(smoothstep(.5, 1.05, frF * .78 + net * .42 + bub * .34 - .16), 0., 1.) * step(.02, frF); outgoingLight = mix(outgoingLight, vec3(${(o.white || [.62, .6, .55]).join()}) * (.75 + .5 * bub), w * .92); }
-        #include <output_fragment>`); };
-    m.customProgramCacheKey = () => key + '-froth'; m.needsUpdate = true;
+          float fine = texture2D(frN, frW.zx * .83 + b * .3).y - .5, p = clamp(net, 0., 1.) * .5 + bub * .3 + fine * .9 + .12, w = smoothstep(.98 - frF * .72, 1.3 - frF * .62, p) * step(.02, frF); outgoingLight = mix(outgoingLight, vec3(${(o.white || [.62, .6, .55]).join()}) * (.75 + .5 * bub), w * .92); }
+        #include <output_fragment>`);
+      // late: over the finished colour, for a water whose mirror is put on after this one and would cover the foam. dull: how much of the sun's own glint is left (a closed sky has none, and its mirror image has no white spot either)
+      if (o.late) { const F = 'outgoingLight = mix(outgoingLight, vec3(', at = sh.fragmentShader.indexOf(F); if (at > 0) { const a = sh.fragmentShader.lastIndexOf('{ vec2 a = texture2D(frN', at), b = sh.fragmentShader.indexOf('}', at) + 1, foam = sh.fragmentShader.slice(a, b).replace(/outgoingLight/g, 'gl_FragColor.rgb'); sh.fragmentShader = (sh.fragmentShader.slice(0, a) + sh.fragmentShader.slice(b)).replace('#include <tonemapping_fragment>', foam + '\n#include <tonemapping_fragment>'); } }
+      if (o.dull != null) { const d = o.dull.toFixed(3); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\nreflectedLight.directSpecular *= ${d};\n#ifdef USE_CLEARCOAT\nclearcoatSpecular *= ${d};\n#endif`)
+        .replace('#include <aomap_fragment>', '{ float hi = max(reflectedLight.indirectSpecular.r, max(reflectedLight.indirectSpecular.g, reflectedLight.indirectSpecular.b)); reflectedLight.indirectSpecular *= min(1., (.3 + .12 * log(1. + max(0., hi - .3))) / max(hi, 1e-4)); }\n#include <aomap_fragment>'); } };
+    m.customProgramCacheKey = () => key + '-froth' + (o.late ? 'l' : '') + (o.dull ?? ''); m.needsUpdate = true;
   }
   return { falls, spray, swell, surface, froth };
 })();

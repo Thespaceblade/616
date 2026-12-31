@@ -20,6 +20,7 @@ dev/*
 !dev/characters.js
 !dev/carrier.js
 !dev/dc.html
+!dev/greenwich.html
 !dev/hydra-factory.html
 !dev/forest.html
 !dev/forest.js
@@ -39,6 +40,7 @@ dev/*
 !dev/towerbridge.html
 !dev/whitehouse.html
 !dev/cliffhouse.html
+!dev/puenteantiguo.html
 !dev/asgard.html
 !dev/asgard-bridge.html
 !dev/asgard-crystal.js

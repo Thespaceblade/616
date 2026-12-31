@@ -19,13 +19,6 @@
       ['Bangers', '400', 'bangers-400.19fba75cfb.woff2'],
       ['Jost', '400 500', 'jost-400-500.d994eb11c0.woff2'],
       ['Caveat', '600', 'caveat-600.286cb484a6.woff2'],
-      ['Krona One', '400', 'krona-one-400.281f623e18.woff2'],
-      ['League Gothic', '400', 'league-gothic-400.db216e28bd.woff2'],
-      ['Michroma', '400', 'michroma-400.8c560ed251.woff2'],
-      ['Saira Condensed', '700', 'saira-condensed-700.d55c444065.woff2'],
-      ['Saira Condensed', '900', 'saira-condensed-900.e24bdc51fa.woff2'],
-      ['Teko', '600', 'teko-600.603e014f8f.woff2'],
-      ['Unbounded', '900', 'unbounded-900.07f5c653df.woff2'],
     ],
   };
   const pause = ms => new Promise(r => setTimeout(r, ms));

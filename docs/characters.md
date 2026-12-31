@@ -92,6 +92,8 @@ The numbers of the body are read once and kept. Heads and hair made for a scene 
 
 `core/cast-asgard.js` (`ASGARDIANS`) holds the people of Asgard, each with `film: 2011` or `2013`: `heimdall`, `guard` (an Einherjar; `look` picks the man, `lod: 1` is the light one) and `crowd(S, places)` for many guards at once. Helmet, sword, spear and shield are parts of their own (`fig.helm`, `.sword`, `.lance`, `.disc`). `odin`, `sif`, `volstagg`, `fandral` and `hogun` follow the same rules; `armed: 'rest'`, `'ready'` or `false` says how the last four carry their weapons, and `gungnir()` gives Odin's spear alone, for Loki too.
 
+`core/cast-camden.js` (`CAMDEN`) holds who meets in Camden in *Eternals*: `sersi` (`does: 'stand'`, `'touch'` or `'cast'`), `sprite`, `dane`, and `kro`, the beast, which is not a `CH.figure` but one group of strands (`pose: 'caught'` or `'stand'`, `light: true` for a third of them).
+
 ## One system: what became of #285
 
 Two pull requests were written for the same brief at the same time. #287 is the one that continues, because every scene already draws its figures through `CH.figure`; #285 was closed by the project owner's decision (its branch stays). Both also made a `core/people.js`, so they could never both land.
