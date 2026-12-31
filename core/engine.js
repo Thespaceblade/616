@@ -67,7 +67,7 @@ engine: {
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['core/civilwar.js', 'scenes/leipzig.js'], heist: ['core/civilwar.js', 'scenes/heist-team.js'],
     caveescape: ['core/armor.js', 'scenes/caveescape-armor.js', 'scenes/caveescape.js'],
-    londonGreenwich: LDN, londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: LDN,
+    londonGreenwich: [...LDN, 'core/waterbody.js', 'core/impacts.js', 'core/portals.js', 'core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/greenwich-event.js'], londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: [...LDN, 'core/hydro.js', 'core/cast-camden.js', 'scenes/camden-transmute.js', 'scenes/camden-event.js'],
     veniceRialto: VEN,
     monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/limousine.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
     culver: ['districts/london.js', 'districts/london-light.js', 'core/destruction.js', 'core/impacts.js', 'core/army.js', 'core/cast2008.js', 'districts/culver.js', 'districts/culver-halls.js', 'scenes/culver.js'],
@@ -80,6 +80,7 @@ engine: {
     malibuAttack: ['core/destruction.js', 'core/flight.js', 'core/glb.js', 'core/bell407.js', 'core/armor.js', 'core/armor-expo.js', 'core/armor-mark42.js', 'scenes/malibu-armor.js', 'scenes/malibu.js', 'scenes/cliffhouse.js', 'scenes/malibu-attack.js'],
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
+    puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'core/army.js', 'core/cast2011.js', 'core/cast-asgard.js', 'core/destroyer.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo-cast.js', 'scenes/puenteantiguo.js'],
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
     asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
@@ -89,7 +90,7 @@ engine: {
     hydro: ['core/hydro.js', 'dev/hydro.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
-  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'world'];
+  const OWN = ['incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'puenteantiguo', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all; via: how it is reached then (core/crossings.js; without one, by an incursion),
   // and `at` is where on the Earth the way there starts, as in GATES (pages/data.js); [0, 0] for one that starts from no place on it.
@@ -106,6 +107,7 @@ engine: {
     triskelion: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
     malibuFlight: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
+    puenteantiguo: { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true },
     asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true },
     malibuAttack: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
     hammercrater: { at: [35.35, -106.0], r: 1400, sky: 0, bare: true, away: true },
