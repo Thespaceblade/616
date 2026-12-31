@@ -1,5 +1,5 @@
 // The test scene of the cosmos kit (dev/cosmos.html): core/cosmos.js, cosmos-land.js and cosmos-rocks.js, one part at a time. No place of any film is here;
-// the grey blocks marked TEST only give a size. ?show=land|ground|flood|ocean|rock|ice|gas|storm|night|nebula|rocks|down|passage|stages
+// the grey blocks marked TEST only give a size. ?way={...}: options of COSMOS.approach for down. ?show=land|ground|flood|day|ocean|rock|ice|gas|storm|night|nebula|rocks|down|passage|stages
 (() => {
   'use strict';
   const T = THREE, D = Math.PI / 180, q = new URLSearchParams(location.search), one = n => q.get(n) != null;
@@ -18,12 +18,17 @@
     land: S => land(S), ground: async S => { // from standing height, with a floor of dressed stone beside the loose ground
       const L = await land(S), y = L.heightAt(0, 60), m = new T.Mesh(new T.BoxGeometry(6, .5, 6), COSMOS.rockMaterial({ gravel: 0 })); m.position.set(-4.5, y + .1, 54); m.receiveShadow = true; S.add(m); cam(S, [0, y + 1.7, 60], [-2, y + .3, 50], 58, .1); },
     flood: async S => { const L = await land(S, { sea: 14, land: { water: 14 } }), m = new T.Mesh(new T.CircleGeometry(4600, 64), K.mat({ color: '#141a1c', roughness: .06, metalness: 0 })); m.rotation.x = -Math.PI / 2; m.position.y = 14; S.add(m); return L; },
+    day: S => { // bright haze under a high broken deck, over a plain: ground, far blocks, deck and sky must all end in one colour
+      const at = { bearing: 230, height: 42 }; COSMOS.air(S, { sun: { at, colour: '#fff0d8', key: 3 }, fill: { sky: '#bcd6ea', ground: '#7a7460', k: 1 }, top: '#3a78b4', mid: '#a9cfe0', haze: { color: '#c3d6dc', near: 700, far: 17000, haze: .000085, height: 900 }, look: 'midday', size: 520 });
+      COSMOS.clouds(S, { base: 1900, thick: 900, cover: .56, scale: 4200, breaks: [{ at, size: 34, soft: .9 }], colour: '#d9e2e6', dark: '#8397a4', lit: '#fff4e2', wind: [12, 4], far: 26000 });
+      const m = new T.Mesh(new T.CircleGeometry(30000, 64), K.mat({ color: '#8f9a86', roughness: .95 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; S.add(m); for (let i = 0; i < 40; i++) { const r = 500 + i * 380, a = i * 2.4 % 1.5 - .75, h = 120 + i % 5 * 90; block(S, [r * Math.sin(a), h / 2, -r * Math.cos(a)], [60, h, 60], '#b8b6ae'); }
+      cam(S, [0, 420, 300], [0, 330, -1200], 50, 1, 40000); },
     ocean: S => world(S, 'ocean', { clouds: .5 }), rock: S => world(S, 'rock', { clouds: .25, air: { colour: '#b08a68', thick: .7, haze: .5 } }), ice: S => world(S, 'ice', { clouds: .2 }), gas: S => world(S, 'gas'), storm: S => world(S, 'storm', { clouds: .75 }),
     night: S => world(S, 'ocean', { clouds: .35, lights: 1, sun: [-.8, .1, -.75] }),
     limb: S => world(S, 'ocean', { clouds: .5, radius: 88, at: [0, -70, -76], fov: 50, y: 24 }),
     nebula: S => { COSMOS.space(S, { nebula: q.get('sky') || 'teal', sun: { at: [-.6, .35, -.6] } }); cam(S, [0, 0, 0], [.2, .1, -1], 60); },
     rocks: S => { COSMOS.space(S, { nebula: q.get('sky') || 'gold', sun: { at: [-.8, .4, -.1] }, light: { key: 3, fill: .3, size: 600 } }); S.rocks = COSMOS.asteroids(S, { n: 900, shape: { kind: 'shell', r: [160, 4200], flat: .3 }, size: [3, 95], shadow: true, keep: (x, y, z, r) => Math.hypot(x, y, z - 700) > 120 + r }); cam(S, [0, 40, 700], [-60, 0, 0], 52); },
-    down: async S => { await land(S); COSMOS.approach(S, { planet: { surface: 'storm', clouds: .8, seed: 5 }, space: { nebula: 'violet' }, cloud: '#aab4ba' }); },
+    down: async S => { await land(S); COSMOS.approach(S, { planet: { surface: 'storm', clouds: .8, seed: 5 }, space: { nebula: 'violet' }, cloud: '#aab4ba', ...JSON.parse(q.get('way') || '{}') }); },
     passage: S => { // no air: from far off, through a hole in a block of rock, into a room
       COSMOS.space(S, { nebula: 'gold', sun: { at: [-.7, .4, .6] }, light: { key: 2.6, size: 900 } }); const rock = new T.Mesh(COSMOS.rock(4, 5), COSMOS.rockMaterial({})); rock.scale.setScalar(900); rock.position.z = -900; S.add(rock); const tube = new T.Mesh(new T.CylinderGeometry(120, 160, 900, 40, 1, true), K.mat({ color: '#171615', side: T.DoubleSide, roughness: .9 })); tube.rotation.x = Math.PI / 2; tube.position.z = -260; const room = [tube]; S.add(tube); for (let i = 0; i < 9; i++) room.push(block(S, [(i % 3 - 1) * 70, -70, -420 - 60 * (i / 3 | 0)], [40, 40 + 20 * (i % 4), 40]));
       const lamp = K.lamp?.point ? K.lamp.point(S, { at: [0, 60, -380], color: '#ffb066', power: 3, far: 600 }) : null; cam(S, [30, -10, -240], [0, -40, -520], 54); COSMOS.asteroids(S, { n: 200, shape: { kind: 'shell', r: [1500, 6000], flat: .3 }, size: [8, 120] });
