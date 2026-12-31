@@ -52,7 +52,7 @@ A character is a **body build** + a **face recipe** + **hair and beard** + **an 
 
 1. **A face.** Add a line to `core/people-faces.js`: `name: { r: man({ 'nose-hump': .3, ... }, { old: .2, weight: .1, race: { af: 1 } }), brow: .4, stubble: .3, lip: .5 }`. The names in it are the shapes in `human.bin` (`PEOPLE.names` lists them); a minus takes the opposite shape. A wrong name fails `tools/people/people.test.mjs`.
 2. **Hair and beard.** Choose from `PEOPLE.STYLES` (`crew short side swept messy crop curly long lank mane wavy slick ponytail bun`; `mane` is Thor's, swept back and behind the shoulders) and `short full goatee moustache`. A new style is one line in `core/people-hair.js`: lengths, how the comb goes, how it falls.
-3. **A figure.** `CH.figure(S, 'civilian', x, z, { head: 'name', build: 'heroic', outfit: 'tailored', hair: 'side', beard: '' })`. A kind of its own takes the face with its own name without being told.
+3. **A figure.** `CH.figure(S, 'civilian', x, z, { head: 'name', build: 'heroic', outfit: 'tailored', hair: 'side', beard: '' })`. A kind of its own takes the face with its own name without being told. A crew neck, a hood or a buttoned shirt collar fits itself to the neck of whatever head it goes round, so a wide neck needs no change to the clothes.
 4. **Expression and pose.** `face: 'smile'` (`CH.expressions` lists them), or your own mix, `face: { 'mouth-open': .4 }`. After the figure is made: `CH.express(fig, 'shout')`.
 5. **Costume.** Cut pieces to the body with `CH.surface`, `CH.layer`; a mask or a cowl to the head with `PEOPLE.shell({ field })`, where `field(x, y, z) > 0` is where it covers. All materials go through `K.mat` / `K.surface`.
 6. **Look at it:**

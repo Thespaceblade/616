@@ -16,11 +16,13 @@
 //   ship's side, since the faces are lit from behind; the wind and how much sand it carries; the ridge, its height and that it lies behind the camera;
 //   where the rocks, the lava fields and the cones are; where Kurse, Jane, Thor and Loki stand; the skiff's place; the derelict ships' places, how
 //   deep they lie and the shape of the sand on them. There is no eclipse and no dust storm: no source for either was found.
-// MISSING (their slots are empty, and nothing stands in for them)
-//   Malekith, Kurse, the Dark Elf soldiers in their masks, Jane Foster; the Dark Elf ship, whole and derelict; the Asgardian skiff; the ruins the film's
-//   effects house added, which none of the stills at hand shows. Thor and Loki are the site's own figures and neither is
-//   dressed for this film. Thor has his suit of The Avengers (2012), with a darker cape and leather. Loki is bare-headed in dark clothes, as a still of the
-//   flight here shows him, but they are the plain black suit he wears in Stuttgart in The Avengers: the long leather coat, its green and its plates are missing.
+// WHO AND WHAT STANDS HERE
+//   Malekith, Kurse, ten soldiers and Jane Foster: core/cast-darkworld.js. The ship and the skiff: core/ships-darkworld.js. Thor and Loki: core/characters.js.
+//   The derelicts are the same ship, dark, half as large and sunk in the sand: no picture of a derelict was found, so their shape is judged too.
+//   Thor has his suit of The Avengers (2012), with a darker cape and leather. Loki is bare-headed in dark clothes, as a still of the flight here shows him, but
+//   they are the plain black suit he wears in Stuttgart in The Avengers: the long leather coat, its green and its plates are missing.
+// MISSING
+//   The ruins the film's effects house added, which none of the stills at hand shows.
 //
 // ---------- the layout
 //   SVARTALFHEIM.LAYOUT() gives a fresh copy of the default. Set SVARTALFHEIM.layout, before the scene is built, to what should differ, or to a function
@@ -49,13 +51,35 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   'use strict';
   const T = THREE, LAND = SVART_LAND, { noise, fbm, ridge, sm, lerp, clamp } = LAND, { PI, sin, cos, hypot, abs, max, min, exp, sqrt, atan2 } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
+  // Malekith, Kurse, Jane and the soldiers are from core/cast-darkworld.js, the ships from core/ships-darkworld.js; without those files their places are empty.
+  // As fine as they are seen from where the scene is built for, joined into one mesh a material. Soldiers who stand alike share one body.
+  const bodies = new WeakMap(), dark = (name, o = {}) => window.CASTDW ? (S, q) => {
+    const had = bodies.get(S) || new Map(), key = name + JSON.stringify(o); bodies.set(S, had); if (had.has(key)) return had.get(key).clone();
+    const on = new T.Group(), f = CASTDW[name]({ add: m => on.add(m), up() {}, label() {}, labelObj() {} }, 0, 0, o); CH.fit(S, f, { view: S, at: [q.x, q.y + 1.7, q.z], lod: name === 'elf' ? 2 : S.cam && hypot(q.x - S.cam.p[0], q.z - S.cam.p[2]) > 16 ? 1 : 0 }); const out = joined(gloom(on), name); if (name === 'elf') out.userData.shade = false; had.set(key, out); return out.clone();
+  } : null;
+  const ship = (kind, o, k = .3) => window.SHIPSDW ? S => gloom(SHIPSDW[kind](S, o), {}, k) : null;
+  // A wreck: the same ship, dark and half the size (judged: a smaller one of the kind). The place says how it leans; it lies with its middle there,
+  // `deep` metres down in the sand. Its metal has gone dull, so that it does not mirror the bright sky, and it stands in a dark haze like the land's, a little lighter so that its shape keeps some depth.
+  const old = was => { const key = 'old' + was.uuid; if (dim.has(key)) return dim.get(key);
+    const m = was.clone(), own = k => Object.prototype.hasOwnProperty.call(was, k), before = own('onBeforeCompile') ? was.onBeforeCompile : null, name = own('customProgramCacheKey') ? was.customProgramCacheKey() : '';
+    m.defines = { ...was.defines }; if (m.metalness > .1) { m.color.multiplyScalar(3.4); m.metalness = .1; m.roughness = .95; m.envMapIntensity = .25; }
+    m.onBeforeCompile = (sh, r) => { before?.(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace(/gl_FragColor\.rgb = mix\( gl_FragColor\.rgb, ([^,]+), fogFactor \)/, 'gl_FragColor.rgb = mix( gl_FragColor.rgb, $1, fogFactor * .8 )').replace('vec3 skyFogCol = fogColor;', `vec3 skyFogCol = fogColor * vec3( ${SVART_LAND.HAZE.map(v => v * 1.9).join(', ')} );`)); };
+    m.customProgramCacheKey = () => 'svart old ' + name; dim.set(key, K.shared ? K.shared(m) : m); return m; };
+  const wreck = (along, deep) => window.SHIPSDW ? S => { const g = new T.Group(), q = gloom(SHIPSDW.ark(S, { lit: false, detail: 0, shadow: false }), {}, .22); q.traverse(o => { if (o.isMesh && o.material?.color && !o.material.isMeshBasicMaterial) o.material = old(o.material); }); q.scale.setScalar(.5); q.position.set(0, -along, -deep); g.add(q); g.userData.shade = false; return g; } : null;
+  function joined(on, name) {
+    const by = new Map(), v = V(); on.updateWorldMatrix(true, true);
+    on.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position?.count) return; if (!by.has(m.material)) by.set(m.material, [[], [], [], []]); const [P, N, U, C] = by.get(m.material), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, { position: p, normal: n, uv: u, color: c } = g.attributes, M = m.matrixWorld, NM = new T.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0;
+      for (let i = 0; i < p.count; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; v.fromBufferAttribute(p, j).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, j).applyMatrix3(NM).normalize(); N.push(v.x, v.y, v.z); U.push(u ? u.getX(j) : 0, u ? u.getY(j) : 0); C.push(...(c ? [c.getX(j), c.getY(j), c.getZ(j)] : [1, 1, 1])); } });
+    const out = new T.Group(); for (const [m, d] of by) { const g = new T.BufferGeometry(); ['position', 'normal', 'uv', 'color'].forEach((a, i) => g.setAttribute(a, new T.Float32BufferAttribute(d[i], i === 2 ? 2 : 3))); const q = new T.Mesh(g, m); q.name = name; out.add(q); } return out;
+  }
+
   // ------------------------------------------------------------------ the default layout. North is -z, the way the main camera looks.
   const LAYOUT = () => {
     const at = (x, z, ry = 0, figure = null) => ({ x, z, ry, figure }), crag = (id, x, z, width, height, seed, ry = 0, more = {}) => ({ id, type: 'crag', x, z, ry, options: { width, height, seed, ...more } });
     // the line of still 1: where each soldier is in the picture, at the distance his height gives
     const LINE = [[-12.6, -51], [-11.3, -53.4], [-8.2, -52], [-5.1, -52.6], [-4.1, -51.2], [-2.9, -53], [-.2, -52.2], [1.3, -51], [2.7, -53.2], [3.6, -51.8]];
-    const slots = { malekith: at(.8, -5.4), kurse: at(-1.5, -7.2, .1), thor: at(-1.5, 8.2, PI + .06, S => gloom(CH.figure(S, 'thor', 0, 0, { pose: 'stand', beard: 'short' }), { '#971427': '#5e0d18', '#272a31': '#211f20' })), loki: at(1.2, 9.4, PI - .1, S => gloom(CH.figure(S, 'loki-suit', 0, 0, { pose: 'stand' }))), jane: at(.1, 10.6, PI) };
-    LINE.forEach(([x, z], i) => { slots['elf' + (i + 1)] = at(x, z, (noise(i * 3.3, 1, 3) - .5) * .3); });
+    const slots = { malekith: at(.8, -5.4, 0, dark('malekith')), kurse: at(-1.5, -7.2, .1, dark('kurse')), thor: at(-1.5, 8.2, PI + .06, S => gloom(CH.figure(S, 'thor', 0, 0, { pose: 'stand', beard: 'short' }), { '#971427': '#5e0d18', '#272a31': '#211f20' })), loki: at(1.2, 9.4, PI - .1, S => gloom(CH.figure(S, 'loki-suit', 0, 0, { pose: 'stand' }))), jane: at(.1, 10.6, PI, dark('jane')) };
+    LINE.forEach(([x, z], i) => { slots['elf' + (i + 1)] = at(x, z, (noise(i * 3.3, 1, 3) - .5) * .3, dark('elf', { stance: ['ready', 'low', 'ready'][i % 3], look: i % 3, far: true })); });
     return {
       set: { haze: 1, sand: 1, glow: 1, wind: [.92, .38], seed: 616 },
       props: [
@@ -68,17 +92,17 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
         // on the ridge
         crag('crag-22', -16, 71, 6, 4.4, 32), crag('crag-23', -24, 78, 9, 7.2, 33, 1.4, { lean: .5 }), crag('crag-24', 38, 74, 7, 5.6, 34), crag('crag-25', 47, 81, 10, 6.4, 35), crag('crag-26', -58, 80, 12, 8.6, 36), crag('crag-27', 92, 88, 14, 10, 37),
         { id: 'field-1', type: 'field', x: 112, z: -150, options: { radius: 56, count: 260, size: 4.6, seed: 1 } }, { id: 'field-2', type: 'field', x: -176, z: -205, options: { radius: 66, count: 280, size: 4.4, seed: 2 } }, { id: 'field-3', type: 'field', x: 92, z: -470, options: { radius: 130, count: 330, size: 8, seed: 3 } }, { id: 'field-4', type: 'field', x: -235, z: -500, options: { radius: 120, count: 280, size: 8, seed: 4 } }, { id: 'field-5', type: 'field', x: -48, z: 52, options: { radius: 26, count: 90, size: 2.4, seed: 5 } }, { id: 'field-6', type: 'field', x: 64, z: 52, options: { radius: 28, count: 110, size: 2.6, seed: 6 } },
-        { id: 'stones-1', type: 'stones', x: 0, z: -8, options: { radius: 46, count: 2300, size: .3, seed: 1 } }, { id: 'stones-2', type: 'stones', x: 0, z: 62, options: { radius: 70, count: 1100, size: .5, seed: 2 } }, { id: 'stones-3', type: 'stones', x: -10, z: -110, options: { radius: 150, count: 1300, size: .8, seed: 3 } },
+        { id: 'stones-1', type: 'stones', x: 0, z: -8, options: { radius: 46, count: 1550, size: .3, seed: 1 } }, { id: 'stones-2', type: 'stones', x: 0, z: 62, options: { radius: 70, count: 760, size: .5, seed: 2 } }, { id: 'stones-3', type: 'stones', x: -10, z: -110, options: { radius: 150, count: 860, size: .8, seed: 3 } },
       ],
       slots,
       ships: {
         // The ship's size is judged from still 1: its foot is about seventeen metres across if it stands as far off as it seems, and this height is what the
         // Greenwich scene gives the same ship
-        ship: { x: -55, z: -262, ry: .2, size: { height: 260, span: 195, foot: 17 }, ground: 'torn', figure: null },
-        skiff: { x: 13.5, z: 27, ry: 2.5, size: { height: 2.2, span: 10, foot: 3.4 }, ground: 'flat', figure: null },
-        derelict1: { x: 176, z: -262, ry: .9, pitch: -1.35, roll: .3, size: { height: 30, span: 120, foot: 34 }, ground: 'buried', figure: null },
-        derelict2: { x: -330, z: -300, ry: -.5, pitch: -1.2, roll: -.4, size: { height: 38, span: 150, foot: 40 }, ground: 'buried', figure: null },
-        derelict3: { x: 60, z: -640, ry: 1.7, pitch: -.5, roll: .2, size: { height: 54, span: 120, foot: 36 }, ground: 'buried', figure: null },
+        ship: { x: -55, z: -262, ry: .2, size: { height: 260, span: 195, foot: 17 }, ground: 'torn', figure: ship('ark', { lit: true }) },
+        skiff: { x: 13.5, z: 27, ry: 2.5, size: { height: 2.2, span: 10, foot: 3.4 }, ground: 'flat', figure: ship('skiff', { guns: false, lit: false }) },
+        derelict1: { x: 176, z: -262, ry: .9, pitch: -1.35, roll: .3, size: { height: 30, span: 120, foot: 34 }, ground: 'buried', figure: wreck(62, 6) },
+        derelict2: { x: -330, z: -300, ry: -.5, pitch: -1.2, roll: -.4, size: { height: 38, span: 150, foot: 40 }, ground: 'buried', figure: wreck(66, 4) },
+        derelict3: { x: 60, z: -640, ry: 1.7, pitch: -.5, roll: .2, size: { height: 54, span: 120, foot: 36 }, ground: 'buried', figure: wreck(50, 0) },
       },
     };
   };
@@ -117,7 +141,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     const add = (key, geo, e, o) => { let q = sets.get(key); if (!q) sets.set(key, q = { geo, L: [], o }); q.L.push(e); };
     // A shape is drawn at the detail its size on the screen asks for
     const put = (kind, x, z, s, R, { squash = 1, sink = .22, tilt = .5, c = 1, cell = '', big = false, shape, ry } = {}) => {
-      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 20 : px > .035 ? 11 : px > .014 ? 5 : px > .0045 ? 2 : 1, v = shape ?? R() * (big || s < .4 ? 2 : 3) | 0, tall = [.85, .6, 1.15, .55, .75][v % 5], y = H(x, z);
+      const d = max(1, near(x, z)), px = s / d, fine = lite ? (px > .12 ? 14 : px > .03 ? 5 : px > .008 ? 2 : 1) : px > .10 ? 16 : px > .035 ? 9 : px > .014 ? 4 : px > .0045 ? 2 : px > .002 ? 1 : 0, v = shape ?? R() * (big || s < .4 ? 2 : 3) | 0, tall = [.85, .6, 1.15, .55, .75][v % 5], y = H(x, z);
       add(kind + v + '/' + fine + cell, LAND.crag(v + 40, { tall, wedges: 5 + v % 3, fine, lean: .45 }), { x, y: y - s * sink * squash, z, s: [s * (.8 + R() * .5), s * squash * (.75 + R() * .5), s * (.8 + R() * .5)], r: [(R() - .5) * tilt, ry ?? R() * TAU, (R() - .5) * tilt], c: c * (.75 + R() * .5), w: .94 + R() * .08, sun: land.sunAt(x, z) }, { name: kind, cast: s > .2 && d < 60 });
     };
     for (const p of L.props) { const o = p.options || {}, k = p.scale ?? 1, R = K.rng((o.seed || 1) * 613 + L.set.seed);
@@ -131,7 +155,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     // round a ship's foot: plates of the crust stood on edge and thrown outward, and what broke off them
     for (const s of Object.values(L.ships)) if (s.ground === 'torn') { const big = s.size.foot * (s.scale ?? 1) / 17, R0 = s.size.foot * (s.scale ?? 1) / 2 + 3 * big, R = K.rng(77);
       for (let i = 0; i < 250 * few; i++) { const a = R() * TAU, u = R() ** 1.7, r = R0 + big * (1 + 44 * u), x = s.x + sin(a) * r, z = s.z + cos(a) * r, q = big * lerp(4.4, .7, sqrt(u)) * (.35 + .9 * R()), v = R() * 5 | 0, y = H(x, z), out = i % 14 === 0;
-        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 4, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .95, q * .75, q * .75] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
+        add('Torn ground ' + v, LAND.crag(v + 60, { tall: .7, wedges: 4, spread: .5, rough: .8, fine: lite ? 2 : near(s.x, s.z) < 120 ? 8 : 3, lean: .5 }), { x, y: y - q * .22, z, s: out ? [q * .95, q * .75, q * .75] : [q * 1.1, q * .55, q * .9], r: [out ? .3 + R() * .4 : -.15 - R() * .5, a, (R() - .5) * .8], c: .7 + R() * .5, w: 1, sun: land.sunAt(x, z) }, { name: 'Torn ground', cast: near(s.x, s.z) < 160 }); } }
     for (const [, q] of sets) LAND.rocks(S, q.geo, rock, q.L, q.o);
   }
 
@@ -141,7 +165,7 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
     for (let l = 0; l < LAY; l++) { for (const r of rs) for (let i = 0; i <= A; i++) { const a = i / A * TAU, x = ox + cos(a) * r, z = oz + sin(a) * r; P.push(x, land.quick(x, z) + [.07, .24, .6][l] + r * .0016, z, l); } for (let j = 0; j + 1 < rs.length; j++) for (let i = 0; i < A; i++) { const a = l * n + j * w + i; I.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } }
     const g = new T.BufferGeometry(), q = new T.InterleavedBuffer(new Float32Array(P), 4); g.setAttribute('position', new T.InterleavedBufferAttribute(q, 3, 0)); g.setAttribute('lay', new T.InterleavedBufferAttribute(q, 1, 3)); g.setIndex(I);
     const u = { map: { value: LAND.pictures().heights }, wind: { value: new T.Vector2(...land.W) }, t: { value: 0 }, amount: { value: set.sand }, light: { value: new T.Color() }, sun: { value: V() }, warm: { value: new T.Color() } };
-    const m = K.fx.shader('dust', { uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    const m = K.fx.shader('dust', { uniforms: u, transparent: true, depthWrite: false, side: T.FrontSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
       vertexShader: 'attribute float lay; varying vec3 p; varying float l; void main() { p = position; l = lay; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1. ); }',
       fragmentShader: `varying vec3 p; varying float l; uniform sampler2D map; uniform vec2 wind; uniform float t, amount; uniform vec3 light, sun, warm;
         void main() { vec3 e = cameraPosition - p; float d = length( e ); e /= d; vec2 q = vec2( dot( p.xz, wind ), dot( p.xz, vec2( -wind.y, wind.x ) ) ); float v = 6.5 + l * 2.5;
@@ -199,15 +223,20 @@ window.SVARTALFHEIM = window.SVARTALFHEIM || {};
   // The site's figures are made for daylight: here their cloth and gold would shine out of the gloom. Every material is taken down to what the light leaves
   // of it, on copies of its own; `dye` changes a colour first (from: to).
   const dim = new Map(); function gloom(f, dye = {}, k = .2) {
-    f.traverse(o => { if (!o.isMesh || !o.material?.color) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); const metal = m.metalness > .4; m.color.multiplyScalar(metal ? k * .32 : k); if (metal) m.envMapIntensity = (m.envMapIntensity ?? 1) * .5; if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
+    f.traverse(o => { if (!o.isMesh || !o.material?.color || o.material.isMeshBasicMaterial) return; const was = o.material, c = dye['#' + was.color.getHexString()], key = was.uuid + (c || '') + k; if (!dim.has(key)) { const m = was.clone(); m.defines = { ...was.defines }; if (Object.prototype.hasOwnProperty.call(was, 'onBeforeCompile')) m.onBeforeCompile = was.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(was, 'customProgramCacheKey')) m.customProgramCacheKey = was.customProgramCacheKey; if (c) m.color.set(c); const metal = m.metalness > .4; m.color.multiplyScalar(metal ? k * .32 : k); if (metal) m.envMapIntensity = (m.envMapIntensity ?? 1) * .5; if (m.emissive) m.emissive.multiplyScalar(k); dim.set(key, K.shared ? K.shared(m) : m); } o.material = dim.get(key); if (o.userData.kit) o.userData.kit = o.material; });
     return f;
   }
 
   // ------------------------------------------------------------------ the empty places
   async function fill(S, land, L) {
     const slots = {}, put = async (name, s, ship) => { const y = s.y ?? land.H(s.x, s.z) - (ship ? 0 : .02), f = new T.Group(); f.name = 'slot ' + name; f.position.set(s.x, y, s.z); f.rotation.set(s.pitch || 0, s.ry || 0, s.roll || 0, 'YXZ'); f.scale.setScalar(s.scale ?? 1); S.add(f); const q = slots[name] = { x: s.x, y, z: s.z, ry: s.ry || 0, ...(ship ? { size: s.size } : {}), frame: f, filled: false }; if (!s.figure) return;
-      try { const g = await s.figure(S, q); if (!g?.isObject3D) { bad(`"${name}"`, 'was given something that is not an Object3D'); return; } f.add(g); f.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh && !m.material?.transparent) m.castShadow = m.receiveShadow = true; }); q.filled = true; } catch (e) { bad(`"${name}"`, `could not be filled (${e.message})`); } };
-    for (const [n, s] of Object.entries(L.slots)) await put(n, s); for (const [n, s] of Object.entries(L.ships)) await put(n, s, true); return slots;
+      try { const g = await s.figure(S, q); if (!g?.isObject3D) { bad(`"${name}"`, 'was given something that is not an Object3D'); return; } f.add(g); f.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh && !m.material?.transparent) { m.castShadow = g.userData.shade !== false; m.receiveShadow = true; } }); q.filled = true; } catch (e) { bad(`"${name}"`, `could not be filled (${e.message})`); } };
+    for (const [n, s] of Object.entries(L.slots)) await put(n, s); for (const [n, s] of Object.entries(L.ships)) await put(n, s, true); alike(S, Object.values(slots)); return slots;
+  }
+  // Bodies that share their geometry are drawn together, one draw a material for all of them.
+  function alike(S, slots) {
+    const by = new Map(); for (const q of slots) q.frame.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const k = m.geometry.uuid + m.material.uuid; by.has(k) ? by.get(k).push(m) : by.set(k, [m]); });
+    for (const L of by.values()) { if (L.length < 2 || L[0].name.includes('Ark')) continue; /* the wrecks lie far apart: drawn one by one, those out of the picture cost nothing */ const a = L[0], I = new T.InstancedMesh(a.geometry, a.material, L.length); L.forEach((m, i) => { m.updateWorldMatrix(true, false); I.setMatrixAt(i, m.matrixWorld); m.parent.remove(m); }); I.instanceMatrix.needsUpdate = true; I.castShadow = a.castShadow; I.receiveShadow = true; I.frustumCulled = false; I.name = a.name + ', ' + L.length; S.add(I); }
   }
 
   // ------------------------------------------------------------------ cameras: height above the ground there, unless `up` is given
