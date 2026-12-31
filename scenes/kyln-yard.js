@@ -45,6 +45,7 @@ window.KYLN_YARD = (() => {
     // ---------- the tunnels, one on each side, lined with cells
     for (let g = 0; g < 4; g++) k.at(0, 0, 0, g * PI / 2, () => {
       for (let z = R0 + 1; z < END; z += 2) for (const x of [-3, -1, 1, 3]) k.put(B, M.iron, tone(c.bare, .13 + .07 * R()), x * 1.25, -.1, z, 2.47, .2, 1.98);
+      k.put(B, M.iron, tone(c.dark, .6), 0, -.32, (R0 + END) / 2, 10.6, .2, END - R0);
       for (let z = R0 + 4.6, n = 0; z < END - 1.6; z += 3.1, n++) for (const s of [-1, 1]) for (const l of [0, 1]) { k.at(s * 5, l * 3.2, z, -s * PI / 2, () => PRISON.cell(k, M, { w: 3.08, h: 3.1, d: 2.4, seed: n * 7 + g * 91 + s + l * 40, open: R() < .1 ? .8 : 0 })); }
       for (const s of [-1, 1]) { k.put(B, M.iron, tone(c.bare, .36), s * 4.4, 3.14, (R0 + 3 + END) / 2, 1.3, .14, END - R0 - 3); PRISON.rail(k, M, [s * 3.8, 3.2, R0 + 3.2], [s * 3.8, 3.2, END - 1]); k.put(B, M.paint, tone(c.paint, .5), s * 5.3, 3.3, R0 + 1.6, .5, 6.6, 3); }
       k.put(B, M.iron, tone(c.dark, 1), 0, 6.6, (R0 + END) / 2, 13, .3, END - R0); PRISON.pipes(k, M, { a: [-2.6, 6.2, R0 + 1], b: [-2.6, 6.2, END], n: 4, r: .13, up: [1, 0, 0], seed: g + 20 }); PRISON.pipes(k, M, { a: [1.4, 6.2, R0 + 1], b: [1.4, 6.2, END], n: 4, r: .13, up: [1, 0, 0], seed: g + 40 });
@@ -73,10 +74,15 @@ window.KYLN_YARD = (() => {
       const r = 5.25, w8 = r * Q; w.put(B, M.paint, tone(c.trim, .6), 0, ROOM + .42, r, w8, .84, .2); w.put(B, M.paint, tone(c.paint, .62), 0, ROOM + .2, r + .2, w8 * .94, .3, .3); w.put(B, M.signal, '#ffffff', 0, ROOM + .62, r + .13, w8 * .5, .06, .04);
       for (const s of [-1, 0, 1]) w.put(B, M.iron, tone(c.dark, 1.5), s * w8 * (s ? .5 : 0), ROOM + 1.85, r + .16, s ? .2 : .08, 2.12, .12, .16); w.put(B, M.paint, tone(c.trim, .56), 0, ROOM + 3.1, r + .3, w8 + .3, .5, .5);
       if (i === 3) return;   // the hatch and its ladder
-      w.put(B, M.paint, tone(c.dark, 1.7), 0, ROOM + .72, r - .62, w8 * .8, .1, .85, .22); w.put(B, M.iron, tone(c.dark, 1.3), 0, ROOM + .34, r - .5, w8 * .74, .68, .5);
-      for (let j = 0; j < 9; j++) w.put(B, [M.cool, M.cool, M.lamp, M.signal][R() * 4 | 0], '#ffffff', (j % 5 - 2) * w8 * .14, ROOM + .8 + (j > 4 ? .06 : 0), r - .8 + (j > 4 ? .3 : 0), .07 + .12 * R(), .03, .05, .22); w.put(B, M.iron, tone(c.dark, .8), (R() - .5) * .8, ROOM + 1.05, r - .32, 1, .46, .06, -.2); w.put(B, M.cool, '#8fb8ac', 0, ROOM + 1.05, r - .37, .01, .01, .01);
+      w.put(B, M.paint, tone(c.dark, 1.7), 0, ROOM + .72, r - .62, w8 * .8, .1, .85, .22); w.put(B, M.paint, tone(c.paint, .30), 0, ROOM + .34, r - .5, w8 * .74, .68, .5);
+      for (let j = 0; j < 9; j++) w.put(B, [M.cool, M.cool, M.lamp, M.signal][R() * 4 | 0], '#ffffff', (j % 5 - 2) * w8 * .14, ROOM + .8 + (j > 4 ? .06 : 0), r - .8 + (j > 4 ? .3 : 0), .07 + .12 * R(), .03, .05, .22); for (const s of [-1, 0, 1]) if (s || R() < .5) w.at(s * w8 * .27, ROOM + 1.06, r - .36, -s * .16, () => { w.put(B, M.paint, tone(c.dark, .8), 0, 0, 0, .92, .5, .07, -.2); for (let q = 0; q < 6; q++) { const l = .16 + .5 * R(); w.put(B, q === 4 && R() < .4 ? M.signal : M.cool, '#ffffff', -.36 + l / 2, .17 - q * .066, -.05 + q * .013, l, .016, .012, -.2); } });
+      for (let q = 0; q < 3; q++) for (let j = 0; j < 8; j++) w.put(B, M.iron, tone(c.trim, .4), (j - 3.5) * w8 * .085, ROOM + .775 - q * .02, r - .72 - q * .09, .07, .02, .06, .22);
       w.put(sh.drum(12), M.paint, tone(c.paint, .5), (R() - .5) * .6, ROOM + .5, r - 1.75, .24, .1, .24); w.rod(D8, M.metal, tone(c.bare, .5), [0, ROOM, r - 1.75], [0, ROOM + .5, r - 1.75], .05);
     });
+    // in its middle a table with a picture of the yard on it, overhead beams, conduits, and a rack of cabinets beside the hatch
+    oct(1.15, .82, ROOM, M.paint, tone(c.paint, .34)); oct(1.3, .1, ROOM + .82, M.paint, tone(c.trim, .5)); for (let i = 0; i < 5; i++) for (let j = 0; j < 24; j++) { const a = j / 24 * TAU, q = .3 + i * .17; if (R() < .72) w.put(B, i === 4 && R() < .2 ? M.signal : M.cool, '#ffffff', sin(a) * q, ROOM + .93, cos(a) * q, q * .2, .012, .025, 0, a); }
+    side(i => { w.put(B, M.paint, tone(c.trim, .4), 0, ROOM + 3.1, 2.9, .26, .3, 4.6); if (i % 2) PRISON.pipes(w, M, { a: [-.7, ROOM + 3.05, .8], b: [-.7, ROOM + 3.05, 5], n: 3, r: .05, gap: .04, up: [1, 0, 0], seed: i + 80 }); if (i === 3) for (const s of [-1, 1]) w.at(s * 1.35, ROOM, 4.7, PI, () => PRISON.machine(w, M, 'cabinet', { seed: 30 + s, w: 1 })); });
+    for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, q = 2.1 + (i % 2) * .9; w.put(B, M.iron, tone(c.bare, .22 + .08 * R()), sin(a) * q, ROOM + .006, cos(a) * q, .3 + (i % 2) * .15, .012, .86, 0, a); }
     oct(5.9, .3, ROOM + 3.3, M.paint, tone(c.paint, .55)); w.put(sh.taper(.55, 8), M.paint, tone(c.paint, .6), 0, ROOM + 4.05, 0, 5.4, 1.2, 5.4, 0, PI / 8); for (const [x, z, s] of [[1.3, 0, 5], [-.9, 1.1, 3.6], [-.6, -1.2, 4.4]]) w.rod(D8, M.metal, tone(c.bare, .6), [x, ROOM + 4.6, z], [x, ROOM + 4.6 + s, z], .06); w.put(B, M.lamp, '#ffffff', 0, ROOM + 3.12, 0, 1.6, .08, 1.6);
     w.finish(tower, true); group.add(tower);
     return { group, tower, glow, rings, TOP };
