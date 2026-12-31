@@ -67,7 +67,7 @@ engine: {
     battleworld: ['scenes/battleworld.js'], newavengers: ['scenes/newavengers.js'],
     leipzig: ['core/civilwar.js', 'scenes/leipzig.js'], heist: ['core/civilwar.js', 'scenes/heist-team.js'],
     caveescape: ['core/armor.js', 'scenes/caveescape-armor.js', 'scenes/caveescape.js'],
-    londonGreenwich: LDN, londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: LDN,
+    londonGreenwich: [...LDN, 'core/waterbody.js', 'core/impacts.js', 'core/portals.js', 'core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/greenwich-event.js'], londonBridge: [...LDN, 'core/waterbody.js', 'core/hydro.js', 'core/molten.js', 'core/mysterio.js', 'core/drones.js', 'core/drones-hologram.js', 'scenes/towerbridge-event.js'], londonCamden: [...LDN, 'core/hydro.js', 'core/cast-camden.js', 'scenes/camden-transmute.js', 'scenes/camden-event.js'],
     veniceRialto: VEN,
     monaco: ['core/armor.js', 'core/armor-mark5.js', 'core/effects.js', 'core/effects-bolt.js', 'core/effects-whip.js', 'core/racers.js', 'core/limousine.js', 'core/whiplash.js', 'districts/london.js', 'districts/london-light.js', 'districts/monaco.js', 'districts/monaco-race.js', 'scenes/monaco.js'],
     culver: ['districts/london.js', 'districts/london-light.js', 'core/destruction.js', 'core/impacts.js', 'core/army.js', 'core/cast2008.js', 'districts/culver.js', 'districts/culver-halls.js', 'scenes/culver.js'],
@@ -80,11 +80,12 @@ engine: {
     malibuAttack: ['core/destruction.js', 'core/flight.js', 'core/glb.js', 'core/bell407.js', 'core/armor.js', 'core/armor-expo.js', 'core/armor-mark42.js', 'scenes/malibu-armor.js', 'scenes/malibu.js', 'scenes/cliffhouse.js', 'scenes/malibu-attack.js'],
     starkroof: ['core/armor.js', 'scenes/starkroof-armor.js', 'scenes/starkroof-works.js', 'scenes/starkroof.js'],
     hydraFactory: ['core/destruction.js', 'core/escape.js', 'core/cast1943.js', 'scenes/hydra-factory.js'],
+    puenteantiguo: ['core/effects.js', 'core/effects-ground.js', 'core/army.js', 'core/cast2011.js', 'core/cast-asgard.js', 'core/destroyer.js', 'scenes/puenteantiguo-build.js', 'scenes/puenteantiguo-set.js', 'scenes/puenteantiguo-air.js', 'scenes/puenteantiguo-layout.js', 'scenes/puenteantiguo-cast.js', 'scenes/puenteantiguo.js'],
     asgard: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js'],   // an environment without an event: it opens on its page in dev/ only
     asgardAttack: ['core/crystal.js', 'core/effects.js', 'core/effects-bolt.js', 'scenes/asgard-world.js', 'scenes/asgard-city.js', 'scenes/asgard.js', 'core/cast-asgard.js', 'core/ships-darkworld.js', 'scenes/asgard-war.js', 'scenes/asgard-attack.js'],
     svartalfheim: ['core/cast-darkworld.js', 'core/ships-darkworld.js', 'scenes/svartalfheim-land.js', 'scenes/svartalfheim.js'],   // an environment without an event: it opens on its page in dev/ only
     hammercrater: ['core/army.js', 'core/cast2011.js', 'scenes/hammercrater-wet.js', 'scenes/hammercrater-props.js', 'scenes/hammercrater-cast.js', 'scenes/hammercrater.js'],
-    knowhere: ['core/effects.js', 'core/flight.js', 'core/cosmos.js', 'core/spacecraft.js', 'core/crystal.js', 'scenes/knowhere-head.js', 'scenes/knowhere-city.js', 'scenes/knowhere-street.js', 'scenes/knowhere.js'],   // Guardians of the Galaxy (2014): on its page in dev/ only, for now
+    knowhere: ['core/effects.js', 'core/flight.js', 'core/cosmos.js', 'core/spacecraft.js', 'core/crystal.js', 'scenes/knowhere-head.js', 'scenes/knowhere-city.js', 'scenes/knowhere-street.js', 'scenes/knowhere.js', 'core/cosmic-cast.js', 'scenes/knowhere-event.js'],   // Guardians of the Galaxy (2014): on its page in dev/ only, for now
     world: ['core/crossings.js', 'core/incursion.js', 'core/world.js'],
     // A scene with a body of water in it (core/hydro.js) lists that file before its own, as this test scene does (dev/hydro.html).
     hydro: ['core/hydro.js', 'dev/hydro.js'],
@@ -93,7 +94,7 @@ engine: {
     spacecraft: ['core/effects.js', 'core/flight.js', 'core/glb.js', 'core/cosmos.js', 'core/cosmos-land.js', 'core/spacecraft.js', 'core/spacecraft-shield.js', 'core/spacecraft-wreck.js', 'core/spacecraft-file.js', 'dev/spacecraft.js'],
     hydraTrain: ['core/cast1943.js', 'core/railway.js', 'core/schnellzug.js', 'scenes/hydra-train.js'],
   };
-  const OWN = ['knowhere', 'incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'world'];
+  const OWN = ['knowhere', 'incursion', 'roosevelt', 'dodc', 'battleworld', 'newavengers', 'leipzig', 'caveescape', 'hydraFactory', 'hydraTrain', 'malibuFlight', 'starkroof', 'londonGreenwich', 'londonBridge', 'londonCamden', 'dcmonument', 'dcwhitehouse', 'dchains', 'triskelion', 'sfCalifornia', 'sfLombard', 'sfBuenaVista', 'veniceRialto', 'monaco', 'culver', 'randys', 'valkyrie', 'asgard', 'asgardAttack', 'malibuAttack', 'svartalfheim', 'hammercrater', 'puenteantiguo', 'world'];
   // What a flight has to know of a scene before its file is here. away: not in New York, reached over the globe
   // (core/world.js); beyond: not on this world at all; via: how it is reached then (core/crossings.js; without one, by an incursion),
   // and `at` is where on the Earth the way there starts, as in GATES (pages/data.js); [0, 0] for one that starts from no place on it.
@@ -110,6 +111,7 @@ engine: {
     triskelion: { at: [38.892186, -77.060484], r: 900, sky: 0, bare: true, away: true }, dcmonument: { at: [38.889484, -77.035242], r: 900, sky: 0, bare: true, away: true },
     dcwhitehouse: { at: [38.89768, -77.03655], r: 900, sky: 0, bare: true, away: true }, dchains: { at: [38.857956, -77.022909], r: 900, sky: 0, bare: true, away: true },
     malibuFlight: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
+    puenteantiguo: { at: [35.37, -105.95], r: 1400, sky: 0, bare: true, away: true },
     knowhere: { at: [0, 0], r: 9000, sky: 0, bare: true, away: true, beyond: true },
     asgard: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true }, asgardAttack: { at: [0, 0], r: 2600, sky: 0, bare: true, away: true, beyond: true },
     malibuAttack: { at: [34.0031, -118.8068], r: 900, sky: 0, bare: true, away: true },
@@ -396,6 +398,7 @@ engine: {
   }
   function finish(v, S) {
     v.pins = S.pins; S.show?.reset(); if (S.wake) S.wake.value = 1;
+    if (S.approach) { S.approach.at = 1; S.approach.show?.(1); }   // also when it is shown without a flight
     // Shown before its out-of-sight first frame finished (prime, below): put back what that had hidden.
     if (S.warm) unprime(S);
     dress(S);
@@ -616,7 +619,14 @@ engine: {
   // The way to a world that is not this one, if it has one of its own. Two worlds on the same way are reached one from the other, not by the Earth.
   const via = key => SC[key]?.via, incurs = key => !!SC[key]?.beyond && !via(key), straight = (a, b) => a !== b && !!via(a) && via(a) === via(b);
   // Where such a way lets go of the camera: before the scene's own opening view, a little further off.
-  const mouth = S => { const h = shot(S.cam, S); h.d *= 1.3; return h; };
+  const mouth = S => { if (S.approach) return dive(S, S.approach.at = 0); const h = shot(S.cam, S); h.d *= 1.3; return h; };
+  // A scene may bring its own way in from there, S.approach = { dur, back, pose(k), show(k) }: from space (k = 0) to its opening view (k = 1), one pose
+  // for each k (in the scene's own measures), and what is to be seen at it. Leaving, it is flown backwards in `back` seconds. S.approach.at: where it stands.
+  const dive = (S, k) => { const A = S.approach, h = A.pose(k); A.at = k; A.show?.(k); return { ...h, q: h.q.clone().add(S.org) }; };
+  function diving(S, here, to) {
+    const A = S.approach, k0 = A.at ?? 1;
+    return { a: { ...here, q: here.q.clone() }, b: here, k: 0, way: S, k0, k1: to, rise: 0, dur: Math.max(.3, (to ? A.dur : A.back || A.dur * .55) * Math.abs(to - k0)), last: !!to };
+  }
   // On the globe: straight above a scene's place (above New York for any scene there). A bearing there is a longitude and
   // an elevation a latitude.
   // (from: the pose a flight is in. A way that starts from no place on the Earth starts from its island, core/world.js.)
@@ -631,6 +641,10 @@ engine: {
     return { a: { ...a, q: a.q.clone() }, b, k: 0, last, dur: dur * T.MathUtils.clamp(size, .2, 1) + Math.min(1.2, run / 9000), rise: Math.max(0, .45 * run - Math.max(a.d, b.d)) };
   }
   function along(g, k, out) {
+    if (g.way) {   // the scene's own way; from wherever the camera was, it is taken up over the first part
+      const p = dive(g.way, g.k0 + (g.k1 - g.k0) * k), w = smooth(k, 0, .35), a = g.a;
+      out.q.lerpVectors(a.q, p.q, w); out.d = Math.exp(T.MathUtils.lerp(Math.log(a.d), Math.log(p.d), w)); out.el = T.MathUtils.lerp(a.el, p.el, w); out.az = a.az + turn(p.az - a.az) * w; out.fov = T.MathUtils.lerp(a.fov, p.fov, w); return;
+    }
     const a = g.a, b = g.b, hump = Math.sin(Math.PI * k);
     out.q.lerpVectors(a.q, b.q, k);
     // Over the globe it is the height that grows or shrinks evenly, not the distance from the middle of the Earth.
@@ -647,7 +661,7 @@ engine: {
   // scene is not ready, the flight stays in the cloud until it is. veil: 0 clear, 1 nothing but cloud.
   const smooth = T.MathUtils.smoothstep;
   function clouds(tr, dt) {
-    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, .62) : 0);
+    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.way ? Math.max(g.into ? smooth(g.k, .72, .97) : 0, g.from ? 1 - smooth(g.k, .01, .14) : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, .62) : 0);
     const v = tr.veil || 0, most = dt / .4;
     // Which way the picture goes through: settled while nothing of it shows yet.
     if (v < .02 || tr.skin === undefined) tr.skin = zone(tr.S.key) === zone(tr.to) ? null : via(tr.S.key === 'world' ? tr.to : tr.S.key) || null;
@@ -1151,7 +1165,7 @@ engine: {
     if (show && beyond && show.T >= show.END) { if (!Sto) return null; if (Sto.wake) Sto.wake.value = 0; swap(v, Sto, shot(Sto.cam, Sto)); tr.light = 1; return nextLeg(v); }
     if (zone(cur.key) !== zone(to)) {
       if (straight(cur.key, to)) {   // on to another world by the way it came
-        if (!tr.up) { tr.up = true; const g = leg(here, mouth(cur), 1.6); g.dur = Math.max(g.dur, 1.4); g.from = tr.out; tr.out = false; g.into = tr.cloud = true; return g; }
+        if (!tr.up) { tr.up = true; const g = cur.approach ? diving(cur, here, 0) : leg(here, mouth(cur), 1.6); if (!g.way) g.dur = Math.max(g.dur, 1.4); g.from = tr.out; tr.out = false; g.into = tr.cloud = true; return g; }
         if (!Sto || !inside(tr)) return null;
         swap(v, Sto, mouth(Sto)); return nextLeg(v);
       }
@@ -1159,8 +1173,8 @@ engine: {
         const gone = incurs(cur.key), W = set('world', gone ? 6 : 16);
         if (!tr.up) {
           tr.up = true; if (gone) return Object.assign(leg(here, shot(cur.cam, cur), 1.5), { light: 1, lit: cur.wake?.value ?? 1 });
-          const h = via(cur.key) ? mouth(cur) : aloft(cur); if (cur.key === 'today') h.az = here.az; else if (!via(cur.key)) h.el = Math.max(h.el, 1.05);
-          const g = leg(here, h, 2); if (via(cur.key)) g.dur = Math.max(g.dur, 1.4); g.into = tr.cloud = true; return g;
+          const by = via(cur.key) && cur.approach, h = by ? null : via(cur.key) ? mouth(cur) : aloft(cur); if (by) ; else if (cur.key === 'today') h.az = here.az; else if (!via(cur.key)) h.el = Math.max(h.el, 1.05);
+          const g = by ? diving(cur, here, 0) : leg(here, h, 2); if (via(cur.key) && !by) g.dur = Math.max(g.dur, 1.4); g.into = tr.cloud = true; return g;
         }
         if (!W || !inside(tr)) return null;
         if (gone) { W.show.begin(shot(W.cam, W)); W.show.end(shot(cur.cam, cur), cur.skin); W.show.leave(); W.show.apply(); swap(v, W, W.show.pose()); tr.light = 0; return nextLeg(v); }
@@ -1185,6 +1199,7 @@ engine: {
       swap(v, Sto, via(to) ? mouth(Sto) : aloft(Sto)); return nextLeg(v);
     }
     if (cur.key === to) {
+      if (cur.approach && (cur.approach.at ?? 1) < 1) { const g = diving(cur, here, 1); g.from = tr.out; tr.out = false; return g; }
       const g = leg(here, to !== 'today' ? shot(cur.cam, cur) : shot(tr.pin ? pinShot(EV_LL[tr.pin]) : cur.cam, cur), to === 'today' ? 2.2 : to === 'world' ? 3.2 : 2, true);
       g.globe = to === 'world' && here.d > GLOBE && here.d < GLOBE * 3; g.from = tr.out; tr.out = false; if (g.from) g.dur = Math.max(g.dur, 2.2); return g;
     }

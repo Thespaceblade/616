@@ -1,5 +1,5 @@
 // 616 | Knowhere, as in Guardians of the Galaxy (2014): a mining colony in the severed head of a Celestial, adrift in glowing gas. The head from outside, the
-// cavern dug out of it with the city in it, and one street of that city. A place, with empty slots for who comes there: no event is set in it yet.
+// cavern dug out of it with the city in it, and one street of that city. The place alone: who comes there is laid over it by knowhere-event.js.
 // It has no entry in pages/data.js, so visitors do not see it. It opens on dev/knowhere.html.
 //
 // Files: scenes/knowhere-head.js (the bone, inside and out, and the light), knowhere-city.js (the parts of the city), knowhere-street.js (the street, the Boot
@@ -19,12 +19,7 @@
 //     props   [{ id, part, x, y, z, ry?, rx?, rz?, scale?, tint? }]   a part of KNOWHERE_CITY.parts. A known id changes it, a new one adds it, remove: true takes it out
 //     city    { seed, slabs, huts, hanging, pipes }     how much is filled in round the props          traffic  { pods }     mining pods about their work
 //     street  { x, y, z, ry, people }                   where the street stands and how many are in it
-//     slots   { name: { street: [along, across], turn, y?, height, pose, holds: [[what, hand]], scale, shape?, waits, figure } }     an empty place for a figure.
-//             Its feet are at [along, across] metres in the street's frame (knowhere-street.js); turn is the way it faces, from +z; height is floor to crown in
-//             metres; waits says what is missing. figure: null, or (scene, slot) => Object3D or a promise of one: metres, +y up, front to +z, feet at 0.
-//             shape: a body that is not a person's (Rocket, Groot, Cosmo, Howard). Nothing here asks for a person's joints
-//     craft   { name: { x, y, z, rx, ry, rz, length, attitude, scale, waits, model } }     a berth for a ship: model: scene => Object3D, nose to +z, middle at 0
-//   S.knowhere, once built: { layout, slots, craft, show, field, cavern }
+//   S.knowhere, once built: { layout, slots, show, field, cavern }. Who comes here is not part of the place: scenes/knowhere-event.js holds the empty slots.
 //
 // ---------- FROM SOURCES
 //   About three miles wide; 250 models used 85,000 times: towers, pillars, turbines, favela huts; quarters with colours and houses of their own; some 10,000 street
@@ -44,9 +39,9 @@
 //   The head's height and depth, the thickness of the bone, how deep the pit goes; where everything in the cavern stands, and all sizes; that ships come in by
 //   the eye (no text says which opening they use); the size of a pod; the street's plan, and the fronts of the Boot of Jemiah and of the museum; how many people.
 //
-// ---------- MISSING, with a slot each: Star-Lord, Gamora, Drax, Rocket, Groot, Carina, the Collector, Cosmo, Howard the Duck, Ronan, Nebula, Yondu; the Milano, the
-//   Necrocraft, the Ravagers' ships. Without a slot: the museum's inside and its exhibits; the Boot of Jemiah's inside, its F'saki and Orloni; the other ships of the
-//   still. The people in the street are the site's human civilians: the film's crowd is of many species (Krylorians among them), and none of those is in the repository.
+// ---------- MISSING: everyone and every ship in knowhere-event.js. Also, without a slot: the museum's inside and its exhibits; the Boot of Jemiah's inside, its F'saki
+//   and Orloni; the other ships of the still. The people in the street are the site's human civilians: the film's crowd is of many species (Krylorians among them), and
+//   none of those is in the repository. The pods in the air are plain shapes after one published still, made to be seen from far off (traffic: { pods: 0 } leaves them out).
 (() => {
   'use strict';
   const T = THREE, HD = KNOWHERE_HEAD, CT = KNOWHERE_CITY, { PI, sin, cos, abs, max, min, hypot, sqrt, floor } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = HD.clamp;
@@ -75,7 +70,6 @@
       P('digger-1', 'digger', at(620, 330, -330), { scale: 1.5, ry: 1.2, tint: TINT.ochre }), P('digger-2', 'digger', at(1500, 480, -520), { scale: 1.8, ry: 3.4, tint: TINT.red }), P('digger-3', 'digger', at(1750, -200, -470), { scale: 1.6, ry: .4, tint: TINT.ochre }), P('gantry-1', 'gantry', at(720, -250, -205), { scale: 1.3, ry: turn + .1, tint: TINT.ochre }), P('gantry-2', 'gantry', at(1080, 190, -300), { scale: 1.5, ry: turn + .5, tint: TINT.red }),
       P('pod-1', 'hangPod', at(640, 150, 420), { scale: .8, tint: TINT.rust }), P('pod-2', 'hangPod', at(1500, -60, 620), { scale: 1.3 }),
     ];
-    const berth = (x, y, z, ry, o) => ({ x, y, z, ry, rx: 0, rz: 0, scale: 1, model: null, ...o }), foot = (along, across, turn_, o) => ({ street: [along, across], turn: turn_, figure: null, scale: 1, ...o });
     return {
       year: 2014, state: 'mined',
       sky: { seed: 616 },
@@ -84,27 +78,6 @@
       city: { seed: 2014, slabs: 64, huts: 3300, hanging: 34, pipes: 90 },
       street: { ...STREET, people: 60 },
       traffic: { pods: 26 },
-      slots: {
-        // height: metres, floor to crown. turn: which way they face, from the street's own +z (toward the eye). holds: [what, hand]
-        'star-lord': foot(4, -.6, PI, { who: 'Star-Lord (Peter Quill)', height: 1.88, pose: 'walking', holds: [], waits: 'figure: red leather jacket or long coat of 2014, helmet, element guns' }),
-        gamora: foot(5.2, .9, PI, { who: 'Gamora', height: 1.7, pose: 'walking', holds: [], waits: 'figure: green skin with silver marks, dark red hair ends' }),
-        drax: foot(6.6, -1.9, PI, { who: 'Drax', height: 1.93, pose: 'walking', holds: [], waits: 'figure: grey-green skin with raised red scars' }),
-        'drax-calling-ronan': foot(-24, 1.2, PI * .02, { who: 'Drax, calling Ronan down', height: 1.93, pose: 'arms out and raised, head back', holds: [['dagger', 'left'], ['dagger', 'right']], waits: 'the same figure and two daggers' }),
-        rocket: foot(6.2, .2, PI, { who: 'Rocket', height: 1.22, pose: 'walking upright', holds: [], shape: 'raccoon: not a human skeleton', waits: 'figure and rig of its own' }),
-        groot: foot(8.2, .8, PI, { who: 'Groot', height: 2.65, pose: 'walking', holds: [], shape: 'tree: not a human skeleton', waits: 'figure and rig of its own' }),
-        carina: foot(24, 3.6, -PI / 2, { who: 'Carina, sent to fetch them', height: 1.66, pose: 'standing, one arm toward the way', holds: [], waits: 'figure: pink skin, white dress' }),
-        collector: foot(41, -6.2, PI / 2, { who: 'the Collector (Taneleer Tivan)', height: 1.88, pose: 'standing at his door', holds: [], waits: 'figure: white hair, fur-trimmed coat, eyepiece' }),
-        cosmo: foot(39, -7.4, PI / 2, { who: 'Cosmo', height: .7, pose: 'standing on four legs', holds: [], shape: 'dog: not a human skeleton; height at the shoulder with the helmet .8', waits: 'figure: dog in a Soviet space suit' }),
-        'howard-the-duck': foot(43, -7.4, PI / 2, { who: 'Howard the Duck', height: .9, pose: 'sitting', holds: [['glass', 'right']], shape: 'duck: not a human skeleton', waits: 'figure and rig of its own' }),
-        ronan: foot(-34, 0, 0, { who: 'Ronan the Accuser', height: 1.96, pose: 'standing', holds: [['the Cosmi-Rod', 'right']], waits: 'figure, armour and hammer' }),
-        nebula: foot(-36, 2, 0, { who: 'Nebula', height: 1.8, pose: 'standing', holds: [], waits: 'figure: blue skin, metal plates' }),
-        yondu: foot(13, -3.2, PI * .8, { who: 'Yondu Udonta', height: 1.78, pose: 'standing', holds: [], waits: 'figure: blue skin, red fin, arrow' }),
-      },
-      craft: {
-        milano: berth(...Object.values(at(1050, 330, 120)).slice(0, 3), 0, { who: 'the Milano, coming in from the eye', length: 19, attitude: 'level, nose away from the eye', waits: 'hull' }),
-        necrocraft: berth(...Object.values(at(1300, 120, 420)).slice(0, 3), turn, { who: "Ronan's Necrocraft, over the street", length: 12, attitude: 'nose down', waits: 'hull' }),
-        'ravager-ships': berth(3100, 500, 5200, PI, { who: 'the Ravager ships that come for Quill', length: 40, attitude: 'level', waits: 'hulls' }),
-      },
       exhibits: { count: 0, waits: "the museum's cases and what is in them: only its front stands in the street" },
     };
   }
@@ -114,17 +87,16 @@
     const L = LAYOUT(); if (!over) return L; if (typeof over === 'function') return over(L) || L;
     for (const k of ['year', 'state']) if (over[k] != null) L[k] = over[k]; for (const k of ['sky', 'city', 'street', 'traffic', 'exhibits']) if (over[k]) Object.assign(L[k], over[k]);
     for (const q of over.props || []) { if (!q?.id) { bad('a prop', 'has no id'); continue; } const i = L.props.findIndex(p => p.id === q.id); if (q.remove) { if (i >= 0) L.props.splice(i, 1); } else if (i >= 0) L.props[i] = { ...L.props[i], ...q }; else L.props.push(q); }
-    for (const k of ['slots', 'craft']) for (const n in over[k] || {}) if (over[k][n] === null) delete L[k][n]; else L[k][n] = { ...L[k][n], ...over[k][n] };
     return L;
   }
 
   // ---------- where to look from
   const ahead = (f, r, y) => { const q = at(f, r, y); return [q.x, q.y, q.z]; };
-  const out = (x, y, z) => [x, y, z], strt = (along, across, y) => { const s = sin(STREET.ry), c = cos(STREET.ry); return [STREET.x + across * c + along * s, STREET.y + y, STREET.z - across * s + along * c]; };
+  const out = (x, y, z) => [x, y, z], lane = (along, across, y) => { const s = sin(STREET.ry), c = cos(STREET.ry); return [STREET.x + across * c + along * s, STREET.y + y, STREET.z - across * s + along * c]; };
   const SHOTS = {
     main: { name: 'Inside the skull', p: STAND.toArray(), t: ahead(330, 0, 292), fov: 54, tall: { t: ahead(330, 60, 292), fov: 72 }, orbit: null, polar: [.75, 2.1], dist: [.45, 1.15] },
     outside: { name: 'The head from space', p: out(3900, -1000, 8600), t: out(-200, -150, 0), fov: 44, tall: { p: out(5200, -900, 11400), fov: 50 }, orbit: null, polar: [.5, 2.5], dist: [.5, 1.5] },
-    street: { name: 'In the street', p: strt(-30, .9, 1.72), t: strt(-27.6, .84, 1.86), fov: 58, eye: true, orbit: null, polar: [.7, 2.2], dist: [.6, 1.6] },
+    street: { name: 'In the street', p: lane(-30, .9, 1.72), t: lane(-27.6, .84, 1.86), fov: 58, eye: true, orbit: null, polar: [.7, 2.2], dist: [.6, 1.6] },
     eye: { name: 'Into the eye', p: out(1500, 60, 4300), t: out(880, -120, 1700), fov: 46, orbit: [-1, 1], polar: [.9, 2.2] },
     pit: { name: 'The pit', p: ahead(260, 260, 420), t: ahead(1100, 120, -420), fov: 52, orbit: [-1, 1], polar: [.7, 2] },
   };
@@ -162,7 +134,7 @@
     const tints = [TINT.red, TINT.rust, TINT.rust, TINT.ochre, TINT.cream, TINT.cream, TINT.grey, TINT.grey, TINT.teal, TINT.blue, TINT.green, TINT.dark], pick = (a = tints) => a[R() * a.length | 0];
     const quarter = (x, z) => HD.noise(x / 620 + 40, 3.3, z / 620), tone = (x, z) => { const q = quarter(x, z); return R() < .55 ? pick(q < .38 ? [TINT.teal, TINT.grey, TINT.blue] : q < .6 ? [TINT.rust, TINT.ochre, TINT.cream] : [TINT.red, TINT.red, TINT.rust]) : pick(); };   // quarters of the town have colours of their own
     // the street's own slab, and the town round it
-    inn.put('slab', st.x, st.y - .6, st.z, { ry: st.ry + PI / 2, tint: TINT.rust, scale: [1, 1, .62] }); for (const s of [-1, 1]) for (const l of [-98, -24, 50, 116]) { const p = strt(l, s * 38, 0); inn.put('ward' + (1 + (l + 98) / 74 % 3 | 0), p[0], p[1] - .3, p[2], { ry: st.ry + PI / 2 + (s > 0 ? PI : 0), scale: [.72, 1.3, .74], tint: s > 0 ? TINT.grey : TINT.rust }); }
+    inn.put('slab', st.x, st.y - .6, st.z, { ry: st.ry + PI / 2, tint: TINT.rust, scale: [1, 1, .62] }); for (const s of [-1, 1]) for (const l of [-98, -24, 50, 116]) { const p = lane(l, s * 38, 0); inn.put('ward' + (1 + (l + 98) / 74 % 3 | 0), p[0], p[1] - .3, p[2], { ry: st.ry + PI / 2 + (s > 0 ? PI : 0), scale: [.72, 1.3, .74], tint: s > 0 ? TINT.grey : TINT.rust }); }
     const lay = (x, y, z, ry, s, n) => { inn.put('slab', x, y, z, { ry, scale: s, tint: tone(x, z) }); const c = cos(ry), d = sin(ry); for (let i = 0; i < 9; i++) { const u = (i % 3 - 1) * 97 * s, v = ((i / 3 | 0) - 1) * 68 * s, X = x + u * c + v * d, Z = z - u * d + v * c; if (R() < .2 || !clear(X, y, Z, 40 * s)) continue; inn.put('ward' + (1 + R() * 3 | 0), X, y, Z, { ry: ry + (R() < .5 ? 0 : PI), scale: [s * .96, s * (.7 + .7 * R()), s * .94], tint: tone(X, Z) }); } for (let i = 0; i < n * .5; i++) { const u = (R() - .5) * 262 * s, v = (R() - .5) * 176 * s, X = x + u * c + v * d, Z = z - u * d + v * c, k = R(), big = k < .72 ? 'huts' + (1 + R() * 4 | 0) : k < .8 ? 'block' : k < .86 ? 'tanks' : k < .9 ? 'gantry' : k < .94 ? 'stack' : k < .97 ? 'ribs' : 'spines', q = big.startsWith('huts') ? .8 + .7 * R() : .45 + .5 * R(); if (!clear(X, y, Z, 50 * q)) continue; inn.put(big, X, y + (big.startsWith('huts') ? 3 : 0), Z, { ry: floor(R() * 4) * PI / 2 + ry + (R() - .5) * .5, scale: q, tint: tone(X, Z) }); } };
     // the great terrace before the opening view
     for (const [f, r, y, s] of [[640, -330, -230, 1], [930, -180, -260, 1.05], [1150, 40, -330, 1.1], [900, 130, -300, .8], [1330, -230, -300, 1.2], [560, 120, -380, 1], [420, -420, -300, 1.1]]) { const p = at(f, r, y); lay(p.x, p.y, p.z, turn + (R() - .5) * .5, s, 15); } await pause();
@@ -209,9 +181,9 @@
     // ---------- the street, with its people
     let town = null; if (window.KNOWHERE_STREET && L.street) town = await KNOWHERE_STREET.build(S, L, { lite, bad, pause });
 
-    // ---------- mining pods about their work: slow, sturdy things (Framestore's words for them), a round cabin between two long arms
-    if (window.CRAFT) { pod(); const run = (n, pts, speed, start, o = {}) => CRAFT.fleet(S, { hull: 'mining-pod', n, path: CRAFT.path(pts, { speed, loop: true }), start, formation: 'swarm', spacing: [7, 4, 9], wobble: 1, seed: n + start, trail: false, ...o });
-      let outrun; const p = (f, r, y) => ahead(f, r, y), s = (al, ac, y) => strt(al, ac, y), k = L.traffic.pods / 26, m = v => max(1, Math.round(v * k * (lite ? .5 : 1)));
+    // ---------- mining pods about their work, as traffic (their asset's file once there is one; a close one has an empty slot): slow, sturdy things (Framestore's words for them), a round cabin between two long arms
+    if (window.CRAFT) { pod(); const file = window.COSMIC?.ASSETS.miningPod, made = file?.url && CRAFT.file && await CRAFT.file('miningPod', file); const run = (n, pts, speed, start, o = {}) => CRAFT.fleet(S, { hull: made ? 'miningPod' : 'mining-pod', n, path: CRAFT.path(pts, { speed, loop: true }), start, formation: 'swarm', spacing: [7, 4, 9], wobble: 1, seed: n + start, trail: false, ...o });
+      let outrun; const p = (f, r, y) => ahead(f, r, y), s = (al, ac, y) => lane(al, ac, y), k = L.traffic.pods / 26, m = v => max(1, Math.round(v * k * (lite ? .5 : 1)));
       fleets.push(run(m(9), [p(420, 60, 210), p(760, 200, 160), p(1200, 260, 240), p(1300, -90, 330), p(800, -160, 260)], 22, 40), run(m(8), [p(700, 330, 60), p(1400, 300, -60), p(1700, 0, 60), p(1100, 20, -60)], 26, 10), run(m(5), [s(-10, 12, 46), s(60, 30, 62), s(130, -20, 80), s(40, -40, 70), s(-50, -14, 58)], 11, 6, { spacing: [4, 2.4, 5] }), outrun = run(m(12), [[1100, -130, 2500], [2300, 300, 4700], [3900, 100, 6900], [2700, -900, 5600], [1500, -500, 3000]], 60, 30, { spacing: [60, 40, 90] }), run(m(4), [p(180, 90, 330), p(420, 200, 380), p(600, 20, 420), p(330, -110, 370)], 16, 22)); outer.push(outrun.group); }
 
     // ---------- inside and outside: what one cannot see from the other is not drawn
@@ -220,11 +192,11 @@
     const put = w => { if (w === was) return; was = w; for (const o of inside) o.visible = w !== 'out'; for (const o of outer) o.visible = w !== 'in'; HD.uniforms.knIn.value = 1; };
     S.cull = cam => { put(state(cam)); inn.see(cam); ext.see(cam); if (town) { const near = V(cam.position.x - st.x, cam.position.y - st.y, cam.position.z - st.z).length() < 260; town.near(near && was !== 'out'); } };
 
-    // ---------- the empty places for ships
-    const craft = {}; for (const [n, s] of Object.entries(L.craft)) { if (![s?.x, s?.y, s?.z].every(num)) { bad(`craft "${n}"`, 'has no place'); continue; } const g = new T.Group(); g.name = 'craft ' + n; g.position.set(s.x, s.y, s.z); g.rotation.set(s.rx || 0, s.ry || 0, s.rz || 0, 'YXZ'); g.scale.setScalar(s.scale ?? 1); g.userData.keep = true; craft[n] = { ...s, frame: g, filled: false }; if (s.model != null) { if (typeof s.model !== 'function') { bad(`craft "${n}"`, 'has a model that is not a function'); continue; } try { const m = await s.model(S); if (m?.isObject3D) { g.add(m); craft[n].filled = true; } } catch (e) { bad(`craft "${n}"`, `could not be filled (${e.message})`); } } S.add(g); }
+    // ---------- who and what comes here (scenes/knowhere-event.js): laid over the place, drawn with the street or with the side it flies on
+    const slots = window.KNOWHERE_EVENT ? await KNOWHERE_EVENT.lay(S) : {}; for (const q of Object.values(slots)) { if (q.street) { if (town) town.people.add(q.frame); } else (q.side === 'out' ? outer : inside).push(q.frame, ...(q.craft?.group ? [q.craft.group] : [])); } was = '';
 
     const tall = innerWidth < innerHeight * .8 && shot.tall, c = { ...shot, ...(tall || {}) };
-    S.knowhere = { layout: L, slots: town?.slots || {}, craft, works: inn, outside: ext, show: w => { show = w; NYC.redraw?.(); }, field: HD.field, cavern: HD.cavern };
+    S.knowhere = { layout: L, slots, works: inn, outside: ext, show: w => { show = w; NYC.redraw?.(); }, field: HD.field, cavern: HD.cavern };
     S.cam = { p: c.p, t: c.t, fov: c.fov }; S.camPlanned = true; S.swing = 0; S.spin = .1; S.maxPolar = PI * .72; S.camFloor = -9000; S.orbit = { az: c.orbit || undefined, dist: c.dist || [.6, 1.4], polar: c.polar || [.6, 2.2] }; S.opening = false;
     // from space into the eye and through it. Which side is drawn follows from where the camera is, so it is right at any moment, either way round
     COSMOS.approach(S, { ...window.KNOWHERE.approach, dur: 5.5, whole: true });
@@ -233,7 +205,7 @@
   }
 
   const view = (n, id) => { const s = SHOTS[n], tall = innerWidth < innerHeight * .8 && s.tall || {}; return { id, name: s.name, p: s.p, t: s.t, fov: s.fov, ...tall, eye: s.eye, orbit: { az: s.orbit || undefined, dist: s.dist, polar: s.polar }, maxPolar: PI * .8, camFloor: s.eye ? STREET.y + .4 : -9000, ...(s.eye ? { near: .12 } : {}) }; };
-  window.KNOWHERE = { LAYOUT, SHOTS, layoutOf, layout: null, shot: 'main', STREET, TINT, approach: { from: [2600, 900, 14000], eye: HD.EYE.at.toArray(), to: STAND.toArray() }, show: w => { show = w; } };
+  window.KNOWHERE = { lane, ahead, LAYOUT, SHOTS, layoutOf, layout: null, shot: 'main', STREET, TINT, approach: { from: [2600, 900, 14000], eye: HD.EYE.at.toArray(), to: STAND.toArray() }, show: w => { show = w; } };
   SC.knowhere = { at: [0, 0], r: 9000, sky: 0, build, noClear: true, bare: true, away: true, beyond: true };
   SC.knowhere.points = () => window.KNOWHERE.shot === 'main' ? [{ id: '', name: SHOTS.main.name }, view('outside', 'outside'), view('street', 'street')] : [];
 })();

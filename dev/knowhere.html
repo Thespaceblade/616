@@ -8,7 +8,8 @@
 <!-- Knowhere (scenes/knowhere.js) and its cameras: dev/knowhere.html#main, #outside, #street, #eye, #pit. It is no event yet and is not on the site.
      ?still=0 runs the loop      ?t=<seconds> the moment a still shows      ?ui=0 hides the controls
      ?turn=<degrees>&up=<degrees> turns the camera of a view, to look all the way round
-     ?fill=1 puts a plain labelled block in every slot; ?fill=<name>,<name> in those. They only test the slots and are nobody's likeness. -->
+     ?k=<0 to 1>  a moment of the way in, from space to the opening view
+     ?fill=1 puts a plain grey box in every slot; ?fill=<name>,<name> in those. They only test the slots and are nobody's likeness. -->
 <base href="../">
 <link rel="icon" href="assets/icon-32.png">
 <link rel="stylesheet" href="pages/site.css">
@@ -67,20 +68,18 @@
 <script src="scenes/knowhere-city.js"></script>
 <script src="scenes/knowhere-street.js"></script>
 <script src="scenes/knowhere.js"></script>
+<script src="core/cosmic-cast.js"></script>
+<script src="scenes/knowhere-event.js"></script>
 <script src="core/engine.js"></script>
 <script>
 (() => {
   const T = THREE, q = new URLSearchParams(location.search), here = KNOWHERE.SHOTS[location.hash.slice(1)] ? location.hash.slice(1) : 'main', $ = id => document.getElementById(id);
   document.querySelector('nav.dev').innerHTML = Object.entries(KNOWHERE.SHOTS).map(([n, v]) => `<a href="dev/knowhere.html${location.search}#${n}"${n === here ? ' aria-current="page"' : ''}>${v.name}</a>`).join('');
   addEventListener('hashchange', () => location.reload()); KNOWHERE.shot = here; if (q.get('ui') === '0') document.body.classList.add('bare');
-  // A plain block of the size a slot asks for, with its name on it. It stands for nobody.
-  const block = (name, w, h, d) => () => {
-    const g = new T.Group(), c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#15181c'; x.textAlign = 'center'; x.font = 'bold 34px sans-serif'; x.fillText('SLOT TEST', 128, 90); x.font = '24px sans-serif'; x.fillText(name, 128, 150, 240);
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const m = K.mat({ map: t, roughness: .7 }), b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.y = h / 2; g.add(b); return g;
-  };
-  const names = q.get('fill'), L = KNOWHERE.LAYOUT(), over = { slots: {}, craft: {} }, want = n => names === '1' || names?.split(',').includes(n);
-  if (names) { for (const [n, s] of Object.entries(L.slots)) if (want(n)) over.slots[n] = { figure: block(n, .6, s.height, .4) }; for (const [n, s] of Object.entries(L.craft)) if (want(n)) over.craft[n] = { model: block(n, s.length * .6, s.length * .25, s.length) }; }
-  KNOWHERE.layout = over; if (q.get('t')) SC.knowhere.still = +q.get('t');
+  const names = q.get('fill'); if (names) window.KNOWHERE_FILL = (S, s) => names === '1' || names.split(',').includes(s.frame.name.slice(5)) ? COSMIC.marker(S, s) : new T.Group();
+  if (q.get('t')) SC.knowhere.still = +q.get('t');
+  // the way in, stopped at a moment
+  if (q.has('k')) { const build = SC.knowhere.build; SC.knowhere.build = async S => { await build(S); const c = new T.PerspectiveCamera(50, innerWidth / innerHeight, 1, 9000), d = new T.Vector3(); S.approach.test(+q.get('k'), c); c.getWorldDirection(d).multiplyScalar(400).add(c.position); S.cam = { p: c.position.toArray(), t: d.toArray(), fov: c.fov }; Object.assign(S, { orbit: null, maxPolar: 3, camFloor: -9000 }); }; }
   const s = KNOWHERE.SHOTS[here], a = (+q.get('turn') || 0) * Math.PI / 180, e = (+q.get('up') || 0) * Math.PI / 180;
   if (a || e) { const t = new T.Vector3(...s.t), o = new T.Spherical().setFromVector3(new T.Vector3(...s.p).sub(t)); o.theta += a; o.phi = Math.max(.1, Math.min(3, o.phi + e)); s.p = new T.Vector3().setFromSpherical(o).add(t).toArray(); delete s.tall; s.orbit = null; s.polar = [.05, 3.1]; }
   $('about').textContent = 'Knowhere in 2014, with empty places for the characters and ships. Not an event yet, and not shown on the site.';

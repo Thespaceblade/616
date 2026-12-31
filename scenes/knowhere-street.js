@@ -3,7 +3,6 @@
 //
 //   const town = await KNOWHERE_STREET.build(S, layout, { lite, bad, pause })       called by scenes/knowhere.js
 //     town.group, town.people    what stands there and who; town.near(true) shows the people (only when somebody is close enough to see them)
-//     town.slots                 { name: { x, y, z, ry, height, frame, filled } }     the empty places of the layout, in the scene's metres
 //
 // Its own frame: +z along the street toward the eye of the skull, +x to the left of someone who looks that way, 0 the paving in the middle.
 // layout.street { x, y, z, ry, people }: where it stands and how many are in it.
@@ -142,15 +141,12 @@ window.KNOWHERE_STREET = (() => {
     const steam = []; for (const [x, z] of [[-3.4, -21], [3.6, -36], [-3.2, 3], [3.8, -12], [.4, 12], [-3.4, 24], [3.6, 34], [.2, -50], [2.8, -3]]) for (let i = 0; i < 3; i++) { const p = w(x, .2, z); steam.push([p.x, p.y, p.z, .9 + .5 * R(), .16, 4.5, .42, .36, .30]); } for (let i = 0; i < 12; i++) { const p = w((R() - .5) * 6, 3 + 6 * R(), -20 + 80 * R()); steam.push([p.x, p.y, p.z, 7 + 6 * R(), .07, 0, .30, .24, .19]); } group.add(KNOWHERE_CITY.puffs(S, steam)); await pause();
 
     // ---------- people: miners and traders, thick toward the far end, a way left free down the middle for those who come
-    const n = lite ? Math.round(st.people * .45) : st.people, kept = Object.values(L.slots).filter(s => s?.street).map(s => s.street);
+    const n = lite ? Math.round(st.people * .45) : st.people, kept = Object.values(window.KNOWHERE_EVENT?.SLOTS() || {}).filter(s => s.street).map(s => s.street);   // the places of who comes here stay free
     const looks = [{ outfit: 'longcoat' }, { coat: { len: .62, open: .25, flare: .25 } }, { coat: { len: .5, open: .3, flare: .2 }, build: 'heavy' }, {}, { build: 'female', hair: 'long' }, { coat: { len: .7, open: .2, flare: .3 }, build: 'female', hair: 'bun' }, { outfit: 'plain' }, { outfit: 'jacket' }, { outfit: 'longcoat', build: 'heavy' }, { outfit: 'longcoat', build: 'female', hair: 'long' }, { outfit: 'plain', build: 'heavy' }, { outfit: 'jacket', build: 'female', hair: 'ponytail' }];
     for (let i = 0, m = 0; m < n && i < 900; i++) { const far = R() ** .8, z = -40 + 96 * far, sd = R() < .5 ? -1 : 1, x = sd * (1.1 + 2.2 * R()); if (kept.some(q => Math.hypot(q[1] - x, q[0] - z) < 1.3) || abs(x) < 1.7 && z < -8) continue; if (kept.push([z, x]), z < -26 && abs(x) < 2.4) continue; m++; const walk = R() < .5, p = w(x, .03, z), away = R() < .62, o = looks[R() * looks.length | 0], g = CH.figure(S, 'civilian', p.x, p.z, { y: p.y, ry: st.ry + (walk ? away ? (R() - .5) * .5 : PI + (R() - .5) * .5 : sd * -PI / 2 + (R() - .5) * 2.4), pose: walk ? 'walk' : R() < .7 ? 'stand' : 'gesture', phase: R() * 6, scale: .92 + .12 * R(), ...o, ...(z > -4 ? { lod: 1 } : {}) }); const root = g.isObject3D ? g : g.root || g.group; if (root) people.add(root); if (m % 6 === 0) await pause(); }
 
-    // ---------- the empty places
-    const slots = {}; for (const [name, s] of Object.entries(L.slots)) { const at = s?.street; if (!at || !at.every(isFinite)) { bad(`slot "${name}"`, 'has no place'); continue; } const p = w(at[1], .03 + (s.y || 0), at[0]), g = new T.Group(); g.name = 'slot ' + name; g.position.copy(p); g.rotation.y = st.ry + (s.turn || 0); g.scale.setScalar(s.scale ?? 1); g.userData.keep = g.userData.dynamic = true; slots[name] = { ...s, x: p.x, y: p.y, z: p.z, ry: g.rotation.y, frame: g, filled: false };
-      if (s.figure != null) { if (typeof s.figure !== 'function') { bad(`slot "${name}"`, 'has a figure that is not a function'); continue; } try { const m = await s.figure(S, s); if (m?.isObject3D) { g.add(m); m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); slots[name].filled = true; } } catch (e) { bad(`slot "${name}"`, `could not be filled (${e.message})`); } } S.add(g); people.add(g); }
     let on = true, still = null;   // still: the people once they are joined (stillkit.js), which only takes those that are shown
-    return { group, people, slots, joined(S) { still = S.scene.children.filter(o => o.name === 'Figures (still)'); on = null; }, near(v) { if (v === on) return; on = v; group.visible = v; if (still || !K.still) people.visible = v; for (const o of still || []) o.visible = v; } };
+    return { group, people, joined(S) { still = S.scene.children.filter(o => o.name === 'Figures (still)'); on = null; }, near(v) { if (v === on) return; on = v; group.visible = v; if (still || !K.still) people.visible = v; for (const o of still || []) o.visible = v; } };
   }
   return { build };
 })();

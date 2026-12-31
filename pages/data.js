@@ -89,6 +89,8 @@ window.EVENTS = [
     text: "Tony Stark eats donuts in his armor until Nick Fury tells him to get out, in the giant donut on the roof of Randy's Donuts, the morning after his fight with Rhodes." },
   { id: 'hammercrater', where: 'newmexico', y: 2009.99, year: 'c. 2010', title: 'Thor and the hammer', place: 'The desert outside Puente Antiguo', boro: 'New Mexico', film: 'Thor', rel: '2011',
     text: 'Thor pulls at his hammer with both hands and it does not move, while Clint Barton aims an arrow at him, inside a S.H.I.E.L.D. camp in the New Mexico desert.' },
+  { id: 'puenteantiguo', where: 'newmexico', y: 2009.995, year: 'c. 2010', title: 'Thor faces the Destroyer', place: 'Main Street, Puente Antiguo', boro: 'New Mexico', film: 'Thor', rel: '2011',
+    text: "Thor, without his powers, walks up to the Destroyer in the wrecked main street of Puente Antiguo. Sif, the Warriors Three and Jane Foster watch from up the street." },
   { id: 'expo', y: 2010, year: 'c. 2010', title: 'The Stark Expo attack', place: 'Flushing Meadows–Corona Park', boro: 'Queens', film: 'Iron Man 2', rel: '2010',
     text: "Iron Man and War Machine fight Whiplash and the Hammer drones, at the Stark Expo in Queens." },
   { id: 'culver', where: 'toronto', y: 2010.4, year: 'c. 2010', title: 'The Hulk at Culver University', place: 'King’s College Circle, University of Toronto', boro: 'Toronto', film: 'The Incredible Hulk', rel: '2008',
@@ -101,15 +103,14 @@ window.EVENTS = [
     text: "Six Avengers fight together for the first time, against the Chitauri pouring from Loki's portal over Stark Tower and Grand Central." },
   { id: 'malibuAttack', where: 'la', y: 2012.96, year: '2012', title: "The attack on Tony Stark's house", place: "Tony Stark's house, Point Dume", boro: 'Malibu', film: 'Iron Man 3', rel: '2013',
     text: "Tony Stark stands on his terrace in the Mark 42 armor as three helicopters fire missiles into his house. Its rooms collapse, and pieces fall down the cliff at Malibu." },
-  // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
-    text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
+    text: "Thor faces Malekith, who raises the Aether in both hands under the Dark Elves' ship, at the Old Royal Naval College in Greenwich." },
   // The Washington scenes all show their events.
   { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Steve Rogers's team turns Hydra's helicarriers on each other, and one of them runs into the Triskelion, on the Potomac." },
   { id: 'ultron', y: 2015, year: '2015', title: 'Ultron wakes up', place: 'Avengers Tower', boro: 'Manhattan', film: 'Avengers: Age of Ultron', rel: '2015',
     text: "Ultron walks in on the Avengers' party in a broken Iron Legion body, at the top of Avengers Tower." },
-  // The San Francisco scenes show the places only too.
+  // The San Francisco scenes show the places only, without the action.
   { id: 'sfBuenaVista', where: 'sf', y: 2015.5, year: '2015', title: 'A corner by the park', place: 'Buena Vista Avenue West at Java Street', boro: 'San Francisco', film: 'Ant-Man', rel: '2015',
     text: "Scott Lang breaks into Hank Pym's home in Ant-Man. The outside was filmed at a private house on this corner by Buena Vista Park, shown on a quiet morning." },
   { id: 'sanctum', y: 2016, year: 'c. 2016', title: 'The Sanctum holds', place: '177A Bleecker Street', boro: 'Manhattan', film: 'Doctor Strange', rel: '2016',
@@ -139,7 +140,7 @@ window.EVENTS = [
   { id: 'reveal', y: 2024.4, year: '2024', title: 'Identity revealed', place: 'Eighth Avenue at West 33rd Street', boro: 'Manhattan', film: 'Spider-Man: Far From Home', rel: '2019',
     text: "Peter Parker and MJ see Mysterio's last recording go out on a giant screen, outside Madison Square Garden." },
   { id: 'londonCamden', where: 'london', y: 2024.5, year: 'c. 2024', title: 'A Deviant in Camden', place: "Camden Lock, Regent's Canal", boro: 'London', film: 'Eternals', rel: '2021',
-    text: "Sersi, Sprite and Dane Whitman are attacked by a Deviant in Eternals, in Camden. The lock is shown after dark, without the attack. The film's exact spot is not certain." },
+    text: "Sersi turns the paving soft under the Deviant Kro and traps him in it, with Sprite and Dane Whitman behind her, by the canal at Camden Lock." },
   { id: 'bridge', y: 2024.6, year: '2024', title: 'Doctor Octopus on the bridge', place: 'Alexander Hamilton Bridge', boro: 'Manhattan–Bronx', film: 'Spider-Man: No Way Home', rel: '2021',
     text: "Doctor Octopus throws cars and Spider-Man holds one that hangs over the edge, on the Alexander Hamilton Bridge." },
   { id: 'liberty', y: 2024.7, year: '2024', title: 'The Statue of Liberty', place: 'Liberty Island', boro: 'The Harbor', film: 'Spider-Man: No Way Home', rel: '2021',
