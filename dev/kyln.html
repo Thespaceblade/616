@@ -51,7 +51,7 @@
   if (Q.get('ui') === '0') document.body.classList.add('bare');
   window.KYLN = { layout: Q.has('moment') ? { moment: Q.get('moment') } : {}, event: Q.get('event') !== '0' };
   // plain grey posts as high as the slot says, only here
-  if (Q.has('fill')) window.KYLN_FILL = (S, s) => { const g = new T.Group(), h = s.height, m = new T.Mesh(new T.BoxGeometry(h * .3, h, h * .3), new T.MeshStandardMaterial({ color: '#7b8087' })); m.position.y = h / 2; m.castShadow = true; g.add(m); return g; };
+  if (Q.has('fill')) window.KYLN_FILL = (S, s) => COSMIC.marker(S, s);
   addEventListener('hashchange', () => location.reload());
   document.querySelector('nav.dev').innerHTML = [['main', 'The yard'], ['tower', 'The control room'], ['outside', 'The station']].map(([k, n]) => `<a href="dev/kyln.html${location.search}#${k}">${n}</a>`).join('');
   // the page opens where it is asked to, by giving the finished scene another opening
