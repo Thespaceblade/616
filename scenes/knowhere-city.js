@@ -90,8 +90,8 @@ window.KNOWHERE_CITY = (() => {
 
   // ------------------------------------------------------------------ the material
   const COL = { warm: [1, .50, .17], white: [1, .86, .62], teal: [.28, 1, .92], red: [1, .18, .07] };
-  function material(inside) {
-    return K.mat.shader({ uniforms: HD.uniforms, defines: inside ? { KN_IN: 1 } : {}, vertexShader: `
+  function material(inside, bore) {
+    return K.mat.shader({ uniforms: HD.uniforms, defines: { ...(inside ? { KN_IN: 1 } : {}), ...(bore ? { KN_BORE: 1 } : {}) }, vertexShader: `
       attribute vec3 color, aM; varying vec3 vC, vM, vP, vN, vQ, vO; varying vec4 vI;
       void main() { mat4 M = instanceMatrix; vec3 s = vec3( length( M[0].xyz ), length( M[1].xyz ), length( M[2].xyz ) ); vec4 w = M * vec4( position, 1. ); vP = w.xyz; vN = mat3( M ) * ( normal / ( s * s ) ); vQ = position * s; vO = normal; vM = aM;
         vC = mix( color, color * instanceColor * 1.15, aM.y ); vI = vec4( fract( M[3].xyz * .0137 ), s.y ); gl_Position = projectionMatrix * modelViewMatrix * w; }`,
@@ -101,7 +101,17 @@ window.KNOWHERE_CITY = (() => {
         vec3 c = min( vC, vec3( 1. ) ), lit = max( vC - 1., 0. ), sd = vec3( floor( vI.xyz * 61. ) );
         // plates, seams, soot running down, bare and rusted patches
         float near = 1. - smoothstep( .25, 1.6, px ), stain = cxF( vec3( q * .045, 1. ) + sd, 4 ), run = a.y > .75 ? cxF( vec3( q * .11, 7. ) + sd, 3 ) : cxF( vec3( q.x * .21, q.y * .035, 7. ) + sd, 3 ), fine = near > 0. ? cxF( vec3( q * .9, 3. ) + sd, 3 ) : .5;
-        vec2 pl = q / vec2( 8.7, 6.1 ); pl.x += 3.7 * cxN( vec3( floor( pl.y ) * 5.3 + .5, sd.x + .5, 8.5 ) ); vec2 pf = abs( fract( pl ) - .5 ); float pr = cxN( vec3( floor( pl ) * 3.7 + .5, 2.5 ) ), seam = max( smoothstep( .47, .495, pf.x ), smoothstep( .455, .495, pf.y ) ) * near;
+        
+        #ifdef KN_BORE
+        vec2 pl = q / vec2( 64., 46. );   // the bore of the eye: large plates, nearly of one tone
+        #else
+        vec2 pl = q / vec2( 8.7, 6.1 );
+        #endif
+        pl.x += 3.7 * cxN( vec3( floor( pl.y ) * 5.3 + .5, sd.x + .5, 8.5 ) ); vec2 pf = abs( fract( pl ) - .5 ); float pr = cxN( vec3( floor( pl ) * 3.7 + .5, 2.5 ) )
+        #ifdef KN_BORE
+          * .2 + .4
+        #endif
+          , seam = max( smoothstep( .47, .495, pf.x ), smoothstep( .455, .495, pf.y ) ) * near;
         c *= mix( 1., .74 + .5 * pr, vM.z * ( .35 + .65 * near ) ); c *= .42 + .80 * stain; c = mix( c, c * vec3( .50, .43, .38 ), smoothstep( .46, .76, run ) * .8 ); c = mix( c, vec3( .20, .085, .035 ) * ( .6 + .8 * fine ), smoothstep( .56, .72, stain * .6 + fine * .45 ) * .55 * vM.z ); c *= 1. - .38 * seam * vM.z;
         c *= mix( 1., .72 + .56 * fine, near );
         vec3 bump = vec3( cxN( vec3( q * .8, 1.5 ) ), cxN( vec3( q * .8, 9.5 ) ), pr ) - .5; n = normalize( n + bump * .22 * near );
@@ -170,7 +180,7 @@ window.KNOWHERE_CITY = (() => {
       ring(r, r + 26, -200, 230, 1, 'steelW'); ring(r + 44, r + 66, -260, -190, 5, 'iron'); ring(r + 40, r + 74, 20, 90, 4, 'pale'); ring(r + 92, r + 124, -330, -240, 7, 'steelW'); ring(r + 84, r + 120, 110, 190, 6, 'ironW'); ring(r + 146, r + 186, -400, -300, 5, 'iron'); ring(r + 134, r + 172, 200, 290, 5, 'rust'); ring(r + 190, r + 236, -430, -390, 1, 'ironW'); ring(r + 176, r + 232, 300, 360, 9, 'steelW');
       for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI + .06; B.in(0, 0, 0, a, () => { B.box(0, -210, r + 130, 11, 40, 230, i % 3 ? 'iron' : 'rust'); if (i % 2) B.box(0, 150, r + 110, 9, 24, 190, 'steel'); if (i % 4 === 0) B.box(0, -340, r + 150, 46, 150, 60, 'ironW', .8); if (!lt) { B.box(0, -80, r + 22, 14, 120, 12, i % 2 ? 'paint' : 'iron'); B.box(0, 226, r + 13, 10, 8, 10, 'warm'); B.box(0, -206, r + 13, 8, 8, 8, 'white'); } }); if (i % 2 === 0) { E.push([sin(a) * (r + 12), 236, cos(a) * (r + 12), 'warm']); E.push([sin(a) * (r + 12), -214, cos(a) * (r + 12), 'white']); } if (i % 3 === 0) E.push([sin(a) * (r + 160), -420, cos(a) * (r + 160), 'warm']); }
     });
-    const g = B.geometry(), m = new T.Matrix4().makeRotationX(PI / 2).setPosition(at.x, at.y, at.z), out = []; for (const inside of [true, false]) { const q = new T.InstancedMesh(g, material(inside), 1); q.setMatrixAt(0, m); q.setColorAt(0, new T.Color('#8a5a3a')); q.name = inside ? 'Eye, from inside' : 'Eye, from outside'; q.frustumCulled = false; q.userData.keep = true; S.add(q); out.push(q); }
+    const g = B.geometry(), m = new T.Matrix4().makeRotationX(PI / 2).setPosition(at.x, at.y, at.z), out = []; for (const inside of [true, false]) { const q = new T.InstancedMesh(g, material(inside, true), 1); q.setMatrixAt(0, m); q.setColorAt(0, new T.Color('#8a5a3a')); q.name = inside ? 'Eye, from inside' : 'Eye, from outside'; q.frustumCulled = false; q.userData.keep = true; S.add(q); out.push(q); }
     // the lit gas as it is seen through the bore from inside: a veil of dust in its mouth, seen from behind only
     const v = K.mat.shader({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: HD.uniforms, vertexShader: 'varying vec2 vQ; varying vec3 vP; void main() { vQ = position.xy; vec4 w = modelMatrix * vec4( position, 1. ); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec2 vQ; varying vec3 vP; uniform float knT; ${CRYSTAL.NOISE} void main() { float r = length( vQ ) / ${wide.toFixed(1)}; if ( r > 1. ) discard; float n = cxF( vec3( vQ * .0046, knT * .01 ), 5 ); gl_FragColor = vec4( mix( vec3( .16, .60, .56 ), vec3( .62, .66, .30 ), smoothstep( .48, .66, n ) ) * ( .55 + n ) * smoothstep( 150., 1200., distance( cameraPosition, vP ) ), 1. ); ${END}\n}` });
     v.userData.nycFx = 1; const veil = new T.Mesh(new T.CircleGeometry(wide, 40).rotateY(PI), v); veil.position.set(at.x, at.y, at.z + 330); veil.name = 'Light in the eye'; veil.userData.keep = veil.userData.dry = true; veil.renderOrder = 3; S.add(veil);

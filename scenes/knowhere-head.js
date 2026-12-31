@@ -77,6 +77,8 @@ window.KNOWHERE_HEAD = (() => {
   }
   function fieldK(x, y, z) {
     let d = solid(x, y, z); const c = cav(x, y, z); d = max(d, -c);
+    // the floor under the city is whole beneath the eye
+    if (y < -.5 && x > .5) d = min(d, max(ell(x, y, z, 1.16, -1.0, -.62, .55, .34, .55), -c));
     // the throat behind the eye, bored through for ships
     const t = max(hypot(x - ex, y - ey) - EYE.wide / 1000, 1.0 - z); d = max(d, -t);
     return z > -.3 && z < 2 ? max(d, -cap(x, y, z, [ex, ey, 1.15], [ex - .3, ey, .2], .56, .72)) : d;   // and what lies behind it dug away, so that the city shows through
@@ -105,7 +107,7 @@ window.KNOWHERE_HEAD = (() => {
       let ao = 1; for (const [d, q] of [[.09, .5], [.26, .8], [.7, .9]]) ao *= 1 - q * (1 - clamp(coarse(x + u * d, y + v * d, z + w * d) / d, 0, 1));
       let sh = 1, t = .12; if (u * sun.x + v * sun.y + w * sun.z > -.15) for (let q = 0; q < 14 && t < 5; q++) { const d = coarse(x + sun.x * t + u * .05, y + sun.y * t + v * .05, z + sun.z * t + w * .05); sh = min(sh, .5 + 5 * d / t); if (sh < .02) break; t += max(.12, d); } else sh = 0;
       const faces = u * x + v * (y - .3) + w * (z + .4), hol = cav(x, y, z);   // what counts as inside to someone out in space: walls that look toward the middle of the head and bound the hollow, and the bore of the eye. To someone inside, all of it does (knCam)
-      A.push(ao, clamp(sh, 0, 1), faces < 0 && hol < .16 || z > 1.0 && abs(w) < .75 && hypot(x - ex, y - ey) < .55 || z > -.4 && z < 1.25 && hol < .3 && hypot(x - ex, y - ey) < .8 ? 1 : 0);
+      A.push(ao, clamp(sh, 0, 1), faces < 0 && hol < (z < .4 ? .35 : .16) || z > 1.0 && abs(w) < .75 && hypot(x - ex, y - ey) < .55 || z > -.4 && z < 1.25 && hol < .3 && hypot(x - ex, y - ey) < .8 ? 1 : 0);
     }
     const quad = (a, b, c, d, r) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (r) I.push(a, b, c, a, c, d); else I.push(a, c, b, a, d, c); };
     for (const [a, b, c] of blocks) for (let k = max(1, c); k < c + 4; k++) for (let j = max(1, b); j < b + 4; j++) for (let i = max(1, a); i < a + 4; i++) {
@@ -160,18 +162,18 @@ window.KNOWHERE_HEAD = (() => {
         // relief at four sizes, each only while it is larger than a dot of the picture
         // (each turned against the last, so that the grid of the noise does not show)
         const mat3 TR = mat3( 0., .8, .6, -.8, .36, -.48, -.6, -.48, .64 ); mat3 A = mat3( .36, .48, -.8, -.8, .6, 0., .48, .64, .6 ); vec3 g = vec3( 0. ); float cav = 0., big = cxF( p * .0021 + 3., 4 );
-        for ( int i = 0; i < 4; i ++ ) { float s = i == 0 ? 210. : i == 1 ? 62. : i == 2 ? 17. : 4.6, k = 1. - smoothstep( .07, .24, px / s ); if ( k <= 0. ) break; A = TR * A; vec3 q = A * p / s + float( i ) * 7.; float e = .22; float a = cxN( q );
-          vec3 h = vec3( cxN( q + A[0] * e ), cxN( q + A[1] * e ), cxN( q + A[2] * e ) ) - a; g += h * k * ( i == 0 ? .8 : 1.15 ); cav += ( a - .5 ) * k * .5; }
+        for ( int i = 0; i < 4; i ++ ) { float s = i == 0 ? 210. : i == 1 ? 62. : i == 2 ? 17. : 4.6, k = 1. - smoothstep( mix( .14, .07, in_ ), mix( .55, .24, in_ ), px / s ); if ( k <= 0. ) break; A = TR * A; vec3 q = A * p / s + float( i ) * 7.; float e = .22; float a = cxN( q );
+          vec3 h = vec3( cxN( q + A[0] * e ), cxN( q + A[1] * e ), cxN( q + A[2] * e ) ) - a; g += h * k * ( i == 0 ? mix( .38, .8, in_ ) : mix( .9, 1.15, in_ ) ); cav += ( a - .5 ) * k * .5; }
         vec3 cr = p * .0034 + cxF( p * .0052, 3 ) * 1.7; float crack = smoothstep( .055, .0, abs( cxN( cr ) - .5 ) ) * smoothstep( .42, .6, big );
         vec3 fib = p * vec3( .021, .0042, .021 ) + big * 3.; float sinew = abs( cxF( fib, 3 ) - .5 ) * 2.;
         g += ( vec3( cxF( fib + vec3( .2, 0., 0. ), 3 ), .5, cxF( fib + vec3( 0., 0., .2 ), 3 ) ) - cxF( fib, 3 ) ) * 2.2 * low;
         n = normalize( n - ( g - n * dot( g, n ) ) * 1.9 );
-        vec3 bone = mix( vec3( .22, .235, .215 ), vec3( .46, .47, .42 ), smoothstep( .3, .72, big + cav * .35 ) ); bone = mix( bone, vec3( .15, .12, .085 ), smoothstep( .5, .78, cxF( p * .0043 + 11., 4 ) ) * .75 );
+        vec3 bone = mix( vec3( .30, .315, .285 ), vec3( .43, .44, .395 ), smoothstep( .3, .72, big + cav * .35 ) ); bone = mix( bone, vec3( .15, .12, .085 ), smoothstep( .5, .78, cxF( p * .0043 + 11., 4 ) ) * .26 );
         vec3 flesh = mix( vec3( .060, .046, .034 ), vec3( .25, .195, .125 ), smoothstep( .12, .7, sinew + cav * .4 ) );
         vec3 dug = mix( vec3( .115, .080, .058 ), vec3( .34, .265, .20 ), smoothstep( .28, .75, big + cav * .5 ) );
         // cut in terraces, as an open pit is: a dark undercut below each edge, a pale worn lip on it
         float te = fract( p.y / 41. + big * 4.2 + 5. * cxF( p * .0009 + 5., 2 ) ), ter = in_ * ( 1. - smoothstep( 8., 30., px ) ) * smoothstep( .42, .62, cxF( p * .0017 + 31., 2 ) ); dug *= 1. + ter * ( .8 * smoothstep( .80, .93, te ) * smoothstep( 1., .97, te ) - .62 * smoothstep( .32, .0, te ) );
-        vec3 c = mix( mix( bone, flesh, low ), dug, in_ ); c *= ( 1. - .7 * crack ) * clamp( .82 + cav * .9, .25, 1.4 );
+        vec3 c = mix( mix( bone, flesh, low ), dug, in_ ); c *= ( 1. - .7 * crack ) * mix( clamp( .86 + cav * .55, .5, 1.2 ), clamp( .82 + cav * .9, .25, 1.4 ), max( in_, low ) );
         vec3 o = vec3( 0. );
         if ( in_ < .99 ) o += c * knOutside( n, vS.x * clamp( .75 + cav, .3, 1.2 ), vS.y ) * ( 1. - in_ );
         // lamps too far off to be built: in seams across the works in the face, and all over the cavern's walls
