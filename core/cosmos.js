@@ -165,7 +165,7 @@ window.COSMOS = (() => {
           // lit from inside by its young stars, which lie off its middle; what is dense between keeps their light off
           vec3 sp = c + R * .30 * normalize( vec3( sin( nD[ k ].z * 3. ), cos( nD[ k ].z * 5. ), sin( nD[ k ].z * 7. + 1. ) ) ), to = sp - p; float ds = length( to ) / R; vec4 m = n4( ( q + to * .28 ) * .47 + s );
           float shade = exp( - 3.2 * smoothstep( .45, .7, m.g ) * nD[ k ].y - 1.2 * smoothstep( .45, .75, m.r ) ), near = 1. / ( 1. + 9. * ds * ds );
-          vec3 col = mix( nE[ k ], nC[ k ], clamp( near * 1.7 + .30 * ( e.r - .3 ), 0., 1. ) ); L += Tr * dt * nD[ k ].w * ( den * col * ( .10 + 1.7 * near ) * ( .25 + .9 * shade ) + dust * nE[ k ] * near * shade * .35 );
+          vec3 col = mix( nE[ k ], nC[ k ], clamp( near * 1.9 + .22 + .40 * ( e.r - .3 ), 0., 1. ) ); L += Tr * dt * nD[ k ].w * ( den * col * ( .10 + 1.7 * near ) * ( .25 + .9 * shade ) + dust * nE[ k ] * near * shade * .35 );
           Tr *= exp( - dt * ( den * .8 + dust * 7.5 ) );
         }
       }
@@ -202,9 +202,10 @@ window.COSMOS = (() => {
     function reflect() {   // what metal and glass see: the same sky, small, with a broad sun
       const r = renderer(); if (!r) return; const pm = new T.PMREMGenerator(r), sc = new T.Scene(), b = new T.Mesh(dome.geometry, dm), tone = r.toneMapping; sc.add(b); du.env.value = 1; r.toneMapping = T.NoToneMapping; const rt = pm.fromScene(sc, 0, .1, 1000); r.toneMapping = tone; du.env.value = 0; pm.dispose(); sc.remove(b); made.splice(0).forEach(x => x.dispose()); made.push(rt); env = h.env = rt.texture; if (!o.keep) S.scene.environment = env;
     }
+    const raw = C(), soft = (out, c) => out.set(c).convertSRGBToLinear().lerp(raw.set(c), .35);   // thin gas is never as pure in colour as paint
     function apply(p) {
       const list = o.nebula ? Array.isArray(o.nebula) ? o.nebula : NEBULAE[o.nebula] || NEBULAE.gold : [];
-      for (let i = 0; i < 4; i++) { const c = list[i]; nu.nA.value[i].set(0, 0, 0, 0); if (!c) continue; const d = dirOf(c.at); nu.nA.value[i].set(d.x, d.y, d.z, c.size ?? .9); nu.nD.value[i].set(c.density ?? 1, c.dust ?? 1, (c.seed ?? i * 2.3) + 1.7, (c.glow ?? 1) * 3.4); nu.nC.value[i].set(c.colour || '#ffb45e').convertSRGBToLinear(); nu.nE.value[i].set(c.colour2 || '#8c3b34').convertSRGBToLinear(); }
+      for (let i = 0; i < 4; i++) { const c = list[i]; nu.nA.value[i].set(0, 0, 0, 0); if (!c) continue; const d = dirOf(c.at); nu.nA.value[i].set(d.x, d.y, d.z, c.size ?? .9); nu.nD.value[i].set(c.density ?? 1, c.dust ?? 1, (c.seed ?? i * 2.3) + 1.7, (c.glow ?? 1) * 3.4); soft(nu.nC.value[i], c.colour || '#ffb45e'); soft(nu.nE.value[i], c.colour2 || '#8c3b34'); }
       nu.seed.value = o.seed; nu.band.value = o.band === false ? 0 : o.band?.strength ?? 1; nu.axis.value.copy(dirOf(o.band?.axis, [.2, 1, .1]));
       const s = o.sun === false ? null : o.sun || {}; sun.copy(dirOf(s?.at ?? S.sunAt)); du.sc.value.set(s?.colour || '#fff1dc').convertSRGBToLinear().multiplyScalar(s?.power ?? 1); du.sz.value = s ? (s.size ?? 1.2) * D2 / 2 : 0; du.gain.value = o.gain;
       if (!p || ['seed', 'nebula', 'band'].some(k => k in p)) { pic.begin(); du.map.value = pic.texture; reflect(); } else if ('sun' in p) reflect(); if (!p || ['seed', 'stars', 'band'].some(k => k in p)) sow();
@@ -269,8 +270,8 @@ window.COSMOS = (() => {
         vec3 nb = sea ? v : normalize( v - pK.y * .055 * ( a * ha + b * hb ) / e * .5 - pK.y * ( g - v * dot( g, v ) ) * 2.2 ), N = nb * rot; alb *= sea ? 1. : 1. + fine * .9;
         vec3 L = aK.w > .5 ? lit( p * 1.0005 ) : vec3( smoothstep( - .003, .01, nd ) ); float df = max( dot( N, sd ), 0. ) * smoothstep( - .06, .1, nd );
         float cs = 1.; if ( pQ.x > 0. ) { vec3 u1 = crot * normalize( n + sd * min( .012 / max( nd, .15 ), .05 ) ); cs = 1. - .72 * textureCube( sky, u1 ).r; }
-        col = alb * ( sc * L * df * cs + pK.w * vec3( .55, .7, 1. ) + sc * aB * .25 * max( nd + .12, 0. ) );
-        if ( sea ) { vec3 H = normalize( sd - d ); float ss = pow( max( dot( n, H ), 0. ), 160. ) * 2.4 + pow( max( dot( n, H ), 0. ), 24. ) * .10; float F = .02 + .98 * pow( 1. - max( dot( n, - d ), 0. ), 5. ); col += sc * L * ss * cs * ( .4 + F ) * step( 0., nd ) + F * sc * aB * .8 * max( nd + .05, 0. ); }
+        col = alb * ( sc * L * df * cs + pK.w * vec3( .55, .7, 1. ) + sc * aB * .12 * max( nd + .12, 0. ) );
+        if ( sea ) { vec3 H = normalize( sd - d ); float ss = pow( max( dot( n, H ), 0. ), 160. ) * 2.4 + pow( max( dot( n, H ), 0. ), 24. ) * .10; float F = .02 + .98 * pow( 1. - max( dot( n, - d ), 0. ), 5. ); col += sc * L * ss * cs * ( .4 + F ) * step( 0., nd ) + F * sc * aB * .5 * max( nd + .05, 0. ); }
         if ( pK.z > 0. && ! sea ) { float town = textureCube( sky, v ).g; col += vec3( 1., .62, .28 ) * town * pK.z * 1.1 * smoothstep( .06, - .10, nd ) * cs; }
         al = 1.;
       }
@@ -286,7 +287,7 @@ window.COSMOS = (() => {
     }`;
   const once = {}, ico = () => once.ico ||= new T.IcosahedronGeometry(1, 3);
   function planet(S, opts = {}) {
-    const o = { at: null, radius: 1, dir: [0, -.3, -1], angle: 20, surface: 'rock', clouds: .5, air: {}, lights: 0, sun: null, power: 1, spin: 0, turn: [0, 0, 0], seed: 1, fill: .015, solid: false, ...opts }, few = lite();
+    const o = { at: null, radius: 1, dir: [0, -.3, -1], angle: 20, surface: 'rock', clouds: opts.surface === 'gas' ? 0 : .5, air: {}, lights: 0, sun: null, power: 1, spin: 0, turn: [0, 0, 0], seed: 1, fill: .015, solid: false, ...opts }, few = lite();
     const bu = { c0: u(C()), c1: u(C()), c2: u(C()), c3: u(C()), c4: u(C()), pA: u(new T.Vector4()), pB: u(new T.Vector4()) };
     const land = cube(few ? 512 : 1024, PL_BAKE, bu), sky = cube(few ? 512 : 1024, '#define CLOUD\n' + PL_BAKE, bu);
     const U = { ...noise(), pc: u(V(0, 0, 3)), sd: u(V(0, 1, 0)), sc: u(C()), aB: u(V()), aM: u(V()), rot: u(new T.Matrix3()), crot: u(new T.Matrix3()), land: u(null), sky: u(null), pK: u(new T.Vector4()), pQ: u(new T.Vector4()), aK: u(new T.Vector4()), cc: u(C('#fff')), grow: u(1.1) };
@@ -294,7 +295,7 @@ window.COSMOS = (() => {
     const mesh = asSky(new T.Mesh(ico(), m), -960); m.transparent = false; mesh.name = 'Planet'; let block = null, clock = 0; const q0 = new T.Quaternion(), q1 = new T.Quaternion(), M = new T.Matrix4(), Y = V(0, 1, 0), at = V(), size = new T.Vector2();
     let cl, ai;
     function apply(p) {
-      const s = typeof o.surface === 'string' ? LAND[o.surface] || LAND.rock : { ...(LAND[o.surface.like] || LAND.rock), ...o.surface }; cl = typeof o.clouds === 'number' ? { cover: o.clouds } : o.clouds || { cover: 0 }; cl = { cover: .5, colour: '#ffffff', speed: .004, storms: 3, swirl: 1, ...cl }; ai = o.air === false ? null : { colour: '#5a8fe0', thick: 1, height: .012, haze: .3, hazeColour: '#ffe2c0', ...o.air };
+      const s = typeof o.surface === 'string' ? LAND[o.surface] || LAND.rock : { ...(LAND[o.surface.like] || LAND.rock), ...o.surface }; cl = typeof o.clouds === 'number' ? { cover: o.clouds } : o.clouds || { cover: 0 }; cl = { cover: .5, colour: '#ffffff', speed: .004, storms: 3, swirl: 1, ...cl }; ai = o.air === false ? null : { colour: '#5a8fe0', thick: 1, height: .012, haze: .3, hazeColour: '#ffe2c0', ...(o.surface === 'gas' ? { colour: '#c9a878', thick: .7 } : {}), ...o.air };
       for (const [k, n] of [['c0', 'sea'], ['c1', 'low'], ['c2', 'mid'], ['c3', 'high'], ['c4', 'polar']]) bu[k].value.set(s[n]).convertSRGBToLinear(); bu.pA.value.set(s.seaLevel, s.craters, s.bands, s.scale); bu.pB.value.set(o.seed, cl.cover, cl.storms, cl.swirl);
       U.pK.value.set(s.seaLevel, s.relief, o.lights, o.fill); U.cc.value.set(cl.colour).convertSRGBToLinear();
       if (ai) { const c = C(ai.colour).convertSRGBToLinear(), t = max(c.r, c.g, c.b, 1e-3), hz = C(ai.hazeColour).convertSRGBToLinear(); U.aB.value.set(c.r, c.g, c.b).multiplyScalar(.29 * ai.thick / t); U.aM.value.set(hz.r, hz.g, hz.b).multiplyScalar(.10 * ai.haze * ai.thick); U.aK.value.set(ai.height, ai.thick, ai.haze, 1); } else U.aK.value.set(.001, 0, 0, 0);
@@ -315,17 +316,25 @@ window.COSMOS = (() => {
   }
 
   // ------------------------------------------------------------------ cloud or dark over the whole picture
-  const VEIL_F = `varying vec2 vUv; uniform float a, z, asp, kind; uniform vec3 col;
-    void main() { vec2 p = vUv * vec2( asp, 1. ); float r = length( p ), al;
-      if ( kind > .5 ) { al = smoothstep( 0., 1., a * 2.2 - ( 1. - smoothstep( 0., 1.6, r ) ) * 1.2 * ( 1. - a ) ); gl_FragColor = vec4( vec3( .004, .005, .007 ), clamp( al, 0., 1. ) ); }
-      else { float s = 0., w = 0.; for ( int i = 0; i < 3; i ++ ) { float f = fract( z + float( i ) / 3. ), g = sin( f * 3.14159 ); vec3 q = vec3( p * mix( 1.5, .22, f ), float( i ) * .37 + floor( z + float( i ) / 3. ) * .13 ); vec4 n = n4( q * .55 ), m = n4( q * 1.6 + .3 ); s += ( n.r * .62 + m.r * .38 ) * g; w += g; } s /= w;
-        al = smoothstep( 1. - a * 1.35, 1.32 - a * 1.35, s + .22 * a ); gl_FragColor = vec4( col * ( .80 + .42 * smoothstep( .3, .7, s ) ), a >= 1. ? 1. : al ); }
+  // Cloud: banks at several depths that come up, grow and pass the eye, the near ones faster; light from where the sun stands; and a closed ground only for the moment of the change
+  const VEIL_F = `varying vec2 vUv; uniform float a, z, asp, kind; uniform vec3 col, lit; uniform vec2 sunp;
+    void main() { vec2 p = vUv * vec2( asp, 1. ); float r = length( p );
+      if ( kind > .5 ) { float al = smoothstep( 0., 1., a * 2.2 - ( 1. - smoothstep( 0., 1.6, r ) ) * 1.2 * ( 1. - a ) ); gl_FragColor = vec4( vec3( .004, .005, .007 ), clamp( al, 0., 1. ) ); }
+      else { vec2 ts = sunp - p; float ds = length( ts ), glow = exp( - ds * .75 ); vec2 to = ts / max( ds, .3 ) * .10; vec3 acc = vec3( 0. ); float Tr = 1.;
+        for ( int i = 0; i < NL; i ++ ) { float x = 1. - ( float( i ) + fract( z ) ) / float( NL ); x = clamp( x, 0., 1. ); // 1: at the eye, 0: far ahead
+          float id = float( i ) - floor( z ), near = x * x, sc = mix( 2.6, .30, pow( x, .7 ) ), life = smoothstep( 0., .25, x ) * smoothstep( 1., .80, x ); float tn = .5 + id * 1.9, tc = cos( tn ), ts1 = sin( tn ); mat2 rt = mat2( tc, ts1, - ts1, tc ); vec3 q = vec3( rt * p * sc, id * .37 ); vec2 off = vec2( fract( id * .618 ), fract( id * .381 ) ) * 4.; q.xy += off;
+          vec4 n = n4( q * .42 ), m = n4( q * 1.25 + n.rga * .35 ), e = n4( vec3( rt * ( p + to ) * sc + off, id * .37 ) * .42 ); float d = n.r * .58 + m.r * .28 + m.b * .14, den = smoothstep( .60 - .26 * a, .78 - .16 * a, d ) * life * min( 1., a * 2.2 ) * mix( .95, .72, near );
+          float shade = clamp( .5 + ( n.r - e.r ) * 3.2 + ( .5 - m.r ) * .7, 0., 1. ); vec3 c = mix( col * .62, mix( col, lit, .55 ) * 1.12, shade ) * mix( 1.06, .80, near ) + lit * glow * ( .10 + .45 * ( 1. - den ) * shade );
+          acc += Tr * den * c; Tr *= 1. - den; }
+        float shut = smoothstep( .70, .97, a ); vec4 w = n4( vec3( p * .7, z * .21 ) ); vec3 back = mix( col * .80, col * 1.05, smoothstep( .3, .7, w.r ) ) + lit * glow * .42; acc += Tr * shut * back; Tr *= 1. - shut; float al = a >= .97 ? 1. : 1. - Tr; gl_FragColor = vec4( acc / max( al, 1e-3 ), al ); }
       ${OUT} }`;
   function veil(S) {
-    const U = { ...noise(), a: u(0), z: u(0), asp: u(1), kind: u(0), col: u(C('#c9d2da')) }, m = K.mat.shader({ uniforms: U, vertexShader: VS2, fragmentShader: NOISE + VEIL_F, transparent: true, depthFunc: T.AlwaysDepth, depthWrite: false, fog: false });
-    const q = asSky(new T.Mesh(quad(), m), 1e6); q.name = 'Veil'; q.visible = false; S.add(q); before(S, cam => { U.asp.value = cam.aspect; });
+    const U = { ...noise(), a: u(0), z: u(0), asp: u(1), kind: u(0), col: u(C('#c9d2da')), lit: u(C('#fff')), sunp: u(new T.Vector2(0, 2)) }, m = K.mat.shader({ uniforms: U, defines: { NL: lite() ? 3 : 6 }, vertexShader: VS2, fragmentShader: NOISE + VEIL_F, transparent: true, depthFunc: T.AlwaysDepth, depthWrite: false, fog: false }), d = V();
+    const q = asSky(new T.Mesh(quad(), m), 1e6); q.name = 'Veil'; q.visible = false; S.add(q);
+    before(S, cam => { if (!q.visible) return; U.asp.value = cam.aspect; if (S.sunAt) d.copy(S.sunAt); else if (S.sunLight) d.copy(S.sunLight.position).sub(S.sunLight.target.position); else return; d.transformDirection(cam.matrixWorldInverse); const s = U.sunp.value.set(d.x, d.y); if (d.z < -.05) s.multiplyScalar(cam.projectionMatrix.elements[5] / -d.z); else s.multiplyScalar(4 / (s.length() || 1)); const l = s.length(); if (l > 4) s.multiplyScalar(4 / l); U.lit.value.copy(U.col.value).lerp(d3.set('#ffffff'), .55); if (S.sunLight) U.lit.value.multiply(d3.copy(S.sunLight.color).lerp(d4.set('#ffffff'), .35)); });
     return { mesh: q, put(a, z = 0, kind = 'cloud', colour) { q.visible = a > .003; m.depthWrite = a > .75; U.a.value = clamp(a); U.z.value = z; U.kind.value = kind === 'dark' ? 1 : 0; if (colour) U.col.value.set(colour).convertSRGBToLinear(); } };
   }
+  const d3 = C(), d4 = C();
 
   // ------------------------------------------------------------------ the way in
   const poseOf = (p, q, fov) => { const e = p.clone().sub(q), d = e.length() || 1; return { q: q.clone(), d, el: asin(clamp(e.y / d, -1, 1)), az: atan2(e.x, e.z), fov }; };
@@ -360,13 +369,13 @@ window.COSMOS = (() => {
     }
     // what stands round the opening must not be cut off from the farthest point of the way either
     { const c = V(...S.cam.p), e = V(), was = S.far || 9000, d = air ? max(...[0, .2, .4].map(x => eyeOf(descend(o.mid + x * (1 - o.mid)), e).distanceTo(c))) : max(...route().map(q => q.p.distanceTo(c))); S.far = max(was, hypot(d, o.reach ?? was)); }
-    const tone = C(), A0 = C(), B0 = C(), cloudAt = k => { if (o.cloud) return o.cloud; const f = S.scene.fog; A0.set(body.options.clouds?.colour || '#ffffff').multiplyScalar(.62); if (f) { B0.copy(f.color); if (!lite()) B0.convertLinearToSRGB(); } else B0.copy(A0); return tone.copy(A0).lerp(B0, ss(o.mid - o.veil * .8, o.mid + o.veil * .5, k)); };
+    const tone = C(), A0 = C(), B0 = C(), D0 = C(), cloudAt = k => { if (o.cloud) return o.cloud; const f = S.scene.fog; A0.set(body.options.clouds?.colour || '#ffffff').multiplyScalar(.62); if (f) { B0.copy(f.color); if (!lite()) B0.convertLinearToSRGB(); } else B0.copy(A0); if (S.sunLight) A0.lerp(D0.copy(A0).multiply(S.sunLight.color), .6); return tone.copy(A0).lerp(B0, ss(o.mid - o.veil * .8, o.mid + o.veil * .5, k)); };
     const pose = k => k >= 1 ? end() : air ? descend(clamp(k)) : fly(k);
     let sides = o.calls.map(() => null);
     function show(k) {
       const out = air && k < o.mid; if (air) { for (const x of far) x.visible = out; if (out) { const a = 1 + dive(k); (body.eye ||= V()).set(0, a, 0); } else body.eye = null; swap(out); }
       else if (far.length) for (const x of far) x.visible = k < (o.dark?.k ?? 1);
-      if (cover) { const m = air ? o.mid : o.dark.k, w = air ? o.veil : o.dark.veil ?? .1, a = k <= 0 || k >= 1 ? 0 : 1 - ss(w * .25, w * (k > m ? 1.7 : 1), abs(k - m)); cover.put(a, k * 5, air ? 'cloud' : 'dark', air ? cloudAt(k) : null); }
+      if (cover) { const m = air ? o.mid : o.dark.k, w = air ? o.veil : o.dark.veil ?? .1, a = k <= 0 || k >= 1 ? 0 : 1 - ss(w * .12, w * (k > m && air ? 1.45 : 1), abs(k - m)); cover.put(a, k * (air ? o.dur * 1.6 : 5), air ? 'cloud' : 'dark', air ? cloudAt(k) : null); }
       o.calls.forEach((c, i) => { const inside = k >= c.k; if (sides[i] !== inside || k <= 0 || k >= 1) { sides[i] = inside; c.f(inside, k); } }); redraw();
     }
     const h = S.approach = { dur: o.dur, back: o.back, pose, show, options: o, body, space: stars, test(k, cam) { const p = pose(k); show(k); eyeOf(p, cam.position); cam.up.set(0, 1, 0); cam.lookAt(p.q); cam.fov = p.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return p; } };
