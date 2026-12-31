@@ -31,7 +31,6 @@
 (() => {
   'use strict';
   const T = THREE, PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { min, max, sin, cos, atan2 } = Math, SHIP = window.LAUNCHSHIP, D = 18, AT = [16.92002, 72.9353];
-  const WHEN = { at: AT, tz: 'Asia/Kolkata', glow: 0, date: '2014-07-09', hour: .2, weather: 'clear', see: [500, 7000], facing: 270, light: { key: 1, fill: 1.7 } };
 
   // ---------------------------------------------------------------- who
   const SLOTS = {
@@ -118,6 +117,6 @@
     for (const s of [-1, 1]) { const c = new T.Mesh(new T.BoxGeometry(.012, .1, .07), m); c.position.set(s * .092, .055, .035); g.add(c); const w = new T.Mesh(new T.CylinderGeometry(.022, .022, .01, 14), t); w.rotation.z = PI / 2; w.position.set(s * .1, .115, 0); g.add(w); const l = new T.Mesh(new T.CylinderGeometry(.006, .006, .13, 6), k); l.position.set(s * .075, .02, .07); l.rotation.z = s * .7; g.add(l); }
     g.position.set(x, D + .01, z); g.rotation.set(0, ry, .32, 'YXZ'); g.name = "Captain America's helmet"; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); S.add(g); return g;
   }
-  SC.lemurianStar = { at: AT, r: 900, sky: 0, bare: true, away: true, noClear: true, when: WHEN, build, slots: SLOTS, spots: POINTS, building: 'Building the Lemurian Star' };
+  SC.lemurianStar = { at: AT, r: 900, sky: 0, bare: true, away: true, noClear: true, build, slots: SLOTS, spots: POINTS, building: 'Building the Lemurian Star' };
   SC.lemurianStar.points = S => S.spots.filter(p => !p.id || p.site);
 })();

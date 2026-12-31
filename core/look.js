@@ -84,6 +84,7 @@ window.LOOK = (() => {
     leipzig: { at: [51.4186, 12.2211], tz: 'Europe/Berlin', glow: .25 }, venice: { at: [45.438, 12.3359], tz: 'Europe/Rome', glow: .3 },
     kunar: { at: [34.85, 71.1], tz: 'Asia/Kabul', glow: .04 },
     malibu: { at: [34.0031, -118.8068], tz: 'America/Los_Angeles', glow: .12 }, longbeach: { at: [33.77, -118.19], tz: 'America/Los_Angeles', glow: .6 },
+    indian: { at: [16.92002, 72.9353], tz: 'Asia/Kolkata', glow: 0 },   // the title card of Captain America: The Winter Soldier
   };
   const WHEN = {
     // the site's own present (owner's choice): a clear evening late in August, the sun 28 degrees up in the west
@@ -135,6 +136,7 @@ window.LOOK = (() => {
     sfLombard: { at: 'sf', date: '2018-05-12', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
     triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)
+    lemurianStar: { at: 'indian', date: '2014-07-09', hour: .2, weather: 'clear', see: [500, 7000], facing: 270, light: { key: 1, fill: 1.7 } },   // the moon 33 degrees up, off the port quarter (day, hour and heading judged)
     monaco: { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: .3, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [500, 6500] },   // the Grand Prix's own Sunday in 2010; a bright morning, the sun over the harbour (hour judged)
     // The Incredible Hulk: filmed here in the second half of 2007, and the daylight in it is low and warm under broken cloud. So the middle of
     // September, the sun 31 degrees up in the west-south-west, on the front of University College (year as in pages/data.js; day and hour judged)
@@ -320,7 +322,7 @@ window.LOOK = (() => {
     return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, malibuAttack: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, malibuAttack: .03, starkroof: .08, valkyrie: 0, lemurianStar: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post

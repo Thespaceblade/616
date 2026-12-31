@@ -22,6 +22,7 @@ window.PLACES = {
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
+  indian: { name: 'Indian Ocean', at: [16.92, 72.935] },
   beyond: { name: 'Beyond Earth' },
 };
 // phase: the MCU phase the film or series came out in; the timeline and the map are sorted by it. Daredevil: Born Again counts by its first season.
@@ -92,6 +93,8 @@ window.EVENTS = [
   // The Greenwich and Camden scenes show the places only, as they stand: none of the film is in them, and each text says so.
   { id: 'londonGreenwich', where: 'london', y: 2013, year: '2013', title: 'The Convergence at Greenwich', place: 'Old Royal Naval College, Greenwich', boro: 'London', film: 'Thor: The Dark World', rel: '2013',
     text: "Thor fights Malekith in Thor: The Dark World at the Old Royal Naval College in Greenwich. It is shown on a quiet morning, without the battle." },
+  { id: 'lemurianStar', where: 'indian', y: 2014.05, year: '2014', title: 'Captain America and Batroc', place: 'The deck of the Lemurian Star', boro: 'Indian Ocean', film: 'Captain America: The Winter Soldier', rel: '2014',
+    text: "Steve Rogers, his shield on his back, stops a high kick from Georges Batroc with both forearms, on the lit deck of the hijacked ship Lemurian Star, in the Indian Ocean at night." },
   // The Washington scenes all show their events.
   { id: 'triskelion', where: 'dc', y: 2014.1, year: '2014', title: 'The fall of the Triskelion', place: 'Theodore Roosevelt Island, Potomac River', boro: 'Washington', film: 'Captain America: The Winter Soldier', rel: '2014',
     text: "Steve Rogers's team turns Hydra's helicarriers on each other, and one of them runs into the Triskelion, on the Potomac." },
