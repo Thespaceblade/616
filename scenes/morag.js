@@ -37,7 +37,7 @@ window.MORAG = window.MORAG || {};
   // ------------------------------------------------------------------ outside
   async function valley(S, L, v, pause) {
     const few = lite(), set = L.set, land = LAND.make({ seed: set.seed }), sun = { bearing: 318, height: 17 };
-    COSMOS.air(S, { sun: { at: sun, colour: '#ffdcae', key: 2.5 }, fill: { sky: '#a3bcc0', ground: '#6a5a48', k: 1.9 }, top: '#1f5f7c', mid: '#8fc0b4', haze: { color: '#87a6a4', near: 260, far: 5200, haze: .00022, height: 260 }, weather: set.rain ? { kind: 'rain', amount: .75, alpha: .2, wind: [3.4, 1.2] } : 'none', look: 'golden', size: 420, at: [0, 0, -60] });
+    COSMOS.air(S, { sun: { at: sun, colour: '#ffdcae', key: 2.5 }, fill: { sky: '#a3bcc0', ground: '#6a5a48', k: 1.55 }, top: '#1f5f7c', mid: '#8fc0b4', haze: { color: '#87a6a4', near: 260, far: 5200, haze: .00022, height: 260 }, weather: set.rain ? { kind: 'rain', amount: .75, alpha: .2, wind: [3.4, 1.2] } : 'none', look: 'golden', size: 420, at: [0, 0, -60] });
     COSMOS.clouds(S, { base: 620, cover: .9, scale: 1300, breaks: [{ at: sun, size: 20, soft: .8 }, { at: { bearing: 24, height: 13 }, size: 15, soft: .8 }, { at: { bearing: 170, height: 14 }, size: 16, soft: .8 }], colour: '#7f9793', dark: '#23323a', lit: '#ffd59a', wind: [9, 3], scud: few ? 0 : .6, shadow: .35 });
     await pause();
     const site = (x, z) => max(land.way(x, z), hypot(x - TX, z - TZ - 14) < 46 ? 1 : 0);
@@ -83,7 +83,7 @@ window.MORAG = window.MORAG || {};
     const few = lite(), LONG = RUIN.LONG; S.lookOwn = S.skyOwn = true; S.lookAs = 'night'; S.scene.background = new T.Color('#04090b'); S.scene.fog = new T.FogExp2('#0b2224', .013); S.exposure = 1.5;
     const top = K.lamp.far('fill', '#8fe0d4', 4.2); top.position.set(9, 46, -LONG + 14); top.target.position.set(0, 0, -LONG + 5); top.castShadow = true; top.shadow.mapSize.setScalar(few ? 1024 : 2048); S.add(top, top.target); S.sunLight = top; S.sunSize = 60;
     const all = K.lamp.round('fill', '#5a9a9c', '#6a4a24', 1.35); S.add(all); S.hemiLight = all;
-    const B = RUIN.heap(); RUIN.hall(B, {}); await pause(); const m = new T.Mesh(B.geometry(), rock({ strata: .35, wet: .5 })); m.name = 'Hall'; m.castShadow = m.receiveShadow = true; m.userData.keep = true; S.add(m); await pause();
+    const B = RUIN.heap(); RUIN.hall(B, {}); await pause(); const m = new T.Mesh(B.geometry(), rock({ strata: .35, wet: .5, gravel: 0 })); m.name = 'Hall'; m.castShadow = m.receiveShadow = true; m.userData.keep = true; S.add(m); await pause();
     for (const s of [-1, 1]) K.water(S, { kind: 'pool', y: -.75, x: s * 9.6, z: -LONG / 2, w: 6.6, d: LONG + 14, col: '#0d3a3c', mirror: false });
     const bed = new T.Mesh(new T.PlaneGeometry(60, LONG + 40), K.mat({ color: '#1a1512', roughness: .6, metalness: 0 })); bed.rotation.x = -PI / 2; bed.position.set(0, -3, -LONG / 2); S.add(bed);
     const under = new T.Mesh(new T.PlaneGeometry(12.6, LONG + 8), K.mat({ color: '#0d0b09', roughness: .9, metalness: 0 })); under.rotation.x = -PI / 2; under.position.set(0, -.3, -LONG / 2); S.add(under);
