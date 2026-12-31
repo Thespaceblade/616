@@ -6,7 +6,8 @@
   // The light of each is look.js's: its place, date, hour and weather are in WHEN there.
   function view(key, v) {
     async function build(S) {
-      S.year = v.year; S.anchors = S.anchors || {}; const p = LOOK.start(S, key, { size: 520 }); S.near = .5; S.far = 9000;
+      S.year = v.year; S.anchors = S.anchors || {}; LONDON.before?.[key]?.(S);      // an event may bring its own weather (S.when)
+      const p = LOOK.start(S, key, { size: 520 }); S.near = .5; S.far = 9000;
       const k = await LONDON.site(S, v.site, { year: v.year, night: p.night, lit: p.lit, ...v.o }), step = async f => { f(); if (K.slice) await K.slice(); };
       const tall = innerWidth < innerHeight * .8, spot = v.spots && v.spots[LONDON.spot]; S.cam = spot || tall && v.tall || v.cam; k.eye = S.cam.p;
       await v.make(k, step, S); await step(() => k.finish()); S.london = k.sum;
@@ -58,6 +59,7 @@
       await step(() => LONDON.river(k)); await step(() => LONDON.banks(k, { rail: 'black' })); await step(() => LONDON.lamps(k, { r: 420, step: 34 })); await step(() => LONDON.furniture(k)); await step(() => LONDON.edging(k));
       await step(() => LONDON.ground(k)); await step(() => LONDON.buildings(k, { skip: k.done })); await step(() => LONDON.walls(k)); await step(() => LONDON.decks(k));
       await step(() => LONDON.trees(k, { near: 170, cols: GREENWICH.leaf })); await step(() => LONDON.backdrop(k, GREENWICH));
+      if (LONDON.events?.greenwich) await LONDON.events.greenwich(k, step);      // the event (scenes/greenwich-event.js), where a page loads it
     },
   });
 
@@ -65,7 +67,7 @@
     site: 'bridge', ll: [51.50550, -.07540], year: 2024, fill: ['#8f8b85', .9], building: 'Building Tower Bridge', o: { at: [2, -2] },
     // on the roadway between the towers, under the walkways; inside a walkway; and the whole bridge from the shore
     cam: { p: [-6.6, 10.5, 12.6], t: [17.4, 22, -39], fov: 62 }, tall: { p: [-9.6, 10.6, 20], t: [17.4, 28, -39], fov: 70 },
-    also: { footway: 'On the roadway', river: 'The whole bridge' },
+    also: { footway: 'On the roadway' },
     spots: { walkway: { p: [-13.1, 42.2, 15.6], t: [3.5, 41.4, -23.6], fov: 66 }, footway: { p: [-20, 10.5, 44], t: [-9, 12.5, 28], fov: 64 }, river: { p: [98, 13, 118], t: [-8, 27, -14], fov: 56, eye: 0 } },
     labels: [['Tower Bridge', 2, 70, -2], ['Tower of London', 60, 45, -300]],
     async make(k, step) {
@@ -93,6 +95,7 @@
       // light from where it comes from: the street lamps' own heads, the strings of bulbs over the terrace and the stalls, and nothing else
       await step(() => LONDON.lampLight(k, k.lampLit.map(([x, y, z, shade]) => [x, y, z, '#ffb26a', 3.4, 30, shade]).concat([[31, 6.9, 18.6, '#ffc07a', .7, 9], [41, 6.9, 12.4, '#ffc07a', .7, 9], [54, 4.6, 32, '#ffc07a', .7, 9]])));
       await step(() => LONDON.backdrop(k, CAMDEN));
+      await LONDON.events?.camden?.(k, S);
     },
   });
 })();

@@ -1981,7 +1981,7 @@ window.CH = (() => {
   }
   // Lay a figure's skin and clothes on the pose it stands in. For stills: call it once the pose is final.
   // `close`: large on the screen, so its face and hands are drawn finer still.
-  const LEVEL=new WeakMap();
+  const LEVEL=new WeakMap(),NECK=new WeakMap();   // NECK: the skin of a head of core/people.js => what a collar needs of its neck
   function settle(fig,lod,live,close){
     const rig=fig.rig;if(!rig||!rig.levels||rig.settled)return fig;
     // A head or a hand that a scene has taken over from another figure is drawn as finely as the rest of this one.
@@ -2679,19 +2679,23 @@ window.CH = (() => {
       }),m);
     };
     // The knitted band round the neck of a pullover.
-    const rib=(m,h=.012,off=.004)=>mesh(trunk,grid(lod?12:28,4,(u,v)=>{
-      const th=-u*2*pi,c=Math.cos(th),k=[[-h,-.001],[-h*.8,off],[h*.5,off],[h*.8,off*.3],[h*.3,-.004]][Math.round(v*4)],y=.622-.022*Math.max(0,.4+.6*c)**2+k[0];
-      return hug(.07*Math.sin(th),y,TZ+.07*c,k[1]);
-    }),m);
+    // Round the neck of the head the figure wears, which a scene may have taken from another figure, it keeps clear of the skin, and is made
+    // again when the head turns. Without such a head it is the plain collar.
+    let neckOf=null,tucked=0;
+    const round=(m,make)=>{tucked=.22;const o=at(trunk,()=>make(neckOf&&neckOf()),m);if(neckOf)levels[levels.length-1].turns=true;return o;};
+    const rib=(m,h=.012,off=.004)=>round(m,N=>grid(LOD?12:28,4,(u,v)=>{
+      const th=-u*2*pi,c=Math.cos(th),j=Math.round(v*4),k=[[-h,-.001],[-h*.8,off],[h*.5,off],[h*.8,off*.3],[h*.3,-.004]][j],y=.622-.022*Math.max(0,.4+.6*c)**2+k[0];
+      const p=hug(.07*Math.sin(th),y,TZ+.07*c,k[1]);if(!N)return p;
+      const a=Math.atan2(p[0],p[2]-TZ),r=Math.hypot(p[0],p[2]-TZ),n=N(a,y),want=n+[.001,.0035,.0035,.002,-.003][j];return want>r||j===4&&n>.03?[p[0]*want/r,y,TZ+(p[2]-TZ)*want/r]:p;
+    }));
     // A turned-down collar round the neck: a stand, a fold and a leaf that ends in two points. fall: how far it comes down.
     const collar=(m,{y=.64,fall=.034,gap=.2,point=.018,r=.004,lean=.012}={})=>{
-      const nk=B.neck;
-      const o=mesh(trunk,grid(lod?12:28,5,(u,v)=>{
+      const nk=B.neck,build=N=>grid(LOD?12:28,5,(u,v)=>{
         const th=Math.min(2*pi-gap,Math.max(gap,gap+(2*pi-2*gap)*u)),c=Math.cos(th),q=Math.sin(th),f=Math.max(0,c),tip=Math.pow(f,5)*point;
         const top=y+.014*(1-c)/2-.012*f,k=[[-.03,-.001],[0,0],[.0045,.004],[-fall*.3-tip*.3,.0075],[-fall*.75-tip*.7,.0075+lean*.7],[-fall-tip,.0085+lean]][Math.round(v*5)];
-        const rx=.0635*nk+r+k[1],zf=.0515*(.55+.45*nk)+r+k[1]+.006*f,zb=.084*(.4+.6*nk)+r+k[1],zc=(zf-zb)/2,rz=(zf+zb)/2;
-        return [q*rx,top+k[0],zc+c*rz];
-      }),m);
+        const rx=.0635*nk+r+k[1],zf=.0515*(.55+.45*nk)+r+k[1]+.006*f,zb=.084*(.4+.6*nk)+r+k[1],zc=(zf-zb)/2,rz=(zf+zb)/2,p=[q*rx,top+k[0],zc+c*rz];if(!N)return p;
+        const a=Math.atan2(p[0],p[2]-TZ),d=Math.hypot(p[0],p[2]-TZ),want=N(a,p[1])+k[1]+.0035;return want>d?[p[0]*want/d,p[1],TZ+(p[2]-TZ)*want/d]:p;
+      }),o=gap>.3?mesh(trunk,build(),m):round(m,build);
       o.material=o.material.clone();o.material.side=T.DoubleSide;return o;
     };
     // Standing at ease: weight on one leg, the other knee soft, hips tilted
@@ -2744,9 +2748,14 @@ window.CH = (() => {
     const darkLash=()=>shared('lashmat',()=>std('#1b1412',.7,0,{side:T.DoubleSide})),ivory=()=>shared('teethmat',()=>std('#e8dfcf',.25,0,{vertexColors:true,side:T.DoubleSide}));
     const realHead=()=>{
       const f=folk(),face=f.face(who.split('@')[0]),scale=head.scale.toArray(),wide=[g.scale.x,g.scale.z],M4=new T.Matrix4();
-      let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),browTint:browTint(),lip:face.lip,collar:necked&&civ?0:.2,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
+      let first=null;const get=()=>{const h=first&&first.parent&&first.parent.parent?first.parent:head;h.updateMatrix();const e=M4.copy(h.matrix).invert().elements;return f.head({recipe:face.r,face:mine?mine.face:given.face,lod:mine?near():2,scale,wide,big,trunk:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14]],stubble:beardOpt===''?0:face.stubble,brow:(face.brow||0)*(LOD?1.6:1),browTint:browTint(),lip:face.lip,collar:necked&&civ?0:.2,tuck:tucked,...(hairdo?{scalp:{line:folk().STYLES[hairdo].line,tint:hairTint()}}:{}),...(beardDo?{beard:{style:beardDo,tint:hairTint()}}:{})});};
       const part=(name,m,fit)=>{const o=at(head,()=>{const q=get()[name];return q?(fit?fit(q):q):EMPTY;},m);levels[levels.length-1].turns=true;return o;};
       const o=first=part('skin',faceSkin);
+      NECK.set(first,()=>{const q=get();return [q.P,q.skin.uuid];});
+      neckOf=()=>{
+        let own=null;head.traverse(m=>{if(!own&&NECK.has(m))own=m;});if(!own)return null;
+        const M=new T.Matrix4();for(let h=own.parent;h&&h!==trunk;h=h.parent){h.updateMatrix();M.premultiply(h.matrix);}
+        const [P,id]=NECK.get(own)(),e=M.elements;return f.keep('neckline'+id+[...e].map(v=>v.toFixed(4)),()=>f.neckline(P,e,TZ));};
       const eye=part('eyes',realEyes(),eyesOf);eye.castShadow=false;const lash=part('lash',darkLash());lash.castShadow=false;part('teeth',ivory());
       if(!cowl)part('brow',lockMat(hairColor));
       return o;
@@ -3042,10 +3051,11 @@ window.CH = (() => {
         const hammer=group(hands[0],0,0,0);
         if(throwing)thrown=hammer;
         wield(arms[0],hammer,fly?{tilt:.7}:{});
-        bone(hammer,hide,[0,-.132,0],[0,.326,0],.0185);
-        for(let i=0;i<9;i++)section(hammer,steel,[0,-.12,0],[0,.29,0],i/10,i/10+.022,.0195);
-        plate(hammer,steel,[[-.154,.279],[-.129,.254],[.129,.254],[.154,.279],[.154,.401],[.129,.426],[-.129,.426],[-.154,.401]],.155).position.z=-.078;
-        for(const s of sides)box(hammer,gun,s*.12,.34,0,.012,.17,.164);
+        // The size of the full-size replicas of the film's: a head of 225 x 140 x 140 mm, 46 cm in all.
+        bone(hammer,hide,[0,-.12,0],[0,.21,0],.0185);
+        for(let i=0;i<9;i++)section(hammer,steel,[0,-.112,0],[0,.2,0],i/10,i/10+.026,.0195);
+        plate(hammer,steel,[[-.1095,.222],[-.0905,.203],[.0905,.203],[.1095,.222],[.1095,.318],[.0905,.337],[-.0905,.337],[-.1095,.318]],.134).position.z=-.067;
+        for(const s of sides)box(hammer,gun,s*.085,.27,0,.009,.146,.147);
       }else if(is('thor-street')){
         const umbrella=group(hands[0],0,0,0);
         umbrella.scale.y=.94;
@@ -3225,7 +3235,7 @@ window.CH = (() => {
         }
         for(const arm of arms)section(arm.fore,onyx,arm.bindE,arm.bindW,.84,1,.05);
       }else if(garb==='hoodie'){
-        at(trunk,()=>hoodGeo(B),cloth(suit));
+        tucked=.22;at(trunk,()=>hoodGeo(B),cloth(suit));
         for(const s of sides)tube(trunk,shirt,.0035,[[s*.03,.606,fz(.03,.606,.008)],[s*.04,.55,fz(.04,.55,.005)],[s*.045,.46,fz(.045,.46,.007)]]);
         panel(cloth(suit),[[.12,-.105,.105],[.2,-.095,.095],[.26,-.065,.065]],.0225,.012,1,8);
         hem();

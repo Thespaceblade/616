@@ -7,10 +7,10 @@
 </a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/events-44-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 44">
+  <img src="https://img.shields.io/badge/events-52-ec1d24?style=flat-square&labelColor=0b0f16" alt="events: 52">
   <img src="https://img.shields.io/badge/timeline-1943_to_2027-ec1d24?style=flat-square&labelColor=0b0f16" alt="timeline: 1943 to 2027">
   <img src="https://img.shields.io/badge/built_with-Three.js-ec1d24?style=flat-square&labelColor=0b0f16" alt="built with: Three.js">
-  <img src="https://img.shields.io/badge/places-13-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 13">
+  <img src="https://img.shields.io/badge/places-18-ec1d24?style=flat-square&labelColor=0b0f16" alt="places: 18">
 </p>
 
 <h3 align="center">
@@ -33,7 +33,7 @@
 
 ## The timeline
 
-All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond it. Click one to fly there.
+All 52 events, in order: 23 in New York, 26 elsewhere on Earth, and three beyond it. Click one to fly there.
 
 <table>
   <tr>
@@ -48,62 +48,74 @@ All 44 events, in order: 23 in New York, 20 elsewhere on Earth, and one beyond i
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#starkroof"><img src=".github/images/events/starkroof.jpg" width="100%" alt="Iron Man and the Iron Monger"></a><br><b>Iron Man and the Iron Monger</b><br><sub>2008 &middot; Los Angeles &middot; Iron Man</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#monaco"><img src=".github/images/events/monaco.jpg" width="100%" alt="Whiplash at the Grand Prix"></a><br><b>Whiplash at the Grand Prix</b><br><sub>c. 2010 &middot; Monaco &middot; Iron Man 2</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#randys"><img src=".github/images/events/randys.jpg" width="100%" alt="Tony Stark in the donut"></a><br><b>Tony Stark in the donut</b><br><sub>c. 2010 &middot; Inglewood &middot; Iron Man 2</sub></td>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#expo"><img src=".github/images/events/expo.jpg" width="100%" alt="The Stark Expo attack"></a><br><b>The Stark Expo attack</b><br><sub>c. 2010 &middot; New York &middot; Iron Man 2</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#hammercrater"><img src=".github/images/events/hammercrater.jpg" width="100%" alt="Thor and the hammer"></a><br><b>Thor and the hammer</b><br><sub>c. 2010 &middot; New Mexico &middot; Thor</sub></td>
   </tr>
   <tr>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#puenteantiguo"><img src=".github/images/events/puenteantiguo.jpg" width="100%" alt="Thor faces the Destroyer"></a><br><b>Thor faces the Destroyer</b><br><sub>c. 2010 &middot; New Mexico &middot; Thor</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#asgardBridge"><img src=".github/images/events/asgardBridge.jpg" width="100%" alt="Thor and Loki on the Rainbow Bridge"></a><br><b>Thor and Loki on the Rainbow Bridge</b><br><sub>c. 2010 &middot; Asgard &middot; Thor</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#expo"><img src=".github/images/events/expo.jpg" width="100%" alt="The Stark Expo attack"></a><br><b>The Stark Expo attack</b><br><sub>c. 2010 &middot; New York &middot; Iron Man 2</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#culver"><img src=".github/images/events/culver.jpg" width="100%" alt="The Hulk at Culver University"></a><br><b>The Hulk at Culver University</b><br><sub>c. 2010 &middot; Toronto &middot; The Incredible Hulk</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#harlem"><img src=".github/images/events/harlem.jpg" width="100%" alt="The Battle of Harlem"></a><br><b>The Battle of Harlem</b><br><sub>c. 2010 &middot; New York &middot; The Incredible Hulk</sub></td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#times"><img src=".github/images/events/times.jpg" width="100%" alt="Steve Rogers wakes up"></a><br><b>Steve Rogers wakes up</b><br><sub>2011 &middot; New York &middot; Captain America: The First Avenger</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#battle"><img src=".github/images/events/battle.jpg" width="100%" alt="The Battle of New York"></a><br><b>The Battle of New York</b><br><sub>2012 &middot; New York &middot; Marvel's The Avengers</sub></td>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#londonGreenwich"><img src=".github/images/events/londonGreenwich.jpg" width="100%" alt="The Convergence at Greenwich"></a><br><b>The Convergence at Greenwich</b><br><sub>2013 &middot; London &middot; Thor: The Dark World</sub></td>
-    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#triskelion"><img src=".github/images/events/triskelion.jpg" width="100%" alt="The fall of the Triskelion"></a><br><b>The fall of the Triskelion</b><br><sub>2014 &middot; Washington &middot; Captain America: The Winter Soldier</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#malibuAttack"><img src=".github/images/events/malibuAttack.jpg" width="100%" alt="The attack on Tony Stark&#x27;s house"></a><br><b>The attack on Tony Stark's house</b><br><sub>2012 &middot; Los Angeles &middot; Iron Man 3</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#airForceOne"><img src=".github/images/events/airForceOne.jpg" width="100%" alt="The Air Force One rescue"></a><br><b>The Air Force One rescue</b><br><sub>2012 &middot; Miami &middot; Iron Man 3</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#houseParty"><img src=".github/images/events/houseParty.jpg" width="100%" alt="House Party Protocol"></a><br><b>House Party Protocol</b><br><sub>2012 &middot; Miami &middot; Iron Man 3</sub></td>
   </tr>
   <tr>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#svartalfheim"><img src=".github/images/events/svartalfheim.jpg" width="100%" alt="Thor and Loki face Malekith"></a><br><b>Thor and Loki face Malekith</b><br><sub>2013 &middot; Svartalfheim &middot; Thor: The Dark World</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#londonGreenwich"><img src=".github/images/events/londonGreenwich.jpg" width="100%" alt="The Convergence at Greenwich"></a><br><b>The Convergence at Greenwich</b><br><sub>2013 &middot; London &middot; Thor: The Dark World</sub></td>
+    <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#triskelion"><img src=".github/images/events/triskelion.jpg" width="100%" alt="The fall of the Triskelion"></a><br><b>The fall of the Triskelion</b><br><sub>2014 &middot; Washington &middot; Captain America: The Winter Soldier</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#ultron"><img src=".github/images/events/ultron.jpg" width="100%" alt="Ultron wakes up"></a><br><b>Ultron wakes up</b><br><sub>2015 &middot; New York &middot; Avengers: Age of Ultron</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sfBuenaVista"><img src=".github/images/events/sfBuenaVista.jpg" width="100%" alt="A corner by the park"></a><br><b>A corner by the park</b><br><sub>2015 &middot; San Francisco &middot; Ant-Man</sub></td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sanctum"><img src=".github/images/events/sanctum.jpg" width="100%" alt="The Sanctum holds"></a><br><b>The Sanctum holds</b><br><sub>c. 2016 &middot; New York &middot; Doctor Strange</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#leipzig"><img src=".github/images/events/leipzig.jpg" width="100%" alt="The airport fight"></a><br><b>The airport fight</b><br><sub>2016 &middot; Germany &middot; Captain America: Civil War</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dcmonument"><img src=".github/images/events/dcmonument.jpg" width="100%" alt="Rescue at the Monument"></a><br><b>Rescue at the Monument</b><br><sub>2016 &middot; Washington &middot; Spider-Man: Homecoming</sub></td>
-  </tr>
-  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#ferry"><img src=".github/images/events/ferry.jpg" width="100%" alt="The ferry splits"></a><br><b>The ferry splits</b><br><sub>2016 &middot; New York &middot; Spider-Man: Homecoming</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#coney"><img src=".github/images/events/coney.jpg" width="100%" alt="Moving-day crash"></a><br><b>Moving-day crash</b><br><sub>2016 &middot; New York &middot; Spider-Man: Homecoming</sub></td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sfLombard"><img src=".github/images/events/sfLombard.jpg" width="100%" alt="The crooked street"></a><br><b>The crooked street</b><br><sub>2018 &middot; San Francisco &middot; Ant-Man and the Wasp</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#village"><img src=".github/images/events/village.jpg" width="100%" alt="Thanos&#x27;s children land"></a><br><b>Thanos's children land</b><br><sub>2018 &middot; New York &middot; Avengers: Infinity War</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#heist"><img src=".github/images/events/heist.jpg" width="100%" alt="The time heist"></a><br><b>The time heist</b><br><sub>2023 → 2012 &middot; New York &middot; Avengers: Endgame</sub></td>
-  </tr>
-  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#grc"><img src=".github/images/events/grc.jpg" width="100%" alt="The GRC vote"></a><br><b>The GRC vote</b><br><sub>2024 &middot; New York &middot; The Falcon and the Winter Soldier</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#sfCalifornia"><img src=".github/images/events/sfCalifornia.jpg" width="100%" alt="Down from Nob Hill"></a><br><b>Down from Nob Hill</b><br><sub>c. 2024 &middot; San Francisco &middot; Shang-Chi and the Legend of the Ten Rings</sub></td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#veniceRialto"><img src=".github/images/events/veniceRialto.jpg" width="100%" alt="Hydro-Man at the Rialto"></a><br><b>Hydro-Man at the Rialto</b><br><sub>2024 &middot; Venice &middot; Spider-Man: Far From Home</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#londonBridge"><img src=".github/images/events/londonBridge.jpg" width="100%" alt="Mysterio over the Thames"></a><br><b>Mysterio over the Thames</b><br><sub>2024 &middot; London &middot; Spider-Man: Far From Home</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#reveal"><img src=".github/images/events/reveal.jpg" width="100%" alt="Identity revealed"></a><br><b>Identity revealed</b><br><sub>2024 &middot; New York &middot; Spider-Man: Far From Home</sub></td>
-  </tr>
-  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#londonCamden"><img src=".github/images/events/londonCamden.jpg" width="100%" alt="A Deviant in Camden"></a><br><b>A Deviant in Camden</b><br><sub>c. 2024 &middot; London &middot; Eternals</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#bridge"><img src=".github/images/events/bridge.jpg" width="100%" alt="Doctor Octopus on the bridge"></a><br><b>Doctor Octopus on the bridge</b><br><sub>2024 &middot; New York &middot; Spider-Man: No Way Home</sub></td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#liberty"><img src=".github/images/events/liberty.jpg" width="100%" alt="The Statue of Liberty"></a><br><b>The Statue of Liberty</b><br><sub>2024 &middot; New York &middot; Spider-Man: No Way Home</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#rockefeller"><img src=".github/images/events/rockefeller.jpg" width="100%" alt="Christmas at Rockefeller Center"></a><br><b>Christmas at Rockefeller Center</b><br><sub>2024 &middot; New York &middot; Hawkeye</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#gargantos"><img src=".github/images/events/gargantos.jpg" width="100%" alt="Gargantos in SoHo"></a><br><b>Gargantos in SoHo</b><br><sub>c. 2025 &middot; New York &middot; Doctor Strange in the Multiverse of Madness</sub></td>
-  </tr>
-  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#josie"><img src=".github/images/events/josie.jpg" width="100%" alt="Last call at Josie&#x27;s"></a><br><b>Last call at Josie's</b><br><sub>c. 2025 &middot; New York &middot; Daredevil: Born Again</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#kitchen"><img src=".github/images/events/kitchen.jpg" width="100%" alt="Mayor Fisk&#x27;s city"></a><br><b>Mayor Fisk's city</b><br><sub>c. 2026 &middot; New York &middot; Daredevil: Born Again</sub></td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dcwhitehouse"><img src=".github/images/events/dcwhitehouse.jpg" width="100%" alt="The Rose Garden"></a><br><b>The Rose Garden</b><br><sub>c. 2027 &middot; Washington &middot; Captain America: Brave New World</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dchains"><img src=".github/images/events/dchains.jpg" width="100%" alt="Among the cherry trees"></a><br><b>Among the cherry trees</b><br><sub>c. 2027 &middot; Washington &middot; Captain America: Brave New World</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#void"><img src=".github/images/events/void.jpg" width="100%" alt="The Void"></a><br><b>The Void</b><br><sub>c. 2027 &middot; New York &middot; Thunderbolts*</sub></td>
-  </tr>
-  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#dodc"><img src=".github/images/events/dodc.jpg" width="100%" alt="The Savage Hulk"></a><br><b>The Savage Hulk</b><br><sub>c. 2027 &middot; New York &middot; Spider-Man: Brand New Day</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#roosevelt"><img src=".github/images/events/roosevelt.jpg" width="100%" alt="The Mindwave"></a><br><b>The Mindwave</b><br><sub>c. 2027 &middot; New York &middot; Spider-Man: Brand New Day</sub></td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#incursion"><img src=".github/images/events/incursion.jpg" width="100%" alt="The Incursion"></a><br><b>The Incursion</b><br><sub>c. 2027 &middot; New York &middot; Avengers: Doomsday</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#battleworld"><img src=".github/images/events/battleworld.jpg" width="100%" alt="???"></a><br><b>???</b><br><sub>Beyond Earth &middot; Avengers: Doomsday</sub></td>
     <td width="20%" valign="top"><a href="https://616.jasonindata.com/map.html#city"><img src=".github/images/map.jpg" width="100%" alt="The whole city"></a><br><b>The whole city</b><br><sub>New York, with its events pinned on one map</sub></td>
   </tr>
 </table>
 
-Five of them show the place as it stands, without the action: Greenwich and Camden in London, and the three in San Francisco.
+Three of them show the place as it stands, without the action: the ones in San Francisco.
 
-One more event is on the map but not in the table yet: [Culver University](https://616.jasonindata.com/map.html#culver), at King's College Circle on the University of Toronto campus. The film puts Culver in Virginia; the pin is at the real campus.
+Some pins are judged, because the film gives no exact spot: *Thor and the hammer* in the New Mexico desert, *House Party Protocol* at PortMiami and *The Air Force One rescue* off Miami. Puente Antiguo was a set near Galisteo. *The Incredible Hulk* puts Culver University in Virginia; its pin is at the University of Toronto, where it was filmed. One small island far off in the sky on the globe stands for both Asgard and Svartalfheim; what Svartalfheim still has different from the film is in [docs/svartalfheim.md](docs/svartalfheim.md).
 
 ## How it works
 
@@ -128,15 +140,15 @@ Then open http://localhost:8616.
 | Path | What it is |
 |---|---|
 | `index.html`, `map.html` | The two pages: the front page with the timeline, and the fullscreen map: it opens on the Earth, and picking a place or an event flies there. Both sort the events by MCU phase (`phase` on each film in `pages/data.js`) |
-| `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`) |
+| `pages/` | What the pages run: `front.js`, `map.js`, shared interface (`ui.js`), the marble, thrones and runes (`marble.js`), styles (`site.css`), event list and write-ups (`data.js`), the film wordmarks on the badges (`film-logos.js`, written by `tools/film-logos.mjs`) |
 | `core/` | The engine every scene uses: renderer, cameras and scene cache (`engine.js`), city rendering (`lib.js`), light and weather (`look.js`, `sky.js`), what things are made of (`surfaces.js`), the building kit (`kit.js`), lamps and effects (`fx.js`), trees (`nature.js`), water (`water.js`), every road vehicle (`cars.js`), figures (`characters.js`, `chitauri.js`), the clothes of 1943 and 2011 for them (`streetwear.js`), street dressing for the stills (`stillkit.js`), powered flight (`flight.js`), a reader for supplied models (`glb.js`), Hydra's flying wing, inside and out (`valkyrie.js`, scene `scenes/valkyrie.js`, page `dev/valkyrie.html`), a mountain railway with its trains, Hydra's among them (`railway.js`, `schnellzug.js`, scene `scenes/hydra-train.js`, test page `dev/hydra-train.html`), figures and splashes of water as large as a building (`hydro.js`, test page `dev/hydro.html`), lawns and open ground (`ground.js`), the Earth from space and the flights between places (`world.js`), the way to Battleworld (`incursion.js`), open water pushed out of level (`waterbody.js`), people of 1943 to 1945 (`cast1943.js`), explosions and buildings that break (`destruction.js`), groups who run and doors that open (`escape.js`, test page of both `dev/hydra-factory.html`), effects any scene can place: lightning, impacts, whirlwinds, plasma beams, glowing plated metal, large energy (`effects.js` and `effects-*.js`, test page `dev/effects.html`), a mountain forest at night with damage, fog, effects and placed figures (`forest.js`, `forest-trees.js`, test page `dev/forest.html`), creatures of molten rock (`molten.js`, test page `dev/molten.html`), the Iron Man suits of 2008 (`armor.js`), and the figures of single films (`brave.js`, `civilwar.js`), swarms of drones and a projected picture that can come apart (`drones.js`, `drones-hologram.js`, test page `dev/towerbridge.html`), Mysterio (`mysterio.js`), crystal with light moving inside it, and spans of it that break and fall (`crystal.js`, scene `scenes/asgard.js`, test page `dev/asgard.html`), a flying carrier with engine damage and places to stand (`carrier.js`, test page `dev/carrier.html`), the ships of *Thor: The Dark World* (`ships-darkworld.js`, test page `dev/ships.html`), smoke, fire and falling pieces (`smoke.js`), a sea of cloud (`cloudsea.js`) |
 | `city/` | The shared city: `city.js`, `city-detail.js`, `facades.js`, `districts.js`, and landmark models (`landmarks.js`, `towers.js`, `liberty-island.js`). `mcu-sites.js` is the one list of MCU buildings on real lots by year |
 | `districts/` | Hand-built neighbourhoods: Coney Island, Times Square, Grand Central, Greenwich Village, Flushing Meadows. `dc.js` holds the parts shared by the small places in Washington, D.C. (`scenes/dc.js`, `scenes/triskelion.js`), `dc-landmarks.js` their landmarks; the `sf` files hold the parts of three in San Francisco (`scenes/sf.js`) |
-| `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers. `towerbridge-event.js` is laid over the Tower Bridge of `london.js` |
+| `scenes/` | The event dioramas, one file each; `scenes.js` registers them and holds the shared helpers. `towerbridge-event.js`, `camden-event.js` and `greenwich-event.js` are laid over the Tower Bridge, Camden Lock and Greenwich of `london.js` |
 | `vendor/` | Other people's work, served from this site: three.js 0.147.0 and its orbit controls, unchanged from npm, and the fonts (`tools/fonts.mjs` downloads them) |
 | `data/` | The shared city built from NYC Open Data: `t/` tiles (detail, footprints, skyline, far boxes) read by `city/city.js`, `land.json`, and `s/` for scenes with their own surroundings. Places outside New York have folders of their own (`london/`, `sf/`, `venice/`, `monaco/`, `inglewood/`), each with a README on its sources |
 | `tools/` | `city/`, `districts/`, `scan/` and `scene-data/` build `data/` from open-data downloads; `perf/` is the performance budget; `look/` photographs scenes for a visual check; `stamp.mjs` stamps the pages on deploy |
-| `assets/` | Logo, icons and share card |
+| `assets/` | Logo, icons and share card; `films/` holds the film wordmarks, with their sources and terms in `SOURCES.md` |
 
 </details>
 
@@ -163,9 +175,14 @@ Then open http://localhost:8616.
   than once in one page: what they listen for on `window` or `document` must take `signal`, which ends with the page.
 - **Loading.** There is no loading screen: a view that waits for its scene is wrapped in the same cloud the flights go through,
   which parts once the scene can be drawn (`mist` and `fog` in `core/engine.js`).
-- **Viewpoints.** A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
+- **Openings.** Every event opens on a wide view, and people find the rest by turning and zooming. `core/openings.js` has one row an
+  event: how far the camera is drawn back from the scene's own `S.cam`, which stays the close shot the scene is built for. The engine
+  puts it in place after the build and widens `S.orbit`; zooming in reaches the close distance again. A row's `turn` carries the view on
+  to a second place as it is turned (at Culver, to the broken walkway). A new scene needs no row: make `S.cam` the wide view itself. One
+  that builds under a key that has a row keeps its own with `S.opening = false`. The pages in `dev/` show the scenes' own cameras.
+- **Viewpoints.** What turning or zooming from the opening can show is not a viewpoint. A scene with more than one place to stand lists them in `SC.<key>.points`, and the map and the front page's
   timeline show two arrows that go round them, and a counter (`core/viewpoints.js`; the format is at the top of the file). A scene has
-  one to three views, the main one included: the whole place, the subject closer, or something hidden from the others. With one there
+  one to three views, the opening included: the whole place, the subject closer, or something hidden from the others. With one there
   are no arrows. The camera travels there where the way is clear (`glide`), or moves inside the same cloud. A viewpoint is a camera
   in the scene already built, or `stand`, which builds the scene again for that place.
 - **Caching.** `staticwebapp.config.json` makes HTML revalidate on every visit and lets scripts, styles and
@@ -183,7 +200,7 @@ Then open http://localhost:8616.
   exposure and reflections. The builder calls `SC._h.baseA(S, D, { ... })`, or `LOOK.start(S, key)` if it lays its own ground,
   and then hangs only its lamps. `see: [near, far]` in the row says how far one sees where the weather's own range does not
   fit (open water, an airfield), and `light: { key, fill, exposure, mist }` gives factors on the hour's light for a place the usual
-  light does not suit (a bare coast at night). `air: 1` is for air cleaner than a city's (the poles, high mountains), where a low sun reddens less. A row for something with a heading of its own (an aircraft) says `facing`: the bearing the scene's -z looks along. In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
+  light does not suit (a bare coast at night). `air: 1` is for air cleaner than a city's (the poles, high mountains), where a low sun reddens less. `sun: [bearing, height]` in degrees puts the sun where no date would, for a place that is not on Earth (`svartalfheim` only). A row for something with a heading of its own (an aircraft) says `facing`: the bearing the scene's -z looks along. In the address, `&date=2024-12-21&hour=8&weather=snow` shows any scene on another day, and
   `LOOK.skyOf('battle')` in the console says where its sun and moon stand. Not under this sky, by design: the Void, the
   Incursion, Battleworld and the globe.
 - **Surfaces.** What things are made of (concrete, steelwork, paint, glass, cloth...) comes from `K.surface(name)` in `core/surfaces.js`:
@@ -278,5 +295,7 @@ The glass Earth's coastlines are from Natural Earth and its colours from NASA Ea
 New York: from NYC Open Data, building footprints, the NYC DCP 3D building model, planimetric roadbed and sidewalks, and street trees.
 
 Washington, D.C.: adapted from [D.C. open data](https://opendata.dc.gov/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL) and the USGS 3D Elevation Program. `data/s/dc.bin` holds data from OpenStreetMap and is available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Rebuilt with `tools/dc/`.
+
+Film titles on the badges: outlines from files Wikimedia Commons lists as public-domain text logos. They are trademarks of their owners and are used only to name the films. [`assets/films/SOURCES.md`](assets/films/SOURCES.md) has each source.
 
 An unofficial fan project. Not affiliated with Marvel or Disney.

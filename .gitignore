@@ -20,6 +20,7 @@ dev/*
 !dev/characters.js
 !dev/carrier.js
 !dev/dc.html
+!dev/greenwich.html
 !dev/hydra-factory.html
 !dev/forest.html
 !dev/forest.js
@@ -30,6 +31,7 @@ dev/*
 !dev/monaco.html
 !dev/culver.html
 !dev/houseparty.html
+!dev/airforceone.html
 !dev/army.html
 !dev/army.js
 !dev/ships.html
@@ -40,7 +42,12 @@ dev/*
 !dev/towerbridge.html
 !dev/whitehouse.html
 !dev/cliffhouse.html
+!dev/puenteantiguo.html
 !dev/asgard.html
+!dev/asgard-bridge.html
 !dev/asgard-crystal.js
+!dev/asgard-attack.html
+!dev/svartalfheim.html
+!dev/hammercrater.html
 notes/
 !dev/malibu-attack.html
