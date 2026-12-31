@@ -134,6 +134,7 @@ window.LOOK = (() => {
     sfBuenaVista: { at: 'sf', date: '2015-07-17', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfLombard: { at: 'sf', date: '2018-05-12', hour: 9.4, weather: 'clear', see: [700, 9500] },
     sfCalifornia: { at: 'sf', date: '2024-04-06', hour: 15.5, weather: 'clear', see: [700, 9500] },
+    highwayFight: { at: 'dc', date: '2014-07-08', hour: 15.2, weather: 'broken', see: [900, 8200] },   // The Winter Soldier: a few days before the Triskelion falls; day and hour are judged
     triskelion: { at: 'dc', date: '2014-07-12', hour: 15.8, weather: 'broken', see: [900, 8200] },   // a summer afternoon; hour as this site had it (judged)
     monaco: { at: [43.7356, 7.4227], tz: 'Europe/Monaco', glow: .3, date: '2010-05-16', hour: 9.8, weather: 'clear', see: [500, 6500] },   // the Grand Prix's own Sunday in 2010; a bright morning, the sun over the harbour (hour judged)
     // The Incredible Hulk: filmed here in the second half of 2007, and the daylight in it is low and warm under broken cloud. So the middle of

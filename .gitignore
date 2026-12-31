@@ -20,6 +20,7 @@ dev/*
 !dev/characters.js
 !dev/carrier.js
 !dev/dc.html
+!dev/highway.html
 !dev/hydra-factory.html
 !dev/forest.html
 !dev/forest.js

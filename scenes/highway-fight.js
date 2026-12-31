@@ -52,7 +52,7 @@
   const CAMS = { main: { p: [11.6, 2.7, 33], t: [-2.6, 3.7, 15], fov: 55 }, mainTall: { p: [4.6, 2.3, 38.4], t: [4.2, 3.9, 22], fov: 71 }, duel: { p: [2.7, 1.45, 28.7], t: [1.15, 1.12, 25], fov: 40 }, duelTall: { p: [2.3, 1.5, 30.6], t: [1.3, 1.15, 25], fov: 50 }, deck: { p: [-2.1, 9.25, 14.9], t: [-5.6, 8.75, 13], fov: 48 }, deckTall: { p: [-1.7, 9.35, 15], t: [-5.6, 8.7, 13.5], fov: 58 } };
   const pick = n => (innerWidth < innerHeight * .8 && CAMS[n + 'Tall']) || CAMS[n], points = () => [{ id: '', name: 'Under the freeway', ...pick('main') }, { id: 'duel', name: 'Steel against the shield', ...pick('duel'), orbit: { az: [-.7, .6], dist: [.6, 1.5], polar: [1.1, 1.56] }, camFloor: .5 }, { id: 'deck', name: 'On the bridge', ...pick('deck'), orbit: { az: [-.3, .35], dist: [.6, 1.1], polar: [1.1, 1.5] }, camFloor: HIGHWAY.DECK + .8 }];
   async function build(S) {
-    S.key = 'highwayFight'; S.year = 2014; S.anchors = S.anchors || {}; S.when = { at: 'dc', date: '2014-07-08', hour: 15.2, weather: 'broken', see: [900, 8200] };
+    S.key = 'highwayFight'; S.year = 2014; S.anchors = S.anchors || {};
     LOOK.start(S, 'highwayFight', { size: 120 }); const P = await HIGHWAY.build(S); await K.slice(); HIGHWAY.pileup(S, P); street(S).finish(); await K.slice();
     const who = {}; for (const [k, s] of Object.entries(slots)) { const f = who[k] = s.figure(S, s.at[0], s.at[2], { ry: s.ry, y: s.at[1] }); s.pose(f, who); }
     S.people = who;
