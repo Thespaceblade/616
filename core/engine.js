@@ -391,6 +391,7 @@ engine: {
   }
   function finish(v, S) {
     v.pins = S.pins; S.show?.reset(); if (S.wake) S.wake.value = 1;
+    if (S.approach) { S.approach.at = 1; S.approach.show?.(1); }   // also when it is shown without a flight
     // Shown before its out-of-sight first frame finished (prime, below): put back what that had hidden.
     if (S.warm) unprime(S);
     dress(S);
@@ -611,7 +612,14 @@ engine: {
   // The way to a world that is not this one, if it has one of its own. Two worlds on the same way are reached one from the other, not by the Earth.
   const via = key => SC[key]?.via, incurs = key => !!SC[key]?.beyond && !via(key), straight = (a, b) => a !== b && !!via(a) && via(a) === via(b);
   // Where such a way lets go of the camera: before the scene's own opening view, a little further off.
-  const mouth = S => { const h = shot(S.cam, S); h.d *= 1.3; return h; };
+  const mouth = S => { if (S.approach) return dive(S, S.approach.at = 0); const h = shot(S.cam, S); h.d *= 1.3; return h; };
+  // A scene may bring its own way in from there, S.approach = { dur, back, pose(k), show(k) }: from space (k = 0) to its opening view (k = 1), one pose
+  // for each k (in the scene's own measures), and what is to be seen at it. Leaving, it is flown backwards in `back` seconds. S.approach.at: where it stands.
+  const dive = (S, k) => { const A = S.approach, h = A.pose(k); A.at = k; A.show?.(k); return { ...h, q: h.q.clone().add(S.org) }; };
+  function diving(S, here, to) {
+    const A = S.approach, k0 = A.at ?? 1;
+    return { a: { ...here, q: here.q.clone() }, b: here, k: 0, way: S, k0, k1: to, rise: 0, dur: Math.max(.3, (to ? A.dur : A.back || A.dur * .55) * Math.abs(to - k0)), last: !!to };
+  }
   // On the globe: straight above a scene's place (above New York for any scene there). A bearing there is a longitude and
   // an elevation a latitude.
   // (from: the pose a flight is in. A way that starts from no place on the Earth starts from its island, core/world.js.)
@@ -626,6 +634,10 @@ engine: {
     return { a: { ...a, q: a.q.clone() }, b, k: 0, last, dur: dur * T.MathUtils.clamp(size, .2, 1) + Math.min(1.2, run / 9000), rise: Math.max(0, .45 * run - Math.max(a.d, b.d)) };
   }
   function along(g, k, out) {
+    if (g.way) {   // the scene's own way; from wherever the camera was, it is taken up over the first part
+      const p = dive(g.way, g.k0 + (g.k1 - g.k0) * k), w = smooth(k, 0, .35), a = g.a;
+      out.q.lerpVectors(a.q, p.q, w); out.d = Math.exp(T.MathUtils.lerp(Math.log(a.d), Math.log(p.d), w)); out.el = T.MathUtils.lerp(a.el, p.el, w); out.az = a.az + turn(p.az - a.az) * w; out.fov = T.MathUtils.lerp(a.fov, p.fov, w); return;
+    }
     const a = g.a, b = g.b, hump = Math.sin(Math.PI * k);
     out.q.lerpVectors(a.q, b.q, k);
     // Over the globe it is the height that grows or shrinks evenly, not the distance from the middle of the Earth.
@@ -642,7 +654,7 @@ engine: {
   // scene is not ready, the flight stays in the cloud until it is. veil: 0 clear, 1 nothing but cloud.
   const smooth = T.MathUtils.smoothstep;
   function clouds(tr, dt) {
-    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, .62) : 0);
+    const g = tr.leg, want = !g ? (tr.cloud ? 1 : 0) : g.way ? Math.max(g.into ? smooth(g.k, .72, .97) : 0, g.from ? 1 - smooth(g.k, .01, .14) : 0) : g.from && g.into ? Math.max(smooth(g.k, .72, .97), 1 - smooth(g.k, .02, .28)) : Math.max(g.into ? smooth(g.k, .42, .95) : 0, g.from ? 1 - smooth(g.k, .05, .62) : 0);
     const v = tr.veil || 0, most = dt / .4;
     // Which way the picture goes through: settled while nothing of it shows yet.
     if (v < .02 || tr.skin === undefined) tr.skin = zone(tr.S.key) === zone(tr.to) ? null : via(tr.S.key === 'world' ? tr.to : tr.S.key) || null;
@@ -1146,7 +1158,7 @@ engine: {
     if (show && beyond && show.T >= show.END) { if (!Sto) return null; if (Sto.wake) Sto.wake.value = 0; swap(v, Sto, shot(Sto.cam, Sto)); tr.light = 1; return nextLeg(v); }
     if (zone(cur.key) !== zone(to)) {
       if (straight(cur.key, to)) {   // on to another world by the way it came
-        if (!tr.up) { tr.up = true; const g = leg(here, mouth(cur), 1.6); g.dur = Math.max(g.dur, 1.4); g.from = tr.out; tr.out = false; g.into = tr.cloud = true; return g; }
+        if (!tr.up) { tr.up = true; const g = cur.approach ? diving(cur, here, 0) : leg(here, mouth(cur), 1.6); if (!g.way) g.dur = Math.max(g.dur, 1.4); g.from = tr.out; tr.out = false; g.into = tr.cloud = true; return g; }
         if (!Sto || !inside(tr)) return null;
         swap(v, Sto, mouth(Sto)); return nextLeg(v);
       }
@@ -1154,8 +1166,8 @@ engine: {
         const gone = incurs(cur.key), W = set('world', gone ? 6 : 16);
         if (!tr.up) {
           tr.up = true; if (gone) return Object.assign(leg(here, shot(cur.cam, cur), 1.5), { light: 1, lit: cur.wake?.value ?? 1 });
-          const h = via(cur.key) ? mouth(cur) : aloft(cur); if (cur.key === 'today') h.az = here.az; else if (!via(cur.key)) h.el = Math.max(h.el, 1.05);
-          const g = leg(here, h, 2); if (via(cur.key)) g.dur = Math.max(g.dur, 1.4); g.into = tr.cloud = true; return g;
+          const by = via(cur.key) && cur.approach, h = by ? null : via(cur.key) ? mouth(cur) : aloft(cur); if (by) ; else if (cur.key === 'today') h.az = here.az; else if (!via(cur.key)) h.el = Math.max(h.el, 1.05);
+          const g = by ? diving(cur, here, 0) : leg(here, h, 2); if (via(cur.key) && !by) g.dur = Math.max(g.dur, 1.4); g.into = tr.cloud = true; return g;
         }
         if (!W || !inside(tr)) return null;
         if (gone) { W.show.begin(shot(W.cam, W)); W.show.end(shot(cur.cam, cur), cur.skin); W.show.leave(); W.show.apply(); swap(v, W, W.show.pose()); tr.light = 0; return nextLeg(v); }
@@ -1180,6 +1192,7 @@ engine: {
       swap(v, Sto, via(to) ? mouth(Sto) : aloft(Sto)); return nextLeg(v);
     }
     if (cur.key === to) {
+      if (cur.approach && (cur.approach.at ?? 1) < 1) { const g = diving(cur, here, 1); g.from = tr.out; tr.out = false; return g; }
       const g = leg(here, to !== 'today' ? shot(cur.cam, cur) : shot(tr.pin ? pinShot(EV_LL[tr.pin]) : cur.cam, cur), to === 'today' ? 2.2 : to === 'world' ? 3.2 : 2, true);
       g.globe = to === 'world' && here.d > GLOBE && here.d < GLOBE * 3; g.from = tr.out; tr.out = false; if (g.from) g.dur = Math.max(g.dur, 2.2); return g;
     }
