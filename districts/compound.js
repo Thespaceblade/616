@@ -52,7 +52,7 @@ window.COMPOUND = (() => {
       pad: { x: 163, z: 226, r: 13 },
       stores: [
         { id: 'field', x: 87, z: 26, ry: -1.333, open: 2, seed: 1, name: 'STARK' }, { id: 'north', x: 124, z: -16, ry: .1, seed: 2 }, { id: 'east', x: 156, z: 24, ry: .1, seed: 3 },
-        { id: 'far1', x: 26, z: -196, ry: .06, seed: 4 }, { id: 'far2', x: -72, z: -206, ry: .1, seed: 5 }, { id: 'far3', x: -205, z: -158, ry: .25, seed: 6 }, { id: 'far4', x: -262, z: -20, ry: 1.2, seed: 7 }, { id: 'far5', x: 212, z: -20, ry: .25, seed: 8 },
+        { id: 'far1', x: 26, z: -196, ry: .06, seed: 4 }, { id: 'far2', x: -72, z: -206, ry: .1, seed: 5 }, { id: 'far3', x: -205, z: -158, ry: .25, seed: 6 }, { id: 'far4', x: -262, z: -20, ry: 1.2, seed: 7 }, { id: 'far5', x: 230, z: -34, ry: .25, seed: 8 },
       ],
       court: [[104, 2], [146, -2], [149, 14], [140, 46], [112, 50], [101, 46]],
       // the clear ground: the rough field, and the mown lawns round the buildings
@@ -61,17 +61,17 @@ window.COMPOUND = (() => {
       roads: [
         { w: 6.4, mark: true, p: [[-420, 196], [-300, 176], [-190, 158], [-110, 150], [-40, 140], [10, 121], [58, 92], [96, 68], [118, 60], [164, 52], [216, 52], [266, 70], [306, 106], [330, 158], [356, 230], [420, 330], [520, 420]] },
         { w: 6, mark: true, p: [[-40, 140], [-30, 172], [-14, 208], [14, 244], [52, 278], [92, 312], [130, 372], [150, 460], [200, 600]] },
-        { w: 5.6, p: [[112, 61], [116, 44], [121, 22]] }, { w: 5, p: [[104, -36], [98, -80], [70, -140], [44, -176], [-10, -186], [-70, -188], [-150, -166], [-190, -138]] }, { w: 5, p: [[104, -36], [103, 0], [104, 30], [108, 60]] },
+        { w: 5.6, p: [[112, 61], [116, 44], [121, 22]] }, { w: 5, p: [[182, 53], [190, 38], [191, 10], [184, -22], [162, -42], [132, -46], [108, -56], [94, -88], [70, -140], [44, -176], [-10, -186], [-70, -188], [-150, -166], [-190, -138]] }, 
         { w: 5.6, p: [[82, 199], [70, 226], [56, 252], [40, 268]] },                                                                                 // out of the garage under the deck
-        { w: 5.6, p: [[226, 137], [196, 156], [160, 172], [134, 188], [124, 214], [132, 240], [156, 256], [190, 254], [214, 236], [224, 210]] },     // the drive between hall and house, and round the pad
+        { id: 'drive', w: 5.6, p: [[226, 137], [196, 156], [160, 172], [134, 188], [124, 214], [132, 240], [156, 256], [190, 254], [214, 236], [224, 210]] },     // the drive between hall and house, and round the pad
       ],
       paths: [
         { w: 3.4, p: [[92, 70], [100, 88], [112, 104], [120, 113]] }, { w: 3, p: [[112, 104], [148, 84], [176, 54]] }, { w: 3, p: [[112, 104], [84, 100], [62, 91]] }, { w: 3, p: [[-28, 150], [14, 140], [48, 128]] }, { w: 2.6, p: [[148, 84], [178, 92]] },
         { w: 3.2, p: [[134, 188], [140, 170], [146, 143]] }, { w: 2.4, p: [[163, 239], [163, 254]] },
       ],
-      rounds: [[88, 101, 5], [148, 84, 5.6]],                       // round beds with a brick wall and a tree
+      rounds: [[92, 100, 4.6], [148, 84, 5.6]],                       // round beds with a brick wall and a tree
       lake: { y: -3.4, rings: [[[262, -44], [282, -62], [296, -92], [290, -124], [302, -160], [324, -196], [352, -214], [372, -190], [362, -150], [348, -120], [354, -92], [340, -60], [316, -34], [286, -26]], [[392, -120], [416, -150], [452, -176], [498, -170], [520, -130], [506, -88], [462, -70], [420, -80]]] },
-      parking: [[196, 24, 1.5], [268, 226, .2]],
+      parking: [[206, 24, 1.5], [268, 226, .2]],
     },
   };
 
@@ -93,17 +93,17 @@ window.COMPOUND = (() => {
     const h = P.hall, CU = cos(h.ry), SU = sin(h.ry);
     // the hall's own directions: u along it from the west end, v across it to the south
     k.uv = (x, z) => { const a = x - h.x, b = z - h.z; return [a * CU - b * SU, a * SU + b * CU]; }; k.xz = (u, v) => [h.x + u * CU + v * SU, h.z - u * SU + v * CU];
-    k.roads = P.roads.map(r => { const L = smooth(r.p, 3); return { ...r, L, b: box2(L) }; }); k.paths = P.paths.map(r => { const L = smooth(r.p, 2.4); return { ...r, L, b: box2(L) }; });
+    k.roads = P.roads.map(r => { const L = smooth(r.p, 3); return { ...r, L, b: box2(L) }; }); k.drive = k.roads.find(r => r.id === 'drive'); k.paths = P.paths.map(r => { const L = smooth(r.p, 2.4); return { ...r, L, b: box2(L) }; });
     k.field = smooth(P.field, 9, true); k.lawns = P.lawns.map(r => smooth(r, 9, true)); k.lakes = P.lake.rings.map(r => smooth(r, 7, true)); const lakeB = k.lakes.map(box2);
     const near = (r, x, z, d) => x > r.b[0] - d && x < r.b[2] + d && z > r.b[1] - d && z < r.b[3] + d;
     k.road = (x, z) => { let d = 1e9; for (const r of k.roads) if (near(r, x, z, 40)) d = min(d, toLine(x, z, r.L) - r.w / 2); return d; }; k.path = (x, z) => { let d = 1e9; for (const r of k.paths) if (near(r, x, z, 30)) d = min(d, toLine(x, z, r.L) - r.w / 2); return d; };
     k.lake = (x, z) => { let d = -1e9; k.lakes.forEach((r, i) => { const b = lakeB[i]; if (x > b[0] - 60 && x < b[2] + 60 && z > b[1] - 60 && z < b[3] + 60) d = max(d, edge(r, x, z)); }); return d; };
     k.fan = (x, z) => { const [u, v] = k.uv(x, z), a = P.apron; return [hypot(u - a.at, v), atan2(v, a.at - u)]; };          // distance and angle about the deck's centre
     // how far down the ground is cut round the deck's glass wall: 0 on the terrace, 1 in the hollow
-    k.hollow = (x, z) => { const [r, a] = k.fan(x, z), A = P.apron; if (r > 260) return 0; return sm(A.a0 - .22, A.a0 + .1, a) * (1 - sm(A.a1 + .02, A.a1 + .42, a)) * sm(A.r - 7, A.r - 1, r) * (1 - sm(120, 250, r)); };
+    k.hollow = (x, z) => { const [r, a] = k.fan(x, z), A = P.apron; if (r > 260) return 0; return sm(A.a0 - .22, A.a0 + .1, a) * (1 - sm(A.a1 + .02, A.a1 + .42, a)) * sm(A.r - 14, A.r - 8, r) * (1 - sm(120, 250, r)); };
     const flat = (x, z) => 1 - sm(300, 760, hypot(x - 60, z - 40));
     k.H = (x, z) => {
-      const f = flat(x, z), r = hypot(x - 60, z - 40); let y = (fbm(x * .006 + 9, z * .006 + 4, 0, 3) - .5) * lerp(26, 1.6, f) + (fbm(x * .03, z * .03, 7, 2) - .5) * .5;
+      const f = flat(x, z), r = hypot(x - 60, z - 40); let y = (fbm(x * .006 + 9, z * .006 + 4, 0, 3) - .5) * lerp(26, 1.6, f) + (fbm(x * .03, z * .03, 7, 2) - .5) * .9;
       if (f < 1) y += (1 - f) * (fbm(x * .0011 + 3, z * .0011 + 8, 0, 4) - .3) * 60 * sm(500, 1500, r) + sm(1100, 4200, r) * max(0, fbm(x * .00042 + 5, z * .00042 + 1, 0, 4) - .33) * 640;
       const lk = k.lake(x, z); if (lk > -34) y = lerp(y, P.lake.y - 2.4 * sm(0, 9, lk), sm(-30, 1.5, lk) ** 1.4);
       return y * k.calm(x, z) - P.apron.deep * k.hollow(x, z);
@@ -141,7 +141,7 @@ window.COMPOUND = (() => {
     };
     // concrete cast against boards, forty years old: joints, bolt holes, rain streaks, grey bloom
     const cast = bump => (g, n) => {
-      const R = K.rng(1964), e = n / 8; g.fillStyle = bump ? '#a0a0a0' : '#d9d3c6'; g.fillRect(0, 0, n, n); if (!bump) blots(g, R, 110, n, ['120,112,98', '246,240,226', '142,136,122', '108,100,86'], .26, n * .03, n * .2);
+      const R = K.rng(1964), e = n / 8; g.fillStyle = bump ? '#a0a0a0' : '#d6d4cd'; g.fillRect(0, 0, n, n); if (!bump) blots(g, R, 110, n, ['120,112,98', '246,240,226', '142,136,122', '108,100,86'], .26, n * .03, n * .2);
       for (let i = 0; i < 64; i++) { const v = R(), y = i * n / 64; g.fillStyle = `rgba(${v < .5 ? 60 : 255},${v < .5 ? 58 : 252},${v < .5 ? 52 : 240},${abs(v - .5) * (bump ? .5 : .12)})`; g.fillRect(0, y, n, n / 64); g.fillStyle = bump ? 'rgba(40,40,40,.5)' : 'rgba(80,76,66,.16)'; g.fillRect(0, y, n, 1); }
       for (let i = 0; i < 26000; i++) { const v = R() < .5 ? 40 : 255; g.fillStyle = `rgba(${v},${v},${v},${R() * (bump ? .25 : .12)})`; g.fillRect(R() * n, R() * n, 1 + R() * 2, 1 + R() * 2); }
       for (let i = 0; i < 260; i++) { const x = R() * n, y = R() * n, r = .6 + 2.6 * R() * R(); g.fillStyle = bump ? '#202020' : 'rgba(70,64,54,.5)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }      // blow holes
@@ -157,7 +157,7 @@ window.COMPOUND = (() => {
     const M = {
       skin: m('#d9d8d2', .42, .25, { ...maps('cp-skin', 10.8, skin), bumpScale: .02 }), white: m('#d6d6d0', .45, .1), concrete: m('#a19d93', .92, 0, { ...maps('cp-cast', 8, cast), bumpScale: .05 }), pale: m('#b9b3a6', .9, 0, one('cp-roof', 9, roof)), roof: m('#aeaba2', .9, 0, one('cp-roof', 9, roof)), gravel: m('#9a948a', .97, 0, { ...maps('cp-gravel', 1.6, gravel), bumpScale: .03 }),
       tar: m('#77777a', .93, 0, { ...maps('cp-tar', 6, tar), bumpScale: .012 }), walk: m('#aaa597', .92, 0, one('cp-roof', 9, roof)), brick: m('#a08c7c', .92, 0, one('cp-paver', 3.2, paver)), deck: m('#8b8d8e', .82, .05, one('cp-roof', 9, roof)),
-      grey: m('#585b5e', .5, .4), dark: m('#26282b', .72, .1), louvre: m('#7c7a72', .72, .15), black: m('#0c0d0f', .95), metal: m('#8c9094', .38, .7), line: m('#d8d6cc', .8), yellow: m('#c49a2c', .7), red: m('#9c2f22', .6), wood: m('#7d5c3a', .8), box: m('#8f7a58', .92),
+      grey: m('#585b5e', .5, .4), dark: m('#26282b', .72, .1), louvre: m('#7c7a72', .72, .15), black: m('#0c0d0f', .95), metal: m('#8c9094', .38, .7), line: m('#d8d6cc', .8), yellow: m('#c49a2c', .7), red: m('#7f231c', .6), wood: m('#7d5c3a', .8), box: m('#8f7a58', .92),
       glass: K.mat({ color: '#5f747c', vertexColors: true, side: T.DoubleSide, roughness: .07, metalness: .62, envMapIntensity: 1.15 }),
       pane: K.mat({ color: '#a9c0c4', vertexColors: true, roughness: .05, metalness: .35, transparent: true, opacity: .32, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.2 }),
       sky: K.mat({ color: '#2c3a44', vertexColors: true, side: T.DoubleSide, roughness: .12, metalness: .5 }), lamp: K.mat({ color: '#e8e2d0', vertexColors: true, roughness: .5, emissive: '#fff0cf', emissiveIntensity: .55 }), beacon: K.mat({ color: '#ff4030', vertexColors: true, emissive: '#ff2a18', emissiveIntensity: 1.4 }),
@@ -172,7 +172,7 @@ window.COMPOUND = (() => {
   const piece = (k, name, o, f) => { const at = {}; for (const [m, b] of k.pile.L) at[m] = b.p.length / 9; f(); const range = {}; for (const [m, b] of k.pile.L) if (b.p.length / 9 > (at[m] || 0)) range[m] = [at[m] || 0, b.p.length / 9]; k.all.push({ name, damage: o?.damage || 0, tris: range }); };
 
   // ---------------------------------------------------------------- the land
-  const GREEN = { lawn: '#525c30', field: '#75703c', dry: '#978852', wood: '#33401f', far: '#3a4a27', shore: '#6d6a4c' };
+  const GREEN = { lawn: '#525c30', field: '#74703f', dry: '#928455', wood: '#33401f', far: '#3a4a27', shore: '#6d6a4c' };
   function ground(k) {
     const { S, P } = k, c = {}, C = V3(); for (const n in GREEN) c[n] = new T.Color(GREEN[n]);
     const lines = (a, b, u, v, step) => { const L = []; for (let x = u; x <= v + .01; x += step) L.push(x); let s = step; for (let x = v; x < b;) { s *= 1.24; x = min(b, x + s); L.push(x); } s = step; for (let x = u; x > a;) { s *= 1.24; x = max(a, x - s); L.unshift(x); } return L; };
@@ -182,16 +182,25 @@ window.COMPOUND = (() => {
       const h = y[j * nx + i] = k.H(x, z); p.push(x, h, z); u.push(x, z);
       const e = k.clearing(x, z), mown = max(...k.lawns.map(l => edge(l, x, z))), v = fbm(x * .02, z * .02, 3, 3), w = fbm(x * .07 + 5, z * .07, 1, 2);
       C.copy(c.wood).lerp(c.far, sm(300, 900, hypot(x, z))); C.multiplyScalar(.8 + .5 * w);
-      if (e > -8) { const t = sm(-8, 4, e), g = c.field.clone().lerp(c.dry, sm(.42, .66, v * .7 + w * .3)); if (mown > -4) g.lerp(c.lawn, sm(-4, 2, mown)); C.lerp(g, t); }
+      if (e > -8) { const t = sm(-8, 4, e), g = c.field.clone().lerp(c.dry, sm(.42, .66, v * .7 + w * .3)); if (mown > -4) g.lerp(c.lawn, sm(-4, 2, mown)); if (mown > 0 && hypot(x, z) < 420) { const w = min(k.road(x, z) - .4, k.path(x, z) - .2); g.lerp(c.dry, .55 * (1 - sm(0, 2.6, w)) * (.4 + .6 * noise(x * .3, z * .3, 6))); } C.lerp(g, t); }
       const l = k.lake(x, z); if (l > -9) C.lerp(c.shore, sm(-9, -2, l)); q.push(C.r, C.g, C.b);
     }));
     for (let j = 1; j < Z.length; j++) for (let i = 1; i < nx; i++) { const a = j * nx + i; if (cut(k, (X[i] + X[i - 1]) / 2, (Z[j] + Z[j - 1]) / 2)) continue; ix.push(a - nx - 1, a - 1, a - nx, a - nx, a - 1, a); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.computeVertexNormals();
-    const m = K.ground.lawn('#808080', { worn: .3, tint: .7 }); m.color.setScalar(1.75); m.vertexColors = true; const o = new T.Mesh(g, m); o.receiveShadow = true; o.name = 'Grounds'; o.userData.keep = true; S.add(o); k.land = o; return o;
+    const m = K.ground.lawn('#808080', { worn: .3, tint: .7 }); m.color.setScalar(1.75); m.vertexColors = true; mowing(k, m); const o = new T.Mesh(g, m); o.receiveShadow = true; o.name = 'Grounds'; o.userData.keep = true; S.add(o); k.land = o; return o;
   }
   const V3 = () => new T.Color();
+  // The mower's lines: bands 3.2 m wide, paler and darker by turns, along the hall on the lawns round it and across at the ends. A small picture of where the
+  // lawns are says where they show, so that the ground needs no more corners than it has.
+  function mowing(k, m) {
+    const X = [-60, 60], W = 420, D = 320, n = 256, c = K.cv(n, n, g => { const im = g.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = X[0] + (i + .5) / n * W, z = X[1] - 110 + (j + .5) / n * (D + 60), e = max(...k.lawns.map(l => edge(l, x, z))), q = (j * n + i) * 4; im.data[q] = 255 * sm(.5, 4, min(e, k.road(x, z), k.path(x, z), 9)); im.data[q + 1] = 255 * sm(.42, .58, noise(x * .012 + 3, z * .012, 5)); im.data[q + 3] = 255; } g.putImageData(im, 0, 0); }), t = K.tex(c, 1); t.encoding = T.LinearEncoding; t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+    const was = m.onBeforeCompile, key = m.customProgramCacheKey?.() || '', h = k.P.hall.ry; m.onBeforeCompile = function (s, r) {
+      was?.call(this, s, r); s.uniforms.cpMow = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCpM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCpM = position.xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cpMow; varying vec2 vCpM;').replace('#include <roughnessmap_fragment>', `{ vec2 q = vec2((vCpM.x - ${X[0].toFixed(1)}) / ${W.toFixed(1)}, 1. - (vCpM.y - ${(X[1] - 110).toFixed(1)}) / ${(D + 60).toFixed(1)}); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec3 w = texture2D(cpMow, q).rgb; float a = dot(vCpM, vec2(${sin(h).toFixed(4)}, ${cos(h).toFixed(4)})), b = dot(vCpM, vec2(${cos(h).toFixed(4)}, ${(-sin(h)).toFixed(4)})), l = mix(a, b, step(.5, w.g)), d = fwidth(l) / 1.6, v = clamp(sin(l * ${(PI / 3.2).toFixed(4)}) / max(.25, d * 2.), -1., 1.) * (1. - smoothstep(.6, 1.6, d)); diffuseColor.rgb *= 1. + .13 * v * w.r; } }\n#include <roughnessmap_fragment>`);
+    }; m.customProgramCacheKey = () => key + 'cp-mow';
+  }
   // no ground under the deck, where the garage is
-  const cut = (k, x, z) => { const [r, a] = k.fan(x, z), A = k.P.apron, [u] = k.uv(x, z); return u < -3 && r < A.r - 7 && a > A.a0 + .1 && a < A.a1 - .1; };
+  const cut = (k, x, z) => { const [r, a] = k.fan(x, z), A = k.P.apron, [u] = k.uv(x, z); return u < -3 && r < A.r - 13 && a > A.a0 + .1 && a < A.a1 - .1; };
 
   // a flat band along a line, laid on the ground
   function band(k, m, L, w, lift = .035, { tint = 1, side = 0, from = 0, to = 1e9, pile = k.pile } = {}) {

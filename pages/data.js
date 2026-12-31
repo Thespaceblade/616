@@ -21,6 +21,8 @@ window.PLACES = {
   monaco: { name: 'Monaco', at: [43.7356, 7.4227],
     credit: 'Streets, buildings and the circuit: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground levels: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">sources</a>).' },
   miami: { name: 'Miami', at: [25.774, -80.17] },
+  compound: { name: 'Upstate New York', at: [41.8282, -73.9582],
+    credit: 'The Avengers Compound is made up; the pin is a judged one, on the bank of the Hudson at Esopus, where the river view behind it was photographed for a later film.' },
   alps: { name: 'The Alps', at: [47.1, 12.7], left: true },
   arctic: { name: 'The Arctic', at: [79, -8] },
   afghanistan: { name: 'Afghanistan', at: [34.85, 71.1] },
@@ -126,6 +128,8 @@ window.EVENTS = [
   // The San Francisco scenes show the places only, without the action.
   { id: 'sfBuenaVista', where: 'sf', y: 2015.5, year: '2015', title: 'A corner by the park', place: 'Buena Vista Avenue West at Java Street', boro: 'San Francisco', film: 'Ant-Man', rel: '2015',
     text: "Scott Lang breaks into Hank Pym's home in Ant-Man. The outside was filmed at a private house on this corner by Buena Vista Park, shown on a quiet morning." },
+  { id: 'antmanCompound', where: 'compound', y: 2015.63, year: '2015', title: 'Ant-Man fights the Falcon', place: 'The Avengers Compound', boro: 'Upstate New York', film: 'Ant-Man', rel: '2015',
+    text: "Scott Lang springs from the grass and grows to full size in front of the Falcon, who hovers with his wings spread, over the field at the new Avengers Compound." },
   { id: 'sanctum', y: 2016, year: 'c. 2016', title: 'The Sanctum holds', place: '177A Bleecker Street', boro: 'Manhattan', film: 'Doctor Strange', rel: '2016',
     text: "Stephen Strange, still a novice, holds off Kaecilius's zealots alone, on the steps of the New York Sanctum on Bleecker Street." },
   { id: 'leipzig', where: 'leipzig', y: 2016.2, year: '2016', title: 'The airport fight', place: 'Leipzig/Halle Airport', boro: 'Germany', film: 'Captain America: Civil War', rel: '2016',
