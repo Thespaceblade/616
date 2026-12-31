@@ -200,3 +200,25 @@ Our own code and drawing, with no outside asset or licence. Branch `claude/skin-
 - The `drax` pattern is not traced from the film and must not be described as accurate to it.
 - Still **missing**: the faces of Drax, Gamora and Nebula, and Nebula's metal parts. The body in the test pictures is a base, not Drax.
 - For main figures only: about 45 MB of graphics memory for each colour and pattern, by estimate.
+
+## Rights checked before integration: Star Blaster, Milano, Ronan's weapon
+
+Checked on 30 December 2026 against Sketchfab's public data for each model, the authors' other uploads and searches for earlier uploads of the same thing.
+
+| | Star Blaster | Milano | Ronan's weapon |
+|---|---|---|---|
+| Author | razzie_mbessai | razzie_mbessai | shadersingh |
+| Published | 2 November 2020 | 27 November 2019 | 18 July 2018 |
+| Licence stated | CC BY 4.0, commercial use allowed | the same | the same |
+| Redistributing the file | allowed | allowed | allowed |
+| Changing it | allowed | allowed | allowed |
+| Offered for download by the author | yes | yes | yes |
+| Does the author say it is their own work? | not in so many words; the page tells of their own later versions | not in so many words; the same | yes: "I thought i'd recreate various weapons" |
+| Signs of a rip from a game or film | none found | none found | none found |
+| Same model uploaded earlier by someone else | none found | none found; kalebkoopa's copy is from 2023 | none found |
+
+**Result: the three may be used, with these duties:** name the author and the title, link the page and the licence, say what was changed, and add no terms that take the licence's freedoms away. The credit stands beside the file and in the README.
+
+**What this does not settle:** authorship rests on the pages, not on proof. The licence covers the author's work, not Marvel's rights in the design; that is the same for everything on this site that shows the films.
+
+**State: approved on these terms, waiting for the files.** Sketchfab gives downloads only to a signed-in account, so the project owner has to fetch them. After that: read the licence note that comes with each file, compare it with this table, and only then add it to the repository.
