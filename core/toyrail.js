@@ -23,7 +23,7 @@
 // a person it is a tick. A scene that wants to see it slowly runs k or at() on a slower clock.
 window.TOYRAIL = (() => {
   'use strict';
-  const T = THREE, { PI, sin, cos, min, max, abs, atan2, hypot, floor, round } = Math, G = 9.81;
+  const T = THREE, H = Math.PI / 2, { PI, sin, cos, min, max, abs, atan2, hypot, floor, round } = Math, G = 9.81;
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => max(a, min(b, v)), ease = k => k * k * (3 - 2 * k);
   const { box, turned, rod, parts } = NEAR;
   const BED = { w: .044, h: .006 }, SLEEPER = { w: .037, h: .0022, l: .0052, every: .0135 }, RAIL = { gauge: .022, w: .0022, h: .0034 };
@@ -96,7 +96,7 @@ window.TOYRAIL = (() => {
         b.add('wood', box(.010, .0016, .040, .0005, 1), { at: [sd * .008, .0215, 0], color: BEECH, grain: 'z' }); for (const z of [-1, 1]) b.add('wood', box(.008, .008, .0022, .0005, 1), { at: [sd * .008, .0170, z * .014], color: BEECH, grain: 'y' });
       });
       if (p.kind === 'road') mid(p.len / 2, 0, p.y, () => {      // a level crossing: boards between the rails, a ramp on each side, two gates
-        const y = TOP - .0006, d = p.len * .7, tar = '#6d6a66'; paint(box(.0172, .0026, d, .0005, 1), tar, [0, y - .0013, 0], { grain: 'z' });
+        const y = TOP - .0006, d = p.len * .7, tar = '#4a4a4b'; paint(box(.0172, .0026, d, .0005, 1), tar, [0, y - .0013, 0], { grain: 'z' });
         for (const x of [-1, 1]) { paint(new T.ExtrudeGeometry(shape([[.0135, 0], [.060, 0], [.060, .0008], [.0230, y], [.0135, y]]), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), tar, [0, 0, 0], { turn: [0, x < 0 ? PI : 0, 0], grain: 'z' });
           b.in(x * .034, 0, x * (d / 2 + .006), x < 0 ? PI : 0, () => { paint(turned([[0, 0], [.004, 0], [.004, .003], [.0021, .004], [.0021, .030], [.0032, .032], [0, .0345]], 16), CREAM, [0, 0, 0], { grain: 'y' }); for (const h of [.014, .024]) paint(box(.040, .0028, .0024, .0006, 1), BRICK, [.021, h, 0]); paint(box(.0028, .015, .0024, .0006, 1), CREAM, [.040, .019, 0], { grain: 'y' }); }); }
       });
@@ -135,7 +135,8 @@ window.TOYRAIL = (() => {
       P(turned([[0, -.032], [.0125, -.032], [.0125, .013], [.0133, .0136], [.0133, .0150], [.0125, .0156], [.0125, .0162], [0, .0162]], 44), MUSTARD, [0, .0298, .0145], fwd);
       P(turned([[0, 0], [.0136, 0], [.0136, .0118], [.0129, .0126], [0, .0126]], 44), COAL, [0, .0298, .0300], fwd);
       P(turned([[.0104, 0], [.0104, .0005], [.0082, .0019], [.004, .0033], [0, .0035]], 40), COAL, [0, .0298, .0424], fwd);
-      for (const y of [.0335, .0262]) P(box(.0185, .0016, .0012, .0004, 1), '#8d9094', [0, y, .0449]); P(turned([[0, 0], [.0014, 0], [.0012, .002], [0, .0024]], 12), '#c9ccd0', [0, .0298, .0455], fwd);
+      P(box(.0017, .0110, .0022, .0005, 1), COAL, [-.0106, .0298, .0436]); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2 + .26; P(turned([[.0008, 0], [.0007, .0005], [0, .0007]], 8), COAL, [cos(a) * .0117, .0298 + sin(a) * .0117, .0424], fwd); }
+      P(new T.TorusGeometry(.0026, .00045, 8, 26), '#8d9094', [0, .0298, .0470]); for (const a of [0, H, 2 * H, 3 * H].map(q => q / 2)) P(box(.0050, .0005, .0005, .0002, 1), '#8d9094', [0, .0298, .0470], [0, 0, a]); P(turned([[.0008, 0], [.0008, .0022], [0, .0024]], 10), '#8d9094', [0, .0298, .0454], fwd);
       P(box(.0004, .0004, .044, .00015, 1), MUSTARD, [0, .04235, .0085]); for (const z of [-.004, .016]) P(new T.TorusGeometry(.01262, .00045, 8, 44), GILT, [0, .0298, z]);
       P(turned([[.0095, 0], [.0095, .0125]], 40), COAL, [0, .0143, .036]);
       // side tanks with a raised panel line, moulded rivets, and a step
@@ -164,7 +165,7 @@ window.TOYRAIL = (() => {
     } },
     van: { len: .078, tall: .048, make(car, st) {
       const b = parts(st), L = .078; b.add('wood', box(.032, .0044, L, .0008), { at: [0, .0148, 0], color: '#b98d58', grain: 'z' }); b.add('painted', box(.030, .025, L - .006, .0014), { at: [0, .0294, 0], color: CREAM, grain: 'z' });
-      for (const x of [-1, 1]) { b.add('painted', box(.0016, .0205, .022, .0005, 1), { at: [x * .0156, .0290, 0], color: BRICK, grain: 'y' }); for (const y of [.0186, .0400]) b.add('metal', box(.0014, .0012, .052, .0003, 1), { at: [x * .0158, y, 0], color: '#5a5d62', grain: 'z' }); b.add('metal', rod([[x * .0160, .0255, .0075], [x * .0182, .0262, .0075], [x * .0182, .0322, .0075], [x * .0160, .0330, .0075]], .0006, 12, 6), { color: '#8a8d92' }); }
+      for (const x of [-1, 1]) { b.add('painted', box(.0016, .0205, .022, .0005, 1), { at: [x * .0156, .0290, 0], color: BRICK, grain: 'y' }); for (const y of [.0186, .0400]) b.add('metal', box(.0014, .0012, .052, .0003, 1), { at: [x * .0158, y, 0], color: '#5a5d62', grain: 'z' }); b.add('metal', box(.0016, .0085, .0016, .0005, 1), { at: [x * .0168, .0292, .0075], color: '#8a8d92', grain: 'y' }); }
       const f = bowed(.0290, .0408, 1.3, L); b.add('painted', NEAR.sheet(18, 3, f), { color: COAL, settings: two }); for (const e of [0, 1]) b.add('painted', NEAR.sheet(18, 1, (u, v) => { const q = f(u, e); q[1] -= v * (q[1] - .0400); return q; }), { color: CREAM, settings: two });
       ends(b, L); b.mesh(car); wheels(car, [-.022, .022], .0060, COAL, st);
     } },

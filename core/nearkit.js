@@ -48,7 +48,8 @@ float nN( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. 
 float nK( vec3 q ) { vec3 w = fwidth( q ); return 1. - smoothstep( .25, .8, max( w.x, max( w.y, w.z ) ) ); }
 float nL( vec3 q ) { float k = nK( q ); return k > 0. ? mix( .5, nN( q ), k ) : .5; }
 vec3 nBump( vec3 P, vec3 n, float h, float face ) { vec3 sx = dFdx( P ), sy = dFdy( P ); vec3 a = cross( sy, n ), b = cross( n, sx ); float det = dot( sx, a ) * face;
-  vec3 g = sign( det ) * ( dFdx( h ) * a + dFdy( h ) * b ); return normalize( abs( det ) * n - g ); }
+  vec3 g = sign( det ) * ( dFdx( h ) * a + dFdy( h ) * b ); float d = abs( det ), l = length( g ), top = .7 * d; if ( l > top ) g *= top / max( l, 1e-20 );
+  float turn = clamp( dot( n, normalize( - P ) ) * face * 4., 0., 1. ); return d > 0. ? normalize( d * n - g * turn ) : n; }
 float nScr( vec3 p, float f, float cut ) { // fine lines, each a little crooked, in three directions
   float s = 0.; for ( int i = 0; i < 3; i ++ ) { float a = float( i ) * 1.1 + .35, c = cos( a ), d = sin( a ); vec2 q = vec2( c * ( p.x + p.y * .7 ) + d * ( p.z + p.y * .3 ), c * ( p.z + p.y * .3 ) - d * ( p.x + p.y * .7 ) );
     vec3 u = vec3( q.x * f * .035, q.y * f, float( i ) * 7. ); s = max( s, smoothstep( cut, cut + .05, nN( u ) ) * nK( u ) * step( .52, nN( vec3( q * f * .02, 3. ) ) ) ); } return s; }

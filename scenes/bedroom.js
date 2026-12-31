@@ -25,7 +25,7 @@ window.BEDROOM = (() => {
   // ---------- light
   const LIGHT = {
     day: { sky: { top: '#5f93c9', mid: '#b9d3e6', bot: '#a9a08e' }, exp: 1.0, li: { sky: '#dfe6ee', ground: '#a88d6c', hemi: .42, sunCol: '#ffe2b8', sun: 5.2, dir: [-.80, .50, -.33] }, env: ['#f6ead6', 7, '#8d8069', .75], lamp: 0 },
-    evening: { sky: { top: '#0d1526', mid: '#22304a', bot: '#1a1c22' }, exp: 1.12, li: { sky: '#6d7da0', ground: '#4a3524', hemi: .16, sunCol: '#9db4e6', sun: .55, dir: [-.78, .56, -.28] }, env: ['#33456b', .8, '#3a2c20', .5], lamp: 1 },
+    evening: { sky: { top: '#0d1526', mid: '#22304a', bot: '#1a1c22' }, exp: 1.12, li: { sky: '#6d7da0', ground: '#4a3524', hemi: .34, sunCol: '#9db4e6', sun: .55, dir: [-.78, .56, -.28] }, env: ['#33456b', .8, '#3a2c20', .5], lamp: 1 },
   };
   function lights(S, kind = 'day') {
     const L = LIGHT[kind] || LIGHT.day; S.lookOwn = true; S.lookAs = kind === 'evening' ? 'night' : 'midday'; S.shadowSpan ??= 2.4;
@@ -113,8 +113,8 @@ window.BEDROOM = (() => {
       b.in(-.40, .66, .22, .5, () => { b.add('wool', new T.SphereGeometry(.075, 30, 20), { color: INK.ochre, settings: { pile: 1 } }); for (const e of [-1, 1]) b.add('wool', rod([[e * .025, .06, 0], [e * .045, .12, .01], [e * .065, .15, .04], [e * .07, .13, .075]], .014, 18, 10), { color: INK.ochre, settings: { pile: 1 } }); for (const e of [-1, 1]) b.add('plastic', turned([[.007, 0], [.006, .003], [0, .0035]], 18), { at: [e * .026, .022, .067], turn: [H, 0, 0], color: '#2a2420' }); });
     });
     // the quilt: patches of cloth, each puffed, laid over the bed and hanging at its open side and foot
-    const N = 12, M = 9, s = .148, lay = (u, v) => {      // metres along the bed from the pillow end, metres from the wall side
-      const top = .565, ex = 1.46, ez = W - .035, r = .05; let x = -.44 + u, z = -W / 2 + .03 + v, y = top + .010 * sin(u * 5.1 + v * 3) + .008 * sin(v * 9 - u * 2.2); const fx = max(0, u - ex + .10), fz = max(0, v - ez + .06);
+    const N = 10, M = 9, s = .148, lay = (u, v) => {      // metres along the bed from the pillow end, metres from the wall side
+      const top = .565, ex = 9, ez = W + .055, r = .05; let x = -.44 + u, z = -W / 2 + .03 + v, y = top + .010 * sin(u * 5.1 + v * 3) + .008 * sin(v * 9 - u * 2.2); const fx = max(0, u - ex + .10), fz = max(0, v - ez + .06);
       const fold = q => q < r * H ? [r * sin(q / r), r * (1 - cos(q / r))] : [r, r + q - r * H]; if (fz) { const [o, d] = fold(fz); z = -W / 2 + .03 + ez - .06 + o + d * .10 + .018 * sin(u * 13 + 1) * min(1, d * 4); y -= d; } if (fx) { const [o, d] = fold(fx); x = -.44 + ex - .10 + o + d * .08 + .014 * sin(v * 12) * min(1, d * 4); y -= d; if (fz) y += min(d, fold(fz)[1]) * .75; } return [px + x, y, pz + z]; };
     const cols = [INK.teal, INK.rust, INK.cream, INK.ochre, INK.sage, INK.plum, '#c7b79a', INK.navy], st = s * .93;
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) b.add('cloth', sheet(9, 9, (a, c) => { const U = (i + a) * st, Vv = (j + c) * st, q = lay(U, Vv), puff = .013 * Math.pow(max(0, sin(a * PI) * sin(c * PI)), .55), e = lay(U + .01, Vv), f = lay(U, Vv + .01), n = new T.Vector3(f[0] - q[0], f[1] - q[1], f[2] - q[2]).cross(new T.Vector3(e[0] - q[0], e[1] - q[1], e[2] - q[2])).normalize(); return [q[0] + n.x * puff, q[1] + n.y * puff, q[2] + n.z * puff]; }), { color: cols[(i * 3 + j * 5 + (i * j) % 3) % 8], settings: two });
@@ -189,13 +189,14 @@ window.BEDROOM = (() => {
     const b = NEAR.parts(), R = K.rng(71), n = Math.round(d / .011); b.add('wool', box(w, RUG.y - .0002, d, .0015, 1), { at: [cx, RUG.y / 2 - .0002, cz], color: '#2a5559' });
     for (const e of [-1, 1]) for (let i = 0; i < n; i++) { const z = RUG.z0 + (i + .5) * d / n, x = e < 0 ? RUG.x0 : RUG.x1, a = (R() - .5) * .8, l = .038 + R() * .012; b.add('wool', rod([[x, .003, z], [x + e * l * .4, .0026, z + a * l * .3], [x + e * l * .8, .0014, z + a * l], [x + e * l, .0012, z + a * l * 1.3]], .0013, 6, 5), { color: '#d9cba9', grain: 'y' }); }      // the fringe at both ends
     b.mesh(g); if (!detail || !window.SCALE) return;
-    const spot = new T.Object3D(); spot.position.set(.08, RUG.y, .60); g.add(spot);
+    const spot = new T.Object3D(); spot.position.set(.17, RUG.y, .575); g.add(spot);
     SCALE.detail(S, spot, { near: .6, size: .3, build: async () => {
       const part = new T.Group(), q = new T.Quaternion(), E = new T.Euler(), m4 = new T.Matrix4(), sc = new T.Vector3(), p = new T.Vector3(), c = new T.Color(), track = [...Array(260)].map((_, i) => lay.at(i / 260 * lay.length).p), lite = LOOK.state?.tier !== 'full', ink = (x, z) => rugAt(x - RUG.x0, z - RUG.z0);
-      const loop = (h, r, n, k) => NEAR.solo(new T.TubeGeometry(new T.CatmullRomCurve3([[-.0009, -.0008, 0], [-.0012, h * .55, .0003], [-.0002, h, 0], [.0010, h * .72, -.0003], [.0013, h * .2, 0]].map(v => new T.Vector3(...v))), n, r, k, false));
+      const root = g => { const P = g.attributes.position, C = g.attributes.color; for (let i = 0; i < P.count; i++) { const f = .30 + .78 * min(1, max(0, P.getY(i) / .0046)) ** 1.3; C.setXYZ(i, f, f, f); } return g; };      // dark at its foot, where no light gets
+      const loop = (h, r, n, k, w = .0011) => root(NEAR.solo(new T.TubeGeometry(new T.CatmullRomCurve3([...Array(9)].map((_, i) => { const a = i / 8 * PI; return new T.Vector3(-cos(a) * w * (1 + .25 * sin(a)), -.0006 + max(0, sin(a)) ** .75 * h, .0009 * sin(a * 2)); })), n, r, k, false)));
       const add = (geo, spots) => { const im = new T.InstancedMesh(geo, NEAR.surface('wool'), spots.length); spots.forEach(([x, z], i) => { const k = .75 + R() * .5; q.setFromEuler(E.set((R() - .5) * .6, R() * 6.3, (R() - .5) * .6)); im.setMatrixAt(i, m4.compose(p.set(x, RUG.y, z), q, sc.set(k, k, k))); im.setColorAt(i, c.set(ink(x + (R() - .5) * .0016, z + (R() - .5) * .0016)).multiplyScalar(.82 + R() * .4)); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; part.add(im); };
       const field = (r0, r1, s) => { const out = []; for (let z = -r1, i = 0; z < r1; z += s * .87, i++) for (let x = -r1 + (i % 2) * s / 2; x < r1; x += s) { const f = hypot(x, z); if (f < r0 || f > r1) continue; const X0 = spot.position.x + x + (R() - .5) * s * .5, Z0 = spot.position.z + z + (R() - .5) * s * .5; if (X0 < RUG.x0 + .002 || X0 > RUG.x1 - .002 || Z0 < RUG.z0 + .002 || Z0 > RUG.z1 - .002) continue; if (abs(Z0 - .51) < .0235 && X0 > -.36 && X0 < .56 || track.some(t => hypot(t.x - X0, t.z - Z0) < .021)) continue; out.push([X0, Z0]); } return out; };
-      const mid = lite ? .09 : .16; add(loop(.0046, .00072, lite ? 5 : 7, lite ? 3 : 5), field(0, mid, .0026)); await slice(); add(loop(.0048, .0011, 4, 3), field(mid, lite ? .26 : .46, .0040)); await slice();
+      const [r0, r1, r2] = lite ? [.045, .11, .26] : [.075, .20, .46]; add(loop(.0050, .00056, lite ? 8 : 12, lite ? 4 : 6, .0014), field(0, r0, .00235)); await slice(); add(loop(.0049, .00074, 6, 3, .0014), field(r0, r1, .0032)); await slice(); add(loop(.0048, .0013, 4, 3, .0016), field(r1, r2, .0054)); await slice();
       // loose fibres, a hair, crumbs
       const k = NEAR.parts(), near = r => [spot.position.x + (R() - .5) * r, spot.position.z + (R() - .5) * r * .8]; for (let i = 0; i < 90; i++) { const [x, z] = near(.5), a = R() * 6.3, l = .006 + R() * .014, y = RUG.y + .0035; k.add('wool', rod([[x, y, z], [x + cos(a) * l * .4, y + .002 + R() * .004, z + sin(a) * l * .4], [x + cos(a + .8) * l, y + .001 + R() * .003, z + sin(a + .8) * l]], .00013, 8, 4), { color: ink(x, z) }); }
       k.add('plastic', rod([[.02, RUG.y + .006, .575], [.05, RUG.y + .0085, .60], [.09, RUG.y + .0062, .592], [.12, RUG.y + .010, .62], [.17, RUG.y + .006, .61], [.21, RUG.y + .0075, .65]], .00006, 60, 4), { color: '#4a3020' });
@@ -211,14 +212,14 @@ window.BEDROOM = (() => {
     rails: { p: [.17, rail, .51], ry: -H, size: .015 }, line: { p: [-.08, rail, .51], ry: H, size: .015 }, beside: { p: [.10, pile, .553], ry: -2.0, size: .015 }, carpet: { p: [.16, pile, .612], ry: -2.4, size: .015 },
     sill: { p: [-X + .10, WIN.y0 + .013, .05], ry: H, size: .015 }, floor: { p: [.30, 0, .95], ry: PI, size: .015 }, bed: { p: [-.62, .585, -1.05], ry: .4, size: .015 }, station: { p: [-.21, LINE_Y + .013, .468], ry: 0, size: .015 },
   };
-  const eyes = { floor: { p: [.215, .0225, .585], t: [.02, .031, .497], fov: 56, scale: { size: .015, focus: .13, aperture: 16, floor: .009 } }, door: { p: [1.78, 1.42, 1.62], t: [-.12, .18, -.10], fov: 56, scale: { size: 1.7 } } };
+  const eyes = { floor: { p: [.243, .0215, .566], t: [.085, .0325, .505], fov: 58, scale: { size: .015, focus: .13, aperture: 16, floor: .009 } }, door: { p: [1.78, 1.42, 1.62], t: [-.12, .18, -.10], fov: 56, scale: { size: 1.7 } } };
 
   async function build(S, o = {}) {
     lights(S, o.light); const g = new T.Group(); S.add(g);
     await shell(S, g); await bed(g); await furniture(S, g); const loose = await toys(g);
     const lay = TOYRAIL.layout(RAILWAY, { x: -.35, y: LINE_Y, z: .51, yaw: H }); TOYRAIL.build(g, lay, { floor: RUG.y - .001 }); await slice();
     const train = TOYRAIL.train(g, lay, { cars: o.cars, engine: o.engine, at: o.at ?? .38 }); rug(S, g, lay, o.detail !== false);
-    if (S.lookAs === 'night') { const l = new T.SpotLight('#ffbf7a', 7, 6, 1.25, .8, 1.6); l.position.set(1.33, .93, -1.50); l.target.position.set(.1, 0, .5); l.castShadow = true; l.shadow.mapSize.setScalar(1024); l.shadow.camera.near = .12; l.shadow.bias = -.0004; g.add(l, l.target); const f = new T.PointLight('#ffc78c', .8, 5, 1.6); f.position.set(1.33, 1.25, -1.45); g.add(f); }
+    if (S.lookAs === 'night') { const l = new T.SpotLight('#ffbf7a', 7, 6, 1.25, .8, 1.6); l.position.set(1.33, .93, -1.50); l.target.position.set(.1, 0, .5); l.castShadow = true; l.shadow.mapSize.setScalar(1024); l.shadow.camera.near = .12; l.shadow.bias = -.0004; g.add(l, l.target); const f = new T.PointLight('#ffc78c', 1.7, 6, 1.4); f.position.set(.7, 1.9, .3); g.add(f); }
     return { group: g, lay, train, loose, places, eyes };
   }
   return { build, lights, places, eyes, RUG, WIN, DOOR, size: [2 * X, TALL, 2 * Z] };
