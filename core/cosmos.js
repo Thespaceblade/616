@@ -156,7 +156,7 @@ window.COSMOS = (() => {
   const SKY_F = `
     uniform vec4 nA[ 4 ], nD[ 4 ]; uniform vec3 nC[ 4 ], nE[ 4 ], axis; uniform float seed, band; 
     void main() {
-      vec3 v = cxDir(), L = vec3( 0. ), s0 = vec3( seed * 1.37, seed * 2.11, seed * .73 ); float Tr = 1., j = cxIgn( gl_FragCoord.xy );
+      vec3 v = cxDir(), L = vec3( 0. ), s0 = vec3( seed * 1.37, seed * 2.11, seed * .73 ); float Tr = 1., j = .5; // every point of the picture at the same depths: scattered ones would stand as a grid when it is drawn larger
       // the galaxy edge on: light of stars too many to tell apart, split by lanes of dust
       vec3 bg = vec3( .0016, .0022, .0042 );
       if ( band > 0. ) { float y = dot( v, axis ); vec4 a = n4( v * .52 + s0 ), b = n4( v * 1.7 + s0 + 5. ), c = n4( v * 4.3 + s0 ); float w = .16 + .13 * a.g, core = exp( - y * y / ( w * w ) ), lane = smoothstep( .40, .66, a.r * .5 + b.g * .35 + c.r * .15 + .10 * exp( - y * y * 90. ) ), k = core * ( .35 + .9 * b.r * b.r + .3 * c.a );
@@ -166,9 +166,9 @@ window.COSMOS = (() => {
         for ( int k = 0; k < 4; k ++ ) {
           if ( nA[ k ].w <= 0. ) continue; vec3 c = nA[ k ].xyz * 1.9, d3 = p - c; float R = nA[ k ].w, d = length( d3 ) / R; if ( d > 1.25 ) continue;
           vec3 s = s0 + nD[ k ].z; vec4 w = n4( p * .34 + s ); vec3 q = p + ( w.rga - .5 ) * vec3( .95, .95, .4 );
-          vec4 a = n4( q * .47 + s ), b = n4( q * 1.21 + s + 3. ), e = n4( q * 3.1 + s ); float edge = 1. - smoothstep( .25, 1.12, d + ( w.g - .5 ) * .9 );
-          float body = a.r * .62 + b.r * .27 + e.r * .11, wisp = b.b * .6 + e.b * .4, den = edge * smoothstep( .40, .68, body + .16 * ( wisp - .5 ) ) * ( .25 + 1.1 * wisp ) * nD[ k ].x;
-          float dust = edge * smoothstep( .47, .64, a.g * .58 + b.g * .30 + e.g * .12 + .10 * ( wisp - .5 ) ) * nD[ k ].y;
+          vec3 q1 = cxT * q, q2 = cxT * q1; vec4 a = n4( q * .47 + s ), b = n4( q1 * 1.21 + s + 3. ), e = n4( q2 * 3.1 + s ), g = n4( q1 * 8.7 + s + 1. ); float edge = 1. - smoothstep( .25, 1.12, d + ( w.g - .5 ) * .9 );
+          float body = a.r * .59 + b.r * .25 + e.r * .10 + g.r * .06, wisp = b.b * .48 + e.b * .32 + g.b * .20, den = edge * smoothstep( .40, .68, body + .16 * ( wisp - .5 ) ) * ( .25 + 1.1 * wisp ) * nD[ k ].x;
+          float dust = edge * smoothstep( .47, .64, a.g * .58 + b.g * .30 + e.g * .12 + .16 * ( wisp - .5 ) ) * nD[ k ].y;
           // lit from inside by its young stars, which lie off its middle; what is dense between keeps their light off
           vec3 sp = c + R * .30 * normalize( vec3( sin( nD[ k ].z * 3. ), cos( nD[ k ].z * 5. ), sin( nD[ k ].z * 7. + 1. ) ) ), to = sp - p; float ds = length( to ) / R; vec4 m = n4( ( q + to * .28 ) * .47 + s );
           float shade = exp( - 3.2 * smoothstep( .45, .7, m.g ) * nD[ k ].y - 1.2 * smoothstep( .45, .75, m.r ) ), near = 1. / ( 1. + 9. * ds * ds );
@@ -180,7 +180,8 @@ window.COSMOS = (() => {
     }`;
   const DOME_V = 'varying vec3 vDir; void main() { vDir = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ) ).xyww; }';
   const DOME_F = `varying vec3 vDir; uniform samplerCube map; uniform vec3 sd, sc; uniform float gain, sz, env;
-    void main() { vec3 v = normalize( vDir ), c = textureCube( map, v ).rgb * gain; float s = max( dot( v, sd ), 0. ), a = acos( min( s, 1. ) );
+    void main() { vec3 v = normalize( vDir ); vec4 n = env > .5 ? vec4( .5 ) : n4( cxT * v * vec3( 5.1, 8.7, 6.9 ) ); // read a little astray and with finer threads laid in, so that the picture's points do not show
+      vec3 c = textureCube( map, v + ( n.rga - .5 ) * .006 ).rgb * gain * ( 1. + .5 * ( n.b * .5 + n.a * .5 - .5 ) ); float s = max( dot( v, sd ), 0. ), a = acos( min( s, 1. ) );
       if ( sz > 0. ) c += env > .5 ? sc * smoothstep( .26, .10, a ) * 9. : sc * ( smoothstep( sz * 1.04, sz * .96, a ) * 34. + .55 * exp( - a / ( sz * 1.6 ) ) + .06 * exp( - a * 7. ) );
       gl_FragColor = vec4( c, 1. ); ${OUT} }`;
   const STAR_V = `attribute vec4 aS; attribute vec3 aC; varying vec4 vC; uniform samplerCube map; uniform float px, k;
@@ -189,8 +190,8 @@ window.COSMOS = (() => {
   function space(S, opts = {}) {
     const o = { seed: 1, stars: 1, band: {}, nebula: 'gold', sun: {}, light: {}, exposure: 1, gain: 1, keep: false, ...opts }, few = lite(), group = new T.Group(); group.name = 'Space'; group.userData.keep = true;
     const nu = { nA: u(Array.from({ length: 4 }, () => new T.Vector4())), nD: u(Array.from({ length: 4 }, () => new T.Vector4())), nC: u(Array.from({ length: 4 }, () => new T.Color())), nE: u(Array.from({ length: 4 }, () => new T.Color())), axis: u(V(0, 1, 0)), seed: u(1), band: u(1) };
-    const pic = cube(few ? 512 : 1024, `#define NSTEP ${few ? 26 : 44}\n` + SKY_F, nu, true), sun = V();
-    const du = { map: u(null), sd: u(sun), sc: u(C('#fff')), gain: u(1), sz: u(0), env: u(0) }, dm = K.mat.shader({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: du, vertexShader: DOME_V, fragmentShader: DOME_F });
+    const pic = cube(few ? 512 : 1024, `#define NSTEP ${few ? 30 : 64}\n` + SKY_F, nu, true), sun = V();
+    const du = { map: u(null), sd: u(sun), sc: u(C('#fff')), gain: u(1), sz: u(0), env: u(0) }, dm = K.mat.shader({ side: T.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: { ...du, ...noise() }, vertexShader: DOME_V, fragmentShader: NOISE + DOME_F });
     const dome = asSky(new T.Mesh(new T.BoxGeometry(200, 200, 200), dm), -1000); dome.name = 'Space'; group.add(dome);
     const su = { map: du.map, px: u(1), k: u(1) }; let stars = null;
     function sow() {

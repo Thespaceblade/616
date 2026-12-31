@@ -1,14 +1,14 @@
 // The test scene of the cosmos kit (dev/cosmos.html): core/cosmos.js, cosmos-land.js and cosmos-rocks.js, one part at a time. No place of any film is here;
-// the grey blocks marked TEST only give a size. ?way={...}: options of COSMOS.approach for down. ?show=land|ground|flood|day|ocean|rock|ice|gas|storm|night|nebula|rocks|down|passage|stages
+// the grey blocks marked TEST only give a size. ?way={...}: options of COSMOS.approach for down, ?deck={...}: of COSMOS.clouds for land and day. ?show=land|ground|flood|day|ocean|rock|ice|gas|storm|night|nebula|rocks|down|passage|stages
 (() => {
   'use strict';
-  const T = THREE, D = Math.PI / 180, q = new URLSearchParams(location.search), one = n => q.get(n) != null;
+  const T = THREE, D = Math.PI / 180, q = new URLSearchParams(location.search), one = n => q.get(n) != null, DECK = JSON.parse(q.get('deck') || '{}');
   const cam = (S, p, t, fov = 44, near = .5, far = 12000) => { S.cam = { p, t, fov }; S.camPlanned = true; S.swing = 0; S.near = near; S.far = far; S.camFloor = -1e6; S.maxPolar = 3; S.orbit = { dist: [.05, 4] }; };
   const block = (S, p, s, color = '#454a50') => { const m = new T.Mesh(new T.BoxGeometry(...s), K.mat({ color, roughness: .8 })); m.position.set(...p); m.castShadow = m.receiveShadow = true; S.add(m); return m; };
   const LOW = { bearing: 318, height: 8 }, hills = (x, z) => { const r = Math.hypot(x, z), a = Math.sin(x / 610 + 1) * Math.cos(z / 540), b = Math.sin((x + z) / 270 + 2) * Math.sin((x - z) / 330); return 26 + 120 * a * Math.min(1, r / 700) + 46 * b * Math.min(1, r / 400) + 330 * COSMOS.kit.ss(900, 2600, r) * (.45 + .55 * Math.sin(x / 700 - z / 900)); };
   async function land(S, o = {}) {
     COSMOS.air(S, { sun: { at: LOW, colour: '#ffc792', key: 2.3 }, fill: { sky: '#8295a6', ground: '#34312e', k: 1.3 }, top: '#3d4b58', mid: '#8b979c', haze: { color: '#7f8b91', near: 250, far: 6500, haze: .00022, height: 260 }, look: 'overcast', size: 260, at: [0, 30, 0] });
-    COSMOS.clouds(S, { base: 620, breaks: [{ at: LOW, size: 26 }], flashes: .5, scud: .6, shadow: .5, ...o.clouds });
+    COSMOS.clouds(S, { base: 620, breaks: [{ at: LOW, size: 26 }], flashes: .5, scud: .6, shadow: .5, ...o.clouds, ...DECK });
     const T0 = await COSMOS.terrain(S, { size: 4600, height: hills, eye: [0, 60], look: 318, water: o.sea ?? null, rock: { wet: .55 }, ...o.land }); S.land = T0; const y = T0.heightAt(0, 60);
     cam(S, [0, y + 9, 60], [-300, y + 34, -260], 50); const b = [-22, -26]; block(S, [b[0], T0.heightAt(...b) + .9, b[1]], [.6, 1.8, .6], '#c96f2c');
     COSMOS.geysers(S, { spots: [[-70, -70], [-130, -95], [-60, -150]].map(([x, z], i) => ({ at: [x, T0.heightAt(x, z), z], height: 26 + 9 * i, width: 2.4, every: i ? 9 + i : 0, last: 5, start: i * 3 })) }); return T0;
@@ -20,7 +20,7 @@
     flood: async S => { const L = await land(S, { sea: 14, land: { water: 14 } }), m = new T.Mesh(new T.CircleGeometry(4600, 64), K.mat({ color: '#141a1c', roughness: .06, metalness: 0 })); m.rotation.x = -Math.PI / 2; m.position.y = 14; S.add(m); return L; },
     day: S => { // bright haze under a high broken deck, over a plain: ground, far blocks, deck and sky must all end in one colour
       const at = { bearing: 230, height: 42 }; COSMOS.air(S, { sun: { at, colour: '#fff0d8', key: 3 }, fill: { sky: '#bcd6ea', ground: '#7a7460', k: 1 }, top: '#3a78b4', mid: '#a9cfe0', haze: { color: '#c3d6dc', near: 700, far: 17000, haze: .000085, height: 900 }, look: 'midday', size: 520 });
-      COSMOS.clouds(S, { base: 1900, thick: 900, cover: .56, scale: 4200, breaks: [{ at, size: 34, soft: .9 }], colour: '#d9e2e6', dark: '#8397a4', lit: '#fff4e2', wind: [12, 4], far: 26000 });
+      COSMOS.clouds(S, { base: 1900, thick: 900, cover: .56, scale: 4200, breaks: [{ at, size: 34, soft: .9 }], colour: '#d9e2e6', dark: '#8397a4', lit: '#fff4e2', wind: [12, 4], far: 26000, ...DECK });
       const m = new T.Mesh(new T.CircleGeometry(30000, 64), K.mat({ color: '#8f9a86', roughness: .95 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; S.add(m); for (let i = 0; i < 40; i++) { const r = 500 + i * 380, a = i * 2.4 % 1.5 - .75, h = 120 + i % 5 * 90; block(S, [r * Math.sin(a), h / 2, -r * Math.cos(a)], [60, h, 60], '#b8b6ae'); }
       cam(S, [0, 420, 300], [0, 330, -1200], 50, 1, 40000); },
     ocean: S => world(S, 'ocean', { clouds: .5 }), rock: S => world(S, 'rock', { clouds: .25, air: { colour: '#b08a68', thick: .7, haze: .5 } }), ice: S => world(S, 'ice', { clouds: .2 }), gas: S => world(S, 'gas'), storm: S => world(S, 'storm', { clouds: .75 }),
