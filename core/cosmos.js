@@ -60,7 +60,8 @@
 //   from, eye, to     the short way to the same: start, the opening it goes through, a last point on the way
 //   dark       { k: .7, veil: .1 }    optional: it goes dark there for a moment, for a scene that changes over in a passage
 //   Both:
-//   calls      [{ k: .7, f: inside => {} }]    f(true) when k passes that point on the way in, f(false) on the way out; always called for k = 0 and k = 1
+//   calls      [{ k: .7, f: inside => {} }]    f(true) when k passes that point on the way in, f(false) on the way out; called again for k = 0 and k = 1,
+//              so f must bear being told the same thing twice
 //   space      [objects]     more that is drawn only before the change     stay  [objects]    what is drawn on both sides of it
 //   whole      false         true: nothing of the scene is hidden in space (default for a path)
 //   Handle: S.approach itself, plus .test(k, camera): puts any camera there, for a dev page.
@@ -336,7 +337,7 @@ window.COSMOS = (() => {
     if (Array.isArray(o.space)) far.push(...o.space); const cover = air || o.dark ? veil(S) : null, whole = o.whole ?? !air;
     // what is hidden on the space side: all the scene stands in, but its lamps (their number is part of every program)
     let shut = null; const mine = new Set([...far, ...o.stay, cover?.mesh]);
-    const swap = space => { if (whole) return; if (space && !shut) { shut = S.scene.children.filter(c => c.visible && !c.isLight && !mine.has(c) && !c.userData.lamp); for (const c of shut) c.visible = false; } else if (!space && shut) { for (const c of shut) c.visible = true; shut = null; } };
+    const swap = space => { if (whole) return; if (space) { shut ||= []; for (const c of S.scene.children) if (c.visible && !c.isLight && !mine.has(c) && !c.userData.lamp) { c.visible = false; shut.push(c); } } else if (!space && shut) { for (const c of shut) c.visible = true; shut = null; } };
     const dive = k => { const x = clamp(k / o.mid), e = x * x * (1.6 - .6 * x); return f.alt * pow(.0035 / f.alt, e); };
     function descend(k) {
       const b = end(), e = 1 - pow(1 - clamp((k - o.mid * .55) / (1 - o.mid * .55)), 2.6), D = b.d * o.high, g = ss(0, .9, k);
