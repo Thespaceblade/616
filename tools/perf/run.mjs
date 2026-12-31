@@ -26,13 +26,13 @@
 // The budget is kept per environment (local: a Mac's GPU, ci: software GL, jason-pc: that PC's GPU, named in
 // budget.json environments), since the look picks its passes by what the GPU offers; seconds get a wide margin and the worst
 // frame is only reported. Frame rate is never checked.
-import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
-import { tmpdir, cpus } from 'node:os';
+import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { discover, folder } from '../ci/registry.mjs';
+import { start } from './chrome.mjs';
 import { judge } from './slow.mjs';
 import { listed, there } from './views.mjs';
 
@@ -119,25 +119,11 @@ const chromePath = opt('--chrome') || process.env.CHROME || [
 ].find(existsSync);
 if (!chromePath) { console.error('No Chrome found (set CHROME=...)'); process.exit(2); }
 const gl = CI ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : process.env.ANGLE || process.platform === 'darwin' ? [`--use-angle=${process.env.ANGLE || 'metal'}`] : [];   // ANGLE=gl: another way to the card, on Windows
-const [W, H] = PHONE ? [390, 844] : [1600, 1000], dport = 9300 + Math.floor(Math.random() * 500);
-const prof = mkdtempSync(join(tmpdir(), 'perf-')); // Chrome's throwaway profile: deleted on exit
-const chrome = spawn(chromePath, ['--headless=new', ...gl, '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', ...(CI ? ['--no-sandbox'] : []),
-  `--window-size=${W},${H}`, `--remote-debugging-port=${dport}`, `--user-data-dir=${prof}`, 'about:blank'], { stdio: 'ignore' });
-process.on('exit', () => {
-  try { chrome.kill('SIGKILL'); } catch {}
-  // Chrome's helper processes can still be writing for a moment, which makes the delete fail: try for up to 3 s.
-  for (let i = 0; i < 30; i++) {
-    try { rmSync(prof, { recursive: true, force: true }); } catch {}
-    if (!existsSync(prof)) break;
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-  }
-});
+const [W, H] = PHONE ? [390, 844] : [1600, 1000], sleep = ms => new Promise(r => setTimeout(r, ms));
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-let tabs; for (let i = 0; i < 100 && !tabs; i++) { await sleep(200); try { tabs = await (await fetch(`http://127.0.0.1:${dport}/json`)).json(); } catch {} }
-if (!tabs) { console.error('Chrome did not start'); chrome.kill(); process.exit(2); }
-const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
+const up = await start(chromePath, ['--headless=new', ...gl, '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', ...(CI ? ['--no-sandbox'] : []), `--window-size=${W},${H}`]);
+if (!up) process.exit(2);
+const { chrome, ws } = up;
 let id = 0, errs = [], logs = []; const pending = new Map();
 ws.onmessage = e => {
   const m = JSON.parse(e.data);

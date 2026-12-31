@@ -3,6 +3,7 @@
 //
 // Which views. The main view comes first, and at most two more: one to three in all. Each has to show something the others do not:
 //   the whole place, wide;   the subject, closer;   or what is hidden or too small to see from there.
+// An event opens wide (openings.js) and is looked round by turning and zooming: what can be found that way is not another view.
 // The same thing from a little to the side is not a view. A scene's other cameras belong on its page in dev/.
 //
 // A scene says where its viewpoints are with one line beside its entry in the registry:
@@ -57,7 +58,7 @@
 
   // The camera at a viewpoint, with the limits engine.js would have set had the scene opened there.
   function shot(v, c, main) {
-    const S = v.S, p = new T.Vector3(...c.p), t = new T.Vector3(...c.t), orbit = c.orbit || S.orbit;
+    const S = v.S, p = new T.Vector3(...c.p), t = new T.Vector3(...c.t), orbit = c.orbit || S.orbit0 || S.orbit;   // (orbit0: the scene's own, before openings.js widened it for the opening)
     if (c.eye) t.sub(p).setLength(AHEAD).add(p);
     const d = p.distanceTo(t), az = Math.atan2(p.x - t.x, p.z - t.z), lim = { minDistance: d * .25, maxDistance: d * 2.4, minPolarAngle: 0, maxPolarAngle: c.maxPolar || S.maxPolar || Math.PI * .49, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity };
     if (S.frozen && orbit) {

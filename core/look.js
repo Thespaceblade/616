@@ -141,6 +141,9 @@ window.LOOK = (() => {
     culver: { at: [43.6615, -79.3956], tz: 'America/Toronto', glow: .7, date: '2010-09-15', hour: 16.4, weather: 'broken', see: [500, 6000] },
     randys: { at: [33.9618, -118.37037], tz: 'America/Los_Angeles', glow: .6, date: '2010-04-06', hour: 9.01, weather: 'clear', see: [400, 9000] },   // the morning after the party: the sun 103 degrees east of north, 29 up (day and hour judged)
     puenteantiguo: { at: [35.3718, -105.9516], tz: 'America/Denver', glow: .02, date: '2010-06-05', hour: 16.8, weather: 'clear', see: [500, 11500] },   // the town's set near Galisteo, New Mexico. The day after the night at the hammer (the crater's row), as in the film; the hour is judged: the sun stands where the scene was composed for it, in the west
+    // Thor: The Dark World: another world, so no real sun. The place is where it was filmed, round Landmannalaugar in Iceland; the day is the film's first in
+    // cinemas, and stands for nothing. The stills light everybody from behind, by a low, dull pink light under a broken deck: sun puts it there (judged)
+    svartalfheim: { at: [63.98, -19.06], tz: 'Atlantic/Reykjavik', glow: 0, date: '2013-10-30', hour: 14, sun: [322, 8], weather: 'overcast', see: [1500, 24000], light: { key: .42, fill: 1.05, exposure: 1.18 } },
     // Thor: a night of heavy rain in New Mexico is what the film gives. The place is the country it was shot in, near Galisteo. Date and hour are judged:
     // the night before this site's Stark Expo, since Iron Man 2 sends Coulson to New Mexico just before it; the moon is down. Overcast for the closed
     // deck; rain at half weight, for its darker haze only: above that the sky would draw its own, and the scene has rain that its lamps light and roofs stop.
@@ -325,7 +328,7 @@ window.LOOK = (() => {
     return { name, lit: kind.lit, wet: !!kind.wet || w.weather.rain > .5, night: w.day < .5 };
   }
   // How high the buildings stand round a scene, as its reflections see them (sine of the angle; a city street is .34).
-  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, malibuAttack: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06, hammercrater: .05 };
+  const SKYLINE = { today: 0, ferry: .03, liberty: .04, malibuFlight: .03, malibuAttack: .03, starkroof: .08, valkyrie: 0, hydraTrain: .2, hydraFactory: .2, coney: .05, roosevelt: .1, bridge: .06, expo: .08, dodc: .2, londonGreenwich: .04, londonBridge: .05, londonCamden: .2, randys: .06, svartalfheim: .04, hammercrater: .05 };
   let LOOK_world = null;
   const PRACTICAL = 9;                      // lamps, neon, fire, spells, headlights: no brighter than this
   const OWN = { incursion: 1, void: 1 };    // not under this sky: lights and sky left alone (or set S.lookOwn); same post
