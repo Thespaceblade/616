@@ -33,9 +33,13 @@
 //     ones; pods chased through the city                         fxguide, "The VFX of Guardians of the Galaxy", fxguide.com/?p=52127
 //   "A mixture of organic matter, and these big mechanical structures", "mined out from the inside"        Stephane Ceretti, awn.com
 //   The street of the arrival was a set, carried on by Framestore; the Boot of Jemiah's inside was a set; pods "slow, sturdy"      Kyle McCulloch, flickeringmyth.com/?p=56101
+//   In the shadow of a black hole, "in endless night"; steel-green light from overhead, shop fronts and small warm lamps, haze throughout, pools of yellow fluid
+//                                                              Ben Davis in American Cinematographer, theasc.com/articles/space-cases-guardians-of-the-galaxy
 //   Seen in published stills and Framestore's art: see the tops of the other files. In the cavern: the ringed round window with the gas behind it, decks on
 //     trunks at the left, a domed lantern, a coffer that widens upwards, a turbine with a ring of lamps hanging in the middle, a ribbed tower hanging beyond it,
 //     bright fans in the wall, teal haze above and amber below. The pods: a round cabin, red lamps, two long arms raised in a V, a glow under them.
+// ---------- PLACES. In the story: Knowhere, the head adrift in space; no place on Earth, so it has no coordinates here. Where it was filmed: the street on
+//   the back lot of Longcross Studios, Surrey (American Cinematographer, as above). Which stage held the Boot of Jemiah and the museum: no source found.
 // ---------- JUDGED
 //   The head's height and depth, the thickness of the bone, how deep the pit goes; where everything in the cavern stands, and all sizes; that ships come in by
 //   the eye (no text says which opening they use); the size of a pod; the street's plan, and the fronts of the Boot of Jemiah and of the museum; how many people.
